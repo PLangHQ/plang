@@ -39,7 +39,12 @@ lambda, not only a rewritten local function).
 
 On the 6.6 MB of row 37: I did not reproduce that number, so I can't say this is all of it.
 
-## 3. A `list of order` has a holder (153 (1) did not come about)
+## 3. A `list of order` has a holder (153 (1) did not come about): WITHDRAWN
+
+**Wrong.** A list of a file is written `{name: "list", kind: "order.schema.json"}` (`as list of order.schema.json`), not as an
+array file and not as `list<order.schema.json>`. It has no holder: with S537 mended (e63fddf28) a row of it holds nothing extra
+at 500 and 2,000, store and snapshot, and S537 passes in both. What follows measured an array file, which keeps its characters
+until asked, as 153 (2) says (plus finding 2's second copy).
 
 `list of order` is declared by a schema file (`{type: array, items: {$ref}}`); `list<order.schema.json>` is an unknown type.
 So its type is an address, `Kept` makes a holder, and every row holds the whole slice until asked. **S537 is red on the tip in
