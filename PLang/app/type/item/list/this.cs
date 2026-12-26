@@ -190,6 +190,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // structure (Holding answers itself) swaps them in as its own, in one swap, again from the rows it then holds if
     // another change landed first. A keyed list's index follows the edit, refusing a second row under a key. Costs what
     // the edit costs; a keyed list's first change makes its index, O(n), once.
+    // A change nobody checked has no schema: who checked it puts it on again.
     private @this Change(System.Func<Held, Edit?> edit)
     {
         while (true)
@@ -201,7 +202,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             var next = held.Apply(change);
             index = index?.Follow(change, next.Items);
             var answer = Holding(next);
-            if (!ReferenceEquals(answer, this)) return answer;
+            if (!ReferenceEquals(answer, this)) return Type.IsShaped ? (@this)answer.Retype(Type.Unshaped) : answer;
             if (!ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref _held, next, held), held)) continue;
             if (index != null) System.Threading.Volatile.Write(ref _keys, index);
             return this;
@@ -425,14 +426,17 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The flattened slots in reverse — one flat list (a new order is a new flat list, per the row model). The
     /// walk reads rows that never change, so the list it makes holds what it walked. O(n): one pass, then the order
-    /// turned in place.</summary>
+    /// turned in place. Its rows are those it had, so it stays of its type.</summary>
     public @this Reverse()
-        => Change(held =>
+        => Typed(Change(held =>
         {
             var slots = Slots(held.Items).ToArray();
             System.Array.Reverse(slots);
             return new Edit(0, held.Items.Count, rows: System.Collections.Immutable.ImmutableList.Create(slots));
-        });
+        }));
+
+    // `changed`, this list with a change that keeps every row what its type says one is.
+    private @this Typed(@this changed) => Type.IsShaped ? (@this)changed.Retype(Type) : changed;
 
     // The sort boundary: Comparison → sign. Nulls sort LAST (sort owns its null
     // placement — the value-model null policy answers Equal/NotEqual, which carries no
@@ -506,11 +510,16 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>A list owns its child write — the list with the element at the index replaced. The key is already
     /// the resolved literal (data.Set resolved any <c>[%i%]</c> to its value); an out-of-range or
-    /// non-numeric key is an authoring error on a list, answered as one (never silently reshaped to a dict).</summary>
+    /// non-numeric key is an authoring error on a list, answered as one (never silently reshaped to a dict). One of a schema
+    /// stays one when <paramref name="value"/> is of the rows' type.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
     {
         if (int.TryParse(key, out var idx) && idx >= 0 && idx < CountRaw)
-            return new(context.Ok(Put(idx, value)));
+        {
+            var isRow = Type.Element is not { } element
+                || ((value as Data)?.Peek() ?? value as global::app.type.item.@this)?.Type.Is(element) == true;
+            return new(context.Ok(isRow ? Typed(Put(idx, value)) : Put(idx, value)));
+        }
         return new(context.Error(new global::app.error.@this(
             $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not numeric", "CannotSetChild", 400)));
     }
@@ -803,9 +812,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The list with <paramref name="value"/> added at <paramref name="at"/> when that is a position in it,
     /// else at the end — the value enrolls itself (a list's elements join this one, nothing copied; anything
-    /// else is one element). O(log n).</summary>
+    /// else is one element). Each is made what the list says its rows are, and one that doesn't fit is the error. O(log n)
+    /// for each.</summary>
     public async System.Threading.Tasks.Task<Data> Add(Data value, global::app.type.item.number.@this at, actor.context.@this context)
-        => context.Ok(await value.Value() is { } item ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
+    {
+        if (Type.IsChecked)
+            return await new global::app.type.schema.make.@this(context).Add(this, value, at >= 0 && at <= Count ? at.ToInt32() : CountRaw);
+        return context.Ok(await value.Value() is { } item ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
+    }
 
     /// <summary>A list enrolls in another as one chunk that reads its elements in place. O(log n).</summary>
     internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
@@ -828,11 +842,13 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         => at >= 0 && at <= Count ? Insert(at, chunk) : Add(chunk);
 
     /// <summary>The list with the element at <paramref name="index"/> become <paramref name="value"/> (pointing at its
-    /// current instance) — an index outside the list is IndexOutOfRange. O(log n).</summary>
+    /// current instance), made what the list says its rows are — an index outside the list is IndexOutOfRange, a value that
+    /// doesn't fit the error. O(log n).</summary>
     public async System.Threading.Tasks.Task<Data> SetAt(global::app.type.item.number.@this index, Data value,
         actor.context.@this context)
     {
         if (index < 0 || index >= Count) return OutOfRange(index, context);
+        if (Type.IsChecked) return await new global::app.type.schema.make.@this(context).Set(this, index.ToInt32(), value);
         return context.Ok(SetAt(index, new Data(value.Name, await value.Value(), value.Type, context: context)));
     }
 
@@ -843,7 +859,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         actor.context.@this context)
     {
         if (at >= Count) return OutOfRange(at, context);
-        return context.Ok(RemoveAt(at >= 0 ? at : await Index(value)));
+        return context.Ok(Typed(RemoveAt(at >= 0 ? at : await Index(value))));
     }
 
     /// <summary>

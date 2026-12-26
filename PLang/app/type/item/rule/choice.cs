@@ -19,6 +19,8 @@ internal class anyOf(IReadOnlyList<global::app.type.@this> types) : choice
 {
     internal override string Word => "anyOf";
 
+    internal override IReadOnlyList<global::app.type.@this> Parts => types;
+
     private protected override async ValueTask<item.@this?> Part(item.@this item, global::app.type.schema.make.@this make)
     {
         var wrong = new List<List<global::app.error.validation.@this>>();
@@ -64,6 +66,8 @@ internal sealed class not(global::app.type.@this type) : choice
 internal sealed class @if(global::app.type.@this type, global::app.type.@this? then, global::app.type.@this? @else) : choice
 {
     internal override string Word => "if";
+
+    internal override IReadOnlyList<global::app.type.@this> Parts => [.. new[] { then, @else }.OfType<global::app.type.@this>()];
 
     private protected override async ValueTask<item.@this?> Part(item.@this item, global::app.type.schema.make.@this make)
     {

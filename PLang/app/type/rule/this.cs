@@ -25,4 +25,11 @@ internal abstract class @this
     /// what is in it, so it is waited for.</summary>
     internal virtual System.Threading.Tasks.ValueTask<item.@this?> Part(item.@this sent, global::app.type.@this type,
         schema.make.@this make) => default;
+
+    /// <summary>The parts of the schema that this rule may have apply to a value, and give it their fields.</summary>
+    internal virtual System.Collections.Generic.IReadOnlyList<global::app.type.@this> Parts => [];
+
+    /// <summary>Tells <paramref name="make"/> when the field <paramref name="name"/>, of the dict the walk stands at, may not
+    /// be emptied, whatever else the dict holds.</summary>
+    internal virtual void Emptied(string name, schema.make.@this make) { }
 }

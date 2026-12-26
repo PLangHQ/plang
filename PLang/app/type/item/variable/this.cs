@@ -212,7 +212,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 global::app.data.@this changed;
                 try { changed = await then(value); }
                 catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
-                if (!changed.Success || changed.Exits) return changed;
+                if (!changed.Success)
+                {
+                    foreach (var hop in Code.Items().Skip(1).Reverse()) changed = await hop.Placed(changed, context);
+                    return changed;
+                }
+                if (changed.Exits) return changed;
                 // the change answers the new value (a program's structure answers itself, changed in place), and the
                 // variable is written to hold it in a binding of its own: the Data read still holds what it held
                 var next = await changed.Value();

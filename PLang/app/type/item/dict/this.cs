@@ -286,9 +286,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public @this Set(string key, object? value) => Put(key, value);
 
     /// <summary>A dict owns its child write — the dict with the key set (created or overwritten). A dict keys by
-    /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot.</summary>
+    /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot. One of a schema stays one
+    /// when <paramref name="value"/> is of the field's type.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
-        => new(context.Ok(Set(key, value)));
+    {
+        var changed = Set(key, value);
+        if (!Type.IsShaped) return new(context.Ok(changed));
+        var isField = Type.Field(key) is { } field ? ((value as Data)?.Peek() ?? value as global::app.type.item.@this)?.Type.Is(field.Type) == true
+            : Type.Schema is { Property.Count: 0 };
+        return new(context.Ok(isField ? changed.Retype(Type) : changed));
+    }
+
+    /// <summary>The dict without <paramref name="key"/>. O(n): every entry after it moves.</summary>
+    internal @this Remove(string key)
+        => !_index.TryGetValue(key, out var at) ? this
+            : new @this(_entries.RemoveAt(at), System.Collections.Immutable.ImmutableDictionary.CreateRange(_index.KeyComparer,
+                _index.Where(entry => entry.Value != at).Select(entry => new KeyValuePair<string, int>(entry.Key, entry.Value > at ? entry.Value - 1 : entry.Value))),
+                Type.Unshaped);
 
     /// <summary>
     /// A dict owns its child read — case-insensitive key lookup. A real key wins; its own surface
@@ -304,7 +318,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     // The one change seam: a new dict, last-wins on a duplicate key (json object
     // semantics), order and casing kept from the first occurrence. O(log n): a key held is one entry replaced, a new
-    // key one entry and one position added.
+    // key one entry and one position added. A change nobody checked has no schema: who checked it puts it on again.
     private @this Put(string key, object? slot)
     {
         // `@schema` is the wire marker that tags a serialized envelope — a dict
@@ -317,8 +331,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // the key, so the one who handed it keeps its own name.
         if (slot is Data d && d.Name != key) slot = d.Copy(key);
         return _index.TryGetValue(key, out var at)
-            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type)
-            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type);
+            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type.Unshaped)
+            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type.Unshaped);
     }
 
     /// <summary>The entry at <paramref name="key"/> a write goes into: a Data of its own (a held Data's copy), so the

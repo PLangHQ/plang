@@ -88,14 +88,14 @@ public sealed class Variable : Hop
     /// itself at the root, else through the steps after it, a parent that holds nothing made an empty dict first when the
     /// write goes into it. With none, the variable rebinds to the value, or — with steps after it — the write lands where
     /// the name's value stands (<see cref="Stands"/>).</summary>
-    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(
-        global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding = false)
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.data.@this? parent, object? value,
+        global::app.actor.context.@this context, bool binding = false, Asked asked = Asked.All)
     {
         if (parent is null) return Next is null ? await Set(null, value, context) : await Land(value, context);
         if (Next is not null)
         {
             if (IsBirth(parent)) parent.SetValue((await Empty(context)).Peek());
-            return await Next.Write(parent, value, context, binding: true);
+            return await Next.Write(parent, value, context, binding: true, asked);
         }
         parent.SetValue(value);
         return parent;

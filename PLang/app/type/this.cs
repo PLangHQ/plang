@@ -170,7 +170,19 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         => !IsNested && !other.IsNested || ReferenceEquals(Schema?.Said, other.Schema?.Said) && Equals(Element, other.Element);
 
     // What a list or a dict of one type is of; null for any other type.
-    private @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
+    internal @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
+
+    /// <summary>Whether what is written into a value of it is checked: it says what is in one, or it is a list of a type that
+    /// data from outside may be (<c>list&lt;number&gt;</c>).</summary>
+    internal bool IsChecked => IsShaped || Element is { Polymorphic: false } element && schema.field.@this.Of(element) != null;
+
+    /// <summary>The field <paramref name="name"/> of a value of it; for one of a type (<c>dict&lt;number&gt;</c>) any name
+    /// is one. Null when it says no such field.</summary>
+    internal property.@this? Field(string name) => Schema?.Property[name]
+        ?? (Element is { } element ? new property.@this { Name = name, Type = element, Nullable = element.Schema?.Nullable == true } : null);
+
+    /// <summary>This, saying nothing of what is in a value: what one is when a change to it wasn't checked.</summary>
+    internal @this Unshaped => IsShaped ? new(Family, null, Strict, Template) : this;
 
     /// <summary>A type a step writes with a schema is found by what it wrote, once the step runs: a file is read then,
     /// never before.</summary>
@@ -424,7 +436,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         {
             var made = await make.Start(this, new global::app.data.@this(name, value, context: context));
             return make.Problem.Count > 0 || made == null
-                ? context.Error(new global::app.error.ValidationError(this, make.Problem))
+                ? make.Refused(this)
                 : new global::app.data.@this(name, made, context: context);
         }
         catch (global::app.error.AppException unread) { return context.Error(unread.Error); }

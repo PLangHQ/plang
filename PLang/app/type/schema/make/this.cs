@@ -43,6 +43,146 @@ internal sealed class @this(global::app.actor.context.@this context)
         return whole ?? made;
     }
 
+    // --- a later write: what is written is asked, by the type of the field or the row it is written to, and no rule
+    // about the whole it is written into ---
+
+    /// <summary>The value <paramref name="into"/> holds with <paramref name="value"/> written at <paramref name="key"/>, or
+    /// why it can't be. An <paramref name="isEmpty"/> one is there only to be written into: it is made the type, and its
+    /// rules aren't asked. Null for a value that has nothing in it to write to.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this?> Write(global::app.data.@this into, string key, bool isIndex,
+        global::app.data.@this value, bool isEmpty)
+    {
+        try
+        {
+            switch (await Read(into))
+            {
+                case item.dict.@this dict: return await Set(into, dict, key, value, isEmpty);
+                case item.list.@this list:
+                    return int.TryParse(key, out var at) && at >= 0 && at < list.CountRaw ? await Set(list, at, value)
+                        : await list.Set(key, isIndex, value, context);
+                default: return null;
+            }
+        }
+        catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
+    }
+
+    /// <summary><paramref name="list"/> with the row at <paramref name="at"/> become <paramref name="value"/>.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.list.@this list, int at, global::app.data.@this value)
+        => await Row(list.Type, value, at) is { } row ? context.Ok(list.SetAt(at, row).Retype(list.Type)) : Refused(list.Type);
+
+    /// <summary><paramref name="list"/> with <paramref name="value"/> put in before the row at <paramref name="at"/>: a list
+    /// as its rows.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Add(item.list.@this list, global::app.data.@this value, int at)
+    {
+        var item = await Read(value);
+        var whole = list;
+        foreach (var row in item.Enroll(new item.list.@this(context.App.type.list["list"]), value, -1, context).Items(context))
+            if (await Row(list.Type, row, at++) is { } made) whole = whole.Insert(at - 1, made);
+        return Problem.Count > 0 ? Refused(list.Type) : context.Ok(whole.Retype(list.Type));
+    }
+
+    // `value` made a row of a list of `type`, at `at`; null when it doesn't fit.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this?> Row(global::app.type.@this type, global::app.data.@this value, int at)
+    {
+        var item = await Read(value);
+        // one that says nothing of its rows takes any
+        var made = type.Element is { } element ? await Inside(element, item, null, at) : item;
+        return made == null || Problem.Count > 0 ? null : Slot(value, item, made);
+    }
+
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(global::app.data.@this into, item.dict.@this dict, string name,
+        global::app.data.@this value, bool isEmpty)
+    {
+        var type = dict.Type;
+        var item = await Read(value);
+        System.Collections.Generic.List<property.@this> fields;
+        if (type.Field(name) is { } its) fields = [its];
+        else
+        {
+            // one that only a part has may be written before the part applies: which do is asked of the whole
+            var parts = type.Schema!.Said.Parts();
+            fields = parts.Select(part => part.Field(name)).OfType<property.@this>().ToList();
+            if (fields.Count == 0 && (type.Schema.Property.Count > 0 || parts.Exists(part => part.Schema?.Property.Count > 0)))
+                return context.Error(new global::app.error.VariableNotFound($"{into.Path}.{name}", into.Path,
+                    type.Schema.Name ?? type.Name, name));
+            // one that says nothing of its fields, nor any part of it, takes any
+            if (fields.Count == 0) return context.Ok(dict.Set(name, value).Retype(type));
+        }
+
+        if (item.IsNull) return Emptied(dict, fields[0]);
+        if (fields.Count == 1 && !isEmpty)
+        {
+            var made = await Inside(fields[0].Type, item, name);
+            return made == null || Problem.Count > 0 ? Refused(type)
+                : context.Ok(dict.Set(fields[0].Name, Slot(value, item, made)).Retype(With(type, fields[0])));
+        }
+        // several parts have it: it is what the first that takes it says
+        Answer? first = null;
+        foreach (var field in fields)
+        {
+            _place.Add((name, 0));
+            var answer = isEmpty ? await Empty(field.Type, item) : await Fit(field.Type, item);
+            _place.RemoveAt(_place.Count - 1);
+            first ??= answer;
+            if (answer.Made == null || answer.Problem.Count > 0) continue;
+            if (Problem.Count > 0) break;
+            return context.Ok(dict.Set(field.Name, Slot(value, item, answer.Made)).Retype(With(type, field)));
+        }
+        Tell(Untold(first!.Value));
+        return Refused(type);
+    }
+
+    // `dict` with nothing in `field`, as if it hadn't been sent.
+    private global::app.data.@this Emptied(item.dict.@this dict, property.@this field)
+    {
+        var type = dict.Type;
+        if (field.Nullable)
+            return context.Ok(dict.Set(field.Name, new item.@null.@this(field.Type)).Retype(With(type, field)));
+        if (field.Default != null) return context.Ok(dict.Set(field.Name, field.Default).Retype(With(type, field)));
+        foreach (var rule in type.Schema?.Rule ?? []) rule.Emptied(field.Name, this);
+        return Problem.Count > 0 ? Refused(type) : context.Ok(dict.Remove(field.Name).Retype(type));
+    }
+
+    /// <summary>What a field of <paramref name="type"/> that wasn't sent is, for a write into it: as if it had been sent
+    /// empty, with its defaults and no rule asked; or why there is no writing into one.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Empty(global::app.type.@this type)
+    {
+        var types = context.App.type.list;
+        var answer = await Empty(type, type.Name == "list" ? new item.list.@this(types["list"]) : new item.dict.@this(types["dict"]));
+        Tell([.. answer.Problem]);
+        return answer.Made == null || Problem.Count > 0 ? Refused(type) : context.Ok(answer.Made);
+    }
+
+    private async System.Threading.Tasks.ValueTask<Answer> Empty(global::app.type.@this type, item.@this item)
+    {
+        var walk = new @this(this);
+        var made = await walk.Made(type, item);
+        // of no type yet, it is one of those the schema says
+        if (made != null && type is { Polymorphic: true, Schema: { } schema }) made = made.Retype(Typed(made.Type, schema));
+        return new(made, walk.Problem.Items().ToList());
+    }
+
+    // `value`, which held `item`, holding what was made of it: what it has beside its value stays with it.
+    private global::app.data.@this Slot(global::app.data.@this value, item.@this item, item.@this made)
+    {
+        var slot = value.Copy(context);
+        if (!ReferenceEquals(made, item)) slot.SetValue(made);
+        return slot;
+    }
+
+    // `type` for a value that has `field`: one of a part is a field of that value.
+    private global::app.type.@this With(global::app.type.@this type, property.@this field)
+    {
+        if (type.Schema is not { } its || type.Field(field.Name) != null) return type;
+        var fields = new property.list.@this();
+        foreach (var one in its.Property) fields.Add(one);
+        fields.Add(field);
+        return Typed(type, new(its, fields, its.All));
+    }
+
+    /// <summary>The error for all that is told of a value that was to be a <paramref name="type"/>.</summary>
+    internal global::app.data.@this Refused(global::app.type.@this type) => context.Error(new global::app.error.ValidationError(type, Problem));
+
     // --- the parts of a schema that apply to a value ---
 
     /// <summary>What a type answers for the value the walk stands at: what it made of it, and what is wrong with it.</summary>

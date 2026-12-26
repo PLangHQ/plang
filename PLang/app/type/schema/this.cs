@@ -114,6 +114,27 @@ public sealed class @this
         => Property.Count == 0 ? null : value.Context.Error(new global::app.error.VariableNotFound(
             $"{value.Path}.{name}", value.Path, Name ?? value.Type.Name, name));
 
+    /// <summary>The types a value of it may be besides, whether they apply to one or not: those its rules may have apply,
+    /// and theirs, all the way, each once.</summary>
+    internal System.Collections.Generic.List<global::app.type.@this> Parts()
+    {
+        System.Collections.Generic.List<global::app.type.@this> parts = [];
+        System.Collections.Generic.HashSet<@this> asked = [this];
+        Of(this);
+        return parts;
+
+        void Of(@this schema)
+        {
+            foreach (var rule in schema.Rule)
+                foreach (var part in rule.Parts)
+                {
+                    if (part.Schema != null && !asked.Add(part.Schema)) continue;
+                    parts.Add(part);
+                    if (part.Schema != null) Of(part.Schema);
+                }
+        }
+    }
+
     /// <summary>The rules a value keeps, beside its fields having their types. An array: they are walked for every value,
     /// and that makes nothing.</summary>
     internal global::app.type.rule.@this[] Rule { get; }

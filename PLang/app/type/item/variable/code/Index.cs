@@ -57,13 +57,24 @@ public sealed class Index : Hop
         return await parent.Peek().Child(parent, await (await key.Value()).Letters(context), isIndex: true);
     }
 
-    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
+    public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context)
+        => Set(parent, value, context, binding: false, Asked.All);
+
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(global::app.data.@this? parent, object? value,
+        global::app.actor.context.@this context, bool binding, Asked asked)
     {
         if (parent is null) return context.NotFound(Text);
         var key = await Resolve(context);
         if (!key.Success) return key;
-        return await parent.Set(await (await key.Value()).Letters(context), isIndex: true, value);
+        // a key is never kept beside the value, so whose binding it is says nothing
+        return await Put(parent, await (await key.Value()).Letters(context), isIndex: true, value, context, binding: false, asked);
+    }
+
+    private protected override async System.Threading.Tasks.ValueTask<string> Place(global::app.actor.context.@this context)
+    {
+        var key = await (await (await Resolve(context)).Value()).Letters(context);
+        return int.TryParse(key, out var at) ? $"[{at}]" : key;
     }
 
     // The key's value: a literal is itself; a variable key is what it holds, never the literal text of its name. One that

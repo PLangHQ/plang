@@ -69,7 +69,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             var held = await Root.Binding(context);
             // a variable that holds a failure is the write's answer
             if (!held.Success) return held;
-            var (answer, lost) = await Rebind(held, value, context);
+            var (answer, lost) = await Rebind(held, value, context, Hop.Asked.All);
             if (!lost) return answer;
         }
         return context.Variable.Undone(Root.Name);
@@ -101,10 +101,10 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     // binding, so a change to its properties is the store's, as a binding's properties and a program's structure are
     // written where they stand; there is no newer value for it to lose to.
     private async System.Threading.Tasks.ValueTask<(global::app.data.@this Answer, bool Lost)> Rebind(
-        global::app.data.@this held, object? value, global::app.actor.context.@this context)
+        global::app.data.@this held, object? value, global::app.actor.context.@this context, Hop.Asked asked)
     {
         var next = held.Copy(context);
-        var written = await Root.Write(next, value, context);
+        var written = await Root.Write(next, value, context, asked: asked);
         if (!written.Success || written.Handled) return (written, false);
         // the write ran once, on `next`: the binding takes what it carries now (its properties), and what it covers
         // changed, as `next`'s did
@@ -144,7 +144,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             // what another write bore there meanwhile is what the variable holds
             data = await Root.Read(held, context);
             if (data.IsInitialized && !data.Peek().IsNull) return data;
-            var (answer, lost) = await Rebind(held, born.Peek(), context);
+            // it is born for a change that comes next, which is asked then
+            var (answer, lost) = await Rebind(held, born.Peek(), context, Hop.Asked.Type);
             if (lost) continue;
             return answer.Success && !answer.Handled ? await Start(context) : answer;
         }
@@ -164,7 +165,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
             var set = await Set(value, context);
             return !set.Success || set.Handled ? set : context.Ok(value);
         }
-        var (answer, _) = await Rebind(expected, value, context);
+        // the change was asked of the value it was made on
+        var (answer, _) = await Rebind(expected, value, context, Hop.Asked.Nothing);
         return !answer.Success || answer.Handled ? answer : await Root.Read(answer, context);
     }
 }

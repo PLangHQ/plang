@@ -18,7 +18,19 @@ public class ValidationError : Error
 
     /// <summary>The value to be made <paramref name="type"/> doesn't fit it, for all in <paramref name="validation"/>.</summary>
     internal ValidationError(global::app.type.@this type, validation.list.@this validation)
-        : base($"it isn't a {type}: {validation}", "ValidationError", 400) => this.validation = validation;
+        : base($"it isn't a {type}: {validation}", "ValidationError", 400)
+    {
+        this.validation = validation;
+        _type = type;
+    }
+
+    // What the value was to be, for an error about what is in one.
+    private readonly global::app.type.@this? _type;
+
+    /// <summary>This, for a value that stands at <paramref name="place"/> in another (<c>items[0]</c>): each problem said
+    /// from that one. One about no such value is as it is.</summary>
+    internal ValidationError At(string place)
+        => _type == null || validation == null ? this : new(_type, validation.At(place));
 
     public ValidationError(string message, Step step, string key = "ValidationError", global::app.type.item.status.@this? status = null)
         : base(message, step, key, status) { }

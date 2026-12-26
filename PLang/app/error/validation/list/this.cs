@@ -21,6 +21,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<global::app.er
         else _more = true;
     }
 
+    /// <summary>The same problems, of a value that stands at <paramref name="place"/> in another.</summary>
+    internal @this At(string place)
+    {
+        var list = new @this { _more = _more };
+        foreach (var problem in Items())
+            list.Add(place + (problem.Field.Length == 0 || problem.Field[0] == '[' ? "" : ".") + problem.Field, problem.Rule, problem.Message);
+        return list;
+    }
+
     /// <summary>The list itself: a program reads the problems as <c>%!error.validation.list%</c>.</summary>
     [global::app.LlmBuilder]
     public @this list => this;
