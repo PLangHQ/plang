@@ -1,45 +1,30 @@
-# test-designer — schema — v1
+# test-designer — schema — v2
 
 **What this is:** a json schema file becomes a plang type (plan: `.bot/schema/architect/plan/`). These are the tests that
-say what "done" is, written before the code.
+say what "done" is, written before the code. C# in `PLang.Tests/Modules/App/Modules/schema/` (classes `Schema*`),
+`.../http/` and `.../builder/`; plang in `test/plan/schema/`. Stage 1's history: `tests.md`; stage 4's old tests:
+`stage4.md`.
 
-**Done (99bac7233):** every row of the architect's `test.md`, stages 1 to 8, up to decision 92, has a test, but those
-named below. C# in `PLang.Tests/Modules/App/Modules/schema/` (classes `Schema*`) and `.../builder/` (`SchemaBuildTests`,
-and row 19 in `RefusedAnswerBuildTests`). Plang in `test/plan/schema/`, P1 to P32. Stage 1 and the rows' history:
-`tests.md`. Stage 4's existing tests that pin the old answer: `stage4.md`.
+**State (7eab30bff, coder at f91328532):** every row of `test.md` is written, up to decision 143.
 
-**Since (decisions 92 to 95, e980c2105):** part 3 is in and stage 2 is green but 7a (needs stage 5's store). Rows
-12g, 12h, 8a, 8b are added; stage 3's tests follow decision 95.
+**Red, waiting for code:** stage 5 rows 23, 26, 27, 29 (kept), 30's null list, 31 (a kept value is a `dict` today);
+stages 6 to 8; `S207a_ADefsName_AskedOfAKeptValue...`.
 
-**Since (decisions 96 to 98, b75a0e686):** stage 3 is in. Rows 12i to 12s (`SchemaWholeTests`), 9b, 6a, 8c, 8d, 16b,
-P26's new words and P33 are written; 45t's cases are stage 3's rows now. 12m to 12p are green, each seen red by
-breaking its line.
+**Still to do:** when stage 5's second commit is in, run 23 to 31 and switch the part off once for 26 and 27 (they
+apply parts; the architect asks every such row be seen red with the part off). Row 30's "a row nobody reads isn't
+opened" has no test. Row 29 sees "looked at once" by changing the file, there being no count of looks.
 
-**Red, waiting for code:** 9b, 12g to 12j, 12q, 12r, 6a's joined list, 8c, 8d's object case, 16b's choices, 7a; stages
-4 (`SchemaMissingTests`), 5 (`SchemaStoredTests`), 6 (`SchemaLlmTests`), 7
-(`SchemaSensitiveTests`), 8 (`SchemaBuildTests`). `WaitsForIngi_S35a_*` waits for Ingi (52).
+**Random tests** (`SchemaRuleOverRandomTests`): 8o, 8p, 12z, 12aa, 31. The four `*_Long` ones are Explicit; to ask other
+files change `LongSeed`, and don't commit it. They let through a `SchemaInvalid`, a `ValidationError` and, for a write,
+a `VariableNotFound`; any other error is red. `Stops` in `SchemaFixture` refuses a `ServiceError` too.
 
-**Can't be written as worded:** a plang test can't see `****` (P31; C# S701 does). The plang tests P22 to P32 aren't
-built: plang-builder builds each stage's when its code is in.
-
-**Stage 4's old answers (80) are changed** (`stage4.md`): E4, E5, E6, E11, E13 moved to a schema's field and are
-green; IfHandler's two, A17, F9, C3b and `MissingIsEmpty` are red until stage 4. Decision 100 waits for Ingi: leave
-12e, 12h, 8d and stage 5's 13.
-
-**Next:**
-- When the coder commits a part: check its rows are green for their own reasons; 75's and 45ag stay green.
-
-**Gotchas:**
-- `SchemaPartsTests` (17a, 17b) and `SchemaChoiceTests` (12d) can eat the machine's memory: run them with
-  `DOTNET_GCHeapHardLimit=0x80000000`.
-- Two apps in a C# test share a store only after `AsOneTest()`, then `Another()` (`NeverSetFixture`).
-- A `Text(path)` of null is also an error: use `ReadsEmpty`.
-- A row refused as "is no word plang takes" can pass a test that only looks for the word.
-- S219 times each run against an ordinary input of an eighth the size, never a fixed bound.
-
-**Pattern:** a step in formal, run as a goal's, then the variable or error is read back.
-
+**Example of a row:**
 ```csharp
-await Made($"{{{Sent}, \"age\": \"42\"}}");
-await Assert.That(await Type("form.age")).IsEqualTo("number");
+await Made("{card: {number: \"4\"}}", "pay.schema.json");
+await Kept(place);                       // the store, or a snapshot
+await ReadsEmpty("back.holder");
 ```
+
+**What I got wrong, to not repeat:** tests green for nothing (a part that never applied, a `DoesNotContain` that could
+not fail, a value refused and counted as nothing wrong). See each new row red once, and pair a negative assert with a
+positive one.
