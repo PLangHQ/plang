@@ -60,6 +60,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 |---|---|---|---|
 | 26 | `write out %form.phone%`, `if %form.phone% is empty`, `"Call %form.phone%"`, not sent | prints nothing; true; `Call ` | check: some stop today |
 | 27 | `%form.phnoe%` in the same three | the step stops, naming `phnoe` and createUser | red for `if` |
+| 27a | `if %form.phnoe%` with every other operator (79): `is dict`, `is text`, `is createUser`, `is createUser.schema.json`, `is not createUser`, `=`, `contains`, `>`, `in`, and on the right side of `=` | the step stops, naming `phnoe`, each | red by reading for the three with createUser |
 | 28 | `%form.address.street%`, no address sent | empty | red |
 | 28a | `%form.items.first().note%`, the first line sent without its note (50): written out, inside a text, `is empty`; then `.note` misspelt | empty in the three; stops, naming the word | red by reading |
 | 28b | a method on a field that wasn't sent (50) | stops, and the error says the field is empty | red by reading |
