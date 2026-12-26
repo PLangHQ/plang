@@ -78,7 +78,8 @@ public class ScopeTests
         // step 0 reads only %path%, a parameter nobody set; %goals% is what it writes
         await Assert.That(Shown(goal.Step[0])).IsEqualTo("");
         await Assert.That(Shown(goal.Step[1])).IsEqualTo("%goals% list<goal>");
-        await Assert.That(Shown(goal.Step[2])).IsEqualTo("%goals% list<goal>, %item% goal");
+        // step 1 is a call, which may change %goals% (200): after it the list isn't known, nor an item of it
+        await Assert.That(Shown(goal.Step[2])).IsEqualTo("");
     }
 
     [Test]

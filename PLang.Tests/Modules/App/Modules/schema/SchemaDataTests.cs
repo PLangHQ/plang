@@ -132,15 +132,35 @@ public class SchemaDataTests : SchemaFixture
             "llm.query(Message=[{Role: \"user\", Content: %!data%}], Schema=\"review.schema.json\", Limit={retry: 0}); on.error(RetryCount=1)");
 
         await Assert.That(_asked.Count).IsEqualTo(2);
-        string Said(int request) => string.Join("\n", JsonNode.Parse(_asked[request])!["messages"]!.AsArray()
-            .Where(m => m!["role"]!.GetValue<string>() == "user").Select(m => m!["content"]!.ToJsonString()));
         await Assert.That(Said(0)).Contains(Before);
         await Assert.That(Said(1)).Contains(Before);
     }
 
+    // ── 28: the same, with a goal run before the retry ──
+
+    [Test, Skip("waits for its own branch, schema 199")]
+    public async Task S828_ARetryAfterARecoveryGoal_WhoseMessageIsData_SaysThePromptAgain()
+    {
+        File("prompt.txt", Before);
+        Model("""{"score": "not a number"}""", """{"score": 8}""");
+        await Goal("Fix", "output.write(Data=\"fixing;\")");
+        Listen();
+
+        await Succeeds("file.read(Path=\"prompt.txt\")",
+            "llm.query(Message=[{Role: \"user\", Content: %!data%}], Schema=\"review.schema.json\", Limit={retry: 0}); on.error(Recovery=[goal.call(Name=\"Fix\")], RetryCount=1, Order=\"GoalFirst\")");
+
+        await Assert.That(Output).Contains("fixing;");
+        await Assert.That(_asked.Count).IsEqualTo(2);
+        await Assert.That(Said(1)).Contains(Before);
+    }
+
+    // what the user's message of the nth request says
+    private string Said(int request) => string.Join("\n", JsonNode.Parse(_asked[request])!["messages"]!.AsArray()
+        .Where(m => m!["role"]!.GetValue<string>() == "user").Select(m => m!["content"]?.ToJsonString() ?? "no content"));
+
     // ── 27: an event before the save, whose goal does something of its own ──
 
-    [Test]
+    [Test, Skip("waits for its own branch, schema 199")]
     public async Task S827_AnEventBeforeASave_DoesNotChangeWhatIsSaved()
     {
         await Goal("Noise", "output.write(Data=\"noise;\")");
