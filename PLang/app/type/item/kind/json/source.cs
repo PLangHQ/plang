@@ -66,8 +66,8 @@ public class source : global::app.type.item.source
         return default;
     }
 
-    // A quoted value is its characters, read as json by whoever asks: that is how characters that are no json are kept
-    // unread, and so a json string goes so too, or the two would read alike.
+    // A quoted value is its characters, read as json by whoever asks: that is how characters that are no json, or are nested
+    // too deep to stand in another value, are kept unread, and so a json string goes so too, or they would read alike.
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
         var characters = Characters;
@@ -78,6 +78,7 @@ public class source : global::app.type.item.source
         }
         try { writer.Raw(characters); }
         catch (System.Text.Json.JsonException) { writer.String(characters); }
+        catch (global::app.error.AppException refused) when (refused.Error.Key == "ValueTooDeep") { writer.String(characters); }
         return default;
     }
 }

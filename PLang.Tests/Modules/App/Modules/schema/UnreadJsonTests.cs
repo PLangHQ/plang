@@ -83,12 +83,36 @@ public class UnreadJsonTests : SchemaFixture
         }
     }
 
+    [Test] // good json, nested deeper than it can be written inside something else
+    [MethodDataSource(nameof(Kept))]
+    public async Task OneNestedTooDeep_IsKeptAsItCame(string way)
+    {
+        var body = new string('[', 100) + new string(']', 100);
+        var before = await Asked(await Arrives(body));
+        await Ctx.Variable.Set("form", await Arrives(body));
+
+        await Assert.That(await Asked(await Kept(way))).IsEqualTo(before);
+    }
+
+    [Test] // plain json refuses it inside another value, as it does a broken one
+    public async Task OneNestedTooDeep_IsNotWrittenInsidePlainJson()
+    {
+        var form = Dict(await Arrives(new string('[', 100) + new string(']', 100)));
+        using var stream = new System.IO.MemoryStream();
+
+        var written = await Ctx.Format("application/json").Encode(stream, Ctx.Ok(form), Ctx, global::app.View.Out);
+
+        await Assert.That(written.Error?.Key).IsEqualTo("ValueTooDeep");
+        await Assert.That(stream.Length).IsEqualTo(0);
+    }
+
+    public static IEnumerable<string> Kept() => Ways;
+
     [Test] // inside a dict it stands beside the rest as it does alone
     [MethodDataSource(nameof(Inside))]
     public async Task InsideADict_IsKeptAsItCame(string body, string way)
     {
         var before = await Asked(await Arrives(body));
-        await Ctx.Variable.Set("rest", "here");
         await Ctx.Variable.Set("form", Dict(await Arrives(body)));
 
         var back = await Kept(way);
