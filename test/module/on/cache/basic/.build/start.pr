@@ -6,7 +6,8 @@
       "index": 0,
       "text": "save \"first-value\" to file 'testdata.txt'",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -35,7 +36,8 @@
       "index": 1,
       "text": "call ReadCached",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -47,7 +49,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/on/cache/basic/ReadCached"
+              "value": "ReadCached"
             }
           ]
         }
@@ -55,9 +57,10 @@
     },
     {
       "index": 2,
-      "text": "write out \"  1st call returned: %fileData.Value%\"",
+      "text": "write out \"  1st call returned: %fileData%\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -70,16 +73,13 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "  1st call returned: %fileData.Value%",
+              "value": "  1st call returned: %fileData%",
               "variable": [
                 {
-                  "text": "%fileData.Value%",
+                  "text": "%fileData%",
                   "code": [
                     {
                       "variable": "fileData"
-                    },
-                    {
-                      "property": "Value"
                     }
                   ]
                 }
@@ -93,7 +93,8 @@
       "index": 3,
       "text": "save \"second-value\" to file 'testdata.txt'",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -122,7 +123,8 @@
       "index": 4,
       "text": "call ReadCached",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -134,7 +136,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/on/cache/basic/ReadCached"
+              "value": "ReadCached"
             }
           ]
         }
@@ -142,9 +144,10 @@
     },
     {
       "index": 5,
-      "text": "write out \"  2nd call returned: %fileData.Value% (should still be 'first-value' if cached)\"",
+      "text": "write out \"  2nd call returned: %fileData% (should still be 'first-value' if cached)\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -157,16 +160,13 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "  2nd call returned: %fileData.Value% (should still be 'first-value' if cached)",
+              "value": "  2nd call returned: %fileData% (should still be 'first-value' if cached)",
               "variable": [
                 {
-                  "text": "%fileData.Value%",
+                  "text": "%fileData%",
                   "code": [
                     {
                       "variable": "fileData"
-                    },
-                    {
-                      "property": "Value"
                     }
                   ]
                 }
@@ -180,7 +180,8 @@
       "index": 6,
       "text": "save \"key-value-1\" to file 'keytest.txt'",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "comment": "Test 2: custom cache key",
       "code": [
@@ -210,7 +211,8 @@
       "index": 7,
       "text": "call ReadWithKey",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -222,7 +224,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/on/cache/basic/ReadWithKey"
+              "value": "ReadWithKey"
             }
           ]
         }
@@ -230,9 +232,10 @@
     },
     {
       "index": 8,
-      "text": "write out \"  key test 1st: %keyData.Value%\"",
+      "text": "write out \"  key test 1st: %keyData%\"",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
@@ -245,16 +248,13 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "  key test 1st: %keyData.Value%",
+              "value": "  key test 1st: %keyData%",
               "variable": [
                 {
-                  "text": "%keyData.Value%",
+                  "text": "%keyData%",
                   "code": [
                     {
                       "variable": "keyData"
-                    },
-                    {
-                      "property": "Value"
                     }
                   ]
                 }
@@ -268,7 +268,8 @@
       "index": 9,
       "text": "save \"key-value-2\" to file 'keytest.txt'",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
@@ -297,7 +298,8 @@
       "index": 10,
       "text": "call ReadWithKey",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
@@ -309,7 +311,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/on/cache/basic/ReadWithKey"
+              "value": "ReadWithKey"
             }
           ]
         }
@@ -317,9 +319,10 @@
     },
     {
       "index": 11,
-      "text": "write out \"  key test 2nd: %keyData.Value% (should still be 'key-value-1' if cached)\"",
+      "text": "write out \"  key test 2nd: %keyData% (should still be 'key-value-1' if cached)\"",
       "line": {
-        "number": 15
+        "number": 15,
+        "indent": 0
       },
       "code": [
         {
@@ -332,16 +335,13 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "  key test 2nd: %keyData.Value% (should still be 'key-value-1' if cached)",
+              "value": "  key test 2nd: %keyData% (should still be 'key-value-1' if cached)",
               "variable": [
                 {
-                  "text": "%keyData.Value%",
+                  "text": "%keyData%",
                   "code": [
                     {
                       "variable": "keyData"
-                    },
-                    {
-                      "property": "Value"
                     }
                   ]
                 }
@@ -355,7 +355,8 @@
       "index": 12,
       "text": "delete file 'testdata.txt'",
       "line": {
-        "number": 17
+        "number": 17,
+        "indent": 0
       },
       "comment": "Cleanup",
       "code": [
@@ -387,7 +388,8 @@
       "index": 13,
       "text": "delete file 'keytest.txt'",
       "line": {
-        "number": 18
+        "number": 18,
+        "indent": 0
       },
       "code": [
         {
@@ -415,9 +417,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/cache/basic/Start.goal",
-  "prPath": "/module/on/cache/basic/.build/start.pr",
-  "hash": "a0342f43e4284305e4b19906c77648a0d190cef96bb1a7ee5308083f240d9922"
+  "file": "Start.goal",
+  "hash": "8fd18b486e24496f501e52bfcc0991ec94de215cfa4700f27d58824c9a947b3f"
 }

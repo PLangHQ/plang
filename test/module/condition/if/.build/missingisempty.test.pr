@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "Decision 463: \"is empty\" is \"not truthy\" — a value that doesn't exist, or is empty, is not truthy, and the value\nanswers for itself. The os bot's report: %event.guest% on {\"mouse\": …} said not empty, silently.",
+  "comment": "\"is empty\" is \"not truthy\": a value that is there and empty is not truthy, and the value answers for itself. A\nproperty its value hasn't stops the step: nothing is answered about what isn't there.",
   "step": [
     {
       "index": 0,
@@ -53,7 +53,7 @@
     },
     {
       "index": 1,
-      "text": "variable.set(Name=%empty%, Value=\"no\")",
+      "text": "variable.set(Name=%empty%, Value=\"not stopped\")",
       "line": {
         "number": 5,
         "indent": 0
@@ -85,7 +85,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "no"
+              "value": "not stopped"
             }
           ],
           "default": [
@@ -102,7 +102,7 @@
     },
     {
       "index": 2,
-      "text": "condition.if(Left=%event.guest%, Operator=\"isempty\") { variable.set(Name=%empty%, Value=\"yes\") }",
+      "text": "condition.if(Left=%event.guest%, Operator=\"isempty\") { variable.set(Name=%ran%, Value=\"yes\") }; on.error(Recovery=[variable.set(Name=%empty%, Value=%!error.Key%)])",
       "line": {
         "number": 6,
         "indent": 0
@@ -145,7 +145,7 @@
           "child": [
             {
               "index": 0,
-              "text": "variable.set(Name=%empty%, Value=\"yes\")",
+              "text": "variable.set(Name=%ran%, Value=\"yes\")",
               "line": {
                 "number": 6,
                 "indent": 0
@@ -160,13 +160,13 @@
                       "type": {
                         "name": "variable"
                       },
-                      "value": "%empty%",
+                      "value": "%ran%",
                       "variable": [
                         {
-                          "text": "%empty%",
+                          "text": "%ran%",
                           "code": [
                             {
-                              "variable": "empty"
+                              "variable": "ran"
                             }
                           ]
                         }
@@ -193,12 +193,89 @@
               ]
             }
           ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%empty%",
+                      "variable": [
+                        {
+                          "text": "%empty%",
+                          "code": [
+                            {
+                              "variable": "empty"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.Key%",
+                      "variable": [
+                        {
+                          "text": "%!error.Key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "Key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
         }
       ]
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"yes\", Actual=%empty%, Message=\"a property its value hasn't is empty\")",
+      "text": "assert.equals(Expected=\"VariableNotFound\", Actual=%empty%, Message=\"is empty of a property its value hasn't stops\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -213,7 +290,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "yes"
+              "value": "VariableNotFound"
             },
             {
               "name": "Actual",
@@ -238,7 +315,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "a property its value hasn't is empty"
+              "value": "is empty of a property its value hasn't stops"
             }
           ]
         }
@@ -246,7 +323,7 @@
     },
     {
       "index": 4,
-      "text": "variable.set(Name=%filled%, Value=\"no\")",
+      "text": "variable.set(Name=%filled%, Value=\"not stopped\")",
       "line": {
         "number": 8,
         "indent": 0
@@ -278,7 +355,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "no"
+              "value": "not stopped"
             }
           ],
           "default": [
@@ -295,7 +372,7 @@
     },
     {
       "index": 5,
-      "text": "condition.if(Left=%event.guest%, Operator=\"isnotempty\") { variable.set(Name=%filled%, Value=\"yes\") }",
+      "text": "condition.if(Left=%event.guest%, Operator=\"isnotempty\") { variable.set(Name=%ran%, Value=\"yes\") }; on.error(Recovery=[variable.set(Name=%filled%, Value=%!error.Key%)])",
       "line": {
         "number": 9,
         "indent": 0
@@ -338,7 +415,7 @@
           "child": [
             {
               "index": 0,
-              "text": "variable.set(Name=%filled%, Value=\"yes\")",
+              "text": "variable.set(Name=%ran%, Value=\"yes\")",
               "line": {
                 "number": 9,
                 "indent": 0
@@ -353,13 +430,13 @@
                       "type": {
                         "name": "variable"
                       },
-                      "value": "%filled%",
+                      "value": "%ran%",
                       "variable": [
                         {
-                          "text": "%filled%",
+                          "text": "%ran%",
                           "code": [
                             {
-                              "variable": "filled"
+                              "variable": "ran"
                             }
                           ]
                         }
@@ -386,12 +463,89 @@
               ]
             }
           ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%filled%",
+                      "variable": [
+                        {
+                          "text": "%filled%",
+                          "code": [
+                            {
+                              "variable": "filled"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.Key%",
+                      "variable": [
+                        {
+                          "text": "%!error.Key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "Key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
         }
       ]
     },
     {
       "index": 6,
-      "text": "assert.equals(Expected=\"no\", Actual=%filled%, Message=\"a property its value hasn't is not 'not empty'\")",
+      "text": "assert.equals(Expected=\"VariableNotFound\", Actual=%filled%, Message=\"is not empty of a property its value hasn't stops\")",
       "line": {
         "number": 10,
         "indent": 0
@@ -406,7 +560,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "no"
+              "value": "VariableNotFound"
             },
             {
               "name": "Actual",
@@ -431,7 +585,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "a property its value hasn't is not 'not empty'"
+              "value": "is not empty of a property its value hasn't stops"
             }
           ]
         }
@@ -1290,5 +1444,5 @@
   ],
   "visibility": "Public",
   "file": "MissingIsEmpty.test.goal",
-  "hash": "b8ada705ff59dc70fd19a235d12c7bcd75e9834704a188304160efebe113c031"
+  "hash": "83ddab0b4846c69c98a43ba4008072c437118659978073e1a261e7d89c8b30e5"
 }
