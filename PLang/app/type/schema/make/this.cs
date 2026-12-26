@@ -102,6 +102,9 @@ internal sealed class @this(global::app.actor.context.@this context)
             }
             else if (await Inside(property.Type, item, property.Name) is { } value) entries[property.Name] = value;
         }
+        if (type.Schema?.IsOpen == true)
+            foreach (var entry in dict.Entries(context))
+                if (type.Schema.Property[entry.Name] == null) entries[entry.Name] = entry;
         // a dict of one type takes any name, beside the fields its schema has
         if (element != null)
             foreach (var entry in dict.Entries(context))

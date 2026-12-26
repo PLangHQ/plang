@@ -35,9 +35,11 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
     private readonly System.Collections.Generic.List<string> _place = [];
 
     /// <summary>The type a field said to be <paramref name="type"/> has, a list of another all the way in; null when no
-    /// field may have it. An image has its rule there: it is made of its own bytes, never of a file's name.</summary>
+    /// field may have it. Any value stays any value, and is held as it came. An image has its rule there: it is made of
+    /// its own bytes, never of a file's name.</summary>
     internal static global::app.type.@this? Of(global::app.type.@this type)
     {
+        if (type.Polymorphic) return type;
         if (!_must.ContainsKey(type.Name)) return null;
         if (type.Name == "image" && type.Schema == null)
             return new(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(new(), [new item.image.rule.format()]) };
@@ -112,7 +114,8 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
         if (schema.@this.IsFile(name))
             return _isStep ? await schemas.Load(name, context)
                 : throw Refused("a schema's file is named by the step itself, never by a variable");
-        return types.Contains(name) && Of(types[name]) is { } type ? type
+        // any value is said by a file that gives no type, and has no name here
+        return types.Contains(name) && Of(types[name]) is { Polymorphic: false } type ? type
             : throw Refused($"'{name}' is no type a field may have. It is one of: {string.Join(", ", _must.Keys.Order())}, or a schema's file");
     }
 

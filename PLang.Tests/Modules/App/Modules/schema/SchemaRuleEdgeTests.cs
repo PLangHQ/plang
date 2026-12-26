@@ -230,4 +230,41 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
     [Arguments("[0, -0.0]")]
     public async Task UniqueItems_OfOneNumberWrittenTwoWays_AreTheSame(string sent)
         => await Breaks("{\"type\": \"array\", \"uniqueItems\": true}", sent, "uniqueItems");
+
+    [Test] // no `type` is any value, and its rule is kept
+    public async Task AdditionalProperties_WithARuleAndNoType_IsAsked()
+    {
+        const string field = "{\"type\": \"object\", \"additionalProperties\": {\"enum\": [\"a\", \"b\"]}}";
+        await Fits(field, "{x: \"a\"}");
+        await Breaks(field, "{x: \"c\"}", "enum", at: "v.x");
+
+        const string rows = "{\"type\": \"object\", \"additionalProperties\": {\"type\": \"array\", \"items\": {\"enum\": [\"a\"]}}}";
+        await Fits(rows, "{x: [\"a\"]}");
+        await Breaks(rows, "{x: [\"c\"]}", "enum", at: "v.x[0]");
+    }
+
+    [Test] // any other field is taken, as it came
+    public async Task AdditionalProperties_OfAnyValue_TakesTheOtherFields()
+    {
+        await Fits("{\"type\": \"object\", \"properties\": {\"n\": {\"type\": \"integer\"}}, \"additionalProperties\": {}}", "{n: \"1\", x: [2], y: \"b\"}");
+
+        await Assert.That(await Text("form.v.y")).IsEqualTo("b");
+        await Assert.That(await Text("form.v.x[0]")).IsEqualTo("2");
+        await Assert.That(await Type("form.v.n")).StartsWith("number");
+    }
+
+    [Test] // kept as it was sent, and a name nobody sent is still no field
+    [Arguments("true")]
+    [Arguments("{}")]
+    [Arguments("{\"description\": \"any\"}")]
+    public async Task AdditionalProperties_True_KeepsTheOtherFields(string open)
+    {
+        File("open.schema.json", $"{{\"type\": \"object\", \"properties\": {{\"n\": {{\"type\": \"integer\"}}}}, \"additionalProperties\": {open}}}");
+        await Made("{n: \"1\", x: \"2\"}", "open.schema.json");
+
+        await Assert.That(await Text("form.x")).IsEqualTo("2");
+        await Assert.That(await Type("form.x")).IsEqualTo("text");
+        await Stops(["variable.set(Name=%a%, Value=%form.y%)"], "y");
+        await Is("form", "open", true);
+    }
 }

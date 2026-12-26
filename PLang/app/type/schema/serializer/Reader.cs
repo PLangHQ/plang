@@ -26,7 +26,7 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
         // what the whole is, holding the file
         return new global::app.type.@this(read.Type.Family, read.Type.kind.IsEmpty ? null : read.Type.kind, false, null)
         {
-            Schema = new(read.Type.Schema?.Property ?? new(), read.Type.Schema?.Rule ?? [], path),
+            Schema = new(read.Type.Schema?.Property ?? new(), read.Type.Schema?.Rule ?? [], path) { IsOpen = read.Type.Schema?.IsOpen == true },
         };
     }
 
@@ -87,12 +87,20 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
         (item.@this Schema, string Place)? each = about.TryGetValue("items", out var items) ? (items, $"{place}[]")
             : about.TryGetValue("additionalProperties", out var additional) && additional is item.dict.@this
                 ? (additional, place.Length == 0 ? "*" : $"{place}.*") : null;
+        // `true`, or a schema that says nothing, keeps the other fields as they came
+        var isOpen = about.TryGetValue("additionalProperties", out var others) && others is item.@bool.@this { Value: true };
         if (each is { } inside)
-            type = new global::app.type.@this(type, type.kind.Coin((await Property(inside.Schema, "", inside.Place)).Type), false, null);
+        {
+            var element = (await Property(inside.Schema, "", inside.Place)).Type;
+            isOpen = type.Name == "dict" && element is { Polymorphic: true, Schema: null };
+            if (!isOpen)
+                type = new global::app.type.@this(type, type.kind.Coin(element)
+                    ?? throw Refused($"a {type.Name} can't be of '{element.Face}'", inside.Place), false, null);
+        }
         else if (about.TryGetValue("format", out var format)) type = Format(format, place);
 
         if (rule.Count > 0 || about.ContainsKey("properties"))
-            type = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(property, [.. rule]) };
+            type = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(property, [.. rule]) { IsOpen = isOpen } };
         return new property.@this
         {
             Name = name, Type = type, Nullable = nullable, Default = await Default(@default, type, nullable, place),

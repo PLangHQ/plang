@@ -54,6 +54,10 @@ public sealed class @this
     /// schema of a value that has no fields.</summary>
     public property.list.@this Property { get; }
 
+    /// <summary>Whether a field it doesn't name is kept, as it was sent (<c>"additionalProperties": true</c>). A name that
+    /// wasn't sent is still no field of it.</summary>
+    internal bool IsOpen { get; init; }
+
     /// <summary>The field <paramref name="name"/> of a value that doesn't hold it (<c>data.IsUnsent</c>); null when it is
     /// no field.</summary>
     internal global::app.data.@this? Unsent(string name, global::app.actor.context.@this context)
