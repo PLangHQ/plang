@@ -481,6 +481,10 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 21 | `set default %x% = 5` (192): `%x%` handed in and not known; known as a text before; then an option that takes only a text | builds, both; a `%x%` known as a list before still stops where no list goes |
 | 22 | the writer's request (194): an app with `order.schema.json` in a folder, `createUser.schema.json` in the root, and `line.schema.json` in two folders; an app with none; a file added between two builds | one line, `This app's schemas: createUser, line, order`; no line, and the request is as today, letter for letter; the new name is there at the next build |
 | 23 | `if %row% is order` in a goal that names no schema (194), 20 builds, and EachRowIsAnOrder; beside it `if %status% is "order"`, `if %status% is order` and `if %answer% is review`, where the value is a word; one of each in Icelandic. No test, the builder's measure | the first are type checks; the others compare the word. Today the first is `==` |
+| 24 | the model's reply in `%!data%` (197): a schema with a sensitive field, the request going through http to a made-up server (a test's saved answers never send one, so they can't show it). An answer that doesn't fit, with `on error` writing `%!data%`; a good answer, with an event after `llm.query` writing it | the made-up secret is nowhere; `%!data%` is what the step before left |
+| 25 | `read a.txt`, then a save of `%!data%` to a place outside the app that it has a permission for; the same through a signed http request with `%!data%` as its body (197) | the file, and the body, hold what `a.txt` holds |
+| 26 | `read prompt.txt`, then a query whose message is `%!data%`, with `on error, retry 1 time`, the first answer one that doesn't fit and `limit.retry` 0 (197) | the second request says what `prompt.txt` says |
+| 27 | an event before `file.save` that calls a goal which writes something out, and a save of `%!data%` after a read (197) | not known; the file should hold what was read. If it's red it's reported, not mended here |
 
 
 ## The plang tests, in words (62)
