@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-26:** stages 1 to 4 are built, with Ingi's answers (115). Stage 5's three commits are in (142, 155): a kept value is still of its schema, and answers as it did before it was kept. What is left of it is in 155. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
+**Status, 2026-12-26:** stages 1 to 5 are built, with Ingi's answers (115). A kept value is still of its schema, and answers as it did before it was kept (142, 155 to 167); the review of stage 5's last commits, its bench and security's pass are left. Stage 6 is next. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
 
 ## Why
 
@@ -238,5 +238,6 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `Is(name, context)` instead of `Is(name, types)`, on `data` and `item` (75, Ingi's yes 2026-12-26) | the value itself answers `is <word>`, in one place |
 | internal members on `type` (`IsShaped`, `IsNested`, `Takes(value)`, `Element`, `Field(name)`, `Unshaped`), on a list's kind (`Element`), on `dict` (`Remove(key)`) and on the variable's step (`Asked`, `Placed`, `Runs`) (110, Ingi's yes 2026-12-26) | what a type with a schema knows of what is in a value, and what a write asks |
 | `error.detail`, a dict, instead of `error.details` (115, Ingi 2026-12-26) | a singular name |
+| `json.IsRow(JsonElement)`, internal (157, Ingi's yes 2026-12-26) | a restore asks whether a record is a kept row of what it has parsed already, and writes no text of it to ask |
 
-The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110 or 115. Anything more on a locked surface comes to the architect first.
+The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110, 115 or 157. Anything more on a locked surface comes to the architect first.
