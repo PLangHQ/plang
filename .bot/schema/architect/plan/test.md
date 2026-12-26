@@ -257,6 +257,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8i | as 8f with "US", and `state` is `"ZZ"`, in no list the file has | refused at `address.state`; `%form%` as it was |
 | 8j | `set %n[0]% = 5` and `add 5 to %n%` on a `list of number` (97, 103), in bytes | what a plain list pays |
 | 8k | as 8f with "IS": `set %form.address% = {street, state: "New York"}`, which no part takes (106); the same with a name that nothing in the file says | refused at `address.state`; the unknown name is left out and the write goes on, as today |
+| 8l | 8f and 8k again with the names in other letters, `{Street, State}` (107), with "US", with "IS", and `State: "New York"` | as 8f and 8k: kept, or refused at `address.state`; never quietly gone |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
