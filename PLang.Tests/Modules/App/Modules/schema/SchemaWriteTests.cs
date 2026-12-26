@@ -1118,7 +1118,27 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%form.nmae%, Value=1)"], "nmae");
     }
 
-    // ── 8u (125, 112): a part that lets any name through names none ──
+    // ── 8v (145): a write loses no field quietly; then 8u (125, 112): a part that lets any name through names none ──
+
+    [Test]
+    public async Task S308v_AWriteThatWouldLoseAField_IsRefused_NamingIt_AndOneThatLosesNone_IsTaken()
+    {
+        // a `then` with nothing in it applies for `k` "1", so what the `else` says of `a` and its `p` doesn't
+        File("lose.schema.json", """
+            { "type": "object",
+              "properties": { "k": { "type": "string" }, "a": { "type": "object", "properties": { "p": { "type": "object" } } } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": {},
+              "else": { "properties": { "a": { "properties": { "r": { "type": "integer" },
+                        "p": { "properties": { "p": { "type": "string" } } } } } } } }
+            """);
+
+        await Stops([.. Make("{k: \"1\"}", "lose.schema.json"), "variable.set(Name=%form.a%, Value={r: 7, p: {q: \"x\"}})"], "a.r");
+        await ReadsEmpty("form.a");
+
+        await Succeeds("variable.set(Name=%form.a%, Value={p: {q: \"x\"}})");
+        await Assert.That(await Text("form.a.p.q")).IsEqualTo("x");
+    }
 
     [Test]
     public async Task S308u_ANameOnlyTheOtherOptionWouldLetThrough_IsLeftOut_AsAsDoes()

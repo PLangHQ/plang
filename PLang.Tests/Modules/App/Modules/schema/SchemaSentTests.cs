@@ -244,6 +244,98 @@ public class SchemaSentTests : SchemaFixture
         await IsTheDictSent(at, type, value);
     }
 
+    // ── 25a (145): unread json at every depth, past what plang's readers read, is kept and sent as it came ──
+
+    public static IEnumerable<(string shape, string stands, string way)> Depths() =>
+        from shape in new[] { "arrays", "objects" }
+        from stands in new[] { "alone", "a field", "a row" }
+        from way in Ways
+        select (shape, stands, way);
+
+    [Test]
+    [MethodDataSource(nameof(Depths))]
+    public async Task S525a_UnreadJson_AtEveryDepth_ReadsBackAsItCame_OrWithTheErrorItGave(string shape, string stands, string way)
+    {
+        var wrong = new List<string>();
+        for (var depth = 1; depth <= 70 && wrong.Count < 5; depth++)
+        {
+            // an app of its own for each depth: a snapshot takes every variable, and none is left of the depth before
+            Another();
+            Serves();
+            var json = shape == "arrays" ? new string('[', depth) + new string(']', depth)
+                : string.Concat(Enumerable.Repeat("{\"a\":", depth - 1)) + "{}" + new string('}', depth - 1);
+            try
+            {
+                // one is read, to know what it answers; the one kept is never read
+                await Holds(json, stands);
+                var deepest = string.Concat(Enumerable.Repeat(shape == "arrays" ? "[0]" : ".a", depth - 1)) + ".count";
+                var before = await Answer("form", stands, deepest);
+                await Holds(json, stands);
+
+                await KeptAs(way, depth);
+
+                var after = await Answer("back", stands, deepest);
+                if (after != before) wrong.Add($"{depth}: {Short(before)} is now {Short(after)}");
+            }
+            catch (Exception broke) { wrong.Add($"{depth}: {Short(broke.Message)}"); }
+        }
+
+        await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
+
+        static string Short(string said) => said.Length > 200 ? said[..200] : said;
+    }
+
+    // %form% is the json, as a request's body brings it: by itself, in a dict's field, or as a list's row
+    private async Task Holds(string json, string stands)
+    {
+        await Ctx.Variable.Set("body", await App.type.list.Mime("application/json")
+            .Decode(System.Text.Encoding.UTF8.GetBytes(json), Ctx, "request"));
+        // put in by a write: a dict or list written out in a step with %body% in it reads the body
+        await Succeeds(stands switch
+        {
+            "alone" => ["variable.set(Name=%form%, Value=%body%)"],
+            "a field" => ["variable.set(Name=%form%, Value={})", "variable.set(Name=%form.f%, Value=%body%)"],
+            _ => new[] { "variable.set(Name=%form%, Value=[0])", "variable.set(Name=%form[0]%, Value=%body%)" },
+        });
+        await Succeeds("variable.set(Name=%body%, Value=0)");
+    }
+
+    // what reading down the json in %name% answers: the count at its deepest, or the error's key
+    private async Task<string> Answer(string name, string stands, string deepest)
+    {
+        var at = stands switch { "alone" => name, "a field" => name + ".f", _ => name + "[0]" };
+        var read = await Run($"variable.set(Name=%seen%, Value=\"<%{at}{deepest}%>\")");
+        return read.Success ? await Text("seen") ?? "" : "error " + read.Error!.Key;
+    }
+
+    // %back% is %form% kept the given way and read back; a failure to keep or read it is thrown
+    private async Task KeptAs(string way, int depth)
+    {
+        switch (way)
+        {
+            case "a .plang file":
+                await Succeeds("file.save(Path=\"kept.plang\", Value=%form%)", "variable.set(Name=%form%, Value=0)",
+                    "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)");
+                break;
+            case "sent as plang":
+                await Succeeds(SendOn, Back);
+                break;
+            case "a snapshot":
+                var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+                await App.Restore(await Ctx.Snapshot(text), Ctx);
+                await Ctx.Variable.Set("back", await Ctx.Variable.Get("form"));
+                break;
+            default:
+                var saved = await App.store.Set("kept", "deep" + depth, await Ctx.Variable.Get("form"));
+                await Assert.That(saved.Success).IsTrue().Because(saved.Error?.Message ?? "");
+                var kept = await App.store.Get<global::app.type.item.@this>("kept", "deep" + depth);
+                await Assert.That(kept.Success).IsTrue().Because(kept.Error?.Message ?? "");
+                // handed on as it was read back, its content unread
+                await Ctx.Variable.Set("back", new global::app.data.@this("back", kept.Peek() as global::app.type.item.@this, context: Ctx));
+                break;
+        }
+    }
+
     // ── 25 (131): json with a line break after it, or spaces before it, never read, is kept and sent as it came ──
 
     private static readonly string[] Spaced = ["{\"a\": 1}\n", "  {\"a\": 1}", "{\"a\": 1}\r\n"];

@@ -29,6 +29,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         public JsonObject Top()
         {
             if (Chance(10)) return Reaching();
+            if (Chance(10)) return Unsaid();
             // the file says an object itself, and a part says only a condition of it
             if (Chance(25))
             {
@@ -67,6 +68,37 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 ["properties"] = new JsonObject { [outer] = middle },
                 ["if"] = Asks(1),
                 ["then"] = Says(outer)
+            };
+        }
+
+        // an object with a field that is any object, and an `else` that says more of both, beside a `then` that says
+        // nothing: when the `then` applies, what the `else` names is said by no part that does (145)
+        private JsonObject Unsaid()
+        {
+            var (outer, inner) = (One(Objects), One(Objects));
+            var said = new JsonObject
+            {
+                ["properties"] = new JsonObject
+                {
+                    ["r"] = new JsonObject { ["type"] = "integer" },
+                    [inner] = Object(3, false)
+                }
+            };
+            return new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject
+                {
+                    ["k"] = new JsonObject { ["type"] = "string" },
+                    [outer] = new JsonObject
+                    {
+                        ["type"] = "object",
+                        ["properties"] = new JsonObject { [inner] = new JsonObject { ["type"] = "object" } }
+                    }
+                },
+                ["if"] = Asks(2),
+                ["then"] = new JsonObject(),
+                ["else"] = new JsonObject { ["properties"] = new JsonObject { [outer] = said } }
             };
         }
 
