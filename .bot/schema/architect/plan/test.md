@@ -62,6 +62,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 28 | `%form.address.street%`, no address sent | empty | red |
 | 28a | `%form.items.first().note%`, the first line sent without its note (50): written out, inside a text, `is empty`; then `.note` misspelt | empty in the three; stops, naming the word | red by reading |
 | 28b | a method on a field that wasn't sent (50) | stops, and the error says the field is empty | red by reading |
+| 28c | `list.count`, `first`, `join` and `contains` on a list field that wasn't sent (57) | as on a variable set to empty, and the error says it is empty | red: "is a list, not a list" |
 | 29 | `%form.address.stret%`, no address sent | stops | red |
 | 30 | a field called `count`, sent and not sent | the field; empty, never the number of fields | red when not sent |
 | 31 | `if variable %form.phone% exists`: not sent, sent, sent empty (`""`) | false, true, true | red: no such type; green on a plain dict |
@@ -118,6 +119,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | # | What | Expected | Today |
 |---|---|---|---|
 | 45aa | a type held in a variable, `{name: "text", template: "plang"}`, also one level down in a `kind`, and a value with `%secret%` written in it (51) | stops, naming `template`; the value is as it was, nothing filled in | red: dropped unsaid |
+| 45ab | a type held in a variable, `{name: "dict", kind: {name: X}}` with X each of `path`, `file`, `url`, `goal`, `variable`, and a list of such a dict (57) | stops, naming the word; nothing sent is made one, no permission asked | red: `path` is made |
+| 45ac | the same, nested 65 deep and 10,000 deep, by a loop of `set %t% = {name: "list", kind: %t%}` (57) | stops, saying it is too deep; the process lives | red: 10,000 ends it |
 | 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
