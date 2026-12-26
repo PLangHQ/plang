@@ -831,6 +831,15 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That(Said()).IsEqualTo(Said3 + """{"name":"the person\u0027s name","kind":"adult or child"}""");
     }
 
+    [Test] // a file's name said as a type's name is the file, as the bare name is (170)
+    public async Task S623_AFilesNameAsTheSchemasName_IsThatSchema()
+    {
+        await Succeeds(Review("{name: \"review.schema.json\"}"));
+
+        await Assert.That(await Type("review")).IsEqualTo("review");
+        await Assert.That(await Type("review.score")).StartsWith("number");
+    }
+
     [Test] // an object is a schema only when its name is `list` or `dict` (170)
     public async Task S623_ADictWithASchemaKey_UnderAnotherName_IsFreeWords()
     {
