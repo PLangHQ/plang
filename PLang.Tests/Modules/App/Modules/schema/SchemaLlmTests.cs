@@ -368,14 +368,14 @@ public class SchemaLlmTests : SchemaFixture
     public async Task S614_TheValidator_IsAskedOnlyOfAnAnswerThatFits_AndTheySharetheRetries()
     {
         // the answer is the review, its score a number (169)
-        await Goal("Check", "output.write(Data=\"got %response!type% %response.score!type% %response.why%\")",
+        await Goal("Check", "output.write(Data=\"got %response!type% %response.score% %response.score!type% %response.why%\")",
             "error.throw(Message=\"no\")");
         Listen();
         Answers(DoesNotFit, Fits);
 
         await Fails(Review(rest: ", Limit={retry: 1}, OnValidateResponse=goal.call(Name=\"Check\")"), asked: 2);
 
-        await Assert.That(Output).Contains("got review number").And.Contains("good");
+        await Assert.That(Output).Contains("got review 8 number").And.Contains("good");
         await Assert.That(Output).DoesNotContain("sent-7731");
     }
 
@@ -601,6 +601,24 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That(_model.CallCount).IsEqualTo(0);
     }
 
+    [Test] // the examples stand on a plain field, which a file building on it says is a secret (170)
+    public async Task S622_AnExampleOfAFieldAnotherFileMakesSecret_IsRefused()
+    {
+        File("person.schema.json", """
+            { "type": "object", "properties": { "pin": { "type": "string", "examples": ["made-up-1111"] } } }
+            """);
+        File("employee.schema.json", """
+            { "type": "object", "allOf": [ { "$ref": "person.schema.json" } ], "properties": { "pin": { "type": "string", "format": "sensitive" } } }
+            """);
+
+        var result = await Run(Review("\"employee.schema.json\""));
+
+        await Assert.That(result.Success).IsFalse().Because("the file it builds on says the secret's own value");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("pin").And.DoesNotContain("made-up");
+        await Assert.That(_model.CallCount).IsEqualTo(0);
+    }
+
     [Test]
     public async Task S622_ASensitiveFieldsPatternAndDescription_AreSent()
     {
@@ -646,6 +664,21 @@ public class SchemaLlmTests : SchemaFixture
         var seen = await Text("seen");
         await Assert.That(seen).IsNotNull().And.IsNotEqualTo("");
         await Assert.That(seen!).DoesNotContain("sent-7731");
+    }
+
+    // ── 27: a continued query that names its own format (170) ──
+
+    [Test]
+    public async Task S627_AContinuedQueryThatAsksForMd_SendsNoSchema_AndAnswersMd()
+    {
+        await Succeeds(Query("Schema=\"review.schema.json\"") + "; variable.set(Name=%first%, Value=%!data%)");
+        Answers("```md\n# hi\n```");
+
+        await Succeeds(Query("Conversation={continue: %first%}, Format=\"md\"", "and again")
+            + "; variable.set(Name=%out%, Value=%!data%)");
+
+        await Assert.That(_asked[1]).Contains("md").And.DoesNotContain("how good");
+        await Assert.That(await Type("out")).IsEqualTo("text<md>");
     }
 
     // ── stage 7, 13 to 16 (169): an llm step whose schema has a sensitive field ──
@@ -798,16 +831,28 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That(Said()).IsEqualTo(Said3 + """{"name":"the person\u0027s name","kind":"adult or child"}""");
     }
 
+    [Test] // an object is a schema only when its name is `list` or `dict` (170)
+    public async Task S623_ADictWithASchemaKey_UnderAnotherName_IsFreeWords()
+    {
+        Answers("""{"anything": "goes"}""");
+
+        await Succeeds(Review("{name: \"the table's name\", schema: \"its columns\", rows: \"how many\"}"));
+
+        await Assert.That(Said()).StartsWith(Said3).And.Contains("its columns").And.Contains("how many");
+        await Assert.That(_model.CallCount).IsEqualTo(1);
+    }
+
     [Test]
-    [Arguments("{name: \"dict\", schema: {score: \"nmber\"}}")]
-    [Arguments("{name: \"dict\", kind: \"nmber\"}")]
-    public async Task S623_ATypeThatIsMeant_AndMisspelt_IsAnError_AndTheModelIsNotAsked(string schema)
+    [Arguments("{name: \"dict\", schema: {score: \"nmber\"}}", "nmber")]
+    [Arguments("{name: \"dict\", kind: \"nmber\"}", "nmber")]
+    [Arguments("{name: \"dict\", schema: {score: \"number\"}, title: \"x\"}", "title")]
+    public async Task S623_ATypeThatIsMeant_AndWrong_IsAnError_AndTheModelIsNotAsked(string schema, string named)
     {
         var result = await Run(Review(schema));
 
-        await Assert.That(result.Success).IsFalse().Because("nmber is no type");
+        await Assert.That(result.Success).IsFalse().Because($"{named} is wrong in it");
         await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
-        await Assert.That(result.Error.Message).Contains("nmber");
+        await Assert.That(result.Error.Message).Contains(named);
         await Assert.That(_model.CallCount).IsEqualTo(0);
     }
 
