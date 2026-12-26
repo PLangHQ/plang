@@ -1,0 +1,13 @@
+/ red until the llm's answer is made its schema's type (stage 6)
+/ fields said in the step are made, and a misspelt one stops
+AShortFormAnswer
+- ask llm, system: "Judge the sentiment", user: "I loved it", schema: {sentiment: text, score: number}, write to %answer%
+- assert %answer.score% is greater than or equal to 0
+- call ReadMisspelt, on error call Noted
+- assert %message% contains "sentimnet"
+
+ReadMisspelt
+- write out %answer.sentimnet%
+
+Noted
+- set %message% = %!error.message%

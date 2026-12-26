@@ -1,0 +1,10 @@
+{
+  "title": "review",
+  "description": "a review of a book",
+  "type": "object",
+  "properties": {
+    "score": { "type": "integer", "minimum": 1, "maximum": 10, "description": "how much the writer liked the book" },
+    "why": { "type": "string" }
+  },
+  "required": ["score", "why"]
+}

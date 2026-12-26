@@ -1,0 +1,4 @@
+/ a schema in free words is sent and not checked, the answer as before
+AShapeSaidInWords
+- ask llm, system: "Judge the sentiment", user: "I loved it", schema: {sentiment: "one word, positive or negative"}, write to %answer%
+- assert %answer.sentiment% is not empty

@@ -60,6 +60,25 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
             ?LlmTestHelper.JsonResponse("""{"error":{"message":"asked too often"}}""", System.Net.HttpStatusCode.BadRequest)
             : LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(_answer[System.Math.Min(_written, _answer.Length) - 1]));
 
+    // schema test.md stage 6, row 19: a query with a schema, then a set with no `as`: the set gets the schema's type
+    [Test]
+    [Arguments("review.schema.json", "\"review.schema.json\"", "review.schema.json", "review.schema.json")]
+    [Arguments("list of review.schema.json", "{name: \"list\", kind: \"review.schema.json\"}", "list", "review.schema.json")]
+    [Arguments("{score: number}", "{name: \"dict\", schema: {score: \"number\"}}", "dict", "score")]
+    public async Task AQuerysSchema_IsTheTypeOfTheSetAfterIt(string said, string schema, string name, string holds)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "review.schema.json"),
+            """{"title": "review", "type": "object", "properties": {"score": {"type": "number"}}}""");
+        _certain = ["s0_@main.llm.query", "s0_variable.set"];
+        _answer = [$"[0] llm.query(Message=[{{Role: \"user\", Content: \"review this\"}}], Schema={schema}); variable.set(Name=%review%, Value=%!data%)"];
+
+        await (await Build($"Start\n- ask the llm to review this, schema {said}, write to %review%\n")).IsSuccess();
+
+        var set = Steps()![0]!["code"]!.AsArray().Single(a => a!["name"]!.GetValue<string>() == "set")!;
+        var type = set["property"]!.AsArray().SingleOrDefault(p => p!["name"]!.GetValue<string>() == "Type")?.ToJsonString() ?? "no Type";
+        await Assert.That(type).Contains(name).And.Contains(holds);
+    }
+
     private async Task<global::app.data.@this> Build(string source)
     {
         System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "Start.goal"), source);
