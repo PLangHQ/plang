@@ -419,7 +419,7 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 27 | a query that continues one with a schema, with `Format=md` of its own (170) | asked for md, with no schema, and the answer is text of kind md |
 | 28 | an llm step with `Schema={name: "list", kind: "number"}`, answered `[1, "x"]` (171) | doesn't fit, the problem names the row, and it is asked again when a retry is left |
 | 29 | no `Limit` in the step (172): a schema and an answer that never fits; a validating goal that always says no, with no schema; each with `Limit={retry: 0}`; a `Limit` that names only `token` | asked twice, then the error, both; asked once; twice. Nothing of a retry is on the program's output, and debug has it |
-| 30 | `Schema=%review!Schema%` beside `Format=md`; `Format=JSON` beside a schema; `{name: "Dict", schema: {…}}`; a tool with a parameter whose type is a file (173) | refused, the model isn't asked; asked for as json; a schema; the parameter is an `object`, with no `$ref` (176) |
+| 30 | `Schema=%review!Schema%` beside `Format=md`; `Format=JSON` beside a schema; `{name: "Dict", schema: {…}}`; a tool with a parameter whose type is a file's, loaded first (173, 177) | refused, the model isn't asked; asked for as json; a schema; the parameter is an `object`, with no `$ref` (176) |
 | 31 | an event on `%!app.type.dict.on.create%` (175), in C# and in words: `{score: 5} as review.schema.json`; the same from a text; a dict of numbers; `{score: 5} as dict`. One on `text` and a md text born; one on `number` and an int; one on `item`; one on `type`. The event bound before the first birth, and after it | runs once for each of the first three; not for the fourth, which is a dict already; once, once, once; not for a number's birth; the same both ways |
 | 26 | with a schema: an answer that never fits; one that is no json; the tool limit (169) | nothing of the answer is in the error, its `detail` neither |
 
@@ -466,6 +466,7 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 12 | a step that names a schema's file that isn't there; one that isn't json; one with a mistake in it; one whose `$ref` names a file that isn't there (115) | the build stops, naming the step, the file and what is wrong with it, in the words the run uses |
 | 13 | `as %file%`, the name in a variable; a step in a goal nothing calls | builds; stops as in 12 |
 | 14 | `set %bills% = %body% as dict of invoice.schema.json`, measured over 20 builds (134) | the type is the dict with the file as its kind, never the file alone. Lost 4 to 7 of 20 before this stage, and the build says nothing |
+| 15 | a built goal with a row whose type is `{name: "review.schema.json"}`, and one of `{name: "list", kind: "review.schema.json"}`; with no value (a tool's parameter), and with one (177) | refused when the goal is read, each: the error names the file and says that a row's type can't be a schema's file |
 
 One part waits for Ingi before it gets rows: the app's schema names shown to the LLM that builds (53).
 
