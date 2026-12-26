@@ -12,8 +12,11 @@ the last full namespace run (not run since).
 
 **Row 34 is not written:** a value made of a schema drops a signature, never kept too.
 
-**Row 41 (163):** `Modules/.../variable/TypedListAsTests`, 44 of 66 red on 70999e672 (waiting for the coder). The
-codeanalyzer v25 one-line `Entry` fix makes rows read but drops the list's row kind, and the test catches that.
+**Row 41 (163):** `Modules/.../variable/TypedListAsTests`, 55/55 on c0fcec0bd. Wrong rows after the store are not
+asked: the read fails with "Data hash does not match signed hash" (backlog).
+
+**A test that keeps a value in the store** needs `[Before(Test)] => AsOneTest()`, or `Another()` opens a different,
+empty store and every read is empty. I left it out of row 41 and reported two faults plang doesn't have.
 
 **Still to do:** row 35's numbers, when the machine's load is low (before the third commit, bytes a row / ms of
 10,000: list of dict once 18835/2396, twice 34546/3082, [0].id+note 3131/378, sort 14261/1112, json 7344/1064; list of
