@@ -37,6 +37,10 @@ public class SchemaStoredTests : SchemaRuleFixture
 
     private void Delete(string name) => System.IO.File.Delete(At(name));
 
+    // createUser with an age that has a least (test.md's from stage 2)
+    private void Adults()
+        => File("createUser.schema.json", User.Replace("\"age\":   { \"type\": \"integer\" }", "\"age\": { \"type\": \"integer\", \"minimum\": 18 }"));
+
     // ── 1 ──
 
     [Test]
@@ -71,6 +75,7 @@ public class SchemaStoredTests : SchemaRuleFixture
     [MethodDataSource(nameof(Places))]
     public async Task S502_AWrongWrite_IsTheError_AsBeforeItWasKept(string place)
     {
+        Adults();
         await Made($"{{{Sent}}}");
 
         await Kept(place);
@@ -241,5 +246,257 @@ public class SchemaStoredTests : SchemaRuleFixture
 
         await Stops(["condition.if(Left=%back%, Operator=\"is\", Right=\"person\") { variable.set(Name=%x%, Value=1) }"],
             "employee.schema.json");
+    }
+
+    // ── 14 (122): the first thing done with a kept value is a write ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S514_FirstAWrite_BelowTheLeast_IsRefused(string place)
+    {
+        Adults();
+        await Made($"{{{Sent}, \"age\": 20}}");
+
+        await Kept(place);
+
+        await Stops(["variable.set(Name=%back.age%, Value=12)"], "age");
+        await Assert.That(await Text("back.age")).IsEqualTo("20");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S514_FirstAWrite_OfANameTheFileDoesntHave_IsRefused(string place)
+    {
+        await Made($"{{{Sent}}}");
+
+        await Kept(place);
+
+        await Stops(["variable.set(Name=%back.nope%, Value=1)"], "nope");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S514_FirstARow_IntoAListInside_IsChecked(string place)
+    {
+        await Made("{id: 1, items: [{count: 1}]}", "order.schema.json");
+
+        await Kept(place);
+
+        await Stops(["list.add(ListName=%back.items%, Value={name: \"a\"})"], "count");
+        await Succeeds("list.add(ListName=%back.items%, Value={count: \"2\"})");
+        await Assert.That(await Text("back.items.count")).IsEqualTo("2");
+        await Assert.That(await Type("back.items[1].count")).StartsWith("number");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S514_FirstARow_IntoAKeptListOfOrders_IsChecked(string place)
+    {
+        await Made("[{id: 1}]", Orders);
+
+        await Kept(place);
+
+        await Stops(["list.add(ListName=%back%, Value={id: \"x\"})"], "id");
+        await Succeeds("list.add(ListName=%back%, Value={id: \"2\"})");
+        await Assert.That(await Type("back[1]")).IsEqualTo("order");
+    }
+
+    // a file whose fields are only under a `then`, or an `anyOf`
+    private const string UnderThen = """
+        { "type": "object", "if": { "properties": { "n": { "const": 1 } } }, "then": { "properties": { "n": { "type": "integer" } } } }
+        """;
+
+    private const string UnderAnyOf = """
+        { "type": "object", "anyOf": [ { "properties": { "n": { "type": "integer" } }, "required": ["n"] },
+                                       { "properties": { "s": { "type": "string" } }, "required": ["s"] } ] }
+        """;
+
+    public static IEnumerable<(string place, string file, string write, string names)> FirstWrites() =>
+        from place in Places()
+        from file in new[] { UnderThen, UnderAnyOf }
+        from write in new[] { ("variable.set(Name=%back.n%, Value=\"x\")", "n"), ("variable.set(Name=%back.nope%, Value=1)", "nope") }
+        select (place, file, write.Item1, write.Item2);
+
+    [Test]
+    [MethodDataSource(nameof(FirstWrites))]
+    public async Task S514_FirstAWrite_WhereOnlyAPartSaysFields_IsChecked(string place, string file, string write, string names)
+    {
+        File("under.schema.json", file);
+        await Made("{n: 1}", "under.schema.json");
+
+        await Kept(place);
+
+        await Stops([write], names);
+        await Assert.That(await Text("back.n")).IsEqualTo("1");
+    }
+
+    // ── 15 (122): a kept value and a fresh one of one file are of one type ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S515_AKeptOne_AndAFreshOne_AreOfOneType(string place)
+    {
+        await Made($"{{{Sent}}}");
+        await Kept(place);
+        await Goal("Show", "variable.set(Name=%seen%, Value=%user!type%)");
+
+        await Succeeds($"variable.set(Name=%fresh%, Value={{{Sent}}}, Type=\"createUser.schema.json\")",
+            "variable.set(Name=%same%, Value=false)",
+            "condition.if(Left=%back!type%, Operator=\"==\", Right=%fresh!type%) { variable.set(Name=%same%, Value=true) }",
+            $"variable.set(Name=%users%, Value=[], Type={Users})",
+            "list.add(ListName=%users%, Value=%back%)",
+            "goal.call(Name=\"Show\", Parameter=[{user: %back%}])");
+
+        await Assert.That(await Text("same")).IsEqualTo("true");
+        await Assert.That(await Type("users[0]")).IsEqualTo("createUser");
+        await Assert.That(await Text("users[0].name")).IsEqualTo("Jon");
+        await Assert.That(await Text("seen")).IsEqualTo("createUser");
+    }
+
+    // ── 16 (122): a list names its file once ──
+
+    private const int Rows = 10_000;
+
+    // the snapshot's text while %form% is `Rows` rows of `type`
+    private async Task<string> Snapped(string type)
+    {
+        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, Rows).Select(i => $"{{\"id\":{i}}}")) + "]");
+        await Succeeds(Make("%big%", type));
+        // what `set as` was made from is kept beside it, in both
+        await Succeeds("variable.set(Name=%request%, Value=0)", "variable.set(Name=%big%, Value=0)");
+        return await App.Snapshot(Ctx).Saved().Text(Ctx);
+    }
+
+    [Test]
+    public async Task S516_AKeptListOfOrders_NamesItsFileOnce()
+    {
+        var plain = await Snapped("list");
+        var typed = await Snapped(Orders);
+
+        await Assert.That(typed.Split("order.schema.json").Length - 1).IsEqualTo(1);
+        // named in each row it would be 30 bytes a row and more; named once, next to nothing
+        await Assert.That((typed.Length - plain.Length) / Rows).IsLessThan(15);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S516_ARowTakenOut_AndKeptByItself_IsStillAnOrder(string place)
+    {
+        await Made("[{id: 1}]", Orders);
+        await Succeeds("variable.set(Name=%one%, Value=%form[0]%)", "variable.set(Name=%form%, Value=%one%)");
+
+        await Kept(place);
+
+        await Is("back", "order", true);
+        await Stops(["variable.set(Name=%back.id%, Value=\"x\")"], "id");
+    }
+
+    // ── 17 (122): a type that is a place inside a file is written with the place ──
+
+    private const string Inside = """{ "type": "object", "properties": { "street": { "type": "string" }, "zip": { "type": "string" } } }""";
+
+    // the file, the field of %form% that is a place inside it, how the place is written after `#`
+    public static IEnumerable<(string file, string schema, string field, string place)> PlacesInAFile() =>
+    [
+        ("createUser.schema.json", $$"""{ "type": "object", "properties": { "address": {{Inside}} } }""", "address", "/properties/address"),
+        ("createUser.schema.json", $$"""{ "type": "object", "properties": { "home": { "$ref": "#/$defs/place" } }, "$defs": { "place": {{Inside}} } }""",
+            "home", "/$defs/place"),
+        ("a#b/createUser.schema.json", $$"""{ "type": "object", "properties": { "address": {{Inside}} } }""", "address", "/properties/address"),
+        ("createUser.schema.json", $$"""{ "type": "object", "properties": { "a/b": {{Inside}} } }""", "[\"a/b\"]", "/properties/a~1b"),
+    ];
+
+    // %form% is the place inside `file`, by itself
+    private async Task APlace(string file, string schema, string field)
+    {
+        File(file, schema);
+        var path = field.StartsWith('[') ? "form" + field : "form." + field;
+        var name = field.Trim('[', ']', '"');
+        await Made($"{{\"{name}\": {{street: \"a\"}}}}", file);
+        await Succeeds($"variable.set(Name=%a%, Value=%{path}%)", "variable.set(Name=%form%, Value=%a%)");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(PlacesInAFile))]
+    public async Task S517_ItsTypeIsWritten_WithThePlaceInTheFile(string file, string schema, string field, string place)
+    {
+        await APlace(file, schema, field);
+
+        var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+
+        await Assert.That(text).Contains(file + "#" + place);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(PlacesInAFile))]
+    public async Task S517_ReadBack_ItsFieldsAreKnown(string file, string schema, string field, string place)
+    {
+        foreach (var where in Places())
+        {
+            await APlace(file, schema, field);
+
+            await Kept(where);
+
+            await ReadsEmpty("back.zip");
+            await Stops(["output.write(Data=%back.stret%)"], "stret");
+            await Stops(["variable.set(Name=%back.nope%, Value=1)"], "nope");
+        }
+    }
+
+    [Test]
+    [MethodDataSource(nameof(PlacesInAFile))]
+    public async Task S517_ThePlaceGoneFromTheFile_TheErrorNamesBoth(string file, string schema, string field, string place)
+    {
+        await APlace(file, schema, field);
+
+        await Kept(Store, between: () => File(file, "{ \"type\": \"object\" }"));
+
+        await Stops(["output.write(Data=%back.zip%)"], file, place);
+    }
+
+    // ── 18 (34, 122): the written form is no way for data or `as %t%` to name a file ──
+
+    [Test]
+    public async Task S518_ATypeInAVariable_ThatNamesAFile_IsRefused_AndTheFileNotOpened()
+    {
+        const string set = "variable.set(Name=%x%, Value={street: \"a\"}, Type=%t%)";
+        await Ctx.Variable.Set("sent", "{\"name\":\"dict\",\"schema\":\"/users/createUser.schema.json\"}");
+        await Succeeds("variable.set(Name=%t%, Value=%sent%)");
+
+        File("users/createUser.schema.json", Inside);
+        var there = await Run(set);
+        // a file that would stop whoever opens it answers the same
+        File("users/createUser.schema.json", "marker7731 is no schema");
+        var broken = await Run(set);
+
+        await Assert.That(there.Success).IsFalse();
+        await Assert.That(broken.Success).IsFalse();
+        await Assert.That(broken.Error!.Message).IsEqualTo(there.Error!.Message);
+    }
+
+    [Test]
+    public async Task S518_TheSameDict_InAFile_IsPlainData()
+    {
+        File("sent.json", "{\"name\":\"dict\",\"schema\":\"/users/createUser.schema.json\"}");
+
+        await Succeeds("file.read(Path=\"sent.json\"); variable.set(Name=%read%, Value=%!data%)");
+
+        await Assert.That(await Text("read.schema")).IsEqualTo("/users/createUser.schema.json");
+        await Assert.That(await Type("read")).StartsWith("dict");
+    }
+
+    [Test]
+    public async Task S518_TheSameDict_InAnHttpAnswer_IsPlainData()
+    {
+        global::PLang.Tests.App.Modules.llm.LlmTestHelper.SetupMockHttp(App).Handler = _ => Task.FromResult(
+            new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new System.Net.Http.StringContent("{\"name\":\"dict\",\"schema\":\"/users/createUser.schema.json\"}",
+                    System.Text.Encoding.UTF8, "application/json")
+            });
+
+        await Succeeds("http.request(Url=\"https://service.example/ask\"); variable.set(Name=%read%, Value=%!data%)");
+
+        await Assert.That(await Text("read.schema")).IsEqualTo("/users/createUser.schema.json");
+        await Assert.That(await Type("read")).StartsWith("dict");
     }
 }
