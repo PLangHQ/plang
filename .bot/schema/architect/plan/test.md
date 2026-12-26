@@ -191,6 +191,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12d | the type of 17, data nested 1,000 deep, made in a loop (92). Red it may end the process: run it alone | refused, "nested deeper than 64" |
 | 12e | two values of one file, one that a `then` with a field applied to and one it didn't: `%a!type% == %b!type%`, `is` its name; `%a.state%` and `%b.state%`, not sent in either (92) | true; both; empty for the first, and the step stops for the second |
 | 12f | what the problem says when none fits (92): `card` and `bank`; two parts with only a `required` each; one sent a secret-looking value | the two names; each name that is missing; never what was sent |
+| 12g | a `not`, and an `if` with an `else`, whose type has itself in a field, on a value that is any (`{}`) besides; sent data 1,000 deep, made in a loop (94) | refused, "nested deeper than 64", both; today the `not` lets it through |
+| 12h | `%a%` of a file whose `then` has a field and applied to it; `set %b% = %c% as %a!type%`, where the `then` doesn't apply to %c% and its field is sent (94) | %b% as if made by the file: the field is left out, and reading it stops the step |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
