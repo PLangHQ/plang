@@ -169,6 +169,10 @@ public class SchemaRuleTests : SchemaRuleFixture
     [Arguments("https://api.test/a\r")]
     [Arguments("https://api.test/a\nb")]
     [Arguments("https://api.test/a b")]
+    [Arguments("https://api.test/a ")]
+    [Arguments("https://api.test/a\u00A0b")]
+    [Arguments("https://api.test/a\u2028b")]
+    [Arguments("https://api.test/a\u0090b")]
     public async Task S204_AUriWithALineBreakOrASpace_IsAProblem(string uri)
     {
         await Ctx.Variable.Set("s", uri);

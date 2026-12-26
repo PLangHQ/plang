@@ -18,6 +18,16 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
         App = global::PLang.Tests.Root.App(Dir).Testing();
     }
 
+    /// <summary>From here the test runs in another app on the same folder, one that has read and held nothing. The first
+    /// one stays open (their store is one) until the test ends.</summary>
+    protected void Another()
+    {
+        _first ??= App;
+        App = global::PLang.Tests.Parent.App(Dir).Testing();
+    }
+
+    private global::app.@this? _first;
+
     protected NeverSetFixture()
     {
         System.IO.Directory.CreateDirectory(Dir);
@@ -34,6 +44,7 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
     public async System.Threading.Tasks.ValueTask DisposeAsync()
     {
         await App.DisposeAsync();
+        if (_first != null) await _first.DisposeAsync();
         if (System.IO.Directory.Exists(Dir)) System.IO.Directory.Delete(Dir, true);
     }
 

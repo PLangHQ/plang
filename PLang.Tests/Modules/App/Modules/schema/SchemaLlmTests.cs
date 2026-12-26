@@ -402,9 +402,39 @@ public class SchemaLlmTests : SchemaFixture
         await (await action.Start()).IsSuccess();
 
         var parameters = JsonNode.Parse(_asked[0])!["tools"]![0]!["function"]!["parameters"]!["properties"]!;
-        foreach (var (name, type) in new[] { ("t", "string"), ("i", "integer"), ("n", "number"), ("b", "boolean"), ("l", "array"), ("o", "string"), ("lt", "array") })
+        foreach (var (name, type) in new[] { ("t", "string"), ("i", "integer"), ("n", "number"), ("b", "boolean"), ("l", "array"), ("o", "object"), ("lt", "array") })
             await Assert.That($"{name}: {parameters[name]!["type"]}").IsEqualTo($"{name}: {type}");
         await Assert.That(parameters["lt"]!["items"]?["type"]?.GetValue<string>()).IsEqualTo("string");
+    }
+
+    // ── 20: a schema beside another format (82) ──
+
+    private const string ShortReview = "{name: \"dict\", schema: {score: \"number\"}}";
+
+    [Test]
+    [Arguments("\"review.schema.json\"")]
+    [Arguments(ShortReview)]
+    public async Task S620_AnotherFormatBesideASchema_IsRefused_AndTheModelIsNotAsked(string schema)
+        => await Fails(Review(schema, ", Format=\"md\""), asked: 0);
+
+    [Test]
+    public async Task S620_AndAtTheBuild()
+    {
+        var (handler, error) = await global::PLang.Tests.Shared.Make.Action(Ctx, "llm", "query",
+            ("Message", "review this"), ("Schema", "review.schema.json"), ("Format", "md")).Bind(Ctx);
+        await Assert.That(error).IsNull();
+
+        await (await ((global::app.module.IClass)handler!).Build()).IsFailure();
+    }
+
+    [Test]
+    public async Task S620_FreeWords_AreSentWithWhateverFormatIsNamed()
+    {
+        Answers("```md\n# hi\n```");
+
+        await Succeeds(Query("Schema=\"a title and one line\", Format=\"md\""));
+
+        await Assert.That(Said()).Contains("a title and one line").And.Contains("md");
     }
 
     // ── 18: a secret field (stage 7) ──
