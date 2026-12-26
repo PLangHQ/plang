@@ -208,6 +208,8 @@ public class SchemaWriteTests : SchemaRuleFixture
     {
         File("place.schema.json", "{ \"type\": \"object\", " + words + " }");
         await Made("{country: \"US\", state: \"NY\"}", "place.schema.json");
+        // the `then` applies in the US
+        await Stops(Make("{country: \"US\"}", "place.schema.json"), "state");
 
         await Succeeds("variable.set(Name=%form.country%, Value=\"IS\")", "variable.set(Name=%form.state%, Value=null)",
             "variable.set(Name=%form%, Value=%form%, Type=\"place.schema.json\")");
@@ -234,6 +236,8 @@ public class SchemaWriteTests : SchemaRuleFixture
 
         await Assert.That(await Text("form.x.b")).IsEqualTo("3");
         await Assert.That(await Type("form")).IsEqualTo("place");
+        // CA's `then` applies: only it says `b` is a text
+        await Stops(Make("{country: \"CA\", x: {b: {}}}", "place.schema.json"), "b");
     }
 
     // ── 8e: two of an `anyOf` have the field and what is written fits both ──
@@ -246,7 +250,9 @@ public class SchemaWriteTests : SchemaRuleFixture
         const string a = """{ "type": "object", "required": ["kind"], "properties": { "kind": { "const": "a" }, "x": { "type": "number" } } }""";
         const string b = """{ "type": "object", "required": ["kind"], "properties": { "kind": { "const": "b" }, "x": { "type": "string" } } }""";
         File("either.schema.json", $"{{ \"type\": \"object\", \"anyOf\": [ {(isTurned ? b : a)}, {(isTurned ? a : b)} ] }}");
-        await Made("{kind: \"a\", x: 1}", "either.schema.json");
+        await Made("{kind: \"a\", x: \"1\"}", "either.schema.json");
+        // the option applies: the text is the number `a` says
+        await Assert.That(await Type("form.x")).StartsWith("number");
 
         await Succeeds("variable.set(Name=%form.kind%, Value=\"b\")", "variable.set(Name=%form.x%, Value=\"5\")",
             "variable.set(Name=%form%, Value=%form%, Type=\"either.schema.json\")");
@@ -476,6 +482,9 @@ public class SchemaWriteTests : SchemaRuleFixture
             """);
         await Made("{k: \"a\", v: \"x\"}", "held.schema.json");
 
+        // the `then` applies while `v` is x
+        await Stops(Make("{k: \"b\", v: \"x\"}", "held.schema.json"), "k");
+
         await Succeeds("variable.set(Name=%form.k%, Value=\"b\")", "variable.set(Name=%form.v%, Value=\"y\")",
             "variable.set(Name=%form%, Value=%form%, Type=\"held.schema.json\")");
 
@@ -679,6 +688,9 @@ public class SchemaWriteTests : SchemaRuleFixture
                          {{Goes("k", "b", "v", "y")}}, {{Goes("v", "y", "k", "b")}} ] }
             """);
         await Made("{k: \"a\", v: \"x\"}", "pair.schema.json");
+
+        // the `then`s apply
+        await Stops(Make("{k: \"a\", v: \"y\"}", "pair.schema.json"), "v");
 
         await Succeeds("variable.set(Name=%form.k%, Value=\"b\")", "variable.set(Name=%form.v%, Value=\"y\")",
             "variable.set(Name=%form%, Value=%form%, Type=\"pair.schema.json\")");
@@ -1021,6 +1033,8 @@ public class SchemaWriteTests : SchemaRuleFixture
               "then": { "required": ["state"] } }
             """);
         await Made("{country: \"IS\"}", "place.schema.json");
+        // the condition is one the file holds a whole value to
+        await Stops(Make("{country: \"US\"}", "place.schema.json"), "state");
 
         await Succeeds("variable.set(Name=%form.country%, Value=\"US\")");
 
@@ -1115,6 +1129,8 @@ public class SchemaWriteTests : SchemaRuleFixture
                 { "required": ["k"], "properties": { "k": { "const": "1" }, "a": { "type": "object", "properties": { "p": { "type": "object", "properties": { "q": { "type": "string" } } } } } } },
                 { "required": ["k"], "properties": { "k": { "const": "2" }, "a": { "type": "object", "properties": { "p": { "type": "object" } } } } } ] }
             """);
+        // `k` "1" fits the first option alone, so what that option refuses is refused: it is the one that applies
+        await Stops(Make("{k: \"1\", a: {p: {q: {}}}}", "open.schema.json"), "a");
         // `as` of the whole: the first option applies, `r` is left out
         await Made("{k: \"1\", a: {p: {q: \"x\", r: \"y\"}}}", "open.schema.json");
         await Assert.That(await Text("form.a.p")).DoesNotContain("\"r\"");

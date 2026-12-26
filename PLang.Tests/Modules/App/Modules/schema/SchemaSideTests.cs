@@ -113,17 +113,24 @@ public class SchemaSideTests : SchemaFixture
     }
 
     [Test] // what the file asks, or says, inside a field that is one of two leaves it what it is
-    [Arguments("\"if\": { \"properties\": { \"pay\": { \"properties\": { \"q\": { \"const\": \"1\" } }, \"required\": [\"q\"] } }, \"required\": [\"pay\"] }, \"then\": { \"title\": \"\" }")]
-    [Arguments("\"if\": { \"properties\": { \"nope\": { } }, \"required\": [\"nope\"] }, \"then\": { \"properties\": { \"pay\": { \"type\": \"object\", \"properties\": { \"note\": { \"type\": \"string\" } } } } }")]
-    public async Task AFieldThatIsOneOfTwo_GoesByTheNameOfTheOneItIs(string words)
+    // asks inside the field, and applies: only its `then` refuses a form with no `k`
+    [Arguments("\"if\": { \"properties\": { \"pay\": { \"properties\": { \"iban\": { \"const\": \"1\" } }, \"required\": [\"iban\"] } }, \"required\": [\"pay\"] }, "
+        + "\"then\": { \"properties\": { \"k\": { \"type\": \"string\" } }, \"required\": [\"k\"] }",
+        "{k: \"x\", pay: {iban: \"1\"}}", "{pay: {iban: \"1\"}}", "k")]
+    // says inside the field, and applies: only its `then` refuses a long iban
+    [Arguments("\"if\": { \"required\": [\"pay\"] }, \"then\": { \"properties\": { \"pay\": { \"properties\": { \"iban\": { \"maxLength\": 3 } } } } }",
+        "{pay: {iban: \"1\"}}", "{pay: {iban: \"12345\"}}", "iban")]
+    public async Task AFieldThatIsOneOfTwo_GoesByTheNameOfTheOneItIs(string words, string value, string refused, string names)
     {
         File(Rule, $$"""
             { "type": "object", "properties": { "pay": { "anyOf": [ { "$ref": "#/$defs/card" }, { "$ref": "#/$defs/bank" } ] } }, {{words}},
               "$defs": { "card": { "type": "object", "properties": { "no": { "type": "string" } }, "required": ["no"] },
                          "bank": { "type": "object", "properties": { "iban": { "type": "string" } }, "required": ["iban"] } } }
             """);
-        await Made("{pay: {iban: \"1\"}}", Rule);
+        await Made(value, Rule);
 
+        // the part applies
+        await Stops(Make(refused, Rule), names);
         await Assert.That(await Type("form.pay")).IsEqualTo("bank");
         await Stops(["output.write(Data=%form.pay.no%)"], "no");
     }

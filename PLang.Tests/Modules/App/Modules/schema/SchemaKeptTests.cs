@@ -101,6 +101,8 @@ public class SchemaKeptTests : SchemaRuleFixture
         await Fits(Rows("{\"anyOf\": [{\"$ref\": \"order.schema.json\"}, {\"type\": \"null\"}]}"), "[{id: 1}, null]");
 
         await Is("form.v[0]", "order", true);
+        // the option applies: the row goes by its name
+        await Assert.That(await Type("form.v[0]")).IsEqualTo("order");
         await Assert.That(await Text("form.v.count")).IsEqualTo("2");
     }
 

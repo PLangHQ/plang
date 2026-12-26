@@ -84,6 +84,8 @@ public class SchemaChoiceTests : SchemaRuleFixture
 
         var problems = await Problems();
         await Assert.That(string.Join("; ", problems.Select(p => p.Field))).IsEqualTo("country");
+        // with a right country, the `then` does apply
+        await Stops(Make("{country: \"US\"}", Rule), "state");
     }
 
     // ── 12c: json's text is read only where the whole comes ──
@@ -161,6 +163,8 @@ public class SchemaChoiceTests : SchemaRuleFixture
             "variable.set(Name=%c%, Value={country: \"IS\", state: \"x\"})",
             "variable.set(Name=%b%, Value=%c%, Type=%a!type%)");
 
+        // the `then` applied to %a%
+        await Assert.That(await Text("a.state")).IsEqualTo("WA");
         await Assert.That(await Text("b.country")).IsEqualTo("IS");
         // as if made by the file: what was sent for the `then`'s field is left out, and it reads empty
         await ReadsEmpty("b.state");

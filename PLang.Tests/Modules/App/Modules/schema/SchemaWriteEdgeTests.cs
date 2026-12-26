@@ -80,6 +80,8 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
 
         await Is($"form[{at}]", "a", true);
         await Is($"form[{at}]", "b", false);
+        // the `then` applies to the other row: it is no `b`, which it would be by the `anyOf` alone
+        await Is($"form[{1 - at}]", "b", false);
     }
 
     [Test] // a file that takes no other field takes none that only its `if` asks about
@@ -149,6 +151,8 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
         await Assert.That(await Text("form.b.n")).IsEqualTo("1");
         await Succeeds("variable.set(Name=%form.b%, Value={m: \"2\", q: \"3\"})");
         await Assert.That(await Text("form.b.q")).IsEqualTo("3");
+        // `b`'s own `then` applies: only it says `n` is a number
+        await Stops(Make("{b: {m: \"2\", n: \"abc\", q: \"1\"}}", Rule), "n");
     }
 
     [Test] // `m` is named by a `not` alone, in a part of a part that doesn't apply
@@ -273,6 +277,8 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
 
         await Succeeds("variable.set(Name=%form.k%, Value=\"1\")", "variable.set(Name=%form.m%, Value=\"5\")", Whole);
         await Assert.That(await Text("form.k") + await Text("form.m")).IsEqualTo("15");
+        // the `then` applied: `m` is a number
+        await Assert.That(await Type("form.m")).StartsWith("number");
     }
 
     [Test] // a type that has itself in it, asked about by one that does too

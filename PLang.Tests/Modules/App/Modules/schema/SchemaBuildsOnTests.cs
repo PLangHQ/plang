@@ -116,6 +116,8 @@ public class SchemaBuildsOnTests : SchemaRuleFixture
 
         await Is("form", "rule", true);
         await Is("form", "person", isPerson);
+        // the `then` applies: only it refuses a short name
+        if (part.StartsWith("\"if\"")) await Stops(Make("{name: \"A\"}", Rule), "name");
     }
 
     // ── 16c ──

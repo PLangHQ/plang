@@ -386,6 +386,35 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%x%, Value=%old%, Type=\"age.schema.json\")"], "age");
     }
 
+    // ── 24 (130): a body that says it is json and isn't, never read, is saved as it came ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S524_ABodyThatIsNoJson_NeverRead_IsSaved_AndReadsAsBefore(string place)
+    {
+        global::PLang.Tests.App.Modules.llm.LlmTestHelper.SetupMockHttp(App).Handler = _ => Task.FromResult(
+            new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new System.Net.Http.StringContent("{\"name\": ", System.Text.Encoding.UTF8, "application/json")
+            });
+        const string ask = "http.request(Url=\"https://service.example/ask\")";
+        await Succeeds("variable.set(Name=%rest%, Value=\"here\")",
+            ask + "; variable.set(Name=%form%, Value=%!data%)",
+            ask + "; variable.set(Name=%other%, Value=%!data%)");
+        // the error of reading it, seen on a second one so that %form% is saved unread
+        var before = await Run("variable.set(Name=%x%, Value=%other.name%)");
+        await Assert.That(before.Success).IsFalse();
+        await Succeeds("variable.set(Name=%other%, Value=0)");
+
+        await Kept(place);
+
+        var after = await Run("variable.set(Name=%x%, Value=%back.name%)");
+        await Assert.That(after.Success).IsFalse();
+        await Assert.That(after.Error!.Key).IsEqualTo(before.Error!.Key);
+        await Assert.That(after.Error.Message).IsEqualTo(before.Error.Message.Replace("other", "back"));
+        if (place == Snapshot) await Assert.That(await Text("rest")).IsEqualTo("here");
+    }
+
     // ── 14 (122): the first thing done with a kept value is a write ──
 
     [Test]

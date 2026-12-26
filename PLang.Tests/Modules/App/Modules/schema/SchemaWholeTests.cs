@@ -145,6 +145,8 @@ public class SchemaWholeTests : SchemaRuleFixture
         }
         await Succeeds("output.write(Data=%form%)");
         await Assert.That(Output).Contains("\"k\"");
+        // the part that types `m` applies
+        await Stops(Make("{k: 2, m: \"abc\"}", Rule), "m");
     }
 
     // ── 12w (106): the same at every depth ──
@@ -226,6 +228,9 @@ public class SchemaWholeTests : SchemaRuleFixture
 
         var problems = await Problems();
         await Assert.That(string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}"))).IsEqualTo("n/type");
+        // with `n` a number, the inner `then` and `else` do apply
+        await Stops(Make("{k: \"1\", n: 1}", Rule), "q");
+        await Stops(Make("{k: \"1\", n: 2}", Rule), "o");
     }
 
     [Test]
@@ -237,13 +242,15 @@ public class SchemaWholeTests : SchemaRuleFixture
             { "type": "object", "properties": { "k": { "type": "string" }, "x": { "type": "integer" } },
               "anyOf": [ { "properties": { "x": { "minimum": 10 } } }, { "properties": { "x": { "minimum": 10 } } } ],
               "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
-              "then": { "properties": { "x": { "minimum": 5 } } } }
+              "then": { "properties": { "x": { "minimum": 5, "maximum": 20 } } } }
             """);
 
         await Refused("{k: \"1\", x: 1}", Rule);
 
         var problems = await Problems();
         await Assert.That(string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}"))).IsEqualTo("x/minimum");
+        // the `then` applies: only it has a most
+        await Stops(Make("{k: \"1\", x: 30}", Rule), "x");
     }
 
     // ── 12y (112): a condition's names are kept inside a part's field too ──

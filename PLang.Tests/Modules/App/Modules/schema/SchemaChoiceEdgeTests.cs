@@ -210,8 +210,10 @@ public class SchemaChoiceEdgeTests : SchemaRuleFixture
             """);
         File(Rule, """{ "type": "array", "items": { "$ref": "line.schema.json" } }""");
 
-        await Made("[{kind: \"a\", x: 1}, {kind: \"b\"}, {kind: \"a\", x: 2}]", Rule);
+        await Made("[{kind: \"a\", x: \"1\"}, {kind: \"b\"}, {kind: \"a\", x: \"2\"}]", Rule);
 
+        // the `then` applies: the text is the number it says
+        await Assert.That(await Type("form[0].x")).StartsWith("number");
         var one = (await Read("form[0]")).Peek().Type;
         var other = (await Read("form[2]")).Peek().Type;
         await Assert.That(ReferenceEquals(one.Schema, other.Schema)).IsTrue();

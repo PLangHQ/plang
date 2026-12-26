@@ -182,10 +182,25 @@ public class RefusedBodyTests : NeverSetFixture
         await Assert.That(result.Error.Status.Code.ToInt32()).IsEqualTo(403);
         await Assert.That(result.Error.list.Select(one => one.Key)).Contains("UnsignedPlang");
 
-        await Succeeds("http.request(Url=\"https://service.example/ask\", Unsigned=true); "
-            + "on.error(Recovery=[variable.exists(Name=%!error.detail.body%), variable.set(Name=%kept%, Value=%!data%)])");
+        await Assert.That(await Kept("Unsigned=true")).IsEqualTo("kept:");
+    }
 
-        await Assert.That(await Held("kept")).IsEqualTo("false");
+    // what `%!error.detail.body%` holds after the refused request; asked of a request that keeps its body, it says it
+    private async Task<string?> Kept(string more = "")
+    {
+        var options = more == "" ? "" : ", " + more;
+        await Succeeds($"http.request(Url=\"https://service.example/ask\"{options}); "
+            + "on.error(Recovery=[variable.set(Name=%kept%, Value=\"kept:%!error.detail.body%\")])");
+        return await Held("kept");
+    }
+
+    [Test] // the ask of the two rows above and below does see a body that is kept
+    public async Task S431_TheAsk_SaysWhatABodyHolds()
+    {
+        Refuses(Plain, "text/plain", System.Net.HttpStatusCode.Forbidden);
+
+        await Assert.That(await Kept()).IsEqualTo("kept:" + Plain);
+        await Assert.That(await Kept("Unsigned=true")).IsEqualTo("kept:" + Plain);
     }
 
     // ── 32 (125): a signed request's refused plang body: its text is never the message ──
@@ -218,9 +233,7 @@ public class RefusedBodyTests : NeverSetFixture
         }
         // why it couldn't be read
         await Assert.That(result.Error.list).IsNotEmpty();
-        await Succeeds("http.request(Url=\"https://service.example/ask\"); "
-            + "on.error(Recovery=[variable.exists(Name=%!error.detail.body%), variable.set(Name=%kept%, Value=%!data%)])");
-        await Assert.That(await Held("kept")).IsEqualTo("false");
+        await Assert.That(await Kept()).IsEqualTo("kept:");
     }
 
     private async Task Succeeds(string step)

@@ -71,6 +71,8 @@ public class SchemaClosedTests : SchemaFixture
 
         await Assert.That(refused.Error!.Message).Contains("a.n");
         await Assert.That(refused.Error.Message).DoesNotContain("a.q");
+        // where the `if` has an answer the part does apply: `then` where `n` is 9, `else` where it isn't
+        await Stops(Make($"{{a: {{n: {(word == "then" ? "9" : "1")}, q: 50}}}}", Rule), "q");
     }
 
     [Test] // a part that doesn't apply closes the field: what no part names is left out, as `as` does; what one names is refused
