@@ -160,6 +160,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 4 | each `format`: right, wrong, and a plang type (`image/gif`). A `uri` stays a text and nothing is fetched when it's written out | both |
 | 4a | `image/gif` (30): a gif's base64, and the same as a data url; `"cat.gif"` and `"/private/anna.gif"`, a file by that name in the app; a png's base64; a text that is no base64 | `image<gif>`; the others a problem, rule `format`, and the file is never read: not at the set, not when `%form%` is written out |
 | 4b | the types of 44a as a `format`, at the top, in `items`, in `additionalProperties`, in an `anyOf` and in a `$ref`'s file; `image` in the short form with a file's name sent | an error in the schema, naming the word and where it stands; the last a problem, as in 4a |
+| 4a | a `uri` with a line break at its end, inside it, and with a space; an `email` of 254 characters and of 255 (58) | refused, refused, refused; fits, refused | red: the first goes through, and so does an address of any length |
 | 5 | `minLength` with a `format`: counted on the text as sent | both |
 | 6 | `enum` with another capital letter | refused |
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
