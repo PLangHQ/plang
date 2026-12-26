@@ -1,0 +1,101 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>test.md stage 5 row 43 (180): a schema whose <c>if</c> asks about itself. A file and its data are made, or
+/// refused by the depth of 64 or the limit on combinations as a problem; never the end of the process. A stack overflow
+/// takes its whole process with it, so each shape runs in a process of its own (<see cref="SchemaFixture.Alone{T}"/>):
+/// the tests run are the outer ones, each inner one Explicit.</summary>
+public class SchemaSelfAskingTests : SchemaFixture
+{
+    private const string Node = """{"type":"object","properties":{"n":{"$ref":"#/$defs/a"}}}""";
+
+    // a file whose `f` is the node `a`
+    private static string Of(string a)
+        => "{\"$defs\":{\"a\":" + a + "},\"type\":\"object\",\"properties\":{\"f\":{\"$ref\":\"#/$defs/a\"}}}";
+
+    // a node of an object with `n` of its own kind, and the words that ask about it
+    private static string A(string words)
+        => "{\"type\":\"object\",\"properties\":{\"n\":{\"$ref\":\"#/$defs/a\"}}" + words + "}";
+
+    // {"f": …} with `levels` of `n` in it
+    private static string Nested(int levels)
+        => "{\"f\":" + string.Concat(Enumerable.Repeat("{\"n\":", levels)) + "{}" + new string('}', levels + 1);
+
+    private static readonly int[] Levels = [1, 2, 5, 60];
+
+    // what the file makes of the data, as saved; null when it is refused, which a problem or the file may be
+    private async Task<string?> Made(string file, string data)
+    {
+        await Ctx.Variable.Set("request", Ctx.Json.Parse(System.Text.Json.JsonDocument.Parse(data,
+            new System.Text.Json.JsonDocumentOptions { MaxDepth = 512 }).RootElement.Clone()));
+        var result = await Run($"variable.set(Name=%form%, Value=%request%, Type=\"{file}\")");
+        if (!result.Success)
+        {
+            await Assert.That(result.Error!.Key is "ValidationError" or "SchemaInvalid").IsTrue()
+                .Because($"{result.Error.Key}: {result.Error.Message}");
+            return null;
+        }
+        await Succeeds("file.save(Path=\"/made.json\", Value=%form%)");
+        return System.IO.File.ReadAllText(At("made.json"));
+    }
+
+    // the file says what the one without its `if` says: that `if` says nothing
+    private async Task AsWithout(string file, string without, System.Func<int, string> data)
+    {
+        foreach (var levels in Levels)
+        {
+            File("asks.schema.json", file);
+            File("plain.schema.json", without);
+            var made = await Made("asks.schema.json", data(levels));
+            if (made != null) await Assert.That(made).IsEqualTo(await Made("plain.schema.json", data(levels))).Because($"{levels} levels");
+        }
+    }
+
+    [Test, Explicit]
+    public Task S543_SecuritysFile_Inside()
+        => AsWithout(Of(A(",\"if\":" + Node + ",\"then\":{}")), Of(A("")), Nested);
+
+    [Test]
+    public Task S543_AnIfThatAsksItsOwnNode() => Alone<SchemaSelfAskingTests>(nameof(S543_SecuritysFile_Inside), memory: 1L << 30);
+
+    [Test, Explicit]
+    public Task S543_ListOfItself_Inside()
+        => AsWithout(
+            Of("""{"type":"array","items":{"$ref":"#/$defs/a","if":{"$ref":"#/$defs/a"},"then":{}}}"""),
+            Of("""{"type":"array","items":{"$ref":"#/$defs/a"}}"""),
+            levels => "{\"f\":" + new string('[', levels) + new string(']', levels) + "}");
+
+    [Test]
+    public Task S543_AListOfItself_WithTheIfInItsRows() => Alone<SchemaSelfAskingTests>(nameof(S543_ListOfItself_Inside), memory: 1L << 30);
+
+    [Test, Explicit]
+    public Task S543_IfThenElse_Inside()
+        => AsWithout(Of(A(",\"if\":" + Node + ",\"then\":" + Node + ",\"else\":" + Node)), Of(A("")), Nested);
+
+    [Test]
+    public Task S543_IfThenAndElse_AllNamingTheNode() => Alone<SchemaSelfAskingTests>(nameof(S543_IfThenElse_Inside), memory: 1L << 30);
+
+    [Test, Explicit]
+    public async Task S543_TwoFiles_Inside()
+    {
+        static string Naming(string other, bool asks) => "{\"type\":\"object\",\"properties\":{\"n\":{\"$ref\":\"" + other + "\"}}"
+            + (asks ? ",\"if\":{\"type\":\"object\",\"properties\":{\"n\":{\"$ref\":\"" + other + "\"}}},\"then\":{}" : "") + "}";
+        File("asks2.schema.json", Naming("asks.schema.json", true));
+        File("plain2.schema.json", Naming("plain.schema.json", false));
+
+        await AsWithout(Naming("asks2.schema.json", true), Naming("plain2.schema.json", false),
+            levels => Nested(levels)[5..^1]);
+    }
+
+    [Test]
+    public Task S543_TwoFilesThatNameEachOtherThroughAnIf() => Alone<SchemaSelfAskingTests>(nameof(S543_TwoFiles_Inside), memory: 1L << 30);
+
+    [Test, Explicit] // `not` does say something, so there is no file it must agree with
+    public async Task S543_Not_Inside()
+    {
+        File("not.schema.json", Of(A(",\"not\":" + Node)));
+        foreach (var levels in Levels) await Made("not.schema.json", Nested(levels));
+    }
+
+    [Test]
+    public Task S543_ANotThatAsksItsOwnNode() => Alone<SchemaSelfAskingTests>(nameof(S543_Not_Inside), memory: 1L << 30);
+}

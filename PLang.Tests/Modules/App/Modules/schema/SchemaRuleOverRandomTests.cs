@@ -173,6 +173,78 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         }
     }
 
+    // ── row 44 (180): a word that holds a schema may name its own file, or one that names it back ──
+
+    private void NamesItself(JsonObject file, System.Random random, string name)
+    {
+        var back = "back_" + name;
+        File(back, random.Next(2) == 0 ? new JsonObject { ["$ref"] = name }.ToJsonString()
+            : new JsonObject { ["type"] = "object", ["properties"] = new JsonObject { [Objects[0]] = new JsonObject { ["$ref"] = name } } }.ToJsonString());
+
+        JsonObject Named() => new() { ["$ref"] = random.Next(2) == 0 ? name : back };
+
+        void Walk(JsonObject node)
+        {
+            foreach (var word in (string[])["if", "then", "else", "not", "items"])
+                if (node[word] is JsonObject held)
+                {
+                    if (random.Next(100) < 15) { node[word] = Named(); continue; }
+                    Walk(held);
+                    // the question asks about an object further in, of the file's own type (180)
+                    if (word is "if" or "not" && random.Next(100) < 50)
+                    {
+                        if (held["properties"] is not JsonObject asked) held["properties"] = asked = new JsonObject();
+                        asked[Objects[random.Next(Objects.Length)]] = Named();
+                    }
+                }
+            if (node["properties"] is JsonObject fields)
+                foreach (var field in fields.Select(one => one.Key).ToList())
+                {
+                    if (fields[field] is not JsonObject held) continue;
+                    if (random.Next(100) < 10) fields[field] = Named(); else Walk(held);
+                }
+            foreach (var word in (string[])["allOf", "anyOf"])
+                if (node[word] is JsonArray parts)
+                    for (var at = 0; at < parts.Count; at++)
+                    {
+                        if (parts[at] is not JsonObject held) continue;
+                        if (random.Next(100) < 15) parts[at] = Named(); else Walk(held);
+                    }
+        }
+
+        Walk(file);
+    }
+
+    // a value with a chain of objects and rows 1 to 20 deep in it
+    private static JsonObject Deep(System.Random random)
+    {
+        var top = Value(random, 1);
+        var at = top;
+        for (var levels = random.Next(1, 21); levels > 0; levels--)
+        {
+            var next = Value(random, 3);
+            if (random.Next(4) == 0) at["rows"] = new JsonArray(next);
+            else at[Objects[random.Next(Objects.Length)]] = next;
+            at = next;
+        }
+        return top;
+    }
+
+    // a stack overflow takes its process with it: each runs in one of its own
+    [Test, Explicit]
+    public Task S544_MadeAgain_Inside() => MadeAgain(files: 60, values: 4, namesItself: true);
+
+    [Test]
+    public Task S544_FilesThatNameThemselves_MadeAgainOfWhatWasMade_AValueIsTheSame()
+        => Alone<SchemaRuleOverRandomTests>(nameof(S544_MadeAgain_Inside), memory: 1L << 31);
+
+    [Test, Explicit]
+    public Task S544_Write_Inside() => WriteBesideAs(files: 60, values: 4, namesItself: true);
+
+    [Test]
+    public Task S544_FilesThatNameThemselves_AWriteKeepsWhatAsWouldKeep()
+        => Alone<SchemaRuleOverRandomTests>(nameof(S544_Write_Inside), memory: 1L << 31);
+
     // ── the values ──
 
     private static JsonObject Value(System.Random random, int depth)
@@ -322,7 +394,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     // ── 12z: made again of what was made, a value is the same. 12aa (113): and what was made has each name sent that a
     // condition asked of it names ──
 
-    private async Task MadeAgain(int files, int values, bool asksNames = false, int from = Seed)
+    private async Task MadeAgain(int files, int values, bool asksNames = false, int from = Seed, bool namesItself = false)
     {
         var wrong = new List<string>();
         var made = 0;
@@ -336,17 +408,18 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             var random = new System.Random(seed);
             var file = new Files(random, hasAnyOf: false).Top();
             var name = $"f{number}.schema.json";
+            if (namesItself) NamesItself(file, random, name);
             File(name, file.ToJsonString());
             var make = await Goal($"Make{number}", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
             var again = await Goal($"Again{number}", $"variable.set(Name=%again%, Value=%form%, Type=\"{name}\")");
             for (var at = 0; at < values && (asksNames || wrong.Count < 3); at++)
             {
-                var value = Value(random, 1);
+                var value = namesItself ? Deep(random) : Value(random, 1);
                 await Ctx.Variable.Set("request", Sends(value));
                 var first = await make.Start(Ctx);
                 if (!first.Success)
                 {
-                    if (first.Error!.Key != "ValidationError") wrong.Add(Seen(seed, file, value, $"{first.Error.Key}: {first.Error.Message}"));
+                    if (namesItself ? !Refusal(first) : first.Error!.Key != "ValidationError") wrong.Add(Seen(seed, file, value, $"{first.Error.Key}: {first.Error.Message}"));
                     continue;
                 }
                 made++;
@@ -375,7 +448,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         if (losing > 0) wrong.Insert(0, $"{losing} values lost a name, in {shapes.Count} shapes");
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
         // files that refuse everything would say nothing
-        await Assert.That(made).IsGreaterThan(files * values / 4);
+        await Assert.That(made).IsGreaterThan(namesItself ? 0 : files * values / 4);
         if (asksNames) await Assert.That(asked).IsGreaterThan(files);
     }
 
@@ -539,7 +612,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     // ── 8o:`set %form.x% = v` beside `as` of the whole with v in it. 8p (113): and a write that is taken has each place
     // sent in v that any part of the file names there ──
 
-    private async Task WriteBesideAs(int files, int values, bool asksNames = false, int from = Seed)
+    private async Task WriteBesideAs(int files, int values, bool asksNames = false, int from = Seed, bool namesItself = false)
     {
         var wrong = new List<string>();
         var held = 0;
@@ -550,13 +623,14 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             var random = new System.Random(seed);
             var file = new Files(random, hasAnyOf: true).Top();
             var name = $"f{number}.schema.json";
+            if (namesItself) NamesItself(file, random, name);
             File(name, file.ToJsonString());
             var make = await Goal($"Make{number}", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
             var whole = await Goal($"Whole{number}", $"variable.set(Name=%whole%, Value=%request%, Type=\"{name}\")");
             var writes = new Dictionary<string, global::app.goal.@this>();
             for (var at = 0; at < values && wrong.Count < 3; at++)
             {
-                var value = Value(random, 1);
+                var value = namesItself ? Deep(random) : Value(random, 1);
                 string[] names = [.. Texts, .. Numbers, .. Objects, "rows"];
                 // half of the writes are of an object or the rows: there is something inside to lose
                 var x = random.Next(2) == 0 ? (string[])["a", "b", "rows"] is var inner ? inner[random.Next(inner.Length)] : ""
@@ -634,7 +708,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         }
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
         // files that say nothing of what is written would say nothing here
-        await Assert.That(asksNames ? named : held).IsGreaterThan(files * values / 8);
+        await Assert.That(asksNames ? named : held).IsGreaterThan(namesItself ? 0 : files * values / 8);
     }
 
     [Test]

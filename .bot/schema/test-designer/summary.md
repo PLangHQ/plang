@@ -36,6 +36,9 @@ empty store and every read is empty. I left it out of row 41 and reported two fa
 - Plang tests whose `.pr` was asked of the builder: `app/type/dict/on/create/AReviewIsADict`,
   `module/llm/query/ASecretsAllowedValueIsNotSent` and `ATypeMisspeltIsNotFreeWords`.
 
+**Stage 5 rows 43, 44 (180).** `SchemaSelfAskingTests` (S543) and `SchemaRuleOverRandomTests` (S544). A stack
+overflow ends a process, so each runs through `SchemaFixture.Alone<T>`: the outer test is run, the inner is Explicit.
+
 **Still without a test (stage 5):** row 30's "a row nobody reads isn't opened".
 
 **Parts off, seen red:** row 29 with both caches off (the schema's `_opened` and the holder's `_type`; either alone
