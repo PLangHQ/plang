@@ -1133,12 +1133,12 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Stops(Make("{k: \"1\", a: {p: {q: {}}}}", "open.schema.json"), "a");
         // `as` of the whole: the first option applies, `r` is left out
         await Made("{k: \"1\", a: {p: {q: \"x\", r: \"y\"}}}", "open.schema.json");
-        await Assert.That(await Text("form.a.p")).DoesNotContain("\"r\"");
+        await Assert.That(await Text("form.a.p")).Contains("q: x").And.DoesNotContain("r:");
 
         await Succeeds("variable.set(Name=%form.a%, Value={p: {q: \"z\", r: \"y\"}})");
 
         await Assert.That(await Text("form.a.p.q")).IsEqualTo("z");
-        await Assert.That(await Text("form.a.p")).DoesNotContain("\"r\"");
+        await Assert.That(await Text("form.a.p")).Contains("q: z").And.DoesNotContain("r:");
     }
 
     [Test]

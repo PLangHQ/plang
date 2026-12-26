@@ -298,6 +298,26 @@ public class SchemaChoiceTests : SchemaRuleFixture
             .IsEqualTo(isRow ? "[0].a.p.q/type" : "a.p.q/type");
     }
 
+    [Test] // a write does as `as` does (125), also where the value has a name only the other option would let through
+    public async Task S212ae_AWrite_OfATextThatIsANumber_IsTheNumber_AsAsMakesIt()
+    {
+        File("open.schema.json", """
+            { "type": "object", "properties": { "k": { "type": "string" }, "a": { "type": "object" } },
+              "anyOf": [
+                { "required": ["k"], "properties": { "k": { "const": "1" }, "a": { "type": "object", "properties": { "p": { "type": "object", "properties": { "q": { "type": "number" } } } } } } },
+                { "required": ["k"], "properties": { "k": { "const": "2" }, "a": { "type": "object", "properties": { "p": { "type": "object" } } } } } ] }
+            """);
+        // `as` does it: the first option applies, `q` is the number, `r` is left out
+        await Made("{k: \"1\", a: {p: {q: \"1\", r: \"y\"}}}", "open.schema.json");
+        await Assert.That(await Type("form.a.p.q")).StartsWith("number");
+        await Assert.That(await Text("form.a.p")).Contains("q: 1").And.DoesNotContain("r:");
+
+        await Succeeds("variable.set(Name=%form.a%, Value={p: {q: \"2\", r: \"y\"}})");
+
+        await Assert.That(await Type("form.a.p.q")).StartsWith("number");
+        await Assert.That(await Text("form.a.p")).Contains("q: 2").And.DoesNotContain("r:");
+    }
+
     // ── 12ac (119): a closed type is walked into for what its conditions ask inside a field ──
 
     // `closed`, a type with `additionalProperties: false` whose condition asks about `b.m`, as the file, as a field's
