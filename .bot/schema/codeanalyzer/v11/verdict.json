@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "A write drops sub-fields only a part names, and of two parts the second one, silently; the order of rows changes what `is` answers." }

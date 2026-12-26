@@ -790,6 +790,34 @@
         "health": "same on runtime2",
         "notes": "status, redirect, limit members; throw swallows the refusal"
       }
+    },
+    {
+      "id": "0b7d4e92-6a15-4c3f-9f8a-2d51c7b9e604",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T05:00:00Z",
+      "timestamp_end": "2026-12-26T06:30:00Z",
+      "intent": "Review 96, 97, 99 and stage 3.",
+      "before": {
+        "assumptions": "one walk by one schema closes v7",
+        "risk": "a write quietly less than written"
+      },
+      "plan": ".bot/schema/codeanalyzer/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v11/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, permutation fuzz, A/B allocation, gate, 6 mutations, bench bytes"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "nothing newly red",
+        "notes": "write side has a second answer for which parts apply"
+      }
     }
   ]
 }

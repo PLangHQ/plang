@@ -21,3 +21,6 @@ lets schemas name each other (`$ref`, `allOf`) and choose (`anyOf`, `oneOf`, `no
 anyOf: [{x: {a}}]   if k = "1" then {x: {b}}
 {k: "1", x: {a, b}}  ->  {k: "1", x: {b}}      a is gone (the bug)
 ```
+
+## v11 (f7a8a44d9: 96, 97, 99, stage 3) — FAIL
+Writes drop what only a part names (1, 2); row order changes `is` (3); `list<number>` write 2.9x (4); C# set keeps a fieldless schema (5). See v11/report.md. Next: coder, then re-review.
