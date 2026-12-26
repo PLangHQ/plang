@@ -16,8 +16,9 @@ namespace app.module.variable;
 public partial class Set : IContext, IScope, IKeep
 {
     /// <summary>At the build's walk: the name takes what the build knows the value is — a type that says what is in a value,
-    /// its file read, one literal, or one whole variable the store knows, when no type is asked of it. A template, a variable
-    /// the store doesn't know, or nothing leaves the name unknown, whatever it held. A setting (<c>%!x%</c>), a property
+    /// its file read; one literal, made as the type the step declares; or one whole variable the store knows, when no type is
+    /// asked of it. A template, a variable the store doesn't know, a type held in a variable, or nothing leaves the name
+    /// unknown, whatever it held. A setting (<c>%!x%</c>), a property
     /// (<c>%x!p%</c>) and a write deeper in are no change to what is known; nor is a default, since the name may hold
     /// something already. Answers why it can't be: a type that doesn't read, or a write to what isn't there.</summary>
     public async Task<global::app.error.@this?> Scope()
@@ -31,12 +32,21 @@ public partial class Set : IContext, IScope, IKeep
         if (await Default.ToBooleanAsync()) return null;
         var root = name.Code.Root.Name;
         if (type is { IsShaped: true }) await name.Set(new data.@this(root, type.Empty(Context), type, context: Context), Context);
+        else if (type != null && !Value.HasVariable && await Value.Value() is { IsNull: false } literal)
+        {
+            try { await name.Set(new data.@this(root, Made(literal, type), context: Context), Context); }
+            catch (global::app.error.AppException refused) { return refused.Error; }
+        }
         else if (!isTyped && Value.IsVariable && await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
         // a literal is read as the value it is
-        else if (!Value.HasVariable && await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
+        else if (!isTyped && !Value.HasVariable && await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
         else await Context.Variable.Remove(root);
         return null;
     }
+
+    // The literal the step holds, made as the type it declares; one that doesn't make it throws the type's own reason.
+    private global::app.type.item.@this Made(global::app.type.item.@this literal, global::app.type.@this type)
+        => Context.App.type.list[type, Context].Make(literal, Context);
 
     // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under
     // the root's name, a write deeper in under the value's own (the container holds it under its key). Never the given
@@ -79,7 +89,7 @@ public partial class Set : IContext, IScope, IKeep
         // duration`) is the step's error, with the type's own reason, so the LLM fixes the step. A %var% defers to Run.
         if (Type?.Peek() is global::app.type.@this type && !Value.HasVariable && await Value.Value() is { } literal)
         {
-            try { Context.App.type.list[type, Context].Make(literal, Context); }
+            try { Made(literal, type); }
             catch (global::app.error.AppException refused) { return refused.Error; }
         }
         return null;

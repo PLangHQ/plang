@@ -101,6 +101,24 @@ public class ScopeTests
         await Assert.That(Shown(goal.Step[3])).IsEqualTo(shown);
     }
 
+    // A literal is known as the type the step declares, as the run makes it.
+    [Test]
+    [Arguments("Value=\"data.txt\", Type=\"path\"", "%x% path<file>")]
+    [Arguments("Value=\"PT5M\", Type=\"duration\"", "%x% duration<iso>")]
+    [Arguments("Value=\"5\", Type=\"number\"", "%x% number<long>")]
+    [Arguments("Value=\"data.txt\"", "%x% text")]
+    [Arguments("Value=\"data.txt\", Type=%type%", "")]     // which type isn't known
+    [Arguments("Value=%y%, Type=\"path\"", "")]
+    public async Task ALiteralSetAsAType_IsKnownAsThatType(string set, string shown)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "Build",
+            Make.Step($"variable.set(Name=%x%, {set})"), Make.Step("output.write(Data=%x%)"));
+        await (await Match(goal, "", app.actor.list.System.Context)).IsSuccess();
+
+        await Assert.That(Shown(goal.Step[1])).IsEqualTo(shown);
+    }
+
     // A default may set nothing, so %x% is still the text the step before made it.
     [Test]
     [Arguments("set default %x% = 5", true, "%x% text")]
