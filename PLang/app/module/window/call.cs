@@ -12,7 +12,6 @@ namespace app.module.window;
 public partial class call : IContext
 {
     /// <summary>The page's goal: the name of a function the page has.</summary>
-    [app.Attributes.Goal]
     public partial data.@this<global::app.type.item.text.@this> Name { get; init; }
 
     /// <summary>The arguments — one named row each, as for <c>goal.call</c>; the function gets them as
