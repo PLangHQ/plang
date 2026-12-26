@@ -5,6 +5,7 @@ namespace app.type.item.text.rule;
 internal class format : @this
 {
     internal override string Word => "format";
+    internal override bool Reads => true;
     protected override string Must => "";
     protected override bool Fits(string text) => true;
 

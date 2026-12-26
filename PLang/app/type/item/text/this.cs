@@ -241,8 +241,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>
     /// A text navigates as its kind opens its characters: walked as what they open to, parsed only then, and it stays
     /// text; characters that don't read as their kind answer why (MaterializeFailed). A text whose kind opens nothing
-    /// (none of text's own does; json content is item's json) has no by-key structure — navigating it
-    /// (<c>%x.port%</c>) is an authoring error. Method calls (<c>%x.grep("..")%</c>) are text's own methods, not
+    /// (none of text's own does; json content is item's json) has no by-key structure — what is
+    /// asked of it (<c>%x.port%</c>) isn't there. Method calls (<c>%x.grep("..")%</c>) are text's own methods, not
     /// this, so they are unaffected.
     /// </summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(
@@ -267,11 +267,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             return System.Threading.Tasks.ValueTask.FromResult(new global::app.data.@this(key, member.GetValue(this), parent: parent));
         if (Opened(parent.Context) is { } opened)
             return opened.Success ? opened.Peek().Get(parent, key, isIndex) : System.Threading.Tasks.ValueTask.FromResult(opened);
-        var who = string.IsNullOrEmpty(parent.Name) ? "value" : $"%{parent.Name}%";
-        var err = parent.Context.Error(new global::app.error.@this(
-            $"cannot navigate .{key}: {who} is text", "CantNavigateText", 400));
-        err.Name = key;
-        return System.Threading.Tasks.ValueTask.FromResult(err);
+        return System.Threading.Tasks.ValueTask.FromResult(parent.Context.NotFound(key));
     }
 
     /// <summary>

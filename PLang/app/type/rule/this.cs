@@ -31,6 +31,13 @@ internal abstract class @this
     /// <summary>The parts of the schema that this rule may have apply to a value, and give it their fields.</summary>
     internal virtual System.Collections.Generic.IReadOnlyList<global::app.type.@this> Parts => [];
 
+    /// <summary>Whether it reads the value out of a text (<c>format</c>), so what is sent is a text, whatever is made of
+    /// it.</summary>
+    internal virtual bool Reads => false;
+
+    /// <summary>Whether it takes no field but those the schema names (<c>"additionalProperties": false</c>).</summary>
+    internal virtual bool Closes => false;
+
     /// <summary>What this rule only asks of a value (<c>if</c>, <c>not</c>); null for one that asks nothing beside what the
     /// value is. A field it names is there for it to ask about, so a value is never made without it.</summary>
     internal virtual global::app.type.@this? Asks => null;

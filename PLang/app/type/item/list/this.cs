@@ -823,8 +823,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return context.Ok(item != null ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
     }
 
-    /// <summary>Whether <paramref name="item"/> is what this list says its rows are, with nothing in it to ask.</summary>
-    internal bool IsRow(global::app.type.item.@this? item) => !Type.IsShaped && Type.Element is { } element && item?.Type.Is(element) == true;
+    // Whether `item` is what this list says its rows are, with nothing in it to ask.
+    private bool IsRow(global::app.type.item.@this? item) => !Type.IsShaped && Type.Element is { } element && item?.Type.Is(element) == true;
 
     /// <summary>A list enrolls in another as one chunk that reads its elements in place. O(log n).</summary>
     internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
@@ -852,10 +852,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public async System.Threading.Tasks.Task<Data> SetAt(global::app.type.item.number.@this index, Data value,
         actor.context.@this context)
     {
-        if (index < 0 || index >= Count) return OutOfRange(index, context);
+        // compared as a plain number, which any index fits in: a number of plang's is made of each side otherwise
+        if (index.ToDouble() is not (>= 0 and var at) || at >= CountRaw) return OutOfRange(index, context);
         var item = await value.Value();
-        if (Type.IsChecked && !IsRow(item)) return await new global::app.type.schema.make.@this(context).Set(this, index.ToInt32(), value);
-        return context.Ok(SetAt(index, new Data(value.Name, item, value.Type, context: context)));
+        if (Type.IsChecked && !IsRow(item)) return await new global::app.type.schema.make.@this(context).Set(this, (int)at, value);
+        return context.Ok(SetAt((int)at, new Data(value.Name, item, value.Type, context: context)));
     }
 
     /// <summary>The list without the element at <paramref name="at"/> when one is given (-1 is none) — outside the

@@ -56,7 +56,7 @@ The base (`app/type/item/this.cs`) defines the full virtual surface; a new type 
 | `Contains(needle)` | Membership, each type's own answer. | No ToString fallback — a needle never matches a serialization. |
 | `Rank` / `Order(other)` | Comparison: higher rank drives; the driver coerces the other side through its own pure `Create` core. | A non-coercible other is `Incomparable`, not an error. |
 | `Kinded(kind)` | A re-kinded **copy** (values are immutable, never restamped in place). | Only for types with a kind axis. |
-| `Get(parent, key)` / `Set(key, isIndex, value)` | Navigation / child write. | Leaves usually keep the defaults (or fail with their own story — see text's `CantNavigateText`). |
+| `Get(parent, key)` / `Set(key, isIndex, value)` | Navigation / child write. | Leaves usually keep the defaults (what a value doesn't have isn't there: answer `NotFound`, never an error; the variable says why). |
 | `Peek()` | What is in memory NOW — sync, no I/O, no parse. | |
 | `IsVariable` / `Get(ctx)` | Only if the value can be a reference to a named binding. | Content answers `false`/`null`. |
 

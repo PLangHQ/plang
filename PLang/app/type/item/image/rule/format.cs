@@ -6,6 +6,8 @@ internal sealed class format : global::app.type.rule.@this
 {
     internal override string Word => "format";
 
+    internal override bool Reads => true;
+
     internal override item.@this? From(item.@this sent, global::app.type.@this type, global::app.type.schema.make.@this make)
     {
         var content = sent is text.@this { RawText: { } characters } ? Read(characters, make.Context)

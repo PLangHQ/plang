@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes up to decision 103, and 106. Next is 105, 104, then stage 5.
+**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103, 105, 106, 107. Next is 104, 108, then stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -154,4 +154,16 @@ if %user.phone% is empty   → %user.phone% isn't there: %user% (a dict) has no 
 the same with country "IS", state "New York"     → refused at address.state
 ```
 
-**Next:** 105 (a miss is not there, whatever the value; `exists` says so), then 104 (options that can't be read), then stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), and what a field only a `then` names answers (100).
+**What isn't there (105), and 107**
+- A schema and a text answer `NotFound` for what they don't have, as a dict and a number do; `schema.Unknown` and the key `CantNavigateText` are gone. The variable alone says why, in the step's own words, for a read (`Get`) and a write (`Set`, `Ensure`, which get the miss from `schema/make`). A key read from data is never in it.
+- `variable.exists` is false for what isn't there; a read that fails is the step's answer. `variable.get` stops in its own step.
+- `variable.Unreached` walks up to the first step that calls something, also inside an index, and never calls it again. It asks that in three lines of its own: an internal `Hop.Runs` waits for Ingi (110).
+- A write's lost places are compared ignoring case. A rule answers `Reads` (`format`) and `Closes` (`additionalProperties`), so nothing compares `Word`.
+- **Red by ruling:** 8j, `set %n[0]%` on a list of number costs 2,967 B more than on a plain list (bound 1,000). `list.IsRow` is private again; its answer, `type.Takes`, waits for Ingi (110).
+
+```
+if variable %form.phnoe% exists   → false
+%form[%k%]%                       → %form[%k%]% isn't there: %form% (a form) has no '[%k%]'. If it may be missing, …
+```
+
+**Next:** 104 (options that can't be read; written, held for its own commit), 108 (the decider asks in two when the service says it is too much), then stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), what a field only a `then` names answers (100), and new members on locked classes (110).

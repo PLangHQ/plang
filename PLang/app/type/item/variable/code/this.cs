@@ -105,7 +105,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     {
         var next = held.Copy(context);
         var written = await Root.Write(next, value, context, asked: asked);
-        if (!written.Success || written.Handled) return (written, false);
+        // refused, or not there to be written: nothing changed
+        if (!written.Success || written.Handled || !written.IsInitialized) return (written, false);
         // the write ran once, on `next`: the binding takes what it carries now (its properties), and what it covers
         // changed, as `next`'s did
         if (ReferenceEquals(next.Peek(), held.Peek()))

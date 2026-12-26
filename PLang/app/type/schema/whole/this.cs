@@ -67,7 +67,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     {
         // what the value is made of is the type's own to say (an image is made of its bytes)
         var made = isAsked ? Type(types["item"], property, [], [part], place)
-            : Type(type, property, [.. type.Schema?.Rule.Where(rule => rule.Word == "format") ?? []], [part], place);
+            : Type(type, property, [.. type.Schema?.Rule.Where(rule => rule.Reads) ?? []], [part], place);
         _beside[made.Schema!] = (of, isAsked);
         return made;
     }
@@ -168,7 +168,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
 
     /// <summary>Whether what is sent for it is a text, which its <c>format</c> may make another type.</summary>
     internal bool IsText(global::app.type.@this type)
-        => type.Name == "text" || type.Schema?.Rule.Any(rule => rule.Word == "format") == true;
+        => type.Name == "text" || type.Schema?.Rule.Any(rule => rule.Reads) == true;
 
     /// <summary>Every field is read: those of what each schema builds on are put beside its own, and the defaults are
     /// made.</summary>
@@ -198,7 +198,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // Whether a value of `type` has the fields its schema says and no other: one of one type takes any name, and one that
     // may have no other refuses it.
     private bool HasFields(global::app.type.@this type)
-        => type.Schema is { Property.Count: > 0 } schema && Element(type) == null && !System.Array.Exists(schema.Rule, rule => rule.Word == "additionalProperties");
+        => type.Schema is { Property.Count: > 0 } schema && Element(type) == null && !System.Array.Exists(schema.Rule, rule => rule.Closes);
 
     // Puts the fields that only `asks` names in `schema`: they are as they were sent.
     private void Ask(schema.@this schema, global::app.type.@this asks)

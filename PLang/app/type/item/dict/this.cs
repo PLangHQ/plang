@@ -308,13 +308,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// A dict owns its child read — case-insensitive key lookup. A real key wins; its own surface
     /// (<c>count</c>, the members it marks) answers only when no such key exists
     /// (a literal <c>{count: "x"}</c> reads "x", not the length). One of a schema answers a field that wasn't sent
-    /// before its surface, and a name that is no field with the error; one of one type answers any name, after its surface,
-    /// as empty. Absent → NotFound, so the caller falls through. An entry is handed out with the asker's context.
+    /// before its surface; one of one type answers any name, after its surface, as empty. Absent → NotFound, so the caller
+    /// falls through. An entry is handed out with the asker's context.
     /// </summary>
     public override async System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
         => Get(key, parent.Context) ?? Type.Schema?.Unsent(key, parent.Context) ?? await Member(parent, key)
-           ?? (Type.kind as kind.element.@this)?.Unsent(key, parent.Context) ?? Type.Schema?.Unknown(key, parent)
-           ?? parent.Context.NotFound(key);
+           ?? (Type.kind as kind.element.@this)?.Unsent(key, parent.Context) ?? parent.Context.NotFound(key);
 
     // The one change seam: a new dict, last-wins on a duplicate key (json object
     // semantics), order and casing kept from the first occurrence. O(log n): a key held is one entry replaced, a new

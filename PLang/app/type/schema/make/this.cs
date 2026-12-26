@@ -8,8 +8,9 @@ namespace app.type.schema.make;
 /// </summary>
 internal sealed class @this(global::app.actor.context.@this context)
 {
-    /// <summary>What didn't fit.</summary>
-    internal global::app.error.validation.list.@this Problem { get; } = new();
+    /// <summary>What didn't fit. Made at the first ask, so a walk that has nothing to ask costs nothing for it.</summary>
+    internal global::app.error.validation.list.@this Problem => _problem ??= new();
+    private global::app.error.validation.list.@this? _problem;
 
     // Where the walk stands, from the root: a field's name, or a row's number. Written out only when a problem is told.
     private readonly System.Collections.Generic.List<(string? Name, int At)> _place = [];
@@ -45,7 +46,8 @@ internal sealed class @this(global::app.actor.context.@this context)
 
     /// <summary>The value <paramref name="into"/> holds with <paramref name="value"/> written at <paramref name="key"/>, or
     /// why it can't be. An <paramref name="isEmpty"/> one is there only to be written into: it is made the type, and its
-    /// rules aren't asked. Null for a value that has nothing in it to write to.</summary>
+    /// rules aren't asked. Not there when <paramref name="key"/> is no field of it: the variable says so. Null for a value
+    /// that has nothing in it to write to.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this?> Write(global::app.data.@this into, string key, bool isIndex,
         global::app.data.@this value, bool isEmpty)
     {
@@ -53,9 +55,9 @@ internal sealed class @this(global::app.actor.context.@this context)
         {
             switch (await Read(into))
             {
-                case item.dict.@this dict: return await Set(into, dict, key, value, isEmpty);
+                case item.dict.@this dict: return await Set(dict, key, value, isEmpty);
                 case item.list.@this list:
-                    return int.TryParse(key, out var at) && at >= 0 && at < list.CountRaw ? await Set(list, at, value)
+                    return int.TryParse(key, out var at) && at >= 0 && at < list.CountRaw ? await list.SetAt(at, value, context)
                         : await list.Set(key, isIndex, value, context);
                 default: return null;
             }
@@ -87,7 +89,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         return made == null || Problem.Count > 0 ? null : Slot(value, item, made);
     }
 
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(global::app.data.@this into, item.dict.@this dict, string name,
+    // `dict` with `value` written at `name`; not there (`IsInitialized` false) when that is no field of it.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.dict.@this dict, string name,
         global::app.data.@this value, bool isEmpty)
     {
         var type = dict.Type;
@@ -105,7 +108,7 @@ internal sealed class @this(global::app.actor.context.@this context)
                 whole = Of(said, (await Settle(said, Opened(dict.Set(name, value)), [])).Part);
             return whole.Schema!.Property.Count == 0 || whole.Field(name) != null
                 ? context.Ok(dict.Set(name, value).Retype(type))
-                : context.Error(new global::app.error.VariableNotFound($"{into.Path}.{name}", into.Path, type.Schema!.Name ?? type.Name, name));
+                : context.NotFound(name);
         }
         if (item.IsNull) return Emptied(dict, its);
         var made = await Inside(its.Type, item, name);
@@ -129,8 +132,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         global::app.data.@this value, item.@this item, bool isEmpty, System.Collections.Generic.List<global::app.type.@this> parts)
     {
         var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), []);
-        System.Collections.Generic.HashSet<string> sent = [.. Within(item, name)];
-        System.Collections.Generic.HashSet<string> known = [];
+        var sent = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+        System.Collections.Generic.HashSet<string> known = new(System.StringComparer.OrdinalIgnoreCase);
         System.Collections.Generic.List<(property.@this Field, Answer Answer, System.Collections.Generic.HashSet<string> Place)> asked = [];
         foreach (var part in parts.Select(one => new System.Collections.Generic.List<whole.@this.Part> { new(one, false, []) }).Prepend(applies).Append([]))
         {
@@ -139,7 +142,7 @@ internal sealed class @this(global::app.actor.context.@this context)
             _place.Add((name, 0));
             var answer = isEmpty ? await Empty(field.Type, item) : await Fit(field.Type, item);
             _place.RemoveAt(_place.Count - 1);
-            System.Collections.Generic.HashSet<string> place = [.. answer.Made == null ? [] : Within(answer.Made, name)];
+            var place = (answer.Made == null ? [] : Within(answer.Made, name)).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
             if (answer is { Made: { } made, Problem.Count: 0 } && sent.IsSubsetOf(place)) return Written(dict, field, value, item, made);
             asked.Add((field, answer, place));
             known.UnionWith(place);
@@ -152,7 +155,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         var first = asked[0];
         Tell([.. first.Answer.Problem]);
         if (Problem.Count == 0)
-            foreach (var lost in known.Except(first.Place))
+            foreach (var lost in known.Where(place => !first.Place.Contains(place)))
                 Problem.Add(lost, "properties", "would be lost: only a part of the schema that doesn't apply has it");
         return Refused(dict.Type);
     }

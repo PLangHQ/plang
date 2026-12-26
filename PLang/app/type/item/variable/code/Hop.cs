@@ -73,10 +73,7 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     // Writes `value` into what `parent` holds, at `key`.
     private protected System.Threading.Tasks.ValueTask<global::app.data.@this> Put(global::app.data.@this parent, string key, bool isIndex,
         object? value, global::app.actor.context.@this context, bool binding, Asked asked)
-        // a row that is what the list's rows are has nothing to ask
-        => asked == Asked.Nothing || !parent.Peek().Type.IsChecked
-           || parent.Peek() is global::app.type.item.list.@this list && list.IsRow((value as global::app.data.@this)?.Peek())
-            ? parent.Set(key, isIndex, value, keeps: binding)
+        => asked == Asked.Nothing || !parent.Peek().Type.IsChecked ? parent.Set(key, isIndex, value, keeps: binding)
             : Check(parent, key, isIndex, value, context, binding, asked);
 
     private static async System.Threading.Tasks.ValueTask<global::app.data.@this> Check(global::app.data.@this parent, string key, bool isIndex,
@@ -85,7 +82,8 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         var data = value as global::app.data.@this ?? new global::app.data.@this(key, value, context: context);
         var written = await new global::app.type.schema.make.@this(context).Write(parent, key, isIndex, data, asked == Asked.Type);
         if (written == null) return await parent.Set(key, isIndex, value, keeps: binding);
-        if (!written.Success) return written;
+        // no such field: nothing is written, and the variable says why
+        if (!written.Success || !written.IsInitialized) return written;
         parent.SetValue(written.Peek());
         return parent;
     }

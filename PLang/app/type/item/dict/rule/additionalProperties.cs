@@ -6,6 +6,8 @@ internal sealed class additionalProperties : global::app.type.rule.@this
 {
     internal override string Word => "additionalProperties";
 
+    internal override bool Closes => true;
+
     // a part that applies to the value may name it
     internal override int Turn => 2;
 

@@ -7,6 +7,9 @@ public partial class Exists : IContext
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
     {
-        return Context.Ok<global::app.type.item.@bool.@this>((await (await Name.Value())!.Start(Context)).IsInitialized);
+        var read = await (await Name.Value())!.Start(Context);
+        // a read that fails is neither yes nor no
+        return read.Success ? Context.Ok<global::app.type.item.@bool.@this>(read.IsInitialized)
+            : Context.Error<global::app.type.item.@bool.@this>(read.Error!);
     }
 }

@@ -110,6 +110,21 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.street") + await Text("form.address.state") + await Text("address.state")).IsEqualTo("bNYNY");
     }
 
+    [Test] // a name is the same whatever its letters' case, so it isn't lost when only a part that doesn't apply has it
+    public async Task AFieldInOtherLetters_IsKept_AsThePartSpellsIt()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "country": { "type": "string" }, "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "address": { "type": "object", "properties": { "state": { "type": "string" } } } } } }
+            """);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", Rule);
+
+        await Succeeds("variable.set(Name=%form.address%, Value={street: \"b\", State: \"NY\"})", "variable.set(Name=%form.country%, Value=\"US\")", Whole);
+
+        await Assert.That(await Text("form.address.street") + await Text("form.address.state")).IsEqualTo("bNY");
+    }
+
     // `country` is named only by the `if`, inside the address and inside each row
     private void Asked() => File(Rule, """
         { "type": "object", "properties": {

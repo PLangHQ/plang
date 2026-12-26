@@ -419,6 +419,22 @@
           "category": "code",
           "confidence": "high",
           "context": "103 and 106: a write in one loop that loses nothing the file or a part names; fields only an if or a not asks about are kept"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/item/variable",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/null/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/rule/this.cs",
+            "PLang/app/module/variable"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "107 and 105: what a value doesn't have isn't there, whatever the value; the variable alone says why; exists is false for it; a write's sets ignore case; a rule answers Reads and Closes"
         }
       ],
       "after": {}

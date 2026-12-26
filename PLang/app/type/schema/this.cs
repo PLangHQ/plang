@@ -111,12 +111,6 @@ public sealed class @this
     internal global::app.data.@this? Unsent(string name, global::app.actor.context.@this context)
         => Property[name] is { } field ? global::app.data.@this.NotFound(field.Name, field.Type, context) : null;
 
-    /// <summary>Why <paramref name="value"/>, one of it, answers nothing for <paramref name="name"/>: the schema has no
-    /// such field. Null for a schema that says no fields.</summary>
-    internal global::app.data.@this? Unknown(string name, global::app.data.@this value)
-        => Property.Count == 0 ? null : value.Context.Error(new global::app.error.VariableNotFound(
-            $"{value.Path}.{name}", value.Path, Name ?? value.Type.Name, name));
-
     /// <summary>The types a value of it may be besides, whether they apply to one or not: those its rules may have apply,
     /// and theirs, all the way, each once. Found at the first ask, once the whole file is read.</summary>
     internal System.Collections.Generic.List<global::app.type.@this> Parts()

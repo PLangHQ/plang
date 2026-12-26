@@ -91,7 +91,7 @@ What each item held in a body does in `Output`:
 A text's kind is found by asking the types with the text's own type (`type.list.Kind(type, context)` → `Kind(name, kind)`, `type/list/this.cs:37-52`; text's `Format`, `text/this.cs:254-255`; the text holds its type, made once, `:92-95`): one of text's own kinds (md, xml, …), or one text coins for a text format another type holds (json is item's, csv table's, html code's) — `type/item/text/kind/this.cs` coins it, `type/item/text/kind/format/this.cs` is it. The coined kind:
 - owns its format's writer only where that writer's envelope doesn't carry the value's type (`format/this.cs`, `Owns`): the plain json writer takes the characters as they are; plang's envelope, which says `{text, json}`, takes the string, and it reads back as that text;
 - declines `Parse`/`Load`, so a read keeps it text;
-- answers `Open` (the json parse), which only navigation asks: `%x.a%` and `foreach %x%` open the characters at the first navigation and keep what they opened (`text/this.cs:274-285`, `:287-317`). The text stays text and writes its characters. Characters that don't read as json answer `MaterializeFailed` (json's `Open`). A text whose kind opens nothing answers `CantNavigateText`.
+- answers `Open` (the json parse), which only navigation asks: `%x.a%` and `foreach %x%` open the characters at the first navigation and keep what they opened (`text/this.cs:274-285`, `:287-317`). The text stays text and writes its characters. Characters that don't read as json answer `MaterializeFailed` (json's `Open`). A text whose kind opens nothing has nothing by that name: `NotFound`, as a dict answers.
 
 ## What is opened
 
