@@ -9,18 +9,18 @@ namespace PLang.Tests.App.Modules.builder;
 /// </summary>
 public class RefusedAnswerBuildTests : System.IAsyncDisposable
 {
-    private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "refused-" + System.Guid.NewGuid().ToString("N")[..8]);
-    private readonly global::app.@this _app;
+    protected readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "refused-" + System.Guid.NewGuid().ToString("N")[..8]);
+    protected readonly global::app.@this _app;
 
     // what the decider scores at 0.99, what it chooses, and the questions it is down for
-    private string[] _certain = [];
+    protected string[] _certain = [];
     private Dictionary<string, string> _choice = new();
     private string[] _down = [];
     // the writer's answers in the order it is asked, the last repeated as often as it is asked after
-    private string[] _answer = [];
+    protected string[] _answer = [];
     // the ids of the questions of each exchange with the decider, and how often the writer was asked
-    private readonly List<List<string>> _asked = new();
-    private int _written;
+    protected readonly List<List<string>> _asked = new();
+    protected int _written;
 
     public RefusedAnswerBuildTests()
     {
@@ -79,14 +79,14 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         await Assert.That(type).Contains(name).And.Contains(holds);
     }
 
-    private async Task<global::app.data.@this> Build(string source)
+    protected async Task<global::app.data.@this> Build(string source)
     {
         System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "Start.goal"), source);
         return await _app.build!.Start(_app.actor.list.System.Context);
     }
 
     // the built goal's steps, as its .pr writes them; null when none was saved
-    private JsonArray? Steps()
+    protected JsonArray? Steps()
     {
         var pr = System.IO.Path.Combine(_root, ".build", "start.pr");
         return System.IO.File.Exists(pr) ? JsonNode.Parse(System.IO.File.ReadAllText(pr))!["step"]!.AsArray() : null;

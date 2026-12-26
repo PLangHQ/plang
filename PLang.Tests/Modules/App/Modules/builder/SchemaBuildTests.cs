@@ -1,0 +1,216 @@
+using System.Text.RegularExpressions;
+
+namespace PLang.Tests.App.Modules.builder;
+
+/// <summary>schema test.md stage 8: the build says no only when it is sure. Each case is one goal, its steps written as
+/// their own code, so the decider and writer (answered here) add nothing: what stops is the build's own check.</summary>
+public class SchemaBuildTests : RefusedAnswerBuildTests
+{
+    private const string Form = "variable.set(Name=%form%, Value=%request%, Type=\"createUser.schema.json\")";
+    private const string Short = "variable.set(Name=%form%, Value=%request%, Type={name: \"dict\", schema: {name: \"text\", email: \"text\"}})";
+    private const string Misspelt = "output.write(Data=%form.phnoe%)";
+
+    private void File(string name, string content) => System.IO.File.WriteAllText(System.IO.Path.Combine(_root, name), content);
+
+    private void Files()
+    {
+        File("createUser.schema.json", """
+            { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" },
+              "address": { "type": "object", "properties": { "street": { "type": "string" } } },
+              "items": { "type": "array", "items": { "type": "string" } } } }
+            """);
+        File("order.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" } } }""");
+    }
+
+    /// <summary>The goal of <paramref name="steps"/> built, each step's text its code.</summary>
+    private Task<global::app.data.@this> Goal(params string[] steps) => Goals(("Start", steps));
+
+    private Task<global::app.data.@this> Goals(params (string name, string[] steps)[] goals)
+    {
+        Files();
+        var certain = new List<string>();
+        var answers = new List<string>();
+        foreach (var (_, steps) in goals)
+        {
+            for (var at = 0; at < steps.Length; at++)
+                foreach (Match action in Regex.Matches(steps[at], @"\b([a-z]+\.[a-zA-Z]+)\("))
+                {
+                    certain.Add($"s{at}_{action.Groups[1].Value}");
+                    certain.Add($"s{at}_@main.{action.Groups[1].Value}");
+                }
+            answers.Add(string.Join("\n", steps.Select((step, at) => $"[{at}] {step}")));
+        }
+        _certain = [.. certain];
+        _answer = [.. answers];
+        return Build(string.Join("\n\n", goals.Select(goal => goal.name + "\n" + string.Join("\n", goal.steps.Select(step => "- " + step)))) + "\n");
+    }
+
+    private string Why(global::app.data.@this built) => built.Error?.Message + " " + Steps()?.ToJsonString();
+
+    private async Task Builds(Task<global::app.data.@this> building)
+    {
+        var built = await building;
+        await Assert.That(built.Success).IsTrue().Because(Why(built));
+    }
+
+    /// <summary>The build refuses, and what it says holds each of <paramref name="words"/>.</summary>
+    private async Task Stops(Task<global::app.data.@this> building, params string[] words)
+    {
+        var built = await building;
+        await Assert.That(built.Success).IsFalse().Because("the build should stop: " + Steps()?.ToJsonString());
+        var said = Why(built);
+        foreach (var word in words)
+            await Assert.That(said).Contains(word);
+    }
+
+    // ── 1 ──
+
+    [Test]
+    [Arguments(Form, "createUser")]
+    [Arguments(Short, "name")]
+    public async Task S801_AMisspeltFieldOfASchema_StopsTheBuild_NamingWhatItHas(string set, string schema)
+        => await Stops(Goal(set, Misspelt), "phnoe", schema, "email");
+
+    [Test]
+    public async Task S801_AndOfAListsRow()
+        => await Stops(Goal("variable.set(Name=%orders%, Value=%request%, Type={name: \"list\", kind: \"order.schema.json\"})",
+            "output.write(Data=%orders[0].phnoe%)"), "phnoe", "order", "id");
+
+    // ── 2: wherever it stands ──
+
+    [Test]
+    [Arguments("condition.if(Left=true) { output.write(Data=%form.phnoe%) }")]
+    [Arguments("file.read(Path=%form.phnoe%)")]
+    [Arguments("output.write(Data=\"call %form.phnoe% today\")")]
+    [Arguments("goal.call(Name=\"Show\", Parameter=[{phone: %form.phnoe%}])")]
+    [Arguments("variable.set(Name=%x%, Value=%form.phnoe%)")]
+    [Arguments("variable.set(Name=%form.phnoe%, Value=1)")]
+    public async Task S802_ItStopsWhereverItStands(string step)
+        => await Stops(Goals(("Start", [Form, step]), ("Show", ["output.write(Data=\"shown\")"])), "phnoe");
+
+    // ── 3 ──
+
+    [Test]
+    public async Task S803_AMisspeltFieldFurtherIn_Stops()
+        => await Stops(Goal(Form, "output.write(Data=%form.address.stret%)"), "stret");
+
+    [Test]
+    [Arguments("output.write(Data=%form.count%)")]
+    [Arguments("output.write(Data=%form.items.count%)")]
+    public async Task S803_AValuesOwnMember_Builds(string step) => await Builds(Goal(Form, step));
+
+    // ── 4 ──
+
+    [Test]
+    public async Task S804_ARowOfAForeach_IsOfItsSchema()
+        => await Stops(Goal("variable.set(Name=%orders%, Value=%request%, Type={name: \"list\", kind: \"order.schema.json\"})",
+            "loop.foreach(Collection=%orders%, Item=%order%) { output.write(Data=%order.phnoe%) }"), "phnoe", "order");
+
+    // ── 5 ──
+
+    [Test]
+    public async Task S805_AnLlmStepsAnswer_IsOfItsSchema()
+    {
+        File("review.schema.json", """{ "type": "object", "properties": { "score": { "type": "integer" } } }""");
+
+        await Stops(Goal("llm.query(Message=[{Role: \"user\", Content: \"review\"}], Schema=\"review.schema.json\"); variable.set(Name=%review%, Value=%!data%)",
+            "output.write(Data=%review.scroe%)"), "scroe", "review");
+    }
+
+    // ── 6: where the build can't be sure, it builds ──
+
+    [Test]
+    public async Task S806_WithNoSchema_Builds()
+        => await Builds(Goal("variable.set(Name=%form%, Value=%request%)", Misspelt));
+
+    [Test]
+    public async Task S806_AGoalHandedTheVariable_Builds()
+        => await Builds(Goals(("Start", [Form, "goal.call(Name=\"Show\")"]), ("Show", [Misspelt])));
+
+    [Test]
+    public async Task S806_AfterACall_Builds()
+        => await Builds(Goals(("Start", [Form, "goal.call(Name=\"Change\")", Misspelt]),
+            ("Change", ["variable.set(Name=%form%, Value=%other%)"])));
+
+    [Test]
+    public async Task S806_InAnOnErrorGoal_Builds()
+        => await Builds(Goals(("Start", [Form, "output.write(Data=\"a\"); on.error(Recovery=[goal.call(Name=\"Noted\")])"]),
+            ("Noted", [Misspelt])));
+
+    [Test]
+    public async Task S806_InAnEventsGoal_Builds()
+        => await Builds(Goals(("Start", [Form, "on.event(Event=%!app.type.step.on.start%, When=\"before\", Action=goal.call(Name=\"Seen\"))"]),
+            ("Seen", [Misspelt])));
+
+    // ── 7 ──
+
+    [Test]
+    public async Task S807_SetAgain_TheLastIsAsked()
+        => await Builds(Goal(Form, "variable.set(Name=%form%, Value={phnoe: \"1\"})", Misspelt));
+
+    [Test]
+    public async Task S807_SetAgainToTheSchema_TheSchemaIsAsked()
+        => await Stops(Goal("variable.set(Name=%form%, Value={phnoe: \"1\"})", Form, Misspelt), "phnoe");
+
+    [Test]
+    public async Task S807_SetInOneSideOfAnIf_Builds()
+        => await Builds(Goal($"condition.if(Left=%x%) {{ {Form} }}; condition.else() {{ variable.set(Name=%form%, Value=%request%) }}", Misspelt));
+
+    // ── 8, 9 ──
+
+    [Test]
+    [Arguments("""{ "anyOf": [ { "type": "object", "properties": { "phnoe": { "type": "string" } } }, { "type": "object", "properties": { "a": { "type": "string" } } } ] }""")]
+    [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "if": { "required": ["a"] }, "then": { "properties": { "phnoe": { "type": "string" } } } }""")]
+    [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "dependentRequired": { "a": ["phnoe"] } }""")]
+    [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "additionalProperties": true }""")]
+    public async Task S808_AFieldOnlyOnePartHas_OrOneOnlyTheDataSays_Builds(string schema)
+    {
+        File("other.schema.json", schema);
+
+        await Builds(Goal("variable.set(Name=%form%, Value=%request%, Type=\"other.schema.json\")", Misspelt));
+    }
+
+    [Test]
+    public async Task S809_ADictOfNumber_TakesAnyName()
+        => await Builds(Goal("variable.set(Name=%form%, Value=%request%, Type={name: \"dict\", kind: \"number\"})", Misspelt));
+
+    // ── 10 ──
+
+    private void Staff()
+    {
+        File("person.schema.json", """{ "type": "object", "properties": { "name": { "type": "string" } } }""");
+        File("employee.schema.json", """{ "type": "object", "allOf": [ { "$ref": "person.schema.json" } ], "properties": { "salary": { "type": "integer" } } }""");
+    }
+
+    private const string Employee = "variable.set(Name=%form%, Value=%request%, Type=\"employee.schema.json\")";
+
+    [Test]
+    public async Task S810_AFieldOfTheFileBuiltOn_Builds()
+    {
+        Staff();
+
+        await Builds(Goal(Employee, "output.write(Data=%form.name%)"));
+    }
+
+    [Test]
+    public async Task S810_OneNeitherHas_Stops()
+    {
+        Staff();
+
+        await Stops(Goal(Employee, Misspelt), "phnoe", "salary", "name");
+    }
+
+    // ── 11: a goal that hasn't changed isn't built again, whatever its schema's file says now (3) ──
+
+    [Test]
+    public async Task S811_AnUnchangedGoal_IsNotBuiltAgain_WhenTheFileChanges()
+    {
+        await Builds(Goal(Form, "output.write(Data=%form.email%)"));
+        var written = _written;
+
+        File("createUser.schema.json", """{ "type": "object", "properties": { "name": { "type": "string" } } }""");
+        await Builds(Build($"Start\n- {Form}\n- output.write(Data=%form.email%)\n"));
+
+        await Assert.That(_written).IsEqualTo(written);
+    }
+}
