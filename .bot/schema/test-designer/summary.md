@@ -59,6 +59,13 @@ was modified", not as a changed type; the coder's two-deep shape didn't write ei
 from row 16's two ifs and schema set from another variable, row 17's option case, and the plain dict of row 19. A step
 that starts with spaces in `Goals` is written indented.
 
+**Stage 8, rows 20 to 22** (`SchemaBuildTests`, `SchemaNamesTests`): row 20 green as written, row 21's "builds" and row
+22 red until built. Owed to the architect: once the schema-names line is in, diff the writer's whole request (both
+messages) of an app with no schema file, before and after; the pinned test covers only the user message.
+
+**Rows 24 to 27** (`SchemaDataTests`, 197): a step's inner work leaves `%!data%`. Red when written, but for the signed
+request. In a test, `/…` is the app's root and `//…` the machine's path.
+
 **Reported, not ruled:** a text holding a json array, made `list` of `dict`, succeeds with one row that is the error; a
 step literal `{type: {name: "number"}, value: "1"}` inside a list fails to be read.
 
