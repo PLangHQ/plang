@@ -87,7 +87,12 @@ the names `type` and `value` looks exactly like the row of a typed value. All fo
 | `Hop.Check`, `list.Set`, the `make` they use | `Takes`, `Field` | async: open, give the value its real type, then as today |
 | `item.Is(name)` | `Schema.Is` | async: opens for a no |
 | `dict.Set`, `list.Add`, not async | `Field`, `Of`, `IsSilent`, `Takes` | the doors above open first. One reached another way loses the type, as every change nobody checked does |
-| `type.Is(type)`, not async | `Schema.Is(schema)` | yes for the same file and place. For any other it can't know, and **its callers are what I still have to go through** |
+| `type.Is(type)`, not async | `Schema.Is(schema)` | yes for the same file and place; any other pair needs the file |
+
+The callers of `type.Is(type)` (by reading): it only looks at a schema when the type asked **for** has one. That happens in
+four places: `dict.Set`, `list.Set` and `list.Add`, which stand behind a write that has opened the file, and a default in
+`make`, whose types come from an open file. `variable.set` turns such a type away before it asks, and the word `is` goes by
+name, through `item.Is(name)`, which can wait. So nothing that can't wait needs an unopened file.
 
 ## 6. For 122 (3): one file and one place are one type
 
