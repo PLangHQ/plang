@@ -402,13 +402,14 @@ The later stages:
 | P22 | `set %form.age% = 12`, and `= 42` | refused, `%form%` as it was; written | 3 |
 | P23 | `add %line% to %order.items%`, a right line and a wrong one | added; refused, the order as it was | 3 |
 | P24 | `if %user.phone% is empty`, no `phone` and no schema | stops, and the error gives the ways out | 4 |
-| P25 | `set default %user.phone% to empty`, then the same `if` | true | 4 |
-| P26 | `save snapshot, write to %run%` in a goal that has made %form% a createUser, then `resume %run%`; the resumed run asks `if %form% is createUser` and reads a field that wasn't sent (91; a marker file ends it, as in `test/plan/snapshot`'s EditedStopPoint) | it is one, and the field is empty | 5 |
+| P25 | `set default %user.phone% to empty`, then the same `if` | true, green before the stage too: it keeps what works (98) | 4 |
+| P26 | `save snapshot, write to %run%` in a goal that has made %form% a createUser, then `resume %run%`; the resumed run writes out `%form!type%` and a field that wasn't sent (98: it asks no `is`, which a goal that doesn't name the schema can't build before stage 8) (91; a marker file ends it, as in `test/plan/snapshot`'s EditedStopPoint) | it is one, and the field is empty | 5 |
 | P27 | an llm step with `schema: review.schema.json, write to %review%` | `%review.score%` is a number, and it is a review | 6 |
 | P28 | the same with `write to %review% as review.schema.json` (33) | the same | 6 |
 | P29 | an llm step with `schema: {sentiment: text, score: number}` | made; a misspelt field stops | 6 |
 | P30 | an llm step whose schema is described in words | the answer as today | 6 |
-| P31 | a file with `"format": "sensitive"`, `write out` the field and the whole | `****`, twice | 7 |
+| P31 | a file with `"format": "sensitive"`, `write out` the field and the whole | `****`, twice, green before the stage too: it keeps what works (98) | 7 |
 | P32 | the same, sent too short, the problem written out | says what it must be, and nothing of what was sent | 7 |
+| P33 | `if %form% is createUser` in a goal that never names the schema, called by one that made %form% (53, 98) | true, and built as `is` | 8 |
 
 An answer that doesn't fit can't be had from a real model on demand, and a goal that must not build isn't a test that runs: stage 6's retries and stage 8 are C#'s. The llm's tests are recorded live by the builder.
