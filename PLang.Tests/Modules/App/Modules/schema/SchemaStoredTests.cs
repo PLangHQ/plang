@@ -248,6 +248,121 @@ public class SchemaStoredTests : SchemaRuleFixture
             "employee.schema.json");
     }
 
+    // ── 19 (123): a sender's dict that looks like plang's own row is that dict after a snapshot ──
+
+    private static readonly string[] RowShapes =
+    [
+        """{"type":{"name":"number"},"value":"42"}""",
+        """{"type":{"name":"dict","schema":{"a":"number"}},"value":{"a":"1"}}""",
+        """{"@schema":"data","type":{"name":"number"},"value":"42"}""",
+        """{"type":{"name":"goal"},"value":"/Secret.goal"}""",
+    ];
+
+    public static IEnumerable<(string shape, string stands)> Lookalikes() =>
+        from shape in RowShapes from stands in new[] { "alone", "a field", "a row" } select (shape, stands);
+
+    [Test]
+    [MethodDataSource(nameof(Lookalikes))]
+    public async Task S519_ADictThatLooksLikeARow_IsThatDict_AfterASnapshot(string shape, string stands)
+    {
+        // the body is the shape itself; it's read, then put where it stands by a write, so that row 20 has no part
+        File("body.json", shape);
+        await Succeeds("file.read(Path=\"body.json\"); variable.set(Name=%sent%, Value=%!data%)",
+            "variable.set(Name=%read%, Value=%sent.value%)");
+        switch (stands)
+        {
+            case "a field": await Succeeds("variable.set(Name=%form%, Value={f: 0})", "variable.set(Name=%form.f%, Value=%sent%)"); break;
+            case "a row": await Succeeds("variable.set(Name=%form%, Value=[])", "list.add(ListName=%form%, Value=%sent%)"); break;
+            default: await Succeeds("variable.set(Name=%form%, Value=%sent%)"); break;
+        }
+        await Succeeds("variable.set(Name=%before%, Value=\"%form%\")");
+        var goals = App.goal.list.Items(Ctx).Count();
+
+        await Kept(Snapshot);
+
+        await Succeeds("variable.set(Name=%after%, Value=\"%back%\")");
+        await Assert.That(await Text("after")).IsEqualTo(await Text("before"));
+        await Assert.That(await Type("back")).StartsWith(stands == "a row" ? "list" : "dict");
+        var inside = stands switch { "a field" => "back.f", "a row" => "back[0]", _ => "back" };
+        await Assert.That(await Type(inside)).StartsWith("dict");
+        await Assert.That(App.goal.list.Items(Ctx).Count()).IsEqualTo(goals);
+    }
+
+    // ── 21 (123): a kept type opens a file only if it was read before, or may be read without asking ──
+
+    [Test]
+    public async Task S521_AKeptTypeWhoseFileWouldHaveToBeAskedFor_IsNotOpened()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-outside-" + System.Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(folder);
+        var outside = System.IO.Path.Combine(folder, "u.schema.json");
+        try
+        {
+            System.IO.File.WriteAllText(outside, User);
+            File("u.schema.json", User);
+            await Made($"{{{Sent}}}", "u.schema.json");
+            // a snapshot anyone could have written: the same, naming a file outside the app's folder
+            var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+            await Assert.That(text).Contains("/u.schema.json");
+            text = text.Replace("/u.schema.json", "/" + outside);
+            Another();
+            await App.Restore(await Ctx.Snapshot(text), Ctx);
+            Listen();
+
+            var result = await Run("output.write(Data=%form.phone%)");
+
+            await Assert.That(result.Success).IsFalse();
+            await Assert.That(result.Error!.Message).Contains("u.schema.json").And.Contains("read");
+            await Assert.That(result.Error.Key).IsNotEqualTo("PermissionDenied");
+            await Assert.That(Output).DoesNotContain("u.schema.json");
+
+            // once the program has read it, it is known as any other
+            await App.Give(global::app.type.item.path.@this.Resolve("/" + outside, Ctx), global::app.type.item.path.verb.read);
+            await Succeeds($"variable.set(Name=%other%, Value={{{Sent}}}, Type=\"/{outside}\")");
+            await ReadsEmpty("form.phone");
+        }
+        finally { System.IO.Directory.Delete(folder, true); }
+    }
+
+    // ── 22 (123): a row that isn't of its list's type is not read back as one ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S522_ARowThatStoppedBeingAnOrder_IsNotReadBackAsOne(string place)
+    {
+        await Made("[{id: 1}]", Orders);
+        await Succeeds("variable.set(Name=%plain%, Value={id: \"x\"})");
+        // a change nobody checks: the list's own add
+        var list = (global::app.type.item.list.@this)(await (await Ctx.Variable.Get("form")).Value())!;
+        var plain = (global::app.type.item.@this)(await (await Ctx.Variable.Get("plain")).Value())!;
+        await Ctx.Variable.Set("form", list.Add(plain));
+        await Is("form[1]", "order", false);
+
+        await Kept(place);
+
+        await Is("back[0]", "order", true);
+        await Is("back[1]", "order", false);
+        await Assert.That(await Text("back[1].id")).IsEqualTo("x");
+    }
+
+    // ── 23 (123): one file, one type, also after the file changed; `as` always checks ──
+
+    [Test]
+    public async Task S523_MadeBeforeTheFileChanged_AndAfter_AreOfOneType_AndAsChecksTheNewFile()
+    {
+        File("age.schema.json", """{ "type": "object", "properties": { "age": { "type": "integer" } } }""");
+        await Succeeds("variable.set(Name=%old%, Value={age: 12}, Type=\"age.schema.json\")");
+        File("age.schema.json", """{ "type": "object", "properties": { "age": { "type": "integer", "minimum": 18 } } }""");
+
+        await Succeeds("variable.set(Name=%new%, Value={age: 20}, Type=\"age.schema.json\")",
+            "variable.set(Name=%same%, Value=false)",
+            "condition.if(Left=%old!type%, Operator=\"==\", Right=%new!type%) { variable.set(Name=%same%, Value=true) }");
+
+        await Assert.That(await Text("same")).IsEqualTo("true");
+        await Assert.That(await Text("old.age")).IsEqualTo("12");
+        await Stops(["variable.set(Name=%x%, Value=%old%, Type=\"age.schema.json\")"], "age");
+    }
+
     // ── 14 (122): the first thing done with a kept value is a write ──
 
     [Test]

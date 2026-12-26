@@ -1,0 +1,7 @@
+/ a `type` and a `value` in the developer's own data are two fields like any other: the type written there is not
+/ taken for the field's type
+ADictWithATypeAndAValue_StaysADict
+- read file 'unit.json', write to %body%
+- assert %body.price.type.name% equals "number"
+- assert %body.price.value% equals "42"
+- assert %body.price.value!type% equals "text"
