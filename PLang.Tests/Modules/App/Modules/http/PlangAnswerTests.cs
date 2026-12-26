@@ -92,4 +92,46 @@ public class PlangAnswerTests : NeverSetFixture
 
         await Assert.That((await Run($"{Ask})")).Error?.Key).IsEqualTo("DataHashMismatch");
     }
+
+    private const string Goal = "{\"name\":\"Theirs\",\"step\":[]}";
+
+    [Test] // what plang keeps a goal in is made by the app's own build, so no answer brings one, signed for or not
+    [Arguments("application/plang-goal", true)]
+    [Arguments("application/plang-goal", false)]
+    [Arguments("APPLICATION/Plang-Goal", false)]
+    public async Task AGoal_ComesInNoAnswer(string contentType, bool isUnsigned)
+    {
+        var ask = $"{Ask}{(isUnsigned ? ", Unsigned=true" : "")})";
+        Answers(Goal, contentType);
+
+        foreach (var error in new[] { (await Run(ask)).Error, (await Streamed(isUnsigned)).Error })
+        {
+            await Assert.That(error?.Key).IsEqualTo("UnsignedPlang");
+            await Assert.That(error!.Message).Contains("is a goal").And.DoesNotContain("Unsigned request").And.DoesNotContain("Theirs");
+        }
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ARefusedAnswerThatIsAGoal_StaysTheStatus_AndItsBodyIsNotKept(bool isUnsigned)
+    {
+        Answers(Goal, "application/plang-goal", System.Net.HttpStatusCode.Forbidden);
+        var refused = (await Run($"{Ask}{(isUnsigned ? ", Unsigned=true" : "")})")).Error!;
+        await Assert.That(refused.Key).IsEqualTo("HttpError");
+        await Assert.That(refused.Message).IsEqualTo("403 Forbidden");
+        await Assert.That(refused.Detail).IsNull();
+        await Assert.That(refused.list.Select(one => one.Key)).Contains("UnsignedPlang");
+    }
+
+    [Test]
+    public async Task TheSameBytesAsJson_AreADict()
+    {
+        Answers(Goal, "application/json");
+
+        var result = await Run($"{Ask})", "variable.set(Name=%name%, Value=%!data.name%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("name")).IsEqualTo("Theirs");
+    }
 }

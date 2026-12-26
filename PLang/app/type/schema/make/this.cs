@@ -117,9 +117,10 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     // `dict` with `value`, that holds `item`, written in the field `name`, which `parts` say something of. It is what the
-    // first of these says that takes it and loses nothing any of them names: the file with every part that applies to the
-    // value with this in it; with one that may apply later, since this may be written before what makes it apply; alone. A
-    // file with no fields, and no part that applies, takes it as it is.
+    // first of these says that takes it and loses nothing the file or a part of it names: the file with every part that
+    // applies to the value with this in it; with one that may apply later, since this may be written before what makes it
+    // apply; alone. What nothing names is left out: a part that takes any name names none. A file with no fields, and no part
+    // that applies, takes it as it is.
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.dict.@this dict, global::app.type.@this said, string name,
         global::app.data.@this value, item.@this item, bool isEmpty, System.Collections.Generic.List<global::app.type.@this> parts)
     {
@@ -127,6 +128,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (IsAny(Of(said, applies))) return AsSent(dict, name, value);
         System.Collections.Generic.List<(property.@this Field, Answer Answer)> asked = [];
         System.Collections.Generic.IReadOnlyList<global::app.error.validation.@this> refused = [];
+        // each place in what was sent that the file or a part of it names, or that the parts that apply, asked first, refuse
+        System.Collections.Generic.HashSet<string>? known = null;
         foreach (var part in parts.Select(one => new System.Collections.Generic.List<whole.@this.Part> { new(one, false, []) }).Prepend(applies).Append([]))
         {
             if (Of(said, part).Field(name) is not { } field || asked.Exists(one => ReferenceEquals(one.Field, field))) continue;
@@ -134,23 +137,24 @@ internal sealed class @this(global::app.actor.context.@this context)
             _place.Add((name, 0));
             var answer = isEmpty ? await Empty(field.Type, item) : await Fit(field.Type, item);
             _place.RemoveAt(_place.Count - 1);
-            if (answer is { Made: { } made, Problem.Count: 0 } && Keeps(made, item)) return Written(dict, field, value, item, made);
-            asked.Add((field, answer));
             if (ReferenceEquals(part, applies)) refused = answer.Problem;
+            if (answer is { Made: { } made, Problem.Count: 0 } && (Keeps(made, item) || (known ??= Known()).IsSubsetOf(Within(made, name))))
+                return Written(dict, field, value, item, made);
+            asked.Add((field, answer));
         }
 
-        // some of what was sent nothing here names, and that is left out as ever: what one of them has, the file names, or
-        // the parts that apply refuse is asked for by its place
-        var place = asked.ConvertAll(one => (one.Answer.Made == null ? [] : Within(one.Answer.Made, name)).ToHashSet(System.StringComparer.OrdinalIgnoreCase));
-        var known = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
-        known.IntersectWith(place.SelectMany(each => each).Concat(refused.Select(problem => problem.Field))
-            .Concat(Named([.. said.Schema!.Every().Prepend(said).Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>()], item, name)));
-        for (var at = 0; at < asked.Count; at++)
-            if (asked[at].Answer is { Made: { } made, Problem.Count: 0 } && known.IsSubsetOf(place[at]))
-                return Written(dict, asked[at].Field, value, item, made);
-        Tell([.. asked[0].Answer.Problem]);
-        if (Problem.Count == 0) Lost(known.Except(place[0], System.StringComparer.OrdinalIgnoreCase));
+        var first = asked[0].Answer;
+        Tell([.. first.Problem]);
+        if (Problem.Count == 0) Lost((known ?? Known()).Except(Within(first.Made!, name), System.StringComparer.OrdinalIgnoreCase));
         return Refused(dict.Type);
+
+        System.Collections.Generic.HashSet<string> Known()
+        {
+            var place = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+            place.IntersectWith(refused.Select(problem => problem.Field)
+                .Concat(Named([.. said.Schema!.Every().Prepend(said).Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>()], item, name)));
+            return place;
+        }
     }
 
     // Tells what the file names in `sent` that `made`, which a `type` that stands at `place` made of it, lacks; when nothing

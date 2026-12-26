@@ -98,7 +98,7 @@ public partial class json
             return value.Fields.Contains("type") && value.Fields.Contains("value");
         if (!raw.StartsWith('{')) return false;
         using var doc = System.Text.Json.JsonDocument.Parse(raw);
-        return IsDataMarked(doc.RootElement) || IsTypedEntry(doc.RootElement);
+        return IsTypedEntry(doc.RootElement);
     }
 
     /// <summary>The container entry <paramref name="utf8"/> is, when it is a typed value (a Data row a

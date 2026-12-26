@@ -120,6 +120,10 @@ public class SchemaSideTests : SchemaFixture
     // says inside the field, and applies: only its `then` refuses a long iban
     [Arguments("\"if\": { \"required\": [\"pay\"] }, \"then\": { \"properties\": { \"pay\": { \"properties\": { \"iban\": { \"maxLength\": 3 } } } } }",
         "{pay: {iban: \"1\"}}", "{pay: {iban: \"12345\"}}", "iban")]
+    // one says inside it and applies, and another that doesn't apply does too
+    [Arguments("\"if\": { \"required\": [\"pay\"] }, \"then\": { \"properties\": { \"pay\": { \"properties\": { \"iban\": { \"maxLength\": 3 } } } } }, "
+        + "\"else\": { \"properties\": { \"pay\": { \"type\": \"object\", \"properties\": { \"note\": { \"type\": \"string\" } } } } }",
+        "{pay: {iban: \"1\"}}", "{pay: {iban: \"12345\"}}", "iban")]
     public async Task AFieldThatIsOneOfTwo_GoesByTheNameOfTheOneItIs(string words, string value, string refused, string names)
     {
         File(Rule, $$"""
@@ -133,6 +137,23 @@ public class SchemaSideTests : SchemaFixture
         await Stops(Make(refused, Rule), names);
         await Assert.That(await Type("form.pay")).IsEqualTo("bank");
         await Stops(["output.write(Data=%form.pay.no%)"], "no");
+    }
+
+    [Test] // a set is made at each step down: as deep as they go before they are too many, the defaults are still made
+    [Arguments(400, true)]
+    [Arguments(1500, false)]
+    public async Task TwoChainsOfFields_PutTogether(int deep, bool isMade)
+    {
+        string Chain(string name, string last) => string.Join(", ", Enumerable.Range(0, deep).Select(at =>
+            $"\"{name}{at}\": " + Object("\"a\": " + (at + 1 < deep ? $"{{ \"$ref\": \"#/$defs/{name}{at + 1}\" }}" : last))));
+        File(Rule, "{ \"type\": \"object\", \"properties\": { \"country\": { \"type\": \"string\" }, \"a\": { \"$ref\": \"#/$defs/d0\" } }, " + US
+            + ", \"then\": { \"properties\": { \"a\": { \"$ref\": \"#/$defs/e0\" } } }, \"$defs\": { "
+            + Chain("d", "{ \"type\": \"string\", \"default\": \"x\" }") + ", " + Chain("e", "{ \"type\": \"string\" }") + " } }");
+
+        var result = await Run(Make("{country: \"US\"}", Rule));
+
+        await Assert.That(result.Success).IsEqualTo(isMade).Because(Why(result));
+        if (!isMade) await Assert.That(result.Error!.Key).IsEqualTo("SchemaInvalid");
     }
 
     [Test] // what `as` makes is as before: a side that doesn't apply gives nothing

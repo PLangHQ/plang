@@ -12,8 +12,8 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // means that.
     private const int Most = 1000;
 
-    // How many sets there were when this was begun.
-    private int _before;
+    // How many this one read, or this one value, has put together.
+    private int _count;
 
     private readonly System.Collections.Generic.List<schema.@this> _made = [];
 
@@ -93,7 +93,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var set = $"{Set(each)} is {Is(part)}";
         if (_whole.TryGetValue(set, out var known)) return known;
 
-        _before = _both.Count;
+        _count = 0;
         var both = Both(each, null);
         Join();
         var all = type.Schema!.All.AsEnumerable();
@@ -132,12 +132,19 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         }
     }
 
-    // The schema that a value of `type` goes by: that type's, but when it says nothing besides which it may be, the one the
-    // value is.
+    // What a field says itself, of the type it is with what the parts that apply to its dict say of it too.
+    private global::app.type.@this Itself(global::app.type.@this type)
+    {
+        if (type.Schema != null && _alone.TryGetValue(type.Schema, out var its)) type = its.Type;
+        return _from.GetValueOrDefault(type)?[0] ?? type;
+    }
+
+    // The schema that a value of `type` goes by: that type's, but when its field says nothing besides which it may be, the
+    // one the value is.
     private schema.@this Said(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<Part> part)
     {
         var said = type.Schema!;
-        if (!type.kind.IsEmpty || !said.IsChoice || part.FirstOrDefault(one => one.Names) is not { Type.Schema: not null } named) return said;
+        if (!type.kind.IsEmpty || Itself(type).Schema?.IsChoice != true || part.FirstOrDefault(one => one.Names) is not { Type.Schema: not null } named) return said;
         var its = Said(named.Type, named.Each);
         return its.Name != null || said.Name == null ? its : said;
     }
@@ -201,7 +208,9 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         if (schema.Side() is not { Count: > 0 } side) return;
         foreach (var field in schema.Property.ToList())
         {
-            var type = Sided(field.Type, side.Select(one => one.Field(field.Name)?.Type).OfType<global::app.type.@this>());
+            // one put together for a value is said by no file
+            file.place.@this? place = schema.Written.TryGetValue(field.Name, out var written) && written.Place.File != null ? written.Place : null;
+            var type = Sided(field.Type, side.Select(one => one.Field(field.Name)?.Type).OfType<global::app.type.@this>(), place);
             if (ReferenceEquals(type, field.Type)) continue;
             schema.Property.Set(new property.@this { Name = field.Name, Type = type, Nullable = field.Nullable, Default = field.Default });
         }
@@ -212,10 +221,11 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     private readonly System.Collections.Generic.Dictionary<string, schema.@this> _sides = [];
 
     // `type`, what a field or a row is, knowing what each of `side` says of it.
-    private global::app.type.@this Sided(global::app.type.@this type, System.Collections.Generic.IEnumerable<global::app.type.@this> side)
+    private global::app.type.@this Sided(global::app.type.@this type, System.Collections.Generic.IEnumerable<global::app.type.@this> side,
+        file.place.@this? place)
     {
         if (Element(type) is { } element)
-            return Sided(element, side.Select(Element).OfType<global::app.type.@this>()) is var row && ReferenceEquals(row, element) ? type
+            return Sided(element, side.Select(Element).OfType<global::app.type.@this>(), place?.Row) is var row && ReferenceEquals(row, element) ? type
                 : Typed(Of(type, row, null), type.Schema);
         if (type.Name != "dict") return type;
         var (alone, known) = type.Schema == null ? (type, []) : _alone.GetValueOrDefault(type.Schema, (type, []));
@@ -227,6 +237,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         if (all.Length == known.Length) return type;
         var set = $"{Set([alone])} beside {Set(all)}";
         if (_sides.TryGetValue(set, out var made)) return Typed(type, made);
+        Count(place);
         var fields = new property.list.@this();
         foreach (var field in schema.Property) fields.Add(field);
         made = _sides[set] = new(fields, Rule(schema.Rule.Concat(all.Select(one => new item.rule.side(one)))), schema.Path, schema.Name, schema.All,
@@ -379,12 +390,18 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var kept = nullable ? _nullable : _both;
         var set = all.ToHashSet();
         if (kept.TryGetValue(set, out var known)) return known;
-        if (top == null && kept.Count - _before >= Most) throw Refused(place, $"its schemas combine in too many ways, more than {Most}");
+        if (top == null) Count(place);
         var made = new schema.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top);
         kept[set] = made;
         _made.Add(made);
         _apart[made] = place;
         return made;
+    }
+
+    // One more is put together, for what `place` says.
+    private void Count(file.place.@this? place)
+    {
+        if (++_count > Most) throw Refused(place, $"its schemas combine in too many ways, more than {Most}");
     }
 
     private global::app.type.@this Typed(global::app.type.@this type, schema.@this? schema)

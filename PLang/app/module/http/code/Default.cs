@@ -483,9 +483,14 @@ public sealed class Default : IHttp
 
     private static bool IsPlang(global::app.type.kind.@this format) => format is global::app.type.item.wire.kind.plang.@this;
 
-    // Why an answer in this format isn't taken: plang's own comes only to a request that was signed. Null when it is.
+    // Why an answer in this format isn't taken: plang's own comes only to a request that was signed, and what plang keeps
+    // things in comes from no answer at all. Null when it is.
     private static ServiceError? Refused(global::app.type.kind.@this format, bool unsigned)
-        => unsigned && IsPlang(format) ? new("Unsigned request received a plang response — this is not allowed", "UnsignedPlang", 403) : null;
+    {
+        if (format.View == global::app.View.Store)
+            return new($"The answer is a {format.Owner?.Name}, and only this app's own build makes those — this is not allowed", "UnsignedPlang", 403);
+        return unsigned && IsPlang(format) ? new("Unsigned request received a plang response — this is not allowed", "UnsignedPlang", 403) : null;
+    }
 
     /// <summary>
     /// Reads an error HTTP response and builds a Data error with properties. The body the service sent is kept under the
@@ -509,7 +514,8 @@ public sealed class Default : IHttp
                 if (read.Success)
                 {
                     var bytes = (await read.Value())!.Clr<byte[]>()!;
-                    errorBody = Encoding.UTF8.GetString(bytes);
+                    // plang's own is a signed Data, nothing a person reads
+                    if (!IsPlang(format)) errorBody = Encoding.UTF8.GetString(bytes);
                     body = await format.Decode(bytes, context, "http");
                 }
                 unread = (body ?? read).Error;
@@ -520,7 +526,7 @@ public sealed class Default : IHttp
             unread = new ServiceError($"the error response's body couldn't be read: {ex.Message}", "HttpBodyUnreadable", 500) { Exception = ex };
         }
         var err = context.Error(new ServiceError(
-            $"{(int)response.StatusCode} {response.ReasonPhrase}: {errorBody}".Trim(),
+            $"{(int)response.StatusCode} {response.ReasonPhrase}{(errorBody.Length == 0 ? "" : $": {errorBody}")}".Trim(),
             "HttpError", (int)response.StatusCode)
         {
             Detail = unread != null ? null
