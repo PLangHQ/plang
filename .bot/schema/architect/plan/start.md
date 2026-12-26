@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-26:** stages 1 to 4 are built. Two faults in a later write and six points of the last review are being fixed (112, 114), with Ingi's answers (115). Stage 5 is next. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
+**Status, 2026-12-26:** stages 1 to 4 are built, with Ingi's answers (115). Stage 5 has begun: its shape is taken (142), and it comes in three commits. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
 
 ## Why
 
