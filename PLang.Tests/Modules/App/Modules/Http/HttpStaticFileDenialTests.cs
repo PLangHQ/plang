@@ -7,7 +7,7 @@ namespace PLang.Tests.App.Modules.Http;
 
 /// <summary>
 /// <c>http/code/Default.cs</c> upload-file gating. Invokes
-/// <c>Default.CreateFileContentAsync</c> directly (the handler that builds
+/// <c>Default.CreateFileContent</c> directly (the handler that builds
 /// an HTTP request body from a file path). A mutation that reverted it to
 /// <c>System.IO.File.ReadAllBytes</c> would flip the denial test red.
 /// </summary>
@@ -49,7 +49,7 @@ public class HttpStaticFileDenialTests
         bool denied = false;
         try
         {
-            var result = await global::app.module.http.code.Default.CreateFileContentAsync(app, app.actor.list.User.Context, outOfRoot);
+            var result = await global::app.module.http.code.Default.CreateFileContent(app, app.actor.list.User.Context, outOfRoot);
             denied = result.Error != null;
         }
         catch (System.IO.IOException) { denied = true; }
@@ -63,7 +63,7 @@ public class HttpStaticFileDenialTests
         app.actor.list.User.Channel.Register(ch);
         var file = System.IO.Path.Combine(root, "public.txt");
         System.IO.File.WriteAllText(file, "hello");
-        var result = await global::app.module.http.code.Default.CreateFileContentAsync(app, app.actor.list.User.Context, file);
+        var result = await global::app.module.http.code.Default.CreateFileContent(app, app.actor.list.User.Context, file);
         await Assert.That(result.Error).IsNull();
         var bytes = await result.Content!.ReadAsByteArrayAsync();
         await Assert.That(System.Text.Encoding.UTF8.GetString(bytes)).IsEqualTo("hello");

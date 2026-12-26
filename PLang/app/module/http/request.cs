@@ -72,7 +72,7 @@ public partial class request : IContext, IAddressed
 
     // Returns plain Data — the response body is the lazy value (type/kind from
     // Content-Type); status/headers/duration ride as Properties (read with `!`) — no response record beside it.
-    public async Task<data.@this> Start() => await Http.SendAsync(this);
+    public async Task<data.@this> Start() => await Http.Send(this);
 
     /// <summary>
     /// Compile-time hint: if Url is a literal with a recognized extension

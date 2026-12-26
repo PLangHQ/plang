@@ -57,5 +57,5 @@ public partial class download : IContext, IAddressed
     [Code]
     public partial IHttp Http { get; }
 
-    public async Task<data.@this> Start() => await Http.DownloadAsync(this);
+    public async Task<data.@this> Start() => await Http.Download(this);
 }
