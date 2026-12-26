@@ -167,6 +167,9 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 5 | `minLength` with a `format`: counted on the text as sent | both |
 | 6 | `enum` with another capital letter | refused |
 | 6a | `const` and `enum` of a list and of a dict: one that is shorter, one that has more, the same (a mutation survived) | refused, refused, fits | green |
+| 6b | a rule with no `type` beside it (67), as `additionalProperties` and as `items`: `{"enum": ["a", "b"]}`, `{"const": 1}`; sent one that fits and one that doesn't | fits; a problem, rule `enum` or `const`, at its name or its row | `additionalProperties` red since 0dad07ab7, by reading; `items` green |
+| 6c | `"additionalProperties": {}` beside `properties` (67), sent a field the file doesn't name | kept as it was sent | red since 0dad07ab7, by reading |
+| 6d | `"items": {"type": ["string", "null"]}` and `"additionalProperties"` the same (68), sent a null; then without the "null" | held as a null row and a null value; a problem for the row, as not sent for the value (45u) | the first two red by reading |
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
 | 8 | fields only a `then` names are kept when it applies, left out when it doesn't | both |
 | 9 | `anyOf`: number before text, text before number; `card` and `bank`, `is card`; none fits | both |
