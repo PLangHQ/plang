@@ -893,6 +893,34 @@
         "health": "nothing newly red",
         "notes": "exists on failed read"
       }
+    },
+    {
+      "id": "9b3e5d17-6a02-4c4f-b5e9-12d8f0a7c641",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T07:10:00Z",
+      "timestamp_end": "2026-12-26T07:40:00Z",
+      "intent": "Review the write fix and 105.",
+      "before": {
+        "assumptions": "one loop loses nothing named",
+        "risk": "a name lost quietly"
+      },
+      "plan": ".bot/schema/codeanalyzer/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v13/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "fuzz of 12,106 values, probes, Release cost of 10,000 rows"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "gate in v14",
+        "notes": "two quiet losses"
+      }
     }
   ]
 }

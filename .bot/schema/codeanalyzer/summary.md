@@ -27,3 +27,6 @@ Writes drop what only a part names (1, 2); row order changes `is` (3); `list<num
 
 ## v12 (stage 4, 1885bad67) — FAIL
 `exists` true on a failed read (1); key from data in the schema error (2); three messages name no field (3). Cost identical. See v12/report.md. Next: coder.
+
+## v13 (76462bcf4, a0bd8154a) — FAIL
+Two quiet losses (file with no own fields; `if`/`not` inside a part field), write cost 2-5x where a part says the field, older: member write on a text does nothing. v12 fixed. Next: coder; then v14 for 104/111/108.
