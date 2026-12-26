@@ -94,7 +94,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 44 | a type nobody knows in it (`{name: txet}`) | stops, naming `txet` and `name` | red |
 | 44a | a type plang has that no field may be, in the short form (31): `variable`, `path`, `file`, `url`, `directory`, `archive`, `goal`; one of them also as `list of`, and one level down | stops, naming the word and the field; a variable or a file of the app with the sent name is never read | red |
 | 44b | each type a field may be, in the short form, but `image` (stage 2): a value that fits | made | red |
-| 45 | `as dict of number` | `"3"` is 3; any name; a missing one is empty; "abc" is the error | red |
+| 45 | `as dict of number` | `"3"` is 3; any name; a missing one is empty, and a step that reads it goes on (the first test passed on the error itself, 71); `exists` false, `set default` writes; `%price.count%` is how many it has; "abc" is the error | the missing name red, run by the builder in plang |
 | 45a | fields called `name`, `kind`, `strict` and `template` in the short form | four ordinary fields | red |
 | 45b | `Type={name: "text", phone: "text"}` | stops, naming `phone` | red: a text, `phone` dropped |
 | 45c | `{name: "list", kind: "order.schema.json"}` on a dict | the error, one problem, no field | red: succeeds, and it stays a dict |
@@ -123,6 +123,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 45aa | a type held in a variable, `{name: "text", template: "plang"}`, also one level down in a `kind`, and a value with `%secret%` written in it (51) | stops, naming `template`; the value is as it was, nothing filled in | red: dropped unsaid |
 | 45ab | a type held in a variable, `{name: "dict", kind: {name: X}}` with X each of `path`, `file`, `url`, `goal`, `variable`, and a list of such a dict (57) | stops, naming the word; nothing sent is made one, no permission asked | red: `path` is made |
 | 45ac | the same, nested 65 deep and 10,000 deep, by a loop of `set %t% = {name: "list", kind: %t%}` (57) | stops, saying it is too deep; the process lives | red: 10,000 ends it |
+| 45ad | `is order`, `is event`, `is message`, `is task`, `is file`, each with a schema file of that name (70): a value of it, a plain dict, a row of a list of them; and a real file `is file` | true, false, true; true | `order` red, run by the builder in plang |
+| 45ae | a text with a whole value in it, `"row %order% type %order!type%"`, written out in a `foreach` over a list of orders; then the same over plain dicts | the value as json inside the text, both | the builder saw a MaterializeFailed once ("after a single JSON value"), not isolated: find which part, and whether plain dicts do it too |
 | 45z | a type held in a variable, its `kind` a dict: `{name: "list", kind: {name: "dict", kind: "number"}}` (50) | the same type as written in the step, or stops naming `kind`; never a bare list | red by reading |
 | 45v | built by the builder, the same intent in several wordings (44): `set %form% = %request% as createUser.schema.json`, `validate %data% as …`, `check that %data% fits …`, `make sure %data% is a valid …, on error call ShowProblems`, one of them in Icelandic | each the same action, with the file as its `Type` | when the LLM has been taught |
 | 45y | a schema's number sent `"NaN"`, `"Infinity"`, `"-Infinity"`, `"1e999999"` (49); a plain `"NaN" as number` | the problem, "must be a number"; as today | red |
