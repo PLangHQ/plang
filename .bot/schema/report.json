@@ -675,6 +675,34 @@
         "health": "no cost in Release",
         "notes": "stage 3 and the 96 rework still to review"
       }
+    },
+    {
+      "id": "d2a9c6f1-48b3-4e75-8c1a-3f6b9d0e7a52",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T04:30:00Z",
+      "timestamp_end": "2026-12-26T04:55:00Z",
+      "intent": "Review 4b0313b71 and gate it on runtime2 without pushing.",
+      "before": {
+        "assumptions": "files are the same on both branches",
+        "risk": "a second reader of an unread value"
+      },
+      "plan": ".bot/schema/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v9/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "cherry-pick without commit in a worktree, full gate, tests without the fix, probes"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "runtime2 gate green with the commit",
+        "notes": "[Goal] attribute left with no reader"
+      }
     }
   ]
 }
