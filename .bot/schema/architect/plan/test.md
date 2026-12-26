@@ -196,7 +196,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 16d | an employee `as person.schema.json`; `is` on the same | a person, without `salary`; `%anna%` unchanged |
 | 16e | person says `"additionalProperties": false`, employee builds on it and has `salary` (81): an employee with `salary`, one with a field neither names; the same with `true` in person, and with `{"type": "number"}` | made; refused, naming it; kept as sent; made a number. Two parts that say different types for the others: an error in the file |
 | 16f | person has `name` as `["string", "null"]`, required; employee builds on it and gives `name` only a description, then only a `minLength`, then `"type": "string"` (90); sent a null | held as a null of its type, twice; refused the third time, naming it |
-| 16g | person's `name` has the default `"x"`, employee gives it `minLength: 5` (90): employee used first; person used by a step before, then employee. The same with a default that fits both | an error in the file, both times and in the same words; the default, both times |
+| 16g | person's `name` has the default `"x"`, employee gives it `minLength: 5` (90): employee used first; person used by a step before, then employee. The same with a default that fits both | an error in the file, both times and in the same words, naming employee's file and the field (91); the default, both times |
 | 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
 | 17a | files whose schemas combine each other (86): `P.f` is `allOf [P, Q]` and `Q.f` is `allOf [Q, P]`; three that do it in a ring; `allOf [d, d]` 30 levels deep, then `is` a name it doesn't have | read, and answered, in well under a second; a value of `P.f` is a P and a Q |
 | 17b | `$defs` that combine in a million ways (87): `q0` is `{a: allOf [q0, q1], b: q0}`, `q1` to `q19` each `{a: the next, b: the next}`, `q20` empty; a file with 50 schemas that each build on the one before | an error in the file, saying that its schemas combine in too many ways, in well under a second; read |
@@ -377,7 +377,7 @@ The later stages:
 | P23 | `add %line% to %order.items%`, a right line and a wrong one | added; refused, the order as it was | 3 |
 | P24 | `if %user.phone% is empty`, no `phone` and no schema | stops, and the error gives the ways out | 4 |
 | P25 | `set default %user.phone% to empty`, then the same `if` | true | 4 |
-| P26 | a createUser kept by plang and read back, then `if %x% is createUser` | true | 5 |
+| P26 | `save snapshot, write to %run%` in a goal that has made %form% a createUser, then `resume %run%`; the resumed run asks `if %form% is createUser` and reads a field that wasn't sent (91; a marker file ends it, as in `test/plan/snapshot`'s EditedStopPoint) | it is one, and the field is empty | 5 |
 | P27 | an llm step with `schema: review.schema.json, write to %review%` | `%review.score%` is a number, and it is a review | 6 |
 | P28 | the same with `write to %review% as review.schema.json` (33) | the same | 6 |
 | P29 | an llm step with `schema: {sentiment: text, score: number}` | made; a misspelt field stops | 6 |
