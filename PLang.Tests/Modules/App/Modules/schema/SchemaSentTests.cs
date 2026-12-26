@@ -73,6 +73,7 @@ public class SchemaSentTests : SchemaFixture
 
         await Assert.That(System.IO.File.Exists(At("ran.txt"))).IsFalse();
         await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
     }
 
     // ── 20a: a variable naming the program's own ──

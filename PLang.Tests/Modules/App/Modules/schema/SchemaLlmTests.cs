@@ -60,6 +60,7 @@ public class SchemaLlmTests : SchemaFixture
     {
         var result = await Run(step);
         await Assert.That(result.Success).IsFalse().Because("the step should fail");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
         await Assert.That(_model.CallCount).IsEqualTo(asked);
     }
 

@@ -318,6 +318,46 @@ public class SchemaChoiceTests : SchemaRuleFixture
         await Assert.That(await Text("form.a.p")).Contains("q: 2").And.DoesNotContain("r:");
     }
 
+    // ── 12af (140): an object that says no fields, beside a `then` that reaches past it ──
+
+    public static IEnumerable<(bool express, bool gift, bool isRow)> Orders() =>
+        from express in new[] { true, false } from gift in new[] { true, false } from isRow in new[] { false, true }
+        select (express, gift, isRow);
+
+    [Test]
+    [MethodDataSource(nameof(Orders))]
+    public async Task S212af_AnOrder_Loads_AndEachThenHasItsSay(bool express, bool gift, bool isRow)
+    {
+        File("order.schema.json", """
+            { "type": "object",
+              "properties": {
+                "gift": { "type": "string" },
+                "shipping": { "type": "object",
+                  "properties": { "express": { "type": "string" }, "address": { "type": "object" } },
+                  "if": { "required": ["express"] },
+                  "then": { "properties": { "address": { "properties": { "phone": { "type": "number" } } } } } } },
+              "if": { "required": ["gift"] },
+              "then": { "properties": { "shipping": { "properties": { "note": { "type": "number" } } } } } }
+            """);
+        File("orders.schema.json", """{ "type": "array", "items": { "$ref": "order.schema.json" } }""");
+        var one = "{" + (gift ? "gift: \"y\", " : "") + "shipping: {" + (express ? "express: \"y\", " : "")
+            + "address: {phone: \"1\"}, note: \"2\"}}";
+
+        await Made(isRow ? $"[{one}]" : one, isRow ? "orders.schema.json" : "order.schema.json");
+
+        var at = isRow ? "form[0]" : "form";
+        // a `then` that applies makes the text the number; one that doesn't leaves it the text it came as, or unkept
+        await Has(at + ".shipping.address", "phone", express);
+        await Has(at + ".shipping", "note", gift);
+
+        async Task Has(string owner, string field, bool applies)
+        {
+            var kept = (await Text(owner))!.Contains(field + ":");
+            if (applies) await Assert.That(kept).IsTrue().Because(await Text(owner) ?? "");
+            if (kept) await Assert.That(await Type(owner + "." + field)).StartsWith(applies ? "number" : "text");
+        }
+    }
+
     // ── 12ac (119): a closed type is walked into for what its conditions ask inside a field ──
 
     // `closed`, a type with `additionalProperties: false` whose condition asks about `b.m`, as the file, as a field's

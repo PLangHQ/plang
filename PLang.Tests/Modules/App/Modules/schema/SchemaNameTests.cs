@@ -194,7 +194,8 @@ public class SchemaNameTests : SchemaFixture
         var result = await Run("variable.set(Name=%form%, Value=%request%, Type=%t%)");
 
         await Assert.That(result.Success).IsFalse().Because("the step should stop");
-        await Assert.That(result.Error!.ToString()).DoesNotContain("marker7731");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.ToString()).DoesNotContain("marker7731");
         await Assert.That(await IsSet("form")).IsFalse();
     }
 
@@ -207,7 +208,8 @@ public class SchemaNameTests : SchemaFixture
         var result = await Run("variable.set(Name=%form%, Value=%request%, Type=\"%x%.schema.json\")");
 
         await Assert.That(result.Success).IsFalse().Because("the step should stop");
-        await Assert.That(result.Error!.ToString()).DoesNotContain("marker7731");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.ToString()).DoesNotContain("marker7731");
         await Assert.That(await IsSet("form")).IsFalse();
     }
 

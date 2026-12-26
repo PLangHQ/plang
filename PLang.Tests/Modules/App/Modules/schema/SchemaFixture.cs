@@ -144,8 +144,10 @@ public abstract class SchemaFixture : variable.NeverSetFixture
     {
         var result = await Run(steps);
         await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        // a refusal, not a fault: a ServiceError is an exception of plang's own (140)
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
         foreach (var word in words)
-            await Assert.That(result.Error!.Message).Contains(word);
+            await Assert.That(result.Error.Message).Contains(word);
     }
 
     protected async Task<global::app.data.@this> Read(string path)

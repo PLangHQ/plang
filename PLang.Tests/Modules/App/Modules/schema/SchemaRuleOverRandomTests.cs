@@ -28,6 +28,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         // a top that says no field of its own, only its parts do, is where a name is easiest lost
         public JsonObject Top()
         {
+            if (Chance(10)) return Reaching();
             // the file says an object itself, and a part says only a condition of it
             if (Chance(25))
             {
@@ -46,6 +47,27 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             var file = new JsonObject { ["type"] = "object", ["if"] = Asks(1), ["then"] = Object(2, false) };
             if (hasAnyOf && Chance(30)) file["anyOf"] = new JsonArray(Object(2, false), new JsonObject());
             return file;
+        }
+
+        // an object that says no fields, given some by a `then` further in, inside what the file's own `then` speaks of (140)
+        private JsonObject Reaching()
+        {
+            var (outer, inner) = (One(Objects), One(Objects));
+            JsonObject Says(string name) => new() { ["properties"] = new JsonObject { [name] = Object(3, false) } };
+            var middle = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject { [inner] = new JsonObject { ["type"] = "object" } },
+                ["if"] = Asks(2),
+                ["then"] = Says(inner)
+            };
+            return new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject { [outer] = middle },
+                ["if"] = Asks(1),
+                ["then"] = Says(outer)
+            };
         }
 
         private bool Chance(int percent) => random.Next(100) < percent;
@@ -144,10 +166,23 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             : Objects.Contains(name) ? Value(random, 2)
             : new JsonArray(Enumerable.Range(0, random.Next(1, 3)).Select(_ => (JsonNode)Value(random, 2)).ToArray());
 
+    // the file or the value refused for what it is: any other error is plang broken (140)
+    private static bool Refusal(global::app.data.@this result) => result.Error!.Key is "ValidationError" or "SchemaInvalid";
+
     // ── what a value holds ──
 
     private Item Sends(JsonNode value)
         => (Item)Ctx.Json.Parse(System.Text.Json.JsonDocument.Parse(value.ToJsonString()).RootElement.Clone())!;
+
+    // a held value as the json that would send it
+    private JsonNode Json(Item item) => item switch
+    {
+        Dict dict => new JsonObject(dict.Entries(Ctx).Select(entry => KeyValuePair.Create(entry.Name, (JsonNode?)Json(entry.Peek())))),
+        Rows rows => new JsonArray([.. rows.Items(Ctx).Select(row => (JsonNode?)Json(row.Peek()))]),
+        _ when item.Type.Name == "number" => JsonValue.Create(long.Parse(item.ToString()!)),
+        _ when item.Type.Name == "text" => JsonValue.Create(item.ToString()!),
+        _ => throw new System.InvalidOperationException($"the generator makes no {item.Type.Name}")
+    };
 
     // every name in order, each leaf with its type: two values that write the same are the same
     private string Written(Item item) => item switch
@@ -350,24 +385,38 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 var x = random.Next(2) == 0 ? (string[])["a", "b", "rows"] is var inner ? inner[random.Next(inner.Length)] : ""
                     : names[random.Next(names.Length)];
                 var v = Field(random, x);
-                var with = (JsonObject)value.DeepClone();
-                with[x] = v.DeepClone();
+                await Ctx.Variable.Set("request", Sends(value));
+                var first = await make.Start(Ctx);
+                if (!first.Success)
+                {
+                    if (!Refusal(first)) wrong.Add(Seen(seed, file, value, $"made: {first.Error!.Key}: {first.Error.Message}"));
+                    continue;
+                }
 
-                // what `as` answers of the whole with v in it
+                // what `as` answers of the whole the program has, with v in it: what `form` holds, not what was sent
+                // (a name the schema didn't keep is gone, and may have ruled a part out, 106, 139)
+                var with = (JsonObject)Json((await Holds("form"))!);
+                with[x] = v.DeepClone();
                 await Ctx.Variable.Set("request", Sends(with));
                 var taken = await whole.Start(Ctx);
+                if (!taken.Success && !Refusal(taken))
+                    wrong.Add(Seen(seed, file, with, $"`as` of the whole: {taken.Error!.Key}: {taken.Error.Message}"));
                 var kept = taken.Success ? await Holds("whole", x) : null;
                 var keeps = kept == null ? [] : Places(kept, x).Prepend(x).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
                 var sent = Places(Sends(v is JsonObject or JsonArray ? v : new JsonObject { ["v"] = v.DeepClone() }), x)
                     .Where(place => v is JsonObject or JsonArray).Prepend(x).ToList();
 
-                await Ctx.Variable.Set("request", Sends(value));
-                if (!(await make.Start(Ctx)).Success) continue;
                 if (!writes.TryGetValue(x, out var write))
                     write = writes[x] = await Goal($"Write{number}_{x}", $"variable.set(Name=%form.{x}%, Value=%v%)");
                 await Ctx.Variable.Set("v", v is JsonObject or JsonArray ? Sends(v) : v.ToString() is var leaf && Numbers.Contains(x)
                     ? (object)long.Parse(leaf) : v.ToString());
                 var wrote = await write.Start(Ctx);
+                // a write alone may also be refused for a name the value doesn't have; whether it should have it is asked below
+                if (!wrote.Success && !Refusal(wrote) && wrote.Error!.Key != "VariableNotFound")
+                {
+                    wrong.Add(Seen(seed, file, value, $"set %form.{x}% = {v.ToJsonString()}: {wrote.Error!.Key}: {wrote.Error.Message}"));
+                    continue;
+                }
                 var after = wrote.Success ? await Holds("form", x) : null;
                 var has = after == null ? [] : Places(after, x).Prepend(x).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
                 var what = $"set %form.{x}% = {v.ToJsonString()}";

@@ -392,16 +392,22 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%x%, Value=%old%, Type=\"age.schema.json\")"], "age");
     }
 
-    // ── 24 (130): a body that says it is json and isn't, never read, is saved as it came ──
+    // ── 24 (130, 141): a body no reader of plang's can read, never read, is saved as it came ──
+
+    public static IEnumerable<(string place, string body)> Unreadable() =>
+        from place in Places()
+        // no json at all, and good json nested deeper than plang's readers read
+        from body in new[] { "{\"name\": ", new string('[', 100) + new string(']', 100) }
+        select (place, body);
 
     [Test]
-    [MethodDataSource(nameof(Places))]
-    public async Task S524_ABodyThatIsNoJson_NeverRead_IsSaved_AndReadsAsBefore(string place)
+    [MethodDataSource(nameof(Unreadable))]
+    public async Task S524_ABodyThatCantBeRead_NeverRead_IsSaved_AndReadsAsBefore(string place, string body)
     {
         global::PLang.Tests.App.Modules.llm.LlmTestHelper.SetupMockHttp(App).Handler = _ => Task.FromResult(
             new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
             {
-                Content = new System.Net.Http.StringContent("{\"name\": ", System.Text.Encoding.UTF8, "application/json")
+                Content = new System.Net.Http.StringContent(body, System.Text.Encoding.UTF8, "application/json")
             });
         const string ask = "http.request(Url=\"https://service.example/ask\")";
         await Succeeds("variable.set(Name=%rest%, Value=\"here\")",
