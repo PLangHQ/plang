@@ -134,10 +134,10 @@ public partial class query : IContext
 
     /// <summary>
     /// Compile-time hint: Schema set ⇒ "json" (the LLM is asked to fit a
-    /// structured response). Format set without Schema ⇒ Format.Value. Neither
+    /// structured response). Format set without Schema ⇒ what it holds. Neither
     /// ⇒ bare Ok() (defer to runtime / explicit user hint).
     /// </summary>
-    public Task<data.@this> Build()
+    public async Task<data.@this> Build()
     {
         // A row marked a template holds a variable with no binding at build — the marker says so,
         // never the characters in it.
@@ -146,13 +146,10 @@ public partial class query : IContext
         if (schema is not (null or global::app.type.item.@null.@this)
             && schemaRow!.Type?.Template == null
             && !(schema is global::app.type.item.text.@this st && st.Clr<string>() is "" or null))
-            return Task.FromResult(Context.Ok("json"));
+            return Context.Ok("json");
 
-        var formatRow = __action?["Format"];
-        var format = formatRow?.Value?.ToString();
-        if (!string.IsNullOrEmpty(format) && formatRow!.Type?.Template == null)
-            return Task.FromResult(Context.Ok(format));
-
-        return Task.FromResult(Context.Ok());
+        if (__action?["Format"] is not { } formatRow || formatRow.Type?.Template != null) return Context.Ok();
+        var format = await formatRow.Data(Context).Value();
+        return format.IsNull || format.ToString() is not { Length: > 0 } ? Context.Ok() : Context.Ok(format);
     }
 }

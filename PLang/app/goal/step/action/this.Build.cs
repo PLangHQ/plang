@@ -123,10 +123,16 @@ public partial class @this
                 };
     }
 
-    /// <summary>The same action with the same values.</summary>
-    internal bool Same(@this other) =>
-        other.Module == Module && other.Name == Name
-        && other.Property.Select(p => (p.Name, p.Value?.ToString())).SequenceEqual(Property.Select(p => (p.Name, p.Value?.ToString())));
+    /// <summary>The same action with the same values: the two are written the same.</summary>
+    internal async System.Threading.Tasks.ValueTask<bool> Same(@this other, global::app.actor.context.@this context)
+    {
+        if (other.Module != Module || other.Name != Name) return false;
+        var writer = new formal.Writer(context);
+        await Output(writer);
+        var written = new formal.Writer(context);
+        await other.Output(written);
+        return writer.ToString() == written.ToString();
+    }
 
     /// <summary>Drops what the step didn't need to write — an explicit null on an optional property,
     /// a value equal to its default (the same behaviour either way) — here and in every action this one

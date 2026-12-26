@@ -1081,7 +1081,23 @@ public class MatchTests
             var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(text));
             await Picked(goal, app.actor.list.System.Context, (0, "goal.call"), (0, "on.error"));
             var result = await Match(goal, answer, app.actor.list.System.Context);
-            await Assert.That(result.Error?.Message ?? "").DoesNotContain("on.error does nothing");
+            await result.IsSuccess();
         }
+    }
+
+    [Test]
+    [Arguments("call Make, on error call Noted", "goal.call(Name=\"Make\"); on.error(Recovery=[goal.call(Name=\"Noted\")])", "goal.call", true)]
+    [Arguments("read a.txt, on error read b.txt", "file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"b.txt\")])", "file.read", true)]
+    [Arguments("read a.txt, on error read a.txt", "file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"a.txt\")])", "file.read", false)]
+    public async Task ARecovery_IsRefusedOnlyWhenItIsWrittenAsTheActionItStandsOn(string text, string answer, string action, bool builds)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(text));
+        await Picked(goal, app.actor.list.System.Context, (0, action), (0, "on.error"));
+
+        var result = await Match(goal, "[0] " + answer, app.actor.list.System.Context);
+
+        if (builds) await result.IsSuccess();
+        else await Assert.That(result.Error?.Message ?? "").Contains("the action it is a clause of");
     }
 }

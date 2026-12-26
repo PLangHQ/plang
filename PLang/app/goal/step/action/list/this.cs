@@ -196,7 +196,7 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
         {
             var action = this[i];
             if (await action.Build(context) is { } failed) causes.Add(failed);
-            if (action.Refuse(before) is { } refused) causes.Add(refused);
+            if (await action.Refuse(before, context) is { } refused) causes.Add(refused);
             before = action.Anchor(before);
         }
 

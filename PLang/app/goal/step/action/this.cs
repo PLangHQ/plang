@@ -302,7 +302,7 @@ public partial class @this
         => Start(context);
 
     /// <summary>What the build refuses in this action as it follows <paramref name="before"/>: nothing.</summary>
-    internal virtual global::app.error.@this? Refuse(@this? before) => null;
+    internal virtual System.Threading.Tasks.ValueTask<global::app.error.@this?> Refuse(@this? before, actor.context.@this context) => default;
 
     /// <summary>This catalog action's place among a step's certain actions, in its pre-filled formal: a condition at
     /// its place in the chain (<see cref="Link"/>: if, elseif, else); a question (<see cref="IsQuestion"/>), on a step

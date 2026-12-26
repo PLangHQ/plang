@@ -43,12 +43,17 @@ public class @this : global::app.goal.step.action.@this
         => Task.FromResult(result);
 
     /// <summary>A recovery that runs the very action it is a clause of is a retry, not a recovery.</summary>
-    internal override global::app.error.@this? Refuse(global::app.goal.step.action.@this? before)
-        => before != null && Action.Any(held => before.Same(held.Action))
-            ? new global::app.error.@this(
-                $"the Recovery of {Module}.{Name} runs {before.Module}.{before.Name}, the action it is " +
-                "a clause of — Recovery holds what the step runs on error", "RecoveryIsTheAction", 400)
-            : null;
+    internal override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Refuse(global::app.goal.step.action.@this? before,
+        global::app.actor.context.@this context)
+    {
+        if (before == null) return null;
+        foreach (var (_, held) in Action)
+            if (await before.Same(held, context))
+                return new global::app.error.@this(
+                    $"the Recovery of {Module}.{Name} runs {before.Module}.{before.Name}, the action it is " +
+                    "a clause of — Recovery holds what the step runs on error", "RecoveryIsTheAction", 400);
+        return null;
+    }
 
     /// <summary>A clause is shown right after the step's first action — the action it is a clause of (<c>?</c>
     /// while that action isn't known).</summary>
