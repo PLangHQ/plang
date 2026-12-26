@@ -612,3 +612,6 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | f0ec8fafb | AKeptUserIsStillOne rebuilt on its new words | 14 | 0 | 0 | 0 | one retry: the `if` step's first answer wrote its indented body in { } |
 | 2026-12-26 | schema | 4b0313b71 | AMissingFieldStops and ASecretTooShort, after the recovery check's fix | 16 | 0 | 0 | 0 | first answers. ? one unasked `Order="GoalFirst"` on an on.error with no retry, where it changes nothing |
 | 2026-12-26 | schema | ba645d64d | MissingIsEmpty and on/cache/basic/Start rebuilt on their new words | 35 | 0 | 0 | 0 | no retry; MissingIsEmpty is formal, so read and not asked |
+| 2026-12-26 | schema | 368886c38 | AMisspeltFieldDoesntExist (new) and NavigationOnTypeUnknown | 14 | 1 | 0 | 1 | no retry. `if variable %form.phnoe% exists, set %phnoe% = true` built the set's Value as "%!data%", not true. The same words in steps 5 and 9 built true |
+| 2026-12-26 | schema | 368886c38 | AMisspeltFieldDoesntExist built again, replacing that .pr | 11 | 0 | 0 | 0 | first answer. 10 more scratch builds had all three sets true (1 of them after a retry) |
+| 2026-12-26 | schema | 368886c38 | test/plan/schema/start.goal, 38 steps | 38 | ? | 0 | 0 | ? not built: the decider answered 400 max_tokens_exceeded, so no answer to check. .pr left at its 25 steps |
