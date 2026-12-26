@@ -95,7 +95,15 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
         var isOpen = about.TryGetValue("additionalProperties", out var others) && others is item.@bool.@this { Value: true };
         if (each is { } inside)
         {
-            var element = (await Property(inside.Schema, "", inside.Place)).Type;
+            var read = await Property(inside.Schema, "", inside.Place);
+            var element = read.Type;
+            // a field holds that it may be null; a row has no field, so its type does
+            if (read.Nullable)
+                element = new global::app.type.@this(element.Family, element.kind.IsEmpty ? null : element.kind, false, null)
+                {
+                    Schema = new(element.Schema?.Property ?? new(), [.. element.Schema?.Rule ?? [], new item.rule.@null()])
+                        { IsOpen = element.Schema?.IsOpen == true },
+                };
             isOpen = type.Name == "dict" && element is { Polymorphic: true, Schema: null };
             if (!isOpen)
                 type = new global::app.type.@this(type, type.kind.Coin(element)

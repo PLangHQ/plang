@@ -27,10 +27,20 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         // the whole may come as json's text; what is inside it is what it is
         if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
+        if (item.IsNull && IsNullable(type)) return new item.@null.@this(type);
         var made = await Made(type, item);
         if (made != null && type.Schema != null)
             foreach (var rule in type.Schema.Rule) rule.Check(item, made, this);
         return made;
+    }
+
+    // Whether a row or a value of `type` may be null.
+    private bool IsNullable(global::app.type.@this type)
+    {
+        if (type.Schema != null)
+            foreach (var rule in type.Schema.Rule)
+                if (rule is item.rule.@null) return true;
+        return false;
     }
 
     private async System.Threading.Tasks.ValueTask<item.@this?> Made(global::app.type.@this type, item.@this item)
@@ -108,7 +118,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         // a dict of one type takes any name, beside the fields its schema has
         if (element != null)
             foreach (var entry in dict.Entries(context))
-                if (type.Schema?.Property[entry.Name] == null && await Read(entry) is { IsNull: false } item
+                if (type.Schema?.Property[entry.Name] == null && await Read(entry) is var item && (!item.IsNull || IsNullable(element))
                     && await Inside(element, item, entry.Name) is { } value)
                     entries[entry.Name] = value;
         return new item.dict.@this(entries, type);
