@@ -1667,6 +1667,36 @@
         "health": "C# as ruled",
         "notes": "teaching line to the builder, small shapes to the coder"
       }
+    },
+    {
+      "id": "8f57ee88-19ca-496d-b52e-ad6da46f2078",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T20:42:31.673388Z",
+      "intent": "Full security pass over schema stages 1 to 5",
+      "before": {
+        "assumptions": "Stage 5 passed codeanalyzer at e1eff7661",
+        "risk": "A kept value opens a file and is of a type again from stored text"
+      },
+      "plan": ".bot/schema/security/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v7/result.md",
+            ".bot/schema/security/v7/verdict.json",
+            ".bot/schema/security-report.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes run in plang at e1eff7661; the kept address and the lazy kind by reading"
+        }
+      ],
+      "timestamp_end": "2026-12-26T20:59:51.571314Z",
+      "after": {
+        "status": "fail",
+        "health": "one high open",
+        "notes": "F1 goes to the coder (180); stages 6, 7 and the type event not reviewed"
+      }
     }
   ]
 }

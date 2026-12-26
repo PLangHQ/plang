@@ -1,15 +1,21 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-24T08:55:00Z",
+  "timestamp": "2026-12-26T20:59:51.571314Z",
   "phase": "red",
   "attack_surface": [
     {
       "area": "sensitive-values",
       "exposure": "Every use of a sensitive value that goes through View.Out",
       "trust_boundary": "An untrusted answer or input checked against a stored hash; a signed value",
-      "mitigations": ["Showing is masked", "Text conversion and == with a text refuse", "Plang's store keeps the characters"],
-      "gaps": ["No separation between showing a value and using its bytes"]
+      "mitigations": [
+        "Showing is masked",
+        "Text conversion and == with a text refuse",
+        "Plang's store keeps the characters"
+      ],
+      "gaps": [
+        "No separation between showing a value and using its bytes"
+      ]
     }
   ],
   "findings": [
@@ -20,7 +26,11 @@
       "vector": "crypto.hash digests the mask, so every sensitive value has one digest and verify accepts any",
       "preconditions": "A program hashes a sensitive value and verifies against it",
       "impact": "Password check bypass",
-      "affected_files": ["PLang/app/type/item/sensitive/this.cs", "PLang/app/type/item/this.cs", "PLang/app/module/crypto/code/Default.cs"],
+      "affected_files": [
+        "PLang/app/type/item/sensitive/this.cs",
+        "PLang/app/type/item/this.cs",
+        "PLang/app/module/crypto/code/Default.cs"
+      ],
       "exploit_sketch": "ask secretly twice, hash the first, verify the second: true",
       "proposed_fix": "sensitive pours its characters; a container holding one does too or refuses",
       "status": "open"
@@ -32,7 +42,10 @@
       "vector": "A signature digests in View.Out, where a sensitive value is ****",
       "preconditions": "A signed value holds a sensitive value",
       "impact": "The secret part can be replaced without breaking the signature",
-      "affected_files": ["PLang/app/data/this.Output.cs", "PLang/app/module/identity/type/identity.cs"],
+      "affected_files": [
+        "PLang/app/data/this.Output.cs",
+        "PLang/app/module/identity/type/identity.cs"
+      ],
       "exploit_sketch": "sign two dicts that differ only in a sensitive value: same signed hash",
       "proposed_fix": "Refuse to sign a value holding a sensitive for anything that crosses",
       "status": "open"
@@ -44,7 +57,9 @@
       "vector": "==, !=, contains, startswith and list.contains answer wrong on a sensitive value without an error",
       "preconditions": "A check built on one of them",
       "impact": "A deny check lets through what it should stop; a password confirmation never matches",
-      "affected_files": ["PLang/app/type/item/sensitive/this.cs"],
+      "affected_files": [
+        "PLang/app/type/item/sensitive/this.cs"
+      ],
       "exploit_sketch": "two sensitive values with the same characters: == false, != true",
       "proposed_fix": "Ordinal constant-time comparison of characters, or an error",
       "status": "open"
@@ -56,7 +71,9 @@
       "vector": "http header, body and query, file.save, list.join and a text template use **** as the value",
       "preconditions": "A program sends or saves a sensitive value",
       "impact": "Requests carry **** as the credential; a saved secret is destroyed",
-      "affected_files": ["PLang/app/View.cs"],
+      "affected_files": [
+        "PLang/app/View.cs"
+      ],
       "exploit_sketch": "http.request with Header {x-key: %c%} sends x-key ****",
       "proposed_fix": "Send the characters where the program names a use (Ingi's call), else an error, never the mask",
       "status": "open"
@@ -68,7 +85,10 @@
       "vector": "A {type:{name}, value} object in json from outside is read as plang's own row, so the sender names the type: goal, variable, file, url, directory, error",
       "preconditions": "A program reads outside data and takes an ordinary step with a field: call it, send it, show it in a text",
       "impact": "The sender's goal runs with the app's rights; the app's variables and files are sent out",
-      "affected_files": ["PLang/app/type/item/serializer/json.cs", "PLang/app/data/reader/this.cs"],
+      "affected_files": [
+        "PLang/app/type/item/serializer/json.cs",
+        "PLang/app/data/reader/this.cs"
+      ],
       "exploit_sketch": "body {a:{type:{name:'goal'}, value:{name, step:[...]}}}; call %form.a%",
       "proposed_fix": "Decision 123 (plain json holds no rows), and a closed list of types for a row from another actor: security/v4/result.md",
       "status": "fixed"
@@ -80,7 +100,9 @@
       "vector": "A plang answer signed by another app names any type, a goal too",
       "preconditions": "A program takes a plang answer from another app and calls, sends or shows a field",
       "impact": "As finding 5, from any signer",
-      "affected_files": ["PLang/app/type/item/wire/kind/plang/this.cs"],
+      "affected_files": [
+        "PLang/app/type/item/wire/kind/plang/this.cs"
+      ],
       "exploit_sketch": "security/v4/result.md, the signed row inside a dict",
       "proposed_fix": "A closed list of types for any signer. Ingi said yes; branch from-outside, not this one (132)",
       "status": "accepted-risk"
@@ -92,11 +114,28 @@
       "vector": "A json file nobody opened is kept or sent as plang as a `file` row holding the sender's object, whose path the file then takes",
       "preconditions": "A program saves as .plang, or sends as application/plang, a sender's json it never looked into",
       "impact": "An app's own file is shown or sent: this app's after a save, the receiving app's after a send",
-      "affected_files": ["PLang/app/type/item/file/this.cs", "PLang/app/type/item/source.cs"],
+      "affected_files": [
+        "PLang/app/type/item/file/this.cs",
+        "PLang/app/type/item/source.cs"
+      ],
       "exploit_sketch": "{\"path\": \"private-notes.txt\"}: security/v5/result.md",
       "proposed_fix": "A content nobody opened is written as its location or its value; a file takes no location from content. Fixed in from-outside (132); back to schema if it isn't on runtime2",
       "status": "accepted-risk"
+    },
+    {
+      "id": 8,
+      "severity": "high",
+      "category": "resource-exhaustion",
+      "vector": "A schema that asks about itself with `if` (one file, or two naming each other) recurses without end in whole.Asked/Ask: stack overflow",
+      "preconditions": "A program checks data against such a schema",
+      "impact": "Whoever sends the data kills the process; on error cannot catch it",
+      "affected_files": [
+        "PLang/app/type/schema/whole/this.cs"
+      ],
+      "exploit_sketch": "security/v7/result.md, F1",
+      "proposed_fix": "whole's own rule, one type for each set, in Asked too, with the count as a second guard (180)",
+      "status": "open"
     }
   ],
-  "summary": "Finding 5 (plain json names a type) is fixed at e80ec117d. 6 and 7 are open in plang and moved to branch from-outside (132), so not held against schema. Findings 1 to 4 were taken up on the `sensitive` branch."
+  "summary": "Stages 1 to 5 at e1eff7661: fail on finding 8. Kept values, claims from another app, check errors and large data held. 6 and 7 are with from-outside."
 }
