@@ -187,6 +187,26 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%x%, Value=%back%, Type=\"age.schema.json\")"], "age");
     }
 
+    // ── 13 (92): the fields of the parts that applied ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S513_AFieldOfThePartThatApplied_ReadsEmpty_AndOneOfTheOtherStops(string place)
+    {
+        File("address.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string" } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "state": { "type": "string" } } },
+              "else": { "properties": { "region": { "type": "string" } } } }
+            """);
+        await Made("{country: \"US\"}", "address.schema.json");
+
+        await Kept(place);
+
+        await ReadsEmpty("back.state");
+        await Stops(["output.write(Data=%back.region%)"], "region");
+    }
+
     // ── 7 ──
 
     private void Staff()
