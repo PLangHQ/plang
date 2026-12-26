@@ -645,3 +645,5 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 08b0715c3 | control: the committed wording on the written shapes, 20 builds | 160 | 4 | 0 | 4 | dict of fields kept 20 of 20; dict of a file lost 4 of 20 (0 of 60 when 70a5db912 was measured, ? why) |
 | 2026-12-26 | schema | f712f257a+ | decision 124: ACheckOfWhatAValueIs built on runtime2's ask with the new Type line | 16 | 0 | 0 | 0 | first answer. Red at run for a runtime reason: `set %d% = %d% as text` on a date is TypeConversionFailed "a date … has no textual form" |
 | 2026-12-26 | schema | f712f257a+ | the live decider's answers for the pin in pick_golden (goal `types`, 8 steps), 1 build | 8 | 0 | 0 | 0 | Type none on the plain sets and the checks, text on the `as text` step |
+| 2026-12-26 | schema-error-detail | c511dc83e+ | the rename's one step in BuildGoal/Start (%!error.detail.steps%), rebuilt with the renamed plang | 1 | 0 | 0 | 0 | first answer |
+| 2026-12-26 | schema-error-detail | c511dc83e+ | scratch: a get the service refuses, to see the error page | 1 | 0 | 0 | 0 | first answer |

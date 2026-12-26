@@ -45,7 +45,7 @@ Compile
 / code they took. The answer is read again here by Match, so what it leaves to confirm is confirmed too.
 FixSteps
 - goal.call(Name="/system/builder/EmitBuildEvent", Parameter=[{kind: "properties-rejected"}, {errorMessage: %!error.Message%}])
-- set %fixMessages% = [{"Role":"user", "Content":"Steps %!error.Details.steps% were refused: %!error.Message%. Answer again only these steps, one line each, starting with its [i], in formal."}]
+- set %fixMessages% = [{"Role":"user", "Content":"Steps %!error.detail.steps% were refused: %!error.Message%. Answer again only these steps, one line each, starting with its [i], in formal."}]
 - llm.query(Message=%fixMessages%, Model="gpt-6-luna", Temperature=1, Cache=%!build.setting.cache%, Conversation={continue: %answer%}); variable.set(Name=%answer%, Value=%!data%)
 - goal.call(Name="Match")
 

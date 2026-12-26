@@ -1473,7 +1473,7 @@
         },
         {
           "index": 1,
-          "text": "set %fixMessages% = [{\"Role\":\"user\", \"Content\":\"Steps %!error.Details.steps% were refused: %!error.Message%. Answer again only these steps, one line each, starting with its [i], in formal.\"}]",
+          "text": "set %fixMessages% = [{\"Role\":\"user\", \"Content\":\"Steps %!error.detail.steps% were refused: %!error.Message%. Answer again only these steps, one line each, starting with its [i], in formal.\"}]",
           "line": {
             "number": 48,
             "indent": 0
@@ -1506,16 +1506,16 @@
                     "name": "list",
                     "template": "plang"
                   },
-                  "value": [{"Role":"user","Content":"Steps %!error.Details.steps% were refused: %!error.Message%. Answer again only these steps, one line each, starting with its [i], in formal."}],
+                  "value": [{"Role":"user","Content":"Steps %!error.detail.steps% were refused: %!error.Message%. Answer again only these steps, one line each, starting with its [i], in formal."}],
                   "variable": [
                     {
-                      "text": "%!error.Details.steps%",
+                      "text": "%!error.detail.steps%",
                       "code": [
                         {
                           "variable": "!error"
                         },
                         {
-                          "property": "Details"
+                          "property": "detail"
                         },
                         {
                           "property": "steps"
@@ -1728,7 +1728,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "cce9670b23cc6e9f895cb94bafe96a7224cec15edd215cc23c0d66fdd96a025c"
+      "hash": "6f891cd12551159f26f1af64e758a6a65dcd81394998f433f67b7747385a713a"
     },
     {
       "name": "Match",
