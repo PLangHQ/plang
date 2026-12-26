@@ -210,6 +210,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12v | a default in the file that an `if` asks about, not sent; a field that is wrong, asked about by an `if` inside a `then`; one mistake found by the file and by a part (92, 97; three of v11's mutations live) | the `if` sees the default; neither side is asked; told once |
 | 12w | 12u one level in (106): the `if` asks `address.country`, the file's `address` says only `street`; the same in a list's rows; `as` again after each | `country` is kept, and it's the same after each |
 | 12x | a file whose only word is a `not` that names k, or an `if` with no side that applies (106): `{k: 2, other: 1}` | both kept: a value with no fields of its own keeps every name |
+| 12y | 12u inside a part's field (112): `a` has a `not` or an `if` on `q`, said by a `then` and by an `anyOf`'s option; made, made again, and `set %form.a%` | `q` is kept, whatever its value, as when the file's own `a` says it |
+| 12z | the rule over random files (112), a fixed seed: `if`, `then`, `else`, `not`, `allOf`, rows, three deep, no `anyOf` | a value made again of what was made is the same |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
@@ -258,6 +260,9 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8j | `set %n[0]% = 5` and `add 5 to %n%` on a `list of number` (97, 103), in bytes | what a plain list pays |
 | 8k | as 8f with "IS": `set %form.address% = {street, state: "New York"}`, which no part takes (106); the same with a name that nothing in the file says | refused at `address.state`; the unknown name is left out and the write goes on, as today |
 | 8l | 8f and 8k again with the names in other letters, `{Street, State}` (107), with "US", with "IS", and `State: "New York"` | as 8f and 8k: kept, or refused at `address.state`; never quietly gone |
+| 8m | a file whose fields are only under a `then` (112), `kind` is "cash": `set %form.details%` to `{note}`, to `{number: 7, note}`, to `"cash"`; the same with an `anyOf` that has an empty option | as `as` keeps it: all of it, as sent |
+| 8n | 8f's list with 1,000 rows, nothing lost (112), in bytes a row | close to what it costs when only the file says it (7 KB in Release), never the 21 KB of today |
+| 8o | the rule over random files and values (112), a fixed seed, `anyOf` too: `set %form.x% = v` beside `as` of the whole with v in it | when `as` takes it and keeps all that was sent, the write takes it and keeps the same; when the write takes it, everything `as` keeps is there; else it's refused, naming a place |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
