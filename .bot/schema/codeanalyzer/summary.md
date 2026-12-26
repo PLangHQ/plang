@@ -71,3 +71,9 @@ reads itself (IDecode), a code.load dll included.
 - Older: `%form.a% = {…}` isn't checked against then/else/anyOf, fresh.
 - Probes that keep and read back across sub apps need `AsOneTest()` (extend SchemaStoredTests).
 - Next: review the fix, then stage 5's third commit. Report: v22/report.md.
+
+## After v22 (architect, ruling 150)
+- Findings 1 and 2 taken. Fix shape: an object taken out of a kept value knows what it came from and opens to what that says of it; the `dict.Shaped` branch and ruling 146 go; `Change` asks `Rebind`'s `Lost`.
+- Finding 3 is as ruled, not a finding again (103(1), 106, rows 8h/8q/8t): the file alone takes a whole object, `validate` stops on it.
+- Review the fix, look first at: (a) are a form's parts settled once for 10,000 rows; (b) does a row taken out still hold the whole list after it's opened.
+- Then: `IsAddress` askers, `Put` and `By` in the new shape. 144's cause (restore types every object) is in 150.
