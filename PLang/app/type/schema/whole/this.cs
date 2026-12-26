@@ -230,10 +230,11 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         if (type.Name != "dict") return type;
         var (alone, known) = type.Schema == null ? (type, []) : _alone.GetValueOrDefault(type.Schema, (type, []));
         var schema = alone.Schema ?? new(new(), []);
-        // one it is says nothing new, and of one that knows others only what it says itself: so the sets end
-        global::app.type.@this[] all = [.. known.Concat(side.Where(one => one.Schema != null)
-            .Select(one => _alone.TryGetValue(one.Schema!, out var its) ? its.Type : one)
-            .Where(one => !System.Array.TrueForAll(one.Schema!.All, schema.All.Contains))).DistinctBy(one => one.Schema)];
+        // one it is says nothing new, and of one that knows others only what it says itself, which may be nothing: so the
+        // sets end
+        global::app.type.@this[] all = [.. known.Concat(side
+            .Select(one => one.Schema != null && _alone.TryGetValue(one.Schema, out var its) ? its.Type : one)
+            .Where(one => one.Schema is { } said && !System.Array.TrueForAll(said.All, schema.All.Contains))).DistinctBy(one => one.Schema)];
         if (all.Length == known.Length) return type;
         var set = $"{Set([alone])} beside {Set(all)}";
         if (_sides.TryGetValue(set, out var made)) return Typed(type, made);

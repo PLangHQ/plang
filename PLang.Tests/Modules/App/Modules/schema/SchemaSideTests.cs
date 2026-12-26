@@ -139,6 +139,36 @@ public class SchemaSideTests : SchemaFixture
         await Stops(["output.write(Data=%form.pay.no%)"], "no");
     }
 
+    [Test] // an object with no fields of its own, that a `then` two levels up reaches past
+    [Arguments(false, false, false)]
+    [Arguments(false, true, false)]
+    [Arguments(false, false, true)]
+    [Arguments(false, true, true)]
+    [Arguments(true, true, true)]
+    [Arguments(true, false, false)]
+    public async Task AnObjectWithNoFieldsOfItsOwn(bool isRow, bool isExpress, bool isGift)
+    {
+        static string When(string field, string of, string has) => $$"""
+            "if": { "properties": { "{{field}}": { "const": true } }, "required": ["{{field}}"] },
+            "then": { "properties": { "{{of}}": { "type": "object", "properties": { "{{has}}": { "type": "string" } } } } }
+            """;
+        var order = $$"""
+            { "type": "object", "properties": { "gift": { "type": "boolean" }, "shipping": {
+                "type": "object", "properties": { "express": { "type": "boolean" }, "address": { "type": "object" } }, {{When("express", "address", "phone")}} } },
+              {{When("gift", "shipping", "note")}} }
+            """;
+        File(Rule, isRow ? Object($"\"rows\": {{ \"type\": \"array\", \"items\": {order} }}") : order);
+        // each is a text by the part that says it, and stays the number that was sent when that doesn't apply
+        var value = $"{{gift: {(isGift ? "true" : "false")}, shipping: {{express: {(isExpress ? "true" : "false")}, address: {{phone: 555}}, note: \"n\"}}}}";
+        await Made(isRow ? $"{{rows: [{value}]}}" : value, Rule);
+
+        var at = isRow ? "form.rows[0]" : "form";
+        await Assert.That(await Type($"{at}.shipping.address.phone")).StartsWith(isExpress ? "text" : "number");
+        if (isGift) await Assert.That(await Text($"{at}.shipping.note")).IsEqualTo("n");
+        else await ReadsEmpty($"{at}.shipping.note");
+        await Stops([$"output.write(Data=%{at}.shipping.nope%)"], "nope");
+    }
+
     [Test] // a set is made at each step down: as deep as they go before they are too many, the defaults are still made
     [Arguments(400, true)]
     [Arguments(1500, false)]
