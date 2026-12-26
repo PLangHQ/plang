@@ -21,6 +21,8 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     // the ids of the questions of each exchange with the decider, and how often the writer was asked
     protected readonly List<List<string>> _asked = new();
     protected int _written;
+    // the body of each request to the writer
+    protected readonly List<string> _requests = new();
 
     public RefusedAnswerBuildTests()
     {
@@ -30,7 +32,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         _app = global::PLang.Tests.Parent.App(_root).Testing().Building();
         LlmTestHelper.SetupMockHttp(_app).Handler = async request => request.RequestUri!.AbsolutePath.Contains("systemone")
             ? Decide(JsonNode.Parse(await request.Content!.ReadAsStringAsync())!["questions"]!.AsObject())
-            : Write();
+            : Write(await request.Content!.ReadAsStringAsync());
         _app.actor.list.System.Context.Setting.Set("app.module.llm.decider.setting.key", "test");
     }
 
@@ -55,10 +57,13 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     }
 
     // a writer asked for ever is stopped, so a build that goes round ends
-    private System.Net.Http.HttpResponseMessage Write()
-        => ++_written > 6
+    private System.Net.Http.HttpResponseMessage Write(string request)
+    {
+        _requests.Add(request);
+        return ++_written > 6
             ?LlmTestHelper.JsonResponse("""{"error":{"message":"asked too often"}}""", System.Net.HttpStatusCode.BadRequest)
             : LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(_answer[System.Math.Min(_written, _answer.Length) - 1]));
+    }
 
     // schema test.md stage 6, row 19 (168): a query with a schema, then a set with no `as`: the set gets no type, the
     // answer being made its schema's type when it comes
