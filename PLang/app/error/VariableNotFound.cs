@@ -17,10 +17,20 @@ public class VariableNotFound : Error
 
     /// <summary>What <paramref name="variable"/> reads isn't there: <paramref name="reached"/> is the deepest part that
     /// answered, a <paramref name="type"/> (null when it is empty), and <paramref name="hop"/> what it doesn't have.
-    /// Says the <paramref name="way"/> out, but for a name of plang's own, which is never the program's to set.</summary>
-    internal VariableNotFound(global::app.type.item.variable.@this variable, string reached, string? type, string hop, Way way)
-        : base($"%{variable.Name}% isn't there: %{reached}% " + (type == null ? "is empty." : $"(a {type}) has no '{hop}'.")
+    /// Says the <paramref name="way"/> out, but for a name of plang's own, which is never the program's to set, and the
+    /// fields a schema says it has (<paramref name="field"/>): never the names a plain dict holds, which may be what somebody
+    /// sent.</summary>
+    internal VariableNotFound(global::app.type.item.variable.@this variable, string reached, string? type, string hop, Way way,
+        global::app.type.property.list.@this? field = null)
+        : base($"%{variable.Name}% isn't there: %{reached}% " + (type == null ? "is empty."
+                 : $"(a {type}{(field == null ? "" : $": {Listed(field)}")}) has no '{hop}'.")
              + (variable.Name.StartsWith('!') ? "" : " " + way.Text(variable.Name, reached)), "VariableNotFound", 404) { }
+
+    // How many fields an error lists.
+    private const int Most = 20;
+
+    private static string Listed(global::app.type.property.list.@this field)
+        => string.Join(", ", field.Take(Most).Select(one => one.Name)) + (field.Count > Most ? $", and {field.Count - Most} more" : "");
 
     /// <summary>What a program can do about a name that isn't there, each only where it works: any may be asked for first; a
     /// value <paramref name="Takes"/> one that is written, a dict's or an empty one's; <paramref name="IsDict"/>, a schema

@@ -351,6 +351,24 @@ public class ScopeTests
         await (await Between(app, steps)).IsSuccess();
     }
 
+    [Test]
+    [Arguments("\"abc\"", false)]
+    [Arguments("5", true)]
+    public async Task AStepThatKeepsItsCode_IsRefused_WhenAStepAboveItChangedAType(string value, bool builds)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        const string kept = "list.range(From=1, To=%x%)";
+        var context = app.actor.list.User.Context;
+        var goal = Make.Goal(context, "Build", Make.Step($"variable.set(Name=%x%, Value={value})"), Make.Step(kept, await context.Action(kept)));
+
+        var result = await Match(goal, "", app.actor.list.System.Context);
+
+        await Assert.That(result.Success).IsEqualTo(builds);
+        // refused, it is open again
+        await Assert.That(goal.Step[1].Code.Count > 0).IsEqualTo(builds);
+        if (!builds) await Assert.That(result.Error!.Message).Contains($"step 1 (\"{kept}\") — property 'To' is %x%");
+    }
+
     // The text a body sets is known in the body, and neither in the other side nor after it.
     [Test]
     [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\") }")]

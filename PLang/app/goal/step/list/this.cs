@@ -188,12 +188,23 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 await Walk(scratch, async i =>
                 {
                     var step = this[i];
-                    if (!read.TryGetValue(i, out var code)) { await step.Scope(scratch); return; }
                     // a value that refuses itself on the way is this step's refusal; the check goes on to the others
-                    try { await Check(i, step, code); }
+                    try
+                    {
+                        if (read.TryGetValue(i, out var code)) await Check(i, step, code);
+                        else await Kept(i, step);
+                    }
                     catch (global::app.error.AppException refusal) { Refuse(i, step.Unread(step.Text, refusal.Error)); }
                     if (refused.ContainsKey(i)) step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open again
                 });
+        }
+
+        // One step that keeps its code: a step above it may leave its variables of other types than when it was built. One
+        // with no code yet has said why.
+        async System.Threading.Tasks.Task Kept(int i, global::app.goal.step.@this step)
+        {
+            var declined = await step.Scope(scratch);
+            if (step.Code.Count > 0) declined.ForEach(cause => Refuse(i, cause));
         }
 
         // One read step checked: it judges its code, its questions are gathered or answered, and it leaves its

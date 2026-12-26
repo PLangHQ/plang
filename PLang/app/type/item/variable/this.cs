@@ -155,13 +155,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             {
                 if (parent == null) return new global::app.error.VariableNotFound(Code.Root.Name);
                 var item = parent.Peek();
-                var hasFields = item.Type.Schema is { } schema && (await schema.Open(item, new global::app.type.schema.make.@this(context))).Schema is { Property.Count: > 0 };
+                var field = item.Type.Schema is { } schema
+                    && (await schema.Open(item, new global::app.type.schema.make.@this(context))).Schema is { Property: { Count: > 0 } property } ? property : null;
                 // null, or a dict or a list with nothing in it; a number 0 and a false hold something, and one whose
                 // fields a schema says lacks this one, sent or not
-                var empty = !hasFields && (item.IsNull || !item.IsLeaf && !item.IsTruthy());
+                var empty = field == null && (item.IsNull || !item.IsLeaf && !item.IsTruthy());
                 var isDict = await item.Is("dict", context);
                 return new global::app.error.VariableNotFound(this, reached, empty ? null : item.Type.Schema?.Name ?? parent.Type.Name,
-                    hop.Text.TrimStart('.'), new(item.IsNull || isDict, isDict && !item.IsNull, hasFields ? says : null, isWrite));
+                    hop.Text.TrimStart('.'), new(item.IsNull || isDict, isDict && !item.IsNull, field != null ? says : null, isWrite), field);
             }
             reached += hop.Text;
             // a field inside a file's is said by that file, unless it is another file's; so is what a list is of
