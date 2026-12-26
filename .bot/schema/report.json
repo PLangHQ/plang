@@ -473,6 +473,34 @@
         "health": "binary not covered by 63; image and sensitive compared by reference",
         "notes": "ruling proposed to the architect"
       }
+    },
+    {
+      "id": "c9d1e4f2-58a7-4b36-9e02-6f1b8a3d7c45",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T01:40:00Z",
+      "timestamp_end": "2026-12-26T02:30:00Z",
+      "intent": "Review decisions 54, 56 to 75, 79 and 52, ownership of each decision first.",
+      "before": {
+        "assumptions": "coder gates green outside later rows",
+        "risk": "decisions taken outside the type they are about"
+      },
+      "plan": ".bot/schema/codeanalyzer/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v6/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "files read whole or by diff, probes, 23 mutations, cost, sweep and plang tests"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "suites green outside later rows",
+        "notes": "silent unchecked dict kind, second answers, guid hash allocation"
+      }
     }
   ]
 }

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "{name: dict, kind: path} written as a word is an unchecked dict while the same type written as a type is refused; three mutations survive; guid's hash allocates." }
