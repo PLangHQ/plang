@@ -324,7 +324,9 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         var built = Goal("variable.set(Name=%form%, Value=%request%, Type=\"order.schema.json\")", read);
 
         await Stops(built, "email", "order", "id");
-        await Assert.That((await built).Error!.Message).Contains($"step 1 (\"{read}\")");
+        // the build's own error names no step; one of its causes does
+        await Assert.That(string.Join("\n", Causes((await built).Error!).Select(error => error.Message)))
+            .Contains($"step 1 (\"{read}\")");
     }
 
     // ── 20: a text whose characters the build can't know (192): what they are shows when it runs ──
