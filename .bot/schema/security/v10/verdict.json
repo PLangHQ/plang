@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "The permission gate can be opened with no permission (high). Older than schema and not mended there; whether it holds this branch is the architect's call." }
+{"status": "fail", "summary": "The permission gate can be opened with no permission (high, older than schema). The architect gives it the first branch after schema, which is not held for it. An event on a type does not widen a permission."}
