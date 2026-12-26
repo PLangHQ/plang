@@ -1,0 +1,8 @@
+/ a `file` written into somebody's json is data: written out again it is what came in, never the app's own file.
+/ A plang test can't see what an http request carries, so it asks of a saved file; the http body is asked in C#
+ASentFile_GoesOutAsItCame
+- read file 'sent-file.json', write to %body%
+- save %body% to 'sent-file-out.json'
+- read file 'sent-file-out.json', write to %out%
+- assert %out.a.value.path% equals "private.txt"
+- assert %out.a.type.name% equals "file"

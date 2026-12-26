@@ -1,0 +1,10 @@
+/ a goal written into somebody's json is data: calling it stops, and no step of it runs
+ASentGoal_IsNotRun
+- read file 'sent-goal.json', write to %body%
+- set %refused% = false
+- call %body.a%, on error call Refused
+- assert %refused% is true
+- assert file 'sent-goal-ran.txt' doesn't exist
+
+Refused
+- set %refused% = true

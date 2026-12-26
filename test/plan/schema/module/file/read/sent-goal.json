@@ -1,0 +1,9 @@
+{ "a": { "type": { "name": "goal" }, "value": {
+  "name": "Sent",
+  "step": [ { "index": 0, "text": "save 'ran' to sent-goal-ran.txt", "line": { "number": 0, "indent": 0 },
+    "code": [ { "module": "file", "name": "save", "property": [
+      { "name": "Path", "type": { "name": "path" }, "value": "sent-goal-ran.txt" },
+      { "name": "Value", "type": { "name": "text" }, "value": "ran" } ] } ] } ],
+  "visibility": "Public",
+  "file": "Sent.goal"
+} } }
