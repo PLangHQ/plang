@@ -418,6 +418,7 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 25 | `%review!Schema%` with a file, and with free words (168) | `review`; the words |
 | 27 | a query that continues one with a schema, with `Format=md` of its own (170) | asked for md, with no schema, and the answer is text of kind md |
 | 28 | an llm step with `list of number`, answered `[1, "x"]` (171) | doesn't fit, the problem names the row, and it is asked again when a retry is left |
+| 29 | no `Limit` in the step (172): a schema and an answer that never fits; a validating goal that always says no, with no schema; each with `Limit={retry: 0}`; a `Limit` that names only `token` | asked twice, then the error, both; asked once; twice. Nothing of a retry is on the program's output, and debug has it |
 | 26 | with a schema: an answer that never fits; one that is no json; the tool limit (169) | nothing of the answer is in the error, its `detail` neither |
 
 ## Stage 7: a sensitive field
