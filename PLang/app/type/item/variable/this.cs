@@ -155,7 +155,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             {
                 if (parent == null) return new global::app.error.VariableNotFound(Code.Root.Name);
                 var item = parent.Peek();
-                var hasFields = item.Type.Schema is { } schema && (await schema.Open(item, context)).Schema is { Property.Count: > 0 };
+                var hasFields = item.Type.Schema is { } schema && (await schema.Open(item, new global::app.type.schema.make.@this(context))).Schema is { Property.Count: > 0 };
                 // null, or a dict or a list with nothing in it; a number 0 and a false hold something, and one whose
                 // fields a schema says lacks this one, sent or not
                 var empty = !hasFields && (item.IsNull || !item.IsLeaf && !item.IsTruthy());

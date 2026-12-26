@@ -70,7 +70,7 @@ internal sealed class @this
     {
         var place = Place(address, context);
         file.place.@this? named = by == null ? null : Place(by, context);
-        return new(place, named, (named ?? place).Name(_types));
+        return new address.@this(place, named, (named ?? place).Name(_types));
     }
 
     // The place that `file.place.Address` wrote, in a file that is only named.
@@ -122,7 +122,7 @@ internal sealed class @this
                 }
                 fields.Set(new property.@this { Name = field.Name, Type = its, Nullable = field.Nullable, Default = field.Default });
             }
-            if (fields != null) schema = new(fields, schema.Rule);
+            if (fields != null) schema = new written.@this(fields, schema.Rule);
         }
         var element = type.Element;
         var row = element == null ? null : await Open(element, context);

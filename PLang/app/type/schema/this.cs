@@ -4,119 +4,40 @@ namespace app.type.schema;
 /// What data of a type looks like: the fields it has and the rules it keeps. A fact of a type, beside its kind — a
 /// createUser is a dict with a schema. Read from a json schema file, or written in a step as its fields
 /// (<c>as {name: text}</c>). Made once and never changed: a file that changed is read into a new one, and a value made
-/// before keeps the one it was made by.
+/// before keeps the one it was made by. This is what every kind of one answers; which kind it is, is decided at birth:
+/// <see cref="written.@this"/>, <see cref="value.@this"/>, <see cref="address.@this"/>.
 /// </summary>
-public sealed class @this
+public class @this
 {
-    /// <summary>A schema of the fields <paramref name="property"/> and the rules <paramref name="rule"/>, which a file says at
-    /// <paramref name="place"/>; one with no place is written where it is used. The fields and the rules are all of them,
-    /// those of <paramref name="on"/> too: every schema it builds on, all the way, each once. It goes by
-    /// <paramref name="name"/>, or as <paramref name="top"/> does.</summary>
-    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, string? name = null,
-        System.Collections.Generic.IReadOnlyList<@this>? on = null, bool nullable = false, file.place.@this? place = null, @this? top = null)
+    // One that stands at `place` and goes by `name`, or as `top` does.
+    private protected @this(file.place.@this? place, @this? top, string? name = null)
     {
         Place = place;
-        By = Named(top, place);
         Name = top?.Name ?? name;
-        _nullable = nullable;
-        _property = property;
-        _rule = rule;
-        _all = [this, .. on ?? []];
-        Said = this;
+        By = top?.Name != null && (top.By ?? top.Place) is { } by && place?.IsSame(by) != true ? by : null;
     }
 
-    /// <summary>The schema of a value that is one of <paramref name="all"/> at once, and says nothing of its own; or null
-    /// too, when <paramref name="nullable"/>. It goes by the name of <paramref name="top"/>, the one of them that builds on
-    /// all the others. A file says that it is all of them at <paramref name="place"/>.</summary>
-    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, bool nullable, @this? top,
-        file.place.@this? place)
-    {
-        Place = place;
-        By = Named(top, place);
-        Name = top?.Name;
-        _property = property;
-        _rule = rule;
-        _all = all;
-        _nullable = nullable;
-        Said = this;
-    }
-
-    /// <summary>The schema of one value of <paramref name="said"/>, which has the fields <paramref name="property"/> and the
-    /// rules <paramref name="rule"/>: those of the parts that applied to the value too. The value is one of
-    /// <paramref name="all"/>. It stands at <paramref name="place"/>, or where <paramref name="said"/> does.</summary>
-    internal @this(@this said, property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, file.place.@this? place = null)
-        : this(property, rule, all, false, said, place ?? said.Place)
-        => Said = said.Said;
-
-    /// <summary>The schema of a field in one value's: it says what that of <paramref name="put"/> does, and stands where
-    /// <paramref name="on"/> does, the schema of that field whichever parts apply. Its own fields stand where that one's
-    /// do.</summary>
-    private @this(global::app.type.@this put, @this on)
-    {
-        var its = put.Schema!;
-        Place = on.Place;
-        By = on.By;
-        Name = on.Name;
-        Put = put;
-        _on = on;
-        _rule = its.Rule;
-        _all = its.All;
-        _nullable = its.Nullable;
-        Said = this;
-    }
-
-    /// <summary>The address of a schema, which a kept value's type is read as: the <paramref name="place"/> it stands at,
-    /// and the one it goes <paramref name="by"/> when that is another. It answers those, its <paramref name="name"/>, and a
-    /// yes for itself. What the file says is asked of the type it is opened to, never of this.</summary>
-    internal @this(file.place.@this place, file.place.@this? by, string? name)
+    private protected @this(file.place.@this place, file.place.@this? by, string? name)
     {
         Place = place;
         By = by;
         Name = name;
-        IsAddress = true;
-        Said = this;
     }
-
-    /// <summary>The <paramref name="address"/> of what is in the value that <paramref name="holder"/> has: what it is there is
-    /// said by <paramref name="part"/> of the type of that one. With no part, it is that of the very value.</summary>
-    internal @this(@this address, holder.@this holder, System.Func<global::app.type.@this, global::app.type.@this?>? part = null)
-        : this(address.Place!.Value, address.By, address.Name)
-    {
-        _holder = holder;
-        _part = part;
-    }
-
-    private readonly holder.@this? _holder;
-    private readonly System.Func<global::app.type.@this, global::app.type.@this?>? _part;
 
     /// <summary>Whether it is only the address of one, whose file may not have been read.</summary>
-    internal bool IsAddress { get; }
+    internal virtual bool IsAddress => false;
 
-    /// <summary>Whether it is opened to the type of one value, with the parts that apply to it, and not to what the file says
-    /// of any.</summary>
-    internal bool IsHeld => _holder != null && _part == null;
+    /// <summary>The type an address is opened to.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.type.@this> Open(global::app.actor.context.@this context)
+        => throw new System.InvalidOperationException($"the schema {Name} is no address");
 
-    /// <summary>The type at this address, as the file says it; in a value that was kept, with what the parts that apply to
-    /// that one say of it too. The first who asks has it opened, and it is kept, so a value in memory has the fields it was
-    /// opened with though the file changes. One that can't be opened is the error, and is asked again.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.type.@this> Open(global::app.actor.context.@this context)
-        => _opened ??= await Inside(context) ?? await context.App.type.list.schema.At(Place!.Value, context);
+    /// <summary>The type of <paramref name="item"/>, which has this schema, asked in the walk <paramref name="make"/>: its
+    /// own, or when this is an address, the one the file says it has, with the fields of the parts that apply to it.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.type.@this> Open(item.@this item, make.@this make) => new(item.Type);
 
-    private global::app.type.@this? _opened;
-
-    // What the value it is in says it is; null for one in no other, and for one that is of another type than is said there.
-    private async System.Threading.Tasks.ValueTask<global::app.type.@this?> Inside(global::app.actor.context.@this context)
-        => _holder == null ? null : _part == null ? await _holder.Type(context)
-            : _part(await _holder.Type(context)) is { Schema: { } schema } type && schema.IsSame(this) ? type : null;
-
-    /// <summary>The type of <paramref name="item"/>, which has this schema: its own, or when this is an address, the one the
-    /// file says it has, with the fields of the parts that apply to it.</summary>
-    internal System.Threading.Tasks.ValueTask<global::app.type.@this> Open(item.@this item, global::app.actor.context.@this context)
-        => IsAddress ? new make.@this(context).Open(item) : new(item.Type);
-
-    // What only an opened one has.
-    private T Known<T>(T? value) where T : class
-        => value ?? throw new System.InvalidOperationException($"the schema at {Place!.Value.File.Path.Raw}#{Place!.Value.Pointer} is asked before it is opened");
+    // What only an opened one has, asked of an address.
+    private System.InvalidOperationException Unopened
+        => new($"the schema at {Place?.File.Path.Raw}#{Place?.Pointer} is asked before it is opened");
 
     /// <summary>Where a file says it; null for one written where it is used, and for one that only a value's own parts put
     /// together.</summary>
@@ -126,24 +47,24 @@ public sealed class @this
     /// <c>$defs</c> and has a field more, by a <c>then</c>, stands at the field and goes by bank.</summary>
     internal schema.file.place.@this? By { get; }
 
-    // Where `top` is named, for one that stands at `place`; null when it is there, or has no name.
-    private schema.file.place.@this? Named(@this? top, schema.file.place.@this? place)
-        => top?.Name != null && (top.By ?? top.Place) is { } by && place?.IsSame(by) != true ? by : null;
-
     /// <summary>What was written: this very one, or for one value's, with the fields of the parts that applied to it, the one
     /// the value was made by. Two values of one schema have one type, whichever parts applied.</summary>
-    internal @this Said { get; }
+    internal virtual @this Said => this;
+
+    /// <summary><paramref name="type"/>, which has this schema, as it was put together, before it was stood where a field
+    /// does.</summary>
+    internal virtual global::app.type.@this Unplaced(global::app.type.@this type) => type;
 
     /// <summary>What a schema file's name ends with.</summary>
     internal const string Extension = ".schema.json";
 
+    /// <summary>The member of a type that its schema is: a view that shows it keeps what a type says is in a value.</summary>
+    internal static readonly System.Reflection.PropertyInfo Member
+        = typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!;
+
     /// <summary>Whether <paramref name="name"/> is written as a schema's file is, not as a type's name. One that ends in
     /// <c>.json</c> alone is too, and its load says how to name it. Asked of every type read, so it makes nothing.</summary>
     internal static bool IsFile(string? name) => name?.EndsWith(".json", System.StringComparison.OrdinalIgnoreCase) == true;
-
-    /// <summary>Whether what is written in <paramref name="view"/>, or read as written in it, says a type's schema.</summary>
-    internal static bool IsKept(global::app.View view)
-        => view.Shows(typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!, tagged: true);
 
     /// <summary>Whether <paramref name="written"/>, a type as it was written, has a schema: it is a file, or says a dict's
     /// fields, alone or as what a list or a dict is of. A word with a variable in it may say either, once it is filled in.
@@ -170,9 +91,7 @@ public sealed class @this
     /// <summary>Every written schema a value of it is one of, each once: itself, and those it builds on, all the way
     /// (<c>allOf</c>), so an employee that builds on person is a person. They are named, never found by having the same
     /// fields.</summary>
-    internal @this[] All => Known(_all);
-
-    private readonly @this[]? _all;
+    internal virtual @this[] All => throw Unopened;
 
     /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema.</summary>
     internal bool Is(string word)
@@ -203,27 +122,20 @@ public sealed class @this
 
     /// <summary>Whether a row of a list, or a value of a dict of one type, may be null, held as a null of its type. A field
     /// that may be says so itself (<c>property.Nullable</c>).</summary>
-    internal bool Nullable => Known(_all) != null && _nullable;
-
-    private readonly bool _nullable;
+    internal virtual bool Nullable => throw Unopened;
 
     /// <summary>The fields, each with its type, whether it may be null, and what it is when it wasn't sent. None for the
     /// schema of a value that has no fields.</summary>
-    public property.list.@this Property => Known(_property ??= _on?.Stand(Put!.Schema!.Property));
+    public property.list.@this Property => Fields;
 
-    private property.list.@this? _property;
-
-    /// <summary>Of a field in one value's schema: the type it was put together as, before it was stood where the field
-    /// does; null for any other.</summary>
-    internal global::app.type.@this? Put { get; }
-
-    // The schema that stands at that field. The fields are found at the first ask, since a type may have itself in it.
-    private readonly @this? _on;
+    private protected virtual property.list.@this Fields => throw Unopened;
 
     /// <summary>What a file writes of a field and the field can't tell, for a schema that builds on this one: whether it
     /// takes a null (null when it doesn't say), and its default as it was written, and where.</summary>
-    internal System.Collections.Generic.Dictionary<string, (bool? Nullable, item.@this? Default, file.place.@this Place)> Written { get; }
-        = new(System.StringComparer.OrdinalIgnoreCase);
+    internal System.Collections.Generic.Dictionary<string, (bool? Nullable, item.@this? Default, file.place.@this Place)> Written
+        => _written ??= new(System.StringComparer.OrdinalIgnoreCase);
+
+    private System.Collections.Generic.Dictionary<string, (bool? Nullable, item.@this? Default, file.place.@this Place)>? _written;
 
     /// <summary>The field <paramref name="name"/> of a value that doesn't hold it (<c>data.IsUnsent</c>), be it one that only a
     /// <c>then</c> or an <c>else</c> names, whichever applies to the value; null when it is no field.</summary>
@@ -236,7 +148,7 @@ public sealed class @this
         global::app.actor.context.@this context)
     {
         if (!IsAddress) return Unsent(name, context);
-        try { return (await Open(item, context)).Schema?.Unsent(name, context); }
+        try { return (await Open(item, new make.@this(context))).Schema?.Unsent(name, context); }
         catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
     }
 
@@ -276,7 +188,7 @@ public sealed class @this
         return new(type.Family, kind.IsEmpty ? null : kind, false, type.Template)
         {
             Schema = type.Schema is not { } its ? null
-                : new(its.Property, [.. rule, .. its.Rule], its.All, its.Nullable, its, place ?? its.Place),
+                : new written.@this(its.Property, [.. rule, .. its.Rule], its.All, its.Nullable, its, place ?? its.Place),
         };
     }
 
@@ -297,7 +209,7 @@ public sealed class @this
         var kind = type.kind;
         if (type.Element is { } element && said.Element is { } row && Stand(element, row) is var each && !ReferenceEquals(each, element))
             kind = type.Family.kind.Coin(each);
-        var schema = type.Schema is { } its && said.Schema is { } other && !ReferenceEquals(its, other) ? new @this(type, other) : type.Schema;
+        var schema = type.Schema is { } its && said.Schema is { } other && !ReferenceEquals(its, other) ? new value.field.@this(type, other) : type.Schema;
         return ReferenceEquals(kind, type.kind) && ReferenceEquals(schema, type.Schema) ? type
             : new(type.Family, kind.IsEmpty ? null : kind, false, type.Template) { Schema = schema };
     }
@@ -368,7 +280,5 @@ public sealed class @this
 
     /// <summary>The rules a value keeps, beside its fields having their types. An array: they are walked for every value,
     /// and that makes nothing.</summary>
-    internal global::app.type.rule.@this[] Rule => Known(_rule);
-
-    private readonly global::app.type.rule.@this[]? _rule;
+    internal virtual global::app.type.rule.@this[] Rule => throw Unopened;
 }

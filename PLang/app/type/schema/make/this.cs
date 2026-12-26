@@ -40,11 +40,14 @@ internal sealed class @this(global::app.actor.context.@this context)
 
     /// <summary>The type of <paramref name="item"/>, a value that was made before, with each address in it opened: it has
     /// the fields of the parts that apply to it, as when it was made.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.type.@this> Open(item.@this item)
+    internal System.Threading.Tasks.ValueTask<global::app.type.@this> Open(item.@this item)
+        => item.Type.Schema is { IsAddress: true } address ? address.Open(item, this) : context.App.type.list.schema.Open(item.Type, context);
+
+    /// <summary>The type of <paramref name="item"/>, a value the file says is a <paramref name="said"/>, with the fields of the
+    /// parts that apply to it.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.type.@this> Settled(item.@this item, global::app.type.@this said)
     {
         var type = item.Type;
-        var said = await context.App.type.list.schema.Open(type, context);
-        if (type.Schema is not { IsAddress: true, IsHeld: false }) return said;
         var whole = Of(said, (await Settle(said, Opened(item), [], isMade: true)).Part);
         // the file may say of any value; this one is what it was made
         return whole.Element != null && whole.Name == type.Name ? whole : Typed(type, whole.Schema);
@@ -58,24 +61,19 @@ internal sealed class @this(global::app.actor.context.@this context)
         var type = slice.Type;
         if (type.Schema is not { IsAddress: true } address) return Read(slice, type);
         // the value asks the same one, so which parts apply to it is settled once, whoever asks
-        var holder = new holder.@this(slice);
-        type = Typed(Told(type, holder, whole => whole), new(address, holder));
+        var whole = new address.value.@this(address, slice);
+        type = Typed(Told(type, whole), whole);
         var value = Read(slice, type);
         if (value is not item.dict.@this dict || !dict.KeyNames.Any(IsTold)) return value;
 
         var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
         foreach (var key in dict.KeyNames)
-            entries[key] = IsTold(key) ? Told((global::app.data.@this)dict.Stored(key)!, key, holder) : dict.Stored(key);
+            entries[key] = IsTold(key) ? As((global::app.data.@this)dict.Stored(key)!, its => Told(its, whole, key)) : dict.Stored(key);
         return new item.dict.@this(entries, type);
 
         // the entries of a dict of one type were born so, with its type
         bool IsTold(string key) => type.Element == null && dict.Stored(key) is global::app.data.@this data && HasAddress(data.Peek().Type);
     }
-
-    // `slot`, the field `name` of what `holder` has, told so. Its type keeps the function made here, which sees nothing of the
-    // value but the name.
-    private global::app.data.@this Told(global::app.data.@this slot, string name, holder.@this holder)
-        => As(slot, type => Told(type, holder, whole => whole.Field(name)?.Type ?? whole.Schema?.Of(name)));
 
     // The value `slice` is, read as a `type`.
     private item.@this Read(item.wire.@this slice, global::app.type.@this type)
@@ -92,14 +90,19 @@ internal sealed class @this(global::app.actor.context.@this context)
         return data;
     }
 
-    // `type`, which `part` of the type of what `holder` has says, each address in it told so.
-    private global::app.type.@this Told(global::app.type.@this type, holder.@this holder,
-        System.Func<global::app.type.@this, global::app.type.@this?> part)
+    // `type`, of the field `name` of the value `whole` is of (of the value itself with no name) or a row in it, `depth` deep,
+    // each address in it told so.
+    private global::app.type.@this Told(global::app.type.@this type, address.value.@this whole, string? name = null, int depth = 0)
     {
-        var row = type.Element is { } element && HasAddress(element) ? Told(element, holder, one => part(one)?.Element) : null;
+        var row = type.Element is { } element && HasAddress(element) ? Told(element, whole, name, depth + 1) : null;
         return new(type.Family, row != null ? type.Family.kind.Coin(row) : type.kind.IsEmpty ? null : type.kind, type.Strict, type.Template)
-            { Schema = type.Schema is { IsAddress: true } address ? new(address, holder, part) : type.Schema };
+            { Schema = type.Schema is { IsAddress: true } address ? new address.value.entry.@this(address, whole, name, depth) : type.Schema };
     }
+
+    /// <summary>What each row of a list, or each value of a dict, of <paramref name="type"/> is, when that says what is in one
+    /// and <paramref name="view"/> keeps it: the whole says it then, and not each row. Null when each says its own.</summary>
+    internal global::app.type.@this? Row(global::app.type.@this type, global::app.View view)
+        => type.Element is { IsShaped: true } row && view.Shows(schema.@this.Member, tagged: true) ? row : null;
 
     /// <summary>The next value of <paramref name="reader"/> as a slot of a list or a dict whose rows are each a
     /// <paramref name="row"/>: its characters, read when somebody asks for what is in it. What <see cref="Bare"/> wrote is of
@@ -406,7 +409,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         var fields = new property.list.@this();
         foreach (var one in its.Property) fields.Add(one);
         fields.Set(field);
-        return Typed(type, new(its, fields, its.Rule, its.All));
+        return Typed(type, new value.@this(its, fields, its.Rule, its.All));
     }
 
     /// <summary>The error for all that is told of a value that was to be a <paramref name="type"/>.</summary>

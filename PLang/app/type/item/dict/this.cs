@@ -193,12 +193,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         writer.BeginObject();
         // entries whose type says what is in one: where that is kept the dict says it, not each entry
-        var row = Type.Element is { IsShaped: true } its && global::app.type.schema.@this.IsKept(writer.View) ? its : null;
-        var make = row == null ? null : new global::app.type.schema.make.@this(writer.Context);
+        var make = Type.IsShaped ? new global::app.type.schema.make.@this(writer.Context) : null;
+        var row = make?.Row(Type, writer.View);
         foreach (var entry in Entries(writer.Context))
         {
             writer.Name(entry.Name);
-            try { await writer.View.Entry(make?.Bare(row!, entry) ?? entry, writer); }
+            try { await writer.View.Entry(row == null ? entry : make!.Bare(row, entry), writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.Name); }
         }
         writer.EndObject();

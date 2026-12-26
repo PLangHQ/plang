@@ -39,12 +39,12 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             return new global::app.type.item.list.@this(rows.ToImmutable(), type);
         }
         // rows whose type says what is in one are of the very type the list was kept with
-        var row = reader.Source?.Type is { Name: "list", Element: { IsShaped: true } its } && global::app.type.schema.@this.IsKept(reader.View) ? its : null;
-        var make = row == null ? null : new global::app.type.schema.make.@this(context);
+        var make = reader.Source?.Type.IsShaped == true ? new global::app.type.schema.make.@this(context) : null;
+        var row = make?.Row(reader.Source!.Type, reader.View);
         reader.BeginArray();
         while (reader.NextElement())
         {
-            if (make != null) rows.Add(make.Entry(row!, ref reader));
+            if (row != null) rows.Add(make!.Entry(row, ref reader));
             else if (elementReader is null) rows.Add(parser.Entry(ref reader));
             // a typed entry is an object; any other token is a bare element
             else if (reader.Peek() != global::app.type.format.TokenKind.Object) rows.Add(elementReader.Read(ref reader, null));

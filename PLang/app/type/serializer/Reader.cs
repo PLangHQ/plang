@@ -59,7 +59,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "strict":   strict = reader.Bool(); break;
                 case "template": template = reader.String(); break;
                 // in what plang itself kept, it is the one the value was made by: no step wrote it, and nobody sent it
-                case "schema" when reader.Source is not { IsBuilt: true } && global::app.type.schema.@this.IsKept(reader.View):
+                case "schema" when reader.Source is not { IsBuilt: true } && reader.View.Shows(global::app.type.schema.@this.Member, tagged: true):
                                  kept = Kept(ref reader); break;
                 case "schema":   schema = reader.Context.Json.Entry(ref reader); break;
                 default:
@@ -136,7 +136,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         while (reader.NextName(out var field))
             property.Add(new global::app.type.property.@this { Name = field, Type = Read(ref reader, null) as global::app.type.@this ?? throw Refused() });
         reader.EndObject();
-        return new(property, []);
+        return new global::app.type.schema.written.@this(property, []);
 
         System.Exception Refused() => new global::app.error.DeclinedException(new global::app.error.@this(
             "a kept type's schema is written as where a file says it, or as its fields", "TypeInvalid", 400));

@@ -38,7 +38,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     {
         var narrower = Narrower(type, rule, part, place);
         var on = All(part);
-        var made = new schema.@this(property, Rule(rule.Concat(on.SelectMany(one => one.Rule))), name, on, place: place);
+        var made = new written.@this(property, Rule(rule.Concat(on.SelectMany(one => one.Rule))), name, on, place: place);
         _made.Add(made);
         _apart[made] = place;
         _of[property] = made;
@@ -88,7 +88,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
             return only.Each.Count == 0 ? only.Type : Of(only.Type, only.Each);
 
         // one that is a field of another value is put together with these from what that was itself
-        System.Collections.Generic.List<global::app.type.@this> each = [type.Schema?.Put ?? type];
+        System.Collections.Generic.List<global::app.type.@this> each = [type.Schema?.Unplaced(type) ?? type];
         Add(part);
         // two values of the same parts may differ in which of them they are
         var set = $"{Set(each)} is {Is(part)}";
@@ -102,7 +102,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         // its fields may be the file's own: what is asked about is put in a list of this value's
         var fields = new property.list.@this();
         foreach (var field in both.Schema!.Property) fields.Add(field);
-        var whole = _whole[set] = Typed(both, new(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
+        var whole = _whole[set] = Typed(both, new value.@this(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
         Side();
         Side(whole.Schema!);
         Side();
@@ -137,7 +137,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // What a field says itself, of the type it is with what the parts that apply to its dict say of it too.
     private global::app.type.@this Itself(global::app.type.@this type)
     {
-        type = type.Schema?.Put ?? type;
+        type = type.Schema?.Unplaced(type) ?? type;
         if (type.Schema != null && _alone.TryGetValue(type.Schema, out var its)) type = its.Type;
         return _from.GetValueOrDefault(type)?[0] ?? type;
     }
@@ -160,7 +160,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     /// <paramref name="part"/> too: the one that says most.</summary>
     internal global::app.type.@this Narrower(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<global::app.type.rule.@this> rule,
         System.Collections.Generic.IReadOnlyList<global::app.type.@this> part, file.place.@this place)
-        => Narrower([Typed(type, new(new(), [.. rule])), .. part], place);
+        => Narrower([Typed(type, new written.@this(new(), [.. rule])), .. part], place);
 
     /// <summary>The type of a value that is a <paramref name="type"/> or null.</summary>
     internal global::app.type.@this Nullable(global::app.type.@this type, file.place.@this place)
@@ -231,7 +231,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
                 : Typed(Of(type, row, null), type.Schema);
         if (type.Name != "dict") return type;
         var (alone, known) = type.Schema == null ? (type, []) : _alone.GetValueOrDefault(type.Schema, (type, []));
-        var schema = alone.Schema ?? new(new(), []);
+        var schema = alone.Schema ?? new written.@this(new(), []);
         // one it is says nothing new, and of one that knows others only what it says itself, which may be nothing: so the
         // sets end
         global::app.type.@this[] all = [.. known.Concat(side
@@ -243,7 +243,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         Count(place);
         var fields = new property.list.@this();
         foreach (var field in schema.Property) fields.Add(field);
-        made = _sides[set] = new(fields, Rule(schema.Rule.Concat(all.Select(one => new item.rule.side(one)))), null, schema.All,
+        made = _sides[set] = new written.@this(fields, Rule(schema.Rule.Concat(all.Select(one => new item.rule.side(one)))), null, schema.All,
             schema.Nullable, place ?? schema.Place, schema);
         foreach (var (name, written) in schema.Written) made.Written[name] = written;
         _alone[made] = (alone, all);
@@ -309,12 +309,12 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         // it has the fields of whichever of its parts applies: the names are put among those then
         if (!HasFields(type))
             return Typed(type, _inside[(schema, asks.Schema)] =
-                new(schema.Property, Rule(schema.Rule.Append(new item.rule.asked(asks))), null, schema.All, schema.Nullable,
+                new written.@this(schema.Property, Rule(schema.Rule.Append(new item.rule.asked(asks))), null, schema.All, schema.Nullable,
                     schema.Place, schema));
         var fields = new property.list.@this();
         foreach (var field in schema.Property) fields.Add(field);
         // kept before its fields are, since a type may have itself in it
-        var made = _inside[(schema, asks.Schema)] = new(fields, schema.Rule, null, schema.All, schema.Nullable, schema.Place, schema);
+        var made = _inside[(schema, asks.Schema)] = new written.@this(fields, schema.Rule, null, schema.All, schema.Nullable, schema.Place, schema);
         foreach (var (name, written) in schema.Written) made.Written[name] = written;
         Ask(made, asks);
         // one that already has all it names is as it was
@@ -375,7 +375,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var type = each[0];
         foreach (var other in each)
         {
-            if (Common(type, other) is not { } common) return Typed(types["item"], new(new(), [new item.rule.both(type, other)]));
+            if (Common(type, other) is not { } common) return Typed(types["item"], new written.@this(new(), [new item.rule.both(type, other)]));
             type = common;
         }
         return null;
@@ -397,7 +397,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         if (top == null) Count(place);
         // one that only a value is stands where the first of them does, and goes by its name: what its own dict says of it
         if (place == null) top ??= all.FirstOrDefault();
-        var made = new schema.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top, place ?? top?.Place);
+        var made = new written.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top, place ?? top?.Place);
         kept[set] = made;
         _made.Add(made);
         _apart[made] = place;

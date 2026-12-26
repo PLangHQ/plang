@@ -42,7 +42,7 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
         if (type.Polymorphic) return type;
         if (!_must.ContainsKey(type.Name)) return null;
         if (type.Name == "image" && type.Schema == null)
-            return new(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(new(), [new item.image.rule.format()]) };
+            return new(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new written.@this(new(), [new item.image.rule.format()]) };
         // what a dict is of was asked when the dict's kind was made
         if (type.kind is not item.list.kind.element.@this { Element: var element }) return type;
         return Of(element) is not { } field ? null
@@ -130,7 +130,7 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
             property.Add(new global::app.type.property.@this { Name = field.Name, Type = await Read(await field.Value()) });
             _place.RemoveAt(_place.Count - 1);
         }
-        return new global::app.type.@this(type, null, false, null) { Schema = new(property, []) };
+        return new global::app.type.@this(type, null, false, null) { Schema = new written.@this(property, []) };
     }
 
     private global::app.error.DeclinedException Refused(string why)

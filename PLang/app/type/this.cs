@@ -41,7 +41,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// file says it, or its fields when none does.</summary>
     private protected void Identify(global::app.type.format.IWriter writer)
     {
-        var isKept = IsShaped && schema.@this.IsKept(writer.View);
+        var isKept = IsShaped && writer.View.Shows(schema.@this.Member, tagged: true);
         writer.BeginObject();
         writer.Name("name"); writer.String(Name);
         // a kind nests: a kind that is itself kinded, or has a schema, writes as the object it is ({list, kind: {list,

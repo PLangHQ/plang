@@ -306,11 +306,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         writer.BeginArray(CountRaw);
         int at = 0;
         // rows whose type says what is in one: where that is kept the list says it, not each row
-        var row = Type.Element is { IsShaped: true } its && global::app.type.schema.@this.IsKept(writer.View) ? its : null;
-        var make = row == null ? null : new global::app.type.schema.make.@this(writer.Context);
+        var make = Type.IsShaped ? new global::app.type.schema.make.@this(writer.Context) : null;
+        var row = make?.Row(Type, writer.View);
         foreach (var element in Items(writer.Context))
         {
-            try { await writer.View.Entry(make?.Bare(row!, element) ?? element, writer); }
+            try { await writer.View.Entry(row == null ? element : make!.Bare(row, element), writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{at}]"); }
             at++;
         }

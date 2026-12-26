@@ -229,7 +229,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         {
             var narrower = _whole.Narrower(type, rule, [.. part.Select(said => said.Type)], place);
             var beside = new global::app.type.@this(narrower.Family, narrower.kind.IsEmpty ? null : narrower.kind, false, null)
-                { Schema = new(new(), [.. rule, .. part.SelectMany(said => said.Type.Schema?.Rule ?? [])]) };
+                { Schema = new written.@this(new(), [.. rule, .. part.SelectMany(said => said.Type.Schema?.Rule ?? [])]) };
             // a value that nothing else is said of, or only its type, is what it fits, and that is all it is
             var isAll = of == null && (narrower.Polymorphic || about.Count == 0 && any.Count == 0 && part.Count == 0);
             foreach (var word in new[] { "anyOf", "oneOf" })

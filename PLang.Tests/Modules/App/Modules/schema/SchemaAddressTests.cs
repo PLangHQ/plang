@@ -209,7 +209,7 @@ public class SchemaAddressTests : SchemaStoredTests
     private async Task<Type> Opened(string path)
     {
         var item = await (await Read(path)).Value();
-        return await item!.Type.Schema!.Open(item, Ctx);
+        return await item!.Type.Schema!.Open(item, new global::app.type.schema.make.@this(Ctx));
     }
 
     [Test] // each settling puts a new type together
@@ -233,7 +233,7 @@ public class SchemaAddressTests : SchemaStoredTests
     {
         File("in.schema.json", Then);
         await Made("{b: \"1\", a: {q: \"a\"}}", "in.schema.json");
-        var (holder, whole) = await Held();
+        var (address, whole) = await Held();
         await Succeeds("variable.set(Name=%form%, Value=0)");
 
         for (var at = 0; at < 40 && whole.IsAlive; at++)
@@ -244,17 +244,17 @@ public class SchemaAddressTests : SchemaStoredTests
         }
 
         await Assert.That(whole.IsAlive).IsFalse();
-        await Assert.That((await holder.Type(Ctx)).Field("a")).IsNotNull();
+        await Assert.That((await address.Open(Ctx)).Field("a")).IsNotNull();
     }
 
-    // a holder that was asked, and the value it had, which nothing else here holds
+    // the address of a kept value that was asked, and the value it had, which nothing else here holds
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private async Task<(global::app.type.schema.holder.@this holder, WeakReference whole)> Held()
+    private async Task<(global::app.type.schema.@this address, WeakReference whole)> Held()
     {
         var slice = await global::app.type.item.wire.@this.Of((await Read("form")).Peek(), global::app.View.Store, Ctx);
-        var holder = new global::app.type.schema.holder.@this(slice);
-        await holder.Type(Ctx);
-        return (holder, new(slice));
+        var address = new global::app.type.schema.address.value.@this(App.type.list.schema.Address("/in.schema.json", null, Ctx), slice);
+        await address.Open(Ctx);
+        return (address, new(slice));
     }
 
     // ── 33 (152): a row nobody has read knows what it is in, also after the list was changed ──
