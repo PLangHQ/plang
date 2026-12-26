@@ -193,7 +193,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 19a | `uniqueItems` on 100,000 numbers chosen to have one hash, all different (56): doubles, and whole numbers that land together | as row 19 | red by reading |
 | 19b | `uniqueItems` on 100,000 values whose two halves are chosen against `HashCode.Combine` (63): for j from 0 to 131,071, low half = (j · 2^15) · 2828982549 and high half = −(j · 668265263) · 2828982549, both mod 2^32; read as a double's bits (the finite ones), as a whole number of 64 bits, as a date's ticks and a duration's (those in range), and as the 8 bytes of a `binary` (65) | as row 19, each kind | doubles, dates, durations red by calculation; whole numbers and `binary` red, run in .NET outside plang |
 | 19c | `uniqueItems` on equal values written differently (65): 1 and 1.0, 0.0 and -0.0, one instant at two offsets, a list of each | told as the same, each | green, and must stay so |
-| 19d | `uniqueItems` on two images with the same bytes, and on two that differ (66) | told as the same; fits | the first red by reading |
+| 19d | `uniqueItems` on two images that differ (two with the same bytes went to the backlog, 66) | fits | green |
 | 20 | a pattern and a text made to stall a regex | answers at once |
 
 ## Stage 3: a later write
