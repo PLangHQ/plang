@@ -288,6 +288,128 @@ public class SchemaMissingTests : SchemaFixture
         await Stops(["output.write(Data=%user.phone%)"], "%user% is empty");
     }
 
+    // ── 16 (105): `exists` is false for what isn't there, a schema's and a text's too ──
+
+    private const string Key = "made-up-key-4411";
+
+    // %form% of a schema, %name% a text, %k% a key no field has
+    private async Task Form()
+    {
+        File("form.schema.json", """
+            { "type": "object", "properties": { "name": { "type": "string" },
+              "who": { "type": "object", "properties": { "first": { "type": "string" } } } } }
+            """);
+        await Made("{name: \"Jon\", who: {first: \"J\"}}", "form.schema.json");
+        await Succeeds($"variable.set(Name=%k%, Value=\"{Key}\")", "variable.set(Name=%name%, Value=\"Jon\")");
+    }
+
+    private static string Exists(string path) => $"variable.exists(Name={path}); variable.set(Name=%there%, Value=%!data%)";
+
+    [Test]
+    [Arguments("%form.phnoe%")]
+    [Arguments("%form[%k%]%")]
+    [Arguments("%form.who.nope%")]
+    [Arguments("%name.nope%")]
+    [Arguments("%name[0]%")]
+    [Arguments("%!data.nope%")]
+    public async Task S416_Exists_IsFalse_ForWhatIsntThere(string path)
+    {
+        await Form();
+
+        await Succeeds(Exists(path));
+
+        await Assert.That(await Text("there")).IsEqualTo("false");
+    }
+
+    // ── 17 (105): a read that fails for another reason is neither yes nor no ──
+
+    [Test]
+    [Arguments("%broken.a%")]
+    [Arguments("%form[%empty%]%")]
+    [Arguments("%name.nomethod()%")]
+    public async Task S417_Exists_OfAReadThatFails_Stops(string path)
+    {
+        await Form();
+        await Ctx.Variable.Set("broken", new global::app.data.@this("broken", "{\"a\": 1,",
+            new global::app.type.@this("item", "json"), context: Ctx));
+        await Succeeds("variable.set(Name=%empty%, Value=\"\")");
+
+        var result = await Run(Exists(path));
+
+        await Assert.That(result.Success).IsFalse().Because("the failure is the step's answer");
+        await Assert.That(await IsSet("there")).IsFalse();
+    }
+
+    // ── 18 (105): a key read from data is never in the error ──
+
+    [Test]
+    [Arguments("output.write(Data=%form[%k%]%)")]
+    [Arguments("variable.set(Name=%form[%k%]%, Value=1)")]
+    [Arguments("condition.if(Left=%form[%k%]%, Operator=\"isempty\", Right=null) { variable.set(Name=%ran%, Value=true) }")]
+    [Arguments("output.write(Data=\"Hi %form[%k%]%\")")]
+    public async Task S418_AKeyFromData_IsNotInTheError_WhichSaysTheStepsWords(string step)
+    {
+        await Form();
+
+        var result = await Run(step);
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Message).Contains("%form[%k%]%").And.Contains("exists").And.Contains("default");
+        await Assert.That(result.Error.ToString()).DoesNotContain(Key);
+    }
+
+    // ── 19 (105): the three messages name the field ──
+
+    [Test]
+    public async Task S419_AMethodAfterAMissingField_NamesTheFieldAndWhatLacksIt()
+    {
+        await Succeeds("variable.set(Name=%d%, Value={a: 1})");
+
+        await Stops(["output.write(Data=%d.nope.replace(\"a\", \"b\")%)"], "nope", "%d%");
+    }
+
+    [Test]
+    public async Task S419_Get_OfAMissingField_StopsInItsOwnStep()
+    {
+        await Succeeds("variable.set(Name=%d%, Value={a: 1})");
+
+        await Stops(["variable.get(Name=%d.nope%)", "variable.set(Name=%ran%, Value=true)"], "d.nope");
+
+        await Assert.That(await Ran()).IsFalse();
+    }
+
+    [Test]
+    public async Task S419_ASetDefault_NamesTheWholePath()
+    {
+        await Form();
+
+        await Stops(["variable.set(Name=%form.who.nope%, Value=1, Default=true)"], "form.who.nope");
+    }
+
+    // ── 20 (105): a missing field handed to a goal channel, and to a window's argument ──
+
+    [Test]
+    public async Task S420_AGoalChannel_HandedAFieldNotThere_Stops_AndItsGoalDoesntRun()
+    {
+        await User();
+        await Goal("LogIt", "output.write(Data=\"logged\")");
+        await Succeeds("channel.set(Name=\"logger\", Goal=goal.call(Name=\"LogIt\"))");
+        Listen();
+
+        await Stops(["output.write(Data=%user.phone%, Channel=\"logger\")"], "%user.phone%");
+
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    [Test] // the window is never shown: a step that reached for its page would wait and say there is none
+    public async Task S420_AWindowsArgument_NotThere_Stops_BeforeThePage()
+    {
+        await User();
+        await Ctx.Variable.Set("window", new global::app.module.window.type.window.@this());
+
+        await Stops(["window.call(Name=\"Show\", Parameter=[{phone: %user.phone%}], Window=%window%)"], "%user.phone%");
+    }
+
     // ── 13: a write asks for nothing ──
 
     [Test]

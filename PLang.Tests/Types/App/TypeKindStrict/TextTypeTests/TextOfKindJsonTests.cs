@@ -18,6 +18,6 @@ public class TextOfKindJsonTests
         var a = await data.Get("a");
 
         await a.IsFailure();
-        await Assert.That(a.Error!.Key).IsEqualTo("CantNavigateText");
+        await Assert.That(a.Error!.Key).IsEqualTo("VariableNotFound");
     }
 }

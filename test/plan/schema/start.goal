@@ -47,6 +47,8 @@ Start
 - call /plan/schema/module/list/add/ALineAddedIsChecked
 / stage 4: a field that isn't there stops
 - call /plan/schema/module/condition/if/AMissingFieldStops
+/ stage 4: asking whether a misspelt field exists answers no
+- call /plan/schema/module/variable/exists/AMisspeltFieldDoesntExist
 / stage 4: a default of empty is there, and empty
 - call /plan/schema/module/variable/set/ADefaultOfEmptyThenIsEmpty
 / stage 6: the llm's answer is made a schema file's type

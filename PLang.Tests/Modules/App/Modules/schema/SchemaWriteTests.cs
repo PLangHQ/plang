@@ -370,21 +370,50 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.x.b")).IsEqualTo("D");
     }
 
-    [Test] // both kept, or refused naming what would be lost; never quietly
-    public async Task S308g_WhenNeitherAppliesYet_NothingIsQuietlyLost()
+    [Test] // no one answer keeps both: refused, naming the one that would be lost
+    public async Task S308g_WhenNeitherAppliesYet_ItIsRefused_NamingWhatWouldBeLost()
     {
         Halves();
         await Made("{k: \"0\", m: \"0\"}", "halves.schema.json");
 
         var result = await Run("variable.set(Name=%form.x%, Value={a: \"C\", b: \"D\"})");
 
-        if (!result.Success)
-        {
-            await Assert.That(result.Error!.Message).Contains("x.");
-            return;
-        }
-        await Assert.That(await Text("form.x.a")).IsEqualTo("C");
-        await Assert.That(await Text("form.x.b")).IsEqualTo("D");
+        await Assert.That(result.Success).IsFalse().Because("`b` would be lost");
+        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("x.b");
+        await Assert.That(await Text("form.count")).IsEqualTo("2");
+    }
+
+    // ── 8k (106): what no part takes is refused; a name nothing says is left out ──
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308k_AValueNoPartTakes_IsRefusedAtItsField_AndTheFormIsAsItWas(string part)
+    {
+        More(part);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", "more.schema.json");
+
+        var result = await Run("variable.set(Name=%form.address%, Value={street: \"b\", state: \"New York\"})");
+
+        await Assert.That(result.Success).IsFalse().Because("`state` would be lost, and the part that says it refuses it");
+        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("address.state");
+        await Assert.That(await Text("form.address.street")).IsEqualTo("a");
+    }
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308k_ANameNothingSays_IsLeftOut_AndTheWriteGoesOn(string part)
+    {
+        More(part);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", "more.schema.json");
+
+        await Succeeds("variable.set(Name=%form.address%, Value={street: \"b\", nope: \"x\"})");
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("b");
+        await Assert.That(await Text("form.address.count")).IsEqualTo("1");
     }
 
     // ── 8h (12, 103): two fields that depend on each other both ways can still be set, one and then the other ──

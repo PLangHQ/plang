@@ -4,5 +4,5 @@
 / the error). The fix is to cast it (`as json`); see AsJson_ResolvesTypeUnknown.
 Start
 - set %x% = "{\"port\":8080}"
-- set %p% = %x.port%, on error key "CantNavigateText", set %navError% = true
+- set %p% = %x.port%, on error key "VariableNotFound", set %navError% = true
 - assert %navError% is true

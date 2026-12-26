@@ -1,0 +1,14 @@
+/ red until `exists` is false for what isn't there (stage 4)
+/ asking whether a misspelt field exists answers no, of a schema's value and of a text
+AMisspeltFieldDoesntExist
+- set %form% = {name: "Jon", email: "jon@example.com"} as createUser.schema.json
+- set %phnoe% = false
+- if variable %form.phnoe% exists, set %phnoe% = true
+- assert %phnoe% is false
+- set %there% = false
+- if variable %form.name% exists, set %there% = true
+- assert %there% is true
+- set %name% = "Jon"
+- set %first% = false
+- if variable %name.first% exists, set %first% = true
+- assert %first% is false

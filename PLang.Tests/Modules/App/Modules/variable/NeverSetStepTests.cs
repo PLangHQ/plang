@@ -117,7 +117,7 @@ public class NeverSetStepTests : NeverSetFixture
         var result = await Run("variable.set(Name=%name%, Value=\"Jon\")", "output.write(Data=\"Hi %name.first%\")");
 
         await Assert.That(result.Success).IsFalse().Because($"printed '{Output}'");
-        await Assert.That(result.Error!.Key).IsEqualTo("CantNavigateText");
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound");
         await Assert.That(Output).IsEqualTo("");
     }
 
@@ -132,7 +132,7 @@ public class NeverSetStepTests : NeverSetFixture
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(await IsSet("k")).IsTrue().Because($"the recovery didn't run; printed '{Output}'");
-        await Assert.That(await Held("k")).IsEqualTo("CantNavigateText");
+        await Assert.That(await Held("k")).IsEqualTo("VariableNotFound");
         await Assert.That(Output).IsEqualTo("");
     }
 

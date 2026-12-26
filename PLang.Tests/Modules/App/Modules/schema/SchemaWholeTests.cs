@@ -147,6 +147,54 @@ public class SchemaWholeTests : SchemaRuleFixture
         await Assert.That(Output).Contains("\"k\"");
     }
 
+    // ── 12w (106): the same at every depth ──
+
+    private const string Address = "\"properties\": { \"address\": { \"type\": \"object\", \"properties\": { \"street\": { \"type\": \"string\" } } } }";
+    private const string Lines = "\"properties\": { \"rows\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { \"street\": { \"type\": \"string\" } } } } }";
+    private const string AsksAddress = "{ \"properties\": { \"address\": { \"properties\": { \"country\": { \"const\": \"US\" } }, \"required\": [\"country\"] } }, \"required\": [\"address\"] }";
+    private const string AsksRows = "{ \"properties\": { \"rows\": { \"items\": { \"properties\": { \"country\": { \"const\": \"US\" } }, \"required\": [\"country\"] } } }, \"required\": [\"rows\"] }";
+
+    [Test]
+    [Arguments(Address + ", \"if\": " + AsksAddress + ", \"then\": { \"required\": [\"address\"] }",
+        "{address: {street: \"a\", country: \"US\"}}", "form.address.country", "US")]
+    [Arguments(Address + ", \"not\": " + AsksAddress,
+        "{address: {street: \"a\", country: \"IS\"}}", "form.address.country", "IS")]
+    [Arguments(Lines + ", \"if\": " + AsksRows + ", \"then\": { \"required\": [\"rows\"] }",
+        "{rows: [{street: \"a\", country: \"US\"}]}", "form.rows[0].country", "US")]
+    [Arguments(Lines + ", \"not\": " + AsksRows,
+        "{rows: [{street: \"a\", country: \"IS\"}]}", "form.rows[0].country", "IS")]
+    public async Task S212w_AFieldAConditionNamesFurtherIn_IsKept_AndTheSameAfterEachAs(string words, string value,
+        string path, string country)
+    {
+        File(Rule, "{ \"type\": \"object\", " + words + " }");
+        await Made(value, Rule);
+
+        for (var time = 0; time < 3; time++)
+        {
+            await Assert.That(await Text(path)).IsEqualTo(country).Because($"after {time} `as` again");
+            await Succeeds("variable.set(Name=%form%, Value=%form%, Type=\"rule.schema.json\")");
+        }
+    }
+
+    // ── 12x (106): a value with no fields of its own keeps every name ──
+
+    [Test]
+    [Arguments("\"not\": { \"properties\": { \"k\": { \"const\": 5 } }, \"required\": [\"k\"] }")]
+    [Arguments("\"if\": { \"properties\": { \"k\": { \"const\": 5 } }, \"required\": [\"k\"] }, "
+        + "\"then\": { \"properties\": { \"m\": { \"type\": \"integer\" } } }")]
+    public async Task S212x_AValueWithNoFieldsOfItsOwn_KeepsEveryName(string words)
+    {
+        File(Rule, "{ \"type\": \"object\", " + words + " }");
+        await Made("{k: 2, other: 1}", Rule);
+
+        for (var time = 0; time < 2; time++)
+        {
+            await Assert.That(await Text("form.k")).IsEqualTo("2");
+            await Assert.That(await Text("form.other")).IsEqualTo("1");
+            await Succeeds("variable.set(Name=%form%, Value=%form%, Type=\"rule.schema.json\")");
+        }
+    }
+
     // ── 12v (92, 97): three lines nothing asked ──
 
     [Test]
