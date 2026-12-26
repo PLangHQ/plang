@@ -1252,6 +1252,37 @@
         "health": "two findings, both run",
         "notes": "stage 5 f91328532 is next (v20)"
       }
+    },
+    {
+      "id": "fe7277db-a4a8-4e53-9ed4-98fced36e4e9",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T13:20:00Z",
+      "timestamp_end": "2026-12-26T13:31:49Z",
+      "intent": "Review f91328532, stage 5 first commit",
+      "before": {
+        "assumptions": "equality by place may merge schemas kept apart",
+        "risk": "rows taken unchecked"
+      },
+      "plan": ".bot/schema/codeanalyzer/v20/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/file/place/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/schema/whole/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes on both commits: writes of old values, per-call cost, load bytes"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "no own finding",
+        "notes": "Tools/Bench not run, load 27"
+      }
     }
   ]
 }
