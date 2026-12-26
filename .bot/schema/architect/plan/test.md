@@ -185,6 +185,12 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 10 | `oneOf` with a value that fits two | the first |
 | 11 | `not`: refuses, never changes the type | both |
 | 12 | `dependentRequired` | both |
+| 12a | `then` with no `if`, `else` with no `if`, an `if` with neither; `{"type": "null"}` as a field's whole type (92) | an error in the file, naming the word |
+| 12b | `country` a text that must be "US" or "IS", sent `"XX"`; an `if` on it with a `then` and an `else` that each require a field; then an `anyOf` and a `not` that ask about it (92) | one problem, `country`'s; nothing about the others |
+| 12c | a field that is an `anyOf` of two dicts, sent as json's text (`"{\"number\": \"4111\"}"`); the whole sent as json's text, the file's top an `anyOf` (92) | a problem, as for a field with no `anyOf`; made |
+| 12d | the type of 17, data nested 1,000 deep, made in a loop (92). Red it may end the process: run it alone | refused, "nested deeper than 64" |
+| 12e | two values of one file, one that a `then` with a field applied to and one it didn't: `%a!type% == %b!type%`, `is` its name; `%a.state%` and `%b.state%`, not sent in either (92) | true; both; empty for the first, and the step stops for the second |
+| 12f | what the problem says when none fits (92): `card` and `bank`; two parts with only a `required` each; one sent a secret-looking value | the two names; each name that is missing; never what was sent |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
@@ -270,6 +276,7 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 10 | data from outside that says it is one (`{"@schema": …}`, a `type` with a `schema` in it, in http and in a file) | plain data: no file is opened, `is createUser` false |
 | 11 | a sub app over the same folder, handed a createUser | its type, and no file read again |
 | 12 | a snapshot resumed in an app whose folder doesn't have the file | as 5 |
+| 13 | a kept value that a `then` with a field applied to, the field not sent; read back in an app that hasn't read the file (92) | the field reads empty; one that only the `else` has stops the step |
 
 ## Stage 6: the llm
 
