@@ -655,3 +655,9 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 7b7751642+ | the two file/read tests the test designer changed, rebuilt | 14 | 0 | 0 | 0 | first answer; all four file/read tests pass |
 | 2026-12-26 | schema | aaaa5772a+ | row 42's plang test and the plan's index with its new call | 52 | 0 | 0 | 0 | first answer; the test is red at its run as said (the choice list is not read back) |
 | 2026-12-26 | schema | 6d311f00f | the plan's index after its comment changed | 39 | 1 | 1 | 0 | step 38's first answer left a quote unclosed and did not parse; the retry stood |
+| 2026-12-26 | schema | 37f256e89+ | stage 6's six llm/query tests and AReviewIsADict, on the llm schema teaching | 31 | 1 | 1 | 1 | silent: "is greater than or equal to 0" built as assert.greaterThan, there is no "or equal" among the asserts. caught: a dropped 1 in `%born% + 1`, the retry stood. ? "is not empty" built as notEquals "" |
+| 2026-12-26 | schema | 37f256e89+ | other wordings of an llm's schema (one step Icelandic), 9 steps, 10 builds | 90 | 3 | 2 | 1 | silent: the Icelandic step went to llm.decider once. caught, then silent: retry 0 refused by the number check, dropped on the retry, 2 |
+| 2026-12-26 | schema | 37f256e89+ | stray and plain groups on the same teaching, 10 builds each | 130 | 0 | 0 | 0 | first answers |
+| 2026-12-26 | schema | 37f256e89+ | two no-second-try steps, 20 builds, confirm wording as it was | 40 | 2 | 2 | 0 | the check refused a right retry 0 twice; once the retry dropped it (in the row below's count) |
+| 2026-12-26 | schema | 37f256e89+ | correction to the row above: one of those two refusals ended silently wrong | 0 | 0 | 0 | 1 | step 1 saved without retry 0 once |
+| 2026-12-26 | schema | 37f256e89+ | the same with "not to happen at all gives 0" in the confirm question, 20 builds | 40 | 0 | 0 | 0 | 40 of 40 keep retry 0, no refusal |
