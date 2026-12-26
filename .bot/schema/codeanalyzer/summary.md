@@ -83,3 +83,9 @@ reads itself (IDecode), a code.load dll included.
 - No holder found that makes a value anew (151, `Change`). Cost per row is high but older than this fix.
 - Probe note: the memory-mode store hands back the same parsed value for a key read again; measure with a key per read.
 - Next: review the fix with stage 5's third commit (152). Report: v23/report.md.
+
+## v24 (a7ae1ac79, 73ecf913a, a kept list names its rows' schema once): FAIL
+- A snapshot loses lists of text under a schema: `make.Entry` parses a string's content as json; a record-like text reads as another value.
+- A row holds the whole value through a closure in `make.Kept`; `list of order` (a schema file) has a holder, S537 red.
+- Probe note: `store` writes these rows with records, `snapshot` writes them bare; run both.
+- Next: review the fix; `Tools/Bench` for stage 5 when load is under 3 (not run yet). Report: v24/report.md.

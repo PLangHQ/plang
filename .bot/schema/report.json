@@ -1418,6 +1418,34 @@
         "health": "behaviour fixed, one memory finding",
         "notes": "to coder"
       }
+    },
+    {
+      "id": "32d465dd-d7f5-4995-b77e-8bc65309a716",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T16:27:00Z",
+      "timestamp_end": "2026-12-26T16:44:34Z",
+      "intent": "Review a7ae1ac79 and 73ecf913a (a kept list names its rows schema once)",
+      "before": {
+        "assumptions": "rows are bare and read when taken out",
+        "risk": "something else read as a row; a row holding the list"
+      },
+      "plan": ".bot/schema/codeanalyzer/v24/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v24/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes against 9b5621cc4; one announced mutation of type/schema/make/this.cs, reverted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "snapshot of text lists broken; retention not fixed",
+        "notes": "to coder"
+      }
     }
   ]
 }
