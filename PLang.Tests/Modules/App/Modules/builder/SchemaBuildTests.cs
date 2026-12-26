@@ -218,8 +218,23 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     public async Task S812_ASchemaFileThatCantBeUsed_StopsTheBuild(string? content, string wrong)
     {
         if (content != null) File("gone.schema.json", content);
+        const string set = "variable.set(Name=%form%, Value=%request%, Type=\"gone.schema.json\")";
 
-        await Stops(Goal("variable.set(Name=%form%, Value=%request%, Type=\"gone.schema.json\")"), "gone.schema.json", wrong);
+        var building = Goal(set);
+        await Stops(building, "gone.schema.json", wrong);
+
+        // the step is named, and the file's problem is worded as the run words it
+        var said = string.Join("\n", Causes((await building).Error!).Select(error => error.Message));
+        await Assert.That(said).Contains($"step 0 (\"{set}\")");
+        await Assert.That(said).Contains(await AtTheRun("gone.schema.json"));
+    }
+
+    // what reading the file says when a step that names it runs
+    private async Task<string> AtTheRun(string file)
+    {
+        try { await _app.type.list.schema.Load(file, _app.actor.list.User.Context); }
+        catch (global::app.error.AppException ex) { return ex.Error.Message; }
+        return "the run reads " + file;
     }
 
     // ── stage 8, 13 (115) ──
