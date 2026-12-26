@@ -74,7 +74,7 @@ public class TypeAccessorTests
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         var limit = app.type.list["limit"];
-        await Assert.That(await limit.Example(ctx).Text(ctx)).IsEqualTo("{token: 16000, tool: 10, retry: 0}");
+        await Assert.That(await limit.Example(ctx).Text(ctx)).IsEqualTo("{token: 16000, tool: 10, retry: 1}");
         await Assert.That(limit.Shape).IsEqualTo("object");
         await Assert.That(await limit.Description(ctx).Text(ctx)).IsNotEmpty();
     }
@@ -85,7 +85,7 @@ public class TypeAccessorTests
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
         var listed = app.type.list[new global::app.type.@this("list", "limit"), ctx];
-        await Assert.That(await listed.Example(ctx).Text(ctx)).IsEqualTo("[{token: 16000, tool: 10, retry: 0}]");
+        await Assert.That(await listed.Example(ctx).Text(ctx)).IsEqualTo("[{token: 16000, tool: 10, retry: 1}]");
         await Assert.That(await listed.Description(ctx).Text(ctx)).StartsWith("A list of limit: How far a query may go");
     }
 

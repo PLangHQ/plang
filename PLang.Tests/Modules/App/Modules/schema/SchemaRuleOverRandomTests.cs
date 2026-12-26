@@ -291,6 +291,8 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                     ["properties"] = new JsonObject { ["f"] = new JsonObject { ["$ref"] = "#/$defs/a" } }
                 };
             }
+            var isTwoDeep = !namesItself && number % 2 == 0;
+            if (isTwoDeep) AsksTwoDeep(file);
             File(name, file.ToJsonString());
             // only a file that names itself may be one plang refuses
             if (namesItself && await IsRefused(name)) { refused++; continue; }
@@ -300,6 +302,13 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             {
                 var value = namesItself ? Deep(random) : Value(random, 1);
                 if (namesItself) value = new JsonObject { ["f"] = value };
+                // the walk gets to the second `if` only through both fields
+                if (isTwoDeep)
+                {
+                    var outer = value[Objects[0]] as JsonObject ?? new JsonObject();
+                    if (outer[Objects[1]] is not JsonObject) outer[Objects[1]] = new JsonObject();
+                    value[Objects[0]] = outer;
+                }
                 // a check that throws is still looked after: what it wrote before is what is asked about
                 try
                 {
@@ -318,6 +327,28 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
         await Checked(refused, files);
         await Assert.That(checks).IsGreaterThan(files * values / 2);
+    }
+
+    // an `if` that asks inside a field whose own type has an `if` that asks inside one of its fields, each naming
+    // what that type lacks: what the outer one makes of the field's type hasn't been asked its own `if` yet
+    private static void AsksTwoDeep(JsonObject file)
+    {
+        static JsonObject Object(string name, JsonObject field)
+            => new() { ["type"] = "object", ["properties"] = new JsonObject { [name] = field } };
+        static void Asks(JsonObject type, string field, string lacking)
+        {
+            type["if"] = new JsonObject { ["properties"] = new JsonObject
+                { [field] = Object(lacking, new JsonObject { ["type"] = "string" }) } };
+            type["then"] = new JsonObject();
+            type.Remove("else");
+        }
+
+        var inner = Object("k", new JsonObject { ["type"] = "string" });
+        var middle = Object(Objects[1], inner);
+        Asks(middle, Objects[1], "lackedInner");
+        if (file["properties"] is not JsonObject fields) file["properties"] = fields = new JsonObject();
+        fields[Objects[0]] = middle;
+        Asks(file, Objects[0], "lackedMiddle");
     }
 
     private async Task<bool> IsRefused(string name)
