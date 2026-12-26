@@ -1,0 +1,10 @@
+/ data that doesn't pass validation runs the error goal, which reads what was sent, and the data is as it was
+ValidateRefusedCallsTheHandler
+- set %data% = {name: "Jon", email: "jon@example.com", age: "abc"}
+- validate %data% as createUser.schema.json, on error call ShowProblems
+- assert %seen% equals "abc"
+- assert %data.age% equals "abc"
+
+ShowProblems
+- write out %!error.message%
+- set %seen% = %data.age%

@@ -1,6 +1,13 @@
-/ a value of the right type that breaks a rule is a problem naming the field and the rule
+/ each broken rule is told by its field and what is allowed
 ABrokenRuleIsAProblem
-- variable.set(Name=%request%, Value={age: 12})
-- variable.set(Name=%form%, Value=%request%, Type="adult.schema.json"); on.error(Recovery=[variable.set(Name=%field%, Value=%!error.validation.list[0].field%), variable.set(Name=%rule%, Value=%!error.validation.list[0].rule%)])
-- assert.equals(Expected="age", Actual=%field%)
-- assert.equals(Expected="minimum", Actual=%rule%)
+- set %request% = {name: "J", code: "ab", color: "Blue", age: 12, email: "nobody"}
+- set %form% = %request% as rules.schema.json, on error call Noted
+- assert %message% contains "name must have at least 2 characters"
+- assert %message% contains "code must match ^[0-9]{3}$"
+- assert %message% contains "color"
+- assert %message% contains "Green"
+- assert %message% contains "age must be at least 18"
+- assert %message% contains "email must be an email address"
+
+Noted
+- set %message% = %!error.message%

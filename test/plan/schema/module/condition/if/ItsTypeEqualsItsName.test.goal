@@ -1,0 +1,14 @@
+/ red until a type is compared with a text (decision 52)
+/ a value's type equals its schema's name, however it is said
+ItsTypeEqualsItsName
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- set %bySign% = false
+- set %byIs% = false
+- set %byEquals% = false
+- if %form!type% = "createUser", set %bySign% = true
+- if %form!type% is "createUser", set %byIs% = true
+- if %form!type% equals "createUser", set %byEquals% = true
+- assert %bySign% is true
+- assert %byIs% is true
+- assert %byEquals% is true

@@ -1,8 +1,8 @@
 / set default writes a field the sender left out, and leaves one that was sent
 DefaultWritesAFieldNotSent
-- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com"})
-- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
-- variable.set(Name=%form.phone%, Value="none", Default=true)
-- variable.set(Name=%form.name%, Value="other", Default=true)
-- assert.equals(Expected="none", Actual=%form.phone%)
-- assert.equals(Expected="Jon", Actual=%form.name%)
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- set default %form.phone% = "none"
+- set default %form.name% = "other"
+- assert %form.phone% equals "none"
+- assert %form.name% equals "Jon"

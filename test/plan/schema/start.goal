@@ -1,17 +1,41 @@
-/ schema: a schema file is a type. The plan is .bot/schema/architect/plan/. Every row of its test.md for
-/ stages 1 and 2 are covered in C# (PLang.Tests, classes Schema*); these plang tests are what only words can show.
+/ schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows
+/ the developer, in words (test.md, P1 to P19); the edges and the refusals are C# (PLang.Tests, classes Schema*).
 Start
 / a set with a schema file makes each field its type and leaves out what the file doesn't name
 - call /plan/schema/module/variable/set/TheFieldsAreMade
 / data that doesn't fit is one error with every problem in it, and nothing is set
 - call /plan/schema/module/variable/set/ARefusedSetIsOneError
-/ set default writes a field that wasn't sent
-- call /plan/schema/module/variable/set/DefaultWritesAFieldNotSent
 / a field not sent is not there, and reads as empty
 - call /plan/schema/module/variable/exists/AFieldNotSent
 / a field the schema doesn't have stops the step and names it
 - call /plan/schema/module/output/write/AFieldTheSchemaDoesntHave
+/ set default writes a field that wasn't sent
+- call /plan/schema/module/variable/set/DefaultWritesAFieldNotSent
 / a value is its schema's name, and a dict
 - call /plan/schema/module/condition/if/IsItsSchema
-/ stage 2: a value that breaks a rule is refused, naming the field and the rule
+/ its type equals its name
+- call /plan/schema/module/condition/if/ItsTypeEqualsItsName
+/ validate makes the data what the schema says
+- call /plan/schema/module/variable/set/ValidateMakesItASchema
+/ a refused validate calls the error goal
+- call /plan/schema/module/variable/set/ValidateRefusedCallsTheHandler
+/ validate said in other words
+- call /plan/schema/module/variable/set/ValidateSaidInOtherWords
+/ each row of a list of orders is an order
+- call /plan/schema/module/loop/foreach/EachRowIsAnOrder
+/ fields and types written in the step
+- call /plan/schema/module/variable/set/TheShortFormMakesTheFields
+/ a dict of number
+- call /plan/schema/module/variable/set/ADictOfNumberMakesNumbers
+/ an address that wasn't sent
+- call /plan/schema/module/output/write/AnAddressNotSent
+/ written and saved as plain data
+- call /plan/schema/module/file/save/WrittenAsPlainData
+/ a default, and a file that takes no other field
+- call /plan/schema/module/variable/set/ADefaultFillsAndAnExtraFieldStops
+/ stage 2: each broken rule is told by its field and what is allowed
 - call /plan/schema/module/variable/set/ABrokenRuleIsAProblem
+/ stage 2: an employee is a person
+- call /plan/schema/module/condition/if/AnEmployeeIsAPerson
+/ stage 2: a field required when it applies
+- call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies

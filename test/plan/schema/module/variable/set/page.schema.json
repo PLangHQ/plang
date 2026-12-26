@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "q":    { "type": "string" },
+    "page": { "type": "integer", "default": 1 }
+  }
+}

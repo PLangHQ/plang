@@ -1,0 +1,17 @@
+/ checking data against a schema is the same however it is worded, also in Icelandic
+ValidateSaidInOtherWords
+- set %first% = {name: "Jon", email: "jon@example.com", age: "42"}
+- make sure %first% is a valid createUser.schema.json
+- set %second% = {name: "Jon", email: "jon@example.com", age: "42"}
+- check that %second% fits createUser.schema.json
+- set %gögn% = {name: "Jón", email: "jon@example.com", age: "42"}
+- staðfestu að %gögn% passi við createUser.schema.json
+- set %firstIsUser% = false
+- set %secondIsUser% = false
+- set %thirdIsUser% = false
+- if %first% is createUser, set %firstIsUser% = true
+- if %second% is createUser, set %secondIsUser% = true
+- if %gögn% is createUser, set %thirdIsUser% = true
+- assert %firstIsUser% is true
+- assert %secondIsUser% is true
+- assert %thirdIsUser% is true

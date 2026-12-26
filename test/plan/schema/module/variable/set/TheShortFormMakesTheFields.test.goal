@@ -1,0 +1,12 @@
+/ fields and types written in the step: a missing one is empty, a misspelled one stops
+TheShortFormMakesTheFields
+- set %request% = {name: "Jon"}
+- set %contact% = %request% as {name: text, phone: text}
+- assert %contact.name% equals "Jon"
+- set %text% = "<%contact.phone%>"
+- assert %text% equals "<>"
+- write out %contact.phnoe%, on error call Noted
+- assert %message% contains "phnoe"
+
+Noted
+- set %message% = %!error.message%

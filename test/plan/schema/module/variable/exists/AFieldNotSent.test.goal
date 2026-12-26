@@ -1,7 +1,9 @@
-/ a field the schema has and the data doesn't is not there, and reads as empty
+/ a field the schema has and the data doesn't reads as empty, and is not there
 AFieldNotSent
-- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com"})
-- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
-- variable.exists(Name=%form.phone%); assert.equals(Expected=false, Actual=%!data%)
-- variable.set(Name=%text%, Value="Call %form.phone%.")
-- assert.equals(Expected="Call .", Actual=%text%)
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- write out "Call %form.phone%."
+- set %text% = "Call %form.phone%."
+- assert %text% equals "Call ."
+- check if variable %form.phone% exists, write to %there%
+- assert %there% is false

@@ -1,0 +1,12 @@
+/ written out or saved, the value is its plain data, with nothing about its schema
+WrittenAsPlainData
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- write out %form%
+- save %form% to saved.json
+- read saved.json, write to %saved%
+- assert %saved.name% equals "Jon"
+- assert %saved.count% equals 2
+- read saved.json as text, write to %raw%
+- assert %raw% does not contain "createUser"
+- delete file saved.json

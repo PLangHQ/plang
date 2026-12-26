@@ -1,7 +1,17 @@
-/ data that doesn't fit is one error with every problem in it, and the variable is not set
+/ data that doesn't fit is one error with every problem in it, each with its field and message, and nothing is set
 ARefusedSetIsOneError
-- variable.set(Name=%request%, Value={age: "abc"})
-- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json"); on.error(Recovery=[variable.set(Name=%key%, Value=%!error.Key%), variable.set(Name=%problems%, Value=%!error.validation.list%)])
-- assert.equals(Expected="ValidationError", Actual=%key%)
-- assert.equals(Expected=3, Actual=%problems.count%)
-- variable.exists(Name=%form%); assert.equals(Expected=false, Actual=%!data%)
+- set %written% = []
+- set %request% = {name: "Jon", age: 12}
+- set %form% = %request% as createUser.schema.json, on error call WriteProblems
+- assert %written.count% equals 2
+- assert %written% contains "email is required"
+- assert %written% contains "age must be at least 18"
+- check if variable %form% exists, write to %isSet%
+- assert %isSet% is false
+
+WriteProblems
+- foreach %!error.validation.list%, call WriteProblem item=%problem%
+
+WriteProblem
+- write out "%problem.field% %problem.message%"
+- add "%problem.field% %problem.message%" to %written%

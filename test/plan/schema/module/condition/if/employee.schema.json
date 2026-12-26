@@ -1,0 +1,5 @@
+{
+  "type": "object",
+  "allOf": [ { "$ref": "person.schema.json" } ],
+  "properties": { "salary": { "type": "integer" } }
+}

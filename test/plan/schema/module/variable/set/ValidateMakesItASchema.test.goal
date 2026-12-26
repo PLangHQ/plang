@@ -1,0 +1,10 @@
+/ validate makes the data what the schema says
+ValidateMakesItASchema
+- set %data% = {name: "Jon", email: "jon@example.com", age: "42"}
+- validate %data% as createUser.schema.json
+- set %isUser% = false
+- set %isNumber% = false
+- if %data% is createUser, set %isUser% = true
+- if %data.age% is number, set %isNumber% = true
+- assert %isUser% is true
+- assert %isNumber% is true

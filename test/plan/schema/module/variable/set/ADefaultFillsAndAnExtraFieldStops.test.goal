@@ -1,0 +1,11 @@
+/ a default fills a field not sent, and a file that takes no other field names the extra one
+ADefaultFillsAndAnExtraFieldStops
+- set %search% = {q: "shoes"}
+- set %query% = %search% as page.schema.json
+- assert %query.page% equals 1
+- set %request% = {name: "Jon", nickname: "jj"}
+- set %user% = %request% as strictUser.schema.json, on error call Noted
+- assert %message% contains "nickname"
+
+Noted
+- set %message% = %!error.message%

@@ -1,9 +1,13 @@
-/ a value made by a schema is its name and is still a dict
+/ a value made by a schema is its name and still a dict, and a plain dict with the same fields is not
 IsItsSchema
-- variable.set(Name=%request%, Value={name: "Jon", email: "jon@example.com"})
-- variable.set(Name=%form%, Value=%request%, Type="createUser.schema.json")
-- variable.set(Name=%isUser%, Value=false); variable.set(Name=%isDict%, Value=false)
-- condition.if(Left=%form%, Operator="is", Right="createUser") { variable.set(Name=%isUser%, Value=true) }
-- condition.if(Left=%form%, Operator="is", Right="dict") { variable.set(Name=%isDict%, Value=true) }
-- assert.equals(Expected=true, Actual=%isUser%)
-- assert.equals(Expected=true, Actual=%isDict%)
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- set %isUser% = false
+- set %isDict% = false
+- set %plainIsUser% = false
+- if %form% is createUser, set %isUser% = true
+- if %form% is dict, set %isDict% = true
+- if %request% is createUser, set %plainIsUser% = true
+- assert %isUser% is true
+- assert %isDict% is true
+- assert %plainIsUser% is false
