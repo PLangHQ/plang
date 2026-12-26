@@ -679,7 +679,10 @@ public class SchemaLlmTests : SchemaFixture
         await Succeeds(Query("Conversation={continue: %first%}, Format=\"md\"", "and again")
             + "; variable.set(Name=%out%, Value=%!data%)");
 
-        await Assert.That(_asked[1]).Contains("md").And.DoesNotContain("how good");
+        // the one it continues did send the file, so its absence from this one says something
+        await Assert.That(_asked[0]).Contains("how good");
+        await Assert.That(Messages(1).Last()).Contains("and again");
+        await Assert.That(Said(1)).Contains("md").And.DoesNotContain("how good");
         await Assert.That(await Type("out")).IsEqualTo("text<md>");
     }
 
