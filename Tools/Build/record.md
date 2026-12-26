@@ -647,3 +647,4 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | f712f257a+ | the live decider's answers for the pin in pick_golden (goal `types`, 8 steps), 1 build | 8 | 0 | 0 | 0 | Type none on the plain sets and the checks, text on the `as text` step |
 | 2026-12-26 | schema-error-detail | c511dc83e+ | the rename's one step in BuildGoal/Start (%!error.detail.steps%), rebuilt with the renamed plang | 1 | 0 | 0 | 0 | first answer |
 | 2026-12-26 | schema-error-detail | c511dc83e+ | scratch: a get the service refuses, to see the error page | 1 | 0 | 0 | 0 | first answer |
+| 2026-12-26 | schema | 5c9b20e8f+ | the test designer's four plang tests in module/file/read | 20 | 0 | 0 | 0 | all first answer; not run (red until the coder's json fix) |
