@@ -237,6 +237,25 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Type("form")).IsEqualTo("place");
     }
 
+    // ── 8e: two of an `anyOf` have the field and what is written fits both ──
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task S308e_AWriteThatFitsTwoOptions_IsTheOneThatAppliesWithIt(bool isTurned)
+    {
+        const string a = """{ "type": "object", "required": ["kind"], "properties": { "kind": { "const": "a" }, "x": { "type": "number" } } }""";
+        const string b = """{ "type": "object", "required": ["kind"], "properties": { "kind": { "const": "b" }, "x": { "type": "string" } } }""";
+        File("either.schema.json", $"{{ \"type\": \"object\", \"anyOf\": [ {(isTurned ? b : a)}, {(isTurned ? a : b)} ] }}");
+        await Made("{kind: \"a\", x: 1}", "either.schema.json");
+
+        await Succeeds("variable.set(Name=%form.kind%, Value=\"b\")", "variable.set(Name=%form.x%, Value=\"5\")",
+            "variable.set(Name=%form%, Value=%form%, Type=\"either.schema.json\")");
+
+        await Assert.That(await Text("form.x")).IsEqualTo("5");
+        await Assert.That(await Type("form.x")).IsEqualTo("text");
+    }
+
     // ── 3: emptying ──
 
     [Test]
