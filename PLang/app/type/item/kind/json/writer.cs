@@ -50,7 +50,8 @@ public sealed class Writer : IWriter
     {
         Deeper(Nesting(value));
         var characters = System.MemoryExtensions.AsSpan(value);
-        _writer.WriteRawValue(_writer.CurrentDepth == 0 ? characters : System.MemoryExtensions.Trim(characters, " \t\r\n"));
+        // counting how deep it goes read all of it, so it is json
+        _writer.WriteRawValue(_writer.CurrentDepth == 0 ? characters : System.MemoryExtensions.Trim(characters, " \t\r\n"), skipInputValidation: true);
     }
     // a datetime is its round-trip text, written as any text is (the encoder applies): the same characters as the text
     // read back from it, so a signed datetime and that text hash alike
