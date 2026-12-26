@@ -160,19 +160,16 @@ public sealed class Operator
         if (!right.Success) return Failed(right, context);
         if (string.IsNullOrWhiteSpace(typeName)) return Answer(context, false);
         var types = context.App.type.list;
-        var isPlangs = types.Contains(typeName) || types.HasKind(typeName);
         try
         {
             // followed once: the left may be a call
             if (left.Success && await left.Follow(context) is var value)
             {
-                // what isn't set is no type or kind of plang's; a field that wasn't sent still has its schema's name
-                if (isPlangs && !value.IsInitialized) return Answer(context, false);
                 if (await value.Is(typeName, context)) return Answer(context, true);
-                if (isPlangs) return value.Success ? Answer(context, false) : Failed(value, context);
+                if (!value.Success) return Failed(value, context);
             }
             // no such value: then the word has to name something
-            if (!isPlangs && !await types.schema.Has(typeName, isStep, context))
+            if (!types.Contains(typeName) && !types.HasKind(typeName) && !await types.schema.Has(typeName, isStep, context))
                 return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
         }
         catch (global::app.error.AppException unread) { return Failed(context.Error(unread.Error), context); }

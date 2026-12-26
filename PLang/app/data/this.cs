@@ -201,15 +201,18 @@ public partial class @this
     public bool Is(type other) => _item.Is(other);
 
     /// <summary>Is this value what <paramref name="name"/> names, a type, a kind or a schema's file — the value's own
-    /// answer. One not yet read (a file) is read when it isn't, as it stands, and the word names a type or a kind: that asks
-    /// about its content. A read that fails is this Data's failure.</summary>
+    /// answer. One that isn't set is no type or kind of plang's; a field that wasn't sent still has its schema's name. One
+    /// not yet read (a file) is read when it isn't, as it stands, and the word names a type or a kind: that asks about its
+    /// content. One that failed, or whose read does, is nothing, and its failure is there to be answered.</summary>
     public async System.Threading.Tasks.ValueTask<bool> Is(string name, actor.context.@this context)
     {
+        if (!Success || !IsInitialized && IsPlangs()) return false;
         if (await _item.Is(name, context)) return true;
-        var types = context.App.type.list;
-        if (_item.IsFinal || !types.Contains(name) && !types.HasKind(name)) return false;
+        if (_item.IsFinal || !IsPlangs()) return false;
         _ = await Value();
         return Success && await _item.Is(name, context);
+
+        bool IsPlangs() => context.App.type.list.Contains(name) || context.App.type.list.HasKind(name);
     }
 
     [JsonIgnore]
