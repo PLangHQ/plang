@@ -1,6 +1,6 @@
 {
   "name": "AnEmployeeIsAPerson",
-  "comment": "red until a schema can build on another by $ref and allOf\nan employee is a person, and as a person it has only a person's fields",
+  "comment": "red until a schema can build on another by $ref and allOf\nan employee is a person",
   "step": [
     {
       "index": 0,
@@ -159,7 +159,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "bool"
+              "value": {"name":"bool"}
             }
           ],
           "default": [
@@ -307,164 +307,9 @@
           ]
         }
       ]
-    },
-    {
-      "index": 5,
-      "text": "set %p% = %anna% as person.schema.json",
-      "line": {
-        "number": 9,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%p%",
-              "variable": [
-                {
-                  "text": "%p%",
-                  "code": [
-                    {
-                      "variable": "p"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%anna%",
-              "variable": [
-                {
-                  "text": "%anna%",
-                  "code": [
-                    {
-                      "variable": "anna"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "person.schema.json"
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 6,
-      "text": "assert %p.name% equals \"Anna\"",
-      "line": {
-        "number": 10,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Anna"
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%p.name%",
-              "variable": [
-                {
-                  "text": "%p.name%",
-                  "code": [
-                    {
-                      "variable": "p"
-                    },
-                    {
-                      "property": "name"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 7,
-      "text": "assert %p.count% equals 1",
-      "line": {
-        "number": 11,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%p.count%",
-              "variable": [
-                {
-                  "text": "%p.count%",
-                  "code": [
-                    {
-                      "variable": "p"
-                    },
-                    {
-                      "property": "count"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
     }
   ],
   "visibility": "Public",
   "file": "AnEmployeeIsAPerson.test.goal",
-  "hash": "68f332fbfac7ba20ccc934f6603547878876f5b2eb2bb51297ca882beacf766a"
+  "hash": "dca451eb224411f7065f201587490b5cd9214579eef6f60268c05556ada1c58e"
 }

@@ -1,6 +1,6 @@
 {
   "name": "EachRowIsAnOrder",
-  "comment": "each row of a list of orders is an order, and a wrong row is told by its place",
+  "comment": "each row of a list of orders is an order",
   "step": [
     {
       "index": 0,
@@ -14,6 +14,13 @@
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": [{"id":"1","count":"2"},{"id":"2","count":"3"}]
+            },
             {
               "name": "Name",
               "type": {
@@ -30,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "list"
-              },
-              "value": [{"id":"1","count":"2"},{"id":"2","count":"3"}]
             }
           ],
           "default": [
@@ -64,23 +64,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%orders%",
-              "variable": [
-                {
-                  "text": "%orders%",
-                  "code": [
-                    {
-                      "variable": "orders"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -93,6 +76,23 @@
                   "code": [
                     {
                       "variable": "rows"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%orders%",
+              "variable": [
+                {
+                  "text": "%orders%",
+                  "code": [
+                    {
+                      "variable": "orders"
                     }
                   ]
                 }
@@ -131,6 +131,13 @@
           "name": "set",
           "property": [
             {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            },
+            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -146,13 +153,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             }
           ],
           "default": [
@@ -278,200 +278,6 @@
           ]
         }
       ]
-    },
-    {
-      "index": 5,
-      "text": "set %wrong% = [{id: 1, count: 1}, {id: 2, count: \"many\"}]",
-      "line": {
-        "number": 8,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%wrong%",
-              "variable": [
-                {
-                  "text": "%wrong%",
-                  "code": [
-                    {
-                      "variable": "wrong"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "list"
-              },
-              "value": [{"id":1,"count":1},{"id":2,"count":"many"}]
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 6,
-      "text": "set %refused% = %wrong% as list of order.schema.json, on error call Told",
-      "line": {
-        "number": 9,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%refused%",
-              "variable": [
-                {
-                  "text": "%refused%",
-                  "code": [
-                    {
-                      "variable": "refused"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%wrong%",
-              "variable": [
-                {
-                  "text": "%wrong%",
-                  "code": [
-                    {
-                      "variable": "wrong"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": {"name":"list","kind":"order.schema.json"}
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        },
-        {
-          "module": "on",
-          "name": "error",
-          "property": [
-            {
-              "name": "Recovery",
-              "type": {
-                "name": "list",
-                "kind": "action"
-              },
-              "value": [
-                {
-                  "module": "goal",
-                  "name": "call",
-                  "property": [
-                    {
-                      "name": "Name",
-                      "type": {
-                        "name": "goal"
-                      },
-                      "value": "Told"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "ignore",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 7,
-      "text": "assert %field% equals \"[1].count\"",
-      "line": {
-        "number": 10,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "[1].count"
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%field%",
-              "variable": [
-                {
-                  "text": "%field%",
-                  "code": [
-                    {
-                      "variable": "field"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
     }
   ],
   "child": [
@@ -482,7 +288,7 @@
           "index": 0,
           "text": "if %order% is order, call Count",
           "line": {
-            "number": 13,
+            "number": 10,
             "indent": 0
           },
           "code": [
@@ -514,7 +320,7 @@
                     "name": "choice",
                     "kind": "operator"
                   },
-                  "value": "is"
+                  "value": "=="
                 },
                 {
                   "name": "Right",
@@ -529,7 +335,7 @@
                   "index": 0,
                   "text": "goal.call(Name=\"Count\")",
                   "line": {
-                    "number": 13,
+                    "number": 10,
                     "indent": 0
                   },
                   "code": [
@@ -563,7 +369,7 @@
           "index": 0,
           "text": "add 1 to %checked%",
           "line": {
-            "number": 16,
+            "number": 13,
             "indent": 0
           },
           "code": [
@@ -674,97 +480,16 @@
             },
             {
               "key": "Unsure",
-              "message": "step 0 uses variable.set, which the decider was not sure of (0.79)"
+              "message": "step 0 uses variable.set, which the decider was not sure of (0.65)"
             }
           ]
         }
       ],
       "visibility": "Private",
       "hash": "1c84983c76071d058f583c03743c59e9e1ae4c0940ead55db8b4a44e0f250031"
-    },
-    {
-      "name": "Told",
-      "step": [
-        {
-          "index": 0,
-          "text": "set %field% = %!error.validation.list[0].field%",
-          "line": {
-            "number": 19,
-            "indent": 0
-          },
-          "code": [
-            {
-              "module": "variable",
-              "name": "set",
-              "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%field%",
-                  "variable": [
-                    {
-                      "text": "%field%",
-                      "code": [
-                        {
-                          "variable": "field"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "item",
-                    "template": "plang"
-                  },
-                  "value": "%!error.validation.list[0].field%",
-                  "variable": [
-                    {
-                      "text": "%!error.validation.list[0].field%",
-                      "code": [
-                        {
-                          "variable": "!error"
-                        },
-                        {
-                          "property": "validation"
-                        },
-                        {
-                          "property": "list"
-                        },
-                        {
-                          "index": {
-                            "number": 0
-                          }
-                        },
-                        {
-                          "property": "field"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "default": [
-                {
-                  "name": "default",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "visibility": "Private",
-      "hash": "22b761fed7e97253e5dfb89bec2bddbc2a5dae3eb034f762e4140fa34563cbe9"
     }
   ],
   "visibility": "Public",
   "file": "EachRowIsAnOrder.test.goal",
-  "hash": "852226caf0d3a2faa627573d11da9f0843b8b9d69f4e18d34b4c39975f2dca7e"
+  "hash": "917d0f2a1417affcab349bc43b26e26c5e2eb8015690a27c896fa8dcade3bfc5"
 }

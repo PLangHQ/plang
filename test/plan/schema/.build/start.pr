@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows\nthe developer, in words (test.md, P1 to P19); the edges and the refusals are C# (PLang.Tests, classes Schema*).",
+  "comment": "schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows\nthe developer, in words (test.md, P1 to P20); the edges and the refusals are C# (PLang.Tests, classes Schema*).",
   "step": [
     {
       "index": 0,
@@ -340,12 +340,36 @@
     },
     {
       "index": 14,
-      "text": "call /plan/schema/module/file/save/WrittenAsPlainData",
+      "text": "call /plan/schema/module/variable/set/AWrongRowIsToldByItsPlace",
       "line": {
         "number": 33,
         "indent": 0
       },
-      "comment": "written and saved as plain data",
+      "comment": "a wrong row is told by its place",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/AWrongRowIsToldByItsPlace"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "text": "call /plan/schema/module/file/save/WrittenAsPlainData",
+      "line": {
+        "number": 35,
+        "indent": 0
+      },
+      "comment": "saved as plain data",
       "code": [
         {
           "module": "goal",
@@ -363,13 +387,13 @@
       ]
     },
     {
-      "index": 15,
-      "text": "call /plan/schema/module/variable/set/ADefaultFillsAndAnExtraFieldStops",
+      "index": 16,
+      "text": "call /plan/schema/module/variable/set/ADefaultFillsAFieldNotSent",
       "line": {
-        "number": 35,
+        "number": 37,
         "indent": 0
       },
-      "comment": "a default, and a file that takes no other field",
+      "comment": "a default fills a field not sent",
       "code": [
         {
           "module": "goal",
@@ -380,17 +404,113 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/plan/schema/module/variable/set/ADefaultFillsAndAnExtraFieldStops"
+              "value": "/plan/schema/module/variable/set/ADefaultFillsAFieldNotSent"
             }
           ]
         }
       ]
     },
     {
-      "index": 16,
+      "index": 17,
+      "text": "call /plan/schema/module/variable/set/AnExtraFieldStops",
+      "line": {
+        "number": 39,
+        "indent": 0
+      },
+      "comment": "a file that takes no other field names the extra one",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/AnExtraFieldStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "call /plan/schema/module/variable/set/AnotherFieldIsKept",
+      "line": {
+        "number": 41,
+        "indent": 0
+      },
+      "comment": "a file that takes other fields keeps one it doesn't name",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/AnotherFieldIsKept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "call /plan/schema/module/variable/set/TheShapeSaidInOtherWords",
+      "line": {
+        "number": 43,
+        "indent": 0
+      },
+      "comment": "asking for the shape, said in other words",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/TheShapeSaidInOtherWords"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "text": "call /plan/schema/module/variable/set/AnEmployeeMadeAPerson",
+      "line": {
+        "number": 45,
+        "indent": 0
+      },
+      "comment": "stage 2: an employee made a person",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/AnEmployeeMadeAPerson"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 21,
       "text": "call /plan/schema/module/variable/set/ABrokenRuleIsAProblem",
       "line": {
-        "number": 37,
+        "number": 47,
         "indent": 0
       },
       "comment": "stage 2: each broken rule is told by its field and what is allowed",
@@ -411,10 +531,10 @@
       ]
     },
     {
-      "index": 17,
+      "index": 22,
       "text": "call /plan/schema/module/condition/if/AnEmployeeIsAPerson",
       "line": {
-        "number": 39,
+        "number": 49,
         "indent": 0
       },
       "comment": "stage 2: an employee is a person",
@@ -432,13 +552,19 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 22 uses goal.call, which the decider was not sure of (0.96)"
+        }
       ]
     },
     {
-      "index": 18,
+      "index": 23,
       "text": "call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies",
       "line": {
-        "number": 41,
+        "number": 51,
         "indent": 0
       },
       "comment": "stage 2: a field required when it applies",
@@ -461,5 +587,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "6dc5ee3357b4bb2b30fefd661b96ed577ee3523fc445f070be88769ca4c1ee92"
+  "hash": "6f9e319c499c9b2c191d0addb3569fdd09eff5b52e2df351ffc735fa3f855b9a"
 }
