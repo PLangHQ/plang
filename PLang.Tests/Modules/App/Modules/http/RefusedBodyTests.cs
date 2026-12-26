@@ -136,17 +136,32 @@ public class RefusedBodyTests : NeverSetFixture
         await Assert.That(await Held("message")).Contains(Page);
     }
 
+    [Test] // a set reads nothing: the body is the text it is, as in a good answer
+    public async Task S428_APageThatSaysJson_ItsBodyIsTheTextItIs()
+    {
+        Refuses(Page, "application/json", System.Net.HttpStatusCode.BadGateway);
+
+        Listen();
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\"); "
+            + "on.error(Recovery=[variable.set(Name=%body%, Value=%!error.detail.body%), output.write(Data=%body%)])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).Contains(Page);
+    }
+
     [Test]
-    public async Task S428_APageThatSaysJson_ReadingItsBody_StopsThere()
+    public async Task S428_APageThatSaysJson_AFieldOfIt_StopsThere()
     {
         Refuses(Page, "application/json", System.Net.HttpStatusCode.BadGateway);
 
         var result = await Run("http.request(Url=\"https://service.example/ask\"); "
-            + "on.error(Recovery=[variable.set(Name=%body%, Value=%!error.detail.body%)])");
+            + "on.error(Recovery=[variable.set(Name=%title%, Value=%!error.detail.body.title%)])");
 
+        // the step's error is the 502 still; why its recovery stopped is under it
         await Assert.That(result.Success).IsFalse().Because("the body can't be read as json");
-        await Assert.That(result.Error!.ToString()).Contains("MaterializeFailed");
-        await Assert.That(await IsSet("body")).IsFalse();
+        await Assert.That(result.Error!.list.Select(one => one.Key)).Contains("MaterializeFailed");
+        await Assert.That(await IsSet("title")).IsFalse();
     }
 
     [Test]

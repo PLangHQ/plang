@@ -15,6 +15,8 @@ namespace PLang.Tests.App.Modules.schema;
 public class SchemaRuleOverRandomTests : SchemaFixture
 {
     private const int Seed = 20261226;
+    // the long runs ask other files than the ordinary ones
+    private const int LongSeed = 70000000;
     private static readonly string[] Texts = ["k", "m", "q"];
     private static readonly string[] Numbers = ["n", "r"];
     private static readonly string[] Objects = ["a", "b"];
@@ -253,14 +255,14 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     // ── 12z: made again of what was made, a value is the same. 12aa (113): and what was made has each name sent that a
     // condition asked of it names ──
 
-    private async Task MadeAgain(int files, int values, bool asksNames = false)
+    private async Task MadeAgain(int files, int values, bool asksNames = false, int from = Seed)
     {
         var wrong = new List<string>();
         var made = 0;
         var asked = 0;
         for (var number = 0; number < files; number++)
         {
-            var seed = Seed + number;
+            var seed = from + number;
             var random = new System.Random(seed);
             var file = new Files(random, hasAnyOf: false).Top();
             var name = $"f{number}.schema.json";
@@ -305,25 +307,25 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     public Task S212z_MadeAgainOfWhatWasMade_AValueIsTheSame() => MadeAgain(files: 150, values: 8);
 
     [Test, Explicit]
-    public Task S212z_MadeAgain_Long() => MadeAgain(files: 4000, values: 20);
+    public Task S212z_MadeAgain_Long() => MadeAgain(files: 4000, values: 20, from: LongSeed);
 
     [Test]
     public Task S212aa_WhatIsMade_HasEachNameSentThatAConditionAskedOfItNames() => MadeAgain(files: 150, values: 8, asksNames: true);
 
     [Test, Explicit]
-    public Task S212aa_Asked_Long() => MadeAgain(files: 4000, values: 20, asksNames: true);
+    public Task S212aa_Asked_Long() => MadeAgain(files: 4000, values: 20, asksNames: true, from: LongSeed);
 
     // ── 8o: `set %form.x% = v` beside `as` of the whole with v in it. 8p (113): and a write that is taken has each place
     // sent in v that any part of the file names there ──
 
-    private async Task WriteBesideAs(int files, int values, bool asksNames = false)
+    private async Task WriteBesideAs(int files, int values, bool asksNames = false, int from = Seed)
     {
         var wrong = new List<string>();
         var held = 0;
         var named = 0;
         for (var number = 0; number < files; number++)
         {
-            var seed = Seed + number;
+            var seed = from + number;
             var random = new System.Random(seed);
             var file = new Files(random, hasAnyOf: true).Top();
             var name = $"f{number}.schema.json";
@@ -404,11 +406,11 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     public Task S308o_AWrite_KeepsWhatAsWouldKeepOfTheWholeWithItIn() => WriteBesideAs(files: 150, values: 8);
 
     [Test, Explicit]
-    public Task S308o_WriteBesideAs_Long() => WriteBesideAs(files: 4000, values: 20);
+    public Task S308o_WriteBesideAs_Long() => WriteBesideAs(files: 4000, values: 20, from: LongSeed);
 
     [Test]
     public Task S308p_AWriteThatIsTaken_HasEachPlaceSentThatAnyPartNames() => WriteBesideAs(files: 150, values: 8, asksNames: true);
 
     [Test, Explicit]
-    public Task S308p_Named_Long() => WriteBesideAs(files: 4000, values: 20, asksNames: true);
+    public Task S308p_Named_Long() => WriteBesideAs(files: 4000, values: 20, asksNames: true, from: LongSeed);
 }
