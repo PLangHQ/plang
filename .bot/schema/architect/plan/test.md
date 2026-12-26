@@ -270,7 +270,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8q | the file holds `k` to "a" while `v` is "x" (114, a mutation that lived): `set %form.k% = "b"`, then `set %form.v% = "y"`, `validate` | all go: only the file alone takes the first write |
 | 8r | a part that doesn't apply says `address.state` as a number (114, a mutation that lived): `set %form.address% = {street, state: "abc"}` | refused, naming `address.state`; `%form%` as it was |
 | 8s | a part that doesn't apply says `a` is `{q}` and closes it (`"additionalProperties": false`), the file says `a` is `{q}` (118): `set %form.a% = {q, p}` | taken, `p` left out, as `as` does. A name some part of the file has is still refused, as 8k |
-| 8t | `a` is `{n: number, q: number}`, and if `a.n` is 9 then `a.q` is at most 10 (118): `set %form.a% = {n: "9", q: 50}`, the 9 sent as a text | refused at `a.q`. Must go red when `IsAsked` always answers no; if it can't, the method goes |
+| 8t | `a` is `{n: number, q: number}`, and the file around it says that if `a.n` is 9 then `a.q` is at most 10 (118, 121): `set %form.a% = {n: 9, q: 50}`, then `validate %form% as` the file; the same `if` written inside `a`'s own schema | taken, then `validate` stops at `a.q`: the rule is the form's, and waits for the whole. Inside `a` it is `a`'s own, and the write is refused at `a.q` |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
