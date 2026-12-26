@@ -655,7 +655,17 @@ public class SchemaStoredTests : SchemaRuleFixture
         await ACardAnswers("back");
     }
 
-    // the file says of `address` its street, an option says of it its company (143)
+    // the file says of `address` its street, an option says of it its company (143); `company` in the file's `address`
+    // too when `saidByTheFile` (146)
+    private void CompanyFile(bool saidByTheFile)
+    {
+        var company = saidByTheFile ? """, "company": { "type": "string" }""" : "";
+        File("pay.schema.json", "{ \"type\": \"object\", \"properties\": { \"address\": { \"type\": \"object\", \"properties\": { \"street\": { \"type\": \"string\" }"
+            + company + " } } }, \"anyOf\": [ "
+            + """{ "required": ["address"], "properties": { "address": { "type": "object", "properties": { "company": { "type": "string" } } } } }, """
+            + IbanOption + " ] }");
+    }
+
     private async Task AnAddressAnswers(string name)
     {
         await ReadsEmpty(name + ".address.company");
@@ -667,15 +677,25 @@ public class SchemaStoredTests : SchemaRuleFixture
 
     [Test]
     [MethodDataSource(nameof(Places))]
-    public async Task S526_AFieldTheFileAndAnOptionBothSay_HasWhatTheOptionGives_AfterItIsKept(string place)
+    public async Task S526_AFieldOnlyTheOptionSays_OfAnObjectTheFileSaysToo_StopsAfterItIsKept_NamingIt(string place)
     {
-        File("pay.schema.json", """
-            { "type": "object",
-              "properties": { "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
-              "anyOf": [
-                { "required": ["address"], "properties": { "address": { "type": "object", "properties": { "company": { "type": "string" } } } } },
-                { "required": ["iban"], "properties": { "iban": { "type": "string" } } } ] }
-            """);
+        CompanyFile(saidByTheFile: false);
+        await Made("{address: {street: \"a\"}}", "pay.schema.json");
+        await Succeeds("variable.set(Name=%fresh%, Value=%form%)");
+        await AnAddressAnswers("fresh");
+
+        await Kept(place);
+
+        await Assert.That(await Text("back.address.street")).IsEqualTo("a");
+        await Stops(["output.write(Data=%back.address.company%)"], "company");
+        await Stops(["variable.set(Name=%back.address.company%, Value=\"c\")"], "company");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S526_AFieldTheFileSaysToo_ReadsEmptyAndIsWritten_BeforeAndAfterItIsKept(string place)
+    {
+        CompanyFile(saidByTheFile: true);
         await Made("{address: {street: \"a\"}}", "pay.schema.json");
         await Succeeds("variable.set(Name=%fresh%, Value=%form%)");
         await AnAddressAnswers("fresh");
