@@ -69,12 +69,18 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     public static new @this<T>? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
         if (value is @this<T> already) return already;
-        // the app's {list, T} type, or the one asked for where T's name doesn't say all of it (a list of lists of number),
+        // the app's {list, T} type, or the one asked for where T's class doesn't say all of it (a list of lists of number),
         // with the template a re-tagged list carries
         global::app.type.@this Of(global::app.type.item.template.kind.@this? template)
-            => type is { IsNested: true } ? new(type.Family, type.kind, type.Strict, template)
-                : data.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(
-                typeof(T) == typeof(global::app.type.item.@this) ? null : NameOf(typeof(T)), template);
+        {
+            if (type is { IsNested: true }) return new(type.Family, type.kind, type.Strict, template);
+            var types = data.Context.App.type.list;
+            var list = types[typeof(global::app.type.item.list.@this)];
+            if (typeof(T) == typeof(global::app.type.item.@this)) return list.Kinded(null, template);
+            // a T with a kind is more than its name: a choice's is its set
+            var row = types[typeof(T)];
+            return row.kind.IsEmpty ? list.Kinded(NameOf(typeof(T)), template) : new(list, list.kind.Coin(row), false, template);
+        }
         if (value is @this list) return new @this<T>(list, Of(list.Type.Template));
         // A raw container lifts to a base list first, then re-tags; one value is a list of one, as the list's reader
         // reads it.
@@ -109,9 +115,9 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
             : born;
     }
 
-    /// <summary>A row lowers as the <typeparamref name="T"/> it is read as: one that isn't a T yet is made one by T's own
-    /// birth (a text in a list&lt;message&gt; is the user's message), then lowers itself — as taking it out
-    /// (<c>row.Value&lt;T&gt;()</c>) reads it.</summary>
+    /// <summary>A row that is a plang value but no <typeparamref name="T"/> yet is made one by the birth T has with no type
+    /// and no context (a text in a list&lt;message&gt; is the user's message), then lowers itself. A raw C# slot, and a row
+    /// of a T that is only born with its type (a guid, a datetime), lowers as what it is held as.</summary>
     private protected override object? Lower(object? slot, System.Type type)
         => base.Lower((slot is global::app.data.@this data ? data.Peek() : slot) is global::app.type.item.@this row and not T
                 && T.Create(row) is { } element ? element : slot, type);
