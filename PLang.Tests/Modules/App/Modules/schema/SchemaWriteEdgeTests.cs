@@ -111,6 +111,88 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.street") + await Text("form.address.state") + await Text("address.state")).IsEqualTo("bNYNY");
     }
 
+    [Test] // a part inside the field or the row itself, which doesn't apply to what is written
+    [Arguments("variable.set(Name=%form.a%, Value={k: \"2\", m: \"x\"})", "a.m")]
+    [Arguments("variable.set(Name=%form.rows[0]%, Value={k: \"2\", m: \"x\"})", "[0].m")]
+    [Arguments("list.add(ListName=%form.rows%, Value={k: \"2\", m: \"x\"})", "[1].m")]
+    public async Task WhatOnlyAPartFurtherInNames_IsNeverGoneQuietly(string write, string place)
+    {
+        const string When = """
+            { "type": "object", "properties": { "k": { "type": "string" } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] }, "then": { "properties": { "m": { "type": "string" } } } }
+            """;
+        File(Rule, $$"""{ "type": "object", "properties": { "a": {{When}}, "rows": { "type": "array", "items": {{When}} } } }""");
+        await Made("{a: {k: \"1\", m: \"a\"}, rows: [{k: \"1\", m: \"b\"}]}", Rule);
+
+        await Stops([write], place);
+        await Assert.That(await Text("form.a.m")).IsEqualTo("a");
+        await Assert.That(await Text("form.rows[0].m")).IsEqualTo("b");
+
+        // where it applies, and where nothing names what is left out
+        await Succeeds(write.Replace("\"2\"", "\"1\""), write.Replace("m: ", "other: "));
+    }
+
+    [Test] // `b` says no fields but by its own `then`, and the file asks about `b.q`
+    [Arguments("{0} \"if\": {1}, \"then\": {{ \"properties\": {{ \"r\": {{ \"type\": \"integer\" }} }} }}")]
+    [Arguments("\"if\": {1}, \"then\": {{ {0} \"title\": \"\" }}")]
+    public async Task WhatTheFileAsksInsideAField_IsKept_WhereThatGetsItsFieldsFromAPart(string words)
+    {
+        const string B = """
+            "properties": { "b": { "type": "object",
+              "if": { "properties": { "m": { "const": "2" } }, "required": ["m"] }, "then": { "properties": { "n": { "type": "integer" } } } } },
+            """;
+        const string Asks = """{ "properties": { "b": { "properties": { "q": { "const": "1" } }, "required": ["q"] } }, "required": ["b"] }""";
+        File(Rule, "{ \"type\": \"object\", " + string.Format(words, B, Asks) + " }");
+        await Made("{b: {m: \"2\", n: 1, q: \"1\"}}", Rule);
+
+        await Assert.That(await Text("form.b.q")).IsEqualTo("1");
+        await Assert.That(await Text("form.b.n")).IsEqualTo("1");
+        await Succeeds("variable.set(Name=%form.b%, Value={m: \"2\", q: \"3\"})");
+        await Assert.That(await Text("form.b.q")).IsEqualTo("3");
+    }
+
+    [Test] // `m` is named by a `not` alone, in a part of a part that doesn't apply
+    public async Task WhatOnlyAConditionOfAPartNames_IsNotGoneQuietly()
+    {
+        await More("""
+            { "type": "object", "if": { "properties": { "k": { "const": "2" } }, "required": ["k"] },
+              "then": { "not": { "properties": { "m": { "const": "1" } }, "required": ["m"] } } }
+            """);
+
+        await Stops(["variable.set(Name=%form.a%, Value={m: \"1\"})"], "a.m");
+    }
+
+    // `then` says more of `a` when `k` is 1, which it is
+    private async Task More(string a)
+    {
+        File(Rule, $$"""
+            { "type": "object", "properties": { "k": { "type": "string" }, "a": { "type": "object", "properties": { "r": { "type": "string" } } } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] }, "then": { "properties": { "a": {{a}} } } }
+            """);
+        await Made("{k: \"1\", a: {r: \"1\"}}", Rule);
+    }
+
+    [Test] // the file by itself takes no `p` either, and says nothing: the part that applies has said it may not be there
+    public async Task AFieldThePartThatAppliesRefuses_IsNotLeftOutQuietly()
+    {
+        await More("""{ "type": "object", "properties": { "r": { "type": "string" } }, "additionalProperties": false }""");
+
+        await Stops(["variable.set(Name=%form.a%, Value={r: \"2\", p: \"x\"})"], "a.p");
+        await Assert.That(await Text("form.a.r")).IsEqualTo("1");
+    }
+
+    [Test] // `k` may be about to change: the whole is asked when it is made again
+    public async Task AValueTheFileTakes_IsWritten_BeforeThePartThatRefusesItStopsApplying()
+    {
+        await More("""{ "properties": { "r": { "type": "string", "maxLength": 2 } } }""");
+        const string again = "variable.set(Name=%form%, Value=%form%, Type=\"rule.schema.json\")";
+
+        await Succeeds("variable.set(Name=%form.a%, Value={r: \"long\"})");
+        await Stops([again], "a.r");
+        await Succeeds("variable.set(Name=%form.k%, Value=\"2\")", again);
+        await Assert.That(await Text("form.a.r")).IsEqualTo("long");
+    }
+
     [Test] // where a field that isn't there can be added: the file that says the others, or the step
     public async Task AFieldNoSchemaHas_IsSaidWhereToAdd()
     {

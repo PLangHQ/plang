@@ -86,7 +86,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         var item = await Read(value);
         // one that says nothing of its rows takes any
         var made = type.Element is { } element ? await Inside(element, item, null, at) : item;
-        return made == null || Problem.Count > 0 ? null : Slot(value, item, made);
+        return made == null || Problem.Count > 0 || type.Element != null && !IsKept(type.Element, made, item, $"[{at}]") ? null
+            : Slot(value, item, made);
     }
 
     // `dict` with `value` written at `name`; not there (`IsInitialized` false) when that is no field of it.
@@ -106,13 +107,11 @@ internal sealed class @this(global::app.actor.context.@this context)
             var whole = said;
             if (said.Schema!.Property.Count == 0 && said.Schema.Parts().Exists(part => part.Schema?.Property.Count > 0))
                 whole = Of(said, (await Settle(said, Opened(dict.Set(name, value)), [])).Part);
-            return whole.Schema!.Property.Count == 0 || whole.Field(name) != null
-                ? context.Ok(dict.Set(name, value).Retype(type))
-                : context.NotFound(name);
+            return IsAny(whole) || whole.Field(name) != null ? AsSent(dict, name, value) : context.NotFound(name);
         }
         if (item.IsNull) return Emptied(dict, its);
         var made = await Inside(its.Type, item, name);
-        return made == null || Problem.Count > 0 ? Refused(type) : Written(dict, its, value, item, made);
+        return made == null || Problem.Count > 0 || !IsKept(its.Type, made, item, name) ? Refused(type) : Written(dict, its, value, item, made);
     }
 
     // The parts of `said` that say something of the field `name`, which is `its` by `said` itself. One that has the field
@@ -121,20 +120,35 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         System.Collections.Generic.List<global::app.type.@this> naming = [];
         foreach (var part in said.Schema?.Parts() ?? naming)
-            if (part.Field(name) is { } field && (its == null || !field.Type.Polymorphic || field.Type.Schema != null)) naming.Add(part);
+            if (part.Field(name) is { } field && (its == null || Says(field))) naming.Add(part);
         return naming;
+    }
+
+    // Whether `field` says more than that it is there or not.
+    private bool Says(property.@this field) => !field.Type.Polymorphic || field.Type.Schema != null;
+
+    // Whether which parts of `said` apply to a value may turn on what is in its field `name`.
+    private bool IsAsked(global::app.type.@this said, string name)
+    {
+        foreach (var type in said.Schema!.Parts().Prepend(said))
+            foreach (var rule in type.Schema?.Rule ?? [])
+            {
+                if (rule.Asks?.Field(name) is { } asked && Says(asked)) return true;
+                if (rule.Names && rule.Parts.Any(part => part.Field(name) is { } field && Says(field))) return true;
+            }
+        return false;
     }
 
     // `dict` with `value`, that holds `item`, written in the field `name`, which `parts` say something of. It is what the
     // first of these says that takes it and loses nothing any of them names: the file with every part that applies to the
-    // value with this in it; with one that may apply later, since this may be written before what makes it apply; alone.
+    // value with this in it; with one that may apply later, since this may be written before what makes it apply; alone. A
+    // file with no fields, and no part that applies, takes it as it is.
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.dict.@this dict, global::app.type.@this said, string name,
         global::app.data.@this value, item.@this item, bool isEmpty, System.Collections.Generic.List<global::app.type.@this> parts)
     {
-        var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), []);
-        var sent = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
-        System.Collections.Generic.HashSet<string> known = new(System.StringComparer.OrdinalIgnoreCase);
-        System.Collections.Generic.List<(property.@this Field, Answer Answer, System.Collections.Generic.HashSet<string> Place)> asked = [];
+        var (applies, _) = await Settle(said, Opened(dict.Set(name, value)), [], isMade: !IsAsked(said, name));
+        if (IsAny(Of(said, applies))) return AsSent(dict, name, value);
+        System.Collections.Generic.List<(property.@this Field, Answer Answer)> asked = [];
         foreach (var part in parts.Select(one => new System.Collections.Generic.List<whole.@this.Part> { new(one, false, []) }).Prepend(applies).Append([]))
         {
             if (Of(said, part).Field(name) is not { } field || asked.Exists(one => ReferenceEquals(one.Field, field))) continue;
@@ -142,22 +156,109 @@ internal sealed class @this(global::app.actor.context.@this context)
             _place.Add((name, 0));
             var answer = isEmpty ? await Empty(field.Type, item) : await Fit(field.Type, item);
             _place.RemoveAt(_place.Count - 1);
-            var place = (answer.Made == null ? [] : Within(answer.Made, name)).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
-            if (answer is { Made: { } made, Problem.Count: 0 } && sent.IsSubsetOf(place)) return Written(dict, field, value, item, made);
-            asked.Add((field, answer, place));
-            known.UnionWith(place);
-            known.UnionWith(answer.Problem.Select(problem => problem.Field));
+            if (answer is { Made: { } made, Problem.Count: 0 } && Keeps(made, item)) return Written(dict, field, value, item, made);
+            asked.Add((field, answer));
         }
-        // some of what was sent nothing here names, and that is left out as ever
-        known.IntersectWith(sent);
-        foreach (var (field, answer, place) in asked)
-            if (answer is { Made: { } made, Problem.Count: 0 } && known.IsSubsetOf(place)) return Written(dict, field, value, item, made);
-        var first = asked[0];
-        Tell([.. first.Answer.Problem]);
-        if (Problem.Count == 0)
-            foreach (var lost in known.Where(place => !first.Place.Contains(place)))
-                Problem.Add(lost, "properties", "would be lost: only a part of the schema that doesn't apply has it");
+
+        // some of what was sent nothing here names, and that is left out as ever: what one of them has, tells of, or the file
+        // names is asked for by its place
+        var place = asked.ConvertAll(one => (one.Answer.Made == null ? [] : Within(one.Answer.Made, name)).ToHashSet(System.StringComparer.OrdinalIgnoreCase));
+        var known = Within(item, name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+        known.IntersectWith(place.SelectMany(each => each).Concat(asked.SelectMany(one => one.Answer.Problem.Select(problem => problem.Field)))
+            .Concat(Named([.. Every([said]).Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>()], item, name)));
+        for (var at = 0; at < asked.Count; at++)
+            if (asked[at].Answer is { Made: { } made, Problem.Count: 0 } && known.IsSubsetOf(place[at]))
+                return Written(dict, asked[at].Field, value, item, made);
+        Tell([.. asked[0].Answer.Problem]);
+        if (Problem.Count == 0) Lost(known.Except(place[0], System.StringComparer.OrdinalIgnoreCase));
         return Refused(dict.Type);
+    }
+
+    // Whether `made`, what a `type` that stands at `place` made of `sent`, has all in it that the file names; what it lacks is
+    // told.
+    private bool IsKept(global::app.type.@this type, item.@this made, item.@this sent, string place)
+    {
+        if (Keeps(made, sent)) return true;
+        Lost(Named([type], sent, place).Except(Within(made, place), System.StringComparer.OrdinalIgnoreCase));
+        return Problem.Count == 0;
+    }
+
+    private void Lost(System.Collections.Generic.IEnumerable<string> place)
+    {
+        foreach (var lost in place) Problem.Add(lost, "properties", "would be lost: only a part of the schema that doesn't apply has it");
+    }
+
+    // `types` with their parts, whether they apply or not, and what the rules of all these only ask about.
+    private System.Collections.Generic.List<global::app.type.@this> Every(System.Collections.Generic.List<global::app.type.@this> types)
+    {
+        var all = types.SelectMany(type => (type.Schema?.Parts() ?? []).Prepend(type)).ToList();
+        return [.. all, .. all.SelectMany(type => type.Schema?.Rule ?? []).Select(rule => rule.Asks).OfType<global::app.type.@this>()];
+    }
+
+    // Each place in `item`, which stands at `place` and may be any of `types`, that one of them names, or a part of one,
+    // whether it applies or not.
+    private System.Collections.Generic.IEnumerable<string> Named(System.Collections.Generic.List<global::app.type.@this> types, item.@this item, string place)
+    {
+        var all = Every(types);
+        var at = 0;
+        var inside = item switch
+        {
+            item.dict.@this dict => dict.Entries(context).Select(entry => ($"{place}.{entry.Name}", entry.Peek(),
+                all.Where(type => type.Name != "list").Select(type => type.Field(entry.Name)?.Type))),
+            item.list.@this list => list.Items(context).Select(row => ($"{place}[{at++}]", row.Peek(),
+                all.Where(type => type.Name == "list").Select(type => type.Element))),
+            _ => [],
+        };
+        foreach (var (its, value, each) in inside)
+        {
+            System.Collections.Generic.List<global::app.type.@this> named = [.. each.OfType<global::app.type.@this>()];
+            if (value.IsNull || named.Count == 0) continue;
+            yield return its;
+            foreach (var further in Named(named, value, its)) yield return further;
+        }
+    }
+
+    // Whether a value of `type` has no fields that are said, and takes any name.
+    private bool IsAny(global::app.type.@this type)
+        => type.Element == null && type.Schema!.Property.Count == 0 && !System.Array.Exists(type.Schema.Rule, rule => rule.Closes);
+
+    // `dict` with `value` as `name`, of which nothing is said: its type says nothing of it either.
+    private global::app.data.@this AsSent(item.dict.@this dict, string name, global::app.data.@this value)
+    {
+        var type = dict.Type.Schema?.Property[name] == null ? dict.Type
+            : With(dict.Type, new property.@this { Name = name, Type = context.App.type.list["item"], Nullable = true });
+        return context.Ok(dict.Set(name, value).Retype(type));
+    }
+
+    // Whether `made` has something everywhere `sent`, which it was made of, does. Both are slots as a dict or a list holds
+    // them, since this is asked of each field of each row: a leaf of C#'s is made no value for it.
+    private bool Keeps(object? made, object? sent)
+    {
+        sent = Held(sent);
+        if (sent == null) return true;
+        made = Held(made);
+        if (made == null) return false;
+        if (ReferenceEquals(made, sent)) return true;
+        if (sent is item.dict.@this from)
+        {
+            var dict = made as item.dict.@this;
+            foreach (var name in from.KeyNames)
+                if (!Keeps(dict?.Has(name) == true ? dict.Stored(name) : null, from.Stored(name))) return false;
+        }
+        else if (sent is item.list.@this rows)
+        {
+            using var list = (made as item.list.@this)?.Slots().GetEnumerator();
+            foreach (var row in rows.Slots())
+                if (!Keeps(list?.MoveNext() == true ? list.Current : null, row)) return false;
+        }
+        return true;
+
+        object? Held(object? slot)
+        {
+            if (slot is global::app.data.@this data) slot = data.Peek();
+            if (slot is not (null or global::app.type.item.@this or System.IConvertible)) slot = global::app.type.item.@this.Create(slot, context);
+            return slot is global::app.type.item.@this { IsNull: true } ? null : slot;
+        }
     }
 
     // The type of a value of `said` that each of `part` applies to.
@@ -282,15 +383,15 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     // Which parts of `type`'s schema apply to `item`, theirs too, and what is wrong with it whichever do. `around` is what is
-    // told of it already.
+    // told of it already. One that `isMade` is a value of `type` already, wherever a part asks about it.
     private async System.Threading.Tasks.ValueTask<(System.Collections.Generic.List<whole.@this.Part> Part,
         System.Collections.Generic.List<global::app.error.validation.@this> Wrong)> Settle(global::app.type.@this type, item.@this item,
-        System.Collections.Generic.List<global::app.error.validation.@this> around)
+        System.Collections.Generic.List<global::app.error.validation.@this> around, bool isMade = false)
     {
         System.Collections.Generic.List<whole.@this.Part> part = [];
         System.Collections.Generic.List<global::app.error.validation.@this> wrong = [];
         if (type.Schema == null || !System.Array.Exists(type.Schema.Rule, rule => rule.Turn == 1)) return (part, wrong);
-        var look = await Look(type, item);
+        var look = isMade ? new Answer(item, []) : await Look(type, item);
         if (look.Made == null) return (part, wrong);
         around = [.. around, .. look.Problem];
         var walk = new @this(this);
