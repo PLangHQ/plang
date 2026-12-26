@@ -11,8 +11,12 @@ and row 19 in `RefusedAnswerBuildTests`). Plang in `test/plan/schema/`, P1 to P3
 **Since (decisions 92 to 95, e980c2105):** part 3 is in and stage 2 is green but 7a (needs stage 5's store). Rows
 12g, 12h, 8a, 8b are added; stage 3's tests follow decision 95.
 
-**Red, waiting for code:** 12g, 12h, 7a; stage 3 (`SchemaWriteTests`,
-`SchemaChangeMemberTests`), 4 (`SchemaMissingTests`), 5 (`SchemaStoredTests`), 6 (`SchemaLlmTests`), 7
+**Since (decisions 96 to 98, b75a0e686):** stage 3 is in. Rows 12i to 12s (`SchemaWholeTests`), 9b, 6a, 8c, 8d, 16b,
+P26's new words and P33 are written; 45t's cases are stage 3's rows now. 12m to 12p are green, each seen red by
+breaking its line.
+
+**Red, waiting for code:** 9b, 12g to 12j, 12q, 12r, 6a's joined list, 8c, 8d's object case, 16b's choices, 7a; stages
+4 (`SchemaMissingTests`), 5 (`SchemaStoredTests`), 6 (`SchemaLlmTests`), 7
 (`SchemaSensitiveTests`), 8 (`SchemaBuildTests`). `WaitsForIngi_S35a_*` waits for Ingi (52).
 
 **Can't be written as worded:** a plang test can't see `****` (P31; C# S701 does). The plang tests P22 to P32 aren't
