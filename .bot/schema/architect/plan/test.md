@@ -479,8 +479,9 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 19 | the words of the error at the run and at the build (189): a schema with 3 fields, one with 60; a plain dict | the 3; 20 and "40 more"; a plain dict's names are never listed |
 | 20 | a text whose characters the build can't know (192): `read count.txt, write to %n%`, then an option that takes a number, `%n%`; the same with an option that is a choice; and what an llm or a web request answered | builds, each: "5" is a number when it runs. Not known whether it does today |
 | 21 | `set default %x% = 5` (192): `%x%` handed in and not known; known as a text before; then an option that takes only a text | builds, both; a `%x%` known as a list before still stops where no list goes |
+| 22 | the writer's request (194): an app with `order.schema.json` in a folder, `createUser.schema.json` in the root, and `line.schema.json` in two folders; an app with none; a file added between two builds | one line, `This app's schemas: createUser, line, order`; no line, and the request is as today, letter for letter; the new name is there at the next build |
+| 23 | `if %row% is order` in a goal that names no schema (194), 20 builds, and EachRowIsAnOrder; beside it `if %status% is "order"`, `if %status% is order` and `if %answer% is review`, where the value is a word; one of each in Icelandic. No test, the builder's measure | the first are type checks; the others compare the word. Today the first is `==` |
 
-One part waits for Ingi before it gets rows: the app's schema names shown to the LLM that builds (53).
 
 ## The plang tests, in words (62)
 
