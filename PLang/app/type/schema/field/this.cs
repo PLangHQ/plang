@@ -34,14 +34,18 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
     // The fields the read stands in, from the root.
     private readonly System.Collections.Generic.List<string> _place = [];
 
-    /// <summary>Whether a field may have <paramref name="type"/>, a type of plang's; a list or a dict of another, all the
-    /// way in.</summary>
-    internal static bool Takes(global::app.type.@this type)
+    /// <summary>The type a field said to be <paramref name="type"/> has, a list of another all the way in; null when no
+    /// field may have it. An image has its rule there: it is made of its own bytes, never of a file's name.</summary>
+    internal static global::app.type.@this? Of(global::app.type.@this type)
     {
-        for (var inner = type; inner != null;
-             inner = (inner.kind as item.list.kind.element.@this)?.Element ?? (inner.kind as item.dict.kind.element.@this)?.Element)
-            if (!_must.ContainsKey(inner.Name)) return false;
-        return true;
+        if (!_must.ContainsKey(type.Name)) return null;
+        if (type.Name == "image" && type.Schema == null)
+            return new(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(new(), [new item.image.rule.format()]) };
+        // what a dict is of was asked when the dict's kind was made
+        if (type.kind is not item.list.kind.element.@this { Element: var element }) return type;
+        return Of(element) is not { } field ? null
+            : ReferenceEquals(field, element) ? type
+            : new(type.Family, type.Family.kind.Coin(field), false, null);
     }
 
     /// <summary>How deep a type may be nested in another, as data may.</summary>
@@ -95,13 +99,10 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
         if (kind != null && fields != null) throw Refused($"'{name}' takes a 'kind' or a 'schema', not both");
         if (fields != null) return await Fields(named, fields);
         if (kind is null or { IsNull: true }) return named;
-        return named.Name switch
-        {
-            "list" => new global::app.type.@this(named, new item.list.kind.element.@this(named, await Read(kind)), false, null),
-            "dict" => new global::app.type.@this(named, new item.dict.kind.element.@this(named, await Read(kind)), false, null),
-            "number" when kind is item.text.@this && named.kind[kind.ToString()!] is { } precision => named.Kinded(precision.Name),
-            _ => throw Refused($"a {named.Name} of kind '{kind}' is no type a field may have"),
-        };
+        if (named.Name == "number" && kind is item.text.@this && named.kind[kind.ToString()!] is { } precision)
+            return named.Kinded(precision.Name);
+        return named.kind.Coin(await Read(kind)) is { } coined ? new global::app.type.@this(named, coined, false, null)
+            : throw Refused($"a {named.Name} of kind '{kind}' is no type a field may have");
     }
 
     // A type by its name alone, or the type a schema's file is. What a variable holds could come from outside, and its
@@ -111,7 +112,7 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
         if (schema.@this.IsFile(name))
             return _isStep ? await schemas.Load(name, context)
                 : throw Refused("a schema's file is named by the step itself, never by a variable");
-        return types.Contains(name) && types[name] is var type && Takes(type) ? type
+        return types.Contains(name) && Of(types[name]) is { } type ? type
             : throw Refused($"'{name}' is no type a field may have. It is one of: {string.Join(", ", _must.Keys.Order())}, or a schema's file");
     }
 

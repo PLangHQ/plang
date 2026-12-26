@@ -45,10 +45,9 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (type.Name == "dict" && item is item.dict.@this dict) return await Dict(type, dict);
         if (type.Name == "list" && item is item.list.@this list) return await List(type, list);
 
-        var content = type.Name == "image" ? Image(item)
-            : type.Name is "dict" or "list" || !item.IsLeaf || item.IsNull ? null
-            : item;
-        if (type.Schema != null && type.Name != "image")
+        // a structure is made nothing else, but one that is the type already (an image) is its own content
+        var content = type.Name is "dict" or "list" || item.IsNull || !item.IsLeaf && item.Type.Name != type.Name ? null : item;
+        if (type.Schema != null)
             foreach (var rule in type.Schema.Rule) content = content == null ? null : rule.From(content, type, this);
         var made = content == null ? null : type.Make(content, _refusal ??= new global::app.data.@this("", context: context));
         // the bytes say which kind of image it is
@@ -63,19 +62,9 @@ internal sealed class @this(global::app.actor.context.@this context)
         };
         if (made != null && isWritable) return made;
         _refusal = null;
-        var isFormat = type.Name == "image" || type.Schema?.Rule.Any(rule => rule is global::app.type.item.text.rule.format) == true;
+        var isFormat = type.Schema?.Rule.Any(rule => rule is global::app.type.item.text.rule.format) == true;
         Problem.Add(Place(), isFormat ? "format" : "type", $"must be {field.@this.Must(type)}");
         return null;
-    }
-
-    // What an image is made of: its own bytes, a text's read as base64 or a data url. A text is never a file's name here:
-    // whoever sent it would have the app's own file. Null for a value that holds no bytes.
-    private item.@this? Image(item.@this item)
-    {
-        if (item is global::app.type.item.image.@this or global::app.type.item.base64.@this or global::app.type.item.binary.@this) return item;
-        if (item is not item.text.@this { RawText: { } text }) return null;
-        try { return global::app.type.item.base64.@this.Parse(text, context.App.type.list["base64"], context); }
-        catch (System.FormatException) { return null; }
     }
 
     // Where a type says why it refuses a value; one for the walk until a type has.

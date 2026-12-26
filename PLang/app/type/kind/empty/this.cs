@@ -169,12 +169,12 @@ public sealed class @this : global::app.type.kind.@this
                  ?? lookup.Extensions.GetValueOrDefault(name);
     }
 
-    /// <summary>The kind one of this type's kinds coins for <paramref name="name"/> (a list's element kinds);
+    /// <summary>The kind one of this type's kinds coins for <paramref name="element"/> (a list's element kinds);
     /// null when none coins one.</summary>
-    public override global::app.type.kind.@this? Coin(string name)
+    public override global::app.type.kind.@this? Coin(global::app.type.@this element)
     {
         foreach (var kind in Held)
-            if (kind.Coin(name) is { } coined) return coined;
+            if (kind.Coin(element) is { } coined) return coined;
         return null;
     }
 

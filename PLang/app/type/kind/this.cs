@@ -144,10 +144,11 @@ public class @this : global::app.type.@this
     /// unknown kind, after asking every type).</summary>
     public virtual @this? this[string name] => null;
 
-    /// <summary>A kind of this kind's type coined for <paramref name="name"/> — a kind the type holds none of ahead,
-    /// because it can be any other type (a list's element: <c>{list, path}</c>); null when it coins none. Only
-    /// the type door asks, for its own entry: coining is not holding, so no walk over every type finds it.</summary>
-    public virtual @this? Coin(string name) => null;
+    /// <summary>A kind of this kind's type coined for <paramref name="element"/>, what a value of it is of — a kind the
+    /// type holds none of ahead, because it can be any other type (a list's element: <c>{list, path}</c>); null when the
+    /// type is of nothing, or can't be of that. Whoever makes a type of a type asks here: coining is not holding, so no
+    /// walk over every type finds it.</summary>
+    public virtual @this? Coin(global::app.type.@this element) => null;
 
     /// <summary>One of this kind's type's kinds, by the C# form its values ride as (exact wins, then the
     /// most derived assignable: <c>JsonElement</c>→json, <c>IList</c>→list); null when none claims it.</summary>

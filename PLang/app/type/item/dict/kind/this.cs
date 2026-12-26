@@ -15,12 +15,17 @@ internal sealed class @this : global::app.type.kind.@this<global::app.type.item.
     /// <paramref name="owner"/> (the app's dict).</summary>
     internal @this(global::app.type.@this owner, global::app.type.list.@this types) : base("*element", owner) => _types = types;
 
-    /// <summary>The kind of dict whose values are of the type <paramref name="name"/>; null when no field may have
-    /// it.</summary>
-    public override global::app.type.kind.@this? Coin(string name)
+    /// <summary>The kind of dict whose values are of <paramref name="element"/>; null when no field may have it. Kept when
+    /// that is a type of the dict's app, by its name alone; one that has a kind or a schema has its own.</summary>
+    public override global::app.type.kind.@this? Coin(global::app.type.@this element)
     {
-        if (!_types.Contains(name) || !global::app.type.schema.field.@this.Takes(_types[name])) return null;
-        var coined = System.Threading.LazyInitializer.EnsureInitialized(ref _coined, () => new(System.StringComparer.OrdinalIgnoreCase));
-        return coined.GetOrAdd(_types[name].Name, n => new element.@this(Family, _types[n]));
+        var isKept = _types.Contains(element.Name) && ReferenceEquals(_types[element.Name], element);
+        // a value being written asks this: one coined before is answered with nothing made
+        if (isKept && _coined?.TryGetValue(element.Name, out var kept) == true) return kept;
+        if (global::app.type.schema.field.@this.Of(element) is not { } field) return null;
+        var coined = new element.@this(Family, field);
+        return !isKept ? coined
+            : System.Threading.LazyInitializer.EnsureInitialized(ref _coined, () => new(System.StringComparer.OrdinalIgnoreCase))
+                .GetOrAdd(element.Name, coined);
     }
 }

@@ -1946,7 +1946,7 @@ class app.type.item.list.kind.element.this : app.type.kind.this<app.type.item.li
 
 class app.type.item.list.kind.this : app.type.kind.this<app.type.item.list.this>
   ctor(app.type.this owner, app.type.list.this types)
-  override Coin(System.String name) : app.type.kind.this
+  override Coin(app.type.this element) : app.type.kind.this
 
 class app.type.item.list.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
@@ -3078,7 +3078,7 @@ class app.type.item.wire.this : app.type.item.source [PlangType]
 
 class app.type.kind.empty.this : app.type.kind.this
   ctor(app.type.this owner, app.type.kind.this format = …)
-  override Coin(System.String name) : app.type.kind.this
+  override Coin(app.type.this element) : app.type.kind.this
   override Compressible : System.Boolean { get; }
   override Decode(System.Byte[] raw, app.actor.context.this context, app.View view, System.String name = …, System.Threading.CancellationToken ct = …, app.type.item.template.kind.this template = …, app.type.item.path.this origin = …) : System.Threading.Tasks.Task<app.data.this>
   override Encode(System.IO.Stream stream, app.data.this data, app.actor.context.this context, app.View view, System.Text.Encoding encoding = …, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task<app.data.this>
@@ -3128,7 +3128,7 @@ class app.type.kind.this : app.type.this
   virtual Check(app.type.item.content.this content, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   virtual Clr(System.Object host, System.Type target, app.actor.context.this ctx) : System.Object
   virtual ClrForm : System.Type { get; }
-  virtual Coin(System.String name) : app.type.kind.this
+  virtual Coin(app.type.this element) : app.type.kind.this
   virtual Compressible : System.Boolean { get; }
   virtual Convert(app.data.this source, app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Data(System.String name, System.Object node, app.data.this parent, app.actor.context.this ctx) : app.data.this

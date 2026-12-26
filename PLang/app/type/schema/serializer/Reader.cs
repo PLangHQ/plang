@@ -84,12 +84,11 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
         }
 
         // what each thing in it is, or what its text says
-        if (about.TryGetValue("items", out var items))
-            type = new global::app.type.@this(type,
-                new item.list.kind.element.@this(type, (await Property(items, "", $"{place}[]")).Type), false, null);
-        else if (about.TryGetValue("additionalProperties", out var additional) && additional is item.dict.@this)
-            type = new global::app.type.@this(type,
-                new item.dict.kind.element.@this(type, (await Property(additional, "", place.Length == 0 ? "*" : $"{place}.*")).Type), false, null);
+        (item.@this Schema, string Place)? each = about.TryGetValue("items", out var items) ? (items, $"{place}[]")
+            : about.TryGetValue("additionalProperties", out var additional) && additional is item.dict.@this
+                ? (additional, place.Length == 0 ? "*" : $"{place}.*") : null;
+        if (each is { } inside)
+            type = new global::app.type.@this(type, type.kind.Coin((await Property(inside.Schema, "", inside.Place)).Type), false, null);
         else if (about.TryGetValue("format", out var format)) type = Format(format, place);
 
         if (rule.Count > 0 || about.ContainsKey("properties"))
@@ -155,6 +154,7 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
                 {
                     "email" => new item.text.rule.email(),
                     "uri" => new item.text.rule.uri(),
+                    _ when Format(value, place).Name == "image" => new item.image.rule.format(),
                     _ => new item.text.rule.format(),
                 };
             case "minimum": return new item.number.rule.minimum(Number(word, value, place));

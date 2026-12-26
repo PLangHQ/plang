@@ -96,9 +96,9 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         if (nested is global::app.type.@this inner)
         {
             var entry = list[new global::app.type.@this(name), reader.Context];
-            global::app.type.kind.@this element = entry.Name == "dict" && global::app.type.schema.field.@this.Takes(inner)
-                ? new global::app.type.item.dict.kind.element.@this(entry, inner)
-                : new global::app.type.item.list.kind.element.@this(entry, inner);
+            // a type the app doesn't hold keeps its kind as the name it is, as it keeps its own
+            var element = entry.kind.Coin(inner) ?? (list.Contains(name) ? throw new global::app.error.DeclinedException(
+                new global::app.error.@this($"a {entry.Name} can't be of '{inner.Face}'", "TypeInvalid", 400)) : new(inner.Name));
             return new global::app.type.@this(entry, element, strict == true, marked);
         }
         // a message names a type per value: one the app has is asked by its name, with nothing made to ask it

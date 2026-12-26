@@ -15,10 +15,11 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.li
     /// <paramref name="owner"/> (the app's list).</summary>
     public @this(global::app.type.@this owner, global::app.type.list.@this types) : base("*element", owner) => _types = types;
 
-    /// <summary>The kind of list whose element is the type <paramref name="name"/>, asked of the type list's own
-    /// name door; null when no type has that name.</summary>
-    public override global::app.type.kind.@this? Coin(string name)
-        => _types.Contains(name)
-            ? _coined.GetOrAdd(_types[name].Name, n => new element.@this(Family, _types[n]))
-            : null;
+    /// <summary>The kind of list whose rows are of <paramref name="element"/>: kept when that is a type of the list's app,
+    /// by its name alone; one that has a kind or a schema has its own.</summary>
+    public override global::app.type.kind.@this? Coin(global::app.type.@this element)
+        => !_types.Contains(element.Name) || !ReferenceEquals(_types[element.Name], element) ? new element.@this(Family, element)
+            // a value being written asks this: one coined before is answered with nothing made
+            : _coined.TryGetValue(element.Name, out var kept) ? kept
+            : _coined.GetOrAdd(element.Name, new element.@this(Family, element));
 }

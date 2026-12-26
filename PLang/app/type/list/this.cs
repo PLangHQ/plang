@@ -69,7 +69,7 @@ public sealed partial class @this
     public global::app.type.kind.@this Kind(string type, string? kind)
     {
         var root = Named(type)?.kind;
-        var had = string.IsNullOrEmpty(kind) ? root : root?[kind] ?? root?.Coin(kind);
+        var had = string.IsNullOrEmpty(kind) ? root : root?[kind] ?? (Contains(kind) ? root?.Coin(this[kind]) : null);
         return had is { Owner: not null } ? had
             : string.IsNullOrEmpty(kind) ? new app.type.@this(type).kind : new global::app.type.kind.@this(kind!);
     }
@@ -256,7 +256,7 @@ public sealed partial class @this
     {
         var made = kind == null ? null
             : entry?.kind[kind] is { } match ? (match.IsEmpty ? null : match)
-            : entry?.kind.Coin(kind) ?? new global::app.type.kind.@this(kind);
+            : (Contains(kind) ? entry?.kind.Coin(this[kind]) : null) ?? new global::app.type.kind.@this(kind);
         if (entry != null && made == null && !strict && template == null) return entry;
         // kept: answered with nothing made
         var key = (entry, name, made?.Name, strict, template?.Name);
