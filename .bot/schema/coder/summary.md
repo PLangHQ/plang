@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108 and 111 to 114. Next are 115 (1) and (2), then stage 5.
+**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108 and 111 to 120. Next is stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -187,4 +187,14 @@ if variable %form.phnoe% exists   → false
 - `module/llm/decider.exchange.cs`: what the decider asks its service with, and the halving. `TypeSafe` only prepares it.
 - `data/JsonString.cs` had no caller and is removed.
 
-**Next:** 115 (1): `Takes(value)` and `Hop.Runs`. 115 (2): a field a `then` or an `else` names reads empty. 115 (3), `%!error.detail%`, is on the branch `schema-detail` until the builder's `Start.goal` and `500.txt` go with it. Then stage 5.
+**What a write and a read ask (115)**
+- `type.Takes(value)`: may this value be written into one of the type as it is. `Hop.Runs(context)`: does this step of a variable run something.
+- `schema.Unsent`: a field that only a `then` or an `else` names is empty when it isn't there, whichever applies. What such a part says inside a field is known by that field's own type (`item/rule/outside`: `side`), put there once, when the file is read.
+
+**The review of 112 to 114 (118 to 120)**
+- `http`: the format of the content type says whether an answer is plang's. An unsigned request takes none, good, refused or streamed.
+- `type/schema/whole`: a closed type gets no name added, and keeps what is asked inside its fields and rows.
+- `type/schema/make`: a write counts only what the parts that apply refuse.
+- `type/schema`: `Every`, `Naming`, `IsAsked`, `IsAny`, `IsClosed`, `IsSilent` and `IsChoice` are the schema's own answers.
+
+**Next:** stage 5 (a value kept in the store or a snapshot keeps its schema). Its shape is with the architect, since it touches the type's written form. 115 (3), `%!error.detail%`, is on the branch `schema-error-detail` until the builder's `Start.goal` and `500.txt` go with it.

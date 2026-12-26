@@ -471,6 +471,24 @@
           "category": "code",
           "confidence": "high",
           "context": "112, 113: a later write keeps what `as` would keep, and nothing a file names goes with nothing said. 114: ways out only where they work, a schema's file by its path, a refused body is what it says it is, +json is json, the decider's exchange is a type"
+        },
+        {
+          "paths": [
+            "PLang/app/type/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/item/rule/outside.cs",
+            "PLang/app/type/rule/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "115: a field only a then or an else names reads empty. 118, 119, 120: plang's format says whether an answer is plang's; a closed type keeps what is asked inside its fields; a write is refused only by the parts that apply; questions about a schema are the schema's"
         }
       ],
       "after": {}
