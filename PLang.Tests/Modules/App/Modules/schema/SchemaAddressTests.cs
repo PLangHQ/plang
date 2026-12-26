@@ -251,11 +251,76 @@ public class SchemaAddressTests : SchemaStoredTests
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private async Task<(global::app.type.schema.holder.@this holder, WeakReference whole)> Held()
     {
-        var value = (await Read("form")).Peek().Copy();
-        var holder = new global::app.type.schema.holder.@this(value);
+        var slice = await global::app.type.item.wire.@this.Of((await Read("form")).Peek(), global::app.View.Store, Ctx);
+        var holder = new global::app.type.schema.holder.@this(slice);
         await holder.Type(Ctx);
-        return (holder, new(value));
+        return (holder, new(slice));
     }
+
+    // ── 33 (152): a row nobody has read knows what it is in, also after the list was changed ──
+
+    public static IEnumerable<(string place, string change)> BesideARow() =>
+        from place in Places()
+        from change in new[]
+        {
+            "variable.set(Name=%x%, Value=1)",
+            "list.add(ListName=%back.rows%, Value={q: \"c\"})",
+            "list.reverse(ListName=%back.rows%)",
+            "variable.set(Name=%back.rows[0].q%, Value=\"d\")",
+            "variable.set(Name=%back.rows[0]%, Value={q: \"d\"})",
+        }
+        select (place, change);
+
+    [Test]
+    [MethodDataSource(nameof(BesideARow))]
+    public async Task S533_ARowNobodyRead_KnowsWhatItIsIn_AfterTheListIsChanged(string place, string change)
+    {
+        // only the `then` gives a row `extra`, and says how long its `p` may be
+        File("in.schema.json", $$"""
+            { "type": "object", "properties": { {{Rows}} }, "if": { "properties": { "b": { "const": "1" } } },
+              "then": { "properties": { "rows": { "type": "array", "items": { "type": "object",
+                "properties": { "p": { "type": "string", "maxLength": 2 }, "extra": { "type": "string" } } } } } } }
+            """);
+        await Made("{b: \"1\", rows: [{q: \"a\"}, {q: \"b\"}, {q: \"c\"}]}", "in.schema.json");
+        await Kept(place);
+
+        await Succeeds(change);
+
+        await ReadsEmpty("back.rows[1].extra");
+        await Stops(["output.write(Data=%back.rows[1].nope%)"], "nope");
+        await Stops(["variable.set(Name=%back.rows[1].p%, Value=\"long\")"], "p");
+    }
+
+    [Test] // a list of a file's, which has no schema of its own, and one whose file says a list, with parts
+    [Arguments("{name: \"list\", kind: \"row.schema.json\"}")]
+    [Arguments("\"rows.schema.json\"")]
+    public async Task S529_ARowTakenOut_AndNeverAskedItsType_DoesNotHoldTheList(string type)
+    {
+        File("row.schema.json", """{ "type": "object", "properties": { "q": { "type": "string" } } }""");
+        File("rows.schema.json", """
+            { "type": "array", "items": { "$ref": "row.schema.json" }, "if": { "minItems": 2 },
+              "then": { "items": { "properties": { "extra": { "type": "string" } } } } }
+            """);
+        await Succeeds($"variable.set(Name=%form%, Value=[{{q: \"a\"}}, {{q: \"b\"}}], Type={type})");
+        await Kept(Places().First());
+
+        var (row, list) = await TakenOut();
+        await Succeeds("variable.set(Name=%back%, Value=0)", "variable.set(Name=%form%, Value=0)");
+        for (var at = 0; at < 40 && list.IsAlive; at++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Task.Delay(50);
+        }
+
+        await Assert.That(list.IsAlive).IsFalse();
+        await Assert.That(row.Type.IsShaped).IsTrue();
+    }
+
+    // a row of the kept list, read, and the list it is of, which nothing else here holds
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private async Task<(global::app.type.item.@this row, WeakReference list)> TakenOut()
+        => ((await (await Read("back[0]")).Value())!, new((await (await Read("back")).Value())!));
 
     // ── 3 (148, 152): a list or a dict of one type, with no file, is of that type after it is kept ──
 

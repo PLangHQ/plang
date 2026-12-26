@@ -141,6 +141,10 @@ public sealed class @this
     /// <c>.json</c> alone is too, and its load says how to name it. Asked of every type read, so it makes nothing.</summary>
     internal static bool IsFile(string? name) => name?.EndsWith(".json", System.StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>Whether what is written in <paramref name="view"/>, or read as written in it, says a type's schema.</summary>
+    internal static bool IsKept(global::app.View view)
+        => view.Shows(typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!, tagged: true);
+
     /// <summary>Whether <paramref name="written"/>, a type as it was written, has a schema: it is a file, or says a dict's
     /// fields, alone or as what a list or a dict is of. A word with a variable in it may say either, once it is filled in.
     /// It guards nothing: which file is read is judged where it would be opened.</summary>

@@ -60,8 +60,7 @@ public class @this : global::app.type.item.source
     // slice (a goal call's parameters) is the build's too, and one in a snapshot is read as a snapshot's. A value's class
     // knows no schema, and of its rows only the name of their type: the slice's type says the whole of it.
     internal override global::app.type.item.@this Read(actor.context.@this context)
-        => _kind.Read(this, _view, context) is var value && Type.IsNested
-            ? new global::app.type.schema.make.@this(context).Kept(value.Retype(Type)) : value;
+        => Type.IsNested ? new global::app.type.schema.make.@this(context).Kept(this) : _kind.Read(this, _view, context);
 
     // What the slice's view needs loaded before it is read (a goal's .pr, in a snapshot).
     private protected override System.Threading.Tasks.Task<global::app.data.@this> Load(actor.context.@this context)

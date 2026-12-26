@@ -305,9 +305,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         // an array whose elements each self-describe (@schema).
         writer.BeginArray(CountRaw);
         int at = 0;
+        // rows whose type says what is in one: where that is kept the list says it, not each row
+        var row = Type.Element is { IsShaped: true } its && global::app.type.schema.@this.IsKept(writer.View) ? its : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(writer.Context);
         foreach (var element in Items(writer.Context))
         {
-            try { await writer.View.Entry(element, writer); }
+            try { await writer.View.Entry(make?.Bare(row!, element) ?? element, writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under($"[{at}]"); }
             at++;
         }

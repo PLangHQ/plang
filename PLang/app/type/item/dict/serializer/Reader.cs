@@ -22,8 +22,11 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // An authored dict (the reader's source carries "plang") is born a template and re-resolves its `%ref%` string
         // leaves on read — dict.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
         var dict = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)].Kinded(null, reader.Source?.Type.Template));
+        // entries whose type says what is in one are of the very type the dict was kept with
+        var row = reader.Source?.Type is { Name: "dict", Element: { IsShaped: true } its } && global::app.type.schema.@this.IsKept(reader.View) ? its : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(context);
         while (reader.NextName(out var name))
-            dict = dict.Set(name, parser.Entry(ref reader));
+            dict = dict.Set(name, make != null ? make.Entry(row!, ref reader) : parser.Entry(ref reader));
         reader.EndObject();
         return dict;
     }

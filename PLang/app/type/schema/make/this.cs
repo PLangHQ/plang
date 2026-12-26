@@ -50,55 +50,74 @@ internal sealed class @this(global::app.actor.context.@this context)
         return whole.Element != null && whole.Name == type.Name ? whole : Typed(type, whole.Schema);
     }
 
-    /// <summary><paramref name="value"/>, that was kept, as it is read back: each value in it that says only where its type
-    /// stands knows that it is in this one, whose parts may say more of it. No file is opened.</summary>
-    internal item.@this Kept(item.@this value)
+    /// <summary>The value a kept <paramref name="slice"/> is. Only a schema has parts that say more of what is in a value than
+    /// the file says there, so in one that has its own, each value that says only where its type stands is born knowing that
+    /// it is in this one. No file is opened.</summary>
+    internal item.@this Kept(item.wire.@this slice)
     {
-        if (value is not (item.dict.@this or item.list.@this)) return value;
-        var holder = new holder.@this(value);
-        // it asks the same one, so which parts apply to it is settled once, whoever asks
-        if (value.Type.Schema is { IsAddress: true } its) value = value.Retype(Typed(value.Type, new(its, holder)));
-        switch (value)
-        {
-            case item.dict.@this dict when dict.KeyNames.Any(key => Address(dict.Stored(key)) != null):
-                var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
-                foreach (var key in dict.KeyNames)
-                    entries[key] = Address(dict.Stored(key)) is { } type
-                        ? In((global::app.data.@this)dict.Stored(key)!, In(type, holder, whole => whole.Field(key)?.Type ?? whole.Schema?.Of(key)))
-                        : dict.Stored(key);
-                return new item.dict.@this(entries, dict.Type);
-            case item.list.@this list when list.Type.Element is { } element && HasAddress(element):
-                // the rows have one type, so it is opened once for them all
-                var row = In(element, holder, whole => whole.Element);
-                return new item.list.@this(System.Collections.Immutable.ImmutableList.CreateRange(list.Slots().Select(slot =>
-                    Address(slot)?.Equals(element) == true ? In((global::app.data.@this)slot!, row) : slot)), list.Type);
-            default: return value;
-        }
+        var type = slice.Type;
+        if (type.Schema is not { IsAddress: true } address) return Read(slice, type);
+        // the value asks the same one, so which parts apply to it is settled once, whoever asks
+        var holder = new holder.@this(slice);
+        type = Typed(Told(type, holder, whole => whole), new(address, holder));
+        var value = Read(slice, type);
+        if (value is not item.dict.@this dict || !dict.KeyNames.Any(IsTold)) return value;
+
+        var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (var key in dict.KeyNames)
+            entries[key] = !IsTold(key) ? dict.Stored(key) : As((global::app.data.@this)dict.Stored(key)!,
+                its => Told(its, holder, whole => whole.Field(key)?.Type ?? whole.Schema?.Of(key)));
+        return new item.dict.@this(entries, type);
+
+        // the entries of a dict of one type were born so, with its type
+        bool IsTold(string key) => type.Element == null && dict.Stored(key) is global::app.data.@this data && HasAddress(data.Peek().Type);
     }
 
-    // The type of what `slot` holds, when it has an address in it.
-    private global::app.type.@this? Address(object? slot)
-        => slot is global::app.data.@this data && data.Peek().Type is var type && HasAddress(type) ? type : null;
+    // The value `slice` is, read as a `type`.
+    private item.@this Read(item.wire.@this slice, global::app.type.@this type)
+        => context.App.type.list.Plang.Read((item.wire.@this)slice.Retype(type), slice.View, context).Retype(type);
 
     private bool HasAddress(global::app.type.@this type)
         => type.Schema is { IsAddress: true } || type.Element is { } element && HasAddress(element);
 
-    // `slot` holding what it does as a `type`.
-    private global::app.data.@this In(global::app.data.@this slot, global::app.type.@this type)
+    // `slot` holding what it does as the type that `told` makes of its own.
+    private global::app.data.@this As(global::app.data.@this slot, System.Func<global::app.type.@this, global::app.type.@this> told)
     {
         var data = slot.Copy();
-        data.SetValue(slot.Peek().Retype(type));
+        data.SetValue(slot.Peek().Retype(told(slot.Peek().Type)));
         return data;
     }
 
     // `type`, which `part` of the type of what `holder` has says, each address in it told so.
-    private global::app.type.@this In(global::app.type.@this type, holder.@this holder,
+    private global::app.type.@this Told(global::app.type.@this type, holder.@this holder,
         System.Func<global::app.type.@this, global::app.type.@this?> part)
     {
-        var row = type.Element is { } element && HasAddress(element) ? In(element, holder, one => part(one)?.Element) : null;
+        var row = type.Element is { } element && HasAddress(element) ? Told(element, holder, one => part(one)?.Element) : null;
         return new(type.Family, row != null ? type.Family.kind.Coin(row) : type.kind.IsEmpty ? null : type.kind, type.Strict, type.Template)
             { Schema = type.Schema is { IsAddress: true } address ? new(address, holder, part) : type.Schema };
     }
+
+    /// <summary>The next value of <paramref name="reader"/> as a slot of a list or a dict whose rows are each a
+    /// <paramref name="row"/>: its characters, read when somebody asks for what is in it. One that names no schema is of that
+    /// type, whether it was written bare or with its record; one that names another is as it says.</summary>
+    internal object? Entry<TReader>(global::app.type.@this row, ref TReader reader)
+        where TReader : global::app.type.format.IReader, allows ref struct
+    {
+        if (reader.Null()) return null;
+        var raw = reader.RawValue();
+        if (raw[0] == (byte)'{' && context.Json.Typed(raw, reader.View, reader.Source) is { } data)
+            return data.Error != null || data.Peek() is not { IsNull: false, Type: var type } || type.IsShaped && !type.Equals(row)
+                ? data : As(data, _ => row);
+        var utf8 = new System.Text.Json.Utf8JsonReader(raw);
+        utf8.Read();
+        var bare = new item.kind.json.Reader(utf8, raw, reader.View, context, reader.Source);
+        return row.Read(ref bare);
+    }
+
+    /// <summary><paramref name="slot"/> as a list or a dict whose rows are each a <paramref name="row"/> writes it: one of
+    /// that very type doesn't say it, since what it is in does.</summary>
+    internal global::app.data.@this Bare(global::app.type.@this row, global::app.data.@this slot)
+        => slot.Error == null && slot.Peek() is { IsNull: false } value && value.Type.Equals(row) ? As(slot, type => type.Unshaped) : slot;
 
     /// <summary>Whether <paramref name="item"/> is of <paramref name="type"/>, each opened to know.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Is(item.@this item, global::app.type.@this type)

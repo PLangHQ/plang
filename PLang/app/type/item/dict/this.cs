@@ -192,10 +192,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         writer.BeginObject();
+        // entries whose type says what is in one: where that is kept the dict says it, not each entry
+        var row = Type.Element is { IsShaped: true } its && global::app.type.schema.@this.IsKept(writer.View) ? its : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(writer.Context);
         foreach (var entry in Entries(writer.Context))
         {
             writer.Name(entry.Name);
-            try { await writer.View.Entry(entry, writer); }
+            try { await writer.View.Entry(make?.Bare(row!, entry) ?? entry, writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.Name); }
         }
         writer.EndObject();

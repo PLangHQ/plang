@@ -59,8 +59,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "strict":   strict = reader.Bool(); break;
                 case "template": template = reader.String(); break;
                 // in what plang itself kept, it is the one the value was made by: no step wrote it, and nobody sent it
-                case "schema" when reader.Source is not { IsBuilt: true }
-                    && reader.View.Shows(typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!, tagged: true):
+                case "schema" when reader.Source is not { IsBuilt: true } && global::app.type.schema.@this.IsKept(reader.View):
                                  kept = Kept(ref reader); break;
                 case "schema":   schema = reader.Context.Json.Entry(ref reader); break;
                 default:
