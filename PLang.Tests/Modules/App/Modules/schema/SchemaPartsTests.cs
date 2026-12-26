@@ -157,7 +157,9 @@ public class SchemaPartsTests : SchemaRuleFixture
         Ordinary("ordinary.schema.json");
         await Seconds(300, () => Made("{}", "warm.schema.json"));
         var ordinary = await Seconds(300, () => Made("{}", "ordinary.schema.json"));
-        var bound = 30 * Math.Max(ordinary, 0.2);
+        // never less than a minute (162): right it is under a second, and seconds in a full run; with the fault it
+        // doesn't end, or ends out of memory after a minute and a half
+        var bound = 30 * Math.Max(ordinary, 2);
 
         var took = await Seconds((int)Math.Ceiling(bound), work);
 
@@ -234,7 +236,8 @@ public class SchemaPartsTests : SchemaRuleFixture
             File($"s{i}.schema.json",
                 $$"""{ "type": "object", "allOf": [ { "$ref": "s{{i - 1}}.schema.json" } ], "properties": { "f{{i}}": { "type": "integer" } } }""");
 
-        await Within(10, () => Made("{f0: \"1\", f49: \"2\"}", "s49.schema.json"));
+        // right it is under a second; read once for each way to each, it doesn't end
+        await Within(60, () => Made("{f0: \"1\", f49: \"2\"}", "s49.schema.json"));
 
         await Assert.That(await Type("form.f0")).StartsWith("number");
         await Is("form", "s0", true);

@@ -178,7 +178,9 @@ public class SchemaRefTests : SchemaRuleFixture
     {
         await Seconds(ordinary(1_000), within: 300);
         var small = await Seconds(ordinary(count / 8), within: 300);
-        var bound = 24 * System.Math.Max(small, 0.1);
+        // never less than 6 seconds: a full run slows the quick ones well past what the small run shows of it, and the
+        // quickest fault, the dates', takes 12
+        var bound = 24 * System.Math.Max(small, 0.25);
 
         var big = await Seconds(chosen, within: (int)System.Math.Ceiling(bound), work);
 
