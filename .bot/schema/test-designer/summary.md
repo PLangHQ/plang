@@ -48,6 +48,17 @@ stays green); row 38 with `then` off (16/16); row 37 with the holder keeping the
 **Time limits (162):** a limit sits well between what a right run takes in a loaded full run and what the fault takes,
 never near either.
 
+**Rows 45 to 47** (`SchemaSharedTests`): a file's type says the same after a value was checked, 50 checks at once
+answer as one does alone, and a tree too deep is refused as too deep, as values and as the json text a request brings
+(64 levels read, 65 not). A refused file is never an answer unless the row expects it; random runs whose files name
+themselves count the refused ones (16 to 19 of 60) and fail at half. A type that is directly a list of itself is refused
+(81), so row 43's lists are fields. Row 46's random half sees the old fault (before `2eb8bb5dc`) only as "Collection
+was modified", not as a changed type; the coder's two-deep shape didn't write either.
+
+**Stage 8, rows 16 to 19** (`builder/SchemaBuildTests`, `SchemaErrorWordsTests`, 189): red until stage 8 is built, apart
+from row 16's two ifs and schema set from another variable, row 17's option case, and the plain dict of row 19. A step
+that starts with spaces in `Goals` is written indented.
+
 **Reported, not ruled:** a text holding a json array, made `list` of `dict`, succeeds with one row that is the error; a
 step literal `{type: {name: "number"}, value: "1"}` inside a list fails to be read.
 

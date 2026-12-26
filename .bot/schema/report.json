@@ -1772,6 +1772,35 @@
         "health": "one low open",
         "notes": "Stages 6, 7 and the type event wait for codeanalyzer"
       }
+    },
+    {
+      "id": "db004501-1b10-4c14-ba44-a851a3de7a96",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T22:03:54.677448Z",
+      "timestamp_end": "2026-12-26T22:03:54.677448Z",
+      "intent": "Mend rows 43-47 and write stage 8 rows 16-19",
+      "before": {
+        "assumptions": "the architect's rows as mended",
+        "risk": "rows green for the wrong reason"
+      },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "PLang.Tests/Modules/App/Modules/builder/SchemaBuildTests.cs",
+            "PLang.Tests/Runtime/App/SingularNamespaces/AccessorTests/TypeAccessorTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 43-47 and 16-19; old production code checked out briefly to see rows red, then restored"
+        }
+      ],
+      "after": {
+        "status": "pushed",
+        "notes": "stage 8 rows red until built; row 46 random half sees the old fault only by the exception"
+      }
     }
   ]
 }
