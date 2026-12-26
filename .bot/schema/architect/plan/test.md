@@ -465,7 +465,7 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 5 | an llm step with a schema, then `%review.scroe%`; the set after it says no type, so the query is asked (168) | stops |
 | 6 | no schema; a goal handed the variable; after a `call`; in an `on error` goal; in an event's goal | builds |
 | 7 | `%form%` set again to something else, before; in one side of an `if` only | asks the last one; builds, since either may have run |
-| 8 | a field only one part of an `anyOf`, an `if` or a `dependentRequired` has | builds |
+| 8 | a field only one part of an `anyOf` or an `if` has (a `dependentRequired` names only what `properties` has, 189) | builds |
 | 9 | `"additionalProperties": true`; `dict of number` | a name the file doesn't have builds, since only the data says; any name builds |
 | 10 | a field of `allOf`'s file (46) | builds; one neither has stops |
 | 11 | a goal that hasn't changed, the file has | isn't built again (3); caught at the run |
@@ -473,6 +473,10 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 13 | `as %file%`, the name in a variable; a step in a goal nothing calls | builds; stops as in 12 |
 | 14 | `set %bills% = %body% as dict of invoice.schema.json`, measured over 20 builds (134); no test, the builder's measure, with the count in its report | the type is the dict with the file as its kind, never the file alone. Lost 4 to 7 of 20 before this stage, and the build says nothing |
 | 15 | a built goal with a row whose type is `{name: "review.schema.json"}`, and one of `{name: "list", kind: "review.schema.json"}`; with no value (a tool's parameter), and with one (177) | refused when the goal is read, each: the error names the file and says that a row's type can't be a schema's file |
+| 16 | with no schema at all (189): `set %x% = 5`, then a step that may make it a text, then a step whose option takes only a text. What may: `call Load`; `on error call Load`; `foreach %rows%, call Load`; an `if` with the set in its body, on the line and indented; `set %x% = %other%`. And the last three with a schema, then a field the new one has | builds, each; today some of them stop a right build |
+| 17 | the same with nothing in between that may change it | stops, as today |
+| 18 | a goal built before: its set is changed to another schema, and a step below it, whose own words are the same, reads a field the new one lacks (189) | the build stops, naming that step |
+| 19 | the words of the error at the run and at the build (189): a schema with 3 fields, one with 60; a plain dict | the 3; 20 and "40 more"; a plain dict's names are never listed |
 
 One part waits for Ingi before it gets rows: the app's schema names shown to the LLM that builds (53).
 
