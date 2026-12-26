@@ -619,3 +619,4 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 090bd81ed | size measurement, scratch: ClearThenAdd, Math.test, AValueIsAValue, EditedStopPoint | 83 | 0 | 0 | 0 | ? actions compared with the committed .pr, step by step, and they match; values not compared |
 | 2026-12-26 | schema | 090bd81ed | size measurement, scratch: ListOps' first 28 steps | 28 | 0 | 0 | 0 | read against the words |
 | 2026-12-26 | schema | 090bd81ed | looked back over every committed .pr for a `= true` / `to false` the step says and the answer doesn't hold | 953 | 4 | 0 | 4 | `set … = true` inside an if or an error handler built as "%!data%": 2 in module/file/exists/ifexists.test (in the tree since 6aef76aab), 1 in an older audit.test (since rebuilt right), and AMisspeltFieldDoesntExist's first build above |
+| 2026-12-26 | schema | 600a6466d | module/file/exists/IfExists.test rebuilt | 8 | 0 | 0 | 0 | first answer. Both `set … = true` steps hold true now |

@@ -102,7 +102,7 @@
           "child": [
             {
               "index": 0,
-              "text": "variable.set(Name=%seen%, Value=%!data%)",
+              "text": "variable.set(Name=%seen%, Value=true)",
               "line": {
                 "number": 8,
                 "indent": 0
@@ -132,20 +132,9 @@
                     {
                       "name": "Value",
                       "type": {
-                        "name": "item",
-                        "template": "plang"
+                        "name": "bool"
                       },
-                      "value": "%!data%",
-                      "variable": [
-                        {
-                          "text": "%!data%",
-                          "code": [
-                            {
-                              "variable": "!data"
-                            }
-                          ]
-                        }
-                      ]
+                      "value": true
                     }
                   ],
                   "default": [
@@ -166,7 +155,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses condition.if, which the decider was not sure of (0.86)"
+          "message": "step 2 uses condition.if, which the decider was not sure of (0.81)"
         }
       ]
     },
@@ -217,7 +206,7 @@
           "child": [
             {
               "index": 0,
-              "text": "variable.set(Name=%missing%, Value=%!data%)",
+              "text": "variable.set(Name=%missing%, Value=true)",
               "line": {
                 "number": 9,
                 "indent": 0
@@ -247,20 +236,9 @@
                     {
                       "name": "Value",
                       "type": {
-                        "name": "item",
-                        "template": "plang"
+                        "name": "bool"
                       },
-                      "value": "%!data%",
-                      "variable": [
-                        {
-                          "text": "%!data%",
-                          "code": [
-                            {
-                              "variable": "!data"
-                            }
-                          ]
-                        }
-                      ]
+                      "value": true
                     }
                   ],
                   "default": [
@@ -276,6 +254,12 @@
               ]
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses condition.if, which the decider was not sure of (0.82)"
         }
       ]
     },
@@ -393,16 +377,6 @@
               "value": false
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 5 uses variable.exists, which the decider was not sure of (0.95)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 5 uses variable.set, which the decider was not sure of (0.89)"
         }
       ]
     },
