@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 7 are written (to 187). Security runs its cases on 180's fix again and the codeanalyzer reads stage 7 and the two commits after it. Next is stage 8.
+**Version:** v1. Stages 1 to 8 are written (to 210), except the line that names the app's schemas to the writer, which is the builder's. Next are the reviews of the last commits.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -234,4 +234,13 @@ if variable %form.phnoe% exists   → false
 - A problem on a secret never lists what is allowed, equal secrets are the same to `uniqueItems`, `enum` and `const`, and json's text nested too deep says so.
 - To be measured by the codeanalyzer: `whole.Asking` gathers its types for each field asked inside (187).
 
-**Next:** what security and the codeanalyzer find, then stage 8: the build stops at a misspelt field (S801 to S813), and a row typed by a schema's file is refused (S815).
+**The build knows what a schema says (stage 8: 189 to 210)**
+- The build's walk holds a variable by its type: a `set … as` a schema, a loop's item by what its list is of, an llm step's answer by its schema. `Hop.Of(type)` answers the type one step of a variable leads to: null is "it isn't there", and the step is refused in the run's own words (`variable.Unknown`); `item` is "not sure", and the build goes on.
+- The generated `IClass.Check` asks it of each variable the step reads (`action.Variable`, what `Missing` asks at run); `variable.set` asks it of the one it writes. An action held as a value isn't asked: it runs later.
+- `IScope.Scope()` answers the step's error, so a schema's file that is missing or broken stops the build. The surface golden is re-pinned for that line (193). The walk stands in the action's own frame, so a file is found from its goal's folder.
+- What the model is told of a variable: a set takes only its own step's answer (202), a literal is the type the step declares, and a variable set as a type no longer has the type it was set from.
+- A step that keeps its code is asked again when a step above it changed a type. A row typed by a schema's file is refused: rebuild the goal.
+- `%!data%` is the last data returned to the goal: an action composed in C# leaves it as it was (`action.Leave`, 203).
+- Not here: an event's goal and a recovery before a retry still replace `%!data%` (199, a small branch), an event may turn a refused permission into a yes (204, its own branch), `write out %form!type.schema%` is an error (backlog, 210).
+
+**Next:** what the codeanalyzer and security find in the commits from e5b8d900d on. The builder adds the line of the app's schemas (S822).

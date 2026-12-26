@@ -561,6 +561,29 @@
           "category": "code",
           "confidence": "high",
           "context": "stages 6 and 7, security's schema that asks about itself (180), and the shapes of two reviews"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/type/item/variable/code/Index.cs",
+            "PLang/app/module/IScope.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/module/llm/query.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/this.Scope.cs",
+            "PLang/app/goal/step/action/composed/this.cs",
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang.Generators/Emission/Action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 8 (189 to 210): the build stops at what a schema doesn't have, the types the model is told, and what %!data% holds"
         }
       ],
       "after": {}
