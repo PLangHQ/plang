@@ -662,3 +662,6 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 37f256e89+ | correction to the row above: one of those two refusals ended silently wrong | 0 | 0 | 0 | 1 | step 1 saved without retry 0 once |
 | 2026-12-26 | schema | 37f256e89+ | the same with "not to happen at all gives 0" in the confirm question, 20 builds | 40 | 0 | 0 | 0 | 40 of 40 keep retry 0, no refusal |
 | 2026-12-26 | schema | dd3d1f2ec+ | AShortFormAnswer rebuilt with its reworded assert | 9 | 0 | 0 | 0 | first answer; the six query tests pass |
+| 2026-12-26 | schema | d0d4f77b7 | baseline: the nine-step wording goal, 20 builds, decider's description as it was | 180 | 4 | 0 | 4 | silent: the Icelandic step built as llm.decider 4 of 20 (alone in its goal: 0 of 20). The other steps' actions not counted for values |
+| 2026-12-26 | schema | d0d4f77b7+ | the same with "no language model…" in llm.decider's description, 20 builds | 180 | 0 | 0 | 0 | actions only; the Icelandic step is llm.query 20 of 20 |
+| 2026-12-26 | schema | d0d4f77b7+ | three steps that want the decision service (one Icelandic), 10 builds | 30 | 0 | 0 | 0 | llm.decider 30 of 30, actions only |
