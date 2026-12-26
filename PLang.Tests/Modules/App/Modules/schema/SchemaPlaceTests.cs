@@ -125,6 +125,28 @@ public class SchemaPlaceTests : SchemaFixture
         await Assert.That(await Text("same")).IsEqualTo("false");
     }
 
+    [Test] // what more a `then` says of one of them doesn't make its address another type, read once or twice
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task OnePlace_IsOneType_WhicheverPartsApplied(bool isReadAgain)
+    {
+        const string file = """
+            { "type": "object", "properties": { "country": { "type": "string" }, "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "address": { "type": "object", "properties": { "state": { "type": "string" } } } } } }
+            """;
+        File("sale.schema.json", file);
+        await Made("{country: \"US\", address: {street: \"a\", state: \"NY\"}}", "sale.schema.json");
+        await Succeeds("variable.set(Name=%a%, Value=%form.address%)", "variable.set(Name=%us%, Value=%form%)");
+        if (isReadAgain) File("sale.schema.json", file + "\n ");
+        await Made("{country: \"IS\", address: {street: \"b\"}}", "sale.schema.json");
+
+        await Succeeds("variable.set(Name=%b%, Value=%form.address%)", Same, Ask);
+        await Assert.That(await Text("same")).IsEqualTo("true");
+        await Succeeds("variable.set(Name=%a%, Value=%us%)", "variable.set(Name=%b%, Value=%form%)", Same, Ask);
+        await Assert.That(await Text("same")).IsEqualTo("true");
+    }
+
     [Test] // an employee made before both files changed is a person of the file as it is now
     public async Task AFileReadAgain_IsTheFile_ForWhatBuildsOnItToo()
     {

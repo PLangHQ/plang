@@ -39,6 +39,10 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         global::app.type.item.@this? filled = null, filledKind = null;
         global::app.type.item.@this? nested = null;
         object? schema = null;
+        // in what plang itself kept, a schema is the one the value was made by: no step wrote it, and nobody sent it
+        global::app.type.schema.@this? kept = null;
+        var isKept = reader.Source is not { IsBuilt: true }
+            && reader.View.Shows(typeof(global::app.type.@this).GetProperty(nameof(global::app.type.@this.Schema))!, tagged: true);
         while (reader.NextName(out var field))
         {
             switch (field)
@@ -57,6 +61,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                 case "kind":     typeKind = reader.String(); break;
                 case "strict":   strict = reader.Bool(); break;
                 case "template": template = reader.String(); break;
+                case "schema" when isKept: kept = Kept(ref reader); break;
                 case "schema":   schema = reader.Context.Json.Entry(ref reader); break;
                 default:
                     throw new global::app.error.DeclinedException(new global::app.error.@this(
@@ -99,10 +104,42 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             // a type the app doesn't hold keeps its kind as the name it is, as it keeps its own
             var element = entry.kind.Coin(inner) ?? (list.Contains(name) ? throw new global::app.error.DeclinedException(
                 new global::app.error.@this($"a {entry.Name} can't be of '{inner.Face}'", "TypeInvalid", 400)) : new(inner.Name));
-            return new global::app.type.@this(entry, element, strict == true, marked);
+            return new global::app.type.@this(entry, element, strict == true, marked) { Schema = kept };
+        }
+        if (kept != null)
+        {
+            var type = list[name].Kinded(string.IsNullOrEmpty(typeKind) ? null : typeKind);
+            return new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, strict == true, marked) { Schema = kept };
         }
         // a message names a type per value: one the app has is asked by its name, with nothing made to ask it
         if (strict != true && list.Contains(name)) return list[name].Kinded(string.IsNullOrEmpty(typeKind) ? null : typeKind, marked);
         return list[new global::app.type.@this(name, typeKind, strict == true, marked), reader.Context];
+    }
+
+    // The schema a kept type was written with (`type.Identify`): where a file says it, with where the one it goes by is
+    // when that is another, or its fields.
+    private global::app.type.schema.@this Kept<TReader>(ref TReader reader)
+        where TReader : global::app.type.format.IReader, allows ref struct
+    {
+        var context = reader.Context;
+        if (reader.Peek() == global::app.type.format.TokenKind.String)
+            return context.App.type.list.schema.Address(reader.String(), null, context);
+        if (reader.Peek() == global::app.type.format.TokenKind.Array)
+        {
+            var address = new System.Collections.Generic.List<string>();
+            reader.BeginArray();
+            while (reader.NextElement()) address.Add(reader.String());
+            reader.EndArray();
+            return address is [var place, var by] ? context.App.type.list.schema.Address(place, by, context) : throw Refused();
+        }
+        var property = new global::app.type.property.list.@this();
+        reader.BeginObject();
+        while (reader.NextName(out var field))
+            property.Add(new global::app.type.property.@this { Name = field, Type = Read(ref reader, null) as global::app.type.@this ?? throw Refused() });
+        reader.EndObject();
+        return new(property, []);
+
+        System.Exception Refused() => new global::app.error.DeclinedException(new global::app.error.@this(
+            "a kept type's schema is written as where a file says it, or as its fields", "TypeInvalid", 400));
     }
 }

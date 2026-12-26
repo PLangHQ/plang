@@ -41,7 +41,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// (<c>%form.address.street%</c> with no address), and one of a dict of one type any name but a dict's own members.
     /// A name that is no field isn't there.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-        => Type.Schema?.Unsent(key, parent.Context)
+        => (Type.Schema == null ? null : await Type.Schema.Unsent(this, key, parent.Context))
            ?? (Type.kind is dict.kind.element.@this each && Type.Property[key] == null ? each.Unsent(key, parent.Context) : null)
            ?? await base.Get(parent, key);
 

@@ -503,6 +503,25 @@
           "category": "code",
           "confidence": "high",
           "context": "123 (1): a dict with a row's names stays that dict in a snapshot. 126 to 129: plain json holds no rows. 125, 133, 135, 136: the codeanalyzer's v16 findings, and no http answer is a goal"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/file/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/history/this.cs",
+            "PLang/app/type/item/kind/json/source.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 5, second commit: a kept value's type is written as where its schema stands, and opened by its first asker. 145: a write loses nothing the parts that apply keep; unread json is pasted or quoted by the body alone"
         }
       ],
       "after": {}

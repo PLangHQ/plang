@@ -483,7 +483,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 else if (said != null) wrong.Add(Seen(seed, file, value, said));
             }
         }
-        await Assert.That(string.Join("", wrong)).IsEqualTo("");
+        await Assert.That(wrong.Count).IsEqualTo(0).Because(string.Concat(wrong));
         await Assert.That(kept).IsGreaterThan(60);
     }
 
@@ -599,4 +599,143 @@ public class SchemaRuleOverRandomTests : SchemaFixture
 
     [Test, Explicit]
     public Task S308p_Named_Long() => WriteBesideAs(files: 4000, values: 20, asksNames: true, from: LongSeed);
+
+    // ── 31 (143): the address of each type a value may have, written, read and opened, is that type ──
+
+    // some of the objects in `schema` moved under `$defs`, or to a file of their own, and named there
+    private void Refer(JsonNode? schema, JsonObject defs, System.Random random, string file)
+    {
+        if (schema is JsonArray each)
+        {
+            foreach (var one in each) Refer(one, defs, random, file);
+            return;
+        }
+        if (schema is not JsonObject node) return;
+        foreach (var (word, inside) in node.ToList())
+        {
+            if (word is "if" or "not" or "$defs") continue;
+            Refer(inside, defs, random, file);
+        }
+        if (node["properties"] is not JsonObject fields) return;
+        foreach (var name in Objects)
+        {
+            if (fields[name] is not JsonObject its || its["type"] == null || random.Next(100) >= 40) continue;
+            var other = $"{file}_{defs.Count}_{random.Next(1000000)}";
+            var text = its.ToJsonString();
+            // one that names this file's own can't be read from another
+            var isOther = random.Next(2) == 0 && !text.Contains("#/$defs/");
+            if (isOther) File($"{other}.schema.json", text);
+            else defs[other] = its.DeepClone();
+            fields[name] = new JsonObject { ["$ref"] = isOther ? $"{other}.schema.json" : $"#/$defs/{other}" };
+        }
+    }
+
+    // each name a value of `type` may have, whichever parts apply, all the way in; not one that only a condition asks
+    // about, which is held as it was sent and is said by no type
+    private string Says(global::app.type.@this type) => string.Join(" ", Names(type, "", 4).Distinct().Order(System.StringComparer.Ordinal));
+
+    private IEnumerable<string> Names(global::app.type.@this type, string place, int deep)
+    {
+        if (type.Element is { } element) return Names(element, place + "[]", deep);
+        if (type.Schema is not { } schema || deep == 0) return [];
+        return schema.Side().Select(side => side.Schema).OfType<global::app.type.schema.@this>().Prepend(schema)
+            .SelectMany(one => one.Property).Select(field => field.Name).Distinct()
+            .Select(name => (Place: $"{place}.{name}", Type: schema.Of(name)!)).Where(one => !one.Type.Polymorphic || one.Type.Schema != null)
+            .SelectMany(one => Names(one.Type, one.Place, deep - 1).Prepend(one.Place));
+    }
+
+    // where the schema of `type` stands, and by what it goes when that is another
+    private static string At(global::app.type.@this type)
+        => type.Schema is not { Place: { } place } schema ? "no place"
+            : $"{place.File.Path.Name}#{place.Pointer}{(schema.By is { } by ? $" by {by.Pointer}" : "")}";
+
+    // `type` as it is kept: written in the store's view, and read
+    private async Task<global::app.type.@this> Kept(global::app.type.@this type)
+    {
+        using var bytes = new System.IO.MemoryStream();
+        await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes))
+            await type.Output(new global::app.type.item.wire.kind.plang.Writer(utf8, global::app.View.Store, Ctx));
+        return Again(bytes.ToArray());
+    }
+
+    private global::app.type.@this Again(byte[] raw)
+    {
+        var utf8 = new System.Text.Json.Utf8JsonReader(raw);
+        utf8.Read();
+        var reader = new global::app.type.item.kind.json.Reader(utf8, raw, global::app.View.Store, Ctx, null);
+        return (global::app.type.@this)new global::app.type.serializer.Reader().Read(ref reader, null);
+    }
+
+    private async Task EachIsKept(int files, int values, bool hasAnyOf = false, int from = Seed)
+    {
+        var wrong = new List<string>();
+        var kept = 0;
+        for (var number = 0; number < files && wrong.Count < 3; number++)
+        {
+            var seed = from + number;
+            var random = new System.Random(seed);
+            var file = new Files(random, hasAnyOf).Top();
+            var name = $"f{number}.schema.json";
+            var defs = new JsonObject();
+            Refer(file, defs, random, $"r{number}");
+            if (defs.Count > 0) file["$defs"] = defs;
+            File(name, file.ToJsonString());
+            var make = await Goal($"Make{number}", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
+            for (var at = 0; at < values && wrong.Count < 3; at++)
+            {
+                var value = Value(random, 1);
+                await Ctx.Variable.Set("request", Sends(value));
+                if (!(await make.Start(Ctx)).Success) continue;
+                // which option a kept value is comes from what it holds: a name that was left out may have ruled one out
+                for (var again = 0; hasAnyOf && again < 2; again++)
+                {
+                    await Ctx.Variable.Set("request", Sends(Json((await Holds("form"))!)));
+                    if (!(await make.Start(Ctx)).Success) break;
+                }
+                await Look((await Holds("form"))!, "", null);
+
+                // each value in it, kept by itself; the whole is asked for the fields this very value has, too
+                async Task Look(Item item, string place, Item? whole)
+                {
+                    if (item.Type.Schema != null)
+                    {
+                        kept++;
+                        var type = item.Type;
+                        try
+                        {
+                            var address = await Kept(type);
+                            var opened = await App.type.list.schema.Open(address, Ctx);
+                            var said = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = type.Schema.Said };
+                            if (!hasAnyOf && Says(opened) != Says(said)) wrong.Add(Seen(seed, file, value, $"`{place}`, at {At(type)}, was\n  {Says(said)}\n  and is\n  {Says(opened)}"));
+                            // what only an option says of it isn't at its place in the file
+                            else if (!(hasAnyOf && opened.Schema == null) && !opened.Equals(type) || !address.Equals(type)) wrong.Add(Seen(seed, file, value, $"`{place}`, at {At(type)}, is another type, at {At(opened)}"));
+                            var its = await new global::app.type.schema.make.@this(Ctx).Open(item.Retype(address));
+                            if (whole == null && Says(its) != Says(type))
+                                wrong.Add(Seen(seed, file, value, $"`{place}`, the value, was\n  {Says(type)}\n  and is\n  {Says(its)}"));
+                        }
+                        catch (System.Exception ex) { wrong.Add(Seen(seed, file, value, $"`{place}`: {ex.GetType().Name} {ex.Message}")); }
+                    }
+                    if (wrong.Count >= 3) return;
+                    var row = 0;
+                    if (item is Dict dict) foreach (var entry in dict.Entries(Ctx)) await Look(entry.Peek(), $"{place}.{entry.Name}", whole ?? item);
+                    if (item is Rows rows) foreach (var one in rows.Items(Ctx)) await Look(one.Peek(), $"{place}[{row++}]", whole ?? item);
+                }
+            }
+        }
+        await Assert.That(wrong.Count).IsEqualTo(0).Because(string.Concat(wrong));
+        await Assert.That(kept).IsGreaterThan(files);
+    }
+
+    [Test]
+    public Task S531_EachTypeAValueHas_KeptAndOpened_IsThatType() => EachIsKept(files: 150, values: 8);
+
+    // what an option says of an object that the file says too is only that value's, and no place in the file says it all
+    [Test]
+    public Task S531_EachWholeThatIsAnOption_KeptAndOpened_IsThatType() => EachIsKept(files: 150, values: 8, hasAnyOf: true);
+
+    [Test, Explicit]
+    public Task S531_Kept_Long() => EachIsKept(files: 4000, values: 20, from: LongSeed);
+
+    [Test, Explicit]
+    public Task S531_Option_Long() => EachIsKept(files: 4000, values: 20, hasAnyOf: true, from: LongSeed);
 }

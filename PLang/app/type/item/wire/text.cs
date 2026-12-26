@@ -16,7 +16,8 @@ public sealed class text : @this
 
     // its kind parses the characters, not the token they were written as
     internal override global::app.type.item.@this? Parse(global::app.actor.context.@this context)
-        => Type.kind.IsEmpty ? null : context.App.type.list.Kind(Type, context)?.Parse(RawText!, context);
+        => (Type.kind.IsEmpty ? null : context.App.type.list.Kind(Type, context)?.Parse(RawText!, context)) is { } value
+            ? Type.IsShaped ? value.Retype(Type) : value : null;
 
     // in formal a step's own text (the build's bytes) is the text written, unless the one writing it out opened it; any
     // other text is the value it stands for, which writes itself (a secret from plang's store is never its characters)

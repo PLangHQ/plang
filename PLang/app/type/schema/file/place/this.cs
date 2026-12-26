@@ -20,9 +20,32 @@ internal readonly record struct @this(file.@this File, string Pointer)
     internal @this At(params string[] word)
         => this with { Pointer = Pointer + string.Concat(word.Select(one => "/" + one.Replace("~", "~0").Replace("/", "~1"))) };
 
-    /// <summary>Whether <paramref name="other"/> is this place in another reading of the file.</summary>
-    internal bool IsReadAgain(@this other)
-        => !ReferenceEquals(File, other.File) && Pointer == other.Pointer && File.Path.Equals(other.File.Path);
+    /// <summary>Whether <paramref name="other"/> is this place, however often the file was read.</summary>
+    internal bool IsSame(@this other) => Pointer == other.Pointer && File.Path.Equals(other.File.Path);
+
+    /// <summary>The steps of the pointer, each as the file writes it.</summary>
+    internal string[] Word => [.. Pointer.Split('/').Skip(1).Select(one => one.Replace("~1", "/").Replace("~0", "~"))];
+
+    /// <summary>The name a value of what stands here goes by: the file's, or its name under <c>$defs</c>. plang's own code
+    /// asks a type by its word (<c>image</c>, <c>goal</c>), so none goes by a word of <paramref name="types"/>: the file goes
+    /// by its whole name then, and the other by none. Null for any other place.</summary>
+    internal string? Name(global::app.type.list.@this types)
+    {
+        var full = File.Path.Name.ToString();
+        var name = Word switch { [] => full[..^schema.@this.Extension.Length], ["$defs", var one] => one, _ => null };
+        return name == null || !types.Contains(name) ? name : Pointer.Length == 0 ? full : null;
+    }
+
+    /// <summary>How a kept type writes it: the file from the root of the app <paramref name="context"/> is of, and the
+    /// pointer after a <c>#</c> (<c>/users/createUser.schema.json#/properties/address</c>). No <c>#</c> stands in a pointer
+    /// written so, so the last one divides them.</summary>
+    internal string Address(global::app.actor.context.@this context)
+    {
+        var path = File.Path.Relative(context).ToString();
+        // the name of a folder may look like a file and a `#`
+        return Pointer.Length == 0 && !path.Contains(schema.@this.Extension + "#", System.StringComparison.OrdinalIgnoreCase) ? path
+            : $"{path}#{Pointer.Replace("%", "%25").Replace("#", "%23")}";
+    }
 
     /// <summary>The field it is about, as a program writes its path (<c>address.rows[]</c>); empty for the whole. It doesn't
     /// tell which part of the field's schema (<c>anyOf</c>, <c>then</c>) it is.</summary>
@@ -31,7 +54,7 @@ internal readonly record struct @this(file.@this File, string Pointer)
         get
         {
             var path = new System.Text.StringBuilder();
-            var word = Pointer.Split('/').Skip(1).Select(one => one.Replace("~1", "/").Replace("~0", "~")).ToArray();
+            var word = Word;
             for (var at = 0; at < word.Length; at++)
                 switch (word[at])
                 {

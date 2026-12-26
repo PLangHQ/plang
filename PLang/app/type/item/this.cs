@@ -448,14 +448,28 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// the type from that very file. Any other asks its own type first, whose schema may have the name of a kind; then a
     /// type's name asks what it was before too (<see cref="Is(global::app.type.@this?)"/>), so a type wins over a kind by
     /// the same word; what is left is a kind, answered by <see cref="IsKind"/>: <c>%n% is int</c>, a read file <c>is
-    /// json</c>, an archive <c>is gzip</c>. Answered as it is now: nothing is read.
+    /// json</c>, an archive <c>is gzip</c>. Answered as it is now: nothing is read but the schema's own file, when a value
+    /// that was kept is asked of a schema it doesn't go by.
     /// </summary>
     public System.Threading.Tasks.ValueTask<bool> Is(string name, global::app.actor.context.@this context)
     {
+        if (Type.Schema is { IsAddress: true } address) return Is(address, name, context);
         if (global::app.type.schema.@this.IsFile(name))
             return new(Type.Schema?.Is(path.@this.Resolve(name, context)) == true);
         var types = context.App.type.list;
         return new(Type.Is(name) || (types.Contains(name) ? Is(types[name]) : IsKind(name)));
+    }
+
+    // The same of a value that was kept: its schema's `address` says what it goes by, and is opened for any other schema.
+    private async System.Threading.Tasks.ValueTask<bool> Is(global::app.type.schema.@this address, string name, global::app.actor.context.@this context)
+    {
+        if (global::app.type.schema.@this.IsFile(name) ? path.@this.Resolve(name, context).Equals(address.Path)
+            : string.Equals(address.Name, name, System.StringComparison.OrdinalIgnoreCase)) return true;
+        // no schema goes by a word of plang's
+        var type = context.App.type.list.Contains(name)
+            ? new global::app.type.@this(Type.Family, Type.kind.IsEmpty ? null : Type.kind, Type.Strict, Type.Template)
+            : await address.Open(this, context);
+        return await Retype(type).Is(name, context);
     }
 
     /// <summary>Does this value, as an answer writes it, hold the text a step quoted (<paramref name="quoted"/>)? By its

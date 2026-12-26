@@ -93,11 +93,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         file.Says[name] = default;
         var place = new file.place.@this(file, "");
         if (name.Length > 0) place = place.Named(name);
-        // plang's own code asks a type by its word (`image`, `goal`), so a file's never goes by one
-        var full = file.Path.Name.ToString();
-        var word = name.Length > 0 ? name : full[..^schema.@this.Extension.Length];
-        var said = await Schema(written, place, isNamed: true, path: name.Length == 0 ? file.Path : null,
-            name: !types.Contains(word) ? word : name.Length == 0 ? full : null);
+        var said = await Schema(written, place, isNamed: true);
         if (said.Default != null) throw place.Refused("`default` is for a field");
         file.Says[name] = (said.Type, said.Nullable);
         return said;
@@ -123,7 +119,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
     // What the schema `written` says. Its fields are read later, into the type it answers. One in an `allOf` is part of
     // another, whose fields, `of`, its `required` may name.
     private async System.Threading.Tasks.Task<Said> Schema(item.@this written, file.place.@this place, property.list.@this? of = null,
-        bool isNamed = false, item.path.@this? path = null, string? name = null)
+        bool isNamed = false)
     {
         if (written is not item.dict.@this dict) throw place.Refused("a schema is an object");
 
@@ -274,7 +270,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         }
         if (!isNamed && part.Count == 0 && rule.Count == 0 && !about.ContainsKey("properties")) return new(type, nullable, @default);
 
-        var made = _whole.Type(type, property, rule, [.. part.Select(said => said.Type)], place, path, name);
+        var made = _whole.Type(type, property, rule, [.. part.Select(said => said.Type)], place, place.Name(types));
         if (about.TryGetValue("properties", out var properties))
         {
             if (properties is not item.dict.@this fields) throw place.Refused("`properties` is an object, each field's name and its schema");

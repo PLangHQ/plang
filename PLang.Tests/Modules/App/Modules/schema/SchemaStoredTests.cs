@@ -12,7 +12,7 @@ public class SchemaStoredTests : SchemaRuleFixture
     /// <summary><c>%back%</c> is <c>%form%</c> kept in <paramref name="place"/> and read back, by an app that has read
     /// and held nothing. <paramref name="between"/> happens while it is kept. Handed on as it was read back, its content
     /// unread, when <paramref name="isUnread"/>.</summary>
-    private async Task Kept(string place, Action? between = null, bool isUnread = false)
+    protected async Task Kept(string place, Action? between = null, bool isUnread = false)
     {
         if (place == Store)
         {

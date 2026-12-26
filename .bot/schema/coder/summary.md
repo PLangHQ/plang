@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108, 111 to 120, 123 (1), 125 to 129, 133, 135 and 136. Next is stage 5.
+**Version:** v1. Stages 1 to 4 are done, and the first two of stage 5's three commits (138, 140 to 143, 145, 146). Next is stage 5's third commit.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -207,4 +207,14 @@ if variable %form.phnoe% exists   → false
 - `type/schema/make`: a write asks the parts that apply first. What nothing names is left out, as `as` does.
 - `http`: an answer in the format plang keeps a goal in is refused, signed for or not. A refused answer's plang body is not in the message.
 
-**Next:** stage 5: first a body that isn't json and is kept unread (row 24), and json with spaces around it (row 25), then the shape in `stage5-places.md`. A file that was never opened and is kept as plang goes to the branch `from-outside`.
+**A kept value is still one (stage 5: 122, 123, 142, 143, 146)**
+- In plang's store and a snapshot a type is written with where its schema stands: `{"name": "dict", "schema": "/createUser.schema.json#/properties/address"}`. Two places when it goes by another's name, and its fields when no file says it.
+- Read back it is an address (`schema.IsAddress`). The file is opened by the first who asks for more than its name, through the types (`file.At`), and only when it was read before or may be read without asking.
+- A field of one value stands where the written type's field stands, whichever parts applied (`schema.Stand`).
+- What only an option says of an object that the file says too is not known after a read: it stops, naming the field.
+
+**Two findings (145)**
+- A write takes another part's answer only when it has all that the parts that apply keep.
+- Json nobody has read goes as its characters when it is nested more than 32 deep, wherever it stands.
+
+**Next:** why a list of one type costs four times a plain one to read back (144), the numbers of row 30 to the architect, then stage 5's third commit: a list names its file once (rows 16, 22, 29, 30).

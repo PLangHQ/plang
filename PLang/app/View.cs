@@ -481,7 +481,7 @@ public abstract class View
         // keeps its own around it: bare, it would read back as the value it seems to be.
         private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
             => !layer && data.Error == null && data.Signature == null && !data.HasProperty && !data.HasProperties
-               && data.Type is { Template: null, IsToken: true } type && type.kind.IsEmpty
+               && data.Type is { Template: null, IsToken: true, Schema: null } type && type.kind.IsEmpty
                && data.Peek() is { IsNull: false } value && value.Type.Name == type.Name && value.Type.kind.IsEmpty
                && !writer.Context.Json.IsRow(value)
                 ? value.Output(writer)

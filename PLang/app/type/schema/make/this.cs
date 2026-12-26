@@ -26,6 +26,7 @@ internal sealed class @this(global::app.actor.context.@this context)
     /// <summary><paramref name="item"/> made a <paramref name="type"/>, then asked each rule that has.</summary>
     internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, item.@this item)
     {
+        if (_place.Count == 0 && _root == null) type = await context.App.type.list.schema.Open(type, context);
         item = Sent(type, item);
         if (item.IsNull && type.Schema?.Nullable == true) return new item.@null.@this(type);
         // the type of another value has the fields of the parts that applied to that one: this one is made by what was written
@@ -36,6 +37,22 @@ internal sealed class @this(global::app.actor.context.@this context)
         foreach (var rule in type.Schema.Rule) rule.Check(item, made, this);
         return made;
     }
+
+    /// <summary>The type of <paramref name="item"/>, a value that was made before, with each address in it opened: it has
+    /// the fields of the parts that apply to it, as when it was made.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.type.@this> Open(item.@this item)
+    {
+        var type = item.Type;
+        var said = await context.App.type.list.schema.Open(type, context);
+        if (type.Schema is not { IsAddress: true }) return said;
+        var whole = Of(said, (await Settle(said, Opened(item), [], isMade: true)).Part);
+        // the file may say of any value; this one is what it was made
+        return whole.Element != null && whole.Name == type.Name ? whole : Typed(type, whole.Schema);
+    }
+
+    /// <summary>Whether <paramref name="item"/> is of <paramref name="type"/>, each opened to know.</summary>
+    internal async System.Threading.Tasks.ValueTask<bool> Is(item.@this item, global::app.type.@this type)
+        => (await Open(item)).Is(await context.App.type.list.schema.Open(type, context));
 
     // The whole may come as json's text; what is inside it is what it is.
     private item.@this Sent(global::app.type.@this type, item.@this item)
@@ -55,7 +72,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         {
             switch (await Read(into))
             {
-                case item.dict.@this dict: return await Set(dict, key, value, isEmpty);
+                case item.dict.@this dict: return await Set((item.dict.@this)dict.Retype(await Open(dict)), key, value, isEmpty);
                 case item.list.@this list:
                     return int.TryParse(key, out var at) && at >= 0 && at < list.CountRaw ? await list.SetAt(at, value, context)
                         : await list.Set(key, isIndex, value, context);
@@ -67,17 +84,21 @@ internal sealed class @this(global::app.actor.context.@this context)
 
     /// <summary><paramref name="list"/> with the row at <paramref name="at"/> become <paramref name="value"/>.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.list.@this list, int at, global::app.data.@this value)
-        => await Row(list.Type, value, at) is { } row ? context.Ok(list.SetAt(at, row).Retype(list.Type)) : Refused(list.Type);
+    {
+        var type = await Open(list);
+        return await Row(type, value, at) is { } row ? context.Ok(list.SetAt(at, row).Retype(type)) : Refused(type);
+    }
 
     /// <summary><paramref name="list"/> with <paramref name="value"/> put in before the row at <paramref name="at"/>: a list
     /// as its rows.</summary>
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Add(item.list.@this list, global::app.data.@this value, int at)
     {
+        var type = await Open(list);
         var item = await Read(value);
         var whole = list;
         foreach (var row in item.Enroll(new item.list.@this(context.App.type.list["list"]), value, -1, context).Items(context))
-            if (await Row(list.Type, row, at++) is { } made) whole = whole.Insert(at - 1, made);
-        return Problem.Count > 0 ? Refused(list.Type) : context.Ok(whole.Retype(list.Type));
+            if (await Row(type, row, at++) is { } made) whole = whole.Insert(at - 1, made);
+        return Problem.Count > 0 ? Refused(type) : context.Ok(whole.Retype(type));
     }
 
     // `value` made a row of a list of `type`, at `at`; null when it doesn't fit.
@@ -511,7 +532,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         return new item.dict.@this(entries, dict.Type);
     }
 
-    private global::app.type.@this Typed(global::app.type.@this type, schema.@this schema)
+    private global::app.type.@this Typed(global::app.type.@this type, schema.@this? schema)
         => new(type.Family, type.kind.IsEmpty ? null : type.kind, false, type.Template) { Schema = schema };
 
     private async System.Threading.Tasks.ValueTask<item.@this?> Made(global::app.type.@this type, item.@this item)
@@ -526,8 +547,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (type.Name == "dict" && item is item.dict.@this dict) return await Dict(type, dict);
         if (type.Name == "list" && item is item.list.@this list) return await List(type, list);
 
-        // a rule that takes no such value has told so itself
-        var content = item;
+        // a rule that takes no such value has told so itself. What was kept is asked by what it is, not by where its schema is
+        var content = type.Schema != null && item.Type.Schema is { IsAddress: true } ? item.Retype(Typed(item.Type, null)) : item;
         if (type.Schema != null)
             foreach (var rule in type.Schema.Rule)
                 if (rule.From(content, type, this) is { } from) content = from;

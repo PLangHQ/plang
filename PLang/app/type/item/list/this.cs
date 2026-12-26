@@ -514,14 +514,23 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// stays one when <paramref name="value"/> is of the rows' type.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
     {
-        if (int.TryParse(key, out var idx) && idx >= 0 && idx < CountRaw)
+        if (!int.TryParse(key, out var idx) || idx < 0 || idx >= CountRaw)
+            return new(context.Error(new global::app.error.@this(
+                $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not numeric", "CannotSetChild", 400)));
+        var changed = Put(idx, value);
+        return Type.IsShaped ? Shaped(changed, value, context) : new(context.Ok(changed));
+    }
+
+    // `changed`, this with `value` as a row: of this one's schema when it still is one.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Shaped(@this changed, object? value, actor.context.@this context)
+    {
+        try
         {
-            var isRow = Type.Element is not { } element
-                || ((value as Data)?.Peek() ?? value as global::app.type.item.@this)?.Type.Is(element) == true;
-            return new(context.Ok(isRow ? Typed(Put(idx, value)) : Put(idx, value)));
+            var isRow = Type.Element is not { } element || ((value as Data)?.Peek() ?? value as global::app.type.item.@this) is { } item
+                && await new global::app.type.schema.make.@this(context).Is(item, element);
+            return context.Ok(isRow ? Typed(changed) : changed);
         }
-        return new(context.Error(new global::app.error.@this(
-            $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not numeric", "CannotSetChild", 400)));
+        catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
     }
 
     /// <summary>

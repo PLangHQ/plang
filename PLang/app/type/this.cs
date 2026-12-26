@@ -37,16 +37,41 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>Writes the type's identity — <c>{name, kind?, strict?, template?}</c>: what a type is written as in json
     /// and plang (a Data's and a property row's type slot, a type held as a value). A nested kind is written as its own
-    /// identity, not as a kind held as a value (its name).</summary>
+    /// identity, not as a kind held as a value (its name). In a view that shows its schema, the schema is written too: where a
+    /// file says it, or its fields when none does.</summary>
     private protected void Identify(global::app.type.format.IWriter writer)
     {
+        var isKept = IsShaped && writer.View.Shows(typeof(@this).GetProperty(nameof(Schema))!, tagged: true);
         writer.BeginObject();
         writer.Name("name"); writer.String(Name);
-        // a kind nests: a kind that is itself kinded writes as the object it is ({list, kind: {list, kind:
-        // path}}), so read and write are symmetric; a plain kind writes its name.
-        if (!kind.IsEmpty) { writer.Name("kind"); if (kind.kind.IsEmpty) writer.String(kind.Name); else kind.Identify(writer); }
+        // a kind nests: a kind that is itself kinded, or has a schema, writes as the object it is ({list, kind: {list,
+        // kind: path}}), so read and write are symmetric; a plain kind writes its name.
+        if (!kind.IsEmpty)
+        {
+            writer.Name("kind");
+            if (kind.kind.IsEmpty && !(isKept && kind.Schema != null)) writer.String(kind.Name);
+            else kind.Identify(writer);
+        }
         if (Strict) { writer.Name("strict"); writer.Bool(true); }
         if (Template != null) { writer.Name("template"); writer.String(Template.Name); }
+        if (isKept && Schema?.Said is { } said)
+        {
+            writer.Name("schema");
+            if (said.Place is not { } place)
+            {
+                writer.BeginObject();
+                foreach (var field in said.Property) { writer.Name(field.Name); field.Type.Identify(writer); }
+                writer.EndObject();
+            }
+            else if (said.By is not { } by) writer.String(place.Address(writer.Context));
+            else
+            {
+                writer.BeginArray(2);
+                writer.String(place.Address(writer.Context));
+                writer.String(by.Address(writer.Context));
+                writer.EndArray();
+            }
+        }
         writer.EndObject();
     }
 
@@ -813,7 +838,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection. One with a schema asks for that very
     /// schema, or one that builds on it, and what a list or a dict is of is asked the same.</summary>
     public bool Is(@this? other)
-        => other != null && Is(other.Name)
+        // a type's name is no schema's, so its schema isn't asked by it
+        => other != null && (other.Name == "item" || Name == other.Name)
            && (!other.IsNested || (other.Schema == null || Schema?.Is(other.Schema) == true)
                                   && (other.Element == null || Element?.Is(other.Element) == true))
            && (other.kind.IsEmpty || string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase));

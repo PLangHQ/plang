@@ -48,15 +48,86 @@ internal sealed class @this
     {
         if (!name.EndsWith(schema.@this.Extension, System.StringComparison.OrdinalIgnoreCase))
             throw Refused($"'{name}' is no schema's file: its name ends in {schema.@this.Extension} ({name[..^".json".Length]}{schema.@this.Extension})");
-        var path = item.path.@this.Resolve(name, context);
+        return (await Read(item.path.@this.Resolve(name, context), name, context)).Says[""].Type!;
+    }
+
+    // The file `path` is, which goes by `name`, as it is now.
+    private async System.Threading.Tasks.Task<file.@this> Read(item.path.@this path, string name, global::app.actor.context.@this context)
+    {
         while (true)
         {
             var reader = new serializer.Reader(this, _types, context);
             var file = await reader.Read(path)
                 ?? throw new global::app.error.AppException(new global::app.error.@this($"there is no schema {name}: {path.Raw} was not found", "NotFound", 404));
             // two first asks at once both read it, and the later reads again, from what the first kept: a file is one type
-            if (Keep(reader.Opened)) return file.Says[""].Type!;
+            if (Keep(reader.Opened)) return file;
         }
+    }
+
+    /// <summary>The schema of a type that was kept: it stands at <paramref name="address"/>, and goes by the one at
+    /// <paramref name="by"/> when that is another. No file is opened.</summary>
+    internal schema.@this Address(string address, string? by, global::app.actor.context.@this context)
+    {
+        var place = Place(address, context);
+        file.place.@this? named = by == null ? null : Place(by, context);
+        return new(place, named, (named ?? place).Name(_types));
+    }
+
+    // The place that `file.place.Address` wrote, in a file that is only named.
+    private schema.file.place.@this Place(string address, global::app.actor.context.@this context)
+    {
+        var at = address.LastIndexOf('#');
+        var isDivided = at > 0 && address[..at].EndsWith(schema.@this.Extension, System.StringComparison.OrdinalIgnoreCase);
+        var path = isDivided ? address[..at] : address;
+        if (!path.EndsWith(schema.@this.Extension, System.StringComparison.OrdinalIgnoreCase)) throw Refused("a kept type names what is no schema's file");
+        return new(new file.@this(item.path.@this.Resolve(path, context)),
+            isDivided ? address[(at + 1)..].Replace("%23", "#").Replace("%25", "%") : "");
+    }
+
+    /// <summary>The type the file of <paramref name="place"/> says there. A kept value names it, and anyone may have written
+    /// what was kept, so nothing is asked for it: a file the app may read is read as it is now, and any other is the one
+    /// the program has read, the disk not looked at. One it hasn't read, or a place the file doesn't have, is the
+    /// error.</summary>
+    internal async System.Threading.Tasks.Task<global::app.type.@this> At(file.place.@this place, global::app.actor.context.@this context)
+    {
+        var path = place.File.Path;
+        file.@this? file;
+        if (path.Location(context.Filesystem)?.Standing(item.path.verb.read, context.Filesystem) == true) file = await Read(path, path.Raw, context);
+        else if (!_read.TryGetValue(path, out file))
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"the schema {path.Raw} hasn't been read since the app started, and a kept value doesn't have it read", "SchemaUnread", 403));
+        return file.At(place.Pointer)
+            ?? throw new global::app.error.AppException(new global::app.error.@this($"the schema {path.Raw} has no {place.Pointer} any more", "NotFound", 404));
+    }
+
+    /// <summary><paramref name="type"/> with each address in it opened: its own, a field's, and that of what a list or a dict
+    /// is of. Itself when it has none.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.type.@this> Open(global::app.type.@this type, global::app.actor.context.@this context)
+    {
+        var schema = type.Schema;
+        if (schema is { IsAddress: true }) return await schema.Open(context);
+        // what a file says is opened; one written where it is used may name files
+        if (schema is { Place: null })
+        {
+            property.list.@this? fields = null;
+            foreach (var field in schema.Property)
+            {
+                var its = await Open(field.Type, context);
+                if (ReferenceEquals(its, field.Type)) continue;
+                if (fields == null)
+                {
+                    fields = new();
+                    foreach (var one in schema.Property) fields.Add(one);
+                }
+                fields.Set(new property.@this { Name = field.Name, Type = its, Nullable = field.Nullable, Default = field.Default });
+            }
+            if (fields != null) schema = new(fields, schema.Rule);
+        }
+        var element = type.Element;
+        var row = element == null ? null : await Open(element, context);
+        return ReferenceEquals(row, element) && ReferenceEquals(schema, type.Schema) ? type
+            : new(type.Family, row != null ? type.Family.kind.Coin(row) : type.kind.IsEmpty ? null : type.kind, type.Strict, type.Template)
+                { Schema = schema };
     }
 
     /// <summary>A <paramref name="File"/> opened, and while its types are read: the <paramref name="Root"/> written in it,

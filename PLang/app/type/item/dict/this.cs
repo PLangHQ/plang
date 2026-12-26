@@ -289,13 +289,24 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot. One of a schema stays one
     /// when <paramref name="value"/> is of the field's type, or the schema says nothing that could be broken.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
+        => Set(key, value) is var changed && Type.IsShaped ? Shaped(changed, key, value, context) : new(context.Ok(changed));
+
+    // `changed`, this with `value` as `key`: of this one's schema when it still is one.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Shaped(@this changed, string key, object? value, actor.context.@this context)
     {
-        var changed = Set(key, value);
-        if (!Type.IsShaped) return new(context.Ok(changed));
-        var isField = (Type.Field(key)?.Type ?? Type.Schema?.Of(key)) is { } type
-            ? ((value as Data)?.Peek() ?? value as global::app.type.item.@this)?.Type.Is(type) == true
-            : Type.Schema?.IsSilent == true;
-        return new(context.Ok(isField ? changed.Retype(Type) : changed));
+        try
+        {
+            var make = new global::app.type.schema.make.@this(context);
+            var type = await make.Open(this);
+            if ((type.Field(key)?.Type ?? type.Schema?.Of(key)) is not { } field)
+                return context.Ok(type.Schema?.IsSilent == true ? changed.Retype(type) : changed);
+            if (((value as Data)?.Peek() ?? value as global::app.type.item.@this) is not { } item) return context.Ok(changed);
+            if (await make.Is(item, field)) return context.Ok(changed.Retype(type));
+            // of the field's very type as the file says it, and a part that applies to this one asks more: it is asked here
+            return item.Type.Equals(field) && await make.Write(context.Ok(this), key, false, value as Data ?? context.Ok(item), false) is { } written
+                ? written : context.Ok(changed);
+        }
+        catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
     }
 
     /// <summary>The dict without <paramref name="key"/>. O(n): every entry after it moves.</summary>
@@ -312,8 +323,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// before its surface; one of one type answers any name, after its surface, as empty. Absent → NotFound, so the caller
     /// falls through. An entry is handed out with the asker's context.
     /// </summary>
-    public override async System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
-        => Get(key, parent.Context) ?? Type.Schema?.Unsent(key, parent.Context) ?? await Member(parent, key)
+    public override System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
+        => Get(key, parent.Context) is { } entry ? new(entry) : Unheld(parent, key);
+
+    // What a name this has no entry of is.
+    private async System.Threading.Tasks.ValueTask<Data> Unheld(Data parent, string key)
+        => (Type.Schema == null ? null : await Type.Schema.Unsent(this, key, parent.Context)) ?? await Member(parent, key)
            ?? (Type.kind as kind.element.@this)?.Unsent(key, parent.Context) ?? parent.Context.NotFound(key);
 
     // The one change seam: a new dict, last-wins on a duplicate key (json object
@@ -469,8 +484,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A dict's field is its entry, or one that wasn't sent: its schema's, or any name of a dict of one
     /// type.</summary>
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)
-        => System.Threading.Tasks.Task.FromResult(Get(name, context) ?? Type.Schema?.Unsent(name, context)
-            ?? (Type.kind as kind.element.@this)?.Unsent(name, context));
+        => Get(name, context) is { } entry ? System.Threading.Tasks.Task.FromResult<Data?>(entry) : Unsent(name, context);
+
+    // The field `name`, which this has no entry of, when its type says one may have it; else null.
+    private async System.Threading.Tasks.Task<Data?> Unsent(string name, actor.context.@this context)
+        => (Type.Schema == null ? null : await Type.Schema.Unsent(this, name, context)) ?? (Type.kind as kind.element.@this)?.Unsent(name, context);
 
     /// <summary>A dict's fields are its keys. O(n) once, as the caller walks them.</summary>
     protected internal override IEnumerable<string> Fields => KeyNames;
