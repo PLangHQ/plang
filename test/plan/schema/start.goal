@@ -1,5 +1,5 @@
 / schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows
-/ the developer, in words (test.md, P1 to P30); the edges and the refusals are C# (PLang.Tests, classes Schema*).
+/ the developer, in words (test.md, P1 to P32); the edges and the refusals are C# (PLang.Tests, classes Schema*).
 Start
 / a set with a schema file makes each field its type and leaves out what the file doesn't name
 - call /plan/schema/module/variable/set/TheFieldsAreMade
@@ -57,6 +57,12 @@ Start
 - call /plan/schema/module/llm/query/AShortFormAnswer
 / stage 6: a schema in free words is as before
 - call /plan/schema/module/llm/query/AShapeSaidInWords
+/ stage 5: a createUser kept and resumed is still one
+- call /plan/schema/module/snapshot/resume/AKeptUserIsStillOne
+/ stage 7: a sensitive field is a secret
+- call /plan/schema/module/output/write/ASensitiveFieldIsASecret
+/ stage 7: a secret too short, nothing of it said
+- call /plan/schema/module/output/write/ASecretTooShort
 / asking for the shape, said in other words
 - call /plan/schema/module/variable/set/TheShapeSaidInOtherWords
 / stage 2: an employee made a person

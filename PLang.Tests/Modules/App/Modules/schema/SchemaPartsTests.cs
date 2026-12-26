@@ -127,8 +127,8 @@ public class SchemaPartsTests : SchemaRuleFixture
             """);
         if (parentFirst) await Made("{}", "person.schema.json");
 
-        // the same words either way; which of the two files they name is the reader's
-        await Stops(Make("{}", "employee.schema.json"), "country", "`default` doesn't fit");
+        // person alone is a good file: it is employee's rule that doesn't fit, so employee's file is named
+        await Stops(Make("{}", "employee.schema.json"), "employee.schema.json", "country", "`default` doesn't fit");
     }
 
     // ── 17a, 17b: schemas that combine each other, or in very many ways (86, 87) ──

@@ -1,0 +1,23 @@
+/ red until a kept value comes back its schema's type (stage 5)
+/ a createUser saved in a snapshot and resumed is still one. The resumed run goes on from the step after the save: the
+/ marker sends it to Resumed, which writes what it saw and ends it.
+AKeptUserIsStillOne
+- delete file 'workspace/resumed.marker', on error 'NotFound' ignore
+- set %request% = {name: "Jon", email: "jon@example.com", age: 20}
+- set %form% = %request% as createUser.schema.json
+- save snapshot, write to %run%
+- if file 'workspace/resumed.marker' exists
+    - call Resumed
+    - end goal
+- write "here" to file 'workspace/resumed.marker'
+- resume %run%
+- read file 'workspace/seen.txt', write to %seen%
+- assert %seen% equals "yes <>"
+- delete file 'workspace/resumed.marker'
+- delete file 'workspace/seen.txt'
+
+/ The resumed run's end: what it saw, written where the asker reads it.
+Resumed
+- set %is% = "no"
+- if %form% is createUser, set %is% = "yes"
+- write "%is% <%form.phone%>" to file 'workspace/seen.txt'
