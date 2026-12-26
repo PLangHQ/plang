@@ -171,7 +171,7 @@ Stage 4 can break programs that work today, so it's measured first: the test des
 ## What must hold
 
 - **Cost only with a schema.** A dict or a list without one does the same work and allocates the same as today. With one, each field and row is walked once. The bench decides.
-- **Stage 4 asks for the whole path** before the action runs (`variable.Missing`, `type/item/variable/this.cs:129`, asks only the first name today), so a field is walked twice. The bench says what it costs. A path that calls a method is left to the action, as now.
+- **Stage 4 answers where the field is read** (`variable.Get`, 102): one place, nothing read twice, and a path that calls a method is called once. A variable never set is told before the action starts, as today.
 - **Every place that makes a type again keeps its schema.** Lost, the check is silently skipped. A test for each: `type.list[type, context]`, `Kinded`, `Same`, `Equals`, `Is`, `Identify`, a list's element, and the shortcut in `variable.set` that keeps a value already of the type.
 - **A sub app over the same folder** takes the schemas its maker has read, as it does goals (`origin/this.cs`, `Goal`), and reads no file again.
 - **A `sensitive` or wrong value never shows** in an error, a trace or a log because of a check.

@@ -265,6 +265,7 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 2 | `if %user.phone% is "x"`, `is text`, `contains` | stops | red: false |
 | 3 | `%price[product]%`, `%items[5]%` past the end | stops, naming the path as the step writes it, not the key (80) | green |
 | 4 | an option in a list, `git push %user.branch%`; an option by itself, `read %user.file%`, a timeout of `%user.wait%` | stops, nothing started | the first green, the others to be run |
+| 4a | an option by itself that takes a list or a dict (102): `Parameter`, `Environment`, `Keep`, `Header`, `DefaultHeaders` as `%lists.nope%`, with nobody defining `nope`; the same with a schema that has `nope`, not sent | stops, nothing started or sent; as one left out | red; green |
 | 5 | a call's parameter `phone=%user.phone%` | stops in the caller | red |
 | 6 | `foreach %user.orders%`, none | stops | red: runs zero times |
 | 7 | `if variable %user.phone% exists`; `set default %user.phone% to empty`, then read | false; empty | green |
@@ -272,8 +273,10 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 9 | `where phone is empty`, some rows without | as today | green |
 | 10 | `{{ user.phone }}` in a page | prints nothing | green |
 | 11 | a path that calls a method | called once | green |
+| 11a | `if %user.names.first().phone% is empty`, no `phone` in it (102) | stops, and `first` is called once | red |
 | 12 | `%user%` empty (null, and `{}`): `if %user.phone% is empty`, `write out %user.phone%` | stops, saying that `%user%` is empty (23) | red for `if` |
 | 13 | `add "x" to %user.tags%`, `set %user.phone% = "x"`, no such field | written: a write asks for nothing | green |
+| 14 | `%form.phone%`, which a schema has and wasn't sent, handed to `contains`, `in`, `starts with` and `ends with` and their opposites, on either side (102) | it contains nothing and is in nothing, no error | green |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
 
