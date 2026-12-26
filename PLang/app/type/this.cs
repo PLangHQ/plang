@@ -120,7 +120,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// kind (<see cref="global::app.type.kind.@this.IsEmpty"/>), which knows this type and is never
     /// written. Read-only once born: a type object is shared (a program row's declared type, the
     /// registry's entries), so a different kind is a different type object. Given no kind, the type
-    /// takes its empty kind.
+    /// takes its empty kind, or its class's own: the first who asks has it made, and two at once get one.
     /// </summary>
     // JsonIgnore: a kind is a type now, so walking this member in raw STJ reflection recurses
     // (kind.kind.kind…). The kind's wire form is its name, written by Write/Output, never by STJ.
@@ -128,32 +128,40 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     [System.Diagnostics.CodeAnalysis.AllowNull]
     public global::app.type.kind.@this kind
     {
-        get => _kind;
-        init => _kind = value ?? BornKind();
+        get => _kind ?? System.Threading.Interlocked.CompareExchange(ref _kind, Unasked(), null) ?? _kind;
+        init => _kind = value;
     }
-    private readonly global::app.type.kind.@this _kind;
+    // Null until somebody asks for it: most types are made, held by a value and never asked.
+    private global::app.type.kind.@this? _kind;
+
+    // The name of the kind that this type's class is asked for, empty for its own format; null when no class is asked.
+    private readonly string? _format;
+
+    // The kind of a type that wasn't given one: what its class declares, else the bare kind of that name.
+    private global::app.type.kind.@this Unasked()
+        => _format is not { } name ? BornKind()
+            : Declared(name) ?? (name.Length == 0 ? BornKind() : new global::app.type.kind.@this(name));
 
     /// <summary>This type's empty kind — a plain type mints one for its name. A kind is itself a type
-    /// (<c>kind : type</c>); the empty kind answers itself here (never a new one), ending the ctor's
-    /// kind-minting chain. Serializers are kept off <see cref="kind"/> (JsonIgnore), so the self-kind
-    /// never loops a walk.</summary>
+    /// (<c>kind : type</c>); the empty kind answers itself here (never a new one). Serializers are kept off
+    /// <see cref="kind"/> (JsonIgnore), so the self-kind never loops a walk.</summary>
     protected virtual global::app.type.kind.@this BornKind() => new global::app.type.kind.empty.@this(this);
 
     /// <summary>The kind this type's class declares for <paramref name="name"/> — or its own format for the empty
     /// name — read from the class's <c>[Format]</c>: the facts (MIME, extension, whether it is characters) a
-    /// value carries without asking the app, a kind of this type. Null when the class declares no such format, so the
-    /// bare by-name kind stays. Only a class-built type asks: a value born through an operator, with no app.</summary>
-    private global::app.type.kind.@this? Declared(string? name)
+    /// value carries without asking the app, a kind of this type. Null when the class declares no such format, or is no
+    /// item's. Only a class-built type asks: a value born through an operator, with no app.</summary>
+    private global::app.type.kind.@this? Declared(string name)
     {
-        var wanted = name ?? "";
+        if (_clrType is not { } clr || !typeof(item.@this).IsAssignableFrom(clr)) return null;
         global::app.Attributes.FormatAttribute? format = null;
-        foreach (var attribute in ClrType!.GetCustomAttributes(typeof(global::app.Attributes.FormatAttribute), inherit: false))
+        foreach (var attribute in clr.GetCustomAttributes(typeof(global::app.Attributes.FormatAttribute), inherit: false))
             if (attribute is global::app.Attributes.FormatAttribute fmt
-                && string.Equals(fmt.Name, wanted, System.StringComparison.OrdinalIgnoreCase)) { format = fmt; break; }
+                && string.Equals(fmt.Name, name, System.StringComparison.OrdinalIgnoreCase)) { format = fmt; break; }
         if (format == null) return null;
         var facts = (global::app.type.kind.@this)System.Activator.CreateInstance(
-            typeof(global::app.type.kind.format.@this<>).MakeGenericType(ClrType), format, this, null, null)!;
-        return wanted.Length == 0 ? new global::app.type.kind.empty.@this(this, facts) : facts;
+            typeof(global::app.type.kind.format.@this<>).MakeGenericType(clr), format, this, null, null)!;
+        return name.Length == 0 ? new global::app.type.kind.empty.@this(this, facts) : facts;
     }
 
     /// <summary>
@@ -230,7 +238,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     public @this(string name, string? kind = null, bool strict = false, global::app.type.item.template.kind.@this? template = null)
     {
         Name = name.ToLowerInvariant();
-        _kind = string.IsNullOrEmpty(kind) ? BornKind() : new global::app.type.kind.@this(kind);
+        if (!string.IsNullOrEmpty(kind)) _kind = new global::app.type.kind.@this(kind);
         Strict = strict;
         Template = template;
     }
@@ -991,16 +999,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// type answers its MIME / extension / text without asking an app. A class that declares no such format keeps the
     /// bare by-name kind. It exists for the values born through an operator, with no app's list to be born from.</summary>
     internal @this(string name, System.Type? clrType, string? kind = null, bool strict = false, global::app.type.item.template.kind.@this? template = null)
-        : this(name, clrType, kind, strict, template, known: true)
-    {
-        if (clrType != null && typeof(item.@this).IsAssignableFrom(clrType) && Declared(kind) is { } format)
-            _kind = format;
-    }
+        : this(name, clrType, strict, template) => _format = kind ?? "";
 
     // A type born knowing its C# class — its identity: the class, and its namespace for an item class. The registry's
     // entries are born here; their own format and kinds are the app's, held at enlist.
-    private @this(string name, System.Type? clrType, string? kind, bool strict, global::app.type.item.template.kind.@this? template, bool known)
-        : this(name, kind, strict, template)
+    private @this(string name, System.Type? clrType, bool strict, global::app.type.item.template.kind.@this? template)
+        : this(name, kind: null, strict, template)
     {
         _clrType = clrType;
         if (clrType != null && typeof(item.@this).IsAssignableFrom(clrType))
@@ -1010,18 +1014,18 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>A kinded type of <paramref name="family"/> ({text, md}, {choice, operator}): born holding the family
     /// entry, whose facts it reads; its class is the one <paramref name="kind"/> makes of the family's.</summary>
     internal @this(@this family, global::app.type.kind.@this? kind, bool strict, global::app.type.item.template.kind.@this? template)
-        : this(family.Name, kind != null ? kind.Of(family.ClrType) : family.ClrType, kind?.Name, strict, template, known: true)
+        : this(family.Name, kind != null ? kind.Of(family.ClrType) : family.ClrType, strict, template)
     {
         _family = family;
-        _kind = kind ?? new global::app.type.kind.empty.@this(this);
+        _kind = kind;
     }
 
     /// <summary>A type whose own kind is a given <paramref name="ownKind"/> — the seam a nested kind rides
     /// (<c>{list, kind: {list, kind: path}}</c>): a kind, itself a type, is another type's kind. <paramref name="family"/>
-    /// is the fallback entry. A null <paramref name="ownKind"/> leaves the born empty kind.</summary>
+    /// is the fallback entry. A null <paramref name="ownKind"/> leaves the empty kind.</summary>
     internal @this(string name, global::app.type.kind.@this? ownKind, @this? family) : this(name)
     {
-        if (ownKind != null) _kind = ownKind;
+        _kind = ownKind;
         _family = family;
     }
 
@@ -1036,7 +1040,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// fact names its property types, so it is read once every type's name is known. Without the list the type is
     /// its identity alone.
     /// </summary>
-    internal @this(string name, System.Type clr, list.@this? types) : this(name, clr, null, false, null, known: true)
+    internal @this(string name, System.Type clr, list.@this? types) : this(name, clr, false, null)
     {
         // The type entity's own wire shape and kinds are taught by the prompt's type reference, not as facts.
         _list = clr == typeof(@this) ? null : types;
