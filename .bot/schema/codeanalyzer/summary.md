@@ -100,3 +100,9 @@ reads itself (IDecode), a code.load dll included.
 ## v26 (70999e672, a type per kind of schema): PASS
 - Probes on it and on its parent give the same output; a row holds the same. Two small placements noted.
 - Next: the list rows fix (163), same round; then the bench when load is under 3. Report: v26/report.md.
+
+## v27 (c0fcec0bd, a typed list's rows are born as its rows' type): FAIL
+- A `list<choice<V>>` row throws now: `%!app.goal.list.setting.visibility%` can't be read once set. Cause: the list's
+  element type is the glued name `choice<visibility>`, not `{choice, visibility}`.
+- Also: `Lower` (49ae60442) leaves a raw string row a string. Everything else holds, old saves included.
+- Next: review the fix; the bench when load is under 3. Report: v27/report.md.

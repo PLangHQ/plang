@@ -1528,6 +1528,34 @@
         "health": "same behaviour",
         "notes": "163 to come"
       }
+    },
+    {
+      "id": "bfb6d91c-c480-4a70-ac01-62b2215c5b59",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T18:12:00Z",
+      "timestamp_end": "2026-12-26T18:27:13Z",
+      "intent": "Review c0fcec0bd (a typed list makes each row as its rows type)",
+      "before": {
+        "assumptions": "a one line change",
+        "risk": "a Create that read a null type as its own"
+      },
+      "plan": ".bot/schema/codeanalyzer/v27/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v27/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes on the commit and the one before; saves by 2f800c843 read by the tip; no source changed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "a list of choice row throws",
+        "notes": "to the coder"
+      }
     }
   ]
 }
