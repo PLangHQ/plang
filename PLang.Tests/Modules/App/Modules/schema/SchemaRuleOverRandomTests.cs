@@ -26,6 +26,20 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         // a top that says no field of its own, only its parts do, is where a name is easiest lost
         public JsonObject Top()
         {
+            // the file says an object itself, and a part says only a condition of it
+            if (Chance(25))
+            {
+                var both = Object(1, true);
+                var name = One(Objects);
+                var fields = both["properties"] as JsonObject;
+                if (fields == null) both["properties"] = fields = new JsonObject();
+                if (fields[name] == null)
+                    fields[name] = new JsonObject { ["type"] = "object", ["properties"] = new JsonObject { ["r"] = new JsonObject { ["type"] = "integer" } } };
+                both["if"] = Asks(1);
+                both["then"] = new JsonObject { ["properties"] = new JsonObject { [name] = Bare(1) } };
+                both.Remove("else");
+                return both;
+            }
             if (!Chance(35)) return Object(1, true);
             var file = new JsonObject { ["type"] = "object", ["if"] = Asks(1), ["then"] = Object(2, false) };
             if (hasAnyOf && Chance(30)) file["anyOf"] = new JsonArray(Object(2, false), new JsonObject());
@@ -51,6 +65,8 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 foreach (var name in Objects) if (Chance(25)) fields[name] = Object(depth + 1, true);
                 if (Chance(20)) fields["rows"] = new JsonObject { ["type"] = "array", ["items"] = Object(depth + 1, true) };
             }
+            // a part's object that says only a condition: what the condition names is said nowhere else
+            if (!isTyped && depth < 3 && Chance(30)) fields[One(Objects)] = Bare(depth);
             if (fields.Count > 0) schema["properties"] = fields;
             // only of a field said right here: a `required` naming none is an error in the file
             if (fields.Count > 0 && Chance(6)) schema["required"] = new JsonArray(fields.ElementAt(random.Next(fields.Count)).Key);
@@ -67,6 +83,19 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             if (hasAnyOf && depth < 3 && Chance(20))
                 schema["anyOf"] = new JsonArray(Object(depth + 1, false), Chance(40) ? new JsonObject() : Object(depth + 1, false));
             return schema;
+        }
+
+        // an object that says only a condition: a `not`, or an `if` with its `then`
+        private JsonObject Bare(int depth)
+        {
+            var bare = new JsonObject { ["type"] = "object" };
+            if (Chance(50)) bare["not"] = Asks(depth + 1);
+            else
+            {
+                bare["if"] = Asks(depth + 1);
+                bare["then"] = Object(depth + 2, false);
+            }
+            return bare;
         }
 
         // a question about one text, here or one object further in; a number asked `7` of is never so
@@ -100,7 +129,8 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             if (random.Next(100) < 30) value[name] = random.Next(100) < 8 ? JsonValue.Create("x") : JsonValue.Create(random.Next(1, 4));
         if (random.Next(100) < 10) value["z"] = "z";
         if (depth >= 3) return value;
-        foreach (var name in Objects) if (random.Next(100) < 35) value[name] = Value(random, depth + 1);
+        // at the top most values hold their objects: there is something for a part to say of
+        foreach (var name in Objects) if (random.Next(100) < (depth == 1 ? 65 : 35)) value[name] = Value(random, depth + 1);
         if (random.Next(100) < 25)
             value["rows"] = new JsonArray(Enumerable.Range(0, random.Next(0, 3)).Select(_ => (JsonNode)Value(random, depth + 1)).ToArray());
         return value;
@@ -150,12 +180,84 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     private static string Seen(int seed, JsonObject file, JsonNode value, string what)
         => $"\nseed {seed}: {what}\n  file  {file.ToJsonString()}\n  value {value.ToJsonString()}";
 
-    // ── 12z: made again of what was made, a value is the same ──
+    // ── what a file names, read from its json here and never from plang's answer (113) ──
 
-    private async Task MadeAgain(int files, int values)
+    // each place any part of `schema` names, a condition's too, whether the part applies or not: `.a.q`, `.rows[].k`
+    private static IEnumerable<string> Named(JsonNode? schema, string place)
+    {
+        if (schema is not JsonObject node) yield break;
+        if (node["properties"] is JsonObject fields)
+            foreach (var (name, field) in fields)
+            {
+                yield return $"{place}.{name}";
+                foreach (var inside in Named(field, $"{place}.{name}")) yield return inside;
+            }
+        foreach (var inside in Named(node["items"], place + "[]")) yield return inside;
+        foreach (var word in (string[])["if", "then", "else", "not"])
+            foreach (var inside in Named(node[word], place)) yield return inside;
+        foreach (var word in (string[])["allOf", "anyOf"])
+            foreach (var part in node[word] as JsonArray ?? [])
+                foreach (var inside in Named(part, place)) yield return inside;
+    }
+
+    // each name sent in `value` that an `if` or a `not` asked of it names: asked by the file, or by a part that applies
+    // to the value. No `anyOf` here.
+    private static IEnumerable<string> Asked(JsonNode? schema, JsonNode? value, string place)
+    {
+        if (schema is not JsonObject node) yield break;
+        if (value is JsonArray rows)
+        {
+            for (var at = 0; at < rows.Count; at++)
+                foreach (var one in Asked(node["items"], rows[at], $"{place}[{at}]")) yield return one;
+            yield break;
+        }
+        if (value is not JsonObject sent) yield break;
+        foreach (var word in (string[])["if", "not"])
+            foreach (var one in Names(node[word], sent, place)) yield return one;
+        if (node["properties"] is JsonObject fields)
+            foreach (var (name, field) in fields)
+                foreach (var one in Asked(field, sent[name], $"{place}.{name}")) yield return one;
+        foreach (var part in node["allOf"] as JsonArray ?? [])
+            foreach (var one in Asked(part, sent, place)) yield return one;
+        if (node["if"] is { } question)
+            foreach (var one in Asked(node[Holds(question, sent) ? "then" : "else"], sent, place)) yield return one;
+    }
+
+    // the names a condition names that were sent
+    private static IEnumerable<string> Names(JsonNode? condition, JsonObject sent, string place)
+    {
+        if (condition?["properties"] is not JsonObject asked) yield break;
+        foreach (var (name, inside) in asked)
+        {
+            if (sent[name] is not { } value) continue;
+            yield return $"{place}.{name}";
+            if (value is JsonObject further)
+                foreach (var one in Names(inside, further, $"{place}.{name}")) yield return one;
+        }
+    }
+
+    // whether a condition of these files holds: what it requires is there, and each name that is there is what it asks
+    private static bool Holds(JsonNode condition, JsonObject sent)
+    {
+        if ((condition["required"] as JsonArray ?? []).Any(name => sent[name!.GetValue<string>()] == null)) return false;
+        foreach (var (name, asked) in condition["properties"] as JsonObject ?? [])
+        {
+            if (sent[name] is not { } value) continue;
+            if (asked!["const"] is { } expected
+                ? value is not JsonValue leaf || leaf.ToJsonString() != expected.ToJsonString()
+                : value is not JsonObject further || !Holds(asked, further)) return false;
+        }
+        return true;
+    }
+
+    // ── 12z: made again of what was made, a value is the same. 12aa (113): and what was made has each name sent that a
+    // condition asked of it names ──
+
+    private async Task MadeAgain(int files, int values, bool asksNames = false)
     {
         var wrong = new List<string>();
         var made = 0;
+        var asked = 0;
         for (var number = 0; number < files; number++)
         {
             var seed = Seed + number;
@@ -176,6 +278,16 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                     continue;
                 }
                 made++;
+                if (asksNames)
+                {
+                    var names = Asked(file, value, "").Distinct().ToList();
+                    var has = Places((await Holds("form"))!, "").ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+                    asked += names.Count;
+                    var lost = names.Where(place => !has.Contains(place)).ToList();
+                    if (lost.Count > 0)
+                        wrong.Add(Seen(seed, file, value, $"made {Written((await Holds("form"))!)}, without {string.Join(", ", lost)}"));
+                    continue;
+                }
                 var held = Written((await Holds("form"))!);
                 var second = await again.Start(Ctx);
                 if (!second.Success) wrong.Add(Seen(seed, file, value, $"made {held}, refused of that: {second.Error!.Message}"));
@@ -186,6 +298,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
         // files that refuse everything would say nothing
         await Assert.That(made).IsGreaterThan(files * values / 4);
+        if (asksNames) await Assert.That(asked).IsGreaterThan(files);
     }
 
     [Test]
@@ -194,12 +307,20 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     [Test, Explicit]
     public Task S212z_MadeAgain_Long() => MadeAgain(files: 4000, values: 20);
 
-    // ── 8o: `set %form.x% = v` beside `as` of the whole with v in it ──
+    [Test]
+    public Task S212aa_WhatIsMade_HasEachNameSentThatAConditionAskedOfItNames() => MadeAgain(files: 150, values: 8, asksNames: true);
 
-    private async Task WriteBesideAs(int files, int values)
+    [Test, Explicit]
+    public Task S212aa_Asked_Long() => MadeAgain(files: 4000, values: 20, asksNames: true);
+
+    // ── 8o: `set %form.x% = v` beside `as` of the whole with v in it. 8p (113): and a write that is taken has each place
+    // sent in v that any part of the file names there ──
+
+    private async Task WriteBesideAs(int files, int values, bool asksNames = false)
     {
         var wrong = new List<string>();
         var held = 0;
+        var named = 0;
         for (var number = 0; number < files; number++)
         {
             var seed = Seed + number;
@@ -240,6 +361,23 @@ public class SchemaRuleOverRandomTests : SchemaFixture
                 var has = after == null ? [] : Places(after, x).Prepend(x).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
                 var what = $"set %form.{x}% = {v.ToJsonString()}";
 
+                if (asksNames)
+                {
+                    if (!wrote.Success)
+                    {
+                        if (!wrote.Error!.Message.Contains(x))
+                            wrong.Add(Seen(seed, file, value, $"{what}: refused, naming no place: {wrote.Error.Key}: {wrote.Error.Message}"));
+                        continue;
+                    }
+                    var said = Named(file, "").ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+                    var theirs = sent.Where(place => said.Contains("." + System.Text.RegularExpressions.Regex.Replace(place, @"\[\d+\]", "[]"))).ToList();
+                    named += theirs.Count;
+                    var lost = theirs.Where(place => !has.Contains(place)).ToList();
+                    if (lost.Count > 0)
+                        wrong.Add(Seen(seed, file, value, $"{what}: taken, {(after == null ? "nothing" : Written(after))}, without {string.Join(", ", lost)}"));
+                    continue;
+                }
+
                 if (taken.Success && sent.All(keeps.Contains))
                 {
                     held++;
@@ -258,7 +396,8 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             }
         }
         await Assert.That(string.Join("", wrong)).IsEqualTo("");
-        await Assert.That(held).IsGreaterThan(files * values / 8);
+        // files that say nothing of what is written would say nothing here
+        await Assert.That(asksNames ? named : held).IsGreaterThan(files * values / 8);
     }
 
     [Test]
@@ -266,4 +405,10 @@ public class SchemaRuleOverRandomTests : SchemaFixture
 
     [Test, Explicit]
     public Task S308o_WriteBesideAs_Long() => WriteBesideAs(files: 4000, values: 20);
+
+    [Test]
+    public Task S308p_AWriteThatIsTaken_HasEachPlaceSentThatAnyPartNames() => WriteBesideAs(files: 150, values: 8, asksNames: true);
+
+    [Test, Explicit]
+    public Task S308p_Named_Long() => WriteBesideAs(files: 4000, values: 20, asksNames: true);
 }
