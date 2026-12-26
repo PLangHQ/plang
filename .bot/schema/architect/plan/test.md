@@ -402,9 +402,9 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 9 | what the model is sent for the short form | json schema. Read by the file's own reader it gives the same type, for each type a file has a word for; `binary` and `image` are a string that says it is bytes in base64, and a number's precision is `integer` or `number` (168) |
 | 10 | the file is missing, or no schema | the step's error, and the model isn't asked |
 | 11 | the file's name from a variable (34, 48) | refused, and the model isn't asked |
-| 12 | an answer kept from before (the cache) | the same value as a fresh one, its type with it. The file changed since: asked again |
+| 12 | an answer kept from before (the cache) | the same value as a fresh one, its type with it. The file changed since: asked again. What was kept has no answer's text that reads: asked again (169) |
 | 13 | an answer that doesn't fit | never kept in the cache |
-| 14 | `OnValidateResponse` beside a schema | asked only when the answer fits, with what it gets today; the two share `Limit.retry` |
+| 14 | `OnValidateResponse` beside a schema | asked only when the answer fits; `%response%` is the review, its score a number (169), and with no schema the text it gets today; the two share `Limit.retry` |
 | 15 | a query that continues one, with no schema of its own | the one it continues is sent, as today, and checked too |
 | 16 | the answer handed straight to a call | the callee gets a review |
 | 17 | a tool's parameters | the same as today for each plain type, but a `dict` is an "object" (82; "string" today), and a date or a time says its `format` too (168); a `list of text` says its rows are strings |
@@ -412,10 +412,11 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 19 | at build: a query with a schema (a file, the short form, `list of`), then a set with no `as`; then run, with a goal on review's `on.create` | the set gets no type (168); `%review%` is a review, and the goal ran once |
 | 20 | `Format=md` beside a schema's file and beside the short form; beside free words (82) | refused, at the build too, and the model isn't asked; the words are sent, and the answer is text of kind md. Today the schema and the words are dropped unsaid |
 | 21 | `Schema=""`, when the step is built and when it runs (101) | no schema: the build doesn't answer json, and the model is asked as with none |
-| 22 | a file whose sensitive field has an `enum`; a `const`; a `default`; `examples`; the same in a file it names (168) | refused, naming the field and nothing of what it holds, and the model isn't asked. The same file in a set is as before |
+| 22 | a file whose sensitive field has an `enum`; a `const`; a `default`; `examples`; the same in a file it names; `examples` on the whole, which holds the field; a field that is sensitive by `$ref`, with a `const` in an `if` (168, 169). A `pattern` on it; a `description` | refused, naming the field and nothing of what it holds, and the model isn't asked. The same file in a set is as before. Sent, both |
 | 23 | what is a schema (168): `{name: "the person's name", kind: "adult or child"}`; `{name: "dict", schema: {score: "nmber"}}`; `{name: "dict", kind: "nmber"}` | free words, sent and not checked; an error that names `nmber`, and the model isn't asked; the same |
 | 24 | `Limit={tool: 1}`, the model asks for a tool again, with a schema and without (168) | an error, `%review%` isn't set; as today, `!Truncated` |
 | 25 | `%review!Schema%` with a file, and with free words (168) | `review`; the words |
+| 26 | with a schema: an answer that never fits; one that is no json; the tool limit (169) | nothing of the answer is in the error, its `detail` neither |
 
 ## Stage 7: a sensitive field
 
@@ -433,7 +434,10 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 10 | `uniqueItems` on two equal secrets, a list of them and inside rows (66) | the same, so a problem, that shows neither; two different ones fit |
 | 11 | the short form, `{name: text, password: sensitive}`; `list of sensitive` | as 1; each row |
 | 12 | an `if` or an `anyOf` that asks about a secret's field | answered on its characters, and no problem tells which way it went by showing them |
-| 13 | an llm step whose schema has a sensitive field: `%review!RawResponse%`, `%review!Messages%`, debug's response, the kept answer, a query that continues it (168) | waits for security's word before it gets its answers: none of them shows the secret, and the kept answer gives the field back |
+| 13 | an llm step whose schema has a sensitive field: `%review!RawResponse%`, `%review!Messages%`, debug's response, the kept answer, a query that continues it (168) | none of them shows the secret: the text is `****`, and the turn and debug show the answer with `****` at the field, the rest readable. The kept answer gives the field back (169) |
+| 14 | the same with an answer that has the key twice; the field under a name the schema lacks; its letters as `\u` (169) | nothing of it shows anywhere |
+| 15 | an answer that doesn't fit, or is no json, with a sensitive field in the schema (169) | debug shows `****` whole, and so does the error's detail |
+| 16 | the model answers `****` in the sensitive field (169); a form sent with `****` there | doesn't fit, and it is asked again; the form's is taken |
 
 Row 2's last part is new: a file may hold a secret's own value in an `enum` or a `const`, and the message lists what is allowed today.
 
