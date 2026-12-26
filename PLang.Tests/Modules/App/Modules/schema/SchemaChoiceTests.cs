@@ -86,6 +86,42 @@ public class SchemaChoiceTests : SchemaRuleFixture
         await Within(20, () => Stops(Make("%n%", "a.schema.json"), "nested deeper than 64"));
     }
 
+    // ── 12g (94): the same inside a `not` and an `if`, on a value that is any besides. Red it may end the process ──
+
+    [Test]
+    [Arguments("\"not\": { \"$ref\": \"#/$defs/t\" }")]
+    [Arguments("\"if\": { \"$ref\": \"#/$defs/t\" }, \"else\": {}")]
+    public async Task S212g_AThousandDeep_InANotOrAnIf_IsRefused(string part)
+    {
+        File(Rule, $$"""
+            { "type": "object", "properties": { "v": { {{part}} } },
+              "$defs": { "t": { "type": "object", "properties": { "next": { "$ref": "#/$defs/t" } } } } }
+            """);
+        var steps = new List<string> { "variable.set(Name=%n%, Value={})" };
+        for (var i = 1; i < 1000; i++) steps.Add("variable.set(Name=%n%, Value={next: %n%})");
+        await Succeeds([.. steps]);
+
+        await Within(20, () => Stops(Make("{v: %n%}", Rule), "nested deeper than 64"));
+    }
+
+    // ── 12h (94): `as %a!type%` is the file's type, not the one the parts gave %a% ──
+
+    [Test]
+    public async Task S212h_AsAnothersType_IsAsIfMadeByTheFile()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "country": { "type": "string" } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "state": { "type": "string" } } } }
+            """);
+        await Succeeds($"variable.set(Name=%a%, Value={{country: \"US\", state: \"WA\"}}, Type=\"{Rule}\")",
+            "variable.set(Name=%c%, Value={country: \"IS\", state: \"x\"})",
+            "variable.set(Name=%b%, Value=%c%, Type=%a!type%)");
+
+        await Assert.That(await Text("b.country")).IsEqualTo("IS");
+        await Stops(["output.write(Data=%b.state%)"], "state");
+    }
+
     // ── 12e: one file, one type, whichever parts applied ──
 
     [Test]

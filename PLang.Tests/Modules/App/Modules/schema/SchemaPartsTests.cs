@@ -132,7 +132,38 @@ public class SchemaPartsTests : SchemaRuleFixture
     }
 
     // ── 17a, 17b: schemas that combine each other, or in very many ways (86, 87) ──
-    // Red today they never end and take the machine's memory: run them only with a memory limit (DOTNET_GCHeapHardLimit).
+    // Red they never end and take the machine's memory: run them only with a memory limit (DOTNET_GCHeapHardLimit).
+    // Slow is told from never ending against the machine's own pace, not by the clock: an ordinary file of 200 named
+    // schemas is read first, and the case takes at most 30 times what that took.
+
+    private async Task<double> Seconds(int within, Func<Task> work)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Within(within, work);
+        return clock.Elapsed.TotalSeconds;
+    }
+
+    private void Ordinary(string name)
+    {
+        var defs = string.Join(", ", Enumerable.Range(0, 200).Select(i =>
+            $"\"d{i}\": {{ \"type\": \"object\", \"properties\": {{ \"a\": {{ \"$ref\": \"#/$defs/d{i + 1}\" }} }} }}"));
+        File(name, $$"""{ "type": "object", "properties": { "v": { "$ref": "#/$defs/d0" } }, "$defs": { {{defs}}, "d200": { "type": "object" } } }""");
+    }
+
+    private async Task Ends(Func<Task> work)
+    {
+        // two of them: the first warms the code, the second is read from its file as the case's is
+        Ordinary("warm.schema.json");
+        Ordinary("ordinary.schema.json");
+        await Seconds(300, () => Made("{}", "warm.schema.json"));
+        var ordinary = await Seconds(300, () => Made("{}", "ordinary.schema.json"));
+        var bound = 30 * Math.Max(ordinary, 0.2);
+
+        var took = await Seconds((int)Math.Ceiling(bound), work);
+
+        Console.Out.WriteLine($"17: {took:F2}s; an ordinary file of 200, {ordinary:F2}s");
+        await Assert.That(took).IsLessThan(bound);
+    }
 
     [Test]
     public async Task S217a_TwoThatCombineEachOther_AreRead_AndAreBoth()
@@ -144,7 +175,7 @@ public class SchemaPartsTests : SchemaRuleFixture
                 "Q": { "type": "object", "properties": { "f": { "allOf": [ { "$ref": "#/$defs/Q" }, { "$ref": "#/$defs/P" } ] } } } } }
             """);
 
-        await Within(5, () => Made("{v: {f: {}}}", Rule));
+        await Ends(() => Made("{v: {f: {}}}", Rule));
 
         await Is("form.v.f", "P", true);
         await Is("form.v.f", "Q", true);
@@ -160,7 +191,7 @@ public class SchemaPartsTests : SchemaRuleFixture
               "$defs": { "P": {{Def("P", "Q")}}, "Q": {{Def("Q", "R")}}, "R": {{Def("R", "P")}} } }
             """);
 
-        await Within(5, () => Made("{v: {f: {f: {}}}}", Rule));
+        await Ends(() => Made("{v: {f: {f: {}}}}", Rule));
     }
 
     [Test]
@@ -173,7 +204,7 @@ public class SchemaPartsTests : SchemaRuleFixture
               "$defs": { {{defs}}, "d30": { "type": "object" }, "other": { "type": "object" } } }
             """);
 
-        await Within(5, async () =>
+        await Ends(async () =>
         {
             await Made("{v: {}}", Rule);
             await Is("form.v", "other", false);
@@ -192,7 +223,7 @@ public class SchemaPartsTests : SchemaRuleFixture
                 {{defs}}, "q20": { "type": "object" } } }
             """);
 
-        await Within(5, () => Stops(Make("{v: {}}", Rule), "combine"));
+        await Ends(() => Stops(Make("{v: {}}", Rule), "combine"));
     }
 
     [Test]
