@@ -1,10 +1,10 @@
 {
   "name": "AFieldNotSent",
-  "comment": "a field the schema has and the data doesn't is not there, and reads as empty",
+  "comment": "a field the schema has and the data doesn't reads as empty, and is not there",
   "step": [
     {
       "index": 0,
-      "text": "variable.set(Name=%request%, Value={name: \"Jon\", email: \"jon@example.com\"})",
+      "text": "set %request% = {name: \"Jon\", email: \"jon@example.com\"}",
       "line": {
         "number": 3,
         "indent": 0
@@ -53,7 +53,7 @@
     },
     {
       "index": 1,
-      "text": "variable.set(Name=%form%, Value=%request%, Type=\"createUser.schema.json\")",
+      "text": "set %form% = %request% as createUser.schema.json",
       "line": {
         "number": 4,
         "indent": 0
@@ -120,22 +120,23 @@
     },
     {
       "index": 2,
-      "text": "variable.exists(Name=%form.phone%); assert.equals(Expected=false, Actual=%!data%)",
+      "text": "write out \"Call %form.phone%.\"",
       "line": {
         "number": 5,
         "indent": 0
       },
       "code": [
         {
-          "module": "variable",
-          "name": "exists",
+          "module": "output",
+          "name": "write",
           "property": [
             {
-              "name": "Name",
+              "name": "Data",
               "type": {
-                "name": "variable"
+                "name": "text",
+                "template": "plang"
               },
-              "value": "%form.phone%",
+              "value": "Call %form.phone%.",
               "variable": [
                 {
                   "text": "%form.phone%",
@@ -151,43 +152,12 @@
               ]
             }
           ]
-        },
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%!data%",
-              "variable": [
-                {
-                  "text": "%!data%",
-                  "code": [
-                    {
-                      "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
         }
       ]
     },
     {
       "index": 3,
-      "text": "variable.set(Name=%text%, Value=\"Call %form.phone%.\")",
+      "text": "set %text% = \"Call %form.phone%.\"",
       "line": {
         "number": 6,
         "indent": 0
@@ -250,7 +220,7 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"Call .\", Actual=%text%)",
+      "text": "assert %text% equals \"Call .\"",
       "line": {
         "number": 7,
         "indent": 0
@@ -288,9 +258,135 @@
           ]
         }
       ]
+    },
+    {
+      "index": 5,
+      "text": "check if variable %form.phone% exists, write to %there%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%form.phone%",
+              "variable": [
+                {
+                  "text": "%form.phone%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    },
+                    {
+                      "property": "phone"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%there%",
+              "variable": [
+                {
+                  "text": "%there%",
+                  "code": [
+                    {
+                      "variable": "there"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 5 uses variable.set, which the decider was not sure of (0.50)"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %there% is false",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%there%",
+              "variable": [
+                {
+                  "text": "%there%",
+                  "code": [
+                    {
+                      "variable": "there"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "AFieldNotSent.test.goal",
-  "hash": "756abeb3a1fd9c2a0018d9f59fc3f27a96c4ad87c1c837ec1f43a451a20cce3f"
+  "hash": "bb27bcf102a3b4cdcdc916724a12c1010769867356755781792e51a42b4f27cb"
 }

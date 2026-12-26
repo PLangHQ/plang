@@ -1,0 +1,446 @@
+{
+  "name": "AFieldRequiredWhenItApplies",
+  "comment": "red until a schema's if and then are taken\na card number is asked for when paying by card, and not otherwise",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %cash% = {pay: \"cash\"}",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%cash%",
+              "variable": [
+                {
+                  "text": "%cash%",
+                  "code": [
+                    {
+                      "variable": "cash"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"pay":"cash"}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %paid% = %cash% as pay.schema.json",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%paid%",
+              "variable": [
+                {
+                  "text": "%paid%",
+                  "code": [
+                    {
+                      "variable": "paid"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%cash%",
+              "variable": [
+                {
+                  "text": "%cash%",
+                  "code": [
+                    {
+                      "variable": "cash"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "pay.schema.json"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %paid.pay% equals \"cash\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "cash"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%paid.pay%",
+              "variable": [
+                {
+                  "text": "%paid.pay%",
+                  "code": [
+                    {
+                      "variable": "paid"
+                    },
+                    {
+                      "property": "pay"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "set %card% = {pay: \"card\"}",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%card%",
+              "variable": [
+                {
+                  "text": "%card%",
+                  "code": [
+                    {
+                      "variable": "card"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"pay":"card"}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "set %refused% = %card% as pay.schema.json, on error call Told",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%refused%",
+              "variable": [
+                {
+                  "text": "%refused%",
+                  "code": [
+                    {
+                      "variable": "refused"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%card%",
+              "variable": [
+                {
+                  "text": "%card%",
+                  "code": [
+                    {
+                      "variable": "card"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "pay.schema.json"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "Told"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %field% equals \"cardNumber\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "cardNumber"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%field%",
+              "variable": [
+                {
+                  "text": "%field%",
+                  "code": [
+                    {
+                      "variable": "field"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Told",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %field% = %!error.validation.list[0].field%",
+          "line": {
+            "number": 12,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%field%",
+                  "variable": [
+                    {
+                      "text": "%field%",
+                      "code": [
+                        {
+                          "variable": "field"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.validation.list[0].field%",
+                  "variable": [
+                    {
+                      "text": "%!error.validation.list[0].field%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "validation"
+                        },
+                        {
+                          "property": "list"
+                        },
+                        {
+                          "index": {
+                            "number": 0
+                          }
+                        },
+                        {
+                          "property": "field"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "22b761fed7e97253e5dfb89bec2bddbc2a5dae3eb034f762e4140fa34563cbe9"
+    }
+  ],
+  "visibility": "Public",
+  "file": "AFieldRequiredWhenItApplies.test.goal",
+  "hash": "b35d3aed96efdc0039e709723cd939b7325b00dc47d3ecf82efa030ab928c5b0"
+}

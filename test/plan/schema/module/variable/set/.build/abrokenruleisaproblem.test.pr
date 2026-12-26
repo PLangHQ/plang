@@ -1,10 +1,10 @@
 {
   "name": "ABrokenRuleIsAProblem",
-  "comment": "a value of the right type that breaks a rule is a problem naming the field and the rule",
+  "comment": "each broken rule is told by its field and what is allowed",
   "step": [
     {
       "index": 0,
-      "text": "variable.set(Name=%request%, Value={age: 12})",
+      "text": "set %request% = {name: \"J\", code: \"ab\", color: \"Blue\", age: 12, email: \"nobody\"}",
       "line": {
         "number": 3,
         "indent": 0
@@ -36,7 +36,7 @@
               "type": {
                 "name": "dict"
               },
-              "value": {"age":12}
+              "value": {"name":"J","code":"ab","color":"Blue","age":12,"email":"nobody"}
             }
           ],
           "default": [
@@ -53,7 +53,7 @@
     },
     {
       "index": 1,
-      "text": "variable.set(Name=%form%, Value=%request%, Type=\"adult.schema.json\"); on.error(Recovery=[variable.set(Name=%field%, Value=%!error.validation.list[0].field%), variable.set(Name=%rule%, Value=%!error.validation.list[0].rule%)])",
+      "text": "set %form% = %request% as rules.schema.json, on error call Noted",
       "line": {
         "number": 4,
         "indent": 0
@@ -103,7 +103,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "adult.schema.json"
+              "value": "rules.schema.json"
             }
           ],
           "default": [
@@ -128,130 +128,15 @@
               },
               "value": [
                 {
-                  "module": "variable",
-                  "name": "set",
+                  "module": "goal",
+                  "name": "call",
                   "property": [
                     {
                       "name": "Name",
                       "type": {
-                        "name": "variable"
+                        "name": "goal"
                       },
-                      "value": "%field%",
-                      "variable": [
-                        {
-                          "text": "%field%",
-                          "code": [
-                            {
-                              "variable": "field"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "name": "Value",
-                      "type": {
-                        "name": "item",
-                        "template": "plang"
-                      },
-                      "value": "%!error.validation.list[0].field%",
-                      "variable": [
-                        {
-                          "text": "%!error.validation.list[0].field%",
-                          "code": [
-                            {
-                              "variable": "!error"
-                            },
-                            {
-                              "property": "validation"
-                            },
-                            {
-                              "property": "list"
-                            },
-                            {
-                              "index": {
-                                "number": 0
-                              }
-                            },
-                            {
-                              "property": "field"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "default": [
-                    {
-                      "name": "default",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": false
-                    }
-                  ]
-                },
-                {
-                  "module": "variable",
-                  "name": "set",
-                  "property": [
-                    {
-                      "name": "Name",
-                      "type": {
-                        "name": "variable"
-                      },
-                      "value": "%rule%",
-                      "variable": [
-                        {
-                          "text": "%rule%",
-                          "code": [
-                            {
-                              "variable": "rule"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "name": "Value",
-                      "type": {
-                        "name": "item",
-                        "template": "plang"
-                      },
-                      "value": "%!error.validation.list[0].rule%",
-                      "variable": [
-                        {
-                          "text": "%!error.validation.list[0].rule%",
-                          "code": [
-                            {
-                              "variable": "!error"
-                            },
-                            {
-                              "property": "validation"
-                            },
-                            {
-                              "property": "list"
-                            },
-                            {
-                              "index": {
-                                "number": 0
-                              }
-                            },
-                            {
-                              "property": "rule"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "default": [
-                    {
-                      "name": "default",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": false
+                      "value": "Noted"
                     }
                   ]
                 }
@@ -272,7 +157,7 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"age\", Actual=%field%)",
+      "text": "assert %message% contains \"name must have at least 2 characters\"",
       "line": {
         "number": 5,
         "indent": 0
@@ -280,32 +165,32 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "contains",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "age"
-            },
-            {
-              "name": "Actual",
+              "name": "Container",
               "type": {
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%field%",
+              "value": "%message%",
               "variable": [
                 {
-                  "text": "%field%",
+                  "text": "%message%",
                   "code": [
                     {
-                      "variable": "field"
+                      "variable": "message"
                     }
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "name must have at least 2 characters"
             }
           ]
         }
@@ -313,7 +198,7 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"minimum\", Actual=%rule%)",
+      "text": "assert %message% contains \"code must match ^[0-9]{3}$\"",
       "line": {
         "number": 6,
         "indent": 0
@@ -321,39 +206,275 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "contains",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "minimum"
-            },
-            {
-              "name": "Actual",
+              "name": "Container",
               "type": {
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%rule%",
+              "value": "%message%",
               "variable": [
                 {
-                  "text": "%rule%",
+                  "text": "%message%",
                   "code": [
                     {
-                      "variable": "rule"
+                      "variable": "message"
                     }
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "code must match ^[0-9]{3}$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %message% contains \"color\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "color"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %message% contains \"Green\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "Green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %message% contains \"age must be at least 18\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "age must be at least 18"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "assert %message% contains \"email must be an email address\"",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "email must be an email address"
             }
           ]
         }
       ]
     }
   ],
+  "child": [
+    {
+      "name": "Noted",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %message% = %!error.message%",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.message%",
+                  "variable": [
+                    {
+                      "text": "%!error.message%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "63251e9a54509e3f70652ee9587d85db89919735419cea0e9c5e8b68c0713ab4"
+    }
+  ],
   "visibility": "Public",
   "file": "ABrokenRuleIsAProblem.test.goal",
-  "hash": "54dca445246086e0ef56cdc059c993846ff1679c33d0dda9d75a4d562d1dc4c1"
+  "hash": "008b7bd05dd6ec402e468ce353c50f958abbb4eb908018cc2f12b6ec57b72353"
 }

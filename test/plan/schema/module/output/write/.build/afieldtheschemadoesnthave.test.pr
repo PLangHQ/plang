@@ -1,10 +1,10 @@
 {
   "name": "AFieldTheSchemaDoesntHave",
-  "comment": "a misspelled field stops the step and names it",
+  "comment": "writing a misspelled field stops the step and names it",
   "step": [
     {
       "index": 0,
-      "text": "variable.set(Name=%request%, Value={name: \"Jon\", email: \"jon@example.com\"})",
+      "text": "set %request% = {name: \"Jon\", email: \"jon@example.com\"}",
       "line": {
         "number": 3,
         "indent": 0
@@ -53,7 +53,7 @@
     },
     {
       "index": 1,
-      "text": "variable.set(Name=%form%, Value=%request%, Type=\"createUser.schema.json\")",
+      "text": "set %form% = %request% as createUser.schema.json",
       "line": {
         "number": 4,
         "indent": 0
@@ -120,7 +120,7 @@
     },
     {
       "index": 2,
-      "text": "output.write(Data=%form.phnoe%); on.error(Recovery=[variable.set(Name=%message%, Value=%!error.Message%)])",
+      "text": "write out %form.phnoe%, on error call Noted",
       "line": {
         "number": 5,
         "indent": 0
@@ -165,55 +165,15 @@
               },
               "value": [
                 {
-                  "module": "variable",
-                  "name": "set",
+                  "module": "goal",
+                  "name": "call",
                   "property": [
                     {
                       "name": "Name",
                       "type": {
-                        "name": "variable"
+                        "name": "goal"
                       },
-                      "value": "%message%",
-                      "variable": [
-                        {
-                          "text": "%message%",
-                          "code": [
-                            {
-                              "variable": "message"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "name": "Value",
-                      "type": {
-                        "name": "item",
-                        "template": "plang"
-                      },
-                      "value": "%!error.Message%",
-                      "variable": [
-                        {
-                          "text": "%!error.Message%",
-                          "code": [
-                            {
-                              "variable": "!error"
-                            },
-                            {
-                              "property": "Message"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "default": [
-                    {
-                      "name": "default",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": false
+                      "value": "Noted"
                     }
                   ]
                 }
@@ -234,7 +194,7 @@
     },
     {
       "index": 3,
-      "text": "assert.contains(Container=%message%, Value=\"phnoe\")",
+      "text": "assert %message% contains \"phnoe\"",
       "line": {
         "number": 6,
         "indent": 0
@@ -274,7 +234,79 @@
       ]
     }
   ],
+  "child": [
+    {
+      "name": "Noted",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %message% = %!error.message%",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.message%",
+                  "variable": [
+                    {
+                      "text": "%!error.message%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "63251e9a54509e3f70652ee9587d85db89919735419cea0e9c5e8b68c0713ab4"
+    }
+  ],
   "visibility": "Public",
   "file": "AFieldTheSchemaDoesntHave.test.goal",
-  "hash": "eb908249600d0e88b196d679c078e7109fc6a1968965d88b8311b437daa5560a"
+  "hash": "636d628e7f9c737f4a0517223e622810237e981f4862ca26a22d724e1e669811"
 }
