@@ -770,9 +770,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // business, not ToString's. Templates and catalog text print this.
     public override string ToString() => Face;
 
-    /// <summary>An event bound on a type runs for the type itself (its create, a goal's load before there is a goal) and
-    /// for each item of it (each goal, each action, a kind of it among them).</summary>
-    internal override bool Has(item.@this item) => base.Has(item) || item.Is(this);
+    /// <summary>An event bound on a type runs for each item of it (each goal, each action, a kind of it among them). A type
+    /// stands for the value being made of it (its create, a goal's load before there is a goal), which is what
+    /// <c>is</c> says it is: one on <c>dict</c> runs for a dict with a schema, one on <c>text</c> for a text of kind md.</summary>
+    internal override bool Has(item.@this item) => item is @this type ? type.Is(this) : item.Is(this);
 
     /// <summary>A type stands for each item of it.</summary>
     internal override bool IsMany => true;
