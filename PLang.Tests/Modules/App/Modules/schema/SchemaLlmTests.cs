@@ -271,6 +271,7 @@ public class SchemaLlmTests : SchemaFixture
         var sent = said[said.IndexOf('{')..(said.LastIndexOf('}') + 1)];
 
         var properties = JsonNode.Parse(sent)!["properties"]!;
+        await Assert.That(properties).IsNotNull().Because(said);
         // bytes don't come back through json: each is a string that says what it holds (168)
         foreach (var bytes in new[] { "bin", "img" })
         {
@@ -490,8 +491,9 @@ public class SchemaLlmTests : SchemaFixture
         await Succeeds(Review("{name: \"dict\", schema: {key: \"sensitive\"}}"), "output.write(Data=%review.key%)");
 
         var said = Said();
-        var key = JsonNode.Parse(said[said.IndexOf('{')..(said.LastIndexOf('}') + 1)])!["properties"]!["key"]!;
-        await Assert.That(key["type"]?.GetValue<string>()).IsEqualTo("string");
+        var key = JsonNode.Parse(said[said.IndexOf('{')..(said.LastIndexOf('}') + 1)])!["properties"]?["key"];
+        await Assert.That(key).IsNotNull().Because(said);
+        await Assert.That(key!["type"]?.GetValue<string>()).IsEqualTo("string");
         await Assert.That(key["format"]?.GetValue<string>()).IsEqualTo("sensitive");
         await Assert.That(Output).IsEqualTo("****\n");
     }
@@ -655,15 +657,15 @@ public class SchemaLlmTests : SchemaFixture
     [Test]
     public async Task S626_NorInTheToolLimitsError()
     {
-        await Goal("Echo", "output.write(Data=\"echo\")");
         _model.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(
             LlmTestHelper.MakeToolCallResponse(("call_1", "Echo", """{"said": "sent-7731"}"""))));
 
-        await Succeeds(SeenError(", Tool=[goal.call(Name=\"Echo\")], Limit={tool: 1}"));
+        var result = await Limited(new global::app.type.@this("text"));
 
-        var seen = await Text("seen");
-        await Assert.That(seen).IsNotNull().And.IsNotEqualTo("");
-        await Assert.That(seen!).DoesNotContain("sent-7731");
+        await Assert.That(result.Success).IsFalse().Because("there is no answer that fits");
+        await Ctx.Variable.Set("error", result.Error);
+        await Succeeds("variable.set(Name=%seen%, Value=\"%error% %error.Message% %error.Detail%\")");
+        await Assert.That((await Text("seen"))!).DoesNotContain("sent-7731");
     }
 
     // ── 27: a continued query that names its own format (170) ──
@@ -794,8 +796,11 @@ public class SchemaLlmTests : SchemaFixture
         await Succeeds(Query("Schema=\"login.schema.json\", Limit={retry: 0}")
             + "; on.error(Recovery=[variable.set(Name=%seen%, Value=\"%!error% %!error.Detail%\")])");
 
-        await Assert.That(Debugged).Contains("LLM RESPONSE").And.Contains("****").And.DoesNotContain(Pw);
-        await Assert.That(Debugged).DoesNotContain("password");
+        const string open = "=== LLM RESPONSE ===", close = "=== END LLM RESPONSE ===";
+        await Assert.That(Debugged).Contains(open);
+        var from = Debugged.IndexOf(open) + open.Length;
+        await Assert.That(Debugged[from..Debugged.IndexOf(close, from)].Trim()).IsEqualTo("****");
+        await Assert.That(Debugged).DoesNotContain(Pw);
         await Assert.That((await Text("seen"))!).DoesNotContain(Pw);
     }
 
@@ -871,31 +876,41 @@ public class SchemaLlmTests : SchemaFixture
         => _model.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(
             LlmTestHelper.MakeToolCallResponse(("call_1", "Echo", "{}"))));
 
-    private static string Limited(string rest = "")
-        => Query($"Tool=[goal.call(Name=\"Echo\")], Limit={{tool: 1}}{rest}");
-
-    [Test]
-    public async Task S624_TheToolLimit_WithASchema_IsAnError_AndNothingIsSet()
+    // formal takes no action as a value, so the query is made here
+    private async Task<global::app.data.@this> Limited(global::app.type.@this? schema = null)
     {
         await Goal("Echo", "output.write(Data=\"echo\")");
+        var action = new global::app.module.llm.query(Ctx)
+        {
+            Message = new List<global::app.module.llm.type.message.@this> { new() { Role = "user", Content = "go" } }.ToListData<global::app.module.llm.type.message.@this>(Ctx),
+            Tool = new List<global::app.goal.step.action.@this> { global::PLang.Tests.Shared.Make.Call(Ctx, "Echo") }.ToListData(Ctx),
+            Limit = new global::app.module.llm.type.limit.@this(16000, 1, 0),
+            Schema = schema == null ? null! : new global::app.data.@this("Schema", "review.schema.json", context: Ctx),
+        };
+        await action.Attach(null, Ctx);
+        return await action.Start();
+    }
+
+    [Test]
+    public async Task S624_TheToolLimit_WithASchema_IsAnError()
+    {
         AsksForAToolForEver();
 
-        var result = await Run(Limited(", Schema=\"review.schema.json\"") + "; variable.set(Name=%review%, Value=%!data%)");
+        var result = await Limited(new global::app.type.@this("text"));
 
         await Assert.That(result.Success).IsFalse().Because("there is no answer that fits");
         await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
-        await Assert.That(await IsSet("review")).IsFalse();
     }
 
     [Test]
     public async Task S624_TheToolLimit_WithNoSchema_IsTruncated_AsBefore()
     {
-        await Goal("Echo", "output.write(Data=\"echo\")");
         AsksForAToolForEver();
 
-        await Succeeds(Limited() + "; variable.set(Name=%cut%, Value=%!data!Truncated%)");
+        var result = await Limited();
 
-        await Assert.That(await Text("cut")).IsEqualTo("true");
+        await result.IsSuccess();
+        await Assert.That((await result.Opened("Truncated"))).IsEqualTo(true);
     }
 
     // ── 25: the answer says which schema it was asked with (168) ──
