@@ -156,6 +156,30 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That(await Text("review.score")).IsEqualTo("8");
     }
 
+    [Test] // row 28: a list's rows are checked too (171)
+    public async Task S628_AListOfNumber_AnsweredWithAText_DoesntFit_AndTheRowIsNamed()
+    {
+        Answers("[1, \"x\"]", "[1, 2]");
+
+        await Succeeds(Review("\"list of number\"", ", Limit={retry: 1}"));
+
+        await Assert.That(_model.CallCount).IsEqualTo(2);
+        await Assert.That(Messages(1).Last()).Contains("1").And.Contains("number");
+        await Assert.That(await Text("review[1]")).IsEqualTo("2");
+    }
+
+    [Test]
+    public async Task S628_WithNoRetryLeft_ItIsTheValidationError_AndNothingIsSet()
+    {
+        Answers("[1, \"x\"]");
+
+        var result = await Run(Review("\"list of number\"", ", Limit={retry: 0}"));
+
+        await Assert.That(result.Success).IsFalse().Because("\"x\" is no number");
+        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
+        await Assert.That(await IsSet("review")).IsFalse();
+    }
+
     // ── 5 ──
 
     [Test]
@@ -503,14 +527,15 @@ public class SchemaLlmTests : SchemaFixture
     [Test]
     public async Task S619_TheAnswerSetWithNoAs_IsAReview_BornOnce()
     {
-        await Goal("Born", "output.write(Data=\"born\")");
+        // a schema's name is no type in app.type, so it is bound on dict's (171): other dicts are born in the step too
+        await Goal("Born", "output.write(Data=\"born %!event!data!type%;\")");
         Listen();
 
-        await Succeeds("on.event(Event=%!app.type[\"review\"].on.create%, When=after, Action=goal.call(Name=\"Born\"))",
+        await Succeeds("on.event(Event=%!app.type.dict.on.create%, When=after, Action=goal.call(Name=\"Born\"))",
             Review());
 
         await Assert.That(await Type("review")).IsEqualTo("review");
-        await Assert.That(Times(Output, "born")).IsEqualTo(1);
+        await Assert.That(Times(Output, "born review;")).IsEqualTo(1).Because(Output);
     }
 
     // ── 21: an empty schema is none (101) ──
