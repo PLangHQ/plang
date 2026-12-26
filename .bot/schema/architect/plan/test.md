@@ -153,6 +153,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 1 | each word in the table of `start.md`: one value that fits, one that doesn't, and the edge (length 1 of 1, 18 of 18, `exclusiveMinimum` at the number itself). The problem names the field, the word and what is allowed | both |
 | 2 | `multipleOf` 0.1 with 0.3 | fits |
 | 3 | `pattern` finds anywhere unless anchored; one that needs a lookahead | an error in the file |
+| 3a | `^\d+$` with digits of another script; `^\w+$` with `þ`; `^.+$` with a `\r` and with U+2028 in it; `[\d-]`, `[^\d]`, `\D`, `\W`, also inside a set; `^\p{L}+$` with `Þór` (54) | refused, refused, refused; each as json schema has it; fits | red by reading |
 | 4 | each `format`: right, wrong, and a plang type (`image/gif`). A `uri` stays a text and nothing is fetched when it's written out | both |
 | 4a | `image/gif` (30): a gif's base64, and the same as a data url; `"cat.gif"` and `"/private/anna.gif"`, a file by that name in the app; a png's base64; a text that is no base64 | `image<gif>`; the others a problem, rule `format`, and the file is never read: not at the set, not when `%form%` is written out |
 | 4b | the types of 44a as a `format`, at the top, in `items`, in `additionalProperties`, in an `anyOf` and in a `$ref`'s file; `image` in the short form with a file's name sent | an error in the schema, naming the word and where it stands; the last a problem, as in 4a |
@@ -175,6 +176,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
 | 18 | data 65 deep | refused |
 | 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |
+| 19a | `uniqueItems` on 100,000 numbers chosen to have one hash, all different (56): doubles, and whole numbers that land together | as row 19 | red by reading |
 | 20 | a pattern and a text made to stall a regex | answers at once |
 
 ## Stage 3: a later write
