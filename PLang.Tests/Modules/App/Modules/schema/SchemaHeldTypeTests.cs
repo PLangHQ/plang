@@ -97,28 +97,10 @@ public class SchemaHeldTypeTests : SchemaFixture
         await StopsTooDeep();
     }
 
-    // 10,000 deep can end the process, so it runs in one of its own: this test binary, asked for the one test below.
-    // A process that dies, hangs or fails answers no 0 and takes nothing else with it.
+    // 10,000 deep can end the process, so it runs in one of its own (the test below)
     [Test]
     public async Task S45ac_TenThousandDeep_Stops_AndTheProcessLives()
-    {
-        var binary = System.IO.Path.Combine(System.AppContext.BaseDirectory, typeof(SchemaHeldTypeTests).Assembly.GetName().Name!);
-        if (System.OperatingSystem.IsWindows()) binary += ".exe";
-        var start = new System.Diagnostics.ProcessStartInfo(binary)
-        { RedirectStandardOutput = true, RedirectStandardError = true };
-        start.ArgumentList.Add("--treenode-filter");
-        start.ArgumentList.Add($"/*/*/{nameof(SchemaHeldTypeTests)}/{nameof(Alone_TenThousandDeep)}");
-
-        using var child = System.Diagnostics.Process.Start(start)!;
-        var output = child.StandardOutput.ReadToEndAsync();
-        var error = child.StandardError.ReadToEndAsync();
-        try { await child.WaitForExitAsync().WaitAsync(System.TimeSpan.FromSeconds(120)); }
-        catch (System.TimeoutException) { child.Kill(entireProcessTree: true); }
-        await child.WaitForExitAsync();
-
-        var said = await output + await error;
-        await Assert.That(child.ExitCode).IsEqualTo(0).Because(said.Length > 1500 ? said[^1500..] : said);
-    }
+        => await Alone<SchemaHeldTypeTests>(nameof(Alone_TenThousandDeep));
 
     [Test, Explicit] // run by the test above, never in a sweep
     public async Task Alone_TenThousandDeep()

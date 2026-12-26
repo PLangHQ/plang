@@ -52,6 +52,29 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         File("shipping.schema.json", Shipping);
     }
 
+    /// <summary>The test <paramref name="test"/> (an Explicit one) of <typeparamref name="T"/>, run by this test binary
+    /// in a process of its own: what ends a process takes no other test with it, and what it measures of the process is
+    /// its own. A process that dies, hangs or fails answers no 0.</summary>
+    protected static async Task Alone<T>(string test)
+    {
+        var binary = System.IO.Path.Combine(System.AppContext.BaseDirectory, typeof(T).Assembly.GetName().Name!);
+        if (System.OperatingSystem.IsWindows()) binary += ".exe";
+        var start = new System.Diagnostics.ProcessStartInfo(binary)
+        { RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("--treenode-filter");
+        start.ArgumentList.Add($"/*/*/{typeof(T).Name}/{test}");
+
+        using var child = System.Diagnostics.Process.Start(start)!;
+        var output = child.StandardOutput.ReadToEndAsync();
+        var error = child.StandardError.ReadToEndAsync();
+        try { await child.WaitForExitAsync().WaitAsync(System.TimeSpan.FromSeconds(120)); }
+        catch (System.TimeoutException) { child.Kill(entireProcessTree: true); }
+        await child.WaitForExitAsync();
+
+        var said = await output + await error;
+        await Assert.That(child.ExitCode).IsEqualTo(0).Because(said.Length > 1500 ? said[^1500..] : said);
+    }
+
     protected string At(string name) => System.IO.Path.Combine(Dir, name);
 
     protected void File(string name, string content)

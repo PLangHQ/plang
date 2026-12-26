@@ -143,4 +143,4 @@ Not started: the stage 4 list.
 
 ## Stage 1 at c22fafd64, and stage 2 row by row
 
-Stage 1: red only 28a (1 of 4), 28b, 45z. Stage 2 has a test for every row; `SchemaWordListTests` fills what rows 1 and 4 asked and no file had (oneOf with none fitting, bool, unknown words, `format: sensitive` and `text/md`). Row 17 bounds at 10 seconds (a stall, not a fast answer), where the row says well under a second.
+Stage 1: red only 28a (1 of 4), 28b, 45z. Stage 2 has a test for every row; `SchemaWordListTests` fills what rows 1 and 4 asked and no file had (oneOf with none fitting, bool, unknown words, `format: sensitive` and `text/md`). Later rows: 3a, 4a (uri, email) and 19a in the files of rows 3, 4 and 19; 45ab-45ac `SchemaHeldTypeTests`, 28c `SchemaUnsentListTests`, 35a `SchemaTypeWordTests`. 45ac's 10,000 and 45x run in a process of their own (`SchemaFixture.Alone`): one would end the suite, the other measures the process's bytes. Row 17 bounds at 10 seconds (a stall, not a fast answer), where the row says well under a second.

@@ -162,6 +162,30 @@ public class SchemaRuleTests : SchemaRuleFixture
         await Breaks(Patterned(pattern), "%s%", "pattern");
     }
 
+    // ── 4a: a uri has no line break or space, an email has a length (58) ──
+
+    [Test]
+    [Arguments("https://api.test/a\n")]
+    [Arguments("https://api.test/a\r")]
+    [Arguments("https://api.test/a\nb")]
+    [Arguments("https://api.test/a b")]
+    public async Task S204_AUriWithALineBreakOrASpace_IsAProblem(string uri)
+    {
+        await Ctx.Variable.Set("s", uri);
+
+        await Breaks("{\"type\": \"string\", \"format\": \"uri\"}", "%s%", "format");
+    }
+
+    private static string Address(int length) => new string('a', length - "@example.com".Length) + "@example.com";
+
+    private const string Email = "{\"type\": \"string\", \"format\": \"email\"}";
+
+    [Test]
+    public async Task S204_AnEmailOf254Characters_Fits() => await Fits(Email, $"\"{Address(254)}\"");
+
+    [Test]
+    public async Task S204_AnEmailOf255Characters_IsAProblem() => await Breaks(Email, $"\"{Address(255)}\"", "format");
+
     // ── 4: format ──
 
     [Test]

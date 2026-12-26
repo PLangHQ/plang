@@ -79,10 +79,14 @@ public class SchemaWordTests : SchemaRuleFixture
 
     // ── 45x: a file found in another folder is remembered ──
 
-    // Through the folders once: the other 99 asks cost far less than searching again would. Runs alone, so the bytes
-    // are its own.
-    [Test, NotInParallel]
+    // Through the folders once: the other 99 asks cost far less than searching again would. The bytes are the whole
+    // process's, so it is measured in one of its own, where no other test allocates.
+    [Test]
     public async Task S45x_IsAskedAHundredTimes_GoesThroughTheFoldersOnce()
+        => await Alone<SchemaWordTests>(nameof(Alone_AHundredAsks));
+
+    [Test, Explicit] // run by the test above, never in a sweep
+    public async Task Alone_AHundredAsks()
     {
         for (var i = 0; i < 400; i++) File($"many/{i}/other.txt", "x");
         File("shelf/parcel.schema.json", AnySchema);
