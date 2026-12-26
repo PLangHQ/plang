@@ -212,6 +212,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12x | a file whose only word is a `not` that names k, or an `if` with no side that applies (106): `{k: 2, other: 1}` | both kept: a value with no fields of its own keeps every name |
 | 12y | 12u inside a part's field (112): `a` has a `not` or an `if` on `q`, said by a `then` and by an `anyOf`'s option; made, made again, and `set %form.a%` | `q` is kept, whatever its value, as when the file's own `a` says it |
 | 12z | the rule over random files (112), a fixed seed: `if`, `then`, `else`, `not`, `allOf`, rows, three deep, no `anyOf` | a value made again of what was made is the same |
+| 12aa | over 12z's files and values (113): each name that was sent, that an `if` or a `not` names at that place, and whose question is asked of the value (said by the file, or by a part that applies) | it is in what was made, where the value has fields. Red until 12y is fixed |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
@@ -263,6 +264,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8m | a file whose fields are only under a `then` (112), `kind` is "cash": `set %form.details%` to `{note}`, to `{number: 7, note}`, to `"cash"`; the same with an `anyOf` that has an empty option | as `as` keeps it: all of it, as sent |
 | 8n | 8f's list with 1,000 rows, nothing lost (112), in bytes a row | close to what it costs when only the file says it (7 KB in Release), never the 21 KB of today |
 | 8o | the rule over random files and values (112), a fixed seed, `anyOf` too: `set %form.x% = v` beside `as` of the whole with v in it | when `as` takes it and keeps all that was sent, the write takes it and keeps the same; when the write takes it, everything `as` keeps is there; else it's refused, naming a place |
+| 8p | over 8o's writes (113): each place sent in v that any part of the file names there, whether the part applies or not | it is in `%form.x%`, or the write is refused naming a place. Never gone with nothing said |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
