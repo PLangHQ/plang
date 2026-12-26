@@ -28,6 +28,7 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     private Task<global::app.data.@this> Goals(params (string name, string[] steps)[] goals)
     {
         Files();
+        _texts = [.. goals.SelectMany(goal => goal.steps)];
         var certain = new List<string>();
         var answers = new List<string>();
         foreach (var (_, steps) in goals)
@@ -53,12 +54,17 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Assert.That(built.Success).IsTrue().Because(Why(built));
     }
 
-    /// <summary>The build refuses, and what it says holds each of <paramref name="words"/>.</summary>
+    // the text of each step built
+    private string[] _texts = [];
+
+    /// <summary>The build refuses, and its error, with the errors it holds, says each of <paramref name="words"/> itself:
+    /// an error quotes a step's text, which has the words whatever stopped the build, so the quotes are taken out.</summary>
     private async Task Stops(Task<global::app.data.@this> building, params string[] words)
     {
         var built = await building;
         await Assert.That(built.Success).IsFalse().Because("the build should stop: " + Steps()?.ToJsonString());
-        var said = Why(built);
+        var said = _texts.Aggregate(string.Join("\n", Causes(built.Error!).Select(error => error.Message)),
+            (message, text) => message.Replace(text, ""));
         foreach (var word in words)
             await Assert.That(said).Contains(word);
     }
@@ -86,13 +92,14 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     [Arguments("variable.set(Name=%x%, Value=%form.phnoe%)")]
     [Arguments("variable.set(Name=%form.phnoe%, Value=1)")]
     public async Task S802_ItStopsWhereverItStands(string step)
-        => await Stops(Goals(("Start", [Form, step]), ("Show", ["output.write(Data=\"shown\")"])), "phnoe");
+        => await Stops(Goals(("Start", [Form, step]), ("Show", ["output.write(Data=\"shown\")"])), "phnoe", "email");
 
     // ── 3 ──
 
     [Test]
     public async Task S803_AMisspeltFieldFurtherIn_Stops()
-        => await Stops(Goal(Form, "output.write(Data=%form.address.stret%)"), "stret");
+        // `street`, what the address has, is in no step's text
+        => await Stops(Goal(Form, "output.write(Data=%form.address.stret%)"), "stret", "street");
 
     [Test]
     [Arguments("output.write(Data=%form.count%)")]
@@ -104,7 +111,7 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     [Test]
     public async Task S804_ARowOfAForeach_IsOfItsSchema()
         => await Stops(Goal("variable.set(Name=%orders%, Value=%request%, Type={name: \"list\", kind: \"order.schema.json\"})",
-            "loop.foreach(Collection=%orders%, Item=%order%) { output.write(Data=%order.phnoe%) }"), "phnoe", "order");
+            "loop.foreach(Collection=%orders%, Item=%order%); output.write(Data=%order.phnoe%)"), "phnoe", "order");
 
     // ── 5 ──
 
@@ -150,7 +157,7 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
 
     [Test]
     public async Task S807_SetAgainToTheSchema_TheSchemaIsAsked()
-        => await Stops(Goal("variable.set(Name=%form%, Value={phnoe: \"1\"})", Form, Misspelt), "phnoe");
+        => await Stops(Goal("variable.set(Name=%form%, Value={phnoe: \"1\"})", Form, Misspelt), "phnoe", "email");
 
     [Test]
     public async Task S807_SetInOneSideOfAnIf_Builds()

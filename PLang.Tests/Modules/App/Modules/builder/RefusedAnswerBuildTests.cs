@@ -132,7 +132,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     }
 
     // an error and every cause it holds, however deep
-    private static IEnumerable<global::app.error.@this> Causes(global::app.error.@this error)
+    protected static IEnumerable<global::app.error.@this> Causes(global::app.error.@this error)
         => error.list.SelectMany(Causes).Prepend(error);
 
     // the same after one refusal, while the second answer is confirmed: the step that built is saved, the other says what
