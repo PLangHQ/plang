@@ -106,3 +106,9 @@ reads itself (IDecode), a code.load dll included.
   element type is the glued name `choice<visibility>`, not `{choice, visibility}`.
 - Also: `Lower` (49ae60442) leaves a raw string row a string. Everything else holds, old saves included.
 - Next: review the fix; the bench when load is under 3. Report: v27/report.md.
+
+## For the next round (when the payments are in): 277537b69, 5390a365d (165), payments (164), a sub app
+- 277537b69 probed early: v27's finding 1 is mended. The empty default's `choice<visibility>` name fails nothing through
+  `list.add`, a row set, or the store and a snapshot; same output as before c0fcec0bd.
+- Seen there, older: `list.add` puts a `text` row in a choice list, so `"nope"` is taken and read back as itself; a kept
+  list of choices reads back typed `list<choice>` (the set gone from the name, the rows still right).
