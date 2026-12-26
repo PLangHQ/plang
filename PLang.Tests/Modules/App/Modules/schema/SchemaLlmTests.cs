@@ -156,12 +156,15 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That(await Text("review.score")).IsEqualTo("8");
     }
 
+    // `list of number` said as words is free words (170): the dict form is the schema
+    private const string ListOfNumber = "{name: \"list\", kind: \"number\"}";
+
     [Test] // row 28: a list's rows are checked too (171)
     public async Task S628_AListOfNumber_AnsweredWithAText_DoesntFit_AndTheRowIsNamed()
     {
         Answers("[1, \"x\"]", "[1, 2]");
 
-        await Succeeds(Review("\"list of number\"", ", Limit={retry: 1}"));
+        await Succeeds(Review(ListOfNumber, ", Limit={retry: 1}"));
 
         await Assert.That(_model.CallCount).IsEqualTo(2);
         await Assert.That(Messages(1).Last()).Contains("1").And.Contains("number");
@@ -173,7 +176,7 @@ public class SchemaLlmTests : SchemaFixture
     {
         Answers("[1, \"x\"]");
 
-        var result = await Run(Review("\"list of number\"", ", Limit={retry: 0}"));
+        var result = await Run(Review(ListOfNumber, ", Limit={retry: 0}"));
 
         await Assert.That(result.Success).IsFalse().Because("\"x\" is no number");
         await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
@@ -738,6 +741,66 @@ public class SchemaLlmTests : SchemaFixture
 
         await Assert.That(Output).DoesNotContain("retry");
         await Assert.That(Debugged).Contains("retry");
+    }
+
+    // ── 30: what stage 6's code read found (173) ──
+
+    [Test]
+    public async Task S630_AnAnswersSchemaNamedAgain_BesideMd_IsRefused()
+    {
+        await Succeeds(Review());
+
+        var result = await Run(Query("Schema=%review!Schema%, Format=\"md\"", "again"));
+
+        await Assert.That(result.Success).IsFalse().Because("a schema is asked for as json");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(_model.CallCount).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task S630_FormatJsonInCapitals_BesideASchema_IsJson()
+    {
+        await Succeeds(Review(rest: ", Format=\"JSON\""));
+
+        await Assert.That(Said()).StartsWith(Said3);
+        await Assert.That(await Type("review")).IsEqualTo("review");
+    }
+
+    [Test]
+    public async Task S630_DictInCapitals_AsTheName_IsASchema()
+    {
+        Answers("""{"score": "not one"}""");
+
+        var result = await Run(Review("{name: \"Dict\", schema: {score: \"number\"}}", ", Limit={retry: 0}"));
+
+        await Assert.That(result.Success).IsFalse().Because("score is no number, so it was checked");
+        await Assert.That(result.Error!.Key).IsEqualTo("ValidationError").Because(result.Error.Message);
+    }
+
+    [Test]
+    public async Task S630_AToolsParameterOfASchemaFile_SendsNoRef()
+    {
+        File("name.schema.json", """{ "type": "string" }""");
+        File("reader.schema.json", """{ "type": "object", "properties": { "name": { "$ref": "name.schema.json" } } }""");
+        Answers("done");
+        var action = new global::app.module.llm.query(Ctx)
+        {
+            Message = new List<global::app.module.llm.type.message.@this> { new() { Role = "user", Content = "go" } }.ToListData<global::app.module.llm.type.message.@this>(Ctx),
+            Tool = new List<global::app.goal.step.action.@this>
+            {
+                global::PLang.Tests.Shared.Make.Tool(Ctx, "Echo", parameter:
+                [
+                    new global::app.data.@this("r", null, new global::app.type.@this("reader.schema.json"), context: Ctx),
+                ]),
+            }.ToListData(Ctx),
+        };
+        await action.Attach(null, Ctx);
+
+        await (await action.Start()).IsSuccess();
+
+        var parameters = JsonNode.Parse(_asked[0])!["tools"]![0]!["function"]!["parameters"]!;
+        await Assert.That(parameters["properties"]!["r"]).IsNotNull();
+        await Assert.That(parameters.ToJsonString()).DoesNotContain("$ref");
     }
 
     // ── 27: a continued query that names its own format (170) ──
