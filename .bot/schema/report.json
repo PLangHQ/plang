@@ -1222,6 +1222,36 @@
         "status": "pushed 7eab30bff",
         "notes": "long runs green; stage 5 rows red until the coder's second commit"
       }
+    },
+    {
+      "id": "dce96203-86de-4290-ad89-7e4e9c6375ca",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T11:30:00Z",
+      "timestamp_end": "2026-12-26T13:23:30Z",
+      "intent": "Review c2efe27f0, f757c8f17, aa0319bf2 and 49c209039 on schema",
+      "before": {
+        "assumptions": "v16 findings are fixed as the architect read them",
+        "risk": "schema write and unread json change what is kept"
+      },
+      "plan": ".bot/schema/codeanalyzer/v19/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/item/kind/json/source.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "random files, a shrunk repro, depth sweep, gate"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two findings, both run",
+        "notes": "stage 5 f91328532 is next (v20)"
+      }
     }
   ]
 }
