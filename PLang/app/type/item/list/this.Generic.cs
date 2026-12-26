@@ -69,9 +69,11 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     public static new @this<T>? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
         if (value is @this<T> already) return already;
-        // the app's {list, T} type, with the template a re-tagged list carries
+        // the app's {list, T} type, or the one asked for where T's name doesn't say all of it (a list of lists of number),
+        // with the template a re-tagged list carries
         global::app.type.@this Of(global::app.type.item.template.kind.@this? template)
-            => data.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(
+            => type is { IsNested: true } ? new(type.Family, type.kind, type.Strict, template)
+                : data.Context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(
                 typeof(T) == typeof(global::app.type.item.@this) ? null : NameOf(typeof(T)), template);
         if (value is @this list) return new @this<T>(list, Of(list.Type.Template));
         // A raw container lifts to a base list first, then re-tags; one value is a list of one, as the list's reader

@@ -233,7 +233,7 @@ public partial class Set : IContext, IScope, IKeep
         // parse it on store and defeat the whole lazy path.
         if (unread && !type.IsShaped && value.Type is { } vt
             && string.Equals(vt.Name, type.Name, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase) && vt.Is(type))
             return await name.Set(Binding(name, value), Context);
 
         if (unread) converted = await value.Value();

@@ -196,8 +196,8 @@ public sealed partial class @this
     public app.type.@this this[app.type.@this type, actor.context.@this context] => Entry(type);
 
     // The list's entry for type, its kind named by the kind it carries.
-    // A type that says what is in it is no name's: it is itself.
-    private app.type.@this Entry(app.type.@this type) => type.IsShaped ? type : Full(type, type.kind is { IsEmpty: false } k ? k.Name : null);
+    // One those two names don't say all of is itself.
+    private app.type.@this Entry(app.type.@this type) => type.IsNested ? type : Full(type, type.kind is { IsEmpty: false } k ? k.Name : null);
 
     /// <summary>
     /// Index by CLR type — the type entity for a live CLR type's plang identity, or null when

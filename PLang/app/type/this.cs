@@ -70,8 +70,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// formal row names its type by (<c>Path: path = …</c>).</summary>
     /// <remarks>A type read from a schema's file goes by the file's name, alone or as what a list or a dict is of
     /// (<c>createUser</c>, <c>list&lt;order&gt;</c>).</remarks>
-    internal virtual string Face => Schema?.Name ?? Family.Word ?? (Element is { IsShaped: true } element ? $"{Name}<{element.Face}>"
-        : kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
+    internal virtual string Face => Schema?.Name ?? Family.Word ?? (Element is { } element && (element.IsShaped || element.Element != null)
+        ? $"{Name}<{element.Face}>" : kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
 
     // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity: its
     // class's facts answer it when asked (they keep it). Null for any other type, and for a type not born from its
@@ -159,10 +159,15 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     internal bool IsShaped => Schema != null || kind is item.dict.kind.element.@this
         || kind is item.list.kind.element.@this { Element.IsShaped: true };
 
+    /// <summary>Whether its name and its kind's name say less than it is: it says what is in a value, or it is a list of
+    /// lists of something. The list of types finds no such type by those two names, and two of them are not told apart by
+    /// them.</summary>
+    internal bool IsNested => IsShaped || Element?.Element != null;
+
     // Whether both say the same of what is in a value: the one schema, and what a list or a dict is of the same type, all
-    // the way in. Two that say nothing of it are told apart by their names alone.
+    // the way in. Two that their names say all of are told apart by those alone.
     private bool SameShape(@this other)
-        => !IsShaped && !other.IsShaped || ReferenceEquals(Schema, other.Schema) && Equals(Element, other.Element);
+        => !IsNested && !other.IsNested || ReferenceEquals(Schema, other.Schema) && Equals(Element, other.Element);
 
     // What a list or a dict of one type is of; null for any other type.
     private @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
@@ -792,7 +797,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// schema, or one that builds on it, and what a list or a dict is of is asked the same.</summary>
     public bool Is(@this? other)
         => other != null && Is(other.Name)
-           && (!other.IsShaped || (other.Schema == null || Schema?.Is(other.Schema) == true)
+           && (!other.IsNested || (other.Schema == null || Schema?.Is(other.Schema) == true)
                                   && (other.Element == null || Element?.Is(other.Element) == true))
            && (other.kind.IsEmpty || string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase));
 
