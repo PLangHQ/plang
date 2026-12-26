@@ -187,11 +187,11 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%x%, Value=%back%, Type=\"age.schema.json\")"], "age");
     }
 
-    // ── 13 (92): the fields of the parts that applied ──
+    // ── 13 (92, 115): the fields a `then` or an `else` names ──
 
     [Test]
     [MethodDataSource(nameof(Places))]
-    public async Task S513_AFieldOfThePartThatApplied_ReadsEmpty_AndOneOfTheOtherStops(string place)
+    public async Task S513_AFieldAThenOrAnElseNames_ReadsEmpty_WhicheverApplied(string place)
     {
         File("address.schema.json", """
             { "type": "object", "properties": { "country": { "type": "string" } },
@@ -204,7 +204,7 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Kept(place);
 
         await ReadsEmpty("back.state");
-        await Stops(["output.write(Data=%back.region%)"], "region");
+        await ReadsEmpty("back.region");
     }
 
     // ── 7 ──

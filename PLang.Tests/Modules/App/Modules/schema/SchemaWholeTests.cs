@@ -332,10 +332,10 @@ public class SchemaWholeTests : SchemaRuleFixture
 
         await Assert.That(await Text("form.rows.count")).IsEqualTo("2000");
         await Assert.That(await Text("form.rows[1].g0")).IsEqualTo("x");
-        await Stops(["output.write(Data=%form.rows[1].g1%)"], "g1");
+        await ReadsEmpty("form.rows[1].g1");
         // 1999 is every bit below 2048 but 4 and 5
         await Assert.That(await Text("form.rows[1999].g10")).IsEqualTo("x");
-        await Stops(["output.write(Data=%form.rows[1999].g4%)"], "g4");
+        await ReadsEmpty("form.rows[1999].g4");
     }
 
     // ── 12l: what is in a value is read once in a check ──

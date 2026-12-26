@@ -15,3 +15,11 @@ ItsTypeEqualsItsName
 - assert %byIs% is true
 - assert %byEquals% is true
 - assert %byBareName% is true
+/ `is not` a word is `!=`
+- set %isNot% = false
+- if %form!type% is not createUser, set %isNot% = true
+- assert %isNot% is false
+/ asked of the value itself, `is` stays `is`
+- set %isOne% = false
+- if %form% is createUser, set %isOne% = true
+- assert %isOne% is true

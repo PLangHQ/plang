@@ -207,6 +207,32 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Stops(Goal(Employee, Misspelt), "phnoe", "salary", "name");
     }
 
+    // ── stage 8, 12 (115): a schema's file a step names that can't be used stops the build ──
+
+    [Test]
+    [Arguments(null, "gone.schema.json")]
+    [Arguments("this is not json", "gone.schema.json")]
+    [Arguments("""{"type":"object","properties":{"street":{"type":"string","minLenght":1}}}""", "minLenght")]
+    [Arguments("""{"type":"object","properties":{"a":{"$ref":"nowhere.schema.json"}}}""", "nowhere.schema.json")]
+    public async Task S812_ASchemaFileThatCantBeUsed_StopsTheBuild(string? content, string wrong)
+    {
+        if (content != null) File("gone.schema.json", content);
+
+        await Stops(Goal("variable.set(Name=%form%, Value=%request%, Type=\"gone.schema.json\")"), "gone.schema.json", wrong);
+    }
+
+    // ── stage 8, 13 (115) ──
+
+    [Test] // the build can't know which file a variable names
+    public async Task S813_AFileNamedByAVariable_Builds()
+        => await Builds(Goal("variable.set(Name=%file%, Value=\"gone.schema.json\")",
+            "variable.set(Name=%form%, Value=%request%, Type=%file%)"));
+
+    [Test]
+    public async Task S813_AStepInAGoalNothingCalls_StopsTheBuild()
+        => await Stops(Goals(("Start", ["output.write(Data=\"a\")"]),
+            ("Unused", ["variable.set(Name=%form%, Value=%request%, Type=\"gone.schema.json\")"])), "gone.schema.json");
+
     // ── 11: a goal that hasn't changed isn't built again, whatever its schema's file says now (3) ──
 
     [Test]

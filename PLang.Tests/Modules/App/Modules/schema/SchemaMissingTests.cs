@@ -563,6 +563,72 @@ public class SchemaMissingTests : SchemaFixture
         await Stops([step], "sub/addr.schema.json");
     }
 
+    // ── 29 (115): a field a `then` or an `else` names is empty when it isn't there, whichever side applied ──
+
+    private async Task Sided(string country)
+    {
+        File("sided.schema.json", """
+            { "type": "object",
+              "properties": { "country": { "type": "string" },
+                "rows": { "type": "array", "items": { "type": "object", "properties": { "kind": { "type": "string" } },
+                  "if": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+                  "then": { "properties": { "x": { "type": "string" } } } } } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "state": { "type": "string" },
+                "address": { "type": "object", "properties": { "zip": { "type": "string" } } } } },
+              "else": { "properties": { "region": { "type": "string" } } },
+              "anyOf": [ { "required": ["card"], "properties": { "card": { "type": "string" } } }, {} ] }
+            """);
+        await Made($"{{country: \"{country}\", rows: [{{kind: \"b\"}}]}}", "sided.schema.json");
+    }
+
+    public static IEnumerable<(string country, string path)> OfTheOtherSide() =>
+    [
+        ("IS", "form.state"), ("IS", "form.address.zip"), ("IS", "form.rows[0].x"), ("US", "form.region"),
+    ];
+
+    [Test]
+    [MethodDataSource(nameof(OfTheOtherSide))]
+    public async Task S429_AFieldOfTheSideNotApplied_ReadsEmptyInEveryKindOfStep(string country, string path)
+    {
+        await Sided(country);
+        await Goal("Show", "output.write(Data=%v%)");
+
+        await ReadsEmpty(path);
+        await Succeeds($"output.write(Data=%{path}%)",
+            $"goal.call(Name=\"Show\", Parameter=[{{v: %{path}%}}])",
+            "variable.set(Name=%ran%, Value=0)",
+            $"loop.foreach(Collection=%{path}%, Item=%item%); variable.set(Name=%ran%, Value=1)",
+            "variable.set(Name=%empty%, Value=false)",
+            $"condition.if(Left=%{path}%, Operator=\"isempty\", Right=null) {{ variable.set(Name=%empty%, Value=true) }}");
+
+        await Assert.That(await Text("ran")).IsEqualTo("0");
+        await Assert.That(await Text("empty")).IsEqualTo("true");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(OfTheOtherSide))]
+    public async Task S429_ItDoesntExist_AndSetDefaultFillsIt(string country, string path)
+    {
+        await Sided(country);
+
+        await Succeeds($"variable.exists(Name=%{path}%); variable.set(Name=%there%, Value=%!data%)",
+            $"variable.set(Name=%{path}%, Value=\"d\", Default=true)");
+
+        await Assert.That(await Text("there")).IsEqualTo("false");
+        await Assert.That(await Text(path)).IsEqualTo("d");
+    }
+
+    [Test] // an `anyOf`'s option that wasn't taken, and a name nothing has
+    [Arguments("form.card")]
+    [Arguments("form.nope")]
+    public async Task S429_ANameOnlyAnUntakenOptionHas_OrNoneHas_Stops(string path)
+    {
+        await Sided("IS");
+
+        await Stops([$"output.write(Data=%{path}%)"], path[5..]);
+    }
+
     // ── 13: a write asks for nothing ──
 
     [Test]

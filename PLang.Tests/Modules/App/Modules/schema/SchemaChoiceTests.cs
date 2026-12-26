@@ -162,7 +162,8 @@ public class SchemaChoiceTests : SchemaRuleFixture
             "variable.set(Name=%b%, Value=%c%, Type=%a!type%)");
 
         await Assert.That(await Text("b.country")).IsEqualTo("IS");
-        await Stops(["output.write(Data=%b.state%)"], "state");
+        // as if made by the file: what was sent for the `then`'s field is left out, and it reads empty
+        await ReadsEmpty("b.state");
     }
 
     // ── 12e: one file, one type, whichever parts applied ──
@@ -184,7 +185,7 @@ public class SchemaChoiceTests : SchemaRuleFixture
         await Is("a", "rule", true);
         await Is("b", "rule", true);
         await ReadsEmpty("a.state");
-        await Stops(["output.write(Data=%b.state%)"], "state");
+        await ReadsEmpty("b.state");
     }
 
     // ── 12f: when none fits, what was asked is said ──

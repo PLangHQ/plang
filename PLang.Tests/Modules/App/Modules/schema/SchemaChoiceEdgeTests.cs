@@ -196,7 +196,8 @@ public class SchemaChoiceEdgeTests : SchemaRuleFixture
             "variable.set(Name=%c%, Value={kind: \"a\", x: 3}, Type=%form!type%)");
 
         await Assert.That(await Text("b.count")).IsEqualTo("1");
-        await Stops(["variable.set(Name=%z%, Value=%b.x%)"], "x");
+        // the `then` doesn't apply to %b%: what was sent for its field is left out, and it reads empty
+        await ReadsEmpty("b.x");
         await Assert.That(await Text("c.x")).IsEqualTo("3");
     }
 

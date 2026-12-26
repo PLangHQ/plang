@@ -23,18 +23,6 @@ public class SchemaTypeWordTests : SchemaFixture
         await Answers("%form!type%", op, $"\"{word}\"", answer);
     }
 
-    /// <summary>Red until Ingi says yes to the addition it takes (<c>item.Is</c> virtual, answered by <c>type</c>): a
-    /// developer writes these with no quotes, and means what <c>==</c> says.</summary>
-    [Test]
-    [Arguments("createUser")]
-    [Arguments("dict")]                        // what the type is of, as the value itself
-    public async Task WaitsForIngi_S35a_IsAskedOfAType(string word)
-    {
-        await Made($"{{{Sent}}}");
-
-        await Answers("%form!type%", "is", $"\"{word}\"", "true");
-    }
-
     [Test]
     public async Task S35a_APlainNumbersType_EqualsNumber()
     {

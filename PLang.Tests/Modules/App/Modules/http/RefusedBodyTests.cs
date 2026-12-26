@@ -4,7 +4,7 @@ using PLang.Tests.App.Modules.variable;
 namespace PLang.Tests.App.Modules.http;
 
 /// <summary>schema test.md stage 4, row 24 (109): a refused request keeps the body the service sent under
-/// <c>%!error.details.body%</c>, so a program reads the service's own error.</summary>
+/// <c>%!error.detail.body%</c>, so a program reads the service's own error.</summary>
 public class RefusedBodyTests : NeverSetFixture
 {
     private const string Json = """{"detail":{"error_type":"max_tokens_exceeded"}}""";
@@ -31,7 +31,7 @@ public class RefusedBodyTests : NeverSetFixture
     {
         Refuses(Json, "application/json");
 
-        await Request(("body", "%!error.details.body%"), ("type", "%!error.details.body.detail.error_type%"));
+        await Request(("body", "%!error.detail.body%"), ("type", "%!error.detail.body.detail.error_type%"));
 
         await Assert.That(await Held("body")).Contains("max_tokens_exceeded");
         await Assert.That(await Held("type")).IsEqualTo("max_tokens_exceeded");
@@ -42,9 +42,27 @@ public class RefusedBodyTests : NeverSetFixture
     {
         Refuses(Plain, "text/plain");
 
-        await Request(("body", "%!error.details.body%"));
+        await Request(("body", "%!error.detail.body%"));
 
         await Assert.That(await Held("body")).IsEqualTo(Plain);
+    }
+
+    // ── 30 (115): it is `detail`, a dict ──
+
+    [Test]
+    public async Task S430_TheDetail_IsADict_AndDetailsIsntThere()
+    {
+        Refuses(Json, "application/json");
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\"); on.error(Recovery=["
+            + "variable.set(Name=%detail%, Value=%!error.detail%), variable.set(Name=%type%, Value=%detail!type%), "
+            + "variable.set(Name=%body%, Value=%!error.detail.body%), "
+            + "variable.exists(Name=%!error.details%), variable.set(Name=%old%, Value=%!data%)])");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("type")).StartsWith("dict");
+        await Assert.That(await Held("body")).Contains("max_tokens_exceeded");
+        await Assert.That(await Held("old")).IsEqualTo("false");
     }
 
     // ── 27 (114): `+json` is json, refused or not ──
@@ -58,7 +76,7 @@ public class RefusedBodyTests : NeverSetFixture
     {
         Refuses(Problem, contentType);
 
-        await Request(("title", "%!error.details.body.title%"));
+        await Request(("title", "%!error.detail.body.title%"));
 
         await Assert.That(await Held("title")).IsEqualTo("out of credit");
     }
@@ -124,7 +142,7 @@ public class RefusedBodyTests : NeverSetFixture
         Refuses(Page, "application/json", System.Net.HttpStatusCode.BadGateway);
 
         var result = await Run("http.request(Url=\"https://service.example/ask\"); "
-            + "on.error(Recovery=[variable.set(Name=%body%, Value=%!error.details.body%)])");
+            + "on.error(Recovery=[variable.set(Name=%body%, Value=%!error.detail.body%)])");
 
         await Assert.That(result.Success).IsFalse().Because("the body can't be read as json");
         await Assert.That(result.Error!.ToString()).Contains("MaterializeFailed");

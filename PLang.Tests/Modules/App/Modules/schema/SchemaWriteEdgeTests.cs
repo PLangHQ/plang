@@ -41,7 +41,8 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
         // the part applies no longer, and an address is what the file says again
         await Succeeds("variable.set(Name=%form.country%, Value=\"IS\")", "variable.set(Name=%form.address%, Value={street: \"c\", other: 1})", Whole);
         await Assert.That(await Text("form.address.street")).IsEqualTo("c");
-        await Stops(["variable.set(Name=%z%, Value=%form.address.state%)"], "state");
+        // a field a `then` names is there and empty, whether the part applies or not
+        await ReadsEmpty("form.address.state");
     }
 
     [Test] // two parts apply and each says the field: it has what both say
