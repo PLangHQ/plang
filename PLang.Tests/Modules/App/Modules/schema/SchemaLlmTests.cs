@@ -782,6 +782,9 @@ public class SchemaLlmTests : SchemaFixture
     {
         File("name.schema.json", """{ "type": "string" }""");
         File("reader.schema.json", """{ "type": "object", "properties": { "name": { "$ref": "name.schema.json" } } }""");
+        // the type as one a value of the file has, read; the bare file's name makes none
+        await Succeeds("variable.set(Name=%read%, Value={name: \"x\"}, Type=\"reader.schema.json\")");
+        var type = (await Ctx.Variable.Get("read"))!.Type;
         Answers("done");
         var action = new global::app.module.llm.query(Ctx)
         {
@@ -790,7 +793,7 @@ public class SchemaLlmTests : SchemaFixture
             {
                 global::PLang.Tests.Shared.Make.Tool(Ctx, "Echo", parameter:
                 [
-                    new global::app.data.@this("r", null, new global::app.type.@this("reader.schema.json"), context: Ctx),
+                    new global::app.data.@this("r", null, type, context: Ctx),
                 ]),
             }.ToListData(Ctx),
         };
@@ -853,13 +856,15 @@ public class SchemaLlmTests : SchemaFixture
     private string Debugged => System.Text.Encoding.UTF8.GetString(_debug!.ToArray());
 
     [Test]
-    public async Task S713_TheAnswersTextAndTurns_ShowTheFieldMasked_AndTheRest()
+    [Arguments("%review!RawResponse%")]
+    [Arguments("%review!Messages[1].Content%")] // the answer's turn; a turn written whole is `{}`
+    public async Task S713_TheAnswersTextAndTurns_ShowTheFieldMasked_AndTheRest(string shown)
     {
         SecretFile();
         Answers(Login);
         Listen();
 
-        await Succeeds(Ask(), "output.write(Data=%review!RawResponse%)", "output.write(Data=%review!Messages%)");
+        await Succeeds(Ask(), $"output.write(Data={shown})");
 
         await Assert.That(Output).Contains("eva").And.Contains("****").And.DoesNotContain(Pw);
     }
@@ -915,7 +920,7 @@ public class SchemaLlmTests : SchemaFixture
         // it may be taken or refused: whichever, what is shown holds none of it
         var result = await Run(Ask(", Limit={retry: 0}"));
         if (result.Success)
-            await Succeeds("output.write(Data=%review!RawResponse%)", "output.write(Data=%review!Messages%)",
+            await Succeeds("output.write(Data=%review!RawResponse%)", "output.write(Data=%review!Messages[1].Content%)",
                 "output.write(Data=%review%)");
 
         var shown = Debugged + Output + result.Error?.Message;
@@ -943,16 +948,19 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That((await Text("seen"))!).DoesNotContain(Pw);
     }
 
-    [Test]
-    public async Task S716_TheMaskAsTheModelsAnswer_DoesntFit_AndItIsAskedAgain()
+    [Test] // the model's `****` is taken; the password is one nobody holds (178)
+    public async Task S716_TheMaskAsTheModelsAnswer_IsTaken_AndThePasswordStopsWhereUsed()
     {
         SecretFile();
-        Answers("""{"user": "eva", "password": "****"}""", Login);
+        Answers("""{"user": "eva", "password": "****"}""");
 
-        await Succeeds(Ask(), "file.save(Path=\"/out.txt\", Value=%review.password%)");
+        await Succeeds(Ask());
 
-        await Assert.That(_model.CallCount).IsEqualTo(2);
-        await Assert.That(System.IO.File.ReadAllText(At("out.txt"))).IsEqualTo(Pw);
+        await Assert.That(_model.CallCount).IsEqualTo(1);
+        await Assert.That(await Text("review.user")).IsEqualTo("eva");
+        var used = await Run("file.save(Path=\"/out.txt\", Value=%review.password%)");
+        await Assert.That(used.Success).IsFalse().Because("there is no password to give");
+        await Assert.That(used.Error!.Key).IsEqualTo("SecretHidden").Because(used.Error.Message);
     }
 
     [Test]
@@ -961,6 +969,41 @@ public class SchemaLlmTests : SchemaFixture
         SecretFile();
 
         await Succeeds("variable.set(Name=%form%, Value={user: \"eva\", password: \"****\"}, Type=\"login.schema.json\")");
+    }
+
+    // ── 17: debug shows each answer when it comes, also a refused one (178) ──
+
+    // what debug showed as the model's answers, one per block
+    private List<string> Responses() => Debugged.Split("=== LLM RESPONSE ===").Skip(1)
+        .Select(block => block.Split("=== END LLM RESPONSE ===")[0].Trim()).ToList();
+
+    [Test]
+    public async Task S717_DebugShowsARefusedAnswer_AndTheNext_WithASchema()
+    {
+        Answers(DoesNotFit, Fits);
+        await Debugging();
+
+        await Succeeds(Review());
+
+        var shown = Responses();
+        await Assert.That(shown.Count).IsEqualTo(2).Because(Debugged);
+        await Assert.That(shown[0]).Contains("sent-7731");
+        await Assert.That(shown[1]).Contains("good");
+    }
+
+    [Test]
+    public async Task S717_DebugShowsEachRefusedAnswer_WithOnlyAValidatingGoal()
+    {
+        await Goal("Check", "error.throw(Message=\"no\")");
+        Answers("first words", "second words");
+        await Debugging();
+
+        await Fails(Query(Checked), asked: 2);
+
+        var shown = Responses();
+        await Assert.That(shown.Count).IsEqualTo(2).Because(Debugged);
+        await Assert.That(shown[0]).Contains("first words");
+        await Assert.That(shown[1]).Contains("second words");
     }
 
     // ── 23: what is a schema, and what is free words (168) ──
