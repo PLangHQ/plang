@@ -818,6 +818,34 @@
         "health": "nothing newly red",
         "notes": "write side has a second answer for which parts apply"
       }
+    },
+    {
+      "id": "4f1a9c83-2b60-4e17-8d35-c7a0e91b5d26",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T06:05:00Z",
+      "timestamp_end": "2026-12-26T07:00:00Z",
+      "intent": "Review stage 4: a missing field stops where it is read.",
+      "before": {
+        "assumptions": "one place answers a miss",
+        "risk": "a road where missing still reads empty"
+      },
+      "plan": ".bot/schema/codeanalyzer/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v12/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "matrices on commit and parent, A/B bytes, gate, six mutations"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "nothing newly red",
+        "notes": "exists on failed read"
+      }
     }
   ]
 }

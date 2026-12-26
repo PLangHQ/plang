@@ -24,3 +24,6 @@ anyOf: [{x: {a}}]   if k = "1" then {x: {b}}
 
 ## v11 (f7a8a44d9: 96, 97, 99, stage 3) — FAIL
 Writes drop what only a part names (1, 2); row order changes `is` (3); `list<number>` write 2.9x (4); C# set keeps a fieldless schema (5). See v11/report.md. Next: coder, then re-review.
+
+## v12 (stage 4, 1885bad67) — FAIL
+`exists` true on a failed read (1); key from data in the schema error (2); three messages name no field (3). Cost identical. See v12/report.md. Next: coder.
