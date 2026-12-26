@@ -113,7 +113,7 @@
     },
     {
       "index": 1,
-      "text": "assert %answer.score% is greater than or equal to 0",
+      "text": "assert %answer.score!type% equals \"number\"",
       "line": {
         "number": 5,
         "indent": 0
@@ -121,35 +121,38 @@
       "code": [
         {
           "module": "assert",
-          "name": "greaterThan",
+          "name": "equals",
           "property": [
             {
-              "name": "A",
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "number"
+            },
+            {
+              "name": "Actual",
               "type": {
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%answer.score%",
+              "value": "%answer.score!type%",
               "variable": [
                 {
-                  "text": "%answer.score%",
+                  "text": "%answer.score!type%",
                   "code": [
                     {
                       "variable": "answer"
                     },
                     {
                       "property": "score"
+                    },
+                    {
+                      "property": "!type"
                     }
                   ]
                 }
               ]
-            },
-            {
-              "name": "B",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
             }
           ]
         }
@@ -375,5 +378,5 @@
   ],
   "visibility": "Public",
   "file": "AShortFormAnswer.test.goal",
-  "hash": "60617413203199ca6b5ae8bd33243e48b14c280b79eaeabc908cd9964ae2b76c"
+  "hash": "08cdb04177757d09e6ea92b9b0b475e271e62afa518bafba75f3d193d465cc5c"
 }

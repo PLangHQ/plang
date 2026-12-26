@@ -661,3 +661,4 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 37f256e89+ | two no-second-try steps, 20 builds, confirm wording as it was | 40 | 2 | 2 | 0 | the check refused a right retry 0 twice; once the retry dropped it (in the row below's count) |
 | 2026-12-26 | schema | 37f256e89+ | correction to the row above: one of those two refusals ended silently wrong | 0 | 0 | 0 | 1 | step 1 saved without retry 0 once |
 | 2026-12-26 | schema | 37f256e89+ | the same with "not to happen at all gives 0" in the confirm question, 20 builds | 40 | 0 | 0 | 0 | 40 of 40 keep retry 0, no refusal |
+| 2026-12-26 | schema | dd3d1f2ec+ | AShortFormAnswer rebuilt with its reworded assert | 9 | 0 | 0 | 0 | first answer; the six query tests pass |
