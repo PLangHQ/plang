@@ -1,16 +1,32 @@
 # test-designer — schema — v1
 
-**What this is:** a json schema file becomes a plang type (plan: `.bot/schema/architect/plan/`). These are stage 1's tests, red before any code.
+**What this is:** a json schema file becomes a plang type (plan: `.bot/schema/architect/plan/`). These are the tests that
+say what "done" is, written before the code.
 
-**Done:** the stage 4 list (`stage4.md`). 123 C# tests (110 red, 13 green), run with runtime2 and `sensitive` merged in, in `PLang.Tests/Modules/App/Modules/schema/`; 6 plang tests and their index in `test/plan/schema/`. Rows, findings and readings: `tests.md`.
+**Done (99bac7233):** every row of the architect's `test.md`, stages 1 to 8, up to decision 92, has a test, but those
+named below. C# in `PLang.Tests/Modules/App/Modules/schema/` (classes `Schema*`) and `.../builder/` (`SchemaBuildTests`,
+and row 19 in `RefusedAnswerBuildTests`). Plang in `test/plan/schema/`, P1 to P32. Stage 1 and the rows' history:
+`tests.md`. Stage 4's existing tests that pin the old answer: `stage4.md`.
 
-**Stage 2:** 118 tests, all red, with rows 4a and 4b (`SchemaRuleTests`, `SchemaShapeTests`, `SchemaRefTests`, on `SchemaRuleFixture`), and one plang test. How each row was read: `tests.md`.
+**Red, waiting for code:** stage 2 part 3 (`SchemaChoiceTests`), 45ah, 45ai, 16f, 16g; stage 3 (`SchemaWriteTests`,
+`SchemaChangeMemberTests`), 4 (`SchemaMissingTests`), 5 (`SchemaStoredTests`), 6 (`SchemaLlmTests`), 7
+(`SchemaSensitiveTests`), 8 (`SchemaBuildTests`). `WaitsForIngi_S35a_*` waits for Ingi (52).
 
-**Since:** the coder has implemented stage 1 and is in stage 2. Rows 4b and 6a added (22452147e). The plang tests are rewritten in words, 19 of them, P1 to P19 (decision 62, 65cad7ad6); P7, P18 and P19 are red until their features.
+**Can't be written as worded:** a plang test can't see `****` (P31; C# S701 does). The plang tests P22 to P32 aren't
+built: plang-builder builds each stage's when its code is in.
 
-**Latest (9d5ad6484):** rows 6b-6d, 19b-19d, 45, 45ad, 45ae and P16b, and the plang tests' changes (P1-P20). Red until their fixes: 6b (additionalProperties), 6c, 6d's null-held pair, 19b (five kinds), 19d's same bytes, 45/45u's missing name (71), 45ad's kinds (70), 45ae's two whole values in one text (older than schema), 64's PlangsOwnNull case.
+**Next:**
+- When the architect says stage 4 starts: change the old answers as decision 80 rules, in one commit (`stage4.md`;
+  E4, E5, E6, E11, E13 move to a field a schema defines).
+- When the coder commits a part: check its rows are green for their own reasons; 75's and 45ag stay green.
 
-**Next:** plang-builder builds the `.pr`s; check any step it maps differently from its words. Check each stage 2 part's rows when the coder commits it. A test that needs a secret makes up its own value.
+**Gotchas:**
+- `SchemaPartsTests` (17a, 17b) and `SchemaChoiceTests` (12d) can eat the machine's memory: run them with
+  `DOTNET_GCHeapHardLimit=0x80000000`.
+- Two apps in a C# test share a store only after `AsOneTest()`, then `Another()` (`NeverSetFixture`).
+- A `Text(path)` of null is also an error: use `ReadsEmpty`.
+- A row refused as "is no word plang takes" can pass a test that only looks for the word.
+- S219 times each run against an ordinary input of an eighth the size, never a fixed bound.
 
 **Pattern:** a step in formal, run as a goal's, then the variable or error is read back.
 

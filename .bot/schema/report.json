@@ -2,6 +2,37 @@
   "branch": "schema",
   "sessions": [
     {
+      "id": "7d2e9a41-5c8b-4f36-b0a7-1e6d4c93f258",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T01:00:00Z",
+      "timestamp_end": "2026-12-26T03:40:00Z",
+      "intent": "Write the rows of stages 3 to 8 ahead of the code, up to decision 92.",
+      "before": {
+        "assumptions": "stages 1 and 2 have their tests",
+        "risk": "a row red for another reason than its own"
+      },
+      "plan": ".bot/schema/test-designer/tests.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "PLang.Tests/Modules/App/Modules/builder",
+            "PLang.Tests/Modules/App/Modules/variable/NeverSetFixture.cs",
+            "test/plan/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "red rows for stages 3 to 8 and decisions 79 to 92; S219 times against an ordinary input, checked by a mutation of app/type/rule/same.cs, reverted"
+        }
+      ],
+      "after": {
+        "status": "written, waiting for code",
+        "health": "red by design",
+        "notes": "P22-P32 not built; see summary.md"
+      }
+    },
+    {
       "id": "c4a7e1d9-2b63-4e8f-8a15-6f0d9b3c7e21",
       "bot": "security",
       "timestamp_start": "2026-12-24T08:40:00Z",
