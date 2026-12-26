@@ -44,7 +44,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
-- **Two lists in one text fail** (plang-tester, 2026-12-23, on runtime2 too): `"%a% and %b%"` with two lists is `MaterializeFailed: failed to read %Data% as text`. Two dicts fail too, and one dict renders (the codeanalyzer, run, 2026-12-23): `InvalidOperationException: Cannot write the start of an object/array after a single JSON value`, so the text's writer keeps one json writer for both. It also breaks an assert whose message names two dicts.
+- ~~**Two lists or two dicts in one text fail**~~ (plang-tester 2026-12-23, plang-security 12-24): on `schema`, decision 72.
 - **A `data<Subclass>` slot of an unregistered subclass (identity 173, 2026-12-21).** `app.type.list[typeof(PermissionDenied)]` answers `clr`, because every error subclass is the one plang type `error` (`error/this.cs:27`), so a `data<PermissionDenied>` slot refuses every error. The general fix: the type list answers an unregistered subclass of a registered type with that type, so the slot narrows by its CLR class. Until then `permission.request` takes `data<Error>` and checks `is PermissionDenied` in its `Start` (a stand-in, commented).
 
 - **The signing setting mixes two concerns** (identity 181, 2026-12-21): `Hash` is how this app signs; `Expiry` and `Nonce` are how a read judges a signature it gets. A file read's `Signature` slot (178) holds the whole setting, so the writer is shown `hash` for a read, where it does nothing (a signature carries its own). Split by concern (a signing setting and a reading one) when a second read-side option or a second slot asks for it.
@@ -510,7 +510,6 @@ Ingi, 2026-10-25: "very far into future (this is not something you should sugges
 
 - **A file that can't be read is called `%%` in its error** (2026-12-24, the coder on `sensitive`, seen; older than it): `failed to read %%`, for `set %y% = %file.a%`, `if %file% == 1` and more. A file's content is decoded once for everyone who asks, under a Data with no name, and its error is handed on whole (`type/item/content/this.cs`, the value door, where the asker's name is at hand as `data.Name`). For a cleanup branch.
 
-- **A text with two dicts in it fails** (2026-12-24, plang-security on `sensitive`, run; runtime2 too): `write out "%a% / %b%"`, both dicts, stops with `MaterializeFailed … Cannot write the start of an object/array after a single JSON value`. Two dicts in one text should each be their json. For a cleanup branch.
 
 - **The first entry of an option that is empty can't be written by itself** (2026-12-24, plang-coder on `sensitive`, seen; older): `set %!http.request.setting.defaultheaders.Authorization% = %key%`, when no default header is set yet, stops with `CannotSetChild` ("a null can't hold an added member"). The first one has to be given as a dict. By the never-set rule an empty acts as never set for a member write, so it should become a dict with that entry, as `%cart.x%` does. For a cleanup branch.
 
