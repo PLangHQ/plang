@@ -1104,6 +1104,27 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%form.nmae%, Value=1)"], "nmae");
     }
 
+    // ── 8u (125, 112): a part that lets any name through names none ──
+
+    [Test]
+    public async Task S308u_ANameOnlyTheOtherOptionWouldLetThrough_IsLeftOut_AsAsDoes()
+    {
+        File("open.schema.json", """
+            { "type": "object", "properties": { "k": { "type": "string" }, "a": { "type": "object" } },
+              "anyOf": [
+                { "required": ["k"], "properties": { "k": { "const": "1" }, "a": { "type": "object", "properties": { "p": { "type": "object", "properties": { "q": { "type": "string" } } } } } } },
+                { "required": ["k"], "properties": { "k": { "const": "2" }, "a": { "type": "object", "properties": { "p": { "type": "object" } } } } } ] }
+            """);
+        // `as` of the whole: the first option applies, `r` is left out
+        await Made("{k: \"1\", a: {p: {q: \"x\", r: \"y\"}}}", "open.schema.json");
+        await Assert.That(await Text("form.a.p")).DoesNotContain("\"r\"");
+
+        await Succeeds("variable.set(Name=%form.a%, Value={p: {q: \"z\", r: \"y\"}})");
+
+        await Assert.That(await Text("form.a.p.q")).IsEqualTo("z");
+        await Assert.That(await Text("form.a.p")).DoesNotContain("\"r\"");
+    }
+
     [Test]
     public async Task Mine_ADictOfNumber_TakesAnyName_ButOnlyNumbers()
     {

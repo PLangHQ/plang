@@ -169,16 +169,27 @@ public class SchemaChoiceTests : SchemaRuleFixture
     // ── 12ab (118): an `anyOf` field keeps its option's name when the file asks about something inside it ──
 
     [Test]
-    [Arguments("")]                              // the file with no `if`, for what it says beside it
+    [Arguments("", null, null)]                  // the file with no `if`, for what it says beside it
+    // the `if` asks inside `pet` and applies; its `then` names a field of its own
     [Arguments("""
         , "if": { "properties": { "pet": { "properties": { "name": { "const": "Rex" } }, "required": ["name"] } }, "required": ["pet"] },
-        "then": { "properties": { "k": { "type": "string" } } }
-        """)]
+        "then": { "properties": { "seen": { "type": "string" } } }
+        """, "seen", null)]
+    // a `then` that applies and says of `pet`: a `not`, a limit, a new field
     [Arguments("""
         , "if": { "required": ["k"] },
-        "then": { "not": { "properties": { "pet": { "properties": { "name": { "const": "Tom" } }, "required": ["name"] } }, "required": ["pet"] } }
-        """)]
-    public async Task S212ab_AnOptionsName_IsKept_WhenTheFileAsksInsideTheField(string asks)
+        "then": { "not": { "properties": { "pet": { "required": ["bark"] } }, "required": ["pet"] } }
+        """, null, "{bark: \"woof\", name: \"Rex\"}")]
+    [Arguments("""
+        , "if": { "required": ["k"] },
+        "then": { "properties": { "pet": { "properties": { "lives": { "maximum": 9 } } } } }
+        """, null, "{lives: 10, name: \"Rex\"}")]
+    [Arguments("""
+        , "if": { "required": ["k"] },
+        "then": { "properties": { "pet": { "properties": { "tag": { "type": "string" } } } } }
+        """, "pet.tag", null)]
+    public async Task S212ab_AnOptionsName_IsKept_WhenTheFileAsksInsideTheField(string asks, string? onlyThePartNames,
+        string? onlyThePartRefuses)
     {
         File("pets.schema.json", $$"""
             { "type": "object", "properties": { "k": { "type": "string" }, "pet": { "anyOf": [ { "$ref": "#/$defs/cat" }, { "$ref": "#/$defs/dog" } ] } }{{asks}},
@@ -187,6 +198,11 @@ public class SchemaChoiceTests : SchemaRuleFixture
                 "dog": { "type": "object", "required": ["bark"], "properties": { "bark": { "type": "string" }, "name": { "type": "string" } } } } }
             """);
         await Made("{k: \"1\", pet: {lives: 9, name: \"Rex\"}}", "pets.schema.json");
+
+        // the part applies: something only it gives
+        if (onlyThePartNames != null) await ReadsEmpty("form." + onlyThePartNames);
+        if (onlyThePartRefuses != null)
+            await Stops(Make($"{{k: \"1\", pet: {onlyThePartRefuses}}}", "pets.schema.json"), "pet");
 
         await Assert.That(await Type("form.pet")).IsEqualTo("cat");
         await Is("form.pet", "cat", true);

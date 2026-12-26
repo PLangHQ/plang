@@ -188,6 +188,41 @@ public class RefusedBodyTests : NeverSetFixture
         await Assert.That(await Held("kept")).IsEqualTo("false");
     }
 
+    // ── 32 (125): a signed request's refused plang body: its text is never the message ──
+
+    private async Task<string> Plang(string how)
+    {
+        if (how == "unsigned") return """{"@schema":"data","type":{"name":"text"},"value":"marker7731"}""";
+        var signed = (await Ctx.Format("application/plang").Serialize(Ctx.Ok("marker7731"), Ctx).Value())!.Clr<string>()!;
+        return how == "changed" ? signed.Replace("marker7731", "marker7732") : signed;
+    }
+
+    [Test]
+    [Arguments("signed")]
+    [Arguments("changed")]
+    [Arguments("unsigned")]
+    public async Task S432_ASignedRequestsRefusedPlang_TheMessageIsTheStatus(string how)
+    {
+        Refuses(await Plang(how), "application/plang", System.Net.HttpStatusCode.Forbidden);
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\")");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("HttpError");
+        await Assert.That(result.Error.Message).IsEqualTo("403 Forbidden");
+        if (how == "signed")
+        {
+            await Request(("body", "%!error.detail.body%"));
+            await Assert.That(await Held("body")).Contains("marker7731");
+            return;
+        }
+        // why it couldn't be read
+        await Assert.That(result.Error.list).IsNotEmpty();
+        await Succeeds("http.request(Url=\"https://service.example/ask\"); "
+            + "on.error(Recovery=[variable.exists(Name=%!error.detail.body%), variable.set(Name=%kept%, Value=%!data%)])");
+        await Assert.That(await Held("kept")).IsEqualTo("false");
+    }
+
     private async Task Succeeds(string step)
     {
         var result = await Run(step);

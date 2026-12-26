@@ -68,4 +68,64 @@ public class SchemaDepthTests : SchemaFixture
         await Assert.That(await Type(at + ".id")).StartsWith("number");
         await Assert.That(await Text(at + ".id")).IsEqualTo("1");
     }
+
+    // ── 12ad (125): what a few files put together doubles with each file; there is a limit ──
+
+    // `s` has itself in `a` and `b`, and its `then` says `a` is also q1; each q's `then` says `a` and `b` are the next
+    private void Doubling(int files)
+    {
+        static string Part(string then) => "\"if\": { \"required\": [\"k\"] }, \"then\": { \"properties\": { " + then + " } }";
+        File("s.schema.json", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" }, "
+            + "\"a\": { \"$ref\": \"s.schema.json\" }, \"b\": { \"$ref\": \"s.schema.json\" } }, "
+            + Part("\"a\": { \"$ref\": \"q1.schema.json\" }") + " }");
+        for (var i = 1; i < files - 1; i++)
+            File($"q{i}.schema.json", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" } }, "
+                + Part($"\"a\": {{ \"$ref\": \"q{i + 1}.schema.json\" }}, \"b\": {{ \"$ref\": \"q{i + 1}.schema.json\" }}") + " }");
+        File($"q{files - 1}.schema.json", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" } } }");
+    }
+
+    // each runs in a process of its own: fifteen files ended it
+    [Test]
+    public async Task S212ad_TwelveFilesThatDouble_AreNoSchema() => await Alone<SchemaDepthTests>(nameof(Alone_TwelveDouble), 0x20000000);
+
+    [Test]
+    public async Task S212ad_FifteenFilesThatDouble_AreNoSchema() => await Alone<SchemaDepthTests>(nameof(Alone_FifteenDouble), 0x20000000);
+
+    [Test, Explicit]
+    public async Task Alone_TwelveDouble() => await Refuses(12);
+
+    [Test, Explicit]
+    public async Task Alone_FifteenDouble() => await Refuses(15);
+
+    private async Task Refuses(int files)
+    {
+        Doubling(files);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var bytes = System.GC.GetTotalAllocatedBytes();
+
+        var result = await Run(Make("{k: \"1\"}", "s.schema.json"));
+
+        var allocated = System.GC.GetTotalAllocatedBytes() - bytes;
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("SchemaInvalid").Because(result.Error.Message);
+        // the place: the file it is at
+        await Assert.That(result.Error.Message).Contains(".schema.json");
+        // twelve files loaded 17 MB and more, doubling: a few, whatever the files
+        await Assert.That(allocated).IsLessThan(10_000_000);
+        await Assert.That(clock.Elapsed.TotalSeconds).IsLessThan(10);
+    }
+
+    [Test]
+    public async Task S212ad_TenIfsOverOneField_Load()
+    {
+        var ifs = string.Join(", ", Enumerable.Range(0, 10).Select(i =>
+            $"{{ \"if\": {{ \"properties\": {{ \"n\": {{ \"minimum\": {i} }} }} }}, \"then\": {{ \"properties\": {{ \"s\": {{ \"minLength\": {i} }} }} }} }}"));
+        File("ten.schema.json", "{ \"type\": \"object\", \"properties\": { \"n\": { \"type\": \"integer\" }, \"s\": { \"type\": \"string\" } }, "
+            + $"\"allOf\": [ {ifs} ] }}");
+
+        await Made("{n: 9, s: \"123456789\"}", "ten.schema.json");
+
+        // the last `then` applies: nine letters at least
+        await Stops(Make("{n: 9, s: \"12345678\"}", "ten.schema.json"), "s");
+    }
 }
