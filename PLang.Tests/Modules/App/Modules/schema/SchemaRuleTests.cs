@@ -120,7 +120,7 @@ public class SchemaRuleTests : SchemaRuleFixture
     [Arguments("date-time", "2026-12-24T10:00:00Z", "datetime")]
     [Arguments("date", "2026-12-24", "date")]
     [Arguments("time", "12:30:00", "time")]
-    [Arguments("duration", "P1D", "duration")]
+    [Arguments("duration", "P1D", "duration<iso>")]
     [Arguments("uuid", "9b2e3c1a-1f0e-4d7a-9c3b-2a1f0e4d7a9c", "guid")]
     [Arguments("email", "jon@example.com", "text")]
     [Arguments("uri", "https://api.test/page", "text")]

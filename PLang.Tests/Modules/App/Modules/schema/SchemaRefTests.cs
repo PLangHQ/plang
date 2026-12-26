@@ -55,15 +55,15 @@ public class SchemaRefTests : SchemaRuleFixture
     [Test]
     public async Task S214_ATypeThatNamesItself_Works()
     {
-        File("node.schema.json", """
+        File("branch.schema.json", """
             { "type": "object", "properties": { "name": { "type": "string" },
-              "children": { "type": "array", "items": { "$ref": "node.schema.json" } } } }
+              "children": { "type": "array", "items": { "$ref": "branch.schema.json" } } } }
             """);
 
-        await Made("{name: \"a\", children: [{name: \"b\", children: [{name: \"c\"}]}]}", "node.schema.json");
+        await Made("{name: \"a\", children: [{name: \"b\", children: [{name: \"c\"}]}]}", "branch.schema.json");
         await Assert.That(await Text("form.children[0].children[0].name")).IsEqualTo("c");
 
-        await Refused("{children: [{children: [{name: {x: 1}}]}]}", "node.schema.json");
+        await Refused("{children: [{children: [{name: {x: 1}}]}]}", "branch.schema.json");
         await HasProblem("children[0].children[0].name", "type");
     }
 
