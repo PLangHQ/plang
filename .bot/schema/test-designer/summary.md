@@ -22,7 +22,14 @@ container; asked plang-builder). A program lists goals by the setting with `%!ap
 **A test that keeps a value in the store** needs `[Before(Test)] => AsOneTest()`, or `Another()` opens a different,
 empty store and every read is empty. I left it out of row 41 and reported two faults plang doesn't have.
 
-**Still to do:** row 35's numbers, when the machine's load is low (before the third commit, bytes a row / ms of
+**Row 35, taken at 05f650885** (bytes a row / ms of 10,000, load ~18, so the ms are rough): list of dict once
+18008/1196, twice 32894/1459, [0].id+note 3128/193, sort 13840/653, json 6937/349; list of order 22076/1252,
+43133/3011, 1032/172, 17524/2346, 10371/1265.
+
+**Stage 6 and 7's 13-16 (to 170):** `SchemaLlmTests`, 79 cases, 62 red. Open with the architect: how a program names
+a schema's `on.create` (S619: `%!app.type["review"]%` is NotFound).
+
+**Still to do (older):** row 35's numbers, when the machine's load is low (before the third commit, bytes a row / ms of
 10,000: list of dict once 18835/2396, twice 34546/3082, [0].id+note 3131/378, sort 14261/1112, json 7344/1064; list of
 order 33727/6975, 55122/5391, 12107/1713, 28647/3076, 21481/1906). Row 30's "a row nobody reads isn't opened" has no
 test.
