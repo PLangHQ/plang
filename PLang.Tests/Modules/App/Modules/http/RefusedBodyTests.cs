@@ -218,7 +218,13 @@ public class RefusedBodyTests : NeverSetFixture
     [Arguments("unsigned")]
     public async Task S432_ASignedRequestsRefusedPlang_TheMessageIsTheStatus(string how)
     {
-        Refuses(await Plang(how), "application/plang", System.Net.HttpStatusCode.Forbidden);
+        // each request is answered with one signed for it: the same signed answer twice is a replay, and refused
+        LlmTestHelper.SetupMockHttp(App).Handler = async _ =>
+        {
+            var content = new System.Net.Http.ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(await Plang(how)));
+            content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/plang");
+            return new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.Forbidden) { Content = content };
+        };
 
         var result = await Run("http.request(Url=\"https://service.example/ask\")");
 

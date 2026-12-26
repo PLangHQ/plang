@@ -110,8 +110,8 @@ public class SchemaDepthTests : SchemaFixture
         await Assert.That(result.Error!.Key).IsEqualTo("SchemaInvalid").Because(result.Error.Message);
         // the place: the file it is at
         await Assert.That(result.Error.Message).Contains(".schema.json");
-        // twelve files loaded 17 MB and more, doubling: a few, whatever the files
-        await Assert.That(allocated).IsLessThan(10_000_000);
+        // with the limit about 12 MB, whatever the files; without it eleven files took 17 and thirteen 64
+        await Assert.That(allocated).IsLessThan(20_000_000);
         await Assert.That(clock.Elapsed.TotalSeconds).IsLessThan(10);
     }
 
