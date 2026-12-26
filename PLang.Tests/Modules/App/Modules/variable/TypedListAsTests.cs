@@ -7,6 +7,10 @@ namespace PLang.Tests.App.Modules.variable;
 /// </summary>
 public class TypedListAsTests : schema.SchemaFixture
 {
+    // what is put in the store is read back by the test's other app, so the two open one store, as one test's apps do
+    [Before(Test)]
+    public Task OneTestsApp() => AsOneTest();
+
     // the type as `as` writes it, its name and kind, a row in its form, and one that is no such value
     private static readonly (string name, string? kind, string right, string wrong)[] Rows =
     [
@@ -64,7 +68,8 @@ public class TypedListAsTests : schema.SchemaFixture
         if (row.kind != null) await Assert.That(await Text("back!type.kind.kind")).IsEqualTo(row.kind);
     }
 
-    // not after the store: there the set would have to refuse, or the save, which is older and wider than typed lists
+    // not after the store: a kept list with such a row doesn't read back ("Data hash does not match signed hash"). The
+    // set would have to refuse, or the save, which is older and wider than typed lists
     public static IEnumerable<(string type, string place)> AskedOfAWrongRow() => Asked().Where(asked => asked.place != Store);
 
     [Test]
