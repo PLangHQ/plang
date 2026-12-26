@@ -282,6 +282,29 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Builds(Goal([Form, .. steps, "output.write(Data=%form.id%)"]));
     }
 
+    // the walk can't take an `if`'s body as run: what was there before it may still be
+    [Test]
+    [Arguments("an if on the line")]
+    [Arguments("an indented if")]
+    public async Task S816_AnIfsBodyThatMayNotHaveRun_LeavesNothingSure_OfAType(string way)
+    {
+        var (steps, _) = Between(way, Five);
+
+        await Builds(Goal(["variable.set(Name=%x%, Value=\"keep\")", .. steps, TakesText]));
+    }
+
+    [Test] // a field only the schema before it has, only the body's has not, and one neither has
+    [Arguments("an if on the line", "email")]
+    [Arguments("an indented if", "email")]
+    [Arguments("an if on the line", "phnoe")]
+    [Arguments("an indented if", "phnoe")]
+    public async Task S816_AnIfsBodyThatMayNotHaveRun_LeavesNothingSure_OfAField(string way, string field)
+    {
+        var (steps, _) = Between(way, "variable.set(Name=%form%, Value=%request%, Type=\"order.schema.json\")");
+
+        await Builds(Goal([Form, .. steps, $"output.write(Data=%form.{field}%)"]));
+    }
+
     [Test]
     public async Task S817_WithNothingInBetween_TheTypeStillStops()
         => await Stops(Goal(Five, "output.write(Data=\"a\")", TakesText), "Empty", "%x%");
