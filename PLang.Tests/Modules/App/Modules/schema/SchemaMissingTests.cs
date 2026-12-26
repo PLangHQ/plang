@@ -211,6 +211,60 @@ public class SchemaMissingTests : SchemaFixture
         await Assert.That(await Ran()).IsFalse();
     }
 
+    // ── 15 (104): an option that can't be read stops the step before the action does anything ──
+
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("terminal.start(App=\"//usr/bin/touch\", Parameter=[\"MARKER\"], Clean=%user.nope%)")]
+    [Arguments("terminal.start(App=\"//usr/bin/touch\", Parameter=[\"MARKER\"], WorkingDirectory=%user.nope%)")]
+    [Arguments("terminal.open(App=\"//usr/bin/touch\", Parameter=[\"MARKER\"], Clean=%user.nope%)")]
+    [Arguments("terminal.open(App=\"//usr/bin/touch\", Parameter=[\"MARKER\"], WorkingDirectory=%user.nope%)")]
+    public async Task S415_AProgramsOptionThatCantBeRead_Stops_AndNothingIsStarted(string step)
+    {
+        await User();
+        await App.GivePrograms();
+        var marker = At("ran.txt");
+
+        await Stops([step.Replace("MARKER", marker)], "%user.nope%");
+
+        // one that did start gets a moment to make its file
+        await Task.Delay(500);
+        await Assert.That(System.IO.File.Exists(marker)).IsFalse().Because("the program must not be started");
+    }
+
+    [Test]
+    public async Task S415_ASetsDefaultThatCantBeRead_Stops_AndNothingIsWritten()
+    {
+        await User();
+        await Succeeds("variable.set(Name=%x%, Value=5)");
+
+        await Stops(["variable.set(Name=%x%, Value=1, Default=%user.nope%)"], "%user.nope%");
+
+        await Assert.That(await Text("x")).IsEqualTo("5");
+    }
+
+    [Test]
+    public async Task S415_AnAsksSensitiveThatCantBeRead_Stops_AndNothingIsAsked()
+    {
+        await User();
+        Listen();
+
+        await Stops(["output.ask(Question=\"your code?\", Sensitive=%user.nope%)"], "%user.nope%");
+
+        await Assert.That(Output).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task S415_ACallsParameterThatCantBeRead_Stops_AndNothingIsCalled()
+    {
+        await User();
+        await Goal("Foo", "output.write(Data=\"foo ran\")");
+        Listen();
+
+        await Stops(["goal.call(Name=\"Foo\", Parameter=%user.nope%)"], "%user.nope%");
+
+        await Assert.That(Output).IsEqualTo("");
+    }
+
     // ── 12: the parent holds nothing (23) ──
 
     [Test]

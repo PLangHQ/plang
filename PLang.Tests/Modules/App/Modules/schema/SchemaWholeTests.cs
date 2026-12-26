@@ -91,6 +91,113 @@ public class SchemaWholeTests : SchemaRuleFixture
         await Assert.That(await Text("form.d")).IsEqualTo("x");
     }
 
+    // ── 12t (103): what a value is doesn't hang on the rows around it ──
+
+    // inner is `a` or `b`, the first that fits, and by `kind` asks `a` or `b` too; a row inner refuses is `open`
+    private void Rows() => File(Rule, """
+        { "type": "object", "properties": { "rows": { "type": "array", "items": { "anyOf": [ { "$ref": "#/$defs/inner" }, { "$ref": "#/$defs/open" } ] } } },
+          "$defs": {
+            "a": { "type": "object", "required": ["x"], "properties": { "x": { "type": "string" } } },
+            "b": { "type": "object", "required": ["y"], "properties": { "y": { "type": "string" } } },
+            "open": { "type": "object", "properties": { "y": { "type": "string" }, "kind": { "type": "string" } } },
+            "inner": { "type": "object", "anyOf": [ { "$ref": "#/$defs/a" }, { "$ref": "#/$defs/b" } ],
+                       "if": { "properties": { "kind": { "const": "swap" } }, "required": ["kind"] },
+                       "then": { "$ref": "#/$defs/a" }, "else": { "$ref": "#/$defs/b" } } } }
+        """);
+
+    private const string P = "{x: \"1\", y: \"2\"}";
+    private const string Q = "{y: \"2\", kind: \"swap\"}";
+
+    [Test]
+    [Arguments("[" + P + "]", 0)]
+    [Arguments("[" + P + ", " + Q + "]", 0)]
+    [Arguments("[" + Q + ", " + P + "]", 1)]
+    public async Task S212t_ARow_IsWhatItIs_WhereverItStands(string rows, int at)
+    {
+        Rows();
+
+        await Made($"{{rows: {rows}}}", Rule);
+
+        await Is($"form.rows[{at}]", "a", true);
+        await Is($"form.rows[{at}]", "b", false);
+    }
+
+    // ── 12u (103): a field only an `if` or a `not` names is a field of the value ──
+
+    [Test]
+    [Arguments("\"if\": { \"properties\": { \"k\": {} }, \"required\": [\"k\"] }, "
+        + "\"then\": { \"properties\": { \"m\": { \"type\": \"integer\" } } }, "
+        + "\"else\": { \"properties\": { \"x\": { \"type\": \"integer\" } } }")]
+    [Arguments("\"properties\": { \"m\": { \"type\": \"integer\" } }, "
+        + "\"not\": { \"properties\": { \"k\": { \"const\": 5 } }, \"required\": [\"k\"] }")]
+    public async Task S212u_AFieldOnlyAConditionNames_IsKept_AndTheSameAfterEachAs(string words)
+    {
+        File(Rule, "{ \"type\": \"object\", " + words + " }");
+        const string again = "variable.set(Name=%form%, Value=%form%, Type=\"rule.schema.json\")";
+        Listen();
+        await Made("{k: 2, m: 2}", Rule);
+
+        for (var time = 0; time < 3; time++)
+        {
+            await Assert.That(await Text("form.k")).IsEqualTo("2").Because($"after {time} `as` again");
+            await Assert.That(await Text("form.m")).IsEqualTo("2").Because($"after {time} `as` again");
+            await Succeeds(again);
+        }
+        await Succeeds("output.write(Data=%form%)");
+        await Assert.That(Output).Contains("\"k\"");
+    }
+
+    // ── 12v (92, 97): three lines nothing asked ──
+
+    [Test]
+    public async Task S212v_AnIf_SeesTheDefaultOfAFieldNotSent()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "c": { "type": "string", "default": "US" }, "s": { "type": "string" } },
+              "if": { "properties": { "c": { "const": "US" } }, "required": ["c"] },
+              "then": { "required": ["s"] } }
+            """);
+
+        await Refused("{}", Rule);
+
+        await HasProblem("s", "required");
+    }
+
+    [Test] // the `if` inside asks about a field told wrong outside it: neither side is asked
+    public async Task S212v_AnIfInsideAThen_AsksNeitherSideOfAWrongField()
+    {
+        File(Rule, """
+            { "type": "object",
+              "properties": { "k": { "type": "string" }, "n": { "type": "integer" }, "o": { "type": "string" }, "q": { "type": "string" } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": { "if": { "properties": { "n": { "const": 1 } }, "required": ["n"] },
+                        "then": { "required": ["q"] }, "else": { "required": ["o"] } } }
+            """);
+
+        await Refused("{k: \"1\", n: \"abc\"}", Rule);
+
+        var problems = await Problems();
+        await Assert.That(string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}"))).IsEqualTo("n/type");
+    }
+
+    [Test]
+    public async Task S212v_OneMistake_FoundByTheFileAndByAPart_IsToldOnce()
+    {
+        // the `then` gives x a limit, and both options of the `anyOf` give it another: a part that applies finds x
+        // wrong, and so does the choice, in other words
+        File(Rule, """
+            { "type": "object", "properties": { "k": { "type": "string" }, "x": { "type": "integer" } },
+              "anyOf": [ { "properties": { "x": { "minimum": 10 } } }, { "properties": { "x": { "minimum": 10 } } } ],
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": { "properties": { "x": { "minimum": 5 } } } }
+            """);
+
+        await Refused("{k: \"1\", x: 1}", Rule);
+
+        var problems = await Problems();
+        await Assert.That(string.Join("; ", problems.Select(p => $"{p.Field}/{p.Rule}"))).IsEqualTo("x/minimum");
+    }
+
     // ── 12j: no value can be both ──
 
     [Test]

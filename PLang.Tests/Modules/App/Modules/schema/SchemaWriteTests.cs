@@ -256,6 +256,200 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Type("form.x")).IsEqualTo("text");
     }
 
+    // ── 8f, 8g, 8i (103): a write never quietly loses what the file, or a part of it, names ──
+
+    // `address` is the file's own with `street`; a part for "US" gives it `state` too, and a row of `items` a `note`
+    private void More(string part)
+    {
+        const string us = """
+            "properties": { "country": { "const": "US" },
+              "address": { "type": "object", "properties": { "state": { "type": "string", "enum": ["CA", "NY"] } } },
+              "items": { "type": "array", "items": { "type": "object", "properties": { "note": { "type": "string" } } } } }
+            """;
+        var says = part == "if"
+            ? "\"if\": { \"properties\": { \"country\": { \"const\": \"US\" } }, \"required\": [\"country\"] }, \"then\": { " + us + " }"
+            : "\"anyOf\": [ { \"required\": [\"country\"], " + us + " }, { \"properties\": { \"country\": { \"const\": \"IS\" } } } ]";
+        File("more.schema.json", $$"""
+            { "type": "object", "properties": { "country": { "type": "string" },
+                "address": { "type": "object", "properties": { "street": { "type": "string" } } },
+                "items": { "type": "array", "items": { "type": "object", "properties": { "no": { "type": "integer" } } } } },
+              {{says}} }
+            """);
+    }
+
+    private const string Again = "variable.set(Name=%form%, Value=%form%, Type=\"more.schema.json\")";
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308f_AWholeAddressWritten_KeepsWhatThePartGivesIt(string part)
+    {
+        More(part);
+        await Made("{country: \"US\", address: {street: \"a\", state: \"CA\"}}", "more.schema.json");
+
+        await Succeeds("variable.set(Name=%form.address%, Value={street: \"b\", state: \"NY\"})", Again);
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("b");
+        await Assert.That(await Text("form.address.state")).IsEqualTo("NY");
+    }
+
+    [Test] // the write comes before the field that makes the part apply
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308f_WrittenBeforeThePartApplies_IsKept(string part)
+    {
+        More(part);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", "more.schema.json");
+
+        await Succeeds("variable.set(Name=%form.address%, Value={street: \"b\", state: \"NY\"})",
+            "variable.set(Name=%form.country%, Value=\"US\")", Again);
+
+        await Assert.That(await Text("form.address.state")).IsEqualTo("NY");
+    }
+
+    [Test]
+    public async Task S308f_WrittenFromAVariable_IsKept()
+    {
+        More("if");
+        await Made("{country: \"US\", address: {street: \"a\", state: \"CA\"}}", "more.schema.json");
+
+        await Succeeds("variable.set(Name=%address%, Value={street: \"b\", state: \"NY\"})",
+            "variable.set(Name=%form.address%, Value=%address%)", Again);
+
+        await Assert.That(await Text("form.address.state")).IsEqualTo("NY");
+    }
+
+    [Test]
+    [Arguments("if")]
+    [Arguments("anyOf")]
+    public async Task S308f_AWholeListWritten_KeepsWhatThePartSaysOfItsRows(string part)
+    {
+        More(part);
+        await Made("{country: \"US\", items: [{no: 1, note: \"v\"}]}", "more.schema.json");
+
+        await Succeeds("variable.set(Name=%form.items%, Value=[{no: 4, note: \"w\"}])", Again);
+
+        await Assert.That(await Text("form.items[0].no")).IsEqualTo("4");
+        await Assert.That(await Text("form.items[0].note")).IsEqualTo("w");
+    }
+
+    [Test]
+    public async Task S308i_AValueThePartRefuses_IsRefusedAtItsField_AndTheFormIsAsItWas()
+    {
+        More("if");
+        await Made("{country: \"US\", address: {street: \"a\", state: \"CA\"}}", "more.schema.json");
+
+        await WriteRefused("variable.set(Name=%form.address%, Value={street: \"b\", state: \"ZZ\"})", "address.state", "enum");
+
+        await Assert.That(await Text("form.address.street")).IsEqualTo("a");
+        await Assert.That(await Text("form.address.state")).IsEqualTo("CA");
+    }
+
+    // two parts say `x`, one with `a` and one with `b`
+    private void Halves()
+    {
+        static string When(string key, string field) => $$"""
+            { "if": { "properties": { "{{key}}": { "const": "1" } }, "required": ["{{key}}"] },
+              "then": { "properties": { "x": { "type": "object", "properties": { "{{field}}": { "type": "string" } } } } } }
+            """;
+        File("halves.schema.json", $$"""
+            { "type": "object", "properties": { "k": { "type": "string" }, "m": { "type": "string" } },
+              "allOf": [ {{When("k", "a")}}, {{When("m", "b")}} ] }
+            """);
+    }
+
+    [Test]
+    public async Task S308g_WhenBothPartsApply_BothFieldsAreKept()
+    {
+        Halves();
+        await Made("{k: \"1\", m: \"1\", x: {a: \"A\", b: \"B\"}}", "halves.schema.json");
+
+        await Succeeds("variable.set(Name=%form.x%, Value={a: \"C\", b: \"D\"})");
+
+        await Assert.That(await Text("form.x.a")).IsEqualTo("C");
+        await Assert.That(await Text("form.x.b")).IsEqualTo("D");
+    }
+
+    [Test] // both kept, or refused naming what would be lost; never quietly
+    public async Task S308g_WhenNeitherAppliesYet_NothingIsQuietlyLost()
+    {
+        Halves();
+        await Made("{k: \"0\", m: \"0\"}", "halves.schema.json");
+
+        var result = await Run("variable.set(Name=%form.x%, Value={a: \"C\", b: \"D\"})");
+
+        if (!result.Success)
+        {
+            await Assert.That(result.Error!.Message).Contains("x.");
+            return;
+        }
+        await Assert.That(await Text("form.x.a")).IsEqualTo("C");
+        await Assert.That(await Text("form.x.b")).IsEqualTo("D");
+    }
+
+    // ── 8h (12, 103): two fields that depend on each other both ways can still be set, one and then the other ──
+
+    [Test]
+    public async Task S308h_TwoThatDependOnEachOtherBothWays_AreSetOneAndThenTheOther()
+    {
+        static string Goes(string field, string value, string then, string with) => $$"""
+            { "if": { "properties": { "{{field}}": { "const": "{{value}}" } }, "required": ["{{field}}"] },
+              "then": { "properties": { "{{then}}": { "const": "{{with}}" } } } }
+            """;
+        File("pair.schema.json", $$"""
+            { "type": "object", "properties": { "k": { "type": "string" }, "v": { "type": "string" } },
+              "allOf": [ {{Goes("k", "a", "v", "x")}}, {{Goes("v", "x", "k", "a")}},
+                         {{Goes("k", "b", "v", "y")}}, {{Goes("v", "y", "k", "b")}} ] }
+            """);
+        await Made("{k: \"a\", v: \"x\"}", "pair.schema.json");
+
+        await Succeeds("variable.set(Name=%form.k%, Value=\"b\")", "variable.set(Name=%form.v%, Value=\"y\")",
+            "variable.set(Name=%form%, Value=%form%, Type=\"pair.schema.json\")");
+
+        await Assert.That(await Text("form.k")).IsEqualTo("b");
+        await Assert.That(await Text("form.v")).IsEqualTo("y");
+    }
+
+    // ── 8j (97, 103): a number written to a `list of number` costs what it does in a plain list, in bytes ──
+
+    [Test]
+    public async Task S308j_ANumberWrittenToAListOfNumber_CostsWhatItDoesInAPlainList()
+        => await Alone<SchemaWriteTests>(nameof(Alone_BytesOfAWrite));
+
+    [Test, Explicit] // measured: nothing else may run in its process
+    public async Task Alone_BytesOfAWrite()
+    {
+        await Succeeds("variable.set(Name=%n%, Value=[1, 2, 3], Type={name: \"list\", kind: \"number\"})",
+            "variable.set(Name=%p%, Value=[1, 2, 3])");
+
+        var set = await Bytes("variable.set(Name=%p[0]%, Value=5)", "variable.set(Name=%n[0]%, Value=5)");
+        var add = await Bytes("list.add(ListName=%p%, Value=5)", "list.add(ListName=%n%, Value=5)");
+
+        Console.Out.WriteLine($"8j: set {set.plain} plain, {set.typed} typed; add {add.plain} plain, {add.typed} typed");
+        await Assert.That(await Type("n")).IsEqualTo("list<number>");
+        // a checked write costs thousands of bytes more today; one that looks at a number that is one already, none
+        await Assert.That(set.typed - set.plain).IsLessThan(1000);
+        await Assert.That(add.typed - add.plain).IsLessThan(1000);
+    }
+
+    private const int Writes = 2000;
+
+    // the bytes each of the two steps allocates, run the same number of times after warming up
+    private async Task<(long plain, long typed)> Bytes(string plain, string typed)
+    {
+        var goals = new[] { await Goal("Plain", plain), await Goal("Typed", typed) };
+        foreach (var goal in goals)
+            for (var i = 0; i < 200; i++) await (await goal.Start(Ctx)).IsSuccess();
+        var bytes = new long[2];
+        for (var at = 0; at < 2; at++)
+        {
+            var before = System.GC.GetTotalAllocatedBytes(precise: true);
+            for (var i = 0; i < Writes; i++) await goals[at].Start(Ctx);
+            bytes[at] = (System.GC.GetTotalAllocatedBytes(precise: true) - before) / Writes;
+        }
+        return (bytes[0], bytes[1]);
+    }
+
     // ── 3: emptying ──
 
     [Test]
