@@ -300,7 +300,8 @@ public class SchemaMissingTests : SchemaFixture
               "who": { "type": "object", "properties": { "first": { "type": "string" } } } } }
             """);
         await Made("{name: \"Jon\", who: {first: \"J\"}}", "form.schema.json");
-        await Succeeds($"variable.set(Name=%k%, Value=\"{Key}\")", "variable.set(Name=%name%, Value=\"Jon\")");
+        await Succeeds($"variable.set(Name=%k%, Value=\"{Key}\")", "variable.set(Name=%name%, Value=\"Jon\")",
+            "variable.set(Name=%blank%, Value=\"\")");
     }
 
     private static string Exists(string path) => $"variable.exists(Name={path}); variable.set(Name=%there%, Value=%!data%)";
@@ -308,6 +309,7 @@ public class SchemaMissingTests : SchemaFixture
     [Test]
     [Arguments("%form.phnoe%")]
     [Arguments("%form[%k%]%")]
+    [Arguments("%form[%blank%]%")] // "" is a name like any other in json, and no field has it
     [Arguments("%form.who.nope%")]
     [Arguments("%name.nope%")]
     [Arguments("%name[0]%")]
@@ -324,19 +326,20 @@ public class SchemaMissingTests : SchemaFixture
     // ── 17 (105): a read that fails for another reason is neither yes nor no ──
 
     [Test]
-    [Arguments("%broken.a%")]
-    [Arguments("%form[%empty%]%")]
-    [Arguments("%name.nomethod()%")]
-    public async Task S417_Exists_OfAReadThatFails_Stops(string path)
+    [Arguments("%broken.a%", "MaterializeFailed")]
+    [Arguments("%form[%empty%]%", "IndexNotSet")] // an index that holds nothing
+    [Arguments("%name.nomethod()%", null)]
+    public async Task S417_Exists_OfAReadThatFails_Stops(string path, string? key)
     {
         await Form();
         await Ctx.Variable.Set("broken", new global::app.data.@this("broken", "{\"a\": 1,",
             new global::app.type.@this("item", "json"), context: Ctx));
-        await Succeeds("variable.set(Name=%empty%, Value=\"\")");
+        await Succeeds("variable.set(Name=%empty%, Value=null)");
 
         var result = await Run(Exists(path));
 
         await Assert.That(result.Success).IsFalse().Because("the failure is the step's answer");
+        if (key != null) await Assert.That(result.Error!.Key).IsEqualTo(key).Because(result.Error.Message);
         await Assert.That(await IsSet("there")).IsFalse();
     }
 
