@@ -13,6 +13,17 @@ What another plang app sends comes in with its types, and only the types that ha
 
 An answer in plang's own format says what each value is, and that's right: a number arrives as a number, a date as a date. But a goal is a type too, and so is a file. The friend's app can send a goal, and `call` runs its steps here, with this app's rights. It can send a `file` with only a path, and it's **this** app's file that is read and sent on. The signature doesn't help: it says who wrote the message, and any app's is taken.
 
+The other direction loses data, and needs no other app (the coder, run on `schema`, 2026-12-26):
+
+```plang
+- read file 'order.json', write to %order%
+- save %order% to 'kept.plang'
+- read file 'kept.plang', write to %back%
+- write out %back.total%
+```
+
+This writes nothing, with no error. The file was saved as its content under the name `file`, and a `file` is made from a path, so nothing comes of it when it is read.
+
 A number is the whole value. A goal, a file or a variable is code or a pointer, and it works on whatever app it lands in.
 
 ## What the developer sees
@@ -60,7 +71,7 @@ Nothing else is expected. Where the question is asked is the coder's shape, and 
 
 ## To look into first
 
-1. **What an honest app sends for a file.** By reading (`type/item/content/this.cs:181`), one nobody has opened is written as its path, and an opened one as its content under the type `file`. The receiver needs the content, with the content's own type.
+1. **What a file is written as.** Opened, it is written as its content under the type `file` (run); one nobody has opened, inside something bigger, as its path (by reading). What is written has to be the content, with the content's own type. And a type that makes nothing of what it is handed says so: today such a value reads as empty.
 2. **`DataHashMismatch`.** A goal, a file or an identity sent honestly, by itself, is refused at the receiver today (run). An identity has the mark, so it has to work.
 3. **An address that ends in `.plang`** fails with "cannot make a 'wire' from a text value" (run).
 4. **Unread and passed on.** An answer nobody opened, kept in the store or in a snapshot: what was refused before must be refused after, though it's read from our own store then.
@@ -68,10 +79,10 @@ Nothing else is expected. Where the question is asked is the coder's shape, and 
 
 ## The stages
 
-1. **The mark and the rule:** the types above, and the one place that asks. An allowed type nobody listed shows up as a red test here.
-2. **A path as its text,** on the web or not.
-3. **A snapshot from somebody else,** looked into.
-4. **What is sent:** a file goes as its content; an identity by itself arrives (2 above).
+1. **What is sent and kept:** a file goes as its content, with the content's type; an identity by itself arrives (2 above). First, since it loses data today and needs none of the rest.
+2. **The mark and the rule:** the types above, and the one place that asks. An allowed type nobody listed shows up as a red test here.
+3. **A path as its text,** on the web or not.
+4. **A snapshot from somebody else,** looked into.
 
 ## Tests
 
@@ -89,6 +100,9 @@ Nothing else is expected. Where the question is asked is the coder's shape, and 
 | 10 | a snapshot saved by this app, in a `.plang` file, resumed | goes on, as today | plang |
 | 11 | another app's snapshot, `call %snap.app…%` on a goal in it | stops | C# |
 | 12 | an answer nobody opened, kept in a snapshot and resumed, then `call %answer.next%` | stops, as before the snapshot; the resume itself works | C# |
+| 13 | a json file that was read, never opened: saved to a `.plang` file, sent as plang, by itself and in a dict; read back; the same after one field was read | the value that was in the file, its type the content's (`schema` 131: S520b's ten rows with a file) | C#, and the four steps above in plang |
+| 14 | a text file and an image the same way | the text, the image | plang |
+| 15 | a value whose type makes nothing of it, in plang's own form | an error that names the type, never empty | C# |
 
 ## Decided
 
