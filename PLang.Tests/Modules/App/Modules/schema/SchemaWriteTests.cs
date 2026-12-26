@@ -522,10 +522,10 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("has")).IsEqualTo("false");
     }
 
-    // ── 8t (118): what an `if` compares with a number is read as one before it is asked ──
+    // ── 8t (118, 121): a rule of the form is about the whole and waits for it; one of the field's own schema refuses the write ──
 
     [Test]
-    public async Task S308t_ANumberSentAsText_AnIfAsksAbout_AppliesItsThen()
+    public async Task S308t_ALimitTheFormPutsOnAField_IsAskedOfTheWhole_NotOfTheWrite()
     {
         File("limit.schema.json", """
             { "type": "object", "properties": { "a": { "type": "object",
@@ -535,10 +535,28 @@ public class SchemaWriteTests : SchemaRuleFixture
             """);
         await Made("{a: {n: 1, q: 1}}", "limit.schema.json");
 
-        await WriteRefused("variable.set(Name=%form.a%, Value={n: \"9\", q: 50})", "a.q", "maximum");
+        await Succeeds("variable.set(Name=%form.a%, Value={n: 9, q: 50})");
+        await Assert.That(await Text("form.a.q")).IsEqualTo("50");
+
+        await WriteRefused("variable.set(Name=%form%, Value=%form%, Type=\"limit.schema.json\")", "a.q", "maximum");
     }
 
-    [Test] // the same where the `then` makes something of the field: only a `9` read as a number finds it applies
+    [Test]
+    public async Task S308t_TheSameLimitInTheFieldsOwnSchema_RefusesTheWrite()
+    {
+        File("own.schema.json", """
+            { "type": "object", "properties": { "a": { "type": "object",
+                "properties": { "n": { "type": "number" }, "q": { "type": "number" } },
+                "if": { "properties": { "n": { "const": 9 } }, "required": ["n"] },
+                "then": { "properties": { "q": { "type": "number", "maximum": 10 } } } } } }
+            """);
+        await Made("{a: {n: 1, q: 1}}", "own.schema.json");
+
+        await WriteRefused("variable.set(Name=%form.a%, Value={n: 9, q: 50})", "a.q", "maximum");
+        await Assert.That(await Text("form.a.q")).IsEqualTo("1");
+    }
+
+    [Test] // a `9` sent as text, with the `then` making something of the field
     public async Task S308t_ANumberSentAsText_AnIfAsksAbout_TheFieldIsMadeAsItsThenSays()
     {
         File("counted.schema.json", """
