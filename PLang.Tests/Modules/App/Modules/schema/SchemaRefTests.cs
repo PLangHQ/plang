@@ -315,16 +315,12 @@ public class SchemaRefTests : SchemaRuleFixture
     public async Task S219c_EqualValuesWrittenDifferently_AreTheSame(string item, string value)
         => await Breaks("{\"type\": \"array\", \"items\": " + item + ", \"uniqueItems\": true}", value, "uniqueItems");
 
-    // ── 19d: images are their bytes (66) ──
+    // ── 19d: two different images fit (two equal ones go with `==`, to the cleanup branch) ──
 
     private const string Gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     private const string OtherGif = "R0lGODlhAQABAIAAAP8AAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     private const string UniqueImages =
         "{\"type\": \"array\", \"items\": {\"type\": \"string\", \"format\": \"image/gif\"}, \"uniqueItems\": true}";
-
-    [Test]
-    public async Task S219d_TwoImagesWithTheSameBytes_AreTheSame()
-        => await Breaks(UniqueImages, $"[\"{Gif}\", \"{Gif}\"]", "uniqueItems");
 
     [Test]
     public async Task S219d_TwoImagesThatDiffer_Fit()
