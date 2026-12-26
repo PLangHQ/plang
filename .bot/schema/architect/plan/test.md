@@ -305,6 +305,10 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 21 | the decider's service refuses a request as too much (108): 8 questions where it takes 3 in one | every question is answered once, under its own id; the state is whole in each request; `usage` is the sum |
 | 22 | one question alone is too much; another 400 (a wrong key, a question it can't read) (108) | the service's error, and nothing is asked again |
 | 24 | an http request refused with a json body and with a plain text (109): `%!error.details.body%`, and a field of it | the body; the field for json; the message as today |
+| 25 | the ways out for what can't take a name (114): `%form.rows.nope%`, `%form.rows[5].a%`, `%form.k.nope%` with k a text; the same three with no schema; beside them a dict and something empty | the first three, both times: "ask first" alone. A dict and something empty: all three ways, and following each one works |
+| 26 | `$ref` to `sub/addr.schema.json`, with another `addr.schema.json` beside the form (114): a field of it that isn't there, read and written | the error names `sub/addr.schema.json` |
+| 27 | `application/problem+json`, refused and as a good answer; `application/vnd.api+json; charset=utf-8`; `application/geo+json` and `application/x+nosuch` (114) | json for the first three, a field of each is read; the last two are bytes, as today |
+| 28 | a 502 that says json and is an html page (114) | the step fails with the 502, its message with the text; `%!error.message%` in the handler works; `%!error.details.body%` stops there, saying it can't be read as json |
 | 23 | what fits is asked as today (108) | one request, the same body |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
