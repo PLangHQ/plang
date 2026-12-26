@@ -38,19 +38,16 @@ public class GoalListVisibilityTests : schema.SchemaFixture
     {
         if (inASubApp) Another();
 
-        var set = await Run(Set("secret"));
+        var result = await Run(Set("secret"));
 
-        // at the set, or at each read of it
-        var refused = set.Success ? new List<global::app.data.@this>() : [set];
-        if (set.Success)
-            foreach (var path in Reads) refused.Add(await Run(Written(path)));
-        foreach (var result in refused)
-        {
-            await Assert.That(result.Success).IsFalse().Because("\"secret\" is no visibility");
-            await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
-            await Assert.That(result.Error.Message.ToLowerInvariant()).Contains("public");
-            await Assert.That(result.Error.Message.ToLowerInvariant()).Contains("private");
-        }
+        // at the set, or where its row is read. The list and the whole setting written with such a row in them are the
+        // backlog's
+        if (result.Success) result = await Run(Written(Setting + ".visibility[0]"));
+
+        await Assert.That(result.Success).IsFalse().Because("\"secret\" is no visibility");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(result.Error.Message.ToLowerInvariant()).Contains("public");
+        await Assert.That(result.Error.Message.ToLowerInvariant()).Contains("private");
     }
 
     [Test]

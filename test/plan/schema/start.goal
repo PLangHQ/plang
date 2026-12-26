@@ -77,5 +77,5 @@ Start
 - call /plan/schema/module/condition/if/AnEmployeeIsAPerson
 / stage 2: a field required when it applies
 - call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies
-/ stage 7: the goal listing's visibility, set and read back (166)
+/ stage 5: the goal listing's visibility, set and read back (166)
 - call /plan/schema/app/goal/list/SetVisibilityIsReadBack
