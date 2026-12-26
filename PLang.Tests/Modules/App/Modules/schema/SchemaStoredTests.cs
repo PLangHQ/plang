@@ -1428,7 +1428,7 @@ public class SchemaStoredTests : SchemaRuleFixture
     public static IEnumerable<(string place, string shape, string rule)> Ruled() =>
         from place in Places()
         from shape in new[] { "an array file", "a list of", "a dict", "a field" }
-        from rule in new[] { "maxLength", "enum", "pattern", "minimum", "text", "number" }
+        from rule in new[] { "maxLength", "enum", "pattern", "minimum", "text", "number", "text or number" }
         select (place, shape, rule);
 
     [Test]
@@ -1442,9 +1442,11 @@ public class SchemaStoredTests : SchemaRuleFixture
             "pattern" => """{ "type": "string", "pattern": "^[^#]*$" }""",
             "minimum" => """{ "type": "number", "minimum": 0 }""",
             "text" => """{ "type": "string" }""",
-            _ => """{ "type": "number" }""",
+            "number" => """{ "type": "number" }""",
+            _ => """{ "anyOf": [ { "type": "string" }, { "type": "number" } ] }""",
         };
-        object[] sent = rule is "minimum" or "number" ? [0, 5, 1.5] : [.. Alike];
+        // in the union a `5` sent as a text stays a text, beside a 5 sent as a number
+        object[] sent = rule switch { "minimum" or "number" => [0, 5, 1.5], "text or number" => [.. Alike, 5, 1.5], _ => [.. Alike] };
         // a plain text or number takes anything of its kind: what it refuses is a container, or a word
         object bad = rule switch { "minimum" => -1, "number" => "two", "enum" => "zzz", "pattern" => "#", _ => new string('x', 101) };
 
@@ -1488,7 +1490,8 @@ public class SchemaStoredTests : SchemaRuleFixture
 
         // a plain text takes any text: there is nothing for it to refuse
         if (rule == "text") return;
-        await Ctx.Variable.Set("bad", bad);
+        if (rule == "text or number") await Succeeds("variable.set(Name=%bad%, Value={a: 1})");
+        else await Ctx.Variable.Set("bad", bad);
         await Stops([$"variable.set(Name=%{at("back", 0)}%, Value=%bad%)"]);
     }
 
