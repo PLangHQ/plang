@@ -65,6 +65,8 @@ The list is every type that has the mark. A new type stays out until whoever wri
 
 **A content type names a type too.** Somebody else's content type (`application/plang-goal`) is asked as a row's type is: has the type it stands for the mark? With none, the answer is refused, naming it. A `.pr` is read as the build's own only by the one who loads this app's goals: that is said by the reader, never by the format.
 
+**What is asked is the type that gets made,** not the name written on the row (security, by reading; checked). A `list` of kind `goal` makes goals of its rows, and a `binary` of kind `pr` is read as a goal, and both `list` and `binary` have the mark. So the question stands where a value's reader is chosen (`View.Reader`), which a list's rows go through too, and it is asked of the type the reader makes.
+
 **Lazy.** A type is asked when its value is read. Nothing walks an answer when it arrives.
 
 ## What the locked core gets
@@ -73,14 +75,14 @@ The list is every type that has the mark. A new type stays out until whoever wri
 |---|---|
 | `[In]` on a class. The attribute exists (`View.cs:968`), says it is for what arrives, and nothing uses it; today it can only stand on a property | yes, 2026-12-26: each type says it itself |
 
-Nothing else is expected. Where the question is asked is the coder's shape, and it should be one place: where a row's type is read (`data/reader/this.cs`).
+Nothing else is expected. The shape is the coder's, and the question is asked in one place.
 
 ## To look into first
 
 1. **What a file is written as.** Opened, it is written as its content under the type `file` (run); one nobody has opened, inside something bigger, as its path (by reading). What is written has to be the content, with the content's own type. And a type that makes nothing of what it is handed says so: today such a value reads as empty.
 2. **`DataHashMismatch`.** A goal, a file or an identity sent honestly, by itself, is refused at the receiver today (run). An identity has the mark, so it has to work.
 3. **An address that ends in `.plang`** fails with "cannot make a 'wire' from a text value" (run).
-4. **Unread and passed on.** An answer nobody opened, kept in the store or in a snapshot: what was refused before must be refused after, though it's read from our own store then.
+4. **Unread and passed on.** An answer nobody opened, kept in the store or in a snapshot: what was refused before must be refused after, though it is this app's own store that is read then, which asks no type. So what is kept has to say that it came from outside (security). Unread plain json does that already: it is kept under its own format, `{item, json}`, and is read back by that format's rules. What came as plang and was never opened could be kept the same way; opening it only to judge it would cost what lazy saves.
 5. **Which programs and tests** keep a path, a file or a goal in a `.plang` file. The plang tests found keep dicts and snapshots only.
 6. **Who takes a format from what a sender says.** An http answer, good, refused and streamed (run for a good one). By reading: a `url`, by its content type and, with none, by the ending of its address, so `https://friend.com/x.pr` is a goal; a channel, whose format somebody set. A program that reads a `.pr` of its own (`read file`) is a case to decide with the coder's list.
 7. **A file's place out of a dict.** A `file` and a `url` are made from `{path: …}`, "as a snapshot keeps it". The mark doesn't cover that: plang's store and its own snapshots keep every type. It holds only when a file's content is never written under the type `file` (stage 1), so rows 13 and 16 ask the store and a snapshot too.
@@ -101,7 +103,7 @@ Nothing else is expected. Where the question is asked is the coder's shape, and 
 | 3 | `%answer.total%` in the same answer | the number | C# |
 | 4 | each at the top, in a dict, in a list, three deep | the same | C# |
 | 5 | a url: `if %answer.invoice% is empty`, then `get %answer.invoice%` | no request and no question for the `if`; one request for the `get` | C# |
-| 6 | every type plang has, sent by another app | in when it has the mark, refused when it hasn't. Walked over the app's types, so a new type is in it from its first day | C# |
+| 6 | every type plang has, sent by another app: as a row's type, as a list's kind, a dict's kind and a `binary`'s kind (a format's name, `pr`, and a type's), and in a value's properties | in when it has the mark, refused when it hasn't. Walked over the app's types, so a new type is in it from its first day | C# |
 | 7 | a value with each allowed type, saved to a `.plang` file and read back | the same value, the same type | plang |
 | 8 | a goal kept in a `.plang` file and read back | stops, naming goal | plang |
 | 9 | a message this app signed, sent back to it, with a `file` in it | refused as any other | C# |
@@ -130,3 +132,4 @@ Nothing else is expected. Where the question is asked is the coder's shape, and 
 | 8 | The types in the table above | security's list; shown to Ingi |
 | 9 | A content type names a type as a row does, and is held to the same rule | the architect, from 1 and 5; the codeanalyzer's find |
 | 10 | Content is never written under the name of what refers to it, so nobody's json picks a file | the architect; security's rule (v5) |
+| 11 | The type that gets made is asked, where its reader is chosen | the architect; security's find (`b9ad242c1`) |
