@@ -1,0 +1,16 @@
+/ red until a missing field stops the step (stage 4)
+/ asking whether a field that isn't there is empty stops, and says what can be done instead
+AMissingFieldStops
+- set %user% = {name: "Jon"}
+- set %ran% = false
+- call AskForPhone, on error call Noted
+- assert %ran% is false
+- assert %message% contains "phone"
+- assert %message% contains "exists"
+- assert %message% contains "default"
+
+AskForPhone
+- if %user.phone% is empty, set %ran% = true
+
+Noted
+- set %message% = %!error.message%
