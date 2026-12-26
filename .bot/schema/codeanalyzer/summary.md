@@ -47,3 +47,7 @@ one rest of the false refusal. My three v15 findings: 2 and 3 fixed (but for tha
 
 ## v17 — 0869c5200, a row-shaped dict in a snapshot (123.1): PASS
 Report `v17/report.md`. Outside it: S431 (4 rows) red since 115 (`exists` says yes for a null `%!error.detail%`), for the v16-fixes review.
+
+## v18 — e80ec117d, plain json holds no rows: PASS
+Report `v18/report.md`. Next: the coder's v16 four plus the `application/plang-goal` door (133, row 33): check every format whose type
+reads itself (IDecode), a code.load dll included.

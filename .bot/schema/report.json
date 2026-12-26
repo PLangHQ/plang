@@ -1156,6 +1156,33 @@
         "health": "plain json names no type; an unopened json file kept as plang picks what is opened",
         "notes": "finding 7 to coder"
       }
+    },
+    {
+      "id": "c444eed6-a09c-4786-b412-124d814dcaee",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T10:55:00Z",
+      "timestamp_end": "2026-12-26T11:31:11Z",
+      "intent": "Review e80ec117d: plain json holds no rows (v18)",
+      "before": {
+        "assumptions": "v17 passed",
+        "risk": "a read of plain json that carries a source"
+      },
+      "plan": ".bot/schema/codeanalyzer/v18/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v18/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, runtime2 runs, two full gates and two mutations, all reverted"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "application/plang-goal door found, back on schema (133)"
+      }
     }
   ]
 }
