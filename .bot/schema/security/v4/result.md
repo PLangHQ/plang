@@ -81,3 +81,20 @@ Plang's store and `.pr` reads are not "from another actor" and keep every type.
 3. Plang from another actor: the refused names above, at the top and inside a dict.
 
 Probes: scratchpad `rows/gen1.py`, `gen2.py`, `gen3.py`, `gen5.py`, `gen9.py`, `gen10.py` (not kept in the repo).
+
+## "What this app signed keeps every type": holes (by reasoning, not run)
+
+The app's signature says its key signed those bytes, not that the app chose the types in them.
+
+1. **Signing sent bytes.** A send signs by itself, and a value not yet read is written as it came: the signed goal in
+   the probe above went out exactly as the json file had it (seen). After 123 a sent dict shaped like a row, written
+   that way and read back, is a row under our own signature. The fix needs a test: plain json in, plang out (a `.plang`
+   file, a send), read again, still a dict, read and unread both.
+2. **Sent back.** Any peer we send plang to holds a message this app signed. It can return it as a request: every type
+   kept, and the peer picks which message and where. A `file` row we once sent comes back naming our file. The signature
+   binds no recipient and no purpose.
+3. "Signed by me" is a key. Apps or machines sharing an identity are all "me".
+
+So: decide by the door, not the signer. The app's own stores (`.pr`, sqlite, snapshots) keep every type; what arrives
+from outside gets the closed list whoever signed it; a callback coming home is its own door. A `.plang` file read from
+the app's disk may keep every type only if (1) is closed.
