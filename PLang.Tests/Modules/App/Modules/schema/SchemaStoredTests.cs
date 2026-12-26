@@ -912,6 +912,66 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Assert.That(await Used(use, "back")).IsEqualTo(fresh);
     }
 
+    // ── 9 (148): a kept value goes out as the same bytes as a plain dict's. A debug dump alone shows its schema ──
+
+    private static readonly string[] Outs = ["written out", "a json file", "an http body", "sent as plang", "a log line"];
+
+    public static IEnumerable<(string place, string way)> GoingOut() =>
+        from place in Places() from way in Outs select (place, way);
+
+    private System.IO.MemoryStream? _log;
+    private string _body = "";
+
+    // what %name% is on the way out. A plang body is signed anew each time: what differs by the signing alone is left out
+    private async Task<string> Out(string way, string name)
+    {
+        switch (way)
+        {
+            case "written out":
+                var had = Output.Length;
+                await Succeeds($"output.write(Data=%{name}%)");
+                return Output[had..];
+            case "a json file":
+                await Succeeds($"file.save(Path=\"{name}.json\", Value=%{name}%)");
+                return System.Convert.ToBase64String(System.IO.File.ReadAllBytes(At(name + ".json")));
+            case "a log line":
+                if (_log == null)
+                {
+                    _log = new();
+                    App.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(App.actor.list.User.Channel,
+                        "log", _log, global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain", Framed = true });
+                }
+                var at = (int)_log.Length;
+                await Succeeds($"output.write(Data=%{name}%, Channel=\"log\")");
+                return System.Text.Encoding.UTF8.GetString(_log.ToArray()[at..]);
+            default:
+                global::PLang.Tests.App.Modules.llm.LlmTestHelper.SetupMockHttp(App).Handler = async request =>
+                {
+                    _body = await request.Content!.ReadAsStringAsync();
+                    return global::PLang.Tests.App.Modules.llm.LlmTestHelper.JsonResponse("{}");
+                };
+                var header = way == "sent as plang" ? ", Header={\"Content-Type\": \"application/plang\"}" : "";
+                await Succeeds($"http.request(Url=\"https://service.example/take\", Method=\"POST\", Body=%{name}%{header})");
+                return way == "sent as plang"
+                    ? System.Text.RegularExpressions.Regex.Replace(_body, "\"(nonce|created|signature)\":\"[^\"]*\"", "\"$1\":\"\"")
+                    : _body;
+        }
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GoingOut))]
+    public async Task S509_AKeptValue_GoesOutAsAPlainDictDoes(string place, string way)
+    {
+        await Made($"{{{Sent}}}");
+        await Kept(place);
+        await Succeeds($"variable.set(Name=%plain%, Value={{{Sent}}})");
+
+        var plain = await Out(way, "plain");
+
+        await Assert.That(plain).IsNotEqualTo("");
+        await Assert.That(await Out(way, "back")).IsEqualTo(plain);
+    }
+
     // ── 17 (122): a type that is a place inside a file is written with the place ──
 
     private const string Inside = """{ "type": "object", "properties": { "street": { "type": "string" }, "zip": { "type": "string" } } }""";

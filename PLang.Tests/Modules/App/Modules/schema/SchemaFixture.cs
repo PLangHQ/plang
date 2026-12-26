@@ -158,7 +158,8 @@ public abstract class SchemaFixture : variable.NeverSetFixture
     {
         var read = await Read(path);
         var value = await read.Value();
-        return value is null || value.IsNull ? null : value.ToString();
+        // its letters, as plang gets a value's text: C#'s ToString() of what nobody has read is its type's name
+        return value is null || value.IsNull ? null : await value.Letters(Ctx);
     }
 
     /// <summary>A step that reads <paramref name="path"/> goes on, and what it read is empty. <see cref="Text"/> answers
