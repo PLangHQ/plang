@@ -103,14 +103,14 @@ internal sealed class Writer(global::app.actor.context.@this context)
             each.SelectMany(one => (one.Schema?.Every() ?? []).Prepend(one)), System.Collections.Generic.ReferenceEqualityComparer.Instance);
         if (!type.Any(one => IsSecret(one, []))) return;
         // a place under which no value is written says nothing
-        var at = place.Concat(type.SelectMany(one => one.Schema?.All ?? []).Select(schema => schema.Place).OfType<file.place.@this>().Select(Value))
-            .Distinct().Where(one => one.File.Value.Exists(value => IsIn(Value(value.Place), one))).ToList();
+        var at = place.Concat(type.SelectMany(one => one.Schema?.All ?? []).Select(schema => schema.Place).OfType<file.place.@this>().Select(one => one.Value))
+            .Distinct().Where(one => one.File.Literal.Exists(literal => literal.Place.Value.IsIn(one))).ToList();
         if (!asked.Add(string.Join(' ', type.Select(Number).Order()) + "|" + string.Join(' ', at.Select(one => $"{Number(one.File)}{one.Pointer}").Order())))
             return;
 
         foreach (var one in at)
-            foreach (var (word, stands) in one.File.Value)
-                if (string.Equals(Value(stands).Pointer, one.Pointer, System.StringComparison.OrdinalIgnoreCase))
+            foreach (var (word, stands) in one.File.Literal)
+                if (string.Equals(stands.Value.Pointer, one.Pointer, System.StringComparison.OrdinalIgnoreCase))
                     throw new global::app.error.DeclinedException(new global::app.error.@this(
                         $"{one.File.Path.Raw} is sent as it is written, and its `{word}`{(stands.Field is { Length: > 0 } field ? $" at `{field}`" : "")} "
                             + "holds a secret's value: leave it out of the file", "SecretInside", 400));
@@ -120,28 +120,6 @@ internal sealed class Writer(global::app.actor.context.@this context)
             Walk(type.Select(one => one.Field(name)?.Type).OfType<global::app.type.@this>(), at.Select(one => one.Of(name)), asked);
         Walk(type.Select(one => one.Element).OfType<global::app.type.@this>(), at.SelectMany(one => new[] { one.Row, one.Each }), asked);
     }
-
-    // Where the value that `place` is about is described: the same for each part of a schema that says something of it
-    // (`allOf`, `if`), wherever in the schema the part stands.
-    private schema.file.place.@this Value(file.place.@this place)
-    {
-        var word = place.Word;
-        var value = new file.place.@this(place.File, "");
-        for (var at = 0; at < word.Length; at++)
-            switch (word[at])
-            {
-                case "properties" or "$defs": value = value.At(word[at], word[++at]); break;
-                case "items" or "additionalProperties": value = value.At(word[at]); break;
-                // which of them it is follows
-                case "allOf" or "anyOf" or "oneOf": at++; break;
-            }
-        return value;
-    }
-
-    // Whether `inner` is `outer` or stands in it, in one file.
-    private bool IsIn(file.place.@this inner, file.place.@this outer)
-        => inner.Pointer.StartsWith(outer.Pointer, System.StringComparison.OrdinalIgnoreCase)
-            && (inner.Pointer.Length == outer.Pointer.Length || inner.Pointer[outer.Pointer.Length] == '/');
 
     // A number for each type and file the walk meets, to tell what was asked.
     private int Number(object one) => _number.TryGetValue(one, out var number) ? number : _number[one] = _number.Count;

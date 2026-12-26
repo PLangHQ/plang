@@ -103,28 +103,28 @@ public partial class query : IContext
         if (!Schema.Success) return Schema;
         if (!await Schema.ToBooleanAsync()) return Context.Ok();
         if (!IsType(written)) return Schema;
-        if (await Named() is { } format && !IsJson(format)) return Refused(format);
+        if (await Named() is { } format and not "json") return Refused(format);
+        if (written is global::app.type.@this) return Schema;
         var types = Context.App.type.list;
         return await types.schema.Type(isStep ? written.Retype(types["type"]) : written, Context);
     }
 
-    // Whether `written` says a type with something in it: a file, as a text or as an object's name, or an object named a
-    // list or a dict, with its `kind` or its `schema`. Any other is free words; a word too many in one that is a type is
-    // its error.
+    // Whether `written` is a type, one a variable holds, or says one with something in it: a file, as a text or as an
+    // object's name, or an object named a list or a dict, with its `kind` or its `schema`. Any other is free words; a word
+    // too many in one that is a type is its error.
     private bool IsType(global::app.type.item.@this written)
     {
+        if (written is global::app.type.@this) return true;
         var type = written as global::app.type.item.dict.@this;
         if ((type == null ? written : type.Get("name", Context)?.Peek()) is not global::app.type.item.text.@this said) return false;
         var name = said.ToString();
-        return global::app.type.schema.@this.IsFile(name) || type != null && name is "list" or "dict" && (type.Has("kind") || type.Has("schema"));
+        return global::app.type.schema.@this.IsFile(name)
+            || type != null && name.ToLowerInvariant() is "list" or "dict" && (type.Has("kind") || type.Has("schema"));
     }
 
-    /// <summary>The format the step names (json, md); null for none.</summary>
+    /// <summary>The format the step names (json, md), in small letters however the step writes it; null for none.</summary>
     internal async Task<string?> Named()
-        => Format != null && await Format.ToBooleanAsync() ? (await Format.Value())?.ToString() : null;
-
-    /// <summary>Whether an answer in <paramref name="format"/> is json.</summary>
-    internal bool IsJson(string format) => string.Equals(format, "json", System.StringComparison.OrdinalIgnoreCase);
+        => Format != null && await Format.ToBooleanAsync() ? (await Format.Value())?.ToString().ToLowerInvariant() : null;
 
     private data.@this Refused(string format) => Context.Error(new global::app.error.ActionError(
         $"the answer to a schema is json, and the step asks for {format}: leave out the format, or say the schema in words", "FormatInvalid", 400));
@@ -172,7 +172,7 @@ public partial class query : IContext
         var format = Format is { HasVariable: false } ? await Named() : null;
         if (Schema is { HasVariable: false } && await Schema.ToBooleanAsync())
         {
-            if (IsType(await Schema.Held())) return format == null || IsJson(format) ? Context.Ok() : Refused(format);
+            if (IsType(await Schema.Held())) return format is null or "json" ? Context.Ok() : Refused(format);
             if (Format is not { HasVariable: true }) format ??= "json";
         }
         return format == null ? Context.Ok() : Context.Ok(format);

@@ -96,7 +96,7 @@ public sealed class OpenAi : ILlm
                     $"a conversation continues an llm answer; %{previous.Name}% isn't one", "ConversationInvalid", 400));
             messages.InsertRange(0, history.Clr<List<LlmMessage>>() ?? new List<LlmMessage>());
             var said = new global::app.data.@this("Schema", previous.Properties["Schema"], parent: previous);
-            if (shape.Peek().IsNull && said.HasValue && (format == null || action.IsJson(format))) shape = said;
+            if (shape.Peek().IsNull && said.HasValue && format is null or "json") shape = said;
         }
 
         // What the answer is made (null for free words, and for no schema), and what the model is told of it. One that was
@@ -124,8 +124,9 @@ public sealed class OpenAi : ILlm
         // Snapshot originals BEFORE format mutation
         var originalMessages = CloneMessages(messages);
 
-        // Append format/schema instruction
-        var formatInstruction = BuildFormatInstruction(format, schema);
+        // Append format/schema instruction: the answer to a schema is json when the step names no format
+        var effectiveFormat = format ?? (schema != null ? "json" : null);
+        var formatInstruction = BuildFormatInstruction(effectiveFormat, schema);
         if (formatInstruction != null)
         {
             var systemMsg = messages.Find(m => m.Role == "system");
@@ -358,8 +359,6 @@ public sealed class OpenAi : ILlm
             }
 
             // --- No tool calls — content response ---
-            // --- Format extraction ---
-            var effectiveFormat = format ?? (schema != null ? "json" : null);
             var result = await Answer(content ?? "", effectiveFormat, type, context);
 
             // --- The schema --- an answer that doesn't fit is asked for again, told what is wrong and nothing of what it
@@ -673,18 +672,11 @@ public sealed class OpenAi : ILlm
 
     private static string? BuildFormatInstruction(string? format, string? schema)
     {
-        var effectiveFormat = format ?? (schema != null ? "json" : null);
-
-        if (effectiveFormat == null)
-            return null;
-
-        if (effectiveFormat == "json" && schema != null)
-            return $"You MUST respond in JSON, schema: {schema}";
-        if (effectiveFormat == "json")
-            return "You MUST respond in JSON";
-
-        return $"You MUST respond in ```{effectiveFormat}``` code block" + (schema != null ? $", schema: {schema}" : "");
+        if (format == null) return null;
+        return (format == "json" ? "You MUST respond in JSON" : $"You MUST respond in ```{format}``` code block")
+            + (schema != null ? $", schema: {schema}" : "");
     }
+
     // The part of the model's answer its format asks for: the answer as it is when no format was asked; the
     // content of a code block fenced as the format (or any code block) — a json answer fenced as ```json too.
     private static string ExtractResponse(string content, string? format)
@@ -727,10 +719,9 @@ public sealed class OpenAi : ILlm
         // a list of a plain type isn't looked into at its birth (`as list of number`), and what a model answers is
         if (!type.IsShaped)
         {
-            var make = new global::app.type.schema.make.@this(context);
-            try { value = await make.Start(type, value!); }
-            catch (AppException unread) { return context.Error(unread.Error); }
-            if (value == null || make.Problem.Count > 0) return make.Refused(type);
+            var made = await new global::app.type.schema.make.@this(context).Create(type, new data.@this("", value, context: context));
+            if (!made.Success) return made;
+            value = made.Peek();
         }
         return await type.Create(value, context);
     }
@@ -752,8 +743,9 @@ public sealed class OpenAi : ILlm
 
         foreach (var param in parameters)
         {
-            // one of any type, or of a type that json schema can't say (a path, a choice), is told as a text
-            props[param.Name] = context.App.type.list[param.Type, context] is { Polymorphic: false } type && writer.Write(type) is { } said
+            // one of any type, or of a type that json schema can't say (a path, a choice), is told as a text; one that says
+            // what is in it, as an object or an array, since no file goes with a tool
+            props[param.Name] = context.App.type.list[param.Type.Unshaped, context] is { Polymorphic: false } type && writer.Write(type) is { } said
                 ? said : new Dictionary<string, object?> { ["type"] = "string" };
             if (param.Peek().IsNull)
                 required.Add(param.Name);

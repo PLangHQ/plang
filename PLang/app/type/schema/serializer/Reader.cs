@@ -136,7 +136,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         foreach (var word in dict.Entries(context))
         {
             var value = await word.Value();
-            if (word.Name is "enum" or "const" or "default" or "examples") place.File.Value.Add((word.Name, place));
+            if (word.Name is "enum" or "const" or "default" or "examples") place.File.Literal.Add((word.Name, place));
             switch (word.Name)
             {
                 case "type": (type, nullable) = Type(value, place); break;

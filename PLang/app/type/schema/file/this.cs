@@ -6,18 +6,20 @@ namespace app.type.schema.file;
 /// read it.
 /// </summary>
 /// <remarks>One with no <paramref name="stat"/> is only named, by the address of a kept type, and has no
-/// <paramref name="text"/>.</remarks>
-internal sealed class @this(item.path.@this path, item.path.@this.StatInfo? stat = null, string? text = null)
+/// <paramref name="bytes"/>.</remarks>
+internal sealed class @this(item.path.@this path, item.path.@this.StatInfo? stat = null, byte[]? bytes = null)
 {
     /// <summary>Where it is.</summary>
     internal item.path.@this Path => path;
 
-    /// <summary>Its characters, as they were when its types were read.</summary>
-    internal string Text => text ?? throw new System.InvalidOperationException($"the schema {path.Raw} is only named, and its text is asked");
+    /// <summary>Its characters, as they were when its types were read. Made at the first ask.</summary>
+    internal string Text => _text ??= System.Text.Encoding.UTF8.GetString(
+        bytes ?? throw new System.InvalidOperationException($"the schema {path.Raw} is only named, and its text is asked")).TrimStart('\uFEFF');
+    private string? _text;
 
     /// <summary>Where it writes out values something may have, and by which word: each <c>enum</c>, <c>const</c>,
     /// <c>default</c> and <c>examples</c>.</summary>
-    internal System.Collections.Generic.List<(string Word, place.@this Place)> Value { get; } = [];
+    internal System.Collections.Generic.List<(string Word, place.@this Place)> Literal { get; } = [];
 
     /// <summary>The types it says, each with whether a null is taken too (null when it doesn't say): the file's own under
     /// the empty name, the others under theirs in <c>$defs</c>. One with no type yet is being read.</summary>

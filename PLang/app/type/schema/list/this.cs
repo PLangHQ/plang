@@ -168,8 +168,8 @@ internal sealed class @this
         if (!content.Success) throw new global::app.error.AppException(content.Error!);
         var reference = content.Peek() as item.content.@this;
         if (await content.Value() is not item.dict.@this root) throw Refused($"{path.Raw} is no schema plang can use: it isn't a json object");
-        // the characters its types are read from, of the same read
-        var file = new file.@this(path, now, reference?.ContentText().TrimStart('\uFEFF'));
+        // the bytes its types are read from, of the same read
+        var file = new file.@this(path, now, reference?.Bytes);
         return (file, new Opened(file, root, kept));
     }
 

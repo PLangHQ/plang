@@ -18,6 +18,18 @@ internal sealed class @this(global::app.actor.context.@this context)
     /// <summary>Who asks: what a rule reads the values with.</summary>
     internal global::app.actor.context.@this Context => context;
 
+    /// <summary><paramref name="value"/> made a <paramref name="type"/>, or why it is none: all that doesn't fit in one
+    /// error, or the error of a read.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Create(global::app.type.@this type, global::app.data.@this value)
+    {
+        try
+        {
+            var made = await Start(type, value);
+            return made == null || Problem.Count > 0 ? Refused(type) : new(value.Name, made, context: context);
+        }
+        catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
+    }
+
     /// <summary><paramref name="value"/> made a <paramref name="type"/>; null when it doesn't fit, said in
     /// <see cref="Problem"/>.</summary>
     internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, global::app.data.@this value)

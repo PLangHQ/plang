@@ -23,6 +23,31 @@ internal readonly record struct @this(file.@this File, string Pointer)
     /// <summary>Whether <paramref name="other"/> is this place, however often the file was read.</summary>
     internal bool IsSame(@this other) => Pointer == other.Pointer && File.Path.Equals(other.File.Path);
 
+    /// <summary>Whether this is <paramref name="other"/> or stands in it. A field's name is the same in capitals or not.</summary>
+    internal bool IsIn(@this other)
+        => ReferenceEquals(File, other.File) && Pointer.StartsWith(other.Pointer, System.StringComparison.OrdinalIgnoreCase)
+            && (Pointer.Length == other.Pointer.Length || Pointer[other.Pointer.Length] == '/');
+
+    /// <summary>The place of the value that what stands here is about: the same for each part of a schema that says
+    /// something of it (<c>allOf</c>, <c>if</c>), wherever in the schema the part stands.</summary>
+    internal @this Value
+    {
+        get
+        {
+            var word = Word;
+            var value = this with { Pointer = "" };
+            for (var at = 0; at < word.Length; at++)
+                switch (word[at])
+                {
+                    case "properties" or "$defs": value = value.At(word[at], word[++at]); break;
+                    case "items" or "additionalProperties": value = value.At(word[at]); break;
+                    // which of them it is follows
+                    case "allOf" or "anyOf" or "oneOf": at++; break;
+                }
+            return value;
+        }
+    }
+
     /// <summary>The steps of the pointer, each as the file writes it.</summary>
     internal string[] Word => [.. Pointer.Split('/').Skip(1).Select(one => one.Replace("~1", "/").Replace("~0", "~"))];
 
