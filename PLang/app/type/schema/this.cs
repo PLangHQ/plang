@@ -106,24 +106,48 @@ public sealed class @this
     internal System.Collections.Generic.Dictionary<string, (bool? Nullable, item.@this? Default, file.place.@this Place)> Written { get; }
         = new(System.StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The field <paramref name="name"/> of a value that doesn't hold it (<c>data.IsUnsent</c>); null when it is
-    /// no field.</summary>
+    /// <summary>The field <paramref name="name"/> of a value that doesn't hold it (<c>data.IsUnsent</c>), be it one that only a
+    /// <c>then</c> or an <c>else</c> names, whichever applies to the value; null when it is no field.</summary>
     internal global::app.data.@this? Unsent(string name, global::app.actor.context.@this context)
-        => Property[name] is { } field ? global::app.data.@this.NotFound(field.Name, field.Type, context) : null;
+        => Of(name) is { } type ? global::app.data.@this.NotFound(Property[name]?.Name ?? name, type, context) : null;
+
+    /// <summary>The type of the field <paramref name="name"/>, with all that is said of it whichever parts apply to the value;
+    /// null when it is no field.</summary>
+    internal global::app.type.@this? Of(string name)
+    {
+        System.Collections.Generic.List<global::app.type.@this> each =
+            [.. Side().Select(side => side.Field(name)).Prepend(Property[name]).OfType<property.@this>().Select(field => field.Type)];
+        // the one with something in it: a part that only says the field is there says nothing of it
+        if (each.Find(type => type.Schema != null) is not { Schema: { } its } type) return each.FirstOrDefault();
+        global::app.type.rule.@this[] rule = [.. each.Where(one => one.Schema != null && !ReferenceEquals(one, type)).Distinct()
+            .Select(one => new item.rule.side(one))];
+        return rule.Length == 0 ? type : new(type.Family, type.kind.IsEmpty ? null : type.kind, false, type.Template)
+            { Schema = new(its, its.Property, [.. rule, .. its.Rule], its.All) };
+    }
+
+    /// <summary>The types a <c>then</c> or an <c>else</c> says a value of it is besides, whether they apply to one or not,
+    /// theirs too, each once. An option of an <c>anyOf</c> is none of them: a value that isn't it hasn't its fields.</summary>
+    internal System.Collections.Generic.List<global::app.type.@this> Side() => _side ??= Through(rule => !rule.Names);
+
+    private System.Collections.Generic.List<global::app.type.@this>? _side;
 
     /// <summary>The types a value of it may be besides, whether they apply to one or not: those its rules may have apply,
     /// and theirs, all the way, each once. Found at the first ask, once the whole file is read.</summary>
-    internal System.Collections.Generic.List<global::app.type.@this> Parts()
+    internal System.Collections.Generic.List<global::app.type.@this> Parts() => _parts ??= Through(_ => true);
+
+    private System.Collections.Generic.List<global::app.type.@this>? _parts;
+
+    // The parts of the rules that `takes` picks, and theirs, all the way, each once.
+    private System.Collections.Generic.List<global::app.type.@this> Through(System.Func<global::app.type.rule.@this, bool> takes)
     {
-        if (_parts != null) return _parts;
         System.Collections.Generic.List<global::app.type.@this> parts = [];
         System.Collections.Generic.HashSet<@this> asked = [this];
         Of(this);
-        return _parts = parts;
+        return parts;
 
         void Of(@this schema)
         {
-            foreach (var rule in schema.Rule)
+            foreach (var rule in schema.Rule.Where(takes))
                 foreach (var part in rule.Parts)
                 {
                     if (part.Schema != null && !asked.Add(part.Schema)) continue;
@@ -132,8 +156,6 @@ public sealed class @this
                 }
         }
     }
-
-    private System.Collections.Generic.List<global::app.type.@this>? _parts;
 
     /// <summary>The rules a value keeps, beside its fields having their types. An array: they are walked for every value,
     /// and that makes nothing.</summary>

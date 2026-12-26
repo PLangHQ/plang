@@ -1,0 +1,138 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>A field that only a <c>then</c> or an <c>else</c> names is there and empty, whichever applies: inside another
+/// field, in a row, in what was taken out of the form, and whatever the rest of the file says of the place.</summary>
+public class SchemaSideTests : SchemaFixture
+{
+    private const string Rule = "rule.schema.json";
+
+    private const string US = "\"if\": { \"properties\": { \"country\": { \"const\": \"US\" } }, \"required\": [\"country\"] }";
+
+    private static string Object(string fields) => "{ \"type\": \"object\", \"properties\": { " + fields + " } }";
+
+    // A form whose `address`, `rows` and `any` have more in the US.
+    private async Task Form(string value)
+    {
+        File(Rule, "{ \"type\": \"object\", \"properties\": { \"country\": { \"type\": \"string\" }, \"any\": { \"type\": \"object\" }, "
+            + $"\"address\": {Object("\"street\": { \"type\": \"string\" }, \"geo\": " + Object("\"lat\": { \"type\": \"number\" }"))}, "
+            + $"\"rows\": {{ \"type\": \"array\", \"items\": {Object("\"no\": { \"type\": \"integer\" }")} }} }}, " + US
+            + ", \"then\": { \"properties\": { \"any\": " + Object("\"tag\": { \"type\": \"string\" }") + ", "
+            + $"\"address\": {Object("\"state\": { \"type\": \"string\" }, \"geo\": " + Object("\"zone\": { \"type\": \"string\" }"))}, "
+            + $"\"rows\": {{ \"type\": \"array\", \"items\": {Object("\"note\": { \"type\": \"string\" }")} }} }} }} }}");
+        await Made(value, Rule);
+    }
+
+    private const string Iceland = "{country: \"IS\", any: {a: 1}, address: {street: \"a\", geo: {lat: 1}}, rows: [{no: 1}]}";
+
+    [Test]
+    [Arguments("form.address.state")]
+    [Arguments("form.address.geo.zone")]
+    [Arguments("form.rows[0].note")]
+    [Arguments("form.any.tag")]
+    [Arguments("address.state")]
+    [Arguments("address.geo.zone")]
+    [Arguments("geo.zone")]
+    [Arguments("row.note")]
+    public async Task InsideWhatTheFileSaysItself_AndTakenOutOfIt(string path)
+    {
+        await Form(Iceland);
+        await Succeeds("variable.set(Name=%address%, Value=%form.address%)", "variable.set(Name=%geo%, Value=%form.address.geo%)",
+            "variable.set(Name=%row%, Value=%form.rows[0]%)");
+
+        await ReadsEmpty(path);
+        await Stops([$"output.write(Data=%{path}x%)"], path[(path.LastIndexOf('.') + 1)..] + "x");
+    }
+
+    [Test]
+    [Arguments("form.address.state")]
+    [Arguments("form.address.geo.zone")]
+    [Arguments("form.rows[0].note")]
+    [Arguments("form.any.tag")]
+    public async Task SetDefaultFillsIt_AndTheFormStaysWhatItIs(string path)
+    {
+        await Form(Iceland);
+
+        await Succeeds($"variable.set(Name=%{path}%, Value=\"d\", Default=true)");
+
+        await Assert.That(await Text(path)).IsEqualTo("d");
+        await Assert.That(await Type("form")).IsEqualTo("rule");
+        await Assert.That(await Text("form.address.street")).IsEqualTo("a");
+        await ReadsEmpty("form.address.state" == path ? "form.address.geo.zone" : "form.address.state");
+    }
+
+    [Test] // neither applies, and each says something of `x`: it has what either says
+    [Arguments("{country: \"IS\"}")]
+    [Arguments("{country: \"US\"}")]
+    [Arguments("{country: \"US\", x: {a: \"1\", in: {a: \"1\"}}}")]
+    public async Task TwoSidesSayOneField(string value)
+    {
+        static string When(string country, string field) => $$"""
+            { "if": { "properties": { "country": { "const": "{{country}}" } }, "required": ["country"] },
+              "then": { "properties": { "x": {{Object($"\"{field}\": {{ \"type\": \"string\" }}, \"in\": " + Object($"\"{field}\": {{ \"type\": \"string\" }}"))}} } } }
+            """;
+        File(Rule, $$"""
+            { "type": "object", "properties": { "country": { "type": "string" } }, "allOf": [ {{When("US", "a")}}, {{When("CA", "b")}} ] }
+            """);
+        await Made(value, Rule);
+
+        await ReadsEmpty("form.x.b");
+        await ReadsEmpty("form.x.in.b");
+        await Stops(["output.write(Data=%form.x.c%)"], "c");
+    }
+
+    [Test] // a type that has itself in it is read, and read into
+    public async Task ATypeInsideItself()
+    {
+        File(Rule, """
+            { "type": "object", "properties": { "k": { "type": "string" }, "child": { "$ref": "rule.schema.json" } },
+              "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] },
+              "then": { "properties": { "more": { "type": "string" }, "child": { "type": "object", "properties": { "deep": { "type": "string" }, "child": { "$ref": "rule.schema.json" } } } } },
+              "else": { "properties": { "child": { "type": "object", "properties": { "other": { "type": "string" } } } } } }
+            """);
+        await Made("{k: \"2\", child: {k: \"2\", child: {k: \"3\"}}}", Rule);
+
+        foreach (var path in new[] { "form.more", "form.child.deep", "form.child.child.deep", "form.child.child.other", "form.child.child.child.more" })
+            await ReadsEmpty(path);
+        await Stops(["output.write(Data=%form.child.child.nope%)"], "nope");
+    }
+
+    [Test] // what only an option that wasn't taken has inside a field stops; a `then` of the one that was is a side
+    public async Task AnOptionInsideAField()
+    {
+        File(Rule, $$"""
+            { "type": "object", "properties": { "address": {{Object("\"street\": { \"type\": \"string\" }")}} },
+              "anyOf": [
+                { "required": ["card"], "properties": { "card": { "type": "string" }, "address": {{Object("\"bank\": { \"type\": \"string\" }")}} } },
+                { "properties": { "country": { "type": "string" } }, {{US}},
+                  "then": { "properties": { "address": {{Object("\"state\": { \"type\": \"string\" }")}} } } } ] }
+            """);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", Rule);
+
+        await ReadsEmpty("form.address.state");
+        await Stops(["output.write(Data=%form.address.bank%)"], "bank");
+    }
+
+    [Test] // what the file asks, or says, inside a field that is one of two leaves it what it is
+    [Arguments("\"if\": { \"properties\": { \"pay\": { \"properties\": { \"q\": { \"const\": \"1\" } }, \"required\": [\"q\"] } }, \"required\": [\"pay\"] }, \"then\": { \"title\": \"\" }")]
+    [Arguments("\"if\": { \"properties\": { \"nope\": { } }, \"required\": [\"nope\"] }, \"then\": { \"properties\": { \"pay\": { \"type\": \"object\", \"properties\": { \"note\": { \"type\": \"string\" } } } } }")]
+    public async Task AFieldThatIsOneOfTwo_GoesByTheNameOfTheOneItIs(string words)
+    {
+        File(Rule, $$"""
+            { "type": "object", "properties": { "pay": { "anyOf": [ { "$ref": "#/$defs/card" }, { "$ref": "#/$defs/bank" } ] } }, {{words}},
+              "$defs": { "card": { "type": "object", "properties": { "no": { "type": "string" } }, "required": ["no"] },
+                         "bank": { "type": "object", "properties": { "iban": { "type": "string" } }, "required": ["iban"] } } }
+            """);
+        await Made("{pay: {iban: \"1\"}}", Rule);
+
+        await Assert.That(await Type("form.pay")).IsEqualTo("bank");
+        await Stops(["output.write(Data=%form.pay.no%)"], "no");
+    }
+
+    [Test] // what `as` makes is as before: a side that doesn't apply gives nothing
+    public async Task WhatAsMakes_HasNothingOfASideThatDoesntApply()
+    {
+        await Form("{country: \"IS\", address: {street: \"a\", state: \"x\", geo: {lat: 1, zone: \"x\"}}, rows: [{no: 1, note: \"x\"}]}");
+
+        foreach (var path in new[] { "form.address.state", "form.address.geo.zone", "form.rows[0].note" }) await ReadsEmpty(path);
+    }
+}

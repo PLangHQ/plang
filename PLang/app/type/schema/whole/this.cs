@@ -102,6 +102,9 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var fields = new property.list.@this();
         foreach (var field in both.Schema!.Property) fields.Add(field);
         var whole = _whole[set] = Typed(both, new(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
+        Side();
+        Side(whole.Schema!);
+        Side();
         Ask();
         Ask(whole);
         return whole;
@@ -140,7 +143,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     }
 
     private static bool IsOnlyChoice(global::app.type.@this type)
-        => type.kind.IsEmpty && type.Schema!.Property.Count == 0 && System.Array.TrueForAll(type.Schema.Rule, rule => rule.Names);
+        => type.kind.IsEmpty && type.Schema!.Property.Count == 0 && System.Array.TrueForAll(type.Schema.Rule, rule => rule.Names || rule.IsOutside);
 
     // Each rule once, in its turn.
     private global::app.type.rule.@this[] Rule(System.Collections.Generic.IEnumerable<global::app.type.rule.@this> rule)
@@ -176,6 +179,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     internal async System.Threading.Tasks.Task End()
     {
         Join();
+        Side();
         var asked = new System.Collections.Generic.HashSet<schema.@this>();
         foreach (var made in _made) await Default(made, asked);
         Ask();
@@ -183,6 +187,57 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
 
     // The types a file says, and those put together, each with its schema.
     private readonly System.Collections.Generic.List<global::app.type.@this> _typed = [];
+
+    // How many of those have in their fields what a part that may not apply says of them.
+    private int _sided;
+
+    private void Side()
+    {
+        for (; _sided < _typed.Count; _sided++)
+            if (_typed[_sided].Schema is { } schema) Side(schema);
+    }
+
+    // Has what each field of `schema` holds know what a `then` or an `else` says of it too: a value in that field may be
+    // read alone, away from the dict that says it.
+    private void Side(schema.@this schema)
+    {
+        if (schema.Side() is not { Count: > 0 } side) return;
+        foreach (var field in schema.Property.ToList())
+        {
+            var type = Sided(field.Type, side.Select(one => one.Field(field.Name)?.Type).OfType<global::app.type.@this>());
+            if (ReferenceEquals(type, field.Type)) continue;
+            schema.Property.Set(new property.@this { Name = field.Name, Type = type, Nullable = field.Nullable, Default = field.Default });
+        }
+    }
+
+    // What each was before it knew what others say of it, and those; and each by both.
+    private readonly System.Collections.Generic.Dictionary<schema.@this, (global::app.type.@this Type, global::app.type.@this[] Side)> _alone = [];
+    private readonly System.Collections.Generic.Dictionary<string, schema.@this> _sides = [];
+
+    // `type`, what a field or a row is, knowing what each of `side` says of it.
+    private global::app.type.@this Sided(global::app.type.@this type, System.Collections.Generic.IEnumerable<global::app.type.@this> side)
+    {
+        if (Element(type) is { } element)
+            return Sided(element, side.Select(Element).OfType<global::app.type.@this>()) is var row && ReferenceEquals(row, element) ? type
+                : Typed(Of(type, row, null), type.Schema);
+        if (type.Name != "dict") return type;
+        var (alone, known) = type.Schema == null ? (type, []) : _alone.GetValueOrDefault(type.Schema, (type, []));
+        var schema = alone.Schema ?? new(new(), []);
+        // one it is says nothing new, and of one that knows others only what it says itself: so the sets end
+        global::app.type.@this[] all = [.. known.Concat(side.Where(one => one.Schema != null)
+            .Select(one => _alone.TryGetValue(one.Schema!, out var its) ? its.Type : one)
+            .Where(one => !System.Array.TrueForAll(one.Schema!.All, schema.All.Contains))).DistinctBy(one => one.Schema)];
+        if (all.Length == known.Length) return type;
+        var set = $"{Set([alone])} beside {Set(all)}";
+        if (_sides.TryGetValue(set, out var made)) return Typed(type, made);
+        var fields = new property.list.@this();
+        foreach (var field in schema.Property) fields.Add(field);
+        made = _sides[set] = new(fields, Rule(schema.Rule.Concat(all.Select(one => new item.rule.side(one)))), schema.Path, schema.Name, schema.All,
+            schema.Nullable);
+        foreach (var (name, written) in schema.Written) made.Written[name] = written;
+        _alone[made] = (alone, all);
+        return Kept(Typed(type, made));
+    }
 
     // How many of those were asked what their rules only ask about.
     private int _asked;

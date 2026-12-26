@@ -35,6 +35,9 @@ internal abstract class @this
     /// it.</summary>
     internal virtual bool Reads => false;
 
+    /// <summary>Whether it isn't about the value, but is what the dict it is in says of it.</summary>
+    internal virtual bool IsOutside => false;
+
     /// <summary>Whether it takes no field but those the schema names (<c>"additionalProperties": false</c>).</summary>
     internal virtual bool Closes => false;
 
