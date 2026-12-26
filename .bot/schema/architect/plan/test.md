@@ -9,7 +9,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 - **The coder can't change a test to make it pass.** One that looks wrong comes to the architect.
 - **No error text shows what was sent.** Every row that ends in an error also looks for the sent value in the whole error (message, causes, `!error` written out) and doesn't find it.
 - The plang tests live in `test/plan/schema/`, each at the path of what it tests, with the schema files beside them. The index is `test/plan/schema/start.goal`. The C# ones stand beside the class's others. An existing test that covers a row is named, not written again.
-- The `.pr` is the builder's. Until the builder is taught `as createUser.schema.json` (stage 1), the plang tests' steps are written in formal.
+- The `.pr` is the builder's. The plang tests are written in words, as a developer writes them (62), and the builder builds them. Formal is only for what no words can say.
 
 `createUser` below is the file in `start.md`, in stage 1 without its `minLength`, `format` and `minimum`: those are stage 2's, and until then a file with one is refused (20). A type is written as `start.md` says a step holds it (18). "The error" is one `ValidationError`, 400, with its problems in `%!error.validation.list%`.
 
@@ -236,3 +236,31 @@ The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two 
 - **6, the llm:** the answer is made the type; wrong once, then right: asked twice, and the second message names the problems; wrong each time: the error, after `Limit.retry`. A file, the short form, free words sent and not checked. What goes to the model is json schema. Both ways of writing it (33) build to the same: the schema on `llm.query`, the same type on the set, for a file, the short form and `list of`; `as number` stays on the set. An answer that goes straight into a call is checked too. A tool's parameters look as before.
 - **7, a sensitive field:** `minLength` checked, then a secret; the problem never shows it, nor how long it is; `%form%` sent whole stops. A secret in the data fits it and stays the same secret; in a text field the problem says to write `"format": "sensitive"` (27).
 - **8, the build:** stops at `%form.phnoe%` after a set with a schema, in the same goal, in a loop over `list of order`, and in an `if`'s body. Not after a `call`, in a goal handed the variable, or with no schema. A field only one of an `anyOf` has is left to the run.
+
+## The plang tests, in words (62)
+
+One test for each thing `start.md` shows the developer, one behaviour in each, every step in words. The seven that exist are rewritten; the rest are new. The names are the test designer's. A step uses the wording it's most naturally said in, so the tests don't all say `as`.
+
+| # | The developer writes | It shows | Stage |
+|---|---|---|---|
+| P1 | `set %form% = %request% as createUser.schema.json` | each field made its type, a field the file doesn't name left out, `%request%` as it was | 1, rewritten |
+| P2 | the plan's own example: `age` 12 and no `email`, `on error` goes through `%!error.validation.list%` with a `foreach` and writes each field and message | both problems, in the plan's words; `%form%` isn't set | 2, rewritten |
+| P3 | `write out` a text with `%form.phone%`, and `if variable %form.phone% exists`, not sent | empty; false | 1, rewritten |
+| P4 | `write out %form.phnoe%` | stops, naming `phnoe` | 1, rewritten |
+| P5 | `set default %form.phone% = "none"`, not sent and sent | written; left alone | 1, rewritten |
+| P6 | `if %form% is createUser`, `is dict`; on a plain dict | true, true; false | 1, rewritten |
+| P7 | `if %form!type% = "createUser"`, `is "createUser"`, `equals "createUser"` (52) | true, three times | 1 |
+| P8 | `validate %data% as createUser.schema.json`, data that fits | `%data%` is a createUser, its `age` a number | 1 |
+| P9 | the same with data that doesn't fit, `on error call ShowProblems` | the goal runs and reads what was sent; `%data%` as it was | 1 |
+| P10 | said in other words, one of them in Icelandic (44) | the same as P8, each time | 1 |
+| P11 | `set %orders% = %rows% as list of order.schema.json`, then a `foreach` over it | each row an order; a wrong row is told by its place, `[1].count` | 1 |
+| P12 | `set %contact% = %request% as {name: text, phone: text}` | the fields made, a missing one empty, a misspelt one stops | 1 |
+| P13 | `set %price% = %rates% as dict of number` | `"3"` is 3, a missing name is empty | 1 |
+| P14 | an address that wasn't sent: `write out %form.address.street%`, `%form.address.stret%` | empty; stops | 1 |
+| P15 | `write out %form%`, and save it to a file and read it | the plain data, nothing about createUser | 1 |
+| P16 | a file with a `default`, and one with `"additionalProperties": false` | filled in when not sent; stops, naming the extra field | 1 |
+| P17 | a rule of each kind in one file (`minLength`, `pattern`, `enum`, `minimum`, `format: email`) | each told by its field and what is allowed | 2, rewritten from the one with `adult` |
+| P18 | `if %anna% is person`, an employee; `set %p% = %anna% as person.schema.json` (46) | true; a person's fields only | 2 |
+| P19 | a file with `if`/`then`: `pay` is `card`, so `cardNumber` is required | asked for when it applies, not when it doesn't | 2 |
+
+`set %form.age% = 12` comes with stage 3, what a missing field does without a schema with stage 4, the llm's schema with stage 6 and a sensitive field with stage 7: each stage writes its own here before its code.
