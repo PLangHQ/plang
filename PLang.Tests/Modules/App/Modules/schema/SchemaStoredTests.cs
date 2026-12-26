@@ -1214,7 +1214,12 @@ public class SchemaStoredTests : SchemaRuleFixture
         foreach (var kind in new[] { "plain", "list of order", "an array file", "with a then", "in a form" })
             foreach (var rows in new[] { 500, 2_000 })
             {
-                held[(kind, rows)] = await Held(place, kind, rows);
+                // it is the whole process's memory, which what ran before can move by megabytes: a pinned one is the
+                // middle of three
+                var times = kind is "plain" or "list of order" ? 3 : 1;
+                var each = new List<long>();
+                for (var i = 0; i < times; i++) each.Add(await Held(place, kind, rows));
+                held[(kind, rows)] = each.Order().ElementAt(times / 2);
                 said.Append($"{kind} of {rows}: {held[(kind, rows)]} bytes; ");
             }
         Console.WriteLine($"BYTES37 {place}: {said}");
