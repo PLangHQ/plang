@@ -319,7 +319,7 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 28 | a 502 that says json and is an html page (114, 117) | the step fails with the 502, its message with the text; `%!error.message%` in the handler works; `%!error.detail.body%` is set and written out as the text it is; a field of it (`%!error.detail.body.title%`) stops: the step's error is still the 502, with why the body can't be read as json (MaterializeFailed) in its list. A good answer the same, with that as its own error |
 | 29 | a field only a `then` names, one only an `else` names, one inside the `address` a `then` gives, in a list's row; the side not applied (115): read in every kind of step, `exists`, `set default`, `is empty`; beside them a name only an `anyOf`'s option that wasn't taken has, and one nothing has | empty; false; filled; true. The last two stop the step |
 | 30 | `%!error.detail%` and `%!error.detail.body%` (115) | the dict, and a field of it; `%!error.details%` isn't there |
-| 31 | a request with `Unsigned=true` answered by a signed `application/x+plang`, `APPLICATION/X+PLANG`, `text/html+plang` and `application/plang` (118): a good answer, a stream, a 403 | the first two: refused, `UnsignedPlang`, for every spelling. The 403: still the 403, its body not kept, `UnsignedPlang` in its list. A stream of a signed request: each line is checked, for every spelling |
+| 31 | a request with `Unsigned=true` answered by a signed `application/x+plang`, `APPLICATION/X+PLANG`, `text/html+plang` and `application/plang` (118): a good answer, a stream, a 403 | the first two: refused, `UnsignedPlang`, for every spelling. The 403: still the 403, `UnsignedPlang` in its list, and `%!error.detail.body%` holds nothing (asked by its value, 130). A stream of a signed request: each line is checked, for every spelling |
 | 32 | a signed request answered by a 403 with a plang body (125): one whose signature holds, one that was changed on the way, one with no signature | the message is the status alone, never the body's text; `%!error.detail.body%` for the first; why it couldn't be read, in the error's list, for the other two. A json or html body's text stays in the message |
 | 23 | what fits is asked as today (108) | one request, the same body |
 
@@ -357,6 +357,7 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 21 | a kept value whose schema's file the app would have to ask for or fetch: outside the app's folder, or on the web (123). The program has not read it since it started; it has | the missing field's error says that the file hasn't been read, and no permission is asked; known, as any other |
 | 22 | a `list of order` whose row stopped being an order by a change nobody checked, kept and read back (123) | that row isn't an order after it either |
 | 23 | a value made before the file changed beside one made after (123): `==` on their types; the old one `as` its schema | equal; checked by the new file |
+| 24 | a body that says it is json and isn't, `{"name": `, held in `%form%` and never read, when the run is saved in a snapshot, and the same kept in plang's store (130) | it is saved; after a resume the rest of the run is as it was, and reading `%form.name%` gives the same error as before the snapshot |
 
 ## Stage 6: the llm
 
