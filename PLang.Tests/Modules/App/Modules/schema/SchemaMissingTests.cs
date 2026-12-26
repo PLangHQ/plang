@@ -343,22 +343,52 @@ public class SchemaMissingTests : SchemaFixture
         await Assert.That(await IsSet("there")).IsFalse();
     }
 
-    // ── 18 (105): a key read from data is never in the error ──
+    // ── 18 (105, 111): the error says the step's own words, never a key read from data, and only ways out that work ──
 
-    [Test]
-    [Arguments("output.write(Data=%form[%k%]%)")]
-    [Arguments("variable.set(Name=%form[%k%]%, Value=1)")]
-    [Arguments("condition.if(Left=%form[%k%]%, Operator=\"isempty\", Right=null) { variable.set(Name=%ran%, Value=true) }")]
-    [Arguments("output.write(Data=\"Hi %form[%k%]%\")")]
-    public async Task S418_AKeyFromData_IsNotInTheError_WhichSaysTheStepsWords(string step)
+    private async Task<global::app.error.@this> StopsAt(string step, string path)
     {
-        await Form();
-
         var result = await Run(step);
 
         await Assert.That(result.Success).IsFalse().Because("the step should stop");
-        await Assert.That(result.Error!.Message).Contains("%form[%k%]%").And.Contains("exists").And.Contains("default");
-        await Assert.That(result.Error.ToString()).DoesNotContain(Key);
+        await Assert.That(result.Error!.Message).Contains(path);
+        await Assert.That(result.Error.ToString()).DoesNotContain(Key).And.DoesNotContain("set default");
+        return result.Error;
+    }
+
+    [Test]
+    [Arguments("output.write(Data=%form[%k%]%)", "%form[%k%]%")]
+    [Arguments("condition.if(Left=%form[%k%]%, Operator=\"isempty\", Right=null) { variable.set(Name=%ran%, Value=true) }", "%form[%k%]%")]
+    [Arguments("output.write(Data=\"Hi %form[%k%]%\")", "%form[%k%]%")]
+    [Arguments("output.write(Data=%form.phnoe%)", "%form.phnoe%")]
+    public async Task S418_ARead_OffersAskingFirst_AndTheSchemasFile(string step, string path)
+    {
+        await Form();
+
+        var error = await StopsAt(step, path);
+
+        await Assert.That(error.Message).Contains("exists").And.Contains("form.schema.json");
+    }
+
+    [Test] // a write of a field the schema lacks: only the file can give it
+    [Arguments("variable.set(Name=%form[%k%]%, Value=1)", "%form[%k%]%")]
+    [Arguments("variable.set(Name=%form.phnoe%, Value=1)", "%form.phnoe%")]
+    public async Task S418_AWrite_OffersTheSchemasFile(string step, string path)
+    {
+        await Form();
+
+        var error = await StopsAt(step, path);
+
+        await Assert.That(error.Message).Contains("form.schema.json");
+    }
+
+    [Test] // there is no file to add it to
+    public async Task S418_WithTheFieldsSaidInTheStep_TheStepThatSetsItIsTheWayOut()
+    {
+        await Succeeds("variable.set(Name=%form%, Value={name: \"Jon\"}, Type={name: \"dict\", schema: {name: \"text\"}})");
+
+        var error = await StopsAt("output.write(Data=%form.phnoe%)", "%form.phnoe%");
+
+        await Assert.That(error.Message).Contains("exists").And.Contains("what %form% is set as");
     }
 
     // ── 19 (105): the three messages name the field ──

@@ -44,16 +44,15 @@ public class NavigationAccessTests
         await Assert.That((await cell.Value())?.ToString()).IsEqualTo("Ada");
     }
 
-    // Text has no by-key structure — navigating it is an authoring error. Real
-    // input is typed by mimetype at the boundary, so navigation only ever meets
-    // a structured value; a bare text reaching here means the author navigated a string.
-    [Test] public async Task Navigation_OnText_FailsWithVariableNotFound()
+    // Text has no by-key structure, so what is asked of it isn't there, as a dict answers a key it lacks. Only a
+    // variable's read makes an error of that (VariableNotFound).
+    [Test] public async Task Navigation_OnText_AnswersItIsntThere()
     {
         await using var app = NewApp();
         var d = app.Ok("hello");          // genuinely text (authored)
         var r = await d.Get("port");
-        await Assert.That(r.Success).IsFalse();
-        await Assert.That(r.Error!.Key).IsEqualTo("VariableNotFound");
+        await Assert.That(r.Success).IsTrue();
+        await Assert.That(r.IsInitialized).IsFalse();
     }
 
     // An authored dict value is already structured — navigation walks it

@@ -17,7 +17,8 @@ public class TextOfKindJsonTests
 
         var a = await data.Get("a");
 
-        await a.IsFailure();
-        await Assert.That(a.Error!.Key).IsEqualTo("VariableNotFound");
+        // not parsed: `a` isn't there
+        await a.IsSuccess();
+        await Assert.That(a.IsInitialized).IsFalse();
     }
 }
