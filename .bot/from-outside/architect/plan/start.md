@@ -86,6 +86,7 @@ Nothing else is expected. The shape is the coder's, and the question is asked in
 5. **Which programs and tests** keep a path, a file or a goal in a `.plang` file. The plang tests found keep dicts and snapshots only.
 6. **Who takes a format from what a sender says.** A `url`, by its content type and, with none, by the ending of its address (run). A channel, whose format somebody set (by reading). An http answer is refused on `schema` by asking the format whether it is one plang keeps things in (its own view is `Store`): look whether that question does for all of them, before anything new. A program that reads a `.pr` of its own (`read file`) is a case to decide with the coder's list.
 7. **A file's place out of a dict.** A `file` and a `url` are made from `{path: …}`, "as a snapshot keeps it". The mark doesn't cover that: plang's store and its own snapshots keep every type. It holds only when a file's content is never written under the type `file` (stage 1), so rows 13 and 16 ask the store and a snapshot too.
+8. **Json lines nobody opened** come back wrong when kept: two lines as a list of one text from the store, and `DataHashMismatch` from a `.plang` file (the coder, run on `schema`, 2026-12-26). Its kind is handed the quoted text where it needs the characters. The coder sees one private member on `source` for it. Look first at how unread json got by without one (`schema` 138), and whether any other format (csv, yaml) has the same.
 
 ## The stages
 
@@ -113,6 +114,7 @@ Nothing else is expected. The shape is the coder's, and the question is asked in
 | 13 | a json file that was read, never opened: saved to a `.plang` file, sent as plang, by itself and in a dict; read back; the same after one field was read | the value that was in the file, its type the content's (`schema` 131: S520b's ten rows with a file) | C#, and the four steps above in plang |
 | 14 | a text file and an image the same way | the text, the image | plang |
 | 15 | a value whose type makes nothing of it, in plang's own form | an error that names the type, never empty | C# |
+| 15a | json lines, csv, yaml and a text, each read and never opened: kept in the store and in a snapshot, saved to a `.plang` file, sent as plang; read back | what was in the file, row by row | C# |
 | 16 | `{"path": "private-notes.txt"}` in a json file nobody opened, and the same from an address: saved to a `.plang` file, kept in plang's store and in a snapshot, sent to a second app; read back and looked into | the dict `{path: …}`; no file opened, in either app (security v5) | C#, two apps |
 | 17 | an http answer with the content type `application/plang-goal` | as `schema` leaves it (its row 33), the error naming goal | C# |
 | 18 | `read https://friend.com/x.pr`, with that content type, with none, and with `application/json` | the first two stop, naming goal; the last is a dict | C# |
