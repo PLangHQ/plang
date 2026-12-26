@@ -10,12 +10,13 @@ public class RefusedBodyTests : NeverSetFixture
     private const string Json = """{"detail":{"error_type":"max_tokens_exceeded"}}""";
     private const string Plain = "the service is down";
 
-    private void Refuses(string body, string contentType)
-        => LlmTestHelper.SetupMockHttp(App).Handler = _ => Task.FromResult(
-            new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.BadRequest)
-            {
-                Content = new System.Net.Http.StringContent(body, System.Text.Encoding.UTF8, contentType)
-            });
+    private void Refuses(string body, string contentType, System.Net.HttpStatusCode status = System.Net.HttpStatusCode.BadRequest)
+        => LlmTestHelper.SetupMockHttp(App).Handler = _ =>
+        {
+            var content = new System.Net.Http.ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(body));
+            content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(contentType);
+            return Task.FromResult(new System.Net.Http.HttpResponseMessage(status) { Content = content });
+        };
 
     // the step is refused, and its recovery writes what it reads of the error
     private async Task Request(params (string name, string path)[] read)
@@ -44,6 +45,90 @@ public class RefusedBodyTests : NeverSetFixture
         await Request(("body", "%!error.details.body%"));
 
         await Assert.That(await Held("body")).IsEqualTo(Plain);
+    }
+
+    // ── 27 (114): `+json` is json, refused or not ──
+
+    private const string Problem = """{"title":"out of credit","balance":30}""";
+
+    [Test]
+    [Arguments("application/problem+json")]
+    [Arguments("application/vnd.api+json; charset=utf-8")]
+    public async Task S427_PlusJson_ARefusedBodysFieldIsRead(string contentType)
+    {
+        Refuses(Problem, contentType);
+
+        await Request(("title", "%!error.details.body.title%"));
+
+        await Assert.That(await Held("title")).IsEqualTo("out of credit");
+    }
+
+    [Test]
+    [Arguments("application/problem+json")]
+    [Arguments("application/vnd.api+json; charset=utf-8")]
+    public async Task S427_PlusJson_AGoodBodysFieldIsRead(string contentType)
+    {
+        Refuses(Problem, contentType, System.Net.HttpStatusCode.OK);
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\"); variable.set(Name=%body%, Value=%!data%)",
+            "variable.set(Name=%title%, Value=%body.title%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("title")).IsEqualTo("out of credit");
+    }
+
+    [Test] // one a format answers to stays what that says, and one after whose `+` nothing is known stays bytes
+    [Arguments("application/geo+json")]
+    [Arguments("application/x+nosuch")]
+    public async Task S427_ARegisteredOrUnknownPlusType_StaysBytes(string contentType)
+    {
+        Refuses(Problem, contentType, System.Net.HttpStatusCode.OK);
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\"); variable.set(Name=%body%, Value=%!data%)",
+            "variable.set(Name=%type%, Value=%body!type%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("type")).StartsWith("binary");
+    }
+
+    // ── 28 (114): a body that isn't what it says stops where it is read ──
+
+    private const string Page = "<html><body>Bad Gateway</body></html>";
+
+    [Test]
+    public async Task S428_APageThatSaysJson_TheStepFailsWithItsStatus()
+    {
+        Refuses(Page, "application/json", System.Net.HttpStatusCode.BadGateway);
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\")");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("HttpError");
+        await Assert.That(result.Error.Status.Code.ToInt32()).IsEqualTo(502);
+        await Assert.That(result.Error.Message).Contains(Page);
+    }
+
+    [Test]
+    public async Task S428_APageThatSaysJson_TheHandlerReadsTheMessage()
+    {
+        Refuses(Page, "application/json", System.Net.HttpStatusCode.BadGateway);
+
+        await Request(("message", "%!error.message%"));
+
+        await Assert.That(await Held("message")).Contains(Page);
+    }
+
+    [Test]
+    public async Task S428_APageThatSaysJson_ReadingItsBody_StopsThere()
+    {
+        Refuses(Page, "application/json", System.Net.HttpStatusCode.BadGateway);
+
+        var result = await Run("http.request(Url=\"https://service.example/ask\"); "
+            + "on.error(Recovery=[variable.set(Name=%body%, Value=%!error.details.body%)])");
+
+        await Assert.That(result.Success).IsFalse().Because("the body can't be read as json");
+        await Assert.That(result.Error!.ToString()).Contains("MaterializeFailed");
+        await Assert.That(await IsSet("body")).IsFalse();
     }
 
     [Test]

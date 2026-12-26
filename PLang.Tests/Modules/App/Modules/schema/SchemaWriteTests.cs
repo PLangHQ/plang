@@ -465,6 +465,44 @@ public class SchemaWriteTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.street")).IsEqualTo("a");
     }
 
+    // ── 8q: the field another's `if` depends on can be changed first: only the file alone takes it then ──
+
+    [Test]
+    public async Task S308q_TheFieldAnIfHolds_IsChangedBeforeWhatMakesItApply()
+    {
+        File("held.schema.json", """
+            { "type": "object", "properties": { "k": { "type": "string" }, "v": { "type": "string" } },
+              "if": { "properties": { "v": { "const": "x" } }, "required": ["v"] },
+              "then": { "properties": { "k": { "const": "a" } } } }
+            """);
+        await Made("{k: \"a\", v: \"x\"}", "held.schema.json");
+
+        await Succeeds("variable.set(Name=%form.k%, Value=\"b\")", "variable.set(Name=%form.v%, Value=\"y\")",
+            "variable.set(Name=%form%, Value=%form%, Type=\"held.schema.json\")");
+
+        await Assert.That(await Text("form.k")).IsEqualTo("b");
+    }
+
+    // ── 8r: a name a part refuses is still named, so no other answer drops it ──
+
+    [Test] // the part's field is of another type: what it made of the whole has no `state` at all
+    public async Task S308r_ANameAPartCantRead_IsNotQuietlyDropped()
+    {
+        File("numbered.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string" },
+                "address": { "type": "object", "properties": { "street": { "type": "string" } } } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "address": { "type": "object", "properties": { "state": { "type": "integer" } } } } } }
+            """);
+        await Made("{country: \"IS\", address: {street: \"a\"}}", "numbered.schema.json");
+
+        var result = await Run("variable.set(Name=%form.address%, Value={street: \"b\", state: \"abc\"})");
+
+        await Assert.That(result.Success).IsFalse().Because("`state` would be lost, and the part that says it refuses it");
+        await Assert.That(result.Error!.Message).Contains("address.state");
+        await Assert.That(await Text("form.address.street")).IsEqualTo("a");
+    }
+
     // ── 8m (112): where only a part that doesn't apply says a field, a write keeps it as `as` does: as sent ──
 
     private const string Details = "\"details\": { \"type\": \"object\", \"properties\": { \"number\": { \"type\": \"string\" } } }";

@@ -443,6 +443,102 @@ public class SchemaMissingTests : SchemaFixture
         await Stops(["window.call(Name=\"Show\", Parameter=[{phone: %user.phone%}], Window=%window%)"], "%user.phone%");
     }
 
+    // ── 25 (114): a way out is offered only where it works ──
+
+    // %form% with rows and a text `k`, said by a schema or by none
+    private async Task Held(bool hasSchema)
+    {
+        const string value = "{rows: [{a: \"x\"}], k: \"text\"}";
+        if (!hasSchema) { await Succeeds($"variable.set(Name=%form%, Value={value})"); return; }
+        File("held.schema.json", """
+            { "type": "object", "properties": { "k": { "type": "string" },
+              "rows": { "type": "array", "items": { "type": "object", "properties": { "a": { "type": "string" } } } } } }
+            """);
+        await Made(value, "held.schema.json");
+    }
+
+    [Test]
+    [Arguments("%form.rows.nope%", true)]
+    [Arguments("%form.rows[5].a%", true)]
+    [Arguments("%form.k.nope%", true)]
+    [Arguments("%form.rows.nope%", false)]
+    [Arguments("%form.rows[5].a%", false)]
+    [Arguments("%form.k.nope%", false)]
+    public async Task S425_WhatCantTakeTheName_IsOfferedAskingFirstAlone(string path, bool hasSchema)
+    {
+        await Held(hasSchema);
+
+        var result = await Run($"output.write(Data={path})");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        var said = result.Error!.Message;
+        await Assert.That(said).Contains("exists");
+        await Assert.That(said).DoesNotContain("set default").And.DoesNotContain("in a schema")
+            .And.DoesNotContain("schema.json").And.DoesNotContain("Add it to");
+    }
+
+    // a dict, and something empty: each can take the name
+    [Test]
+    [Arguments("{a: 1}")]
+    [Arguments("{}")]
+    [Arguments("null")]
+    public async Task S425_WhatCanTakeTheName_IsOfferedAllThree(string value)
+    {
+        await Succeeds($"variable.set(Name=%d%, Value={value})");
+
+        await Stops(["output.write(Data=%d.nope%)"], "exists", "set default", "in a schema");
+    }
+
+    [Test]
+    [Arguments("{a: 1}")]
+    [Arguments("{}")]
+    [Arguments("null")]
+    public async Task S425_FollowingAskFirst_Works(string value)
+    {
+        await Succeeds($"variable.set(Name=%d%, Value={value})",
+            "variable.exists(Name=%d.nope%); variable.set(Name=%there%, Value=%!data%)");
+
+        await Assert.That(await Text("there")).IsEqualTo("false");
+    }
+
+    [Test]
+    [Arguments("{a: 1}")]
+    [Arguments("{}")]
+    [Arguments("null")]
+    public async Task S425_FollowingSetDefault_Works(string value)
+    {
+        await Succeeds($"variable.set(Name=%d%, Value={value})", "variable.set(Name=%d.nope%, Value=null, Default=true)");
+
+        await ReadsEmpty("d.nope");
+    }
+
+    [Test]
+    [Arguments("{a: 1}")]
+    [Arguments("{}")]
+    [Arguments("null")]
+    public async Task S425_FollowingSayItInASchema_Works(string value)
+    {
+        await Succeeds($"variable.set(Name=%d%, Value={value})",
+            "variable.set(Name=%d%, Value=%d%, Type={name: \"dict\", schema: {a: \"number\", nope: \"text\"}})");
+
+        await ReadsEmpty("d.nope");
+    }
+
+    // ── 26 (114): the schema's file is named by its path in the app ──
+
+    [Test]
+    [Arguments("output.write(Data=%form.address.nope%)")]
+    [Arguments("variable.set(Name=%form.address.nope%, Value=1)")]
+    public async Task S426_OfTwoFilesWithOneName_TheErrorSaysWhich(string step)
+    {
+        File("sub/addr.schema.json", """{ "type": "object", "properties": { "street": { "type": "string" } } }""");
+        File("addr.schema.json", """{ "type": "object", "properties": { "zip": { "type": "string" } } }""");
+        File("form.schema.json", """{ "type": "object", "properties": { "address": { "$ref": "sub/addr.schema.json" } } }""");
+        await Made("{address: {street: \"a\"}}", "form.schema.json");
+
+        await Stops([step], "sub/addr.schema.json");
+    }
+
     // ── 13: a write asks for nothing ──
 
     [Test]
