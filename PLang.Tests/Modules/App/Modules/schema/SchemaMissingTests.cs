@@ -202,7 +202,7 @@ public class SchemaMissingTests : SchemaFixture
         var item = new CountingItem(App.type.list["item"]);
         await Ctx.Variable.Set("probe", item);
 
-        var result = await Run(If("%probe.next().phone%", "isempty", "null"));
+        var result = await Run(If("%probe.first().phone%", "isempty", "null"));
 
         await Assert.That(result.Success).IsFalse().Because("the step should stop");
         await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound").Because(result.Error.Message);

@@ -14,6 +14,14 @@ public sealed class CountingItem : global::app.type.item.@this
         Calls++;
         return context.Ok("abc");
     }
+
+    /// <summary>One with fields, and no <c>phone</c> among them.</summary>
+    [global::app.LlmBuilder]
+    public global::app.data.@this First(global::app.actor.context.@this context)
+    {
+        Calls++;
+        return context.Ok(new Dictionary<string, object?> { ["a"] = 1 });
+    }
 }
 
 /// <summary>test.md row 27a (79): a misspelt field stops the step, whatever is asked of it.</summary>
