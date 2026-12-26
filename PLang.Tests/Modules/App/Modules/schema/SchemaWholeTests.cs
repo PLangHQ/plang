@@ -196,13 +196,11 @@ public class SchemaWholeTests : SchemaRuleFixture
 
     // ── 12o: a problem is told once ──
 
-    private const string One = "\"properties\": { \"x\": { \"const\": 1 } }, \"required\": [\"x\"]";
-    private const string Two_ = "\"properties\": { \"x\": { \"const\": 2 } }, \"required\": [\"x\"]";
-
     [Test]
-    // wrong in itself, and no option fits
-    [Arguments("\"properties\": { \"x\": { \"type\": \"integer\" } }, \"anyOf\": [ { " + One + " }, { " + Two_ + " } ]",
-        "{x: \"abc\"}")]
+    // wrong in itself, and no option fits: each also lacks a field of its own
+    [Arguments("\"properties\": { \"x\": { \"type\": \"integer\" }, \"y\": { \"type\": \"string\" }, \"z\": { \"type\": \"string\" } }, "
+        + "\"anyOf\": [ { \"properties\": { \"x\": { \"const\": 1 } }, \"required\": [\"y\"] }, "
+        + "{ \"properties\": { \"x\": { \"const\": 2 } }, \"required\": [\"z\"] } ]", "{x: \"abc\"}")]
     // every option fails on the same field, and it is wrong whichever it is
     [Arguments("\"anyOf\": [ { \"properties\": { \"x\": { \"type\": \"integer\" } } }, "
         + "{ \"properties\": { \"x\": { \"type\": \"integer\" } } } ]", "{x: \"abc\"}")]
