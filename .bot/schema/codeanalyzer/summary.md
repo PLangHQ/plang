@@ -38,3 +38,5 @@ Two quiet losses (file with no own fields; `if`/`not` inside a part field), writ
 Report in `v15/report.md`. For the coder: (1) `whole.IsOnlyChoice` against the `asked` rule, (2) `+plang` at
 http `code/Default.cs:471,639`, (3) `make/this.cs:167` false refusal, `IsAsked` has no test. Shape of `make` answered.
 Next for me: the architect's `data<T>.Fail` throws trial (mutation only, nothing kept).
+
+Trial (`data<T>.Fail` throws): `v15/trial-read-throws.md`. Reverted, nothing kept. Next: v16 on the coder fixes for 118.

@@ -995,6 +995,33 @@
         "status": "FAIL, to coder",
         "notes": "the unrepeatable red not reproduced in 122 loaded runs"
       }
+    },
+    {
+      "id": "49883585-571d-4f96-a34c-cd6b396befa6",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T09:00:00Z",
+      "timestamp_end": "2026-12-26T09:40:12Z",
+      "intent": "Trial for the architect: data<T>.Fail throws (mutation, not kept)",
+      "before": {
+        "assumptions": "readers of data<T> ask Success",
+        "risk": "places that use a data<T> only to hold a reason"
+      },
+      "plan": ".bot/schema/codeanalyzer/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v15/trial-read-throws.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "four runs, probes, all reverted"
+        }
+      ],
+      "after": {
+        "status": "reported",
+        "notes": "does not work as an override alone"
+      }
     }
   ]
 }
