@@ -595,3 +595,4 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 4578e4eee | AWrongRowIsToldByItsPlace and EachRowIsAnOrder rebuilt | 11 | 2 | 0 | 2 | EachRowIsAnOrder, first answer: the list lost, and `if %order% is order` in its sub goal ==. Left as built |
 | 2026-12-26 | schema | 263c3ae15 | try 1 on the lost list: the Type ask says a list or dict of a schema is list or dict. The two `as list of order.schema.json` steps 20 times | 60 | 2 | 0 | 2 | no retry. 38/40 right; kind="dict" once, kind="type" once (the follow-up's element kept instead of the file) |
 | 2026-12-26 | schema | 263c3ae15 | try 1, near steps 10 times: as a schema, list of path, dict of number, list of text, written fields, dict of a schema, is dict, = "createUser" | 80 | 0 | 0 | 0 | first answers |
+| 2026-12-26 | schema | 1ba275597 | EachRowIsAnOrder rebuilt | 7 | 1 | 0 | 1 | first answer; the list right, `if %order% is order` in the sub goal == (decision 53, stage 8) |
