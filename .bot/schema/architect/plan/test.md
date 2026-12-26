@@ -23,6 +23,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 2 | `age` sent as `"42"` | the number 42 | red |
 | 3 | `age` is `"abc"` | the error: field `age`, rule `type`, the message says a whole number | red |
 | 4 | no `name`, no `email`, `age` `"abc"` | one error with three problems | red |
+| 4b | a required field that was sent and refused (a mutation survived) | one problem for it, not also "is required" | green |
 | 5 | a refused set | the variable holds what it held before; one never set stays never set; the step's `on error` runs | red |
 | 6 | a field the schema doesn't name | left out of `%form%` | red |
 | 7 | the same, with `additionalProperties: false` | the error: that field, rule `additionalProperties` | red |
@@ -165,6 +166,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 4a | a `uri` with a line break at its end, inside it, and with a space; an `email` of 254 characters and of 255 (58) | refused, refused, refused; fits, refused | red: the first goes through, and so does an address of any length |
 | 5 | `minLength` with a `format`: counted on the text as sent | both |
 | 6 | `enum` with another capital letter | refused |
+| 6a | `const` and `enum` of a list and of a dict: one that is shorter, one that has more, the same (a mutation survived) | refused, refused, fits | green |
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
 | 8 | fields only a `then` names are kept when it applies, left out when it doesn't | both |
 | 9 | `anyOf`: number before text, text before number; `card` and `bank`, `is card`; none fits | both |
