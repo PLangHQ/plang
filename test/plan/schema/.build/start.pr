@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows\nthe developer, in words (test.md, P1 to P20); the edges and the refusals are C# (PLang.Tests, classes Schema*).",
+  "comment": "schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows\nthe developer, in words (test.md, P1 to P21); the edges and the refusals are C# (PLang.Tests, classes Schema*).",
   "step": [
     {
       "index": 0,
@@ -460,9 +460,33 @@
     },
     {
       "index": 19,
-      "text": "call /plan/schema/module/variable/set/TheShapeSaidInOtherWords",
+      "text": "call /plan/schema/module/condition/if/ASchemaNamedAsATypeGoesByItsFileName",
       "line": {
         "number": 43,
+        "indent": 0
+      },
+      "comment": "a schema named as one of plang's types goes by its file name",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/condition/if/ASchemaNamedAsATypeGoesByItsFileName"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "text": "call /plan/schema/module/variable/set/TheShapeSaidInOtherWords",
+      "line": {
+        "number": 45,
         "indent": 0
       },
       "comment": "asking for the shape, said in other words",
@@ -483,10 +507,10 @@
       ]
     },
     {
-      "index": 20,
+      "index": 21,
       "text": "call /plan/schema/module/variable/set/AnEmployeeMadeAPerson",
       "line": {
-        "number": 45,
+        "number": 47,
         "indent": 0
       },
       "comment": "stage 2: an employee made a person",
@@ -507,10 +531,10 @@
       ]
     },
     {
-      "index": 21,
+      "index": 22,
       "text": "call /plan/schema/module/variable/set/ABrokenRuleIsAProblem",
       "line": {
-        "number": 47,
+        "number": 49,
         "indent": 0
       },
       "comment": "stage 2: each broken rule is told by its field and what is allowed",
@@ -531,10 +555,10 @@
       ]
     },
     {
-      "index": 22,
+      "index": 23,
       "text": "call /plan/schema/module/condition/if/AnEmployeeIsAPerson",
       "line": {
-        "number": 49,
+        "number": 51,
         "indent": 0
       },
       "comment": "stage 2: an employee is a person",
@@ -556,15 +580,15 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 22 uses goal.call, which the decider was not sure of (0.96)"
+          "message": "step 23 uses goal.call, which the decider was not sure of (0.96)"
         }
       ]
     },
     {
-      "index": 23,
+      "index": 24,
       "text": "call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies",
       "line": {
-        "number": 51,
+        "number": 53,
         "indent": 0
       },
       "comment": "stage 2: a field required when it applies",
@@ -587,5 +611,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "6f9e319c499c9b2c191d0addb3569fdd09eff5b52e2df351ffc735fa3f855b9a"
+  "hash": "256c0f8f8e5cdc3f3d437580cefd57c65ab4a6040c4825086323db0c6db92e8d"
 }
