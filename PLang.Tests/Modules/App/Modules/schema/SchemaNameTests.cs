@@ -114,7 +114,7 @@ public class SchemaNameTests : SchemaFixture
         await Succeeds(move);
 
         await Assert.That(await Type("other")).IsEqualTo("createUser");
-        await Assert.That(await Text("other.phone")).IsNull();
+        await ReadsEmpty("other.phone");
         await Stops(["output.write(Data=%other.phnoe%)"], "phnoe");
     }
 
@@ -138,7 +138,7 @@ public class SchemaNameTests : SchemaFixture
 
         await Assert.That(await Type("form")).IsEqualTo("dict");
         await Assert.That(await Type("form.age")).StartsWith("number");
-        await Assert.That(await Text("form.name")).IsNull();
+        await ReadsEmpty("form.name");
         await Stops(["output.write(Data=%form.nmae%)"], "nmae");
     }
 
@@ -223,7 +223,83 @@ public class SchemaNameTests : SchemaFixture
         await Made("{\"apple\": \"3\"}", Numbers);
 
         await Assert.That(await Type("form.apple")).StartsWith("number");
-        await Assert.That(await Text("form.pear")).IsNull();
+        await ReadsEmpty("form.pear");
+    }
+
+    // ── 45ad: a schema file may have the name of one of plang's kinds (70), never of one of its types (10) ──
+
+    [Test]
+    [Arguments("event")]
+    [Arguments("message")]
+    [Arguments("task")]
+    [Arguments("file")]
+    public async Task S45ad_ASchemaNamedAsAPlangType_IsRefused(string name)
+    {
+        File($"{name}.schema.json", "{\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"integer\"}}}");
+
+        var result = await Run(Make("{id: \"1\"}", $"{name}.schema.json"));
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("UnknownType").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("plang");
+        await Assert.That(result.Error.Message).Contains(name);
+    }
+
+    [Test]
+    [Arguments("order")]
+    [Arguments("group")]
+    [Arguments("json")]
+    public async Task S45ad_AValueOfASchemaNamedAsAPlangKind_IsIt_AndAPlainDictIsNot(string name)
+    {
+        File($"{name}.schema.json", "{\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"integer\"}}}");
+        await Made("{id: \"1\"}", $"{name}.schema.json");
+
+        await Is("form", name, true);
+        await Is("request", name, false);
+    }
+
+    [Test]
+    [Arguments("order")]
+    [Arguments("group")]
+    [Arguments("json")]
+    public async Task S45ad_ARowOfAListOfIt_IsIt(string name)
+    {
+        File($"{name}.schema.json", "{\"type\": \"object\", \"properties\": {\"id\": {\"type\": \"integer\"}}}");
+        await Made("[{id: \"1\"}]", $"{{name: \"list\", kind: \"{name}.schema.json\"}}");
+
+        await Is("form[0]", name, true);
+    }
+
+    // ── 45ae: a text with a whole value in it, inside a foreach ──
+
+    [Test]
+    [Arguments("{name: \"list\", kind: \"order.schema.json\"}", "type order")]
+    [Arguments("{name: \"list\", kind: \"dict\"}", "type dict")]
+    public async Task S45ae_ATextWithAWholeValueInIt_InAForeach_HoldsItAsJson(string type, string said)
+    {
+        await Made("[{id: 1}, {id: 3}]", type);
+        Listen();
+
+        await Succeeds("loop.foreach(Collection=%form%, Item=%order%); output.write(Data=\"row %order% type %order!type%\")");
+
+        var output = Output.Replace(" ", "").Replace("\n", "").Replace("\r", "");
+        await Assert.That(output).Contains("row{\"id\":1}" + said.Replace(" ", ""));
+        await Assert.That(output).Contains("row{\"id\":3}" + said.Replace(" ", ""));
+    }
+
+    // the part that failed for the builder: a second whole value in the same text, plain dicts too
+    [Test]
+    [Arguments("{name: \"list\", kind: \"order.schema.json\"}")]
+    [Arguments("{name: \"list\", kind: \"dict\"}")]
+    public async Task S45ae_TwoWholeValuesInOneText_AreBothThere(string type)
+    {
+        await Made("[{id: 1}, {id: 3}]", type);
+        Listen();
+
+        await Succeeds("output.write(Data=\"%form[0]% and %form[1]%\")");
+
+        var output = Output.Replace(" ", "").Replace("\n", "").Replace("\r", "");
+        await Assert.That(output).Contains("{\"id\":1}and{\"id\":3}");
     }
 
     [Test] // 45

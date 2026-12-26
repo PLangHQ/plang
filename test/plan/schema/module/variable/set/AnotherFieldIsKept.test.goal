@@ -1,0 +1,7 @@
+/ red until a file that takes other fields keeps them (decisions 67 and 69)
+/ a file that takes other fields keeps a field it doesn't name, as it was sent
+AnotherFieldIsKept
+- set %request% = {name: "Jon", nickname: "jj"}
+- set %user% = %request% as openUser.schema.json
+- assert %user.nickname% equals "jj"
+- assert %user.count% equals 2

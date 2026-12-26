@@ -157,7 +157,15 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         return value is null || value.IsNull ? null : value.ToString();
     }
 
-    protected async Task<string> Type(string path) => (await Text(path + "!type")) ?? "";
+    /// <summary>A step that reads <paramref name="path"/> goes on, and what it read is empty. <see cref="Text"/> answers
+    /// null for an error too, so it can't say this.</summary>
+    protected async Task ReadsEmpty(string path)
+    {
+        await Succeeds($"variable.set(Name=%read%, Value=\"<%{path}%>\")");
+        await Assert.That(await Text("read")).IsEqualTo("<>");
+    }
+
+    protected async Task<string> Type(string path) =>(await Text(path + "!type")) ?? "";
 
     protected record Problem(string Field, string Rule, string Message);
 

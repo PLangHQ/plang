@@ -118,7 +118,7 @@ public class SchemaWriteTests : SchemaFixture
             "variable.exists(Name=%form.phone%); variable.set(Name=%there%, Value=%!data%)");
 
         await Assert.That(await Text("there")).IsEqualTo("false");
-        await Assert.That(await Text("form.phone")).IsNull();
+        await ReadsEmpty("form.phone");
         await Assert.That(await Text("form.count")).IsEqualTo("3");
     }
 
@@ -142,7 +142,7 @@ public class SchemaWriteTests : SchemaFixture
         await Succeeds("variable.set(Name=%form.address.street%, Value=\"Main\")");
 
         await Assert.That(await Text("form.address.street")).IsEqualTo("Main");
-        await Assert.That(await Text("form.address.city")).IsNull();
+        await ReadsEmpty("form.address.city");
         await Assert.That(await Text("form.address.count")).IsEqualTo("1");
     }
 

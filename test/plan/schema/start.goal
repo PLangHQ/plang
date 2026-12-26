@@ -37,6 +37,8 @@ Start
 - call /plan/schema/module/variable/set/ADefaultFillsAFieldNotSent
 / a file that takes no other field names the extra one
 - call /plan/schema/module/variable/set/AnExtraFieldStops
+/ a file that takes other fields keeps one it doesn't name
+- call /plan/schema/module/variable/set/AnotherFieldIsKept
 / asking for the shape, said in other words
 - call /plan/schema/module/variable/set/TheShapeSaidInOtherWords
 / stage 2: an employee made a person

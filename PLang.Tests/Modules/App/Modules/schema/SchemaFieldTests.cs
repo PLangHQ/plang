@@ -67,7 +67,7 @@ public class SchemaFieldTests : SchemaFixture
     {
         await Made("{\"name\": \"Jon\"}", "shipping.schema.json");
 
-        await Assert.That(await Text("form.address.country")).IsNull();
+        await ReadsEmpty("form.address.country");
     }
 
     private Task Jon(string more = "") => Made($"{{{Sent}{more}}}");

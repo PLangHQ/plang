@@ -130,7 +130,7 @@ public class SchemaWrittenTests : SchemaFixture
     {
         await Made("{\"name\": \"a\", \"email\": \"b\"}");
 
-        await Assert.That(await Text("form.phone")).IsNull();
+        await ReadsEmpty("form.phone");
         await Stops(["variable.set(Name=%text%, Value=\"Call %fomr.phone%\")"], "fomr");
         await Stops(["variable.set(Name=%y%, Value=%form.phone.nope%); variable.set(Name=%text%, Value=\"%y%\")"], "nope");
         // a dict of no schema is as it was

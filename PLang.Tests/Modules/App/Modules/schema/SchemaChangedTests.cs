@@ -97,7 +97,7 @@ public class SchemaChangedTests : SchemaFixture
         await Made("{a: 1, b: null}", Numbers);
 
         await Assert.That(await Text("form.a")).IsEqualTo("1");
-        await Assert.That(await Text("form.b")).IsNull();
+        await ReadsEmpty("form.b");
         await Assert.That(await Text("form.count")).IsEqualTo("1");
     }
 
