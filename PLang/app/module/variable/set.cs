@@ -16,20 +16,17 @@ namespace app.module.variable;
 public partial class Set : IContext, IScope, IKeep
 {
     /// <summary>At the build's walk: the name takes what the build knows the value is — one literal,
-    /// or one whole variable the store knows. A template, a navigation, a variable the store doesn't
-    /// know, a setting (<c>%!x%</c>) or a property (<c>%x!p%</c>) leaves the name unknown.</summary>
+    /// or one whole variable the store knows. A template, a variable the store doesn't know, or
+    /// nothing leaves the name unknown, whatever it held. A setting (<c>%!x%</c>), a property (<c>%x!p%</c>)
+    /// and a write deeper in are no change to what is known.</summary>
     public async Task Scope()
     {
         var name = await Name.Value();
         if (name == null || name.Code.Count != 1 || name.Code.Root.Name.StartsWith('!')) return;
-        if (Value.IsVariable)
-        {
-            if (await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
-            return;
-        }
-        // a text with variables inside is unknown; a literal is read as the value it is
-        if (Value.HasVariable) return;
-        if (await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
+        if (Value.IsVariable && await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
+        // a literal is read as the value it is
+        else if (!Value.HasVariable && await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
+        else await Context.Variable.Remove(name.Code.Root.Name);
     }
 
     // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under

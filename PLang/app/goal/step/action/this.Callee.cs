@@ -48,6 +48,11 @@ public partial class @this
         return false;
     }
 
+    /// <summary>Whether starting this may run a goal, or an action one of its properties holds (a callback, a recovery): a
+    /// goal by what its class declares, so a call whose goal isn't filled in yet is one too.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal bool IsCaller => (Module[Name]?.Property ?? Property).Any(property => property.Type.Is("goal")) || Action.Any();
+
     // Is the slot this row fills declared a goal — by the action's own catalog, whatever the row was written as.
     private bool Declares(global::app.type.property.@this property)
         => (Module[Name]?.Property[property.Name]?.Type ?? property.Type).Is("goal");

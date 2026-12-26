@@ -320,4 +320,70 @@ public class ScopeTests
         await result.IsSuccess();
         await Assert.That(Shown(goal.Step[1])).IsEqualTo("%n% number<long>");
     }
+
+    // %x% is a text that is no number, and the last step takes only a number: whether it stops says what the walk
+    // knows of %x% there. Each step is its own code, indented by the spaces it starts with.
+    private static async Task<global::app.data.@this> Between(global::app.@this app, params string[] steps)
+    {
+        string[] all = ["variable.set(Name=%x%, Value=\"abc\")", .. steps, "list.range(From=1, To=%x%)"];
+        var goal = Make.Goal(app.actor.list.User.Context, "Build",
+            [.. all.Select(step => Make.Step(step.Trim(), step.Length - step.TrimStart().Length))]);
+        return await Match(goal, "", app.actor.list.System.Context);
+    }
+
+    [Test]
+    [Arguments("goal.call(Name=\"Load\")")]
+    [Arguments("output.write(Data=\"a\"); on.error(Recovery=[goal.call(Name=\"Load\")])")]
+    [Arguments("output.write(Data=\"a\"); on.error(Recovery=[variable.set(Name=%x%, Value=5)])")]
+    [Arguments("loop.foreach(Collection=%rows%); goal.call(Name=\"Load\")")]
+    [Arguments("loop.foreach(Collection=%rows%); variable.set(Name=%x%, Value=5)")]
+    [Arguments("llm.query(Message=[{role: \"user\", content: \"hi\"}], OnToolCall=goal.call(Name=\"Load\"))")]
+    [Arguments("http.request(Url=\"http://a.is\", OnStream=goal.call(Name=\"Load\"))")]
+    [Arguments("variable.set(Name=%x%, Value=%other%)")]
+    [Arguments("variable.set(Name=%x%, Value=\"%other% and more\")")]
+    [Arguments("condition.if(Left=%a%) { variable.set(Name=%x%, Value=5) }")]
+    [Arguments("condition.if(Left=%a%) { goal.call(Name=\"Load\") }")]
+    [Arguments("condition.if(Left=%a%)", " variable.set(Name=%x%, Value=5)")]
+    [Arguments("condition.if(Left=%a%)", " condition.if(Left=%b%)", "  variable.set(Name=%x%, Value=5)")]
+    public async Task WhatMayHaveChanged_IsNotKnown(params string[] steps)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        await (await Between(app, steps)).IsSuccess();
+    }
+
+    // The text a body sets is known in the body, and neither in the other side nor after it.
+    [Test]
+    [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\") }")]
+    [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%)", " variable.set(Name=%x%, Value=\"abc\")", "output.write(Data=\"b\")")]
+    [Arguments("variable.set(Name=%x%, Value=5)", "loop.foreach(Collection=%rows%); variable.set(Name=%x%, Value=\"abc\")")]
+    [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\") }; condition.else() { list.range(From=1, To=%x%) }")]
+    public async Task WhatABodySets_IsNotKnownAfterIt(params string[] steps)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        await (await Between(app, steps)).IsSuccess();
+    }
+
+    [Test]
+    [Arguments()]
+    [Arguments("output.write(Data=\"a\"); on.error(Ignore=true)")]
+    [Arguments("variable.set(Name=%y%, Value=%other%)")]
+    [Arguments("condition.if(Left=%a%) { variable.set(Name=%y%, Value=5) }")]
+    [Arguments("condition.if(Left=%a%)", " variable.set(Name=%y%, Value=5)")]
+    [Arguments("loop.foreach(Collection=%rows%); output.write(Data=%item%)")]
+    public async Task WhatNothingMayHaveChanged_IsKnown(params string[] steps)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var result = await Between(app, steps);
+        await result.IsFailure();
+        await Assert.That(result.Error!.Message).Contains("property 'To' is %x%");
+    }
+
+    [Test]
+    [Arguments("condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\"); list.range(From=1, To=%x%) }")]
+    public async Task InABody_WhatItSetIsKnown(string step)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "Build", Make.Step(step));
+        await (await Match(goal, "", app.actor.list.System.Context)).IsFailure();
+    }
 }

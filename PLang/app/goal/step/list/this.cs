@@ -185,15 +185,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             await using (context.call.Push(goal, await context.call.Setting()))
             await using (check.call.Push(goal, await check.call.Setting()))
             await using (scratch.call.Push(goal, await scratch.call.Setting()))
-                for (int i = 0; i < CountRaw; i++)
+                await Walk(scratch, async i =>
                 {
                     var step = this[i];
-                    if (!read.TryGetValue(i, out var code)) { await step.Scope(scratch); continue; }
+                    if (!read.TryGetValue(i, out var code)) { await step.Scope(scratch); return; }
                     // a value that refuses itself on the way is this step's refusal; the check goes on to the others
                     try { await Check(i, step, code); }
                     catch (global::app.error.AppException refusal) { Refuse(i, step.Unread(step.Text, refusal.Error)); }
                     if (refused.ContainsKey(i)) step.Code = new global::app.goal.step.action.list.@this(step.Code.Type);   // open again
-                }
+                });
         }
 
         // One read step checked: it judges its code, its questions are gathered or answered, and it leaves its
@@ -262,7 +262,21 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
     public async System.Threading.Tasks.Task Scope(actor.context.@this context)
     {
         using var scratch = Scratch(context);
-        for (int i = 0; i < CountRaw; i++) await this[i].Scope(scratch);
+        await Walk(scratch, async i => await this[i].Scope(scratch));
+    }
+
+    // The walk over `scratch`, `step` handed each step's index in order. The steps indented under one may not run, so what
+    // that step and those set isn't known to the first step after them.
+    private async System.Threading.Tasks.Task Walk(actor.context.@this scratch, System.Func<int, System.Threading.Tasks.Task> step)
+    {
+        var open = new Stack<(int Indent, body.@this Body)>();
+        for (int i = 0; i < CountRaw; i++)
+        {
+            var indent = this[i].Line.Indent;
+            while (open.TryPeek(out var last) && indent <= last.Indent) await open.Pop().Body.Leave();
+            if (i + 1 < CountRaw && this[i + 1].Line.Indent > indent) open.Push((indent, new body.@this(scratch)));
+            await step(i);
+        }
     }
 
     // The walk's own store: a System-actor context with no parent — a fresh variable store nothing
