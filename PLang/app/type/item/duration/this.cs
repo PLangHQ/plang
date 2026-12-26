@@ -166,5 +166,6 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
 
     public bool Equals(@this? other) => other is not null && Value == other.Value;
     public override bool Equals(object? obj) => Equals(obj as @this);
-    public override int GetHashCode() => Value.GetHashCode();
+    // the whole of the span, in two halves: folded into one, a sender could choose many with one hash
+    public override int GetHashCode() => System.HashCode.Combine((int)Value.Ticks, (int)(Value.Ticks >> 32));
 }

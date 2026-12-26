@@ -470,7 +470,8 @@ public partial class @this
         if (!carrier.Success || carrier.Exits) return carrier;
         if (carrier.Peek() is not TAs value)
             return Context.Error(new global::app.error.@this(
-                $"'{Name}' is a {carrier.Type.Name}, not a {(global::app.type.item.@this.NameOf(typeof(TAs)))}", "NotA", 400));
+                // an empty value that has a type (a list never sent) is told as empty: its type is no reason
+                $"'{Name}' is {(carrier.Peek().IsNull && carrier.Type.Name != "null" ? "empty" : $"a {carrier.Type.Name}")}, not a {(global::app.type.item.@this.NameOf(typeof(TAs)))}", "NotA", 400));
         return await then(value);
     }
 

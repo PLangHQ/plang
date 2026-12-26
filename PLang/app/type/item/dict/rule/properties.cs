@@ -7,7 +7,7 @@ internal sealed class minProperties(int least) : global::app.type.rule.@this
 
     internal override void Check(item.@this sent, item.@this made, global::app.type.schema.make.@this make)
     {
-        if (sent is dict.@this dict && dict.KeyNames.Count() < least) make.Tell(this, $"must have at least {least} field{(least == 1 ? "" : "s")}");
+        if (sent is dict.@this dict && dict.CountRaw < least) make.Tell(this, $"must have at least {least} field{(least == 1 ? "" : "s")}");
     }
 }
 
@@ -18,6 +18,6 @@ internal sealed class maxProperties(int most) : global::app.type.rule.@this
 
     internal override void Check(item.@this sent, item.@this made, global::app.type.schema.make.@this make)
     {
-        if (sent is dict.@this dict && dict.KeyNames.Count() > most) make.Tell(this, $"must have at most {most} field{(most == 1 ? "" : "s")}");
+        if (sent is dict.@this dict && dict.CountRaw > most) make.Tell(this, $"must have at most {most} field{(most == 1 ? "" : "s")}");
     }
 }

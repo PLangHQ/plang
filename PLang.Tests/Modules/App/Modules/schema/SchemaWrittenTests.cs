@@ -285,4 +285,46 @@ public class SchemaWrittenTests : SchemaFixture
         await Refused("{\"a\": 5}", "{name: \"dict\", kind: {name: \"list\", kind: \"number\"}}");
         await HasProblem("a", "type");
     }
+
+    [Test] // what a dict is of goes by the closed list, however the type came
+    [Arguments("{name: \"dict\", kind: {name: \"X\"}}")]
+    [Arguments("{name: \"list\", kind: {name: \"dict\", kind: {name: \"X\"}}}")]
+    [Arguments("{name: \"dict\", kind: {name: \"list\", kind: \"X\"}}")]
+    [Arguments("{name: \"dict\", kind: {name: \"list\", kind: {name: \"list\", kind: {name: \"X\"}}}}")]
+    public async Task Mine_ADictOfWhatOpensSomething_FromAVariable_IsRefused(string written)
+    {
+        foreach (var word in new[] { "path", "file", "url", "goal", "variable" })
+            await Stops([$"variable.set(Name=%t%, Value={written.Replace("X", word)})",
+                "variable.set(Name=%b%, Value={a: \"/etc/passwd\"}, Type=%t%)"], word);
+    }
+
+    [Test] // by a loop, a type's kind is itself: it stops, and the program lives
+    [Arguments(60, true)]
+    [Arguments(65, false)]
+    public async Task Mine_ATypeNestedByALoop_HasADepth(int deep, bool taken)
+    {
+        await Succeeds("variable.set(Name=%t%, Value={name: \"number\"})");
+        for (var at = 0; at < deep; at++) await Run("variable.set(Name=%t%, Value={name: \"list\", kind: %t%})");
+
+        var result = await Run("variable.set(Name=%b%, Value=[], Type=%t%)");
+
+        await Assert.That(result.Success).IsEqualTo(taken).Because(result.Error?.Message ?? "taken");
+        if (!taken) await Assert.That(result.Error!.Message).Contains("64");
+        await Succeeds("variable.set(Name=%after%, Value=1)");
+    }
+
+    [Test]
+    [Arguments("list.count(ListName=%form.tags%)")]
+    [Arguments("list.first(ListName=%form.tags%)")]
+    [Arguments("list.join(ListName=%form.tags%, Separator=\",\")")]
+    [Arguments("list.contains(ListName=%form.tags%, Value=1)")]
+    public async Task Mine_AListActionOnAListNotSent_SaysItIsEmpty(string step)
+    {
+        await Made("{}", "{name: \"dict\", schema: {tags: \"list\"}}");
+
+        var result = await Run(step);
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Message).Contains("is empty").And.DoesNotContain("is a list, not a list");
+    }
 }

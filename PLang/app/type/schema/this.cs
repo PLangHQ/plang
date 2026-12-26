@@ -27,13 +27,15 @@ public sealed class @this
     /// <summary>Whether <paramref name="written"/>, a type as it was written, has a schema: it is a file, or says a dict's
     /// fields, alone or as what a list or a dict is of. A word with a variable in it may say either, once it is filled in.
     /// It guards nothing: which file is read is judged where it would be opened.</summary>
-    internal static bool Has(item.@this? written, global::app.actor.context.@this context) => written switch
+    internal static bool Has(item.@this? written, global::app.actor.context.@this context)
     {
-        item.text.@this text => text.HasVariable || IsFile(text.ToString()),
-        item.dict.@this type => type.Has("schema") || Has(type.Get("name", context)?.Peek(), context)
-            || Has(type.Get("kind", context)?.Peek(), context),
-        _ => false,
-    };
+        // kind by kind, whatever the depth: one held in a variable can be nested deeper than the stack is
+        for (; written is item.dict.@this type; written = type.Get("kind", context)?.Peek())
+            if (type.Has("schema") || IsSaid(type.Get("name", context)?.Peek())) return true;
+        return IsSaid(written);
+
+        bool IsSaid(item.@this? word) => word is item.text.@this text && (text.HasVariable || IsFile(text.ToString()));
+    }
 
     /// <summary>The file it was read from; null for one written where it is used.</summary>
     public item.path.@this? Path { get; }

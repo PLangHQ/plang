@@ -103,5 +103,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     public bool Equals(@this? other) => other is not null && Value == other.Value;
     public override bool Equals(object? obj) => Equals(obj as @this);
-    public override int GetHashCode() => Value.GetHashCode();
+    // of its text, whose hash one who sends guids can't work out
+    public override int GetHashCode() => string.GetHashCode(Value.ToString(), System.StringComparison.Ordinal);
 }

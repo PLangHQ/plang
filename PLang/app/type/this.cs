@@ -310,6 +310,15 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
                 return null;
             }
             var held = dict.Get("kind", context)?.Peek();
+            // counted before any of it is made: a loop can nest one deeper than the stack is
+            var deep = 0;
+            for (var inner = held; inner is item.dict.@this or @this { Element: not null };
+                 inner = inner is @this made ? made.Element : (inner as item.dict.@this)?.Get("kind", context)?.Peek())
+                if (++deep >= schema.field.@this.Deepest)
+                {
+                    data.Fail(new global::app.error.@this($"the type is nested deeper than {schema.field.@this.Deepest}", "TypeInvalid", 400));
+                    return null;
+                }
             var kind = held is { IsNull: false, IsLeaf: true } and not @this ? held.RawText : null;
             // a file here was filled in by a variable: one the step wrote is selected, never made here
             if (schema.@this.IsFile(described) || schema.@this.IsFile(kind))
@@ -330,6 +339,13 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
                 return null;
             }
             if (Create(held, type, data) is not { } element) return null;
+            // what is sent is made what a dict is of, so it is a type a field may have: never one that opens something
+            if (family.Name == "dict" && !schema.field.@this.Takes(element))
+            {
+                while (element.Element is { } inner) element = inner;
+                data.Fail(new global::app.error.@this($"what is in a dict can't be '{element.Name}'", "TypeInvalid", 400));
+                return null;
+            }
             return new @this(family, family.Name == "list" ? new item.list.kind.element.@this(family, element)
                 : new item.dict.kind.element.@this(family, element), strict, null);
         }

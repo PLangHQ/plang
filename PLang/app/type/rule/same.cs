@@ -11,7 +11,7 @@ internal sealed class same(global::app.actor.context.@this context) : IEqualityC
         (item.number.@this a, item.number.@this b) => a.Equals(b),
         (item.list.@this a, item.list.@this b) => a.CountRaw == b.CountRaw
             && a.Items(context).Zip(b.Items(context)).All(row => Equals(row.First.Peek(), row.Second.Peek())),
-        (item.dict.@this a, item.dict.@this b) => a.KeyNames.Count() == b.KeyNames.Count()
+        (item.dict.@this a, item.dict.@this b) => a.CountRaw == b.CountRaw
             && a.Entries(context).All(entry => b.Get(entry.Name, context) is { } held && Equals(entry.Peek(), held.Peek())),
         ({ } a, { } b) => a.GetType() == b.GetType() && a.Equals(b),
         _ => one == null && other == null,

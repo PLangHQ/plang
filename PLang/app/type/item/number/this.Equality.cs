@@ -115,10 +115,13 @@ public sealed partial class @this
         return _value.Equals(other._value);
     }
 
+    // Of all the digits, and started anew in each process: one who sends numbers can't choose many with one hash, which
+    // would make a look among them compare each with all.
     public override int GetHashCode()
     {
-        if (TryIntegerValue(this, out var iv)) return iv.GetHashCode();
-        return AsDouble().GetHashCode();
+        if (TryIntegerValue(this, out var iv)) return System.HashCode.Combine(iv);
+        var bits = System.BitConverter.DoubleToInt64Bits(AsDouble());
+        return System.HashCode.Combine((int)bits, (int)(bits >> 32));
     }
 
     private static bool TryIntegerValue(@this n, out BigInteger iv)

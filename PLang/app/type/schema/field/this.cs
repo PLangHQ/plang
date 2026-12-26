@@ -34,8 +34,18 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
     // The fields the read stands in, from the root.
     private readonly System.Collections.Generic.List<string> _place = [];
 
-    /// <summary>Whether a field may have <paramref name="type"/>, a type of plang's.</summary>
-    internal static bool Takes(global::app.type.@this type) => _must.ContainsKey(type.Name);
+    /// <summary>Whether a field may have <paramref name="type"/>, a type of plang's; a list or a dict of another, all the
+    /// way in.</summary>
+    internal static bool Takes(global::app.type.@this type)
+    {
+        for (var inner = type; inner != null;
+             inner = (inner.kind as item.list.kind.element.@this)?.Element ?? (inner.kind as item.dict.kind.element.@this)?.Element)
+            if (!_must.ContainsKey(inner.Name)) return false;
+        return true;
+    }
+
+    /// <summary>How deep a type may be nested in another, as data may.</summary>
+    internal const int Deepest = 64;
 
     /// <summary>What a value of <paramref name="type"/> must be, for one who sent something else
     /// (<c>a whole number</c>).</summary>
@@ -48,7 +58,19 @@ internal sealed class @this(item.@this written, global::app.type.list.@this type
     /// (<c>{name: "dict", schema: {street: "text"}}</c>). Anything else declines, naming the word and the field.</summary>
     internal System.Threading.Tasks.Task<global::app.type.@this> Start() => Read(written);
 
+    // How many types the read stands in.
+    private int _deep;
+
     private async System.Threading.Tasks.Task<global::app.type.@this> Read(item.@this type)
+    {
+        if (_deep == Deepest) throw Refused($"the type is nested deeper than {Deepest}");
+        _deep++;
+        var read = await Written(type);
+        _deep--;
+        return read;
+    }
+
+    private async System.Threading.Tasks.Task<global::app.type.@this> Written(item.@this type)
     {
         if (type is item.text.@this text) return await Named(text.ToString());
         if (type is not item.dict.@this dict)

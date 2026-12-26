@@ -167,4 +167,67 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
     [Arguments("{\"type\": \"string\", \"minLength\": 3, \"default\": \"a\"}", "default")]
     public async Task ARuleWrittenWrong_IsAnErrorInTheFile(string field, string word)
         => await FileRefused(field, Rule, word);
+
+    [Test] // what json schema says of a pattern, where .NET would take more
+    [Arguments("^\\\\d+$", "123", true)]
+    [Arguments("^\\\\d+$", "١٢٣", false)]
+    [Arguments("^\\\\w+$", "a_9", true)]
+    [Arguments("^\\\\w+$", "þ", false)]
+    [Arguments("^.+$", "a\\u2028b", false)]
+    [Arguments("^.+$", "a\\rb", false)]
+    [Arguments("^.+$", "þú", true)]
+    [Arguments("^[\\\\d-]+$", "1-2", true)]
+    [Arguments("^[\\\\d-]+$", "١-", false)]
+    [Arguments("^[^\\\\d]+$", "١", true)]
+    [Arguments("^\\\\D+$", "١", true)]
+    [Arguments("^\\\\D+$", "1", false)]
+    [Arguments("^[\\\\D5]+$", "a5١", true)]
+    [Arguments("^[\\\\D5]+$", "6", false)]
+    [Arguments("^\\\\W+$", "þ-", true)]
+    [Arguments("^\\\\W+$", "_", false)]
+    [Arguments("^[\\\\W5]+$", "þ5", true)]
+    [Arguments("^[\\\\W5]+$", "b", false)]
+    [Arguments("^\\\\p{L}+$", "Þór", true)]
+    [Arguments("^[.]$", "a", false)]
+    [Arguments("^\\\\\\\\d$", "\\\\d", true)]
+    public async Task APattern_IsWhatJsonSchemaSays(string pattern, string sent, bool fits)
+    {
+        File("sent.json", $"{{\"v\": \"{sent}\"}}");
+        Field($"{{\"type\": \"string\", \"pattern\": \"{pattern}\"}}");
+        await Succeeds("file.read(Path=\"sent.json\"); variable.set(Name=%request%, Value=%!data%)");
+
+        var result = await Run($"variable.set(Name=%form%, Value=%request%, Type=\"{Rule}\")");
+
+        await Assert.That(result.Success).IsEqualTo(fits).Because(result.Error?.Message ?? "taken");
+    }
+
+    // Values that differ, made so that the hash .NET gives them is one for them all.
+    private static object Chosen(string type, int n) => type switch
+    {
+        "number" => System.BitConverter.Int64BitsToDouble(((long)(0x3FF00000 + n) << 32) | (uint)(0x3FF00000 + n)),
+        "guid" => new System.Guid(n, 0, 0, System.BitConverter.GetBytes((long)n << 32)),
+        "datetime" => new System.DateTimeOffset(((0x08D00000L ^ n) << 32) | (uint)n, System.TimeSpan.Zero),
+        "duration" => new System.TimeSpan(((long)n << 32) | (uint)n),
+        _ => throw new System.ArgumentException(type),
+    };
+
+    [Test] // with one hash for them all, a look for one among 100,000 is a compare with each
+    [Arguments("number")]
+    [Arguments("guid")]
+    [Arguments("datetime")]
+    [Arguments("duration")]
+    public async Task ValuesChosenToShareAHash_DontShareOne(string type)
+    {
+        var values = Enumerable.Range(1, 1000).Select(n => App.type.list[type].Make(Chosen(type, n), Ctx)).ToList();
+
+        await Assert.That(Enumerable.Range(1, 1000).Select(n => Chosen(type, n).GetHashCode()).Distinct().Count()).IsLessThan(10);
+        await Assert.That(values.Select(value => value.GetHashCode()).Distinct().Count()).IsGreaterThan(990);
+    }
+
+    [Test] // equal numbers are the same, however each is held
+    [Arguments("[1, 1.0]")]
+    [Arguments("[1.50, 1.5]")]
+    [Arguments("[0, -0.0]")]
+    public async Task UniqueItems_OfOneNumberWrittenTwoWays_AreTheSame(string sent)
+        => await Breaks("{\"type\": \"array\", \"uniqueItems\": true}", sent, "uniqueItems");
 }

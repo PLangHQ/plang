@@ -13,27 +13,42 @@ internal sealed class pattern : @this
     internal pattern(string written)
     {
         _written = written;
-        _regex = new Regex(End(written), RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
+        _regex = new Regex(Narrow(written), RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
     }
 
     internal override string Word => "pattern";
     protected override string Must => $"must match {_written}";
     protected override bool Fits(string text) => _regex.IsMatch(text);
 
-    // In a schema `$` is the end of the text; in .NET it is also before a line break at the end, which would let one more
-    // character through.
-    private string End(string written)
+    // What a schema means by `\d`, `\w`, `.` and `$`, where .NET takes more: digits and letters of every script, a `\r`, and
+    // a line break after the end. In a set, what isn't a digit or a letter is written as the ranges around them.
+    private string Narrow(string written)
     {
         var expression = new System.Text.StringBuilder();
         var isSet = false;
         for (var at = 0; at < written.Length; at++)
         {
             var letter = written[at];
-            if (letter == '\\' && at + 1 < written.Length) { expression.Append(letter).Append(written[++at]); continue; }
+            if (letter == '\\' && at + 1 < written.Length)
+            {
+                expression.Append(written[++at] switch
+                {
+                    'd' => isSet ? "0-9" : "[0-9]",
+                    'w' => isSet ? "a-zA-Z0-9_" : "[a-zA-Z0-9_]",
+                    'D' => isSet ? @"\x00-/:-\uFFFF" : "[^0-9]",
+                    'W' => isSet ? @"\x00-/:-@\[-\^`{-\uFFFF" : "[^a-zA-Z0-9_]",
+                    var escaped => $"\\{escaped}",
+                });
+                continue;
+            }
             if (letter == '[') isSet = true;
             else if (letter == ']') isSet = false;
-            if (letter == '$' && !isSet) expression.Append(@"\z");
-            else expression.Append(letter);
+            expression.Append(isSet ? letter.ToString() : letter switch
+            {
+                '$' => @"\z",
+                '.' => @"[^\n\r\u2028\u2029]",
+                _ => letter.ToString(),
+            });
         }
         return expression.ToString();
     }

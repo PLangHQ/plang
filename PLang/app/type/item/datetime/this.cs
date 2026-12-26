@@ -130,5 +130,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     public bool Equals(@this? other) => other is not null && AreEqual(other);
     public override bool Equals(object? obj) => Equals(obj as @this);
-    public override int GetHashCode() => Value.ToUniversalTime().GetHashCode();
+    // the whole of the instant, in two halves: folded into one, a sender could choose many with one hash
+    public override int GetHashCode() => System.HashCode.Combine((int)Value.UtcTicks, (int)(Value.UtcTicks >> 32));
 }
