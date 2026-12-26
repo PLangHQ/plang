@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows\nthe developer, in words (test.md, P1 to P21); the edges and the refusals are C# (PLang.Tests, classes Schema*).",
+  "comment": "schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows\nthe developer, in words (test.md, P1 to P33); the edges and the refusals are C# (PLang.Tests, classes Schema*).",
   "step": [
     {
       "index": 0,
@@ -167,6 +167,12 @@
               "value": "/plan/schema/module/condition/if/ItsTypeEqualsItsName"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 6 uses goal.call, which the decider was not sure of (0.95)"
         }
       ]
     },
@@ -484,9 +490,321 @@
     },
     {
       "index": 20,
-      "text": "call /plan/schema/module/variable/set/TheShapeSaidInOtherWords",
+      "text": "call /plan/schema/module/variable/set/ALaterWriteIsChecked",
       "line": {
         "number": 45,
+        "indent": 0
+      },
+      "comment": "stage 3: a later write of a field is checked",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/ALaterWriteIsChecked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "text": "call /plan/schema/module/list/add/ALineAddedIsChecked",
+      "line": {
+        "number": 47,
+        "indent": 0
+      },
+      "comment": "stage 3: a line added is checked",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/list/add/ALineAddedIsChecked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "text": "call /plan/schema/module/condition/if/AMissingFieldStops",
+      "line": {
+        "number": 49,
+        "indent": 0
+      },
+      "comment": "stage 4: a field that isn't there stops",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/condition/if/AMissingFieldStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "text": "call /plan/schema/module/variable/exists/AMisspeltFieldDoesntExist",
+      "line": {
+        "number": 51,
+        "indent": 0
+      },
+      "comment": "stage 4: asking whether a misspelt field exists answers no",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/exists/AMisspeltFieldDoesntExist"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "text": "call /plan/schema/module/variable/set/ADefaultOfEmptyThenIsEmpty",
+      "line": {
+        "number": 53,
+        "indent": 0
+      },
+      "comment": "stage 4: a default of empty is there, and empty",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/variable/set/ADefaultOfEmptyThenIsEmpty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "text": "call /plan/schema/module/llm/query/AReviewOfAFilesShape",
+      "line": {
+        "number": 55,
+        "indent": 0
+      },
+      "comment": "stage 6: the llm's answer is made a schema file's type",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/llm/query/AReviewOfAFilesShape"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "text": "call /plan/schema/module/llm/query/WriteToAsASchema",
+      "line": {
+        "number": 57,
+        "indent": 0
+      },
+      "comment": "stage 6: the schema said where the answer is written",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/llm/query/WriteToAsASchema"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "text": "call /plan/schema/module/llm/query/AShortFormAnswer",
+      "line": {
+        "number": 59,
+        "indent": 0
+      },
+      "comment": "stage 6: fields said in the step",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/llm/query/AShortFormAnswer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "text": "call /plan/schema/module/llm/query/AShapeSaidInWords",
+      "line": {
+        "number": 61,
+        "indent": 0
+      },
+      "comment": "stage 6: a schema in free words is as before",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/llm/query/AShapeSaidInWords"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "text": "call /plan/schema/module/snapshot/resume/AKeptUserIsStillOne",
+      "line": {
+        "number": 63,
+        "indent": 0
+      },
+      "comment": "stage 5: a createUser kept and resumed is still one",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/snapshot/resume/AKeptUserIsStillOne"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "text": "call /plan/schema/module/condition/if/IsItsSchemaInACalledGoal",
+      "line": {
+        "number": 65,
+        "indent": 0
+      },
+      "comment": "stage 8: a goal that never names the schema asks `is createUser` of what its caller made",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/condition/if/IsItsSchemaInACalledGoal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "text": "call /plan/schema/module/output/write/ASensitiveFieldIsASecret",
+      "line": {
+        "number": 67,
+        "indent": 0
+      },
+      "comment": "stage 7: a sensitive field is a secret",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/output/write/ASensitiveFieldIsASecret"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "text": "call /plan/schema/module/output/write/ASecretTooShort",
+      "line": {
+        "number": 69,
+        "indent": 0
+      },
+      "comment": "stage 7: a secret too short, nothing of it said",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/output/write/ASecretTooShort"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "text": "call /plan/schema/module/variable/set/TheShapeSaidInOtherWords",
+      "line": {
+        "number": 71,
         "indent": 0
       },
       "comment": "asking for the shape, said in other words",
@@ -507,10 +825,10 @@
       ]
     },
     {
-      "index": 21,
+      "index": 34,
       "text": "call /plan/schema/module/variable/set/AnEmployeeMadeAPerson",
       "line": {
-        "number": 47,
+        "number": 73,
         "indent": 0
       },
       "comment": "stage 2: an employee made a person",
@@ -531,10 +849,10 @@
       ]
     },
     {
-      "index": 22,
+      "index": 35,
       "text": "call /plan/schema/module/variable/set/ABrokenRuleIsAProblem",
       "line": {
-        "number": 49,
+        "number": 75,
         "indent": 0
       },
       "comment": "stage 2: each broken rule is told by its field and what is allowed",
@@ -555,10 +873,10 @@
       ]
     },
     {
-      "index": 23,
+      "index": 36,
       "text": "call /plan/schema/module/condition/if/AnEmployeeIsAPerson",
       "line": {
-        "number": 51,
+        "number": 77,
         "indent": 0
       },
       "comment": "stage 2: an employee is a person",
@@ -580,15 +898,15 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 23 uses goal.call, which the decider was not sure of (0.96)"
+          "message": "step 36 uses goal.call, which the decider was not sure of (0.96)"
         }
       ]
     },
     {
-      "index": 24,
+      "index": 37,
       "text": "call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies",
       "line": {
-        "number": 53,
+        "number": 79,
         "indent": 0
       },
       "comment": "stage 2: a field required when it applies",
@@ -611,5 +929,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "256c0f8f8e5cdc3f3d437580cefd57c65ab4a6040c4825086323db0c6db92e8d"
+  "hash": "2c23bb5da73644979db2d137842b4e41b2b33e3c0fe30a00463c954047c3557a"
 }
