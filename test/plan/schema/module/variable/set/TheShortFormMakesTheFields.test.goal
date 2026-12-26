@@ -1,12 +1,16 @@
 / fields and types written in the step: a missing one is empty, a misspelled one stops
 TheShortFormMakesTheFields
-- set %request% = {name: "Jon"}
-- set %contact% = %request% as {name: text, phone: text}
+/ the contact is made in a called goal, so the build can't know it and the run is what stops
+- call MakeContact
 - assert %contact.name% equals "Jon"
 - set %text% = "<%contact.phone%>"
 - assert %text% equals "<>"
 - write out %contact.phnoe%, on error call Noted
 - assert %message% contains "phnoe"
+
+MakeContact
+- set %request% = {name: "Jon"}
+- set %contact% = %request% as {name: text, phone: text}
 
 Noted
 - set %message% = %!error.message%
