@@ -239,5 +239,7 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | internal members on `type` (`IsShaped`, `IsNested`, `Takes(value)`, `Element`, `Field(name)`, `Unshaped`), on a list's kind (`Element`), on `dict` (`Remove(key)`) and on the variable's step (`Asked`, `Placed`, `Runs`) (110, Ingi's yes 2026-12-26) | what a type with a schema knows of what is in a value, and what a write asks |
 | `error.detail`, a dict, instead of `error.details` (115, Ingi 2026-12-26) | a singular name |
 | `json.IsRow(JsonElement)`, internal (157, Ingi's yes 2026-12-26) | a restore asks whether a record is a kept row of what it has parsed already, and writes no text of it to ask |
+| `Hop.Of(type)`, internal, on the variable's step (193, Ingi's yes 2026-12-26) | the build asks each part of `%form.address.street%` which type it leads to, and reads nothing |
+| `IScope.Scope()` answers an error or null, where it answered nothing (193, Ingi's yes 2026-12-26) | a schema's file that is missing or broken stops the build at its step |
 
-The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110, 115 or 157. Anything more on a locked surface comes to the architect first.
+The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110, 115, 157 or 193. Anything more on a locked surface comes to the architect first.
