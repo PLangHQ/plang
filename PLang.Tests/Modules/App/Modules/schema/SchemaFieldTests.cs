@@ -24,6 +24,18 @@ public class SchemaFieldTests : SchemaFixture
         await Assert.That(Output).Contains("page");
     }
 
+    [Test] // what a person sees of a written value: its fields, nothing about its schema
+    public async Task Mine_AFormWrittenOut_IsItsPlainData()
+    {
+        await Made($"{{{Sent}}}");
+        Listen();
+
+        await Succeeds("output.write(Data=%form%)");
+
+        await Assert.That(Output).Contains("jon@example.com");
+        await Assert.That(Output).DoesNotContain("createUser");
+    }
+
     [Test] // 22
     public async Task S22_ASentField_IsNotFilled()
     {

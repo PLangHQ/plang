@@ -6,9 +6,12 @@ ItsTypeEqualsItsName
 - set %bySign% = false
 - set %byIs% = false
 - set %byEquals% = false
+- set %byBareName% = false
 - if %form!type% = "createUser", set %bySign% = true
 - if %form!type% is "createUser", set %byIs% = true
 - if %form!type% equals "createUser", set %byEquals% = true
+- if %form!type% is createUser, set %byBareName% = true
 - assert %bySign% is true
 - assert %byIs% is true
 - assert %byEquals% is true
+- assert %byBareName% is true

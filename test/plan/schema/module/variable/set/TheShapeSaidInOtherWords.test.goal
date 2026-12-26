@@ -1,0 +1,20 @@
+/ asking for a schema's shape makes the same value however it is said
+TheShapeSaidInOtherWords
+- set %request% = {name: "Jon", email: "jon@example.com", age: "42", nickname: "jj"}
+- %request% must match createUser.schema.json, keep the result in %first%
+- make %second% from %request%, shaped like createUser.schema.json
+- give %third% the data in %request%, in the form createUser.schema.json describes
+- set %firstIsNumber% = false
+- set %secondIsNumber% = false
+- set %thirdIsNumber% = false
+- if %first.age% is number, set %firstIsNumber% = true
+- if %second.age% is number, set %secondIsNumber% = true
+- if %third.age% is number, set %thirdIsNumber% = true
+- assert %firstIsNumber% is true
+- assert %secondIsNumber% is true
+- assert %thirdIsNumber% is true
+- assert %first.count% equals 3
+- assert %second.count% equals 3
+- assert %third.count% equals 3
+- assert %request.age% equals "42"
+- assert %request.nickname% equals "jj"

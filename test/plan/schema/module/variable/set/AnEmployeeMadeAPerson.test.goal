@@ -1,0 +1,8 @@
+/ red until a schema can build on another by $ref and allOf
+/ an employee made a person has only a person's fields
+AnEmployeeMadeAPerson
+- set %request% = {name: "Anna", salary: 100}
+- set %anna% = %request% as employee.schema.json
+- set %p% = %anna% as person.schema.json
+- assert %p.name% equals "Anna"
+- assert %p.count% equals 1

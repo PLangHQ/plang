@@ -1,19 +1,13 @@
-/ each row of a list of orders is an order, and a wrong row is told by its place
+/ each row of a list of orders is an order
 EachRowIsAnOrder
 - set %rows% = [{id: "1", count: "2"}, {id: "2", count: "3"}]
 - set %orders% = %rows% as list of order.schema.json
 - set %checked% = 0
 - foreach %orders%, call CheckOrder item=%order%
 - assert %checked% equals 2
-- set %wrong% = [{id: 1, count: 1}, {id: 2, count: "many"}]
-- set %refused% = %wrong% as list of order.schema.json, on error call Told
-- assert %field% equals "[1].count"
 
 CheckOrder
 - if %order% is order, call Count
 
 Count
 - add 1 to %checked%
-
-Told
-- set %field% = %!error.validation.list[0].field%

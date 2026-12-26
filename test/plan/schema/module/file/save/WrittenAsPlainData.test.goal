@@ -1,8 +1,9 @@
-/ written out or saved, the value is its plain data, with nothing about its schema
+/ saved to a file, the value is its plain data, with nothing about its schema
+/ what write out shows is held in C# (SchemaFieldTests, Mine_AFormWrittenOut_IsItsPlainData): a goal on a channel
+/ is handed the value itself, not what a person would see
 WrittenAsPlainData
 - set %request% = {name: "Jon", email: "jon@example.com"}
 - set %form% = %request% as createUser.schema.json
-- write out %form%
 - save %form% to saved.json
 - read saved.json, write to %saved%
 - assert %saved.name% equals "Jon"

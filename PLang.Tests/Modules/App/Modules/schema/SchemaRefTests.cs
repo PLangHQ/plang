@@ -220,6 +220,116 @@ public class SchemaRefTests : SchemaRuleFixture
         await Within(60, () => Made("%big%", Rule));
     }
 
+    // ── 19b: two halves chosen against HashCode.Combine (63) ──
+    // Combine's seed only shifts where such values land, never whether they land together.
+
+    private static IEnumerable<ulong> Chosen()
+    {
+        for (uint j = 0; j < 131_072; j++)
+        {
+            var low = unchecked((j << 15) * 2828982549u);
+            var high = unchecked((0u - j * 668265263u) * 2828982549u);
+            yield return ((ulong)high << 32) | low;
+        }
+    }
+
+    private async Task Taken(string item, IEnumerable<string> rows, int seconds = 60)
+    {
+        Field("{\"type\": \"array\", \"items\": " + item + ", \"uniqueItems\": true}");
+        var sent = rows.Take(100_000).ToList();
+        await Ctx.Variable.Set("big", "{\"v\": [" + string.Join(",", sent) + "]}");
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Within(seconds, () => Made("%big%", Rule));
+        System.Console.Out.WriteLine($"19b: {sent.Count} values, {clock.Elapsed.TotalSeconds:F1}s");
+    }
+
+    private static string Invariant(System.IFormattable value, string? format = null)
+        => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+
+    [Test]
+    public async Task S219b_Doubles_TakeSeconds()
+        => await Alone<SchemaRefTests>(nameof(Alone_ChosenDoubles));
+
+    [Test, Explicit]
+    public async Task Alone_ChosenDoubles()
+        => await Taken("{\"type\": \"number\"}", Chosen().Select(bits => System.BitConverter.UInt64BitsToDouble(bits))
+            .Where(double.IsFinite).Select(number => Invariant(number, "R")));
+
+    [Test]
+    public async Task S219b_WholeNumbers_TakeSeconds()
+        => await Alone<SchemaRefTests>(nameof(Alone_ChosenWholeNumbers));
+
+    [Test, Explicit]
+    public async Task Alone_ChosenWholeNumbers()
+        => await Taken("{\"type\": \"integer\"}", Chosen().Select(bits => Invariant(unchecked((long)bits))));
+
+    [Test] // a date's ticks end in the year 9999: about one in six of the chosen values is one
+    public async Task S219b_Dates_TakeSeconds()
+        => await Alone<SchemaRefTests>(nameof(Alone_ChosenDates));
+
+    [Test, Explicit]
+    public async Task Alone_ChosenDates()
+        => await Taken("{\"type\": \"string\", \"format\": \"date-time\"}",
+            Chosen().Where(bits => bits <= (ulong)System.DateTime.MaxValue.Ticks)
+                .Select(bits => "\"" + Invariant(new System.DateTime((long)bits, System.DateTimeKind.Utc), "O") + "\""),
+            // 22,424 of them, so fewer comparisons than the others: 12 seconds with one hash, under 1 without
+            seconds: 5);
+
+    [Test]
+    public async Task S219b_Durations_TakeSeconds()
+        => await Alone<SchemaRefTests>(nameof(Alone_ChosenDurations));
+
+    [Test, Explicit]
+    public async Task Alone_ChosenDurations()
+        => await Taken("{\"type\": \"string\", \"format\": \"duration\"}", Chosen().Select(bits =>
+            "\"" + System.Xml.XmlConvert.ToString(System.TimeSpan.FromTicks(unchecked((long)bits))) + "\""));
+
+    [Test]
+    public async Task S219b_Binaries_TakeSeconds()
+        => await Alone<SchemaRefTests>(nameof(Alone_ChosenBinaries));
+
+    [Test, Explicit] // the 8 bytes, low half first: no word of a schema says binary, so the values come as they are
+    public async Task Alone_ChosenBinaries()
+    {
+        Field("{\"type\": \"array\", \"uniqueItems\": true}");
+        var sent = Chosen().Take(100_000).Select(bits => (object?)System.BitConverter.GetBytes(bits)).ToList();
+        await Ctx.Variable.Set("big", new Dictionary<string, object?> { ["v"] = sent });
+        await Assert.That(await Type("big.v[0]")).IsEqualTo("binary");
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Within(60, () => Made("%big%", Rule));
+        System.Console.Out.WriteLine($"19b: {sent.Count} values, {clock.Elapsed.TotalSeconds:F1}s");
+    }
+
+    // ── 19c: equal values written differently are the same ──
+
+    [Test]
+    [Arguments("{\"type\": \"number\"}", "[1, 1.0]")]
+    [Arguments("{\"type\": \"number\"}", "[0.0, -0.0]")]
+    [Arguments("{\"type\": \"string\", \"format\": \"date-time\"}", "[\"2026-01-01T10:00:00+00:00\", \"2026-01-01T12:00:00+02:00\"]")]
+    [Arguments("{\"type\": \"array\", \"items\": {\"type\": \"number\"}}", "[[1], [1.0]]")]
+    [Arguments("{\"type\": \"array\", \"items\": {\"type\": \"number\"}}", "[[0.0], [-0.0]]")]
+    [Arguments("{\"type\": \"array\", \"items\": {\"type\": \"string\", \"format\": \"date-time\"}}",
+        "[[\"2026-01-01T10:00:00+00:00\"], [\"2026-01-01T12:00:00+02:00\"]]")]
+    public async Task S219c_EqualValuesWrittenDifferently_AreTheSame(string item, string value)
+        => await Breaks("{\"type\": \"array\", \"items\": " + item + ", \"uniqueItems\": true}", value, "uniqueItems");
+
+    // ── 19d: images are their bytes (66) ──
+
+    private const string Gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    private const string OtherGif = "R0lGODlhAQABAIAAAP8AAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    private const string UniqueImages =
+        "{\"type\": \"array\", \"items\": {\"type\": \"string\", \"format\": \"image/gif\"}, \"uniqueItems\": true}";
+
+    [Test]
+    public async Task S219d_TwoImagesWithTheSameBytes_AreTheSame()
+        => await Breaks(UniqueImages, $"[\"{Gif}\", \"{Gif}\"]", "uniqueItems");
+
+    [Test]
+    public async Task S219d_TwoImagesThatDiffer_Fit()
+        => await Fits(UniqueImages, $"[\"{Gif}\", \"{OtherGif}\"]");
+
     // ── 20 ──
 
     [Test] // by backtracking this takes 2^40 steps

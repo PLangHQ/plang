@@ -1,0 +1,5 @@
+/ a field with a default is filled in when it wasn't sent
+ADefaultFillsAFieldNotSent
+- set %search% = {q: "shoes"}
+- set %query% = %search% as page.schema.json
+- assert %query.page% equals 1

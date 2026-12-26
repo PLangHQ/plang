@@ -1,0 +1,8 @@
+/ a file that takes no other field stops on an extra one, and names it
+AnExtraFieldStops
+- set %request% = {name: "Jon", nickname: "jj"}
+- set %user% = %request% as strictUser.schema.json, on error call Noted
+- assert %message% contains "nickname"
+
+Noted
+- set %message% = %!error.message%

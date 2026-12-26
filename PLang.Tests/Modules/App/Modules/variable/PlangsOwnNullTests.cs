@@ -32,7 +32,7 @@ public class PlangsOwnNullTests : System.IAsyncDisposable
     [Arguments("variable.set(Name=%identity.name%, Value=\"x\")", "'identity' is plang's own and holds nothing here")]
     [Arguments("list.add(ListName=%identity.tags%, Value=\"x\")", "'identity' is plang's own and holds nothing here")]
     [Arguments("list.query(List=%identity%, Query={order: {}})", "%identity% holds nothing")]
-    [Arguments("list.remove(ListName=%identity%, Value=\"x\")", "is a null, not a list")]
+    [Arguments("list.remove(ListName=%identity%, Value=\"x\")", "is empty, not a list")]
     public async Task AWriteOnIt_FailsByTheName_EachTime(string step, string says, CancellationToken cancel)
     {
         var goal = await Built(step);
