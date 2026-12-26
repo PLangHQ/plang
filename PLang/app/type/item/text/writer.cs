@@ -50,8 +50,8 @@ public sealed class Writer : global::app.type.format.IWriter
     private void Bare(string text) => _stream.Write(_encoding.GetBytes(text));
 
     // Structural content becomes json — the writer knows how, no type switch. Started lazily so a
-    // pure scalar never allocates a json writer; shared stream is safe because a single value is
-    // EITHER a bare top-level scalar OR structural json, never interleaved.
+    // pure scalar never allocates a json writer. Each whole value is its own json: its writer ends, flushed, when
+    // the outermost structure closes, so bare text and the next value follow it in the shared stream.
     private global::app.type.item.kind.json.Writer Structural()
         => _json ??= new global::app.type.item.kind.json.Writer(
                _utf8 = new Utf8JsonWriter(_stream), View, Context);
@@ -161,5 +161,10 @@ public sealed class Writer : global::app.type.format.IWriter
         }
     }
 
-    private void Close() { if (--_depth == 0) _utf8!.Flush(); }
+    private void Close()
+    {
+        if (--_depth > 0) return;
+        _utf8!.Flush();
+        _json = null;
+    }
 }
