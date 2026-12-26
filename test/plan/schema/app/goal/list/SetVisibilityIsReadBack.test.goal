@@ -1,0 +1,17 @@
+/ a program's visibility of listed goals is read back, and the goals listed are those it asks for (166)
+SetVisibilityIsReadBack
+- set %!app.goal.list.setting.visibility% = ["private"]
+- write out %!app.goal.list.setting.visibility%
+- set %written% = "<%!app.goal.list.setting.visibility%>"
+- assert %written% contains "Private"
+- assert %!app.goal.list.setting.visibility[0]% equals "Private"
+- set %whole% = "<%!app.goal.list.setting%>"
+- assert %whole% contains "Private"
+- set %goals% = %!app.goal.list.all%
+- any %goals% where "name" == "APrivateGoal", write to %hasPrivate%
+- assert %hasPrivate% is true, "the private goal is listed"
+- any %goals% where "name" == "SetVisibilityIsReadBack", write to %hasPublic%
+- assert %hasPublic% is false, "a file's public goal is not"
+
+APrivateGoal
+- write out "a private goal"
