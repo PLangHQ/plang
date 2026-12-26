@@ -182,6 +182,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 7 | `if`/`then`/`else`: each way; two conditions in `allOf` | both |
 | 8 | fields only a `then` names are kept when it applies, left out when it doesn't | both |
 | 9 | `anyOf`: number before text, text before number; `card` and `bank`, `is card`; none fits | both |
+| 9b | `payment` with `"type": "object"` beside its `anyOf` of `card` and `bank`; the same with an `amount` of its own; a file `payment.schema.json` with an `amount` and that `anyOf` (97) | `is card`, all three; `%order.payment!type%` is card for the first; the last goes by `payment`, `is payment` and `is card` |
 | 10 | `oneOf` with a value that fits two | the first |
 | 11 | `not`: refuses, never changes the type | both |
 | 12 | `dependentRequired` | both |
@@ -203,13 +204,14 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12p | one value held in two fields, wrong for the same part in both (the same) | two problems, each at its own place |
 | 12q | `if` with `required: ["card"]`, and no field `card` anywhere; the same with `"card": {}` in the `if`'s own `properties` (96) | an error in the file that says to write that; applies when `card` was sent |
 | 12r | a file with a default, first read by a sub app that has ended (96) | the sub app isn't held; another file that builds on it gets the default |
+| 12s | a default that only a `then` has: the `then` applies and the field wasn't sent; another part that asks about that field (97) | filled; the other part sees no such field, whichever stands first |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
 | 15 | `$ref` to a web address | refused, no request made |
 | 16 | a `$ref` to a file that isn't there | an error in the file, naming both |
 | 16a | `employee` builds on `person` by `allOf` and `$ref` (46): both schemas' fields; a rule of person's broken; `is employee`, `is person`, `!type`; a third that builds on employee, `is person` | made; told; true, true, `employee`; true |
-| 16b | a person `is employee`; a schema with the same fields that doesn't build on person, `is person`; person in an `if` or an `anyOf` that applied, `is person` | false, each |
+| 16b | a person `is employee`; a schema with the same fields that doesn't build on person, `is person`; person in a `then` that applied, `is person`; person in an `anyOf` or a `oneOf` that the value fits, `is person` | false, each, but the last, which is true (97) |
 | 16c | two parents; a field in both, with a rule in each; types that can't both hold; two files that build on each other | `is` each; both rules kept; an error in the file, naming the field; an error in the file |
 | 16d | an employee `as person.schema.json`; `is` on the same | a person, without `salary`; `%anna%` unchanged |
 | 16e | person says `"additionalProperties": false`, employee builds on it and has `salary` (81): an employee with `salary`, one with a field neither names; the same with `true` in person, and with `{"type": "number"}` | made; refused, naming it; kept as sent; made a number. Two parts that say different types for the others: an error in the file |
@@ -236,10 +238,13 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 4 | `set %form.address.street%`, no address yet | the address is made, its other fields empty, one with a default filled (95); its required ones are not asked for |
 | 5 | `add %line% to %order.items%`, right and wrong; `set %order.items[0].count% = 0` | made; the error, naming the row |
 | 6 | every other way to change a list or a dict (insert, set at, sort, reverse, a row removed, a field emptied) | the type stays, a new row is checked |
+| 6a | `%n%` is `[1, 2] as list of number` (97): `add 3`, `add "4"`, `add "x"`, `add [5, "x"]`; `add %m%`, itself a `list of number` with a wrong row that hasn't been read | in; 4, a number; stops; stops, naming the row; joins unread, and the wrong row says so when it is read (45) |
 | 7 | `set %y% = %form%`, then a write through `%y%` | checked; `%form%` untouched |
 | 8 | two fields that depend on each other, set one after the other | both writes land |
 | 8a | `state` named only by the `then` for `country` "US" (95): %form% made with "IS", then `set %form.country% = "US"`, `set %form.state% = "NY"`, `validate`; `state` set to a dict; a name no part has | all three go, and `%form.state%` is NY; refused, its type; stops |
 | 8b | `payment` is a card or a bank and wasn't sent (95): `set %form.payment.number% = "4111"`, then `validate`; one that is a card already, `set %form.payment.iban%` | it is a card; stops, a card has no `iban` |
+| 8c | `state` is of the US list in one `then` and of the Canadian one in another (97): a US form, `set %form.country% = "CA"`, `set %form.state% = "ON"`, `validate`; the same with `state` a text in the file's own fields | all three go, both |
+| 8d | a `then` that requires `state`, applied; `set %form.country% = "IS"`, `set %form.state% to empty`, `validate`; a part's field that is an object, written into after another part's took its place | all three go; `%form%` is still of its file |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
