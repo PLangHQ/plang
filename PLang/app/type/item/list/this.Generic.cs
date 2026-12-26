@@ -87,10 +87,11 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     }
 
     /// <summary>A raw slot is made a <typeparamref name="T"/> at each read (<c>"a.txt"</c> in a <c>list&lt;path&gt;</c>
-    /// is a path; a dict in a <c>list&lt;permission&gt;</c> a permission), through <typeparamref name="T"/>'s own birth.
-    /// Nothing fires: the list's birth is the event, its elements are part of it. A slot that is already a
-    /// <typeparamref name="T"/>, or a Data that carries its own type, is the plain list's element; a value that makes no
-    /// <typeparamref name="T"/> fails where it is read. A list of any item makes nothing of its own.</summary>
+    /// is a path; a dict in a <c>list&lt;permission&gt;</c> a permission), through <typeparamref name="T"/>'s own birth, as
+    /// the type the list says its rows are (a <c>duration&lt;iso&gt;</c>). Nothing fires: the list's birth is the event, its
+    /// elements are part of it. A slot that is already a <typeparamref name="T"/>, or a Data that carries its own type, is the
+    /// plain list's element; a value that makes no <typeparamref name="T"/> fails where it is read. A list of any item makes
+    /// nothing of its own.</summary>
     private protected override global::app.data.@this Element(object? slot, global::app.actor.context.@this context)
     {
         if (typeof(T) == typeof(global::app.type.item.@this) || slot is null or T or global::app.data.@this) return base.Element(slot, context);
@@ -99,7 +100,7 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
         var born = new global::app.data.@this("", value, context: context);
         try
         {
-            if (T.Create(value, null, born) is { } element) return new global::app.data.@this("", element, context: context);
+            if (T.Create(value, Type.Element, born) is { } element) return new global::app.data.@this("", element, context: context);
         }
         catch (global::app.error.DeclinedException declined) { return context.Error(declined.Error); }
         return born.Success
