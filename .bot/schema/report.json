@@ -417,6 +417,34 @@
         "health": "sweeps green outside later rows",
         "notes": "closed list bypass and stack overflow taken as decision 57; uri newline open"
       }
+    },
+    {
+      "id": "7a2f5c81-3b9e-4d17-a6c4-1e8f0d92b4a5",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T00:40:00Z",
+      "timestamp_end": "2026-12-26T01:10:00Z",
+      "intent": "Mutations on stage 2 part 1 rules; cost of a field with no rule.",
+      "before": {
+        "assumptions": "part 1 may have added bytes per field",
+        "risk": "rules untested at their edges"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v5/report.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "mutations in a scratch worktree, removed"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "19 mutations, 3 survive",
+        "notes": "no added cost on unruled fields"
+      }
     }
   ]
 }
