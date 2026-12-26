@@ -178,7 +178,7 @@ public class SchemaChoiceTests : SchemaRuleFixture
     // a `then` that applies and says of `pet`: a `not`, a limit, a new field
     [Arguments("""
         , "if": { "required": ["k"] },
-        "then": { "not": { "properties": { "pet": { "required": ["bark"] } }, "required": ["pet"] } }
+        "then": { "not": { "properties": { "pet": { "properties": { "bark": { "type": "string" } }, "required": ["bark"] } }, "required": ["pet"] } }
         """, null, "{bark: \"woof\", name: \"Rex\"}")]
     [Arguments("""
         , "if": { "required": ["k"] },
