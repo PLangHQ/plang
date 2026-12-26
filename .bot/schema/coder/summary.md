@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1, stage 1. Part A is done, with its review's fix (36). Part B (a), the schema and its reading, and (b), making a value of it, are done. Next is (c), the names.
+**Version:** v1. Stages 1, 2 and 3 are done, with their reviews' fixes up to decision 99. Next is stage 4.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -110,4 +110,24 @@
 {iban: "IS14"}    → is bank, and %x!type% is bank
 ```
 
-**Next:** stage 3, a later write (12, 43). Waits for Ingi: `if %form!type% is createUser` unquoted (52), and the surface golden's `.details` line under `type error` (88).
+**Stage 3: a later write (12, 43, 95), and what followed it (94, 98)**
+- A write into a value of a schema is asked at the write itself: `schema/make` `Write`, `Set`, `Add`, by the type of the field or the row. The levels above are made again and ask nothing. A refused write leaves the variable as it was, and the problem's place is the variable's path.
+- `make.Emptied`: a field set to null is as one not sent. `make.Empty`: a write into an unsent field makes it as if it was sent empty.
+- The core's change members drop the schema when they are called with no context, so no value says it is what nobody checked.
+- Builder (98): two actions are the same when they are written the same in formal, and no row's value is asked its `ToString`.
+
+**The rework of how parts apply (96, 97), and what a kept file holds (99)**
+- Which parts apply is settled first (`make.Settle`), then the value is made once, by the one type of them all (`whole.Of`). A rule answers a type (`rule.Part`). `make.Named` and the merging of made values are gone.
+- A field that two parts say is what both say, at every depth. When no value is both, the value has one problem there (`rule/both.cs`).
+- `make.Look`: the value by itself, asked once and kept. `make.Opened`: a value over C#'s own dictionaries is read once in a check.
+- A write asks what the file says (`Said`), never which parts applied when the whole was made. When several parts have the field, those that apply with the write in it come first.
+- A row that is already what a plain `list of number` says goes in with no walk, and a list of the same joins unread.
+- A schema file that is kept holds its path, its stat, its types and the files it names. What was written in it lives with the read (`list.Opened`). An open dict or list is made by `Retype`, so its entries are never copied as `Data` with the reader's context.
+- A payment that says nothing but `anyOf` goes by the option it fits; one with fields or rules of its own keeps its name, and is a card too.
+
+```
+"allOf": [ {if US then x is {a}}, {if CA then x is {b}} ]     {country: "US", x: {a: 1}}  → set country = "CA", set x = {b: 2} works
+"if": {"required": ["card"]}   → … to ask whether it was sent, write "card": {} in the `if`'s own `properties`
+```
+
+**Next:** stage 4, after the test designer has changed its eleven old answers (80). Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), and a virtual on `item` so that a dict and a list each answer their own checked write (97, 5).

@@ -346,6 +346,52 @@
           "category": "code",
           "confidence": "medium",
           "context": "stage 2 part 3: anyOf, oneOf, not, if, dependentRequired (92)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/make",
+            "PLang/app/type/item/variable/code",
+            "PLang/app/type/item/dict",
+            "PLang/app/type/item/list"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 3: a later write is asked where it is written (12, 43, 95)"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "two actions are the same when they are written the same (98)"
+        },
+        {
+          "paths": [
+            "PLang/app/Attributes/GoalAttribute.cs",
+            "PLang/app/module/window/call.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "the [Goal] attribute, which nothing reads"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/whole",
+            "PLang/app/type/schema/make",
+            "PLang/app/type/schema/list",
+            "PLang/app/type/schema/file",
+            "PLang/app/type/schema/serializer",
+            "PLang/app/type/item/rule",
+            "PLang/app/type/item/list"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "which parts apply is settled first and the value made once (96); a write asks what the file says (97); a kept file holds nothing of its first reader (99)"
         }
       ],
       "after": {}

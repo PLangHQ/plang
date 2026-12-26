@@ -1,19 +1,14 @@
 namespace app.type.schema.file;
 
 /// <summary>
-/// One schema file as it was read: what is written in it, the types it says, and the files it names. A change in any of
-/// those makes it another, since its type is made of theirs.
+/// One schema file as it was read: the types it says, and the files it names. A change in any of those makes it another,
+/// since its type is made of theirs. Every app under the one that keeps it shares it, so it holds nothing of the app that
+/// read it.
 /// </summary>
-internal sealed class @this(item.path.@this path, item.dict.@this root, item.path.@this.StatInfo stat, @this? before)
+internal sealed class @this(item.path.@this path, item.path.@this.StatInfo stat)
 {
     /// <summary>Where it is.</summary>
     internal item.path.@this Path => path;
-
-    /// <summary>What is written in it.</summary>
-    internal item.dict.@this Root => root;
-
-    /// <summary>The one that was kept when this was read; null when none was.</summary>
-    internal @this? Before => before;
 
     /// <summary>The types it says, each with whether a null is taken too (null when it doesn't say): the file's own under
     /// the empty name, the others under theirs in <c>$defs</c>. One with no type yet is being read.</summary>

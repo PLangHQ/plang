@@ -316,6 +316,25 @@ public class SchemaWholeTests : SchemaRuleFixture
         await Assert.That(await Collected(sub)).IsTrue();
     }
 
+    [Test] // whatever the values are that the file says
+    [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "default": { "a": "x", "b": { "c": [1, "y"] } } }""")]
+    [Arguments("""{ "type": "array", "items": { "type": "string" }, "default": ["x", "y"] }""")]
+    [Arguments("""{ "default": { "a": ["x", { "b": 1 }] } }""")]
+    [Arguments("""{ "type": "string", "format": "date", "default": "2026-01-31" }""")]
+    [Arguments("""{ "enum": ["x", 1, { "a": "y" }, ["z"], null] }""")]
+    [Arguments("""{ "type": "string", "format": "date", "enum": ["2026-01-31"] }""")]
+    [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "const": { "a": "x" } }""")]
+    public async Task S212r_ASubAppThatReadAValue_IsNotHeld(string said)
+    {
+        File("place.schema.json", $$"""{ "type": "object", "properties": { "it": {{said}} } }""");
+
+        System.WeakReference types = null!;
+        var sub = await InAnEndedSubApp(() => { types = new(App.type.list); return Made("{}", "place.schema.json"); });
+
+        await Assert.That(await Collected(sub)).IsTrue();
+        await Assert.That(await Collected(types)).IsTrue().Because("what is kept is of the types of the app that keeps it");
+    }
+
     [Test]
     public async Task S212r_ASubAppThatReadADefaultFirst_IsNotHeld_AndTheDefaultIsStillGiven()
     {

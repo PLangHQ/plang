@@ -55,29 +55,33 @@ internal sealed class @this
             var file = await reader.Read(path)
                 ?? throw new global::app.error.AppException(new global::app.error.@this($"there is no schema {name}: {path.Raw} was not found", "NotFound", 404));
             // two first asks at once both read it, and the later reads again, from what the first kept: a file is one type
-            if (Keep(reader.File)) return file.Says[""].Type!;
+            if (Keep(reader.Opened)) return file.Says[""].Type!;
         }
     }
 
+    /// <summary>A <paramref name="File"/> opened, and while its types are read: the <paramref name="Root"/> written in it,
+    /// and the one that was kept <paramref name="Before"/> it, if any.</summary>
+    internal readonly record struct Opened(file.@this File, item.dict.@this Root, file.@this? Before);
+
     // Keeps the files one read opened, together, since their types are made of each other's; false when another read has
     // kept one of them since.
-    private bool Keep(System.Collections.Generic.IReadOnlyList<file.@this> files)
+    private bool Keep(System.Collections.Generic.IReadOnlyCollection<Opened> opened)
     {
-        if (files.Count == 0) return true;
+        if (opened.Count == 0) return true;
         lock (_read)
         {
-            foreach (var file in files)
-                if (!ReferenceEquals(_read.GetValueOrDefault(file.Path), file.Before)) return false;
-            foreach (var file in files) _read[file.Path] = file;
+            foreach (var one in opened)
+                if (!ReferenceEquals(_read.GetValueOrDefault(one.File.Path), one.Before)) return false;
+            foreach (var one in opened) _read[one.File.Path] = one.File;
             return true;
         }
     }
 
     /// <summary>The file <paramref name="path"/> is: the one kept, whose types are read, while it and what it names are as
-    /// they were; else opened now, none of its types read yet. Null when there is none.</summary>
-    internal async System.Threading.Tasks.Task<file.@this?> File(item.path.@this path, global::app.actor.context.@this context)
+    /// they were, with nothing opened; else opened now, none of its types read yet. Null when there is none.</summary>
+    internal async System.Threading.Tasks.Task<(file.@this File, Opened? Opened)?> File(item.path.@this path, global::app.actor.context.@this context)
     {
-        if (_read.TryGetValue(path, out var kept) && await kept.IsCurrent(context)) return kept;
+        if (_read.TryGetValue(path, out var kept) && await kept.IsCurrent(context)) return (kept, null);
 
         // the file as it is before the read: a change during it is read again on the next use
         var stat = await path.Stat(context);
@@ -85,8 +89,9 @@ internal sealed class @this
         if (await stat.Value() is not { Exists: true } now) return null;
         var content = await path.Read(context);
         if (!content.Success) throw new global::app.error.AppException(content.Error!);
-        return await content.Value() is item.dict.@this root ? new(path, root, now, kept)
-            : throw Refused($"{path.Raw} is no schema plang can use: it isn't a json object");
+        if (await content.Value() is not item.dict.@this root) throw Refused($"{path.Raw} is no schema plang can use: it isn't a json object");
+        var file = new file.@this(path, now);
+        return (file, new Opened(file, root, kept));
     }
 
     // Where a file that is somewhere in the app was found, by its name.

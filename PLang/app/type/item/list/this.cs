@@ -812,14 +812,19 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The list with <paramref name="value"/> added at <paramref name="at"/> when that is a position in it,
     /// else at the end — the value enrolls itself (a list's elements join this one, nothing copied; anything
-    /// else is one element). Each is made what the list says its rows are, and one that doesn't fit is the error. O(log n)
-    /// for each.</summary>
+    /// else is one element). Each that isn't yet what the list says its rows are is made that, and one that doesn't fit is
+    /// the error. O(log n) for each.</summary>
     public async System.Threading.Tasks.Task<Data> Add(Data value, global::app.type.item.number.@this at, actor.context.@this context)
     {
-        if (Type.IsChecked)
+        var item = await value.Value();
+        // a list of the same joins as it is, its rows unread
+        if (Type.IsChecked && !(IsRow(item) || !Type.IsShaped && item?.Type.Is(Type) == true))
             return await new global::app.type.schema.make.@this(context).Add(this, value, at >= 0 && at <= Count ? at.ToInt32() : CountRaw);
-        return context.Ok(await value.Value() is { } item ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
+        return context.Ok(item != null ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
     }
+
+    // Whether `item` is what this list says its rows are, with nothing in it to ask.
+    private bool IsRow(global::app.type.item.@this? item) => !Type.IsShaped && Type.Element is { } element && item?.Type.Is(element) == true;
 
     /// <summary>A list enrolls in another as one chunk that reads its elements in place. O(log n).</summary>
     internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
@@ -848,8 +853,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         actor.context.@this context)
     {
         if (index < 0 || index >= Count) return OutOfRange(index, context);
-        if (Type.IsChecked) return await new global::app.type.schema.make.@this(context).Set(this, index.ToInt32(), value);
-        return context.Ok(SetAt(index, new Data(value.Name, await value.Value(), value.Type, context: context)));
+        var item = await value.Value();
+        if (Type.IsChecked && !IsRow(item)) return await new global::app.type.schema.make.@this(context).Set(this, index.ToInt32(), value);
+        return context.Ok(SetAt(index, new Data(value.Name, item, value.Type, context: context)));
     }
 
     /// <summary>The list without the element at <paramref name="at"/> when one is given (-1 is none) — outside the

@@ -20,11 +20,13 @@ internal abstract class @this
     /// once those are known.</summary>
     internal virtual int Turn => 0;
 
-    /// <summary>What <paramref name="sent"/>, the value as it came to be a <paramref name="type"/>, is besides: made by the
-    /// part of the schema that this rule has apply to it; null for none. It is asked once the value is made, and may read
-    /// what is in it, so it is waited for.</summary>
-    internal virtual System.Threading.Tasks.ValueTask<item.@this?> Part(item.@this sent, global::app.type.@this type,
-        schema.make.@this make) => default;
+    /// <summary>The part of the schema that this rule has apply to <paramref name="sent"/>, the value as it came with its
+    /// defaults filled in; null for none. It may read what is in the value, so it is waited for.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.type.@this?> Part(item.@this sent, schema.make.@this make) => default;
+
+    /// <summary>Whether the part it has apply to a value is what that value is (<c>anyOf</c>), and not only what more is
+    /// asked of it (<c>then</c>).</summary>
+    internal virtual bool Names => false;
 
     /// <summary>The parts of the schema that this rule may have apply to a value, and give it their fields.</summary>
     internal virtual System.Collections.Generic.IReadOnlyList<global::app.type.@this> Parts => [];

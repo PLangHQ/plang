@@ -19,24 +19,27 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         });
 
     /// <summary>The files this read opened, for the list to keep.</summary>
-    internal System.Collections.Generic.IReadOnlyList<file.@this> File => _opened;
+    internal System.Collections.Generic.IReadOnlyCollection<list.@this.Opened> Opened => _opened.Values;
 
-    private readonly System.Collections.Generic.List<file.@this> _opened = [];
+    private readonly System.Collections.Generic.Dictionary<file.@this, list.@this.Opened> _opened = [];
 
     // Every file this read has met, kept ones too: one is opened once, and two may name each other.
     private readonly System.Collections.Generic.Dictionary<item.path.@this, file.@this> _met = [];
 
     // What one schema says a value is: its type, whether a null is taken too (null when it doesn't say), its default.
-    private readonly record struct Said(global::app.type.@this Type, bool? Nullable, global::app.data.@this? Default = null);
+    private readonly record struct Said(global::app.type.@this Type, bool? Nullable, item.@this? Default = null);
 
     // A type may have itself in it, so its fields are read once it is made: what is left to read.
     private readonly System.Collections.Generic.Queue<System.Func<System.Threading.Tasks.Task>> _unread = new();
 
     // The schemas this read makes, and what is several of them at once.
-    private readonly whole.@this _whole = new(context);
+    private readonly whole.@this _whole = new(types, context);
 
     // The names each `required` and `dependentRequired` says, and the fields that must have them.
     private readonly System.Collections.Generic.List<(string Word, System.Collections.Generic.List<string> Name, property.list.@this Of, file.place.@this Place)> _required = [];
+
+    // The fields of each schema that a value is only asked about, and the word that asks (`if`, `not`).
+    private readonly System.Collections.Generic.Dictionary<property.list.@this, string> _asked = [];
 
     /// <summary>The file <paramref name="path"/> is, its types read, with every file it names; null when there is
     /// none.</summary>
@@ -47,7 +50,8 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         await _whole.End();
         foreach (var (word, names, field, place) in _required)
             if (names.Find(name => field[name] is null) is { } unknown)
-                throw place.Refused($"`{word}` names '{unknown}', which `properties` doesn't have");
+                throw place.Refused($"`{word}` names '{unknown}', which `properties` doesn't have"
+                    + (_asked.TryGetValue(field, out var asks) ? $": to ask whether it was sent, write \"{unknown}\": {{}} in the `{asks}`'s own `properties`" : ""));
         return file;
     }
 
@@ -55,10 +59,10 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
     private async System.Threading.Tasks.Task<file.@this?> Open(item.path.@this path)
     {
         if (_met.TryGetValue(path, out var met)) return met;
-        if (await schemas.File(path, context) is not { } file) return null;
+        if (await schemas.File(path, context) is not var (file, opened)) return null;
         _met[path] = file;
-        if (file.Says.Count > 0) return file;
-        _opened.Add(file);
+        if (opened is not { } one) return file;
+        _opened[file] = one;
         // all of it is read, also what nothing names: a word plang doesn't take is refused wherever it stands
         _unread.Enqueue(async () =>
         {
@@ -69,9 +73,9 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         return file;
     }
 
-    // The schemas the file has by name; null when it has none.
+    // The schemas the file has by name; null when it has none, or was read before: it says all of them then.
     private async System.Threading.Tasks.Task<item.dict.@this?> Defs(file.@this file)
-        => file.Root.Get("$defs", context) is not { } defs ? null
+        => !_opened.TryGetValue(file, out var opened) || opened.Root.Get("$defs", context) is not { } defs ? null
             : await defs.Value() as item.dict.@this
               ?? throw new file.place.@this(file, "").Refused("`$defs` is an object, each schema's name and the schema");
 
@@ -82,12 +86,10 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         if (file.Says.TryGetValue(name, out var says))
             return says.Type is { } type ? new Said(type, says.Nullable)
                 : throw asker.Refused($"`$ref` names {(name.Length == 0 ? file.Path.Raw : $"#/$defs/{name}")}, which is itself made of this");
-        item.@this written = file.Root;
-        if (name.Length > 0)
-        {
-            if ((await Defs(file))?.Get(name, context) is not { } def) return null;
-            written = await def.Value();
-        }
+        item.@this written;
+        if (name.Length == 0) written = _opened[file].Root;
+        else if ((await Defs(file))?.Get(name, context) is { } def) written = await def.Value();
+        else return null;
         file.Says[name] = default;
         var place = new file.place.@this(file, name.Length == 0 ? "" : $"$defs.{name}");
         // plang's own code asks a type by its word (`image`, `goal`), so a file's never goes by one
@@ -126,7 +128,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
 
         global::app.type.@this? type = null;
         bool? nullable = null;
-        global::app.data.@this? @default = null;
+        item.@this? @default = null;
         Said? named = null;
         item.list.@this? all = null;
         // the words about values of one type, and the ones about any value
@@ -140,10 +142,10 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             switch (word.Name)
             {
                 case "type": (type, nullable) = Type(value, place); break;
-                case "default": @default = word; break;
+                case "default": @default = value; break;
                 case "enum" or "const": any[word.Name] = value; break;
                 case "$ref": named = await Ref(value, place); break;
-                case "$defs" when ReferenceEquals(dict, place.File.Root): break;
+                case "$defs" when ReferenceEquals(dict, _opened[place.File].Root): break;
                 case "$defs": throw place.Refused("`$defs` stands at the top of the file");
                 case "allOf":
                     all = value is item.list.@this { CountRaw: > 0 } list ? list : throw place.Refused("`allOf` is a list of schemas");
@@ -216,7 +218,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         else if (about.TryGetValue("format", out var format))
         {
             (type, var said) = Format(format, place);
-            rule.Add(said);
+            rule.AddRange(said);
         }
 
         foreach (var said in part)
@@ -230,36 +232,41 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             var narrower = _whole.Narrower(type, rule, [.. part.Select(said => said.Type)], place);
             var beside = new global::app.type.@this(narrower.Family, narrower.kind.IsEmpty ? null : narrower.kind, false, null)
                 { Schema = new(new(), [.. rule, .. part.SelectMany(said => said.Type.Schema?.Rule ?? [])]) };
-            // a value that nothing else is said of is what it fits, and that is all it is
-            var isAll = narrower.Polymorphic && of == null;
+            // a value that nothing else is said of, or only its type, is what it fits, and that is all it is
+            var isAll = of == null && (narrower.Polymorphic || about.Count == 0 && any.Count == 0 && part.Count == 0);
             foreach (var word in new[] { "anyOf", "oneOf" })
             {
                 if (!choice.TryGetValue(word, out var list)) continue;
                 var (options, isNull) = Options(word, list, place);
                 var said = new System.Collections.Generic.List<Said>();
-                foreach (var option in options) said.Add(await Beside(option, false));
+                foreach (var option in options) said.Add(await Beside(option));
                 // a null is taken by one that takes it; one that says no type says nothing of it
                 nullable ??= isNull || said.Exists(one => one.Nullable == true) ? true : said.TrueForAll(one => one.Nullable == false) ? false : null;
                 var fits = said.ConvertAll(one => one.Type);
                 rule.Add(word == "anyOf" ? new item.rule.anyOf(fits) : new item.rule.oneOf(fits));
             }
-            if (choice.TryGetValue("not", out var never)) rule.Add(new item.rule.not((await Beside(never, true)).Type));
+            if (choice.TryGetValue("not", out var never)) rule.Add(new item.rule.not((await Beside(never, "not")).Type));
             choice.TryGetValue("then", out var then);
             choice.TryGetValue("else", out var @else);
             if (choice.TryGetValue("if", out var @if))
             {
                 if (then == null && @else == null) throw place.Refused("`if` goes with a `then` or an `else`");
-                rule.Add(new item.rule.@if((await Beside(@if, true)).Type, then == null ? null : (await Beside(then, false)).Type,
-                    @else == null ? null : (await Beside(@else, false)).Type));
+                rule.Add(new item.rule.@if((await Beside(@if, "if")).Type, then == null ? null : (await Beside(then)).Type,
+                    @else == null ? null : (await Beside(@else)).Type));
             }
             else if (then != null || @else != null) throw place.Refused($"`{(then != null ? "then" : "else")}` goes with an `if`");
 
-            async System.Threading.Tasks.Task<Said> Beside(item.@this other, bool isAsked)
+            // `asks` is the word that only asks whether the value fits it
+            async System.Threading.Tasks.Task<Said> Beside(item.@this other, string? asks = null)
             {
-                var fields = isAll && !isAsked ? null : new property.list.@this();
+                var fields = isAll && asks == null ? null : new property.list.@this();
+                if (fields != null && asks != null) _asked[fields] = asks;
                 var said = await Schema(other, place, fields);
                 if (said.Default != null) throw place.Refused("`default` is for a field");
-                return fields == null ? said : said with { Type = _whole.Beside(beside, said.Type, fields, of ?? property, isAsked, place) };
+                if (fields != null) return said with { Type = _whole.Beside(beside, said.Type, fields, of ?? property, asks != null, place) };
+                // no value could be both
+                _whole.Narrower(narrower, [], [said.Type], place);
+                return said;
             }
         }
         if (!isNamed && part.Count == 0 && rule.Count == 0 && !about.ContainsKey("properties")) return new(type, nullable, @default);
@@ -311,25 +318,25 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         };
     }
 
-    // The type a text's `format` says, and its rule. A closed list: a type that names something for the app to open is none
+    // The type a text's `format` says, and its rules. A closed list: a type that names something for the app to open is none
     // of it.
-    private (global::app.type.@this Type, global::app.type.rule.@this Rule) Format(item.@this written, file.place.@this place)
+    private (global::app.type.@this Type, global::app.type.rule.@this[] Rule) Format(item.@this written, file.place.@this place)
     {
         var word = written is item.text.@this ? written.ToString()! : $"a {written.Type.Name}";
         switch (word)
         {
-            case "email": return (types["text"], new item.text.rule.email());
-            case "uri": return (types["text"], new item.text.rule.uri());
-            case "date-time": return (types["datetime"], new item.text.rule.format());
-            case "date" or "time" or "duration" or "sensitive": return (types[word], new item.text.rule.format());
-            case "uuid": return (types["guid"], new item.text.rule.format());
+            case "email": return (types["text"], [new item.text.rule.email()]);
+            case "uri": return (types["text"], [new item.text.rule.uri()]);
+            case "date-time": return (types["datetime"], [new item.text.rule.format()]);
+            case "date" or "time" or "duration" or "sensitive": return (types[word], [new item.text.rule.format()]);
+            case "uuid": return (types["guid"], [new item.text.rule.format()]);
         }
         // by its mime (`text/markdown`), or as plang writes a type and its kind (`text/md`)
         if (word.Split('/') is [("text" or "image") and var family, var name]
             && (types.Format(word) ?? types[family].kind[name]) is { } kind && kind.Owner?.Name == family
             && schema.field.@this.Of(types.Of(kind, context)) is { } type)
-            // an image has its rule as any field of it does
-            return (type, type.Schema?.Rule[0] ?? new item.text.rule.format());
+            // an image has its rules as any field of it does
+            return (type, type.Schema?.Rule ?? [new item.text.rule.format()]);
         throw place.Refused("`format` is one of date-time, date, time, duration, uuid, email, uri, sensitive, or what a text or an image "
             + $"holds, like image/gif, not '{word}'");
     }

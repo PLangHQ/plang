@@ -37,9 +37,11 @@ public sealed class @this
         Said = this;
     }
 
-    /// <summary>The schema of one value of <paramref name="said"/>, which has the fields <paramref name="property"/>: those
-    /// of the parts that applied to the value too. The value is one of <paramref name="all"/>.</summary>
-    internal @this(@this said, property.list.@this property, @this[] all) : this(property, said.Rule, all, false, said) => Said = said.Said;
+    /// <summary>The schema of one value of <paramref name="said"/>, which has the fields <paramref name="property"/> and the
+    /// rules <paramref name="rule"/>: those of the parts that applied to the value too. The value is one of
+    /// <paramref name="all"/>.</summary>
+    internal @this(@this said, property.list.@this property, global::app.type.rule.@this[] rule, @this[] all) : this(property, rule, all, false, said)
+        => Said = said.Said;
 
     /// <summary>What was written: this very one, or for one value's, with the fields of the parts that applied to it, the one
     /// the value was made by. Two values of one schema have one type, whichever parts applied.</summary>
@@ -86,9 +88,9 @@ public sealed class @this
     internal bool Is(item.path.@this path) => System.Array.Exists(All, one => path.Equals(one.Path));
 
     /// <summary>Whether a value of it is one of <paramref name="schema"/>: of every one that is of, and no null where that
-    /// takes none.</summary>
+    /// takes none. One value's asks what was written, as <c>as</c> does, so two equal ones answer alike.</summary>
     internal bool Is(@this schema)
-        => ReferenceEquals(this, schema) || (schema.Nullable || !Nullable) && System.Array.TrueForAll(schema.All, All.Contains);
+        => ReferenceEquals(this, schema) || (schema.Said.Nullable || !Nullable) && System.Array.TrueForAll(schema.Said.All, All.Contains);
 
     /// <summary>Whether a row of a list, or a value of a dict of one type, may be null, held as a null of its type. A field
     /// that may be says so itself (<c>property.Nullable</c>).</summary>
@@ -100,7 +102,7 @@ public sealed class @this
 
     /// <summary>What a file writes of a field and the field can't tell, for a schema that builds on this one: whether it
     /// takes a null (null when it doesn't say), and its default as it was written, and where.</summary>
-    internal System.Collections.Generic.Dictionary<string, (bool? Nullable, global::app.data.@this? Default, file.place.@this Place)> Written { get; }
+    internal System.Collections.Generic.Dictionary<string, (bool? Nullable, item.@this? Default, file.place.@this Place)> Written { get; }
         = new(System.StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The field <paramref name="name"/> of a value that doesn't hold it (<c>data.IsUnsent</c>); null when it is

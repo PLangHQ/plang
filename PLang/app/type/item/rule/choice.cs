@@ -7,11 +7,7 @@ internal abstract class choice : global::app.type.rule.@this
     /// answer.</summary>
     internal override int Turn => 1;
 
-    /// <summary>A field that wasn't sent is its default before it is asked about.</summary>
-    internal sealed override ValueTask<item.@this?> Part(item.@this sent, global::app.type.@this type, global::app.type.schema.make.@this make)
-        => Part(make.Filled(type, sent), make);
-
-    private protected abstract ValueTask<item.@this?> Part(item.@this item, global::app.type.schema.make.@this make);
+    internal abstract override ValueTask<global::app.type.@this?> Part(item.@this sent, global::app.type.schema.make.@this make);
 }
 
 /// <summary>A value fits one of <paramref name="types"/>, and is the first it fits.</summary>
@@ -21,15 +17,17 @@ internal class anyOf(IReadOnlyList<global::app.type.@this> types) : choice
 
     internal override IReadOnlyList<global::app.type.@this> Parts => types;
 
-    private protected override async ValueTask<item.@this?> Part(item.@this item, global::app.type.schema.make.@this make)
+    internal override bool Names => true;
+
+    internal override async ValueTask<global::app.type.@this?> Part(item.@this sent, global::app.type.schema.make.@this make)
     {
         var wrong = new List<List<global::app.error.validation.@this>>();
         var isAnswered = true;
         foreach (var type in types)
         {
-            var answer = await make.Fit(type, item);
+            var answer = await make.Fit(type, sent);
+            if (answer.Problem.Count == 0) return type;
             var untold = make.Untold(answer);
-            if (untold.Count == 0) return answer.Made;
             isAnswered &= untold.Count == answer.Problem.Count;
             wrong.Add(untold);
         }
@@ -54,9 +52,9 @@ internal sealed class not(global::app.type.@this type) : choice
 {
     internal override string Word => "not";
 
-    private protected override async ValueTask<item.@this?> Part(item.@this item, global::app.type.schema.make.@this make)
+    internal override async ValueTask<global::app.type.@this?> Part(item.@this sent, global::app.type.schema.make.@this make)
     {
-        if ((await make.Fit(type, item)).Problem.Count == 0) make.Tell(this, "is what it may not be");
+        if ((await make.Fit(type, sent)).Problem.Count == 0) make.Tell(this, "is what it may not be");
         return null;
     }
 }
@@ -69,14 +67,11 @@ internal sealed class @if(global::app.type.@this type, global::app.type.@this? t
 
     internal override IReadOnlyList<global::app.type.@this> Parts => [.. new[] { then, @else }.OfType<global::app.type.@this>()];
 
-    private protected override async ValueTask<item.@this?> Part(item.@this item, global::app.type.schema.make.@this make)
+    internal override async ValueTask<global::app.type.@this?> Part(item.@this sent, global::app.type.schema.make.@this make)
     {
-        var answer = await make.Fit(type, item);
+        var answer = await make.Fit(type, sent);
         // it asks about something that is told to be wrong already
         if (make.Untold(answer).Count < answer.Problem.Count) return null;
-        if ((answer.Problem.Count == 0 ? then : @else) is not { } part) return null;
-        var made = await make.Fit(part, item);
-        make.Tell(make.Untold(made));
-        return made.Made;
+        return answer.Problem.Count == 0 ? then : @else;
     }
 }

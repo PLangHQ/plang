@@ -1,19 +1,27 @@
 namespace app.type.schema.whole;
 
 /// <summary>
-/// The schemas one read makes, being made whole. One that builds on others has their rules at once, and their fields once
-/// every field is read, since a type may have itself in it. A value that is several at once is of the one schema there is
-/// for that set of them, so putting together ends, whatever names what.
+/// Schemas being put together: those one read makes, or those that apply to the values of one check. One that builds on
+/// others has their rules at once, and their fields once every field is read, since a type may have itself in it. A value
+/// that is several at once is of the one type there is for that set of them, so putting together ends, whatever names what.
+/// What it makes is of <paramref name="types"/>, and of no app that asks.
 /// </summary>
-internal sealed class @this(global::app.actor.context.@this context)
+internal sealed class @this(global::app.type.list.@this types, global::app.actor.context.@this context)
 {
-    // How many sets of schemas one read may put together: each may be combined with each, and no program means that.
+    // How many sets of schemas one read, or one value, may put together: each may be combined with each, and no program
+    // means that.
     private const int Most = 1000;
+
+    // How many sets there were when this was begun.
+    private int _before;
 
     private readonly System.Collections.Generic.List<schema.@this> _made = [];
 
-    // Those whose fields aren't put together yet, and where each is said.
-    private readonly System.Collections.Generic.Dictionary<schema.@this, file.place.@this> _apart = [];
+    // How many of those have their fields.
+    private int _joined;
+
+    // Those whose fields aren't put together yet, and where each is said; null for what no file says, only a value is.
+    private readonly System.Collections.Generic.Dictionary<schema.@this, file.place.@this?> _apart = [];
 
     // The schema of each set, and of each whose value may be null too.
     private readonly System.Collections.Generic.Dictionary<System.Collections.Generic.HashSet<schema.@this>, schema.@this> _both =
@@ -51,11 +59,70 @@ internal sealed class @this(global::app.actor.context.@this context)
         property.list.@this of, bool isAsked, file.place.@this place)
     {
         // what the value is made of is the type's own to say (an image is made of its bytes)
-        var made = isAsked ? Type(context.App.type.list["item"], property, [], [part], place)
+        var made = isAsked ? Type(types["item"], property, [], [part], place)
             : Type(type, property, [.. type.Schema?.Rule.Where(rule => rule.Word == "format") ?? []], [part], place);
         _beside[made.Schema!] = (of, isAsked);
         return made;
     }
+
+    /// <summary>A part that applies to a value: the type it says, whether that is what the value is, and the parts of it that
+    /// apply too.</summary>
+    internal sealed record Part(global::app.type.@this Type, bool Names, System.Collections.Generic.IReadOnlyList<Part> Each);
+
+    // The type of each value that was put together.
+    private readonly System.Collections.Generic.Dictionary<string, global::app.type.@this> _whole = [];
+
+    /// <summary>The one type of a value of <paramref name="type"/> that every one of <paramref name="part"/> applies
+    /// to.</summary>
+    internal global::app.type.@this Of(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<Part> part)
+    {
+        // of no type and no name, a value is what it fits, and that is all it is
+        if (part is [{ Names: true } only] && type is { Polymorphic: true, Schema.Name: null } && IsOnlyChoice(type))
+            return only.Each.Count == 0 ? only.Type : Of(only.Type, only.Each);
+
+        System.Collections.Generic.List<global::app.type.@this> each = [type];
+        Add(part);
+        var set = Set(each);
+        if (_whole.TryGetValue(set, out var known)) return known;
+
+        _before = _both.Count;
+        var both = Both(each, null);
+        Join();
+        var all = type.Schema!.All.AsEnumerable();
+        Name(part);
+        return _whole[set] = Typed(both, new(Said(type, part), both.Schema!.Property, both.Schema.Rule, [.. all.Distinct()]));
+
+        void Add(System.Collections.Generic.IReadOnlyList<Part> part)
+        {
+            foreach (var one in part)
+            {
+                each.Add(one.Type);
+                Add(one.Each);
+            }
+        }
+
+        void Name(System.Collections.Generic.IReadOnlyList<Part> part)
+        {
+            foreach (var one in part.Where(one => one.Names))
+            {
+                all = all.Concat(one.Type.Schema?.All ?? []);
+                Name(one.Each);
+            }
+        }
+    }
+
+    // The schema that a value of `type` goes by: that type's, but when it says nothing besides which it may be, the one the
+    // value is.
+    private schema.@this Said(global::app.type.@this type, System.Collections.Generic.IReadOnlyList<Part> part)
+    {
+        var said = type.Schema!;
+        if (!IsOnlyChoice(type) || part.FirstOrDefault(one => one.Names) is not { Type.Schema: not null } named) return said;
+        var its = Said(named.Type, named.Each);
+        return its.Name != null || said.Name == null ? its : said;
+    }
+
+    private static bool IsOnlyChoice(global::app.type.@this type)
+        => type.kind.IsEmpty && type.Schema!.Property.Count == 0 && System.Array.TrueForAll(type.Schema.Rule, rule => rule.Names);
 
     // Each rule once, in its turn.
     private global::app.type.rule.@this[] Rule(System.Collections.Generic.IEnumerable<global::app.type.rule.@this> rule)
@@ -72,11 +139,15 @@ internal sealed class @this(global::app.actor.context.@this context)
         => Typed(type, Schema(All([type]), true, place));
 
     /// <summary>The list, or the dict, that is of <paramref name="element"/>.</summary>
-    internal global::app.type.@this Of(global::app.type.@this type, global::app.type.@this element, file.place.@this place)
+    internal global::app.type.@this Of(global::app.type.@this type, global::app.type.@this element, file.place.@this? place)
     {
         try { return new(type.Family, type.Family.kind.Coin(element), false, null); }
-        catch (global::app.error.AppException refused) { throw place.Refused(refused.Error.Message); }
+        catch (global::app.error.AppException refused) { throw Refused(place, refused.Error.Message); }
     }
+
+    // What can't be put together: said at its place in the file, when a file says it.
+    private System.Exception Refused(file.place.@this? place, string why)
+        => place?.Refused(why) ?? new global::app.error.AppException(new global::app.error.@this(why, "SchemaInvalid", 400));
 
     /// <summary>Whether what is sent for it is a text, which its <c>format</c> may make another type.</summary>
     internal bool IsText(global::app.type.@this type)
@@ -86,24 +157,66 @@ internal sealed class @this(global::app.actor.context.@this context)
     /// made.</summary>
     internal async System.Threading.Tasks.Task End()
     {
-        // putting two fields together may make a schema of both, whose fields are put together in their turn
-        for (var i = 0; i < _made.Count; i++) Join(_made[i]);
+        Join();
         var asked = new System.Collections.Generic.HashSet<schema.@this>();
         foreach (var made in _made) await Default(made, asked);
     }
 
+    // Putting two fields together may make a schema of both, whose fields are put together in their turn.
+    private void Join()
+    {
+        for (; _joined < _made.Count; _joined++) Join(_made[_joined]);
+    }
+
+    // The types each was put together from; the number each type goes by, and what each set of them is.
+    private readonly System.Collections.Generic.Dictionary<global::app.type.@this, global::app.type.@this[]> _from =
+        new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+    private readonly System.Collections.Generic.Dictionary<global::app.type.@this, int> _number =
+        new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+    private readonly System.Collections.Generic.Dictionary<string, global::app.type.@this> _type = [];
+
+    // What a set of types is found by, whatever their order: they are the very same objects.
+    private string Set(System.Collections.Generic.IEnumerable<global::app.type.@this> each)
+        => string.Join(' ', each.Select(type => _number.TryGetValue(type, out var number) ? number : _number[type] = _number.Count).Distinct().Order());
+
     // A value that is each of these at once.
-    private global::app.type.@this Both(System.Collections.Generic.IReadOnlyList<global::app.type.@this> each, file.place.@this place)
+    private global::app.type.@this Both(System.Collections.Generic.IEnumerable<global::app.type.@this> each, file.place.@this? place)
     {
         // any value, of which nothing more is said, says nothing here, of a null either
-        each = [.. each.Where(type => !type.Polymorphic || type.Schema != null).Distinct(System.Collections.Generic.ReferenceEqualityComparer.Instance)
-            .Cast<global::app.type.@this>()];
-        return each.Count switch
+        global::app.type.@this[] from = [.. each.Where(type => !type.Polymorphic || type.Schema != null)
+            .SelectMany(type => _from.GetValueOrDefault(type) ?? [type])
+            .Distinct(System.Collections.Generic.ReferenceEqualityComparer.Instance).Cast<global::app.type.@this>()];
+        if (from.Length == 0) return types["item"];
+        if (from.Length == 1) return from[0];
+        var set = Set(from);
+        if (_type.TryGetValue(set, out var known)) return known;
+        var type = _type[set] = Never(from, place) ?? Made();
+        if (!from.Contains(type, System.Collections.Generic.ReferenceEqualityComparer.Instance)) _from[type] = from;
+        return type;
+
+        global::app.type.@this Made()
         {
-            0 => context.App.type.list["item"],
-            1 => each[0],
-            _ => Typed(Narrower(each, place), Schema(All(each), each.All(type => type.Schema?.Nullable == true), place)),
-        };
+            var narrower = Narrower(from, place);
+            var schema = Schema(All(from), System.Array.TrueForAll(from, type => type.Schema?.Nullable == true), place);
+            // one that says all that the others do is the type
+            return System.Array.Find(from, type => ReferenceEquals(type.Schema, schema) && type.Name == narrower.Name
+                       && (ReferenceEquals(type.kind, narrower.kind) || Element(narrower) == null && type.kind.Name == narrower.kind.Name))
+                   ?? Typed(narrower, schema);
+        }
+    }
+
+    // What a value that parts say is two types, and no value is both, is: whatever was sent breaks its one rule. In a file
+    // that is an error in the file; null there, and when they are one.
+    private global::app.type.@this? Never(global::app.type.@this[] each, file.place.@this? place)
+    {
+        if (place != null) return null;
+        var type = each[0];
+        foreach (var other in each)
+        {
+            if (Common(type, other) is not { } common) return Typed(types["item"], new(new(), [new item.rule.both(type, other)]));
+            type = common;
+        }
+        return null;
     }
 
     // Every schema a value of all of `each` is one of, once.
@@ -111,7 +224,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         => [.. each.SelectMany(type => type.Schema?.All ?? []).Distinct()];
 
     // The one schema of a value that is of all of these; null when there are none to be of.
-    private schema.@this? Schema(schema.@this[] all, bool nullable, file.place.@this place)
+    private schema.@this? Schema(schema.@this[] all, bool nullable, file.place.@this? place)
     {
         // the one that builds on every other is the set
         var top = System.Array.Find(all, one => one.All.Length == all.Length);
@@ -119,7 +232,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         var kept = nullable ? _nullable : _both;
         var set = all.ToHashSet();
         if (kept.TryGetValue(set, out var known)) return known;
-        if (top == null && kept.Count >= Most) throw place.Refused($"its schemas combine in too many ways, more than {Most}");
+        if (top == null && kept.Count - _before >= Most) throw Refused(place, $"its schemas combine in too many ways, more than {Most}");
         var made = new schema.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top);
         kept[set] = made;
         _made.Add(made);
@@ -131,17 +244,14 @@ internal sealed class @this(global::app.actor.context.@this context)
         => new(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = schema };
 
     // Of the types a value has at once, the one that says most, what each is of put together.
-    private global::app.type.@this Narrower(System.Collections.Generic.IReadOnlyList<global::app.type.@this> each, file.place.@this place)
+    private global::app.type.@this Narrower(System.Collections.Generic.IReadOnlyList<global::app.type.@this> each, file.place.@this? place)
     {
-        var type = each.Aggregate((one, other) => Narrower(one, other, place));
+        var type = each.Aggregate((one, other) => Common(one, other) ?? throw Refused(place, $"no value is both {one.Face} and {other.Face}"));
         var element = each.Select(Element).OfType<global::app.type.@this>().ToList();
         if (element.Count == 0) return type;
-        var inside = type.Name == "dict" ? place.Of("*") : place.Row;
+        var inside = type.Name == "dict" ? place?.Of("*") : place?.Row;
         return Of(type, Both(element, inside), inside);
     }
-
-    private global::app.type.@this Narrower(global::app.type.@this one, global::app.type.@this other, file.place.@this place)
-        => Common(one, other) ?? throw place.Refused($"no value is both {one.Face} and {other.Face}");
 
     // Of two types, the one that says more; null when no value is both.
     private global::app.type.@this? Common(global::app.type.@this one, global::app.type.@this other)
@@ -168,7 +278,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         => (type.kind as item.list.kind.element.@this)?.Element ?? (type.kind as item.dict.kind.element.@this)?.Element;
 
     // Puts the fields of what `schema` is made of beside its own: one that several have is all of theirs, and may be null
-    // when one says so and none says it may not; its default is the nearest, made for what it is here.
+    // when one says so and none says it may not; its default is the nearest. A file's is made for what the field is here; one
+    // put together for a value has it made already, and it is asked as what is sent is.
     private void Join(schema.@this schema)
     {
         if (!_apart.Remove(schema, out var place)) return;
@@ -180,17 +291,19 @@ internal sealed class @this(global::app.actor.context.@this context)
             var (nearest, written) = named[0];
             if (named.Count > 1)
             {
+                var at = place?.Of(nearest.Name);
                 written = (Nullable(named.Select(one => one.Written.Nullable)),
-                    named.Select(one => one.Written.Default).FirstOrDefault(value => value != null), place.Of(nearest.Name));
+                    named.Select(one => one.Written.Default).FirstOrDefault(value => value != null), at ?? written.Place);
                 nearest = new property.@this
                 {
-                    Name = nearest.Name, Type = Both([.. named.Select(one => one.Field.Type)], written.Place), Nullable = written.Nullable == true,
+                    Name = nearest.Name, Type = Both(named.Select(one => one.Field.Type), at), Nullable = written.Nullable == true,
+                    Default = place != null ? null : named.Select(one => one.Field.Default).FirstOrDefault(value => value != null),
                 };
             }
             schema.Property.Set(nearest);
             schema.Written[nearest.Name] = written;
         }
-        if (_beside.TryGetValue(schema, out var beside)) Join(schema, _of[beside.Of], beside.IsAsked, place);
+        if (place is { } said && _beside.TryGetValue(schema, out var beside)) Join(schema, _of[beside.Of], beside.IsAsked, said);
     }
 
     // Puts the fields of `of`, a value's own schema, in `schema`, which is asked of the value beside it. One that only the
@@ -204,7 +317,7 @@ internal sealed class @this(global::app.actor.context.@this context)
             var written = of.Written[field.Name];
             if (schema.Property[field.Name] is not { } named)
             {
-                schema.Property.Set(new property.@this { Name = field.Name, Type = context.App.type.list["item"], Nullable = field.Nullable });
+                schema.Property.Set(new property.@this { Name = field.Name, Type = types["item"], Nullable = field.Nullable });
                 schema.Written[field.Name] = (written.Nullable, null, written.Place);
                 continue;
             }
@@ -240,9 +353,9 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     // What `field` is when it wasn't sent, made by the field's own type and asked its rules.
-    private async System.Threading.Tasks.Task<item.@this> Made(property.@this field, global::app.data.@this written, file.place.@this place)
+    private async System.Threading.Tasks.Task<item.@this> Made(property.@this field, item.@this written, file.place.@this place)
     {
-        if (written.Peek().IsNull && field.Nullable) return new item.@null.@this(field.Type);
+        if (written.IsNull && field.Nullable) return new item.@null.@this(field.Type);
         var make = new make.@this(context);
         var made = await make.Start(field.Type, written);
         return made != null && make.Problem.Count == 0 ? made
