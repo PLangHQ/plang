@@ -331,4 +331,30 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
 
         await Is("form", name, true);
     }
+
+    [Test] // another object of the same value: what is added to the one's history isn't in the other's
+    public async Task AValueHoldingAnotherType_HasItsOwnHistory()
+    {
+        var type = App.type.list["number"];
+        global::app.type.item.@this one = type.Make(3, Ctx), prior = App.type.list["text"].Make("a", Ctx), later = App.type.list["text"].Make("b", Ctx);
+        one.history.Add(prior);
+
+        var other = one.Retype(type.Kinded("int"));
+        one.history.Add(later);
+
+        await Assert.That(other.history.list).IsEquivalentTo(new[] { prior });
+        await Assert.That(other.Equals(one)).IsTrue();
+        await Assert.That(ReferenceEquals(other, one)).IsFalse();
+    }
+
+    [Test] // what is in a dict is made by the walk: a dict it didn't make holds no schema
+    public async Task ADictNobodyWalked_DoesntHoldTheSchema()
+    {
+        await Made("{n: \"1\"}", "{name: \"dict\", schema: {n: \"number\"}}");
+        var type = (await Ctx.Variable.Get("form")).Peek().Type;
+        var plain = App.type.list["dict"].Make(new Dictionary<string, object?> { ["n"] = "x" }, Ctx);
+
+        await Assert.That(type.Schema).IsNotNull();
+        await Assert.That(type.Make(plain, new global::app.data.@this("", context: Ctx))?.Type.Schema).IsNull();
+    }
 }

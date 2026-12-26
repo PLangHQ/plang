@@ -104,11 +104,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// else is refused by its type, never by what it holds: it may be the secret, written as a number.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
-        // held as it is, unless a schema's type asks: then born again holding that
-        if (raw is @this sensitive)
-            return type?.Schema == null || sensitive.Is(type) ? sensitive : new @this(sensitive.Characters, sensitive._shown, type);
+        if (raw is @this sensitive) return sensitive;
         if ((raw as string ?? (raw as global::app.type.item.@this)?.RawText) is { } text)
-            return new @this(text, type?.Schema == null ? data.Context.App.type.list[typeof(@this)] : type);
+            return new @this(text, data.Context.App.type.list[typeof(@this)]);
         var given = global::app.type.item.@this.Create(raw, data.Context).Type;
         data.Fail(new global::app.error.@this($"a key or a password is a text, and this is a {given.Name}: write it in quotes",
             "SecretNotText", 400));

@@ -70,7 +70,10 @@ internal sealed class @this(global::app.actor.context.@this context)
             System.Half number => System.Half.IsFinite(number),
             _ => true,
         };
-        if (made != null && isWritable) return made;
+        // it holds the schema that is asked of it, with the kind it was made: a class says nothing of schemas
+        if (made != null && isWritable)
+            return type.Schema == null || ReferenceEquals(made.Type.Schema, type.Schema) ? made
+                : made.Retype(type.Kinded(made.Type.kind.IsEmpty ? null : made.Type.kind.Name));
         _refusal = null;
         var isFormat = type.Schema?.Rule.Any(rule => rule is global::app.type.item.text.rule.format) == true;
         Problem.Add(Place(), isFormat ? "format" : "type", $"must be {field.@this.Must(type)}");

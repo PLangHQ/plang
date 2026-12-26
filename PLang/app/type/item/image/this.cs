@@ -153,13 +153,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 ? types[new global::app.type.@this(named.Name, named.kind.IsEmpty ? null : named.kind.Name, strict: true), context]
                 : named);
         }
-        // a schema's type asks: born again holding that, with the kind the image is
-        if (image != null && type?.Schema != null && !image.Is(type))
-        {
-            var schema = type.Kinded(image.Type.kind.IsEmpty ? null : image.Type.kind.Name);
-            image = image.Path is not { } from ? new @this(image._bytes!, schema)
-                : image._bytes is { } read ? new @this(read, from, schema) : new @this(from, schema);
-        }
         if (image == null || type is not { Strict: true, kind.IsEmpty: false }) return image;
         image.RequireStrictKind(type.kind.Name);
         if (image.Mismatch() is { } refused) { data.Fail(refused); return null; }

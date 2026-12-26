@@ -398,7 +398,19 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <para>Only the root type and the type list are born without one; a value born without one answers a type made
     /// from its class.</para>
     /// </summary>
-    private readonly global::app.type.@this? _type;
+    private global::app.type.@this? _type;
+
+    /// <summary>This value holding <paramref name="type"/>: another object, everything else as it is. What it came from
+    /// it holds in a history that is its alone, since a history is added to.</summary>
+    internal @this Retype(global::app.type.@this type)
+    {
+        var value = (@this)MemberwiseClone();
+        value._type = type;
+        value._history = null;
+        if (_history != null)
+            foreach (var prior in _history.list) value.history.Add(prior);
+        return value;
+    }
 
     protected internal virtual global::app.type.@this Type
         => _type ?? (FamilyOf(GetType()) is { } kind ? new(NameOf(kind.Family), kind.Family, kind.Kind) : new(GetType()));
