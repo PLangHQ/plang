@@ -84,7 +84,8 @@ public class SchemaDataTests : SchemaFixture
         var system = App.actor.list.System.Context;
         App.goal.list.Add(Built.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
             Built.Step("give %identity% permission to %path%",
-                Built.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"))),
+                Built.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"),
+                    ("Verbs", new List<object?> { "write" }))),   // no verb means read, and a save writes
             Built.Step("return it", Built.Action(system, "goal", "return", ("Data", "%!data%")))));
     }
 
