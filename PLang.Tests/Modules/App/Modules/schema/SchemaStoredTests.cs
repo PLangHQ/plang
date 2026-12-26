@@ -591,17 +591,26 @@ public class SchemaStoredTests : SchemaRuleFixture
     // the snapshot's text while %form% is `Rows` rows of `type`
     private async Task<string> Snapped(string type)
     {
-        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, Rows).Select(i => $"{{\"id\":{i}}}")) + "]");
+        var rows = "[" + string.Join(",", Enumerable.Range(0, Rows).Select(i => $"{{\"id\":{i}}}")) + "]";
+        if (type == PlainRows)
+        {
+            File("rows.json", rows);
+            await Succeeds("file.read(Path=\"rows.json\"); variable.set(Name=%big%, Value=%!data%)");
+        }
+        else await Ctx.Variable.Set("big", rows);
         await Succeeds(Make("%big%", type));
         // what `set as` was made from is kept beside it, in both
         await Succeeds("variable.set(Name=%request%, Value=0)", "variable.set(Name=%big%, Value=0)");
+        await Assert.That(await Text("form.count")).IsEqualTo(Rows.ToString());
+        if (type == PlainRows) await ReadAll(await (await Ctx.Variable.Get("form")).Value() as global::app.type.item.@this);
         return await App.Snapshot(Ctx).Saved().Text(Ctx);
     }
 
     [Test]
     public async Task S516_AKeptListOfOrders_NamesItsFileOnce()
     {
-        var plain = await Snapped("list");
+        // beside a `list of dict` that has been read: one nobody has read is saved as its json text
+        var plain = await Snapped(PlainRows);
         var typed = await Snapped(Orders);
 
         await Assert.That(typed.Split("order.schema.json").Length - 1).IsEqualTo(1);
@@ -870,7 +879,7 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Succeeds(Make("%big%", "form.schema.json"));
         await Succeeds("variable.set(Name=%big%, Value=0)");
         await Kept(Snapshot);
-        await Assert.That(await Text(ofTheForm ? "back.extra" : "back.orders[0].note")).IsNull();
+        await ReadsEmpty(ofTheForm ? "back.extra" : "back.orders[0].note");
 
         const int Asked = 500;
         var before = System.GC.GetTotalAllocatedBytes(precise: true);
@@ -1014,15 +1023,11 @@ public class SchemaStoredTests : SchemaRuleFixture
 
         File("order.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" } } }""");
 
-        var stopped = new List<int>();
-        for (var row = 0; row < Rows; row++)
-        {
-            var read = await Read($"back[{row}].items");
-            if (!read.Success || await read.Value() is { IsNull: false }) stopped.Add(row);
-        }
-        await Assert.That(stopped.Count).IsEqualTo(0);
-        // the read above does stop where a name is none
-        await Assert.That((await Read("back[1].nope")).Success).IsFalse();
+        // a step that uses the field stops at a row that no longer has it, as it would had the file been looked at again
+        await Succeeds("loop.foreach(Collection=%back%, Item=%row%); variable.set(Name=%x%, Value=\"<%row.items%>\")");
+        await Assert.That(await Text("x")).IsEqualTo("<>");
+        // and it does stop on a name that is none
+        await Stops(["loop.foreach(Collection=%back%, Item=%row%); variable.set(Name=%x%, Value=\"<%row.nope%>\")"], "nope");
     }
 
     // ── 30 (142): a list that takes null keeps its null; and bytes a row, printed for the coder ──

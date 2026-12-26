@@ -402,7 +402,10 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             {
                 var read = await Read($"{name}.{field}");
                 var value = read.Success ? await read.Value() : null;
-                answers.Add($"{field}: " + (!read.Success ? "stops" : value is null or { IsNull: true } ? "empty"
+                // a read answers a name that isn't there as it does an empty one: only a step that uses it stops
+                var stops = !read.Success || value is null or { IsNull: true }
+                    && !(await Run($"variable.set(Name=%read%, Value=\"<%{name}.{field}%>\")")).Success;
+                answers.Add($"{field}: " + (stops ? "stops" : value is null or { IsNull: true } ? "empty"
                     : value is Dict or Rows ? await Type($"{name}.{field}") : $"{await Type($"{name}.{field}")} {value}"));
             }
         return string.Join(", ", answers);
