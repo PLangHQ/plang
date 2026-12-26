@@ -342,6 +342,11 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 11 | a sub app over the same folder, handed a createUser | its type, and no file read again |
 | 12 | a snapshot resumed in an app whose folder doesn't have the file | as 5 |
 | 13 | a kept value that a `then` with a field applied to, the field not sent; read back in an app that hasn't read the file (92) | the field reads empty; one that only the `else` has reads empty too (115) |
+| 14 | read back, and the first thing done with it is a write (122): `set %x.age% = 12`, `set %x.nope% = 1`, `add {…} to %x.items%`, a row added to a kept `list of order` | each as before it was kept: refused, refused, checked, checked. Also for a file whose fields are only under a `then` or an `anyOf`. Never taken because the file isn't open yet |
+| 15 | a kept createUser beside a fresh one of the same file (122): `%kept!type% == %fresh!type%`, the kept one added to a `list of createUser`, a call that takes one | equal; taken as it is; taken |
+| 16 | a `list of order` with 10,000 rows, kept (122), in bytes a row beside a plain list's | the file is named once, on the list. A row taken out (`set %one% = %orders[0]%`) and kept by itself is still an order |
+| 17 | `set %a% = %form.address%`, `%a%` kept: its type is written with the place in the file, `…/createUser.schema.json#/properties/address` (122); the same for a `$defs` name, a folder with `#` in its name, a field with `/` in its name; the file changed so that place is gone | its fields are known; the same; the error names the file and the place |
+| 18 | `as %t%`, with `%t%` = `{name: "dict", schema: "/users/createUser.schema.json"}`, sent and set by a step (34, 122); the same dict sent as data in http and in a file | refused, and the file isn't opened; plain data |
 
 ## Stage 6: the llm
 
