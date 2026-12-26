@@ -184,12 +184,14 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12 | `dependentRequired` | both |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
+| 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
 | 15 | `$ref` to a web address | refused, no request made |
 | 16 | a `$ref` to a file that isn't there | an error in the file, naming both |
 | 16a | `employee` builds on `person` by `allOf` and `$ref` (46): both schemas' fields; a rule of person's broken; `is employee`, `is person`, `!type`; a third that builds on employee, `is person` | made; told; true, true, `employee`; true |
 | 16b | a person `is employee`; a schema with the same fields that doesn't build on person, `is person`; person in an `if` or an `anyOf` that applied, `is person` | false, each |
 | 16c | two parents; a field in both, with a rule in each; types that can't both hold; two files that build on each other | `is` each; both rules kept; an error in the file, naming the field; an error in the file |
 | 16d | an employee `as person.schema.json`; `is` on the same | a person, without `salary`; `%anna%` unchanged |
+| 16e | person says `"additionalProperties": false`, employee builds on it and has `salary` (81): an employee with `salary`, one with a field neither names; the same with `true` in person, and with `{"type": "number"}` | made; refused, naming it; kept as sent; made a number. Two parts that say different types for the others: an error in the file |
 | 17 | a type that names itself in an `anyOf`, data 40 deep | answers in well under a second |
 | 18 | data 65 deep | refused |
 | 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |
@@ -255,6 +257,7 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 5 | the file deleted since: a field that is there, a field that isn't, a write | the value; the error names the file; the error names the file |
 | 6 | the file changed since: `age` 12 was allowed and isn't now | the value as it was; `validate %x% as` its schema stops |
 | 7 | an employee kept, `if %x% is person` (46) | true: its own file is opened to answer. Deleted: the error names it |
+| 7a | `payment` is `card` or `bank` under `$defs` (9), a `bank` kept: `is card`, in an app that hasn't read the file | false, not "unknown type": its own file is opened first (81) |
 | 8 | the store cases of 45af: a value of `event.schema.json` (73) | still `event.schema.json`, `is event` false |
 | 9 | `write out`, a file, an http body, another plang app, `--debug`, a log | the same bytes as the plain dict's, a file compared byte by byte |
 | 10 | data from outside that says it is one (`{"@schema": …}`, a `type` with a `schema` in it, in http and in a file) | plain data: no file is opened, `is createUser` false |
