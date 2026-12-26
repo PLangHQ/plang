@@ -38,9 +38,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override bool IsNull => true;
 
     /// <summary>A null of a schema's type answers its fields, each as one that wasn't sent
-    /// (<c>%form.address.street%</c> with no address); a name that is no field is the error.</summary>
+    /// (<c>%form.address.street%</c> with no address), and one of a dict of one type any name but a dict's own members; a
+    /// name that is no field is the error.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-        => Type.Schema?.Unsent(key, parent.Context) ?? Type.Schema?.Unknown(key, parent) ?? await base.Get(parent, key);
+        => Type.Schema?.Unsent(key, parent.Context)
+           ?? (Type.kind is dict.kind.element.@this each && Type.Property[key] == null ? each.Unsent(key, parent.Context) : null)
+           ?? Type.Schema?.Unknown(key, parent) ?? await base.Get(parent, key);
 
     // ---- Comparison — the null citizen owns null policy (see app.data.Comparison) ----
 

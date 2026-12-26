@@ -267,4 +267,21 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
         await Stops(["variable.set(Name=%a%, Value=%form.y%)"], "y");
         await Is("form", "open", true);
     }
+
+    [Test] // a dict of one type: its own members, then any name is empty
+    public async Task ADictOfOneType_AnswersANameItDoesntHold_AsEmpty()
+    {
+        await Made("{kiwi: \"1\"}", "{name: \"dict\", kind: \"number\"}");
+
+        await Assert.That(await Text("form.count")).IsEqualTo("1");
+        await Succeeds("variable.set(Name=%a%, Value=%form.pear%)");
+        await Assert.That(await Text("a")).IsNull();
+        await Assert.That(await Type("form.pear")).IsEqualTo("number");
+        await Succeeds("variable.set(Name=%form.pear%, Value=3, Default=true)");
+        await Assert.That(await Text("form.pear")).IsEqualTo("3");
+
+        await Made("{}", "{name: \"dict\", schema: {rates: {name: \"dict\", kind: \"number\"}}}");
+        await Succeeds("variable.set(Name=%a%, Value=%form.rates.kiwi%)");
+        await Assert.That(await Text("a")).IsNull();
+    }
 }
