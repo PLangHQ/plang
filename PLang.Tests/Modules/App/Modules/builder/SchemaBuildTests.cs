@@ -327,6 +327,36 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Assert.That((await built).Error!.Message).Contains($"step 1 (\"{read}\")");
     }
 
+    // ── 20: a text whose characters the build can't know (192): what they are shows when it runs ──
+
+    [Test]
+    [Arguments("file.read(Path=\"count.txt\"); variable.set(Name=%n%, Value=%!data%)", "list.range(From=1, To=%n%)")]
+    [Arguments("file.read(Path=\"count.txt\"); variable.set(Name=%n%, Value=%!data%)", "list.split(Value=\"a,b\", Separator=\",\", Empty=%n%)")]
+    [Arguments("llm.query(Message=[{Role: \"user\", Content: \"how many\"}]); variable.set(Name=%n%, Value=%!data%)", "list.range(From=1, To=%n%)")]
+    [Arguments("http.request(Url=\"https://example.com/count\"); variable.set(Name=%n%, Value=%!data%)", "list.range(From=1, To=%n%)")]
+    public async Task S820_ATextTheBuildCantKnow_Builds(string read, string use)
+    {
+        File("count.txt", use.StartsWith("list.range") ? "5" : "drop");
+
+        await Builds(Goal(read, use));
+    }
+
+    // ── 21: `set default` may do nothing (192) ──
+
+    private const string Default = "variable.set(Name=%x%, Value=5, Default=true)";
+
+    [Test]
+    public async Task S821_AfterSetDefault_AVariableHandedIn_Builds()
+        => await Builds(Goal(Default, TakesText));
+
+    [Test]
+    public async Task S821_AfterSetDefault_AVariableThatWasAText_Builds()
+        => await Builds(Goal("variable.set(Name=%x%, Value=\"keep\")", Default, TakesText));
+
+    [Test]
+    public async Task S821_AfterSetDefault_AListStillStops()
+        => await Stops(Goal("variable.set(Name=%x%, Value=[1, 2])", Default, TakesText), "Empty", "%x%");
+
     // ── 19: which fields the error lists (189) ──
 
     [Test]
