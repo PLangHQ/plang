@@ -89,4 +89,15 @@ refuses it ("a.q must have at most 2 characters"). `allOf` refuses the write. No
 - No full gate, no bench (load 14 to 32).
 - One mutation (`dict.Shaped`), announced and reverted; probes deleted; the tree clean.
 
+## 9d850d080 (148's four points), reviewed with it
+
+- **Findings 1, 2 and 3 reproduce on it, unchanged.**
+- **Holds:** `set %y% = %back% as text` no longer differs (the second line of finding 4 is fixed); the other `as` targets
+  (`image`, `path`, `list`, `number`, `bool`, `file`, `dict`), on the whole and on parts of it, answer the same kept and fresh;
+  no message said "is asked before it is opened" (149's warning: the door probe compares messages, the random run now marks
+  them), over 40 steps and 4,037 random asks. `type.Is(name)`'s callers: none relied on the schema's name beside `item.Is`,
+  which asks it now (`module/variable/set.cs:275` asks `dict`/`list` words, by reading).
+- The kept `list<number>` and `list<text>` still take anything (the third commit).
+- `SchemaAddressTests` 47/47; `SchemaStoredTests` 3 red of 142 (S516, S529 two).
+
 ## Verdict: FAIL, to the coder

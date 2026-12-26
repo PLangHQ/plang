@@ -65,7 +65,7 @@ reads itself (IDecode), a code.load dll included.
 - Both v19 findings fixed. Nothing gets past Raw with skipInputValidation.
 - Next: stage 5 second and third commits when the coder sends them.
 
-## v22 (f8deac430, stage 5's second commit): FAIL
+## v22 (f8deac430 and 9d850d080, stage 5's second commit): FAIL
 - Kept value under then/anyOf: list.add appends twice, reverse does nothing, remove takes two (Variable.Change redoes when dict.Shaped remakes).
 - Kept value takes nested writes its file refuses (then/else/anyOf); S526's inside-write row passes only by its first write.
 - Older: `%form.a% = {…}` isn't checked against then/else/anyOf, fresh.
