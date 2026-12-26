@@ -921,6 +921,34 @@
         "health": "gate in v14",
         "notes": "two quiet losses"
       }
+    },
+    {
+      "id": "c7d21a58-3f94-4b0e-8a66-2e1b9f4d0c73",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T07:25:00Z",
+      "timestamp_end": "2026-12-26T07:55:00Z",
+      "intent": "Review 104, 111, 108, with gate and mutations for five commits.",
+      "before": {
+        "assumptions": "ways out work; a refused body is kept",
+        "risk": "advice that fails, a body that breaks recovery"
+      },
+      "plan": ".bot/schema/codeanalyzer/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v14/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, gate, ten mutations"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "gate as expected",
+        "notes": "111 and 108"
+      }
     }
   ]
 }

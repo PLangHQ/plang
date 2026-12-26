@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "104 holds; the ways out fail when followed for a list and a text; a refused body that is not its content type stops the recovery step, and problem+json is kept as bytes." }

@@ -30,3 +30,6 @@ Writes drop what only a part names (1, 2); row order changes `is` (3); `list<num
 
 ## v13 (76462bcf4, a0bd8154a) — FAIL
 Two quiet losses (file with no own fields; `if`/`not` inside a part field), write cost 2-5x where a part says the field, older: member write on a text does nothing. v12 fixed. Next: coder; then v14 for 104/111/108.
+
+## v14 (3b4688f2d, 7aa82e9e4, 3f8b77c0f) — FAIL
+111 ways that fail (list, text), file named without folder; 108 body not its type stops the recovery, problem+json bytes, shape; 104 ok. Gate as expected. Two write-loop mutations survive. Next: coder (with 112).
