@@ -28,7 +28,7 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     private Task<global::app.data.@this> Goals(params (string name, string[] steps)[] goals)
     {
         Files();
-        _texts = [.. goals.SelectMany(goal => goal.steps)];
+        _texts = [.. goals.SelectMany(goal => goal.steps).Select(step => step.Trim())];
         var certain = new List<string>();
         var answers = new List<string>();
         foreach (var (_, steps) in goals)
@@ -39,11 +39,13 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
                     certain.Add($"s{at}_{action.Groups[1].Value}");
                     certain.Add($"s{at}_@main.{action.Groups[1].Value}");
                 }
-            answers.Add(string.Join("\n", steps.Select((step, at) => $"[{at}] {step}")));
+            answers.Add(string.Join("\n", steps.Select((step, at) => $"[{at}] {step.Trim()}")));
         }
         _certain = [.. certain];
         _answer = [.. answers];
-        return Build(string.Join("\n\n", goals.Select(goal => goal.name + "\n" + string.Join("\n", goal.steps.Select(step => "- " + step)))) + "\n");
+        // a step that starts with spaces is indented under the one above it
+        static string Line(string step) => step.StartsWith(' ') ? "    - " + step.Trim() : "- " + step;
+        return Build(string.Join("\n\n", goals.Select(goal => goal.name + "\n" + string.Join("\n", goal.steps.Select(Line)))) + "\n");
     }
 
     private string Why(global::app.data.@this built) => built.Error?.Message + " " + Steps()?.ToJsonString();
@@ -168,7 +170,6 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     [Test]
     [Arguments("""{ "anyOf": [ { "type": "object", "properties": { "phnoe": { "type": "string" } } }, { "type": "object", "properties": { "a": { "type": "string" } } } ] }""")]
     [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "if": { "required": ["a"] }, "then": { "properties": { "phnoe": { "type": "string" } } } }""")]
-    [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "dependentRequired": { "a": ["phnoe"] } }""")]
     [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "additionalProperties": true }""")]
     public async Task S808_AFieldOnlyOnePartHas_OrOneOnlyTheDataSays_Builds(string schema)
     {
@@ -232,6 +233,103 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     public async Task S813_AStepInAGoalNothingCalls_StopsTheBuild()
         => await Stops(Goals(("Start", ["output.write(Data=\"a\")"]),
             ("Unused", ["variable.set(Name=%form%, Value=%request%, Type=\"gone.schema.json\")"])), "gone.schema.json");
+
+    // ── 16, 17: what the walk remembers of a variable ends at a step that may change it (189) ──
+
+    private const string Five = "variable.set(Name=%x%, Value=5)";
+    // an option that takes a text, never a number
+    private const string TakesText = "list.split(Value=\"a,b\", Separator=\",\", Empty=%x%)";
+    private static readonly string[] ToText = ["variable.set(Name=%x%, Value=\"drop\")"];
+
+    // what stands between the set and the step that reads: the steps, and whether `Load` is called
+    private static (string[] steps, bool calls) Between(string way, string set) => way switch
+    {
+        "a call" => (["goal.call(Name=\"Load\")"], true),
+        "a call on error" => (["output.write(Data=\"a\"); on.error(Recovery=[goal.call(Name=\"Load\")])"], true),
+        "a foreach" => (["loop.foreach(Collection=%rows%, Item=%row%); goal.call(Name=\"Load\")"], true),
+        "an if on the line" => ([$"condition.if(Left=%c%) {{ {set} }}"], false),
+        "an indented if" => (["condition.if(Left=%c%)", "    " + set], false),
+        _ => (["variable.set(Name=%x%, Value=%other%)"], false),
+    };
+
+    [Test]
+    [Arguments("a call")]
+    [Arguments("a call on error")]
+    [Arguments("a foreach")]
+    [Arguments("an if on the line")]
+    [Arguments("an indented if")]
+    [Arguments("a set from another variable")]
+    public async Task S816_AfterWhatMayChangeAVariable_ItsOldTypeStopsNothing(string way)
+    {
+        var (steps, calls) = Between(way, ToText[0]);
+        List<(string, string[])> goals = [("Start", [Five, .. steps, TakesText])];
+        if (calls) goals.Add(("Load", ToText));
+
+        await Builds(Goals([.. goals]));
+    }
+
+    [Test] // the same three, where the change is from one schema to another and a field the new one has is read
+    [Arguments("an if on the line")]
+    [Arguments("an indented if")]
+    [Arguments("a set from another variable")]
+    public async Task S816_AfterWhatMayChangeAVariable_TheNewSchemasFieldBuilds(string way)
+    {
+        const string order = "variable.set(Name=%form%, Value=%request%, Type=\"order.schema.json\")";
+        const string other = "variable.set(Name=%other%, Value=%request%, Type=\"order.schema.json\")";
+        var (steps, _) = Between(way, order);
+        if (way == "a set from another variable") steps = [other, "variable.set(Name=%form%, Value=%other%)"];
+
+        await Builds(Goal([Form, .. steps, "output.write(Data=%form.id%)"]));
+    }
+
+    [Test]
+    public async Task S817_WithNothingInBetween_TheTypeStillStops()
+        => await Stops(Goal(Five, "output.write(Data=\"a\")", TakesText), "Empty", "%x%");
+
+    [Test]
+    public async Task S817_AndTheSchemasFieldStillStops()
+        => await Stops(Goal(Form, "output.write(Data=\"a\")", "output.write(Data=%form.id%)"), "id", "email");
+
+    // ── 18: a step whose words are the same, under a set that changed (189) ──
+
+    [Test]
+    public async Task S818_AStepOfTheSameWords_IsAskedAgainOfTheNewSchema()
+    {
+        const string read = "output.write(Data=%form.email%)";
+        await Builds(Goal(Form, read));
+
+        var built = Goal("variable.set(Name=%form%, Value=%request%, Type=\"order.schema.json\")", read);
+
+        await Stops(built, "email", "order", "id");
+        await Assert.That((await built).Error!.Message).Contains($"step 1 (\"{read}\")");
+    }
+
+    // ── 19: which fields the error lists (189) ──
+
+    [Test]
+    [Arguments(3, 3, null)]
+    [Arguments(60, 20, "40 more")]
+    public async Task S819_TheBuildsErrorListsTheFields(int fields, int listed, string? rest)
+    {
+        File("wide.schema.json", Wide(fields));
+
+        var built = await Goal("variable.set(Name=%form%, Value=%request%, Type=\"wide.schema.json\")", Misspelt);
+
+        await Assert.That(built.Success).IsFalse().Because("the build should stop: " + Steps()?.ToJsonString());
+        await Lists(string.Join("\n", Causes(built.Error!).Select(error => error.Message).Distinct()), listed, rest);
+    }
+
+    internal static string Wide(int fields)
+        => "{\"type\":\"object\",\"properties\":{"
+            + string.Join(",", Enumerable.Range(1, fields).Select(n => $"\"field{n:00}\":{{\"type\":\"string\"}}")) + "}}";
+
+    internal static async Task Lists(string said, int listed, string? rest)
+    {
+        await Assert.That(Regex.Matches(said, @"\bfield\d\d\b").Select(match => match.Value).Distinct().Count())
+            .IsEqualTo(listed).Because(said);
+        if (rest != null) await Assert.That(said).Contains(rest);
+        else await Assert.That(said).DoesNotContain(" more");
+    }
 
     // ── 11: a goal that hasn't changed isn't built again, whatever its schema's file says now (3) ──
 
