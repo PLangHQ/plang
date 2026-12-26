@@ -65,13 +65,17 @@ internal sealed class @this(global::app.actor.context.@this context)
 
         var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
         foreach (var key in dict.KeyNames)
-            entries[key] = !IsTold(key) ? dict.Stored(key) : As((global::app.data.@this)dict.Stored(key)!,
-                its => Told(its, holder, whole => whole.Field(key)?.Type ?? whole.Schema?.Of(key)));
+            entries[key] = IsTold(key) ? Told((global::app.data.@this)dict.Stored(key)!, key, holder) : dict.Stored(key);
         return new item.dict.@this(entries, type);
 
         // the entries of a dict of one type were born so, with its type
         bool IsTold(string key) => type.Element == null && dict.Stored(key) is global::app.data.@this data && HasAddress(data.Peek().Type);
     }
+
+    // `slot`, the field `name` of what `holder` has, told so. Its type keeps the function made here, which sees nothing of the
+    // value but the name.
+    private global::app.data.@this Told(global::app.data.@this slot, string name, holder.@this holder)
+        => As(slot, type => Told(type, holder, whole => whole.Field(name)?.Type ?? whole.Schema?.Of(name)));
 
     // The value `slice` is, read as a `type`.
     private item.@this Read(item.wire.@this slice, global::app.type.@this type)
@@ -98,20 +102,24 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     /// <summary>The next value of <paramref name="reader"/> as a slot of a list or a dict whose rows are each a
-    /// <paramref name="row"/>: its characters, read when somebody asks for what is in it. One that names no schema is of that
-    /// type, whether it was written bare or with its record; one that names another is as it says.</summary>
+    /// <paramref name="row"/>: its characters, read when somebody asks for what is in it. What <see cref="Bare"/> wrote is of
+    /// that type, with its record or none; any other record is as it says.</summary>
     internal object? Entry<TReader>(global::app.type.@this row, ref TReader reader)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         if (reader.Null()) return null;
-        var raw = reader.RawValue();
-        if (raw[0] == (byte)'{' && context.Json.Typed(raw, reader.View, reader.Source) is { } data)
-            return data.Error != null || data.Peek() is not { IsNull: false, Type: var type } || type.IsShaped && !type.Equals(row)
-                ? data : As(data, _ => row);
+        var token = reader.Peek();
+        // a text is that text, whatever its characters look like: only an object may be a record
+        var raw = token == global::app.type.format.TokenKind.String
+            ? System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(reader.String()) : reader.RawValue();
+        if (token == global::app.type.format.TokenKind.Object && context.Json.Typed(raw, reader.View, reader.Source) is { } data)
+            return data.Error == null && data.Peek() is { IsNull: false, Type: var type } && (type.Equals(row.Unshaped) || type.Equals(row))
+                ? As(data, _ => row) : data;
         var utf8 = new System.Text.Json.Utf8JsonReader(raw);
         utf8.Read();
         var bare = new item.kind.json.Reader(utf8, raw, reader.View, context, reader.Source);
-        return row.Read(ref bare);
+        // rows that may be of several types say no one type: each is what its characters are, as in a plain list
+        return row.Polymorphic ? context.Json.Entry(ref bare) : row.Read(ref bare);
     }
 
     /// <summary><paramref name="slot"/> as a list or a dict whose rows are each a <paramref name="row"/> writes it: one of

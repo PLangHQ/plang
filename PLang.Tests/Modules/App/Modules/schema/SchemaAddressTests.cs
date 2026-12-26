@@ -322,6 +322,83 @@ public class SchemaAddressTests : SchemaStoredTests
     private async Task<(global::app.type.item.@this row, WeakReference list)> TakenOut()
         => ((await (await Read("back[0]")).Value())!, new((await (await Read("back")).Value())!));
 
+    // ── 39 (158): a text in a list or a dict is the text that was sent, whatever its characters look like ──
+
+    private static readonly string[] Texts =
+    [
+        "a", "", " ", "5", "true", "null", "{}", "[1]", "{", "\"", "say \"hi\" \\ þæö", "a\nb",
+        """{"type":{"name":"text"},"value":"OTHER"}""",
+        """{"@schema":"data","type":{"name":"text"},"value":"OTHER"}""",
+        """{"type":{"name":"dict","schema":"/other.schema.json"},"value":{}}""",
+    ];
+
+    public static IEnumerable<(string place, string row, bool isDict)> OfText() =>
+        from place in Places()
+        from row in new[]
+        {
+            """{ "type": "string", "maxLength": 200 }""",
+            """{ "type": "string", "pattern": "^" }""",
+            """{ "anyOf": [ { "type": "string", "maxLength": 200 }, { "type": "integer" } ] }""",
+            """{ "anyOf": [ { "type": "object", "properties": { "a": { "type": "string" } } }, { "type": "string", "maxLength": 200 } ] }""",
+        }
+        from isDict in new[] { false, true }
+        select (place, row, isDict);
+
+    [Test]
+    [MethodDataSource(nameof(OfText))]
+    public async Task S539_ATextInAKeptListOrDict_IsWhatWasSent(string place, string row, bool isDict)
+    {
+        File("other.schema.json", """{ "type": "object", "properties": { "a": { "type": "string" } } }""");
+        File("texts.schema.json", isDict ? $$"""{ "type": "object", "additionalProperties": {{row}} }""" : $$"""{ "type": "array", "items": {{row}} }""");
+        var sent = isDict
+            ? System.Text.Json.JsonSerializer.Serialize(Texts.Select((text, at) => (text, at)).ToDictionary(one => $"k{one.at}", one => one.text))
+            : System.Text.Json.JsonSerializer.Serialize(Texts);
+        await Ctx.Variable.Set("big", sent);
+        await Succeeds(Make("%big%", "texts.schema.json"));
+
+        await Kept(place);
+
+        for (var at = 0; at < Texts.Length; at++)
+        {
+            var path = isDict ? $"back.k{at}" : $"back[{at}]";
+            var read = await Read(path);
+            var value = await read.Value();
+            await Assert.That(read.Error?.Message).IsNull().Because($"{Texts[at]} at {path}");
+            await Assert.That(value).IsTypeOf<global::app.type.item.text.@this>().Because($"{Texts[at]} at {path}");
+            await Assert.That(value!.ToString()).IsEqualTo(Texts[at]);
+        }
+    }
+
+    // ── 37 (158): what a field of a kept value has of it is the characters, and nothing once it was asked ──
+
+    [Test]
+    public async Task S537_AFieldOfAKeptForm_DoesNotHoldTheForm()
+    {
+        File("in.schema.json", Then);
+        await Made("{b: \"1\", a: {q: \"a\"}, rows: [{q: \"a\"}]}", "in.schema.json");
+        await Kept(Places().First());
+
+        var field = (await (await Read("back.a")).Value())!;
+
+        await Assert.That(field.Type.IsShaped).IsTrue();
+        await Assert.That(Reached(field).OfType<global::app.type.item.dict.@this>().Any(dict => dict.Has("rows"))).IsFalse();    }
+
+    // what `start` holds, through the functions it holds too
+    private static List<object> Reached(object start)
+    {
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance) { start };
+        var queue = new Queue<object>([start]);
+        while (queue.TryDequeue(out var at))
+        {
+            if (at is string or System.Type or global::app.@this or global::app.type.list.@this or global::app.actor.context.@this or System.Reflection.MemberInfo) continue;
+            for (var type = at.GetType(); type != null; type = type.BaseType)
+                foreach (var field in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+                    | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly))
+                    if (!field.FieldType.IsValueType && !field.FieldType.IsPointer && field.GetValue(at) is { } value && seen.Add(value)) queue.Enqueue(value);
+        }
+        return [.. seen];
+    }
+
     // ── 3 (148, 152): a list or a dict of one type, with no file, is of that type after it is kept ──
 
     public static IEnumerable<(string place, string type, string value, string step)> OfOneType() =>
