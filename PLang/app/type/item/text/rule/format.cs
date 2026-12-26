@@ -10,7 +10,7 @@ internal class format : @this
 
     // a format is said in a text; a value that is the type already was made of one
     internal override item.@this? From(item.@this sent, global::app.type.@this type, global::app.type.schema.make.@this make)
-        => sent is text.@this || type.Name == "text" || sent.Type.Name == type.Name ? sent : null;
+        => sent is text.@this || type.Name == "text" || sent.Type.Name == type.Name ? base.From(sent, type, make) : null;
 }
 
 /// <summary>A text that is an email address. It stays a text.</summary>

@@ -27,20 +27,20 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         // the whole may come as json's text; what is inside it is what it is
         if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
-        if (item.IsNull && IsNullable(type)) return new item.@null.@this(type);
+        if (item.IsNull && Null(type, item) is { } held) return held;
         var made = await Made(type, item);
         if (made != null && type.Schema != null)
             foreach (var rule in type.Schema.Rule) rule.Check(item, made, this);
         return made;
     }
 
-    // Whether a row or a value of `type` may be null.
-    private bool IsNullable(global::app.type.@this type)
+    // What a row or a value of `type` is when `sent`, a null, came; null when none of its rules takes one.
+    private item.@this? Null(global::app.type.@this type, item.@this sent)
     {
         if (type.Schema != null)
             foreach (var rule in type.Schema.Rule)
-                if (rule is item.rule.@null) return true;
-        return false;
+                if (rule.From(sent, type, this) is { } held) return held;
+        return null;
     }
 
     private async System.Threading.Tasks.ValueTask<item.@this?> Made(global::app.type.@this type, item.@this item)
@@ -96,9 +96,9 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         // filled whole before the dict is made of it: a dict changed is a new dict
         var entries = new System.Collections.Generic.Dictionary<string, object?>(System.StringComparer.OrdinalIgnoreCase);
-        var element = (type.kind as item.dict.kind.element.@this)?.Element;
+        var each = type.kind as item.dict.kind.element.@this;
         // a dict that says neither its fields nor what each is takes any
-        if (element == null && type.Schema is not { Property.Count: > 0 })
+        if (each == null && type.Schema is not { Property.Count: > 0 })
         {
             foreach (var entry in dict.Entries(context)) entries[entry.Name] = entry;
             return new item.dict.@this(entries, type);
@@ -115,15 +115,18 @@ internal sealed class @this(global::app.actor.context.@this context)
             }
             else if (await Inside(property.Type, item, property.Name) is { } value) entries[property.Name] = value;
         }
-        if (type.Schema?.IsOpen == true)
-            foreach (var entry in dict.Entries(context))
-                if (type.Schema.Property[entry.Name] == null) entries[entry.Name] = entry;
         // a dict of one type takes any name, beside the fields its schema has
-        if (element != null)
+        if (each != null)
             foreach (var entry in dict.Entries(context))
-                if (type.Schema?.Property[entry.Name] == null && await Read(entry) is var item && (!item.IsNull || IsNullable(element))
-                    && await Inside(element, item, entry.Name) is { } value)
-                    entries[entry.Name] = value;
+            {
+                if (type.Schema?.Property[entry.Name] != null) continue;
+                // of any value: as it came, unread
+                if (each.IsAny) { entries[entry.Name] = entry; continue; }
+                var item = await Read(entry);
+                // a null its type doesn't take is as a value not sent
+                if (item.IsNull && Null(each.Element, item) == null) continue;
+                if (await Inside(each.Element, item, entry.Name) is { } value) entries[entry.Name] = value;
+            }
         return new item.dict.@this(entries, type);
     }
 

@@ -332,6 +332,27 @@ public class SchemaRuleEdgeTests : SchemaRuleFixture
         await Is("form", name, true);
     }
 
+    [Test] // a null nobody said anything of is kept too, and a field inside another file's words
+    public async Task AdditionalProperties_True_KeepsANull_AndOneInAField()
+    {
+        await Fits("{\"type\": \"object\", \"properties\": {}, \"additionalProperties\": true}", "{x: null}");
+        await Assert.That(await Text("form.v.count")).IsEqualTo("1");
+
+        await Fits("{\"type\": [\"object\", \"null\"], \"properties\": {\"n\": {\"type\": \"integer\"}}, \"additionalProperties\": true}", "{x: \"2\"}");
+        await Assert.That(await Text("form.v.x")).IsEqualTo("2");
+        await Stops(["variable.set(Name=%a%, Value=%form.v.y%)"], "y");
+    }
+
+    [Test] // a rule about how a text is made takes no null for it
+    [Arguments("email")]
+    [Arguments("date")]
+    [Arguments("image/gif")]
+    public async Task ANullRow_OfAFormat_IsAProblem_UnlessTheFileTakesIt(string format)
+    {
+        await Breaks($"{{\"type\": \"array\", \"items\": {{\"type\": \"string\", \"format\": \"{format}\"}}}}", "[null]", "format", at: "v[0]");
+        await Fits($"{{\"type\": \"array\", \"items\": {{\"type\": [\"string\", \"null\"], \"format\": \"{format}\"}}}}", "[null]");
+    }
+
     [Test] // another object of the same value: what is added to the one's history isn't in the other's
     public async Task AValueHoldingAnotherType_HasItsOwnHistory()
     {

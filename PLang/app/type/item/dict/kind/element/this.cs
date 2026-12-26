@@ -16,8 +16,11 @@ internal sealed class @this : global::app.type.kind.@this<global::app.type.item.
     /// <summary>The type of each value.</summary>
     internal global::app.type.@this Element { get; }
 
-    /// <summary>The value <paramref name="name"/> of a dict that doesn't hold it: empty, holding the type each value
-    /// has.</summary>
-    internal global::app.data.@this Unsent(string name, global::app.actor.context.@this context)
-        => global::app.data.@this.NotFound(name, Element, context);
+    /// <summary>Whether a value may be anything (<c>"additionalProperties": true</c>).</summary>
+    internal bool IsAny => Element is { Polymorphic: true, Schema: null };
+
+    /// <summary>The value <paramref name="name"/> of a dict that doesn't hold it: empty, holding the type each value has.
+    /// Null when that says nothing of a value: a name nobody sent is then no name of the dict's.</summary>
+    internal global::app.data.@this? Unsent(string name, global::app.actor.context.@this context)
+        => IsAny ? null : global::app.data.@this.NotFound(name, Element, context);
 }

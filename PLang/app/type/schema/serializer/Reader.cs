@@ -29,8 +29,7 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
         // what the whole is, holding the file
         return new global::app.type.@this(read.Type.Family, read.Type.kind.IsEmpty ? null : read.Type.kind, false, null)
         {
-            Schema = new(read.Type.Schema?.Property ?? new(), read.Type.Schema?.Rule ?? [], path, types.Contains(word) ? file : word)
-                { IsOpen = read.Type.Schema?.IsOpen == true },
+            Schema = new(read.Type.Schema?.Property ?? new(), read.Type.Schema?.Rule ?? [], path, types.Contains(word) ? file : word),
         };
     }
 
@@ -89,30 +88,27 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
 
         // what each thing in it is, or what its text says
         (item.@this Schema, string Place)? each = about.TryGetValue("items", out var items) ? (items, $"{place}[]")
-            : about.TryGetValue("additionalProperties", out var additional) && additional is item.dict.@this
-                ? (additional, place.Length == 0 ? "*" : $"{place}.*") : null;
-        // `true`, or a schema that says nothing, keeps the other fields as they came
-        var isOpen = about.TryGetValue("additionalProperties", out var others) && others is item.@bool.@this { Value: true };
+            : about.TryGetValue("additionalProperties", out var others) && others is item.dict.@this or item.@bool.@this { Value: true }
+                ? (others, place.Length == 0 ? "*" : $"{place}.*") : null;
         if (each is { } inside)
         {
-            var read = await Property(inside.Schema, "", inside.Place);
+            // `true` is any value, as a schema that says nothing is
+            var read = inside.Schema is item.@bool.@this && type.Name == "dict" ? new property.@this { Name = "", Type = types["item"] }
+                : await Property(inside.Schema, "", inside.Place);
             var element = read.Type;
             // a field holds that it may be null; a row has no field, so its type does
             if (read.Nullable)
                 element = new global::app.type.@this(element.Family, element.kind.IsEmpty ? null : element.kind, false, null)
                 {
-                    Schema = new(element.Schema?.Property ?? new(), [.. element.Schema?.Rule ?? [], new item.rule.@null()])
-                        { IsOpen = element.Schema?.IsOpen == true },
+                    Schema = new(element.Schema?.Property ?? new(), [.. element.Schema?.Rule ?? [], new item.rule.@null()]),
                 };
-            isOpen = type.Name == "dict" && element is { Polymorphic: true, Schema: null };
-            if (!isOpen)
-                type = new global::app.type.@this(type, type.kind.Coin(element)
-                    ?? throw Refused($"a {type.Name} can't be of '{element.Face}'", inside.Place), false, null);
+            type = new global::app.type.@this(type, type.kind.Coin(element)
+                ?? throw Refused($"a {type.Name} can't be of '{element.Face}'", inside.Place), false, null);
         }
         else if (about.TryGetValue("format", out var format)) type = Format(format, place);
 
         if (rule.Count > 0 || about.ContainsKey("properties"))
-            type = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(property, [.. rule]) { IsOpen = isOpen } };
+            type = new global::app.type.@this(type.Family, type.kind.IsEmpty ? null : type.kind, false, null) { Schema = new(property, [.. rule]) };
         return new property.@this
         {
             Name = name, Type = type, Nullable = nullable, Default = await Default(@default, type, nullable, place),
