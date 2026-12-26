@@ -2,7 +2,7 @@ namespace PLang.Tests.App.Modules.schema;
 
 /// <summary>test.md stage 3: a later write is checked, by the type of the field or row written; the rules about the whole
 /// are checked only when the whole is made (decision 12).</summary>
-public class SchemaWriteTests : SchemaFixture
+public class SchemaWriteTests : SchemaRuleFixture
 {
     private const string Person = "person.schema.json";
     private const string Cart = "cart.schema.json";
@@ -28,7 +28,8 @@ public class SchemaWriteTests : SchemaFixture
         File(Profile, """
             { "type": "object",
               "properties": { "address": { "type": "object",
-                  "properties": { "street": { "type": "string" }, "city": { "type": "string" } },
+                  "properties": { "street": { "type": "string" }, "city": { "type": "string" },
+                                  "country": { "type": "string", "default": "IS" } },
                   "required": ["street", "city"] } } }
             """);
     }
@@ -97,6 +98,16 @@ public class SchemaWriteTests : SchemaFixture
         await Assert.That(await Text("form.count")).IsEqualTo("4");
     }
 
+    [Test] // a level in: plang keeps a member a value has no place for beside the variable at the root only
+    public async Task S302_AFieldTheAddressDoesntHave_Stops()
+    {
+        await Made("{address: {street: \"Main\", city: \"Vik\"}}", Profile);
+
+        await Stops(["variable.set(Name=%form.address.phnoe%, Value=\"x\")"], "phnoe");
+
+        await Assert.That(await Text("form.address.count")).IsEqualTo("3");
+    }
+
     // ── 3: emptying ──
 
     [Test]
@@ -122,16 +133,6 @@ public class SchemaWriteTests : SchemaFixture
         await Assert.That(await Text("form.count")).IsEqualTo("3");
     }
 
-    [Test] // mine: removing it is emptying it
-    public async Task Mine_ARequiredFieldCantBeRemoved()
-    {
-        await Jon();
-
-        await WriteRefused("variable.remove(Name=%form.email%)", "email", "required");
-
-        await Assert.That(await Text("form.email")).IsEqualTo("jon@example.com");
-    }
-
     // ── 4: a write into what isn't there yet ──
 
     [Test]
@@ -143,7 +144,9 @@ public class SchemaWriteTests : SchemaFixture
 
         await Assert.That(await Text("form.address.street")).IsEqualTo("Main");
         await ReadsEmpty("form.address.city");
-        await Assert.That(await Text("form.address.count")).IsEqualTo("1");
+        // the address is made as if it was sent empty: its default is filled (95)
+        await Assert.That(await Text("form.address.country")).IsEqualTo("IS");
+        await Assert.That(await Text("form.address.count")).IsEqualTo("2");
     }
 
     [Test] // mine
@@ -243,7 +246,8 @@ public class SchemaWriteTests : SchemaFixture
     {
         await Jon();
 
-        await Succeeds("variable.remove(Name=%form.phone%)");
+        // a field is emptied by a set; `variable.remove` takes whole variables (95)
+        await Succeeds("variable.set(Name=%form.phone%, Value=null)");
 
         await Assert.That(await Type("form")).IsEqualTo("person");
         await WriteRefused("variable.set(Name=%form.age%, Value=12)", "age", "minimum");
@@ -299,6 +303,76 @@ public class SchemaWriteTests : SchemaFixture
 
         await Assert.That(await Text("form.card")).IsEqualTo("4111");
         await Assert.That(await Text("form.cvc")).IsEqualTo("123");
+    }
+
+    // ── 8a, 8b (95): a field only a part of the file names may be written; which parts apply is asked of the whole ──
+
+    private async Task Place(string country)
+    {
+        File("place.schema.json", """
+            { "type": "object", "properties": { "country": { "type": "string" } },
+              "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+              "then": { "properties": { "state": { "type": "string" } }, "required": ["state"] } }
+            """);
+        await Made($"{{country: \"{country}\"}}", "place.schema.json");
+    }
+
+    private const string Validate = "variable.set(Name=%form%, Value=%form%, Type=\"place.schema.json\")";
+
+    [Test]
+    public async Task S308a_AFieldOfThePartThatDoesntApplyYet_IsWritten_AndTheWholeThenFits()
+    {
+        await Place("IS");
+
+        await Succeeds("variable.set(Name=%form.country%, Value=\"US\")", "variable.set(Name=%form.state%, Value=\"NY\")", Validate);
+
+        await Assert.That(await Text("form.state")).IsEqualTo("NY");
+    }
+
+    [Test]
+    public async Task S308a_ItsTypeIsAsked()
+    {
+        await Place("IS");
+
+        await WriteRefused("variable.set(Name=%form.state%, Value={x: \"sent-7731\"})", "state", "type", "sent-7731");
+    }
+
+    [Test]
+    public async Task S308a_ANameNoPartHas_Stops()
+    {
+        await Place("IS");
+
+        await Stops(["variable.set(Name=%form.stat%, Value=\"NY\")"], "stat");
+    }
+
+    private void Payment()
+        => File("order.schema.json", """
+            { "type": "object", "properties": { "payment": { "anyOf": [ { "$ref": "#/$defs/card" }, { "$ref": "#/$defs/bank" } ] } },
+              "$defs": {
+                "card": { "type": "object", "required": ["number"], "properties": { "number": { "type": "string" } } },
+                "bank": { "type": "object", "required": ["iban"], "properties": { "iban": { "type": "string" } } } } }
+            """);
+
+    [Test]
+    public async Task S308b_AWriteIntoOneOfTwo_NotSent_MakesIt_AndItIsThatOne()
+    {
+        Payment();
+        await Made("{}", "order.schema.json");
+
+        await Succeeds("variable.set(Name=%form.payment.number%, Value=\"4111\")",
+            "variable.set(Name=%form%, Value=%form%, Type=\"order.schema.json\")");
+
+        await Is("form.payment", "card", true);
+        await Is("form.payment", "bank", false);
+    }
+
+    [Test]
+    public async Task S308b_OneThatIsACard_HasNoIban()
+    {
+        Payment();
+        await Made("{payment: {number: \"4111\"}}", "order.schema.json");
+
+        await Stops(["variable.set(Name=%form.payment.iban%, Value=\"IS00\")"], "iban");
     }
 
     [Test] // 10: what the writes don't ask, `as` the schema asks of the same value

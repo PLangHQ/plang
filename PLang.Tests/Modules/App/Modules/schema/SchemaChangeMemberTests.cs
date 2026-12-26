@@ -31,7 +31,6 @@ public class SchemaChangeMemberTests : SchemaFixture
     [Arguments("add")]
     [Arguments("set")]
     [Arguments("remove")]
-    [Arguments("reverse")]
     public async Task S311_AListOfASchema_ChangedByItsOwnMember_HasNone(string change)
     {
         await Made("[{id: 1}, {id: 2}]", Orders);
@@ -42,12 +41,20 @@ public class SchemaChangeMemberTests : SchemaFixture
         {
             "add" => rows.Add(Ctx.Ok("not an order")),
             "set" => rows.SetAt(0, Ctx.Ok("not an order")),
-            "remove" => rows.RemoveAt(0),
-            _ => rows.Reverse(),
+            _ => rows.RemoveAt(0),
         };
 
         await Assert.That(held).IsEqualTo("list<order>");
         await Assert.That(await TypeOf(changed)).IsEqualTo("list");
         await Assert.That(await Type("form")).IsEqualTo("list<order>");
+    }
+
+    [Test] // turned round, no rule can break: the one change that keeps the schema (95)
+    public async Task S311_AListTurnedRound_KeepsItsType()
+    {
+        await Made("[{id: 1}, {id: 2}]", Orders);
+        var rows = await Held<Rows>("form");
+
+        await Assert.That(await TypeOf(rows.Reverse())).IsEqualTo("list<order>");
     }
 }
