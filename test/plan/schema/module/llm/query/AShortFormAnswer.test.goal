@@ -2,7 +2,7 @@
 / fields said in the step are made, and a misspelt one stops
 AShortFormAnswer
 - ask llm, system: "Judge the sentiment", user: "I loved it", schema: {sentiment: text, score: number}, write to %answer%
-- assert %answer.score% is greater than or equal to 0
+- assert %answer.score!type% equals "number"
 - call ReadMisspelt, on error call Noted
 - assert %message% contains "sentimnet"
 
