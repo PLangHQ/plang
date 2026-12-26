@@ -477,11 +477,23 @@ public class SchemaMissingTests : SchemaFixture
             .And.DoesNotContain("schema.json").And.DoesNotContain("Add it to");
     }
 
-    // a dict, and something empty: each can take the name
+    // an empty list goes with the lists
+    [Test]
+    public async Task S425_AnEmptyList_IsOfferedAskingFirstAlone()
+    {
+        await Succeeds("variable.set(Name=%d%, Value=[])");
+
+        var result = await Run("output.write(Data=%d.nope%)");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Message).Contains("exists")
+            .And.DoesNotContain("set default").And.DoesNotContain("in a schema");
+    }
+
+    // a dict, and one with nothing in it: each can take the name
     [Test]
     [Arguments("{a: 1}")]
     [Arguments("{}")]
-    [Arguments("null")]
     public async Task S425_WhatCanTakeTheName_IsOfferedAllThree(string value)
     {
         await Succeeds($"variable.set(Name=%d%, Value={value})");
@@ -489,10 +501,23 @@ public class SchemaMissingTests : SchemaFixture
         await Stops(["output.write(Data=%d.nope%)"], "exists", "set default", "in a schema");
     }
 
+    [Test] // null can be given a value to start from, but is no object of fields a schema could say
+    public async Task S425_Null_IsOfferedAskingFirstAndSetDefault()
+    {
+        await Succeeds("variable.set(Name=%d%, Value=null)");
+
+        var result = await Run("output.write(Data=%d.nope%)");
+
+        await Assert.That(result.Success).IsFalse().Because("the step should stop");
+        await Assert.That(result.Error!.Message).Contains("exists").And.Contains("set default")
+            .And.DoesNotContain("in a schema");
+    }
+
     [Test]
     [Arguments("{a: 1}")]
     [Arguments("{}")]
     [Arguments("null")]
+    [Arguments("[]")]
     public async Task S425_FollowingAskFirst_Works(string value)
     {
         await Succeeds($"variable.set(Name=%d%, Value={value})",
@@ -515,7 +540,6 @@ public class SchemaMissingTests : SchemaFixture
     [Test]
     [Arguments("{a: 1}")]
     [Arguments("{}")]
-    [Arguments("null")]
     public async Task S425_FollowingSayItInASchema_Works(string value)
     {
         await Succeeds($"variable.set(Name=%d%, Value={value})",
