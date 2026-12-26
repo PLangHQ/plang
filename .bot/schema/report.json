@@ -1828,6 +1828,35 @@
         "status": "PASS",
         "notes": "Two small shape points; rebuilt sets ruled as 191"
       }
+    },
+    {
+      "id": "cf634680-c8e5-4439-8800-07805987837a",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T22:39:53.987733Z",
+      "timestamp_end": "2026-12-26T22:39:53.987733Z",
+      "intent": "Review schema stages 6, 7 and the event on a type",
+      "before": {
+        "assumptions": "codeanalyzer v31 passed them",
+        "risk": "A secret in the model's answer shows somewhere"
+      },
+      "plan": ".bot/schema/security/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v9/result.md",
+            ".bot/schema/security/v9/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Diff read, then run in plang against a fake model server"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "one medium, two low open",
+        "notes": "Stage 8 is not reviewed"
+      }
     }
   ]
 }

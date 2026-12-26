@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-26T21:58:17.430624Z",
+  "timestamp": "2026-12-26T22:39:53.987733Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -149,7 +149,37 @@
       "exploit_sketch": "security/v8/result.md",
       "proposed_fix": "None asked: everyday schemas with `if` cost at most twice the memory",
       "status": "open"
+    },
+    {
+      "id": 10,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "The llm provider sends its request as a composed action, which leaves the raw reply as %!data%",
+      "preconditions": "A schema with a secret; a program reading %!data% in a query's error recovery or in an event after llm.query",
+      "impact": "The secret in the model's answer is shown in clear",
+      "affected_files": [
+        "PLang/app/module/llm/code/Live.cs",
+        "PLang/app/goal/step/action/this.cs"
+      ],
+      "exploit_sketch": "security/v9/result.md",
+      "proposed_fix": "A composed action leaves %!data% as it was",
+      "status": "open"
+    },
+    {
+      "id": 11,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "A secret's value written as a `pattern` in a schema file is sent to the model and printed by a refusal",
+      "preconditions": "The author writes the value as a pattern",
+      "impact": "The value reaches the model and the error text",
+      "affected_files": [
+        "PLang/app/type/schema/serializer/Writer.cs",
+        "PLang/app/type/item/text/rule/pattern.cs"
+      ],
+      "exploit_sketch": "security/v9/result.md",
+      "proposed_fix": "A secret's pattern says \"isn't what the file allows\", as enum and const do",
+      "status": "open"
     }
   ],
-  "summary": "Stages 1 to 5 pass at e9d660913: finding 8 is fixed, run. 9 is low. 6 and 7 are with from-outside. Stages 6, 7 and the type event are not reviewed."
+  "summary": "Stages 1 to 7 and the type event pass at 316063c7a. Open: 10 medium, 9 and 11 low. 6 and 7 are with from-outside."
 }

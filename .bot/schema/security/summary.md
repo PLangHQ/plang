@@ -1,24 +1,22 @@
 # security — schema
 
-**Version:** v8. **PASS**, at e9d660913 (stages 1 to 5).
+**Version:** v9. **PASS**, at 316063c7a (stages 1 to 7 and the event on a type).
 
-**What this is:** the `schema` branch gives types made from json schema files. A value can be checked against one, keeps
-it, and comes back of it from plang's store and a snapshot.
+**What this is:** types made from `*.schema.json` files, and an llm step whose answer is made such a type. A field marked
+`sensitive` shows as `****`.
 
-**What was done**
-- v1: `sensitive` values used as their mask. Taken up on the `sensitive` branch.
-- v2: which types may be a field (31). v3: shared hashes in `uniqueItems` (65, 66).
-- v4, v5: a sender naming a plang type in json. Fixed here (126, e80ec117d); the rest moved to `from-outside` (132).
-- v6: a sensitive field and the llm's `schema`, by reading (168, 178).
-- v7: the full pass, run (179). Kept values, schemas claimed by another app, check errors and large data held.
+**Done:** v7 found a stack overflow in a schema that asks about itself; v8 saw it fixed. v9 ran the llm step's secrets,
+the schema file sent to the model, the model as attacker, and the type event.
 
 **Open**
-- Low: a contrived schema under the 1000 limit costs 55 KB an object (`v8/result.md`).
+- Medium (10): `%!data%` holds the model's raw reply in an error recovery and in an event after `llm.query`.
+- Low (11): a secret written as a `pattern` is sent and printed.
+- Low (9): a contrived schema costs 55 KB an object.
 
 **The pattern**
 ```
-"if": {"properties": {"n": {"$ref": "#/$defs/a"}}}, "then": {}     inside the schema named a
-{"f": {"n": {"n": {}}}}                                             was a stack overflow; passes since 2eb8bb5dc
+on.event(llm.query after) → output.write(%!data%)     shows the raw reply, not the masked answer
+"format": "sensitive", "pattern": "^hunter2$"          sent to the model, printed on refusal
 ```
 
-**Next:** stages 6, 7 and the event on a type, once the codeanalyzer has passed them.
+**Next:** the coder on 10; stage 8 when the codeanalyzer has passed it.

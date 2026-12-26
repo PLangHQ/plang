@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Stages 6, 7 and the type event at 316063c7a: no critical or high. One medium: %!data% holds the model's raw reply, secrets in clear, in an error recovery and in an event after llm.query. One low: a secret written as a pattern is sent and printed." }
