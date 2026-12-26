@@ -522,6 +522,25 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 5, second commit: a kept value's type is written as where its schema stands, and opened by its first asker. 145: a write loses nothing the parts that apply keep; unread json is pasted or quoted by the body alone"
+        },
+        {
+          "paths": [
+            "PLang/app/type/this.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/item/list/this.Generic.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang.Tests/Types/App/Types/KindFirstAskTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 5 finished: a list of one type says it once, the kinds of schema, a typed list's rows by their type, the catch in variable.set, a type's kind made by its first asker"
         }
       ],
       "after": {}

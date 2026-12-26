@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, and the first two of stage 5's three commits (138, 140 to 143, 145, 146). Next is stage 5's third commit.
+**Version:** v1. Stages 1 to 5 are written (to 167). The codeanalyzer reads the last four commits in one round, then security reads stage 5. Next are stages 6 to 8.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -217,4 +217,12 @@ if variable %form.phnoe% exists   → false
 - A write takes another part's answer only when it has all that the parts that apply keep.
 - Json nobody has read goes as its characters when it is nested more than 32 deep, wherever it stands.
 
-**Next:** why a list of one type costs four times a plain one to read back (144), the numbers of row 30 to the architect, then stage 5's third commit: a list names its file once (rows 16, 22, 29, 30).
+**The end of stage 5 (148 to 167)**
+- `type/schema`: a type per kind of schema (156): `written`, `value`, `value/field`, `address`, `address/value`, `address/value/entry`. Which one it is, is decided at birth.
+- A list or a dict of one type says it once, not each row (`schema.list.Row(type, view)`, `make.Entry`, `make.Bare`).
+- `item/list/this.Generic.cs`: a typed list makes each row as the type it says its rows are (163), and that type is the app's own for the class, a choice's with its set (166).
+- `module/variable/set.cs`: `as` answers an error for a FormatException or a JsonException, whatever the type is checked by. Any other exception is plang's own error (165).
+- `type/this.cs`: a type's kind is made by the first who asks for it (167). A text made from a C# string went from 5,584 bytes to 280, a payment row restored from 17,046 to 10,885 (with a path's name made as its app's text).
+- Not mended, in the backlog: a list with a wrong row is saved with the error in it; `as choice` fails; `Lower` makes no guid or datetime; the type list's class door names `choice<visibility>` as one word; `path.Resolve` is asked for every kept row.
+
+**Next:** the codeanalyzer's round on 5390a365d, 277537b69, 79b1c3747 and a1ef50b7c, then security on stage 5 (155), then stages 6 to 8.
