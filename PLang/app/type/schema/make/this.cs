@@ -143,6 +143,7 @@ internal sealed class @this(global::app.actor.context.@this context)
             asked.Add((field, answer));
         }
 
+        // one that made nothing has said why, so with no problem told there is something made
         var first = asked[0].Answer;
         Tell([.. first.Problem]);
         if (Problem.Count == 0) Lost((known ?? Known()).Except(Within(first.Made!, name), System.StringComparer.OrdinalIgnoreCase));

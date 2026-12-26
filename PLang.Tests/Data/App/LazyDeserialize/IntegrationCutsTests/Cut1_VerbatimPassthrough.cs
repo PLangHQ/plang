@@ -85,14 +85,26 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
         await Assert.That(wire).Contains("\"value\":" + ConfigJson);
     }
 
-    // Content declared json that isn't one json value can't slip structure into the wire: the encode fails.
-    [Test] public async Task Cut1_RawThatIsNotOneJsonValue_FailsTheEncode()
+    // Content declared json that isn't one json value can't slip structure into the wire: it goes as its characters,
+    // quoted, and whoever reads it gets the error.
+    [Test] public async Task Cut1_RawThatIsNotOneJsonValue_SlipsNothingIntoTheWire_AndFailsWhereItIsRead()
     {
-        var d = global::PLang.Tests.Shared.Make.FromRaw("1, \"evil\": 2", Json, Ctx);
+        const string raw = "1, \"evil\": 2";
+        var d = global::PLang.Tests.Shared.Make.FromRaw(raw, Json, Ctx);
         d.Name = "cfg";
         using var ms = new System.IO.MemoryStream();
-        var written = await Plang.Encode(ms, d, Ctx);
-        await written.IsFailure();
+        await (await Plang.Encode(ms, d, Ctx)).IsSuccess();
+
+        using var wire = System.Text.Json.JsonDocument.Parse(ms.ToArray());
+        var record = wire.RootElement;
+        while (record.GetProperty("value").ValueKind == System.Text.Json.JsonValueKind.Object) record = record.GetProperty("value");
+        await Assert.That(record.GetProperty("value").GetString()).IsEqualTo(raw);
+        await Assert.That(record.TryGetProperty("evil", out _)).IsFalse();
+
+        var back = await Plang.Decode(ms.ToArray(), Ctx, global::app.View.Out);
+        await back.IsSuccess();
+        await back.Value();
+        await Assert.That(back.Error?.Key).IsEqualTo("MaterializeFailed");
     }
 
     // plang's marker inside json content makes no Data: relayed through the plang wire and read back it is json content

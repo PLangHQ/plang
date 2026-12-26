@@ -68,7 +68,7 @@ public class @this : global::app.type.item.source
     // The decoded value, with the caller's context: the kind owns the decode (one Parse, the same
     // value Value() materializes to); a kind that declines (csv, png) falls to the type reader.
     private protected global::app.type.item.@this Decoded(actor.context.@this context)
-        => (Type.kind is { IsEmpty: false } ? context.App.type.list.Kind(Type, context).Parse(Raw, context) : null) ?? Read(context);
+        => Parse(context) ?? Read(context);
 
     /// <summary>What the bytes were written for.</summary>
     internal global::app.View View => _view;

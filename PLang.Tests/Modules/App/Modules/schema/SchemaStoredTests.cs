@@ -10,8 +10,9 @@ public class SchemaStoredTests : SchemaRuleFixture
     public static IEnumerable<string> Places() => [Store, Snapshot];
 
     /// <summary><c>%back%</c> is <c>%form%</c> kept in <paramref name="place"/> and read back, by an app that has read
-    /// and held nothing. <paramref name="between"/> happens while it is kept.</summary>
-    private async Task Kept(string place, Action? between = null)
+    /// and held nothing. <paramref name="between"/> happens while it is kept. Handed on as it was read back, its content
+    /// unread, when <paramref name="isUnread"/>.</summary>
+    private async Task Kept(string place, Action? between = null, bool isUnread = false)
     {
         if (place == Store)
         {
@@ -21,7 +22,7 @@ public class SchemaStoredTests : SchemaRuleFixture
             Another();
             var back = await App.store.Get<global::app.type.item.@this>("kept", "value");
             await Assert.That(back.Success).IsTrue().Because(back.Error?.Message ?? "");
-            await Ctx.Variable.Set("back", await back.Value());
+            await Ctx.Variable.Set("back", isUnread ? Unread(back) : await back.Value());
             return;
         }
 
@@ -29,8 +30,13 @@ public class SchemaStoredTests : SchemaRuleFixture
         between?.Invoke();
         Another();
         await App.Restore(await Ctx.Snapshot(text), Ctx);
-        await Ctx.Variable.Set("back", await (await Ctx.Variable.Get("form")).Value());
+        var form = await Ctx.Variable.Get("form");
+        await Ctx.Variable.Set("back", isUnread ? Unread(form) : await form.Value());
     }
+
+    // the error of reading it says the name it is asked by
+    private global::app.data.@this Unread(global::app.data.@this data)
+        => new("back", data.Peek() as global::app.type.item.@this, context: Ctx);
 
     [Before(Test)]
     public Task OneTestsApp() => AsOneTest();
@@ -406,7 +412,7 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Assert.That(before.Success).IsFalse();
         await Succeeds("variable.set(Name=%other%, Value=0)");
 
-        await Kept(place);
+        await Kept(place, isUnread: true);
 
         var after = await Run("variable.set(Name=%x%, Value=%back.name%)");
         await Assert.That(after.Success).IsFalse();

@@ -43,11 +43,14 @@ public sealed class Writer : IWriter
     public void Float(float value) => _writer.WriteNumberValue(value);
     public void Double(double value) => _writer.WriteNumberValue(value);
     public void String(string value) => _writer.WriteStringValue(value);
-    // Verbatim — raw json (object/number) rides inline, unquoted; its own nesting counts where it lands.
+    // Verbatim — raw json (object/number) rides inline, unquoted; its own nesting counts where it lands. Alone it is the
+    // whole document, as it came. Inside another the space around it is no part of the value: one that reads it back holds
+    // the value alone, and would hash another.
     public void Raw(string value)
     {
         Deeper(Nesting(value));
-        _writer.WriteRawValue(value);
+        var characters = System.MemoryExtensions.AsSpan(value);
+        _writer.WriteRawValue(_writer.CurrentDepth == 0 ? characters : System.MemoryExtensions.Trim(characters, " \t\r\n"));
     }
     // a datetime is its round-trip text, written as any text is (the encoder applies): the same characters as the text
     // read back from it, so a signed datetime and that text hash alike

@@ -14,6 +14,10 @@ public sealed class text : @this
     /// <summary>The text as written: the characters its string token holds, unquoted, as a source's are.</summary>
     public override string? RawText => System.Text.Json.JsonSerializer.Deserialize<string>((string)Raw);
 
+    // its kind parses the characters, not the token they were written as
+    internal override global::app.type.item.@this? Parse(global::app.actor.context.@this context)
+        => Type.kind.IsEmpty ? null : context.App.type.list.Kind(Type, context)?.Parse(RawText!, context);
+
     // in formal a step's own text (the build's bytes) is the text written, unless the one writing it out opened it; any
     // other text is the value it stands for, which writes itself (a secret from plang's store is never its characters)
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.goal.step.action.formal.Writer writer)
