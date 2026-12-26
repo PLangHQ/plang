@@ -678,7 +678,7 @@ public class SchemaStoredTests : SchemaRuleFixture
 
     [Test]
     [MethodDataSource(nameof(Places))]
-    public async Task S526_AFieldOnlyTheOptionSays_OfAnObjectTheFileSaysToo_StopsAfterItIsKept_NamingIt(string place)
+    public async Task S526_AFieldOnlyTheOptionSays_OfAnObjectTheFileSaysToo_IsAsBeforeItWasKept(string place)
     {
         CompanyFile(saidByTheFile: false);
         await Made("{address: {street: \"a\"}}", "pay.schema.json");
@@ -687,9 +687,207 @@ public class SchemaStoredTests : SchemaRuleFixture
 
         await Kept(place);
 
-        await Assert.That(await Text("back.address.street")).IsEqualTo("a");
-        await Stops(["output.write(Data=%back.address.company%)"], "company");
-        await Stops(["variable.set(Name=%back.address.company%, Value=\"c\")"], "company");
+        await AnAddressAnswers("back");
+    }
+
+    // ── 26a (150): the first thing done with a kept value is a write inside it ──
+
+    public static IEnumerable<(string place, string part, string write)> FirstInside() =>
+        from place in Places()
+        from part in new[] { "then", "else", "anyOf", "allOf" }
+        from write in new[] { "a.q", "rows[0].q" }
+        select (place, part, write);
+
+    // `q` is a text in `a` and in each row; `part` gives both a `maxLength` of 2
+    private void Short(string part)
+    {
+        const string said = """{ "properties": { "a": { "properties": { "q": { "maxLength": 2 } } }, "rows": { "items": { "properties": { "q": { "maxLength": 2 } } } } } }""";
+        var says = part switch
+        {
+            "then" => $$""" "if": { "properties": { "k": { "const": "1" } }, "required": ["k"] }, "then": {{said}} """,
+            "else" => $$""" "if": { "properties": { "k": { "const": "0" } }, "required": ["k"] }, "then": {}, "else": {{said}} """,
+            "anyOf" => $$""" "anyOf": [ {{said}}, { "properties": { "iban": { "type": "string" } }, "required": ["iban"] } ] """,
+            _ => $$""" "allOf": [ {{said}} ] """,
+        };
+        File("short.schema.json", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" }, "
+            + "\"a\": { \"type\": \"object\", \"properties\": { \"q\": { \"type\": \"string\" } } }, "
+            + "\"rows\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { \"q\": { \"type\": \"string\" } } } } }, "
+            + says + " }");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(FirstInside))]
+    public async Task S526a_AFirstWriteInsideAKeptValue_ThatAPartRefuses_IsRefused(string place, string part, string write)
+    {
+        Short(part);
+        await Made("{k: \"1\", a: {q: \"a\"}, rows: [{q: \"a\"}]}", "short.schema.json");
+        await Succeeds("variable.set(Name=%fresh%, Value=%form%)");
+        await Stops([$"variable.set(Name=%fresh.{write}%, Value=\"long\")"], "q");
+
+        await Kept(place);
+
+        await Stops([$"variable.set(Name=%back.{write}%, Value=\"long\")"], "q");
+        await Assert.That(await Text("back." + write)).IsEqualTo("a");
+    }
+
+    // ── 16a (150): a row whose own fields are called `type` and `value` is a row, not a typed value ──
+
+    public static IEnumerable<(string place, bool isObject)> OwnNames() =>
+        from place in Places() from isObject in new[] { false, true } select (place, isObject);
+
+    [Test]
+    [MethodDataSource(nameof(OwnNames))]
+    public async Task S516a_RowsWithFieldsCalledTypeAndValue_ComeBackAsTheSameRows(string place, bool isObject)
+    {
+        var type = isObject ? """{ "type": "object", "properties": { "name": { "type": "string" } } }""" : """{ "type": "string" }""";
+        File("payment.schema.json", "{ \"type\": \"object\", \"properties\": { \"type\": " + type + ", \"value\": { \"type\": \"string\" } } }");
+        File("payments.schema.json", """{ "type": "array", "items": { "$ref": "payment.schema.json" } }""");
+        // names a typed value's own would have
+        var (one, two) = isObject ? ("{name: \"number\"}", "{name: \"dict\"}") : ("\"number\"", "\"dict\"");
+        // the rows come from a file, as data does: not from a step's own literal
+        File("body.json", $"[{{\"type\": {one.Replace("name", "\"name\"")}, \"value\": \"1\"}}, {{\"type\": {two.Replace("name", "\"name\"")}, \"value\": \"x\"}}]");
+        await Succeeds("file.read(Path=\"body.json\"); variable.set(Name=%request%, Value=%!data%)",
+            "variable.set(Name=%form%, Value=%request%, Type=\"payments.schema.json\")");
+
+        await Kept(place);
+
+        var inside = isObject ? ".name" : "";
+        await Assert.That(await Text("back.count")).IsEqualTo("2");
+        foreach (var (at, named, value) in new[] { (0, "number", "1"), (1, "dict", "x") })
+        {
+            await Assert.That(await Type($"back[{at}]")).IsEqualTo("payment");
+            await Assert.That(await Text($"back[{at}].type{inside}")).IsEqualTo(named);
+            await Assert.That(await Text($"back[{at}].value")).IsEqualTo(value);
+            await Assert.That(await Type($"back[{at}].value")).StartsWith("text");
+        }
+    }
+
+    // ── 33 (150): a change to a list inside a value is made once, kept or not ──
+
+    private static readonly string[] States = ["never kept", Store, Snapshot];
+    private static readonly string[] Changes = ["add", "insert", "remove", "reverse", "sort", "set", "a refused row", "runs at once"];
+
+    public static IEnumerable<(string state, string part, string change)> ListChanges() =>
+        from state in States
+        from part in new[] { "then", "else", "anyOf", "a plain dict" }
+        from change in Changes
+        where !(part == "a plain dict" && change == "a refused row")
+        select (state, part, change);
+
+    // %form% holds `items`, three rows, two of them equal. `part` says more of the rows: `q` is at most 2 long
+    private async Task Items(string part, string rows)
+    {
+        if (part == "a plain dict")
+        {
+            await Succeeds($"variable.set(Name=%form%, Value={{kind: \"1\", items: {rows}}})");
+            return;
+        }
+        const string said = """{ "properties": { "items": { "items": { "properties": { "q": { "maxLength": 2 } } } } } }""";
+        var says = part switch
+        {
+            "then" => $$""" "if": { "properties": { "kind": { "const": "1" } }, "required": ["kind"] }, "then": {{said}} """,
+            "else" => $$""" "if": { "properties": { "kind": { "const": "0" } }, "required": ["kind"] }, "then": {}, "else": {{said}} """,
+            _ => $$""" "anyOf": [ {{said}}, { "properties": { "iban": { "type": "string" } }, "required": ["iban"] } ] """,
+        };
+        File("items.schema.json", "{ \"type\": \"object\", \"properties\": { \"kind\": { \"type\": \"string\" }, \"note\": { \"type\": \"string\" }, "
+            + "\"items\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { \"id\": { \"type\": \"integer\" }, \"q\": { \"type\": \"string\" } } } } }, "
+            + says + " }");
+        await Made($"{{kind: \"1\", items: {rows}}}", "items.schema.json");
+    }
+
+    private async Task<string> Ids(string name)
+    {
+        var count = int.Parse(await Text(name + ".items.count") ?? "0");
+        var ids = new List<string>();
+        for (var at = 0; at < count; at++) ids.Add(await Text($"{name}.items[{at}].id") ?? "");
+        return string.Join(",", ids);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(ListChanges))]
+    public async Task S533_AChangeToAListInside_IsMadeOnce(string state, string part, string change)
+    {
+        await Items(part, change == "sort" ? "[{id: 2}, {id: 1}, {id: 2}]" : "[{id: 1}, {id: 2}, {id: 2}]");
+        var name = "form";
+        if (state != "never kept")
+        {
+            await Kept(state);
+            name = "back";
+        }
+        var list = $"%{name}.items%";
+
+        switch (change)
+        {
+            case "add": await Succeeds($"list.add(ListName={list}, Value={{id: 3}})"); break;
+            case "insert": await Succeeds($"list.add(ListName={list}, Value={{id: 9}}, At=0)"); break;
+            case "remove": await Succeeds($"list.remove(ListName={list}, Value={{id: 2}})"); break;
+            case "reverse": await Succeeds($"list.reverse(ListName={list})"); break;
+            case "sort": await Succeeds($"list.query(List={list}, Query={{order: \"id\"}}); variable.set(Name={list}, Value=%!data%)"); break;
+            case "set": await Succeeds($"list.set(ListName={list}, Index=0, Value={{id: 7}})"); break;
+            case "a refused row": await Stops([$"list.add(ListName={list}, Value={{id: 4, q: \"long\"}})"], "q"); break;
+            default:
+                // another writes the same variable while each row is added
+                var note = new global::app.type.item.variable.parser.@this($"%{name}.note%", App.type.list).Whole!;
+                for (var i = 10; i < 18; i++)
+                {
+                    var add = await Goal($"Add{i}", $"list.add(ListName={list}, Value={{id: {i}}})");
+                    var said = i.ToString();
+                    var results = await Task.WhenAll(Task.Run(() => add.Start(Ctx)),
+                        Task.Run(async () => await note.Set(Ctx.Ok(said), Ctx)));
+                    foreach (var result in results) await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+                    await Assert.That(await Text(name + ".note")).IsEqualTo(said);
+                }
+                break;
+        }
+
+        var ids = await Ids(name);
+        await Assert.That(ids).IsEqualTo(change switch
+        {
+            "add" => "1,2,2,3",
+            "insert" => "9,1,2,2",
+            "remove" => "1,2",
+            "reverse" => "2,2,1",
+            "sort" => "1,2,2",
+            "set" => "7,2,2",
+            "a refused row" => "1,2,2",
+            _ => "1,2,2,10,11,12,13,14,15,16,17",
+        });
+    }
+
+    // ── 29 (150): which parts apply to the whole is settled once, however many of its rows are asked ──
+
+    // bytes allocated a row by reading a field not sent of each of `rows` rows of a kept form, the first read apart
+    private async Task<long> AllocatedARow(int rows)
+    {
+        Another();
+        File("form.schema.json", """
+            { "type": "object", "properties": { "kind": { "type": "string" }, "orders": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "integer" } } } } },
+              "if": { "required": ["kind"] }, "then": { "properties": { "orders": { "items": { "properties": { "note": { "type": "string" } } } } } } }
+            """);
+        await Ctx.Variable.Set("big", "{\"kind\":\"1\",\"orders\":[" + string.Join(",", Enumerable.Range(0, rows).Select(i => $"{{\"id\":{i}}}")) + "]}");
+        await Succeeds(Make("%big%", "form.schema.json"));
+        await Succeeds("variable.set(Name=%big%, Value=0)");
+        await Kept(Snapshot);
+        await Assert.That(await Text("back.orders[0].note")).IsNull();
+
+        const int Asked = 500;
+        var before = System.GC.GetTotalAllocatedBytes(precise: true);
+        for (var row = 1; row <= Asked; row++)
+        {
+            var read = await Read($"back.orders[{row}].note");
+            await Assert.That(read.Success).IsTrue().Because(read.Error?.Message ?? "");
+        }
+        return (System.GC.GetTotalAllocatedBytes(precise: true) - before) / Asked;
+    }
+
+    [Test, NotInParallel]
+    public async Task S529_WhichPartsApply_IsSettledOnce_HoweverManyRowsAreAsked()
+    {
+        var few = await AllocatedARow(1_000);
+        var many = await AllocatedARow(10_000);
+
+        // settled again for each row, a row of ten times as many would cost about ten times as much
+        await Assert.That(many).IsLessThan(few * 3 + 2_000).Because($"a row costs {few} bytes of 1,000 rows and {many} of 10,000");
     }
 
     [Test]
@@ -837,15 +1035,35 @@ public class SchemaStoredTests : SchemaRuleFixture
     private async Task<(int saved, long restored)> Cost(Func<int, string> row, string type)
     {
         Another();
-        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, Rows).Select(row)) + "]");
+        var rows = "[" + string.Join(",", Enumerable.Range(0, Rows).Select(row)) + "]";
+        if (type == PlainRows)
+        {
+            // a file that is no schema's is read into its rows; a text as `list of dict` would be one row
+            File("rows.json", rows);
+            await Succeeds("file.read(Path=\"rows.json\"); variable.set(Name=%big%, Value=%!data%)");
+        }
+        else await Ctx.Variable.Set("big", rows);
         await Succeeds(Make("%big%", type));
         await Succeeds("variable.set(Name=%request%, Value=0)", "variable.set(Name=%big%, Value=0)");
+        await Assert.That(await Text("form.count")).IsEqualTo(Rows.ToString());
+        // the plain list beside is one that has been read, all the way in: unread, it is saved as one text
+        if (type == PlainRows) await ReadAll(await (await Ctx.Variable.Get("form")).Value() as global::app.type.item.@this);
         var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
         Another();
         var before = System.GC.GetTotalAllocatedBytes(precise: true);
         await App.Restore(await Ctx.Snapshot(text), Ctx);
         await (await Ctx.Variable.Get("form")).Value();
         return (text.Length, System.GC.GetTotalAllocatedBytes(precise: true) - before);
+    }
+
+    private const string PlainRows = "{name: \"list\", kind: \"dict\"}";
+
+    private async Task ReadAll(global::app.type.item.@this? item)
+    {
+        if (item is global::app.type.item.dict.@this dict)
+            foreach (var entry in dict.Entries(Ctx).ToList()) await ReadAll(await entry.Value());
+        else if (item is global::app.type.item.list.@this list)
+            foreach (var row in list.Items(Ctx).ToList()) await ReadAll(await row.Value());
     }
 
     [Test, Explicit]
@@ -858,7 +1076,7 @@ public class SchemaStoredTests : SchemaRuleFixture
 
         foreach (var (name, row, file) in new[] { ("orders with shipping", order, "sends.schema.json"), ("payments", payment, "payments.schema.json") })
         {
-            var plain = await Cost(row, "list");
+            var plain = await Cost(row, PlainRows);
             var typed = await Cost(row, file);
             Console.WriteLine($"BYTES {name}: saved {typed.saved / Rows} a row beside {plain.saved / Rows}; " +
                 $"restored {typed.restored / Rows} allocated a row beside {plain.restored / Rows}");
