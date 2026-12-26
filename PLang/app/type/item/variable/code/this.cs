@@ -24,10 +24,8 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     /// shortcut), in its own steps or in a variable written inside one.</summary>
     internal async System.Threading.Tasks.ValueTask<bool> Runs(global::app.actor.context.@this context)
     {
-        if (!IsLookup || await Root.Runs(context)) return true;
         for (Hop? hop = Root; hop != null; hop = hop.Next)
-            foreach (var variable in hop.Inside)
-                if (await variable.Code.Runs(context)) return true;
+            if (await hop.Runs(context)) return true;
         return false;
     }
 

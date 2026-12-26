@@ -85,9 +85,10 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         var item = await Read(value);
         // one that says nothing of its rows takes any
-        var made = type.Element is { } element ? await Inside(element, item, null, at) : item;
-        return made == null || Problem.Count > 0 || type.Element != null && !IsKept(type.Element, made, item, $"[{at}]") ? null
-            : Slot(value, item, made);
+        if (type.Element is not { } element) return Slot(value, item, item);
+        var made = await Inside(element, item, null, at);
+        if (made != null) Lost(element, made, item, $"[{at}]");
+        return made == null || Problem.Count > 0 ? null : Slot(value, item, made);
     }
 
     // `dict` with `value` written at `name`; not there (`IsInitialized` false) when that is no field of it.
@@ -111,7 +112,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         }
         if (item.IsNull) return Emptied(dict, its);
         var made = await Inside(its.Type, item, name);
-        return made == null || Problem.Count > 0 || !IsKept(its.Type, made, item, name) ? Refused(type) : Written(dict, its, value, item, made);
+        if (made != null) Lost(its.Type, made, item, name);
+        return made == null || Problem.Count > 0 ? Refused(type) : Written(dict, its, value, item, made);
     }
 
     // The parts of `said` that say something of the field `name`, which is `its` by `said` itself. One that has the field
@@ -174,13 +176,12 @@ internal sealed class @this(global::app.actor.context.@this context)
         return Refused(dict.Type);
     }
 
-    // Whether `made`, what a `type` that stands at `place` made of `sent`, has all in it that the file names; what it lacks is
-    // told.
-    private bool IsKept(global::app.type.@this type, item.@this made, item.@this sent, string place)
+    // Tells what the file names in `sent` that `made`, which a `type` that stands at `place` made of it, lacks; when nothing
+    // else is wrong with it.
+    private void Lost(global::app.type.@this type, item.@this made, item.@this sent, string place)
     {
-        if (Keeps(made, sent)) return true;
+        if (Problem.Count > 0 || Keeps(made, sent)) return;
         Lost(Named([type], sent, place).Except(Within(made, place), System.StringComparer.OrdinalIgnoreCase));
-        return Problem.Count == 0;
     }
 
     private void Lost(System.Collections.Generic.IEnumerable<string> place)

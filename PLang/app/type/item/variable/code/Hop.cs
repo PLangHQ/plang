@@ -41,6 +41,16 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     /// (<c>.replace("a", %b%)</c>); most steps hold none.</summary>
     internal virtual IEnumerable<variable.@this> Inside => [];
 
+    /// <summary>Whether reading this step runs something: a method, a goal of plang's (a shortcut), or one in a variable
+    /// written inside it.</summary>
+    internal virtual async System.Threading.Tasks.ValueTask<bool> Runs(global::app.actor.context.@this context)
+    {
+        if (!IsLookup) return true;
+        foreach (var variable in Inside)
+            if (await variable.Code.Runs(context)) return true;
+        return false;
+    }
+
     /// <summary>Its one step on <paramref name="previous"/> — the root has none.</summary>
     public abstract System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context);
@@ -73,13 +83,15 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     // Writes `value` into what `parent` holds, at `key`.
     private protected System.Threading.Tasks.ValueTask<global::app.data.@this> Put(global::app.data.@this parent, string key, bool isIndex,
         object? value, global::app.actor.context.@this context, bool binding, Asked asked)
-        => asked == Asked.Nothing || !parent.Peek().Type.IsChecked ? parent.Set(key, isIndex, value, keeps: binding)
-            : Check(parent, key, isIndex, value, context, binding, asked);
+        => asked == Asked.Nothing || parent.Peek().Type.Takes((value as global::app.data.@this)?.Peek() ?? value as global::app.type.item.@this)
+            ? parent.Set(key, isIndex, value, keeps: binding) : Check(parent, key, isIndex, value, context, binding, asked);
 
     private static async System.Threading.Tasks.ValueTask<global::app.data.@this> Check(global::app.data.@this parent, string key, bool isIndex,
         object? value, global::app.actor.context.@this context, bool binding, Asked asked)
     {
         var data = value as global::app.data.@this ?? new global::app.data.@this(key, value, context: context);
+        // read, it may be one that is written as it is
+        if (parent.Peek().Type.Takes(await data.Value())) return await parent.Set(key, isIndex, data, keeps: binding);
         var written = await new global::app.type.schema.make.@this(context).Write(parent, key, isIndex, data, asked == Asked.Type);
         if (written == null) return await parent.Set(key, isIndex, value, keeps: binding);
         // no such field: nothing is written, and the variable says why

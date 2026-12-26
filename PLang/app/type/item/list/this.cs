@@ -818,13 +818,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         var item = await value.Value();
         // a list of the same joins as it is, its rows unread
-        if (Type.IsChecked && !(IsRow(item) || !Type.IsShaped && item?.Type.Is(Type) == true))
+        if (!Type.Takes(item) && (Type.IsShaped || item?.Type.Is(Type) != true))
             return await new global::app.type.schema.make.@this(context).Add(this, value, at >= 0 && at <= Count ? at.ToInt32() : CountRaw);
         return context.Ok(item != null ? item.Enroll(this, value, at, context) : Place(value.Copy(context), at));
     }
-
-    // Whether `item` is what this list says its rows are, with nothing in it to ask.
-    private bool IsRow(global::app.type.item.@this? item) => !Type.IsShaped && Type.Element is { } element && item?.Type.Is(element) == true;
 
     /// <summary>A list enrolls in another as one chunk that reads its elements in place. O(log n).</summary>
     internal override @this Enroll(@this into, Data carrier, global::app.type.item.number.@this at, actor.context.@this context)
@@ -855,7 +852,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         // compared as a plain number, which any index fits in: a number of plang's is made of each side otherwise
         if (index.ToDouble() is not (>= 0 and var at) || at >= CountRaw) return OutOfRange(index, context);
         var item = await value.Value();
-        if (Type.IsChecked && !IsRow(item)) return await new global::app.type.schema.make.@this(context).Set(this, (int)at, value);
+        if (!Type.Takes(item)) return await new global::app.type.schema.make.@this(context).Set(this, (int)at, value);
         return context.Ok(SetAt((int)at, new Data(value.Name, item, value.Type, context: context)));
     }
 

@@ -146,11 +146,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         global::app.data.@this? data = null;
         var reached = "";
         string? says = null;
-        if (await Code.Root.Runs(context)) return new global::app.error.VariableNotFound(Name);
-        for (code.Hop? hop = Code.Root; hop is { IsLookup: true }; hop = hop.Next)
+        for (code.Hop? hop = Code.Root; hop != null && !await hop.Runs(context); hop = hop.Next)
         {
-            foreach (var variable in hop.Inside)
-                if (await variable.Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
             var parent = data;
             data = isWrite && hop.Next == null ? context.NotFound(hop.Text) : await hop.Start(parent, context);
             if (!data.Success) return data.Error!;
