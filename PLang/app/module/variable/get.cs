@@ -8,5 +8,8 @@ public partial class Get : IContext
 {
     public partial data.@this<app.type.item.variable.@this> Name { get; init; }
 
-    public async Task<data.@this> Start() => (await (await Name.Value())!.Get(Context))!;
+    public async Task<data.@this> Start()
+    {
+        return (await (await Name.Value())!.Get(Context))!;
+    }
 }

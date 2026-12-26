@@ -110,6 +110,30 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
         await Assert.That(await Text("form.address.street") + await Text("form.address.state") + await Text("address.state")).IsEqualTo("bNYNY");
     }
 
+    [Test] // where a field that isn't there can be added: the file that says the others, or the step
+    public async Task AFieldNoSchemaHas_IsSaidWhereToAdd()
+    {
+        File("address.schema.json", """{ "type": "object", "properties": { "street": { "type": "string" } } }""");
+        File(Rule, """
+            { "type": "object", "properties": { "address": { "$ref": "address.schema.json" }, "note": { },
+              "who": { "type": "object", "properties": { "name": { "type": "string" } } },
+              "rows": { "type": "array", "items": { "type": "object", "properties": { "no": { "type": "integer" } } } } } }
+            """);
+        await Made("{address: {street: \"a\"}, who: {name: \"b\"}, rows: [{no: 1}], note: {x: 1}}", Rule);
+        await Succeeds("variable.set(Name=%said%, Value={who: {name: \"b\"}}, Type={name: \"dict\", schema: {who: {name: \"dict\", schema: {name: \"text\"}}}})");
+
+        foreach (var (path, says) in new[] { ("form.x", Rule), ("form.who.x", Rule), ("form.rows[0].x", Rule), ("form.address.x", "address.schema.json"),
+                     ("said.x", "what %said% is set as"), ("said.who.x", "what %said% is set as") })
+        {
+            var read = await Run($"variable.set(Name=%z%, Value=%{path}%)");
+            await Assert.That(read.Error!.Message).EndsWith($" If it may be missing, ask first (`if variable %{path}% exists, …`), or add it to {says}.");
+            var write = await Run($"variable.set(Name=%{path}%, Value=1)");
+            await Assert.That(write.Error!.Message).EndsWith($"has no 'x'. Add it to {says}.");
+        }
+        // what a field that takes any value holds has no schema
+        await Stops(["variable.set(Name=%z%, Value=%form.note.y%)"], "set default", "in a schema");
+    }
+
     [Test] // a name is the same whatever its letters' case, so it isn't lost when only a part that doesn't apply has it
     public async Task AFieldInOtherLetters_IsKept_AsThePartSpellsIt()
     {
