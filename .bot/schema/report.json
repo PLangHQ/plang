@@ -703,6 +703,34 @@
         "health": "runtime2 gate green with the commit",
         "notes": "[Goal] attribute left with no reader"
       }
+    },
+    {
+      "id": "e5c3a1d7-9f24-4b68-a0c2-7d81b5e4f936",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T04:58:00Z",
+      "timestamp_end": "2026-12-26T05:30:00Z",
+      "intent": "Run the places that ask a type of an unread value.",
+      "before": {
+        "assumptions": "most places open the value first",
+        "risk": "a member silently refused"
+      },
+      "plan": ".bot/schema/codeanalyzer/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v10/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "same probe on schema, runtime2 and before sensitive, in worktrees"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "same on runtime2",
+        "notes": "status, redirect, limit members; throw swallows the refusal"
+      }
     }
   ]
 }
