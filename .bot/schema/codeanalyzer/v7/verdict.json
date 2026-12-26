@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "The early findings are fixed (b647704ef, 9e9f4a756); parts 2 and 3 are not reviewed yet." }
+{ "status": "fail", "summary": "Two parts that apply to one value drop each other's nested fields; kept answers miss for C# dictionaries (exponential); six mutations survive." }
