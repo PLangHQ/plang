@@ -378,6 +378,7 @@ First a list: every place that writes in the store's view (a saved setting, a sn
 | 34 | a value inside a kept one that carries a signature of its own (151): a write in it that a `then` of the whole refuses, and a field only the `then` gives, not sent | the same as in a value never kept, or an error that says why; never taken with nothing said |
 | 35 | 10,000 kept orders (152), in bytes and time: gone through once, and twice; `%orders[0].a%` and then `%orders[0].b%`; sorted by a field; written out as json; each beside a kept `list of dict` of the same rows | numbers to report, no pin; no action opens a row more than once |
 | 36 | what a `foreach` over kept orders does to `%order%` (`set %order.note% = "x"`, `set %order!seen% = true`), and what `%orders[0]%` says after it (152) | the same as for orders that were never kept |
+| 37 | one row kept from a kept list, the list dropped, the row never asked for a field it lacks (153), in bytes held, of 500 and of 2,000 rows: a `list of order`; a list whose file is an array with a `then` of its own; a list inside a form | the first: the same for both, near a plain row's; the other two: numbers, no more than the characters of what it was taken from |
 
 ## Stage 6: the llm
 
