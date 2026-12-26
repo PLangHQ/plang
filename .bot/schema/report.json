@@ -489,6 +489,20 @@
           "category": "code",
           "confidence": "high",
           "context": "115: a field only a then or an else names reads empty. 118, 119, 120: plang's format says whether an answer is plang's; a closed type keeps what is asked inside its fields; a write is refused only by the parts that apply; questions about a schema are the schema's"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/serializer/json.cs",
+            "PLang/app/type/format/IReader.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "123 (1): a dict with a row's names stays that dict in a snapshot. 126 to 129: plain json holds no rows. 125, 133, 135, 136: the codeanalyzer's v16 findings, and no http answer is a goal"
         }
       ],
       "after": {}

@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108 and 111 to 120. Next is stage 5.
+**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108, 111 to 120, 123 (1), 125 to 129, 133, 135 and 136. Next is stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -197,4 +197,14 @@ if variable %form.phnoe% exists   → false
 - `type/schema/make`: a write counts only what the parts that apply refuse.
 - `type/schema`: `Every`, `Naming`, `IsAsked`, `IsAny`, `IsClosed`, `IsSilent` and `IsChoice` are the schema's own answers.
 
-**Next:** stage 5 (a value kept in the store or a snapshot keeps its schema). Its shape is with the architect, since it touches the type's written form. 115 (3), `%!error.detail%`, is on the branch `schema-error-detail` until the builder's `Start.goal` and `500.txt` go with it.
+**Rows are plang's own (123, 126 to 129, 136)**
+- A row (`{type:{name}, value}`) picks a type only in a read that has a source (`IReader.Source`), and only plang's own form has one. Plain json gives none, so a sender can't pick a type. `@schema` in it is refused with `ReservedKey`.
+- A snapshot keeps the row around a dict that has a row's names itself (`Json.IsRow`).
+
+**The review of 118 to 120 (125, 133, 135)**
+- `type/schema/whole`: one limit (`Most`) on all that one read, or one value, puts together, also what a `then` or an `else` says inside a field.
+- A field that is one of two (`anyOf`) goes by the one it is, whatever a part that applies says of it.
+- `type/schema/make`: a write asks the parts that apply first. What nothing names is left out, as `as` does.
+- `http`: an answer in the format plang keeps a goal in is refused, signed for or not. A refused answer's plang body is not in the message.
+
+**Next:** stage 5: first a body that isn't json and is kept unread (row 24), and json with spaces around it (row 25), then the shape in `stage5-places.md`. A file that was never opened and is kept as plang goes to the branch `from-outside`.
