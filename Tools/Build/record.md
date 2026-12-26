@@ -648,3 +648,6 @@ of one goal are 5 rows.
 | 2026-12-26 | schema-error-detail | c511dc83e+ | the rename's one step in BuildGoal/Start (%!error.detail.steps%), rebuilt with the renamed plang | 1 | 0 | 0 | 0 | first answer |
 | 2026-12-26 | schema-error-detail | c511dc83e+ | scratch: a get the service refuses, to see the error page | 1 | 0 | 0 | 0 | first answer |
 | 2026-12-26 | schema | 5c9b20e8f+ | the test designer's four plang tests in module/file/read | 20 | 0 | 0 | 0 | all first answer; not run (red until the coder's json fix) |
+| 2026-12-26 | schema | 4a8213a63+ | two `dict of` examples: written shapes, 20 builds (decider picked dict every time) | 160 | 8 | 0 | 8 | dict of fields lost 0 of 20; dict of a file lost 7 of 20 (no better); list of path became path 1. All silent |
+| 2026-12-26 | schema | 4a8213a63+ | with the examples: stray 30 builds, plain 10, keep 10 | 290 | 1 | 1 | 0 | 1 stray build: decider picked number on %n!type% is number, the retry's right answer was refused by build.pick. plain and keep clean |
+| 2026-12-26 | schema | 4a8213a63 | control for the one leak: stray without the examples, 20 builds | 160 | 0 | 0 | 0 | first answers |

@@ -52,6 +52,12 @@ Formal: `variable.set(Name=%book%, Value=%body%, Type={name: "dict", schema: {ti
 Step text: `set %bills% = %body% as list of invoice.schema.json`
 Formal: `variable.set(Name=%bills%, Value=%body%, Type={name: "list", kind: "invoice.schema.json"})` — each row is that schema: `Type` is the list, the file its kind, never the file alone.
 
+Step text: `set %bills% = %body% as dict of invoice.schema.json`
+Formal: `variable.set(Name=%bills%, Value=%body%, Type={name: "dict", kind: "invoice.schema.json"})` — each value is that schema: `Type` is the dict, the file its kind, never the file alone.
+
+Step text: `set %people% = %body% as dict of {name: text}`
+Formal: `variable.set(Name=%people%, Value=%body%, Type={name: "dict", kind: {name: "dict", schema: {name: "text"}}})` — each value has these fields: the outer `dict` is the step's, the written fields are the kind inside it.
+
 Step text: `get 'https://example.com/rates.json', write to %rates%`
 
 Step text: `hash %password%, write to %passwordHash%`
