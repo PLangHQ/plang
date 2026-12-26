@@ -60,7 +60,19 @@
       "exploit_sketch": "http.request with Header {x-key: %c%} sends x-key ****",
       "proposed_fix": "Send the characters where the program names a use (Ingi's call), else an error, never the mask",
       "status": "open"
+    },
+    {
+      "id": 5,
+      "severity": "critical",
+      "category": "code-execution",
+      "vector": "A {type:{name}, value} object in json from outside is read as plang's own row, so the sender names the type: goal, variable, file, url, directory, error",
+      "preconditions": "A program reads outside data and takes an ordinary step with a field: call it, send it, show it in a text",
+      "impact": "The sender's goal runs with the app's rights; the app's variables and files are sent out",
+      "affected_files": ["PLang/app/type/item/serializer/json.cs", "PLang/app/data/reader/this.cs"],
+      "exploit_sketch": "body {a:{type:{name:'goal'}, value:{name, step:[...]}}}; call %form.a%",
+      "proposed_fix": "Decision 123 (plain json holds no rows), and a closed list of types for a row from another actor: security/v4/result.md",
+      "status": "open"
     }
   ],
-  "summary": "FAIL on runtime2 d200c5ae4: a sensitive value is used as its mask. Two High, two Medium."
+  "summary": "Findings 1 to 4 (sensitive values, on runtime2 d200c5ae4) were taken up on the `sensitive` branch. Open on schema 4755e88b4: finding 5, critical."
 }

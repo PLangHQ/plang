@@ -1,15 +1,23 @@
 # security — schema
 
-**Version:** v1. **FAIL** (on runtime2's code, d200c5ae4; the branch has no code yet).
+**Version:** v4. **FAIL** (one critical open), at 4755e88b4.
 
-**What this is:** the architect asked whether hashing a `sensitive` value hashes its mask, before the schema branch lets a form field be sensitive.
+**What this is:** the `schema` branch gives types made from json schema files. Security answers the architect's narrow
+questions; the full pass comes when stage 2 is built.
 
-**What was done:** probed with made-up values. It does, and most other uses take `****` too. Details, table and proposed fix in `v1/result.md`; findings in `../security-report.json`.
+**What was done**
+- v1: `sensitive` values used as their mask. Taken up on the `sensitive` branch.
+- v2: which types may be a field. Taken as decision 31 (the schema's own closed list).
+- v3: values chosen to share a hash in `uniqueItems`. Taken as decisions 65 and 66.
+- v4: a sender naming a plang type inside json. **Open, critical:** a sent goal runs on `call %form.a%`; a sent
+  `variable` or `file` row sends the program's variables and files. Plain json is decision 123; a plang answer signed by
+  another needs a closed list of types too (`v4/result.md`, with rows for tests).
 
-**Open:** 1 and 2 High (hash/verify, signature), 3 and 4 Medium (comparisons, sends). The sends need Ingi's design call.
-
+**The pattern**
 ```
-verify second-password against hash(first-password)  →  true
+{"a": {"type": {"name": "goal"}, "value": {"name": "x", "step": [ … ]}}}
+- call %form.a%        / runs the sender's steps
 ```
 
-**Next:** architect rules, coder fixes, security re-runs the probes.
+**Next:** after 123 is built, run the rows of `v4/result.md` again. After stage 2, the full pass against the plan's last
+two "What must hold" points.

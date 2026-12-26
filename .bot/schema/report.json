@@ -1067,6 +1067,37 @@
         "status": "FAIL, to coder",
         "notes": "exponential side composition"
       }
+    },
+    {
+      "id": "3c3ebae8-c6e7-4668-8221-d88d950de994",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T09:55:00Z",
+      "timestamp_end": "2026-12-26T10:06:00Z",
+      "intent": "Run what a sender reaches by naming a plang type inside plain json and in a signed plang answer.",
+      "before": {
+        "assumptions": "the json reader takes {type:{name}, value} for plang's own row; 123 not built",
+        "risk": "a sender chooses the type of what it sent"
+      },
+      "plan": ".bot/schema/security/v4/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v4/result.md",
+            ".bot/schema/security/v4/verdict.json",
+            ".bot/schema/security-report.json",
+            ".bot/schema/security/summary.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probed with made-up secrets and local servers at 4755e88b4"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "a sent goal runs on call; variables and app files leave through ordinary steps",
+        "notes": "ruled a closed list for rows from another actor"
+      }
     }
   ]
 }
