@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 5 are written (to 167). The codeanalyzer reads the last four commits in one round, then security reads stage 5. Next are stages 6 to 8.
+**Version:** v1. Stages 1 to 7 are written (to 187). Security runs its cases on 180's fix again and the codeanalyzer reads stage 7 and the two commits after it. Next is stage 8.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -225,4 +225,13 @@ if variable %form.phnoe% exists   → false
 - `type/this.cs`: a type's kind is made by the first who asks for it (167). A text made from a C# string went from 5,584 bytes to 280, a payment row restored from 17,046 to 10,885 (with a path's name made as its app's text).
 - Not mended, in the backlog: a list with a wrong row is saved with the error in it; `as choice` fails; `Lower` makes no guid or datetime; the type list's class door names `choice<visibility>` as one word; `path.Resolve` is asked for every kept row.
 
-**Next:** the codeanalyzer's round on 5390a365d, 277537b69, 79b1c3747 and a1ef50b7c, then security on stage 5 (155), then stages 6 to 8.
+**Stages 6 and 7, and a schema that asks about itself (168 to 187)**
+- An llm step's `Schema` is a type or free words. A type is told to the model (`schema/serializer/Writer.cs`) and the answer is made it (`make.Create`); one that doesn't fit is asked for again, once by default (`Limit.retry`, 172).
+- An answer whose schema may hold a secret is a `sensitive`: its characters are kept whole and shown as the value that was made, its secrets as `****` (`OpenAi.Raw`). `schema.list.IsSecret(type)` answers whether one may.
+- An event on a type runs for the birth of everything that is that type (175).
+- `schema/whole/this.cs`: one schema for each set (`Known`: the type alone, those that say more beside it, those that ask inside it), so a schema whose `if` asks about itself ends. Only a schema made in the same read, or for the same value, is written in: a file's types are finished when the read ends.
+- What an `if` inside an `if` turns on is kept in the value (185).
+- A problem on a secret never lists what is allowed, equal secrets are the same to `uniqueItems`, `enum` and `const`, and json's text nested too deep says so.
+- To be measured by the codeanalyzer: `whole.Asking` gathers its types for each field asked inside (187).
+
+**Next:** what security and the codeanalyzer find, then stage 8: the build stops at a misspelt field (S801 to S813), and a row typed by a schema's file is refused (S815).

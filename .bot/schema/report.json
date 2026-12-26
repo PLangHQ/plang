@@ -541,6 +541,26 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 5 finished: a list of one type says it once, the kinds of schema, a typed list's rows by their type, the catch in variable.set, a type's kind made by its first asker"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/schema/written/this.cs",
+            "PLang/app/type/schema/file/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/serializer/Reader.cs",
+            "PLang/app/type/schema/serializer/Writer.cs",
+            "PLang/app/type/rule/same.cs",
+            "PLang/app/type/item/rule/enum.cs",
+            "PLang/app/module/llm/query.cs",
+            "PLang/app/module/llm/code/OpenAi.cs",
+            "PLang/app/type/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stages 6 and 7, security's schema that asks about itself (180), and the shapes of two reviews"
         }
       ],
       "after": {}
