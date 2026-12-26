@@ -144,12 +144,11 @@ public sealed class Operator
     }
 
     /// <summary>
-    /// IS-A: does the left value's type satisfy the named type (right operand)? The right is the type's name read
-    /// as a value (<see cref="data.@this.Held"/>: a formal <c>"ask"</c> is the word ask). The left follows its
-    /// reference to the Data it names, unread (<c>%said% is ask</c> asks what %said% holds; a reference to nothing
-    /// is no type: false), and that Data answers from its provenance chain — <c>%f% is file</c> never reads the
-    /// file. Only a miss on a value not yet read (a file reference asked <c>is dict</c>) reads it, since that
-    /// question examines the content. A type name the developer wrote that does not exist is their error.
+    /// Whether the left value is one of what the right names: a type, a kind, or a schema. The right is the word read as
+    /// a value (<see cref="data.@this.Held"/>: a formal <c>"ask"</c> is the word ask). The left is followed to the Data
+    /// its variable names (<c>%said% is ask</c> asks what %said% holds), and that answers
+    /// (<see cref="data.@this.Is(string, actor.context.@this)"/>). A left that failed, or names nothing, is the answer
+    /// whatever the word is. When the value isn't one, a word that names nothing is an error.
     /// </summary>
     private static async Task<Answer> IsType(data.@this? left, data.@this? right, actor.context.@this context)
     {

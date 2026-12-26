@@ -116,13 +116,20 @@ public sealed partial class @this
     }
 
     // The hash .NET gives a text, over the number's bytes: it has a key of its own in each process, so one who sends numbers
-    // can't choose many with one hash, which would make a look among them compare each with all.
+    // can't choose many with one hash, which would make a look among them compare each with all. A whole number a long holds
+    // is hashed as one, whatever holds it: 5 is 5.0.
     public override int GetHashCode()
     {
-        System.Span<byte> bytes = stackalloc byte[32];
-        if (!TryIntegerValue(this, out var iv)) System.BitConverter.TryWriteBytes(bytes, AsDouble());
-        // a number longer than that has as many bytes as it needs, a whole number of characters
-        else if (!iv.TryWriteBytes(bytes, out _)) iv.TryWriteBytes(bytes = new byte[iv.GetByteCount() + 1 & ~1], out _);
+        var whole = _value switch { int number => number, long number => number, _ => (long?)null };
+        System.Span<byte> bytes = stackalloc byte[sizeof(long)];
+        if (whole == null && TryIntegerValue(this, out var iv))
+        {
+            if (iv >= long.MinValue && iv <= long.MaxValue) whole = (long)iv;
+            // a longer one has as many bytes as it needs, a whole number of characters
+            else iv.TryWriteBytes(bytes = new byte[iv.GetByteCount() + 1 & ~1], out _);
+        }
+        else if (whole == null) System.BitConverter.TryWriteBytes(bytes, AsDouble());
+        if (whole is { } held) System.BitConverter.TryWriteBytes(bytes, held);
         return string.GetHashCode(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(bytes), System.StringComparison.Ordinal);
     }
 

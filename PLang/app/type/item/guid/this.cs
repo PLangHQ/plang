@@ -102,6 +102,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     public bool Equals(@this? other) => other is not null && Value == other.Value;
     public override bool Equals(object? obj) => Equals(obj as @this);
-    // of its text, whose hash one who sends guids can't work out
-    public override int GetHashCode() => string.GetHashCode(Value.ToString(), System.StringComparison.Ordinal);
+    // the hash .NET gives a text, over its bytes: it has a key, so one who sends guids can't choose many with one hash
+    public override int GetHashCode()
+    {
+        System.Span<byte> bytes = stackalloc byte[16];
+        Value.TryWriteBytes(bytes);
+        return string.GetHashCode(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(bytes), System.StringComparison.Ordinal);
+    }
 }
