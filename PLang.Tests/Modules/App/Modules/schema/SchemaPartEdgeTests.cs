@@ -299,4 +299,89 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
         await Assert.That(person.Is(employee)).IsFalse();
         await Assert.That(employee.Equals(person)).IsFalse();
     }
+
+    // ── schemas that combine each other ──
+
+    // `count` schemas, each with a field that is itself and the next at once, the last with the first
+    private void Ring(int count)
+        => File("ring.schema.json", "{ \"$ref\": \"#/$defs/s0\", \"$defs\": { " + string.Join(", ", Enumerable.Range(0, count).Select(at =>
+            $$"""
+            "s{{at}}": { "type": "object", "properties": { "n{{at}}": { "type": "integer" },
+                "f": { "allOf": [ { "$ref": "#/$defs/s{{at}}" }, { "$ref": "#/$defs/s{{(at + 1) % count}}" } ] } } }
+            """)) + " } }");
+
+    [Test]
+    [Arguments(2)]
+    [Arguments(3)]
+    [Arguments(10)]
+    public async Task SchemasThatCombineEachOther_AreRead(int count)
+    {
+        Ring(count);
+
+        await Within(10, () => Made("{f: {n0: 1, n1: 2}}", "ring.schema.json"));
+
+        await Is("form.f", "s0", true);
+        await Is("form.f", "s1", true);
+        await Is("form", "s1", false);
+        await Refused("{f: {n1: \"x\"}}", "ring.schema.json");
+        await HasProblem("f.n1", "type");
+    }
+
+    [Test]
+    public async Task ASchemaTwiceInAnother_ThirtyDeep_IsAsked()
+    {
+        var defs = Enumerable.Range(0, 30).Select(at => $$"""
+            "d{{at}}": { "allOf": [ { "$ref": "#/$defs/d{{at + 1}}" }, { "$ref": "#/$defs/d{{at + 1}}" } ] }
+            """).Append("\"d30\": { \"type\": \"object\", \"properties\": { \"n\": { \"type\": \"integer\" } } }");
+        File("deep.schema.json", "{ \"$ref\": \"#/$defs/d0\", \"$defs\": { " + string.Join(", ", defs) + " } }");
+
+        await Within(10, () => Made("{n: 1}", "deep.schema.json"));
+
+        await Within(5, async () =>
+        {
+            await Is("form", "d30", true);
+            await Is("form", "text", false);
+        });
+    }
+
+    [Test]
+    public async Task SchemasThatCombineInAMillionWays_AreRefused()
+    {
+        var defs = Enumerable.Range(1, 19).Select(at => $$"""
+            "q{{at}}": { "type": "object", "properties": { "a": { "$ref": "#/$defs/q{{at + 1}}" }, "b": { "$ref": "#/$defs/q{{at + 1}}" } } }
+            """).Prepend("""
+            "q0": { "type": "object", "properties": { "a": { "allOf": [ { "$ref": "#/$defs/q0" }, { "$ref": "#/$defs/q1" } ] }, "b": { "$ref": "#/$defs/q0" } } }
+            """).Append("\"q20\": { \"type\": \"object\" }");
+        File("many.schema.json", "{ \"$ref\": \"#/$defs/q0\", \"$defs\": { " + string.Join(", ", defs) + " } }");
+
+        await Within(10, () => FileRefusedAs("many.schema.json", "many.schema.json", "too many ways"));
+    }
+
+    [Test]
+    public async Task FiftySchemas_EachBuiltOnTheOneBefore_AreRead()
+    {
+        var defs = Enumerable.Range(1, 49).Select(at => $$"""
+            "b{{at}}": { "allOf": [ { "$ref": "#/$defs/b{{at - 1}}" } ], "properties": { "n{{at}}": { "type": "integer" }, "same": { "minimum": {{at}} } } }
+            """).Prepend("\"b0\": { \"type\": \"object\", \"properties\": { \"n0\": { \"type\": \"integer\" }, \"same\": { \"type\": \"integer\" } } }");
+        File("tall.schema.json", "{ \"$ref\": \"#/$defs/b49\", \"$defs\": { " + string.Join(", ", defs) + " } }");
+
+        await Within(10, () => Made("{n0: 1, n49: 2, same: 49}", "tall.schema.json"));
+
+        await Is("form", "b0", true);
+        await Refused("{same: 48}", "tall.schema.json");
+        await HasProblem("same", "minimum");
+    }
+
+    [Test] // a list whose rows may be null is no list of rows that never are
+    public async Task ARowThatMayBeNull_IsAsked()
+    {
+        File("line.schema.json", """{ "type": "object", "properties": { "n": { "type": "integer" } } }""");
+        File("some.schema.json", """{ "type": "array", "items": { "type": ["integer", "null"] } }""");
+        File("each.schema.json", """{ "type": "array", "items": { "type": "integer" } }""");
+
+        await Made("[1, null, 2]", "some.schema.json");
+        await Assert.That(await Text("form.count")).IsEqualTo("3");
+        await Refused("[1, null, 2]", "each.schema.json");
+        await HasProblem("[1]", "type");
+    }
 }

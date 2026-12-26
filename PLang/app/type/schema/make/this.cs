@@ -27,20 +27,11 @@ internal sealed class @this(global::app.actor.context.@this context)
     {
         // the whole may come as json's text; what is inside it is what it is
         if (_place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text) item = Json(text) ?? item;
-        if (item.IsNull && Null(type, item) is { } held) return held;
+        if (item.IsNull && type.Schema?.Nullable == true) return new item.@null.@this(type);
         var made = await Made(type, item);
         if (made != null && type.Schema != null)
             foreach (var rule in type.Schema.Rule) rule.Check(item, made, this);
         return made;
-    }
-
-    // What a row or a value of `type` is when `sent`, a null, came; null when none of its rules takes one.
-    private item.@this? Null(global::app.type.@this type, item.@this sent)
-    {
-        if (type.Schema != null)
-            foreach (var rule in type.Schema.Rule)
-                if (rule.From(sent, type, this) is { } held) return held;
-        return null;
     }
 
     private async System.Threading.Tasks.ValueTask<item.@this?> Made(global::app.type.@this type, item.@this item)
@@ -55,13 +46,13 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (type.Name == "dict" && item is item.dict.@this dict) return await Dict(type, dict);
         if (type.Name == "list" && item is item.list.@this list) return await List(type, list);
 
-        // a structure is made nothing else, but one that is the type already (an image) is its own content
-        var content = type.Name is "dict" or "list" || item.IsNull || !item.IsLeaf && item.Type.Name != type.Name ? null : item;
+        // a rule that takes no such value has told so itself
+        var content = item;
         if (type.Schema != null)
-            foreach (var rule in type.Schema.Rule) content = content == null ? null : rule.From(content, type, this);
-        var made = content == null ? null : type.Make(content, _refusal ??= new global::app.data.@this("", context: context));
-        // the bytes say which kind of image it is
-        if (made is item.image.@this image && !type.kind.IsEmpty && image.Type.kind.Name != type.kind.Name) made = null;
+            foreach (var rule in type.Schema.Rule)
+                if (rule.From(content, type, this) is { } from) content = from;
+                else return null;
+        var made = Of(type, content);
         // json has no word for NaN, or for a number with no end
         var isWritable = (made as item.number.@this)?.BoxedValue switch
         {
@@ -74,10 +65,19 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (made != null && isWritable)
             return type.Schema == null || ReferenceEquals(made.Type.Schema, type.Schema) ? made
                 : made.Retype(type.Kinded(made.Type.kind.IsEmpty ? null : made.Type.kind.Name));
-        _refusal = null;
-        var isFormat = type.Schema?.Rule.Any(rule => rule is global::app.type.item.text.rule.format) == true;
-        Problem.Add(Place(), isFormat ? "format" : "type", $"must be {field.@this.Must(type)}");
+        Problem.Add(Place(), "type", $"must be {field.@this.Must(type)}");
         return null;
+    }
+
+    /// <summary>What <paramref name="type"/> makes of <paramref name="content"/>, a value with nothing in it to walk; null
+    /// when it makes none. A structure is made nothing else, but one that is the type already (an image) is its own
+    /// content.</summary>
+    internal item.@this? Of(global::app.type.@this type, item.@this content)
+    {
+        if (content.IsNull || type.Name is "dict" or "list" || !content.IsLeaf && content.Type.Name != type.Name) return null;
+        var made = type.Make(content, _refusal ??= new global::app.data.@this("", context: context));
+        if (made == null) _refusal = null;
+        return made;
     }
 
     // Where a type says why it refuses a value; one for the walk until a type has.
@@ -127,7 +127,7 @@ internal sealed class @this(global::app.actor.context.@this context)
                 if (each.IsAny) { entries[entry.Name] = entry; continue; }
                 var item = await Read(entry);
                 // a null its type doesn't take is as a value not sent
-                if (item.IsNull && Null(each.Element, item) == null) continue;
+                if (item.IsNull && each.Element.Schema?.Nullable != true) continue;
                 if (await Inside(each.Element, item, entry.Name) is { } value) entries[entry.Name] = value;
             }
         return new item.dict.@this(entries, type);

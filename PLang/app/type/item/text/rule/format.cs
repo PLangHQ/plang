@@ -1,7 +1,7 @@
 namespace app.type.item.text.rule;
 
-/// <summary>What a text says (<c>date-time</c>, <c>image/gif</c>). The field's type makes the value and refuses what is
-/// none, so there is nothing more to check; a problem with it is this rule's.</summary>
+/// <summary>What a text says (<c>date-time</c>, <c>text/md</c>): the value is made of it here, and what makes none breaks
+/// this rule.</summary>
 internal class format : @this
 {
     internal override string Word => "format";
@@ -10,7 +10,11 @@ internal class format : @this
 
     // a format is said in a text; a value that is the type already was made of one
     internal override item.@this? From(item.@this sent, global::app.type.@this type, global::app.type.schema.make.@this make)
-        => sent is text.@this || type.Name == "text" || sent.Type.Name == type.Name ? base.From(sent, type, make) : null;
+    {
+        var made = sent is text.@this || sent.Type.Name == type.Name || type.Name == "text" ? make.Of(type, sent) : null;
+        if (made == null) make.Tell(this, "must be " + global::app.type.schema.field.@this.Must(type));
+        return made;
+    }
 }
 
 /// <summary>A text that is an email address. It stays a text.</summary>

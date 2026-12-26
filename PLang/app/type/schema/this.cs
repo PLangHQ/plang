@@ -10,15 +10,29 @@ public sealed class @this
 {
     /// <summary>A schema of the fields <paramref name="property"/> and the rules <paramref name="rule"/>, read from
     /// <paramref name="path"/>, going by <paramref name="name"/>; one with no path is written where it is used. The fields
-    /// and the rules are all of them, those of each <paramref name="part"/> it builds on too.</summary>
+    /// and the rules are all of them, those of <paramref name="on"/> too: every schema it builds on, all the way, each
+    /// once.</summary>
     internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null, string? name = null,
-        @this[]? part = null)
+        System.Collections.Generic.IReadOnlyList<@this>? on = null)
     {
         Property = property;
         Rule = rule;
         Path = path;
         Name = name;
-        Part = part ?? [];
+        All = [this, .. on ?? []];
+    }
+
+    /// <summary>The schema of a value that is one of <paramref name="all"/> at once, and says nothing of its own; or null
+    /// too, when <paramref name="nullable"/>. It is <paramref name="whole"/> by its name, when that builds on all the
+    /// others.</summary>
+    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, bool nullable, @this? whole)
+    {
+        Property = property;
+        Rule = rule;
+        Path = whole?.Path;
+        Name = whole?.Name;
+        All = all;
+        Nullable = nullable;
     }
 
     /// <summary>What a schema file's name ends with.</summary>
@@ -50,20 +64,25 @@ public sealed class @this
     /// is used.</summary>
     public string? Name { get; }
 
-    /// <summary>The schemas it builds on, all of whose fields and rules every value of it has (<c>allOf</c>): an employee
-    /// that builds on person is a person. They are named, never found by having the same fields.</summary>
-    internal @this[] Part { get; }
+    /// <summary>Every written schema a value of it is one of, each once: itself, and those it builds on, all the way
+    /// (<c>allOf</c>), so an employee that builds on person is a person. They are named, never found by having the same
+    /// fields.</summary>
+    internal @this[] All { get; }
 
-    /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema: this one's, or of one it
-    /// builds on.</summary>
-    internal bool Is(string word)
-        => string.Equals(Name, word, System.StringComparison.OrdinalIgnoreCase) || System.Array.Exists(Part, part => part.Is(word));
+    /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema.</summary>
+    internal bool Is(string word) => System.Array.Exists(All, one => string.Equals(one.Name, word, System.StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether a value of it is one of the schema the file <paramref name="path"/> is.</summary>
-    internal bool Is(item.path.@this path) => path.Equals(Path) || System.Array.Exists(Part, part => part.Is(path));
+    internal bool Is(item.path.@this path) => System.Array.Exists(All, one => path.Equals(one.Path));
 
-    /// <summary>Whether a value of it is one of <paramref name="schema"/>: this very one, or one it builds on.</summary>
-    internal bool Is(@this schema) => ReferenceEquals(this, schema) || System.Array.Exists(Part, part => part.Is(schema));
+    /// <summary>Whether a value of it is one of <paramref name="schema"/>: of every one that is of, and no null where that
+    /// takes none.</summary>
+    internal bool Is(@this schema)
+        => ReferenceEquals(this, schema) || (schema.Nullable || !Nullable) && System.Array.TrueForAll(schema.All, All.Contains);
+
+    /// <summary>Whether a row of a list, or a value of a dict of one type, may be null, held as a null of its type. A field
+    /// that may be says so itself (<c>property.Nullable</c>).</summary>
+    internal bool Nullable { get; }
 
     /// <summary>The fields, each with its type, whether it may be null, and what it is when it wasn't sent. None for the
     /// schema of a value that has no fields.</summary>
