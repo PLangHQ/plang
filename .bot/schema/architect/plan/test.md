@@ -213,6 +213,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12y | 12u inside a part's field (112): `a` has a `not` or an `if` on `q`, said by a `then` and by an `anyOf`'s option; made, made again, and `set %form.a%` | `q` is kept, whatever its value, as when the file's own `a` says it |
 | 12z | the rule over random files (112), a fixed seed: `if`, `then`, `else`, `not`, `allOf`, rows, three deep, no `anyOf` | a value made again of what was made is the same |
 | 12aa | over 12z's files and values (113): each name that was sent, that an `if` or a `not` names at that place, and whose question is asked of the value (said by the file, or by a part that applies) | it is in what was made, where the value has fields. Red until 12y is fixed |
+| 12ab | a field `pet` that is `anyOf` cat or dog, and an `if` in the file that asks about something inside `pet` (118); the same with a `not` in a `then`; made, and after `set %form.pet%` | `%form.pet!type%` is cat or dog and `is cat` answers, as when the file has no `if` |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
@@ -267,6 +268,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8p | over 8o's writes (113): each place sent in v that any part of the file names there, whether the part applies or not | it is in `%form.x%`, or the write is refused naming a place. Never gone with nothing said |
 | 8q | the file holds `k` to "a" while `v` is "x" (114, a mutation that lived): `set %form.k% = "b"`, then `set %form.v% = "y"`, `validate` | all go: only the file alone takes the first write |
 | 8r | a part that doesn't apply says `address.state` as a number (114, a mutation that lived): `set %form.address% = {street, state: "abc"}` | refused, naming `address.state`; `%form%` as it was |
+| 8s | a part that doesn't apply says `a` is `{q}` and closes it (`"additionalProperties": false`), the file says `a` is `{q}` (118): `set %form.a% = {q, p}` | taken, `p` left out, as `as` does. A name some part of the file has is still refused, as 8k |
+| 8t | `a` is `{n: number, q: number}`, and if `a.n` is 9 then `a.q` is at most 10 (118): `set %form.a% = {n: "9", q: 50}`, the 9 sent as a text | refused at `a.q`. Must go red when `IsAsked` always answers no; if it can't, the method goes |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
@@ -313,6 +316,7 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 28 | a 502 that says json and is an html page (114, 117) | the step fails with the 502, its message with the text; `%!error.message%` in the handler works; `%!error.detail.body%` is set and written out as the text it is; a field of it (`%!error.detail.body.title%`) stops: the step's error is still the 502, with why the body can't be read as json (MaterializeFailed) in its list. A good answer the same, with that as its own error |
 | 29 | a field only a `then` names, one only an `else` names, one inside the `address` a `then` gives, in a list's row; the side not applied (115): read in every kind of step, `exists`, `set default`, `is empty`; beside them a name only an `anyOf`'s option that wasn't taken has, and one nothing has | empty; false; filled; true. The last two stop the step |
 | 30 | `%!error.detail%` and `%!error.detail.body%` (115) | the dict, and a field of it; `%!error.details%` isn't there |
+| 31 | a request with `Unsigned=true` answered by a signed `application/x+plang`, `APPLICATION/X+PLANG`, `text/html+plang` and `application/plang` (118): a good answer, a stream, a 403 | the first two: refused, `UnsignedPlang`, for every spelling. The 403: still the 403, its body not kept, `UnsignedPlang` in its list. A stream of a signed request: each line is checked, for every spelling |
 | 23 | what fits is asked as today (108) | one request, the same body |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
