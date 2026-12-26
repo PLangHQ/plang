@@ -52,3 +52,18 @@ Linear in the parts, up to about a third more where many `if`s stand side by sid
 
 - The live model, and a secret through the llm step by my own probe: the suite's rows and security's reading of 50bfde3ac are what stand for it.
 - No deletion tests this round.
+
+## After 191 (e5b8d900d, counted at 625e6c1e2)
+
+**The count, security's file:** 41 / 90 / 152 / 249 types built at 40 / 121 / 364 / 1,093 objects, so 249 for 249 sets. At 1,093 objects 515 MB → 303 MB by the same counters (the coder's probe: 616 → 379).
+
+| One check, value only | before 180's fix | v31 | after 191 |
+|---|---|---|---|
+| ordinary, one `if` | 128 KB | 129 KB | 130 KB |
+| 20 / 100 / 300 `if`-`then`s | 211 / 617 / 1,590 KB | 247 / 796 / 2,133 KB | 238 / 753 / 1,993 KB |
+| 300 fields asked inside | 3,505 KB | 4,116 KB | 4,066 KB |
+| 1,000 rows, ten `if`s | 124 MB | 134 MB | 124 MB |
+
+**Can two alike types differ in something a value shows?** Tried: every time `Alike` took a type as one already seen, Strict, Template, family, C# class, the kind's class and the face of the two were compared. 174,334 pairs on security's file and 579 over the schema suite (2,396 tests, the 6 red all S8xx): **no difference**. By reading, the same: what `whole` makes goes through `Typed`, never strict and never a template, and the one type a program declares for a value is the first of its set.
+
+The naming points of finding 2 are mended (`Key`, `_schema`, `Numbered`). Finding 3 stays, as the architect said. Cosmetic: `_whole[key] =Typed(…)` and `_type[key] =Never(…)` miss a space (`schema/whole/this.cs`).
