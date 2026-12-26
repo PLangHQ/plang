@@ -1040,6 +1040,33 @@
         "status": "reported",
         "notes": "does not work as an override alone"
       }
+    },
+    {
+      "id": "0af38784-3939-4d25-9381-daf9030f4d3a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T09:45:00Z",
+      "timestamp_end": "2026-12-26T10:01:44Z",
+      "intent": "Review the fixes of 118 with 115, 119, 120 (v16)",
+      "before": {
+        "assumptions": "coder gate clean",
+        "risk": "Sided not ending on self-referring files"
+      },
+      "plan": ".bot/schema/codeanalyzer/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v16/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, random test, rows table, gate, one mutation reverted"
+        }
+      ],
+      "after": {
+        "status": "FAIL, to coder",
+        "notes": "exponential side composition"
+      }
     }
   ]
 }

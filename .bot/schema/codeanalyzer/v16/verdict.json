@@ -1,0 +1,1 @@
+{"status":"fail","summary":"v16: self-referring schema files grow exponentially and stack-overflow; an anyOf field is still dict under an applying then; a small false refusal remains"}

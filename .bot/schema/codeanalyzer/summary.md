@@ -40,3 +40,7 @@ http `code/Default.cs:471,639`, (3) `make/this.cs:167` false refusal, `IsAsked` 
 Next for me: the architect's `data<T>.Fail` throws trial (mutation only, nothing kept).
 
 Trial (`data<T>.Fail` throws): `v15/trial-read-throws.md`. Reverted, nothing kept. Next: v16 on the coder fixes for 118.
+
+## v16 — fixes of 118 with 115, 119, 120 (b0f7bc916): FAIL
+Report `v16/report.md`. For the coder: a limit for `Sided` (15 files stack-overflow), `anyOf` name under an applying `then`,
+one rest of the false refusal. My three v15 findings: 2 and 3 fixed (but for that rest), 1 fixed for a condition only.
