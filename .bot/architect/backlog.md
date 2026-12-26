@@ -444,6 +444,14 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - **Signed mobile code** (2026-05-06): a server ships an actions list as Data; the client verifies the signature and runs it in a level-0 sandbox through a new `actions.run`. Needs a privilege level on the actor and a mime for actions-as-data. Deferred until there is a consumer. Ingi's.
 - **An audio transcription module** (2026-05-29): none exists; when built, read https://nemorize.com/roadmaps/building-real-time-voice-agents-from-scratch as design reference.
 
+- **Promises: what an app always or never does, checked on its built code** (2026-12-26, a talk; Ingi: "Now that we have schema, can we make plang more proof abled, not sure what it means or how", and to the sketch below "Sounds about right"). Not designed, no branch picked. Its own branch, not part of `schema`.
+  - The developer writes what must always hold ("nothing is sent over the network", "only goals in /admin delete a user", "%user.email% is only sent to our mail service"). Every build checks all the goals against it, in plain code with no LLM, and a broken one stops the build, naming the goal and the step.
+  - For whom: my suggestion, the person who runs somebody else's app. Their own plang checks the built code before it starts and says what the app can't do. The developer gets the same check at the build.
+  - Three answers, never two: kept, broken, can't tell. Can't tell: a goal whose name is in a variable, a loaded dll or sh, a url or a path from a variable.
+  - It proves things about the built code, never that the LLM understood the words. Proofs of calculations are left out.
+  - What is there: an action's `RequiresCapability` (network, process, llm, browser; 8 actions, read today only to tag tests), test discovery's walk over the goals a test calls, the build's walk that follows variables through a goal, and `schema` stage 8, a first small proof (a field the schema doesn't have stops the build).
+  - Open: which actions touch what, since only 8 say it (a file, a secret, a program that is started can also reach the network); where promises are written; how an app's promise and the permission question fit together (one is told before, the other asked when it happens); who signs it.
+
 ## Future (Ingi said "future"; never offered as next work)
 
 - A database module (2026-10-26: "3 future").
