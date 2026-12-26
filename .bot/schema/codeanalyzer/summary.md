@@ -114,6 +114,11 @@ reads itself (IDecode), a code.load dll included.
   measure work done at birth that nobody asked for, in the core types, variable, call, context, goal/step/action; a table
   biggest first (place, what is made, who asks, bytes, births per request and per root start, commit). No fix.
 
+## v29 (stage 6, at 710ecbb6e): NEEDS WORK, small
+- The C# does what 168-177 say. Open: `query.notes.md` still says never to write `"retry": 0` (the builder's);
+  `file.Literal` a naked list, `Named()`/`Shape()`, `ToString()` in OpenAi (the coder's). Report: v29/report.md.
+- **Next: decision 174** (above).
+
 ## Notes taken before v28: 277537b69, 5390a365d (165), payments (164), a sub app
 - 277537b69 probed early: v27's finding 1 is mended. The empty default's `choice<visibility>` name fails nothing through
   `list.add`, a row set, or the store and a snapshot; same output as before c0fcec0bd.

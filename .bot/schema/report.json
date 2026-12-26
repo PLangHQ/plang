@@ -1639,6 +1639,34 @@
         "health": "same behaviour, fewer bytes",
         "notes": "stage 6 next, then 174"
       }
+    },
+    {
+      "id": "7bb3cf15-583f-4b8b-9f1a-d1a2127c3a51",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T20:41:00Z",
+      "timestamp_end": "2026-12-26T20:56:24Z",
+      "intent": "Review stage 6 (the llm step schema)",
+      "before": {
+        "assumptions": "as ruled in 168-177",
+        "risk": "a secret written into a file and sent"
+      },
+      "plan": ".bot/schema/codeanalyzer/v29/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v29/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "diffs read, probes, C# suites; no source changed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "C# as ruled",
+        "notes": "teaching line to the builder, small shapes to the coder"
+      }
     }
   ]
 }
