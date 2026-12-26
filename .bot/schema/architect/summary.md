@@ -226,7 +226,7 @@ plang can't tell a typo from a field a service left out unless the program says 
 
 ## Open
 
-- **For stage 8: one case of S801** (a misspelt field stops the build) is red in some gates and green in others before anything of stage 8 is built (the coder, 2026-12-26); it isn't always the same case: once the createUser one, once the one with a dict's schema written in the step. A test that is green now and then passes for a reason that isn't its own. The test designer finds which case and why before stage 8 starts.
+- ~~For stage 8: one case of S801 comes and goes~~: it doesn't, all three are red every time. The coder's list of red tests had lost a line that the log glued onto another (2026-12-26); the script now compares the two counts.
 
 - **For stage 8: what `%form!type.schema%` shows.** Written out by itself it is an error that names a C# class (v26; older than the kinds), while its `name`, `path` and fields answer. A type in text is the word it goes by, so its schema would be the file's name. Goes to Ingi with 53.
 
