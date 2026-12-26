@@ -185,6 +185,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 18 | data 65 deep | refused |
 | 19 | `uniqueItems` on 100,000 rows | within 60 seconds: every pair compared would be five billion |
 | 19a | `uniqueItems` on 100,000 numbers chosen to have one hash, all different (56): doubles, and whole numbers that land together | as row 19 | red by reading |
+| 19b | `uniqueItems` on 100,000 values whose two halves are chosen against `HashCode.Combine` (63): for j from 0 to 131,071, low half = (j · 2^15) · 2828982549 and high half = −(j · 668265263) · 2828982549, both mod 2^32; read as a double's bits (the finite ones), as a whole number of 64 bits, as a date's ticks and a duration's (those in range) | as row 19, each kind | doubles, dates, durations red by calculation; whole numbers to be run |
 | 20 | a pattern and a text made to stall a regex | answers at once |
 
 ## Stage 3: a later write
@@ -249,18 +250,22 @@ One test for each thing `start.md` shows the developer, one behaviour in each, e
 | P4 | `write out %form.phnoe%` | stops, naming `phnoe` | 1, rewritten |
 | P5 | `set default %form.phone% = "none"`, not sent and sent | written; left alone | 1, rewritten |
 | P6 | `if %form% is createUser`, `is dict`; on a plain dict | true, true; false | 1, rewritten |
-| P7 | `if %form!type% = "createUser"`, `is "createUser"`, `equals "createUser"` (52) | true, three times | 1 |
+| P7 | `if %form!type% = "createUser"`, `is "createUser"`, `equals "createUser"`, and `is createUser` without the quotes (52). Only words can say the four apart: formal holds two of them | true, four times | 1 |
 | P8 | `validate %data% as createUser.schema.json`, data that fits | `%data%` is a createUser, its `age` a number | 1 |
 | P9 | the same with data that doesn't fit, `on error call ShowProblems` | the goal runs and reads what was sent; `%data%` as it was | 1 |
 | P10 | said in other words, one of them in Icelandic (44) | the same as P8, each time | 1 |
-| P11 | `set %orders% = %rows% as list of order.schema.json`, then a `foreach` over it | each row an order; a wrong row is told by its place, `[1].count` | 1 |
+| P11 | `set %orders% = %rows% as list of order.schema.json`, then a `foreach` over it | each row an order | 1 |
+| P11a | the same with a wrong row | told by its place, `[1].count` | 1 |
 | P12 | `set %contact% = %request% as {name: text, phone: text}` | the fields made, a missing one empty, a misspelt one stops | 1 |
 | P13 | `set %price% = %rates% as dict of number` | `"3"` is 3, a missing name is empty | 1 |
 | P14 | an address that wasn't sent: `write out %form.address.street%`, `%form.address.stret%` | empty; stops | 1 |
-| P15 | `write out %form%`, and save it to a file and read it | the plain data, nothing about createUser | 1 |
-| P16 | a file with a `default`, and one with `"additionalProperties": false` | filled in when not sent; stops, naming the extra field | 1 |
+| P15 | `write out %form%`, and save it to a file and read it | the plain data, nothing about createUser. What was written out is looked at too, not only what was saved | 1 |
+| P16 | a file with a `default` | filled in when not sent | 1 |
+| P16a | a file with `"additionalProperties": false` | stops, naming the extra field | 1 |
 | P17 | a rule of each kind in one file (`minLength`, `pattern`, `enum`, `minimum`, `format: email`) | each told by its field and what is allowed | 2, rewritten from the one with `adult` |
-| P18 | `if %anna% is person`, an employee; `set %p% = %anna% as person.schema.json` (46) | true; a person's fields only | 2 |
+| P18 | `if %anna% is person`, an employee (46) | true | 2 |
+| P18a | `set %p% = %anna% as person.schema.json` (46) | a person's fields only | 2 |
 | P19 | a file with `if`/`then`: `pay` is `card`, so `cardNumber` is required | asked for when it applies, not when it doesn't | 2 |
+| P20 | a `set` that wants the shape, said in three other ways than the one the LLM is shown (`set %x% = %y% as z.schema.json`, which the other tests use) | the same as P1, each time | 1 |
 
 `set %form.age% = 12` comes with stage 3, what a missing field does without a schema with stage 4, the llm's schema with stage 6 and a sensitive field with stage 7: each stage writes its own here before its code.
