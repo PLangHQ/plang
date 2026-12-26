@@ -409,7 +409,7 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 16 | the answer handed straight to a call | the callee gets a review |
 | 17 | a tool's parameters | the same as today for each plain type, but a `dict` is an "object" (82; "string" today), and a date or a time says its `format` too (168); a `list of text` says its rows are strings |
 | 18 | a schema with a `sensitive` field (stage 7) | the answer's field is a secret; what the model is sent says it's a string, of the format `sensitive`, as a file would (168) |
-| 19 | at build: a query with a schema (a file, the short form, `list of`), then a set with no `as`; then run, with a goal after `%!app.type.dict.on.create%`, which a review is one of (171) | the set gets no type (168); `%review%` is a review, and the goal ran once for it |
+| 19 | at build: a query with a schema (a file, the short form, `list of`), then a set with no `as`; then run, with a goal after `%!app.type.dict.on.create%`, which a review is one of (171; it doesn't run today, 173: red until Ingi has said whether it should) | the set gets no type (168); `%review%` is a review, and the goal ran once for it |
 | 20 | `Format=md` beside a schema's file and beside the short form; beside free words (82) | refused, at the build too, and the model isn't asked; the words are sent, and the answer is text of kind md. Today the schema and the words are dropped unsaid |
 | 21 | `Schema=""`, when the step is built and when it runs (101) | no schema: the build doesn't answer json, and the model is asked as with none |
 | 22 | a file whose sensitive field has an `enum`; a `const`; a `default`; `examples`; the same in a file it names; `examples` on the whole, which holds the field; a field that is sensitive by `$ref`, with a `const` in an `if` (168, 169); `examples` on a plain field of person's, which employee's file, building on it, says is a secret (170). A `pattern` on it; a `description` | refused, naming the field and nothing of what it holds, and the model isn't asked. The same file in a set is as before. Sent, both |
@@ -417,8 +417,9 @@ The model is a test's own (no network): it answers what the test says, and keeps
 | 24 | `Limit={tool: 1}`, the model asks for a tool again, with a schema and without (168) | an error, `%review%` isn't set; as today, `!Truncated` |
 | 25 | `%review!Schema%` with a file, and with free words (168) | `review`; the words |
 | 27 | a query that continues one with a schema, with `Format=md` of its own (170) | asked for md, with no schema, and the answer is text of kind md |
-| 28 | an llm step with `list of number`, answered `[1, "x"]` (171) | doesn't fit, the problem names the row, and it is asked again when a retry is left |
+| 28 | an llm step with `Schema={name: "list", kind: "number"}`, answered `[1, "x"]` (171) | doesn't fit, the problem names the row, and it is asked again when a retry is left |
 | 29 | no `Limit` in the step (172): a schema and an answer that never fits; a validating goal that always says no, with no schema; each with `Limit={retry: 0}`; a `Limit` that names only `token` | asked twice, then the error, both; asked once; twice. Nothing of a retry is on the program's output, and debug has it |
+| 30 | `Schema=%review!Schema%` beside `Format=md`; `Format=JSON` beside a schema; `{name: "Dict", schema: {…}}`; a tool with a parameter whose type is a file (173) | refused, the model isn't asked; asked for as json; a schema; the request has no `$ref` in it |
 | 26 | with a schema: an answer that never fits; one that is no json; the tool limit (169) | nothing of the answer is in the error, its `detail` neither |
 
 ## Stage 7: a sensitive field
