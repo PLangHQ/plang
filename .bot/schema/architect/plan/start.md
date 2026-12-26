@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-25:** ready for the coder once `sensitive` is merged in and stage 1's tests have run on that. Every decision is made (`../summary.md`), and Ingi has said yes to the additions to the locked core, at the bottom, and to `default`. Nothing is added to `View` (26).
+**Status, 2026-12-26:** stage 1 is done and stage 2 is half built (every rule but `$ref`, `allOf`, `if`, `anyOf`, `oneOf`, `not` and `dependentRequired`). Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
 
 ## Why
 
@@ -162,7 +162,7 @@ Each is red tests, coder, codeanalyzer. The builder builds the goals.
 | 3 | **A later write** is checked | the agreed shape |
 | 4 | **Missing is an error for all data.** `if %user.phnoe% is empty`, `%price[product]%`, `%items[5]%`, an option (`git push %user.branch%`), a call's parameter: not in the data and not defined stops the step. The error gives the ways out: `if variable … exists`, `set default … to empty`, a schema. A filter on rows (`where phone is empty`) names no variable and stays as it is, and `{{ name }}` in a page prints nothing | 2 |
 | 5 | **Kept and sent** | 8 |
-| 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). It is sent as json schema. A schema in free words is sent and not checked. `write to %review% as review.schema.json` on an llm step means the same as `schema: review.schema.json`: the LLM that builds the step puts it on the llm action (taught, 44), and the variable's type comes from there | 7, 33 |
+| 6 | **The llm step's `schema`** is the same schema. The answer is made that type. When it doesn't fit, the llm is told the problems and asked again, by the retry that exists (`Limit.retry`, `OpenAi.cs`). A file is sent as it was written, with its descriptions, and the short form as json schema (76). A schema in free words is sent and not checked. `write to %review% as review.schema.json` on an llm step means the same as `schema: review.schema.json`: the LLM that builds the step puts it on the llm action (taught, 44), and the variable's type comes from there | 7, 33 |
 | 7 | **A sensitive field** (`sensitive` is merged) | 6 |
 | 8 | **The build stops** on a field the schema doesn't have, on the walk that follows variables through a goal (`goal.step.list.Scope`). Left to the run: no schema, a goal handed the variable, the steps after a `call`, a field only some of an `anyOf` have | 3 |
 
@@ -181,7 +181,7 @@ Security goes over the last two when stage 2 is done.
 
 ## Goes away
 
-- `OpenAi.MapPlangTypeToJsonSchema` and `BuildParamSchema` (`module/llm/code/OpenAi.cs:720-774`), a switch on type names: a type writes itself as json schema (stage 6). The rest of that file's helpers wait for the provider work, as told to Ingi.
+- `OpenAi.MapPlangTypeToJsonSchema` and `BuildParamSchema` (`module/llm/code/OpenAi.cs:720-774`), a switch on type names: the schema's own writer, beside its reader, says a type as json schema (stage 6, 76). The rest of that file's helpers wait for the provider work, as told to Ingi.
 - In `variable.set`: the two comparisons of a type's name and kind by hand (`Start`), which would take a plain dict for a createUser. The type answers.
 - In `Operator` (`data/Operator.cs`): a missing left side answering false for a step's own variable (stage 4). A filter keeps it.
 - The tests that pin the old answer for a missing field, named by the test designer before stage 4.

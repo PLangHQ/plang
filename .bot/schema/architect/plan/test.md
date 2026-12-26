@@ -241,12 +241,90 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named.
 
-## Stages 5 to 8, in short
+## Stage 5: kept and sent
 
-- **5, kept and sent:** the store and a snapshot give the type back (`is createUser`, a missing field empty, an unknown one an error, a write checked). A file, http, another plang app, `write out` and `--debug` show nothing of it, a file by its bytes. The schema changed or deleted since: values as they were, an error only at a field that isn't there. Reading back opens no file until then. A test for each place that makes a type again (`start.md`, "What must hold"). The store part of 45af is here too: a value of `event.schema.json` saved and read back still goes by its whole file name (73). A createUser comes back as a dict today (probed by the test designer).
-- **6, the llm:** the answer is made the type; wrong once, then right: asked twice, and the second message names the problems; wrong each time: the error, after `Limit.retry`. A file, the short form, free words sent and not checked. What goes to the model is json schema. Both ways of writing it (33) build to the same: the schema on `llm.query`, the same type on the set, for a file, the short form and `list of`; `as number` stays on the set. An answer that goes straight into a call is checked too. A tool's parameters look as before.
-- **7, a sensitive field:** `minLength` checked, then a secret; the problem never shows it, nor how long it is; `%form%` sent whole stops. A secret in the data fits it and stays the same secret; in a text field the problem says to write `"format": "sensitive"` (27).
-- **8, the build:** stops at `%form.phnoe%` after a set with a schema, in the same goal, in a loop over `list of order`, and in an `if`'s body. Not after a `call`, in a goal handed the variable, or with no schema. A field only one of an `anyOf` has is left to the run.
+First a list: every place that writes in the store's view (a saved setting, a snapshot, what a cache keeps on disk, the llm's kept answer), and every place that makes a type again. A row below is asked of each place on the list.
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | a createUser kept and read back: `is createUser`, `is dict`, `%x!type%` | true, true, `createUser`; a dict today |
+| 2 | the same: `%x.phone%` not sent, `%x.phnoe%`, `set %x.age% = 12` | empty; stops; the error, as before it was kept |
+| 3 | `list of order`, `dict of number`, the short form, a schema inside another, kept | each its type, all the way in |
+| 4 | reading it back, and `is createUser` | the schema's file isn't opened (the file is deleted before the read) |
+| 5 | the file deleted since: a field that is there, a field that isn't, a write | the value; the error names the file; the error names the file |
+| 6 | the file changed since: `age` 12 was allowed and isn't now | the value as it was; `validate %x% as` its schema stops |
+| 7 | an employee kept, `if %x% is person` (46) | true: its own file is opened to answer. Deleted: the error names it |
+| 8 | the store cases of 45af: a value of `event.schema.json` (73) | still `event.schema.json`, `is event` false |
+| 9 | `write out`, a file, an http body, another plang app, `--debug`, a log | the same bytes as the plain dict's, a file compared byte by byte |
+| 10 | data from outside that says it is one (`{"@schema": …}`, a `type` with a `schema` in it, in http and in a file) | plain data: no file is opened, `is createUser` false |
+| 11 | a sub app over the same folder, handed a createUser | its type, and no file read again |
+| 12 | a snapshot resumed in an app whose folder doesn't have the file | as 5 |
+
+## Stage 6: the llm
+
+The model is a test's own (no network): it answers what the test says, and keeps what it was asked. Decision 76 is what these rows follow.
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | `Schema="review.schema.json"`, an answer that fits | `%review%` is a review, `"8"` is 8, a field left out empty, a misspelt one stops |
+| 2 | the short form as 18 has it, `list of`, `dict of number` | each made |
+| 3 | free words: `{score: "1 to 10", why: "one sentence"}`, a text, `{"name": "text"}`, a json schema's own content read from a file into a variable | sent and not checked, the same characters to the model as today |
+| 4 | an answer that doesn't fit, then one that does | asked twice. The second message names each problem by its field, and holds nothing of the first answer |
+| 5 | an answer that never fits | asked `Limit.retry` times more, then the `ValidationError`, its problems in `%!error.validation.list%`; `%review%` isn't set |
+| 6 | an answer that is no json, with a schema; with `Format=json` alone | asked again, as 4; today's `JsonParseError`, asked once |
+| 7 | what the model is sent for a file | the file's content as it was written, its `title`, `description` and `examples` with it |
+| 8 | a file that names others (`$ref`, `allOf`), two that name each other | each file's content once, under the name it is called by |
+| 9 | what the model is sent for the short form | json schema. Read by the file's own reader it gives the same type, for each type a field may have |
+| 10 | the file is missing, or no schema | the step's error, and the model isn't asked |
+| 11 | the file's name from a variable (34, 48) | refused, and the model isn't asked |
+| 12 | an answer kept from before (the cache) | the same value as a fresh one, its type with it. The file changed since: asked again |
+| 13 | an answer that doesn't fit | never kept in the cache |
+| 14 | `OnValidateResponse` beside a schema | asked only when the answer fits, with what it gets today; the two share `Limit.retry` |
+| 15 | a query that continues one, with no schema of its own | the one it continues is sent, as today, and checked too |
+| 16 | the answer handed straight to a call | the callee gets a review |
+| 17 | a tool's parameters | the same as today for each plain type; a `list of text` says its rows are strings |
+| 18 | a schema with a `sensitive` field (stage 7) | the answer's field is a secret; what the model is sent says it's a text |
+| 19 | at build: a query with a schema, then a set with no `as` | the set gets the type: the file's name as written, the short form, `list of` |
+| 20 | another `Format` than json beside a schema | probe it, and tell the architect what happens today |
+
+## Stage 7: a sensitive field
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | `"password": {"type": "string", "format": "sensitive", "minLength": 12}`, sent | a secret; `write out %form.password%` and `write out %form%` show `****`; used in a step that asks for it, its characters go |
+| 2 | sent too short; one that breaks a `pattern`, an `enum`, a `const` | the problem says what it must be, and neither the characters, nor how many came, nor (for `enum` and `const`) what is allowed |
+| 3 | a secret in the data, in that field (27) | fits, and is the same secret; its rules look at its characters |
+| 4 | a secret in the data, in a text field | the problem now tells the way out: `"format": "sensitive"` |
+| 5 | not sent, not required; `required` and not sent; a null | empty; told; as stage 1 |
+| 6 | a `default` | filled in, and a secret |
+| 7 | `%form%` sent whole (http, a file) | stops, naming `password` (`SecretInside`) |
+| 8 | kept and read back (stage 5) | a secret still |
+| 9 | `set %form.password% = "short"` | the error as 2, `%form%` as it was |
+| 10 | `uniqueItems` on two equal secrets, a list of them and inside rows (66) | the same, so a problem, that shows neither; two different ones fit |
+| 11 | the short form, `{name: text, password: sensitive}`; `list of sensitive` | as 1; each row |
+| 12 | an `if` or an `anyOf` that asks about a secret's field | answered on its characters, and no problem tells which way it went by showing them |
+
+Row 2's last part is new: a file may hold a secret's own value in an `enum` or a `const`, and the message lists what is allowed today.
+
+## Stage 8: the build
+
+The build says no only when it is sure. A stop that is wrong is worse than one left to the run, so the rows that must stay quiet are as many as those that stop.
+
+| # | Goal | Expected |
+|---|---|---|
+| 1 | a set with a schema, then `write out %form.phnoe%`: a file, the short form, `list of` by its row (`%orders[0].phnoe%`) | stops; the error names the field, the schema and the fields it has |
+| 2 | the same in an `if`'s body, in an option, in a text with more in it, in a call's parameter, on the left of a `set` | stops, each |
+| 3 | `%form.address.stret%`; `%form.count%`, a dict's own member; `%form.items.count%` | stops; builds; builds |
+| 4 | a `foreach` over a `list of order`, the row's field misspelt in its own steps | stops |
+| 5 | an llm step with a schema, then `%review.scroe%` | stops |
+| 6 | no schema; a goal handed the variable; after a `call`; in an `on error` goal; in an event's goal | builds |
+| 7 | `%form%` set again to something else, before; in one side of an `if` only | asks the last one; builds, since either may have run |
+| 8 | a field only one part of an `anyOf`, an `if` or a `dependentRequired` has | builds |
+| 9 | `"additionalProperties": true`; `dict of number` | a name the file doesn't have builds, since only the data says; any name builds |
+| 10 | a field of `allOf`'s file (46) | builds; one neither has stops |
+| 11 | a goal that hasn't changed, the file has | isn't built again (3); caught at the run |
+
+Two parts wait for Ingi before they get rows: a schema's file that is missing or broken at build, and the app's schema names shown to the LLM that builds (53).
 
 ## The plang tests, in words (62)
 
@@ -280,4 +358,20 @@ One test for each thing `start.md` shows the developer, one behaviour in each, e
 | P20 | a `set` that wants the shape, said in three other ways than the one the LLM is shown (`set %x% = %y% as z.schema.json`, which the other tests use) | the same as P1, each time | 1 |
 | P21 | `event.schema.json`: `if %x% is event.schema.json`, `if %x% is event` (73) | true; false | 1 |
 
-`set %form.age% = 12` comes with stage 3, what a missing field does without a schema with stage 4, the llm's schema with stage 6 and a sensitive field with stage 7: each stage writes its own here before its code. Stage 7 also gets `uniqueItems` on two equal secrets (66).
+The later stages:
+
+| # | The developer writes | It shows | Stage |
+|---|---|---|---|
+| P22 | `set %form.age% = 12`, and `= 42` | refused, `%form%` as it was; written | 3 |
+| P23 | `add %line% to %order.items%`, a right line and a wrong one | added; refused, the order as it was | 3 |
+| P24 | `if %user.phone% is empty`, no `phone` and no schema | stops, and the error gives the ways out | 4 |
+| P25 | `set default %user.phone% to empty`, then the same `if` | true | 4 |
+| P26 | a createUser kept by plang and read back, then `if %x% is createUser` | true | 5 |
+| P27 | an llm step with `schema: review.schema.json, write to %review%` | `%review.score%` is a number, and it is a review | 6 |
+| P28 | the same with `write to %review% as review.schema.json` (33) | the same | 6 |
+| P29 | an llm step with `schema: {sentiment: text, score: number}` | made; a misspelt field stops | 6 |
+| P30 | an llm step whose schema is described in words | the answer as today | 6 |
+| P31 | a file with `"format": "sensitive"`, `write out` the field and the whole | `****`, twice | 7 |
+| P32 | the same, sent too short, the problem written out | says what it must be, and nothing of what was sent | 7 |
+
+An answer that doesn't fit can't be had from a real model on demand, and a goal that must not build isn't a test that runs: stage 6's retries and stage 8 are C#'s. The llm's tests are recorded live by the builder.
