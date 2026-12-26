@@ -87,9 +87,72 @@
     },
     {
       "index": 1,
-      "text": "save %body% to 'kept.plang'",
+      "text": "set %price% = %body.price%",
       "line": {
         "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%price%",
+              "variable": [
+                {
+                  "text": "%price%",
+                  "code": [
+                    {
+                      "variable": "price"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%body.price%",
+              "variable": [
+                {
+                  "text": "%body.price%",
+                  "code": [
+                    {
+                      "variable": "body"
+                    },
+                    {
+                      "property": "price"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "save %price% to 'workspace/kept.plang'",
+      "line": {
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -102,7 +165,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "kept.plang"
+              "value": "workspace/kept.plang"
             },
             {
               "name": "Value",
@@ -110,13 +173,13 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%body%",
+              "value": "%price%",
               "variable": [
                 {
-                  "text": "%body%",
+                  "text": "%price%",
                   "code": [
                     {
-                      "variable": "body"
+                      "variable": "price"
                     }
                   ]
                 }
@@ -127,10 +190,10 @@
       ]
     },
     {
-      "index": 2,
-      "text": "read file 'kept.plang', write to %back%",
+      "index": 3,
+      "text": "read file 'workspace/kept.plang', write to %back%",
       "line": {
-        "number": 5,
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -143,7 +206,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "kept.plang"
+              "value": "workspace/kept.plang"
             }
           ]
         },
@@ -210,10 +273,10 @@
       ]
     },
     {
-      "index": 3,
-      "text": "assert %back.price.type.name% equals \"number\"",
+      "index": 4,
+      "text": "assert %back.type.name% equals \"number\"",
       "line": {
-        "number": 6,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -234,16 +297,13 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%back.price.type.name%",
+              "value": "%back.type.name%",
               "variable": [
                 {
-                  "text": "%back.price.type.name%",
+                  "text": "%back.type.name%",
                   "code": [
                     {
                       "variable": "back"
-                    },
-                    {
-                      "property": "price"
                     },
                     {
                       "property": "type"
@@ -260,10 +320,10 @@
       ]
     },
     {
-      "index": 4,
-      "text": "assert %back.price.value% equals \"42\"",
+      "index": 5,
+      "text": "assert %back.value% equals \"42\"",
       "line": {
-        "number": 7,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -284,16 +344,13 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%back.price.value%",
+              "value": "%back.value%",
               "variable": [
                 {
-                  "text": "%back.price.value%",
+                  "text": "%back.value%",
                   "code": [
                     {
                       "variable": "back"
-                    },
-                    {
-                      "property": "price"
                     },
                     {
                       "property": "value"
@@ -307,10 +364,10 @@
       ]
     },
     {
-      "index": 5,
-      "text": "assert %back.price.value!type% equals \"text\"",
+      "index": 6,
+      "text": "assert %back.value!type% equals \"text\"",
       "line": {
-        "number": 8,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -331,16 +388,13 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%back.price.value!type%",
+              "value": "%back.value!type%",
               "variable": [
                 {
-                  "text": "%back.price.value!type%",
+                  "text": "%back.value!type%",
                   "code": [
                     {
                       "variable": "back"
-                    },
-                    {
-                      "property": "price"
                     },
                     {
                       "property": "value"
@@ -355,9 +409,41 @@
           ]
         }
       ]
+    },
+    {
+      "index": 7,
+      "text": "delete file 'workspace/kept.plang'",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/kept.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "ADictReadFromAPlangFile_IsStillADict.test.goal",
-  "hash": "8622d2dca5e358d5b27aaba261d7d68470864bcf3dc4f34a34ac738a332d77f3"
+  "hash": "6a52ca571b7b1185a38d6ed3bdfc667dfa7e3917bc5eb13996fe5cd502e0f1b9"
 }

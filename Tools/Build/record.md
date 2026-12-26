@@ -652,3 +652,4 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 4a8213a63+ | with the examples: stray 30 builds, plain 10, keep 10 | 290 | 1 | 1 | 0 | 1 stray build: decider picked number on %n!type% is number, the retry's right answer was refused by build.pick. plain and keep clean |
 | 2026-12-26 | schema | 4a8213a63 | control for the one leak: stray without the examples, 20 builds | 160 | 0 | 0 | 0 | first answers |
 | 2026-12-26 | schema | 4a8213a63+ | ACheckOfWhatAValueIs with the number steps, rebuilt | 16 | 0 | 0 | 0 | first answer; passes |
+| 2026-12-26 | schema | 7b7751642+ | the two file/read tests the test designer changed, rebuilt | 14 | 0 | 0 | 0 | first answer; all four file/read tests pass |

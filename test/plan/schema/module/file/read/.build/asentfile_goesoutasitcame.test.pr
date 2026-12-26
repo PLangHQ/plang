@@ -87,7 +87,7 @@
     },
     {
       "index": 1,
-      "text": "save %body% to 'sent-file-out.json'",
+      "text": "save %body% to 'workspace/sent-file-out.json'",
       "line": {
         "number": 5,
         "indent": 0
@@ -102,7 +102,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "sent-file-out.json"
+              "value": "workspace/sent-file-out.json"
             },
             {
               "name": "Value",
@@ -128,7 +128,7 @@
     },
     {
       "index": 2,
-      "text": "read file 'sent-file-out.json', write to %out%",
+      "text": "read file 'workspace/sent-file-out.json', write to %out%",
       "line": {
         "number": 6,
         "indent": 0
@@ -143,7 +143,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "sent-file-out.json"
+              "value": "workspace/sent-file-out.json"
             }
           ]
         },
@@ -308,9 +308,41 @@
           ]
         }
       ]
+    },
+    {
+      "index": 5,
+      "text": "delete file 'workspace/sent-file-out.json'",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/sent-file-out.json"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "ASentFile_GoesOutAsItCame.test.goal",
-  "hash": "f73e90b8aad4f6aaaf1ef7da6ecc009972f548ae1c1fd6e71ffa09bee7ee20b0"
+  "hash": "d9d90d800bcd4b3f990a21d3327b2247744b5048150826bac679bf1c3584c6df"
 }
