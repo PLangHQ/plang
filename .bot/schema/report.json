@@ -445,6 +445,34 @@
         "health": "19 mutations, 3 survive",
         "notes": "no added cost on unruled fields"
       }
+    },
+    {
+      "id": "f9c976bc-77d7-4230-9ab7-1738c50c14b2",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T00:40:00Z",
+      "timestamp_end": "2026-12-26T00:50:00Z",
+      "intent": "Answer the architect: can a sender still choose a hash (decisions 56, 63).",
+      "before": {
+        "assumptions": "63's keyed hash for number, datetime, duration, time is planned, not built",
+        "risk": "another hashed lookup of outside values stays choosable"
+      },
+      "plan": ".bot/schema/security/v3/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v3/result.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read the hashes; binary and whole-number collisions counted with a .NET script outside plang"
+        }
+      ],
+      "after": {
+        "status": "findings",
+        "health": "binary not covered by 63; image and sensitive compared by reference",
+        "notes": "ruling proposed to the architect"
+      }
     }
   ]
 }
