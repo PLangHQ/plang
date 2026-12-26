@@ -260,9 +260,8 @@ public partial class Set : IContext, IScope, IKeep
         var made = false;
         if (!keepAsIs && converted != null && (type.IsShaped || !value.Is(type)))
         {
-            // The build throws on a bad conversion (the throw boundary) — converted is a materialized leaf, so this
-            // re-types eagerly. A kind-validatable target defers: its failure surfaces when the value loads (its own load
-            // validates and throws); anything else surfaces the failure here.
+            // converted is a materialized leaf, so this re-types eagerly. A value the type can't be read from is refused; any
+            // other exception is plang's own error, and goes on as one.
             try
             {
                 var born = await type.Create(converted, Context, name);
@@ -286,12 +285,10 @@ public partial class Set : IContext, IScope, IKeep
                 }
                 else converted = born.Peek();
             }
-            catch (System.Exception ex) when (ex is System.FormatException
-                                              or System.InvalidOperationException or System.Text.Json.JsonException)
-            {
-                if (!typeof(global::app.data.IKindValidatable).IsAssignableFrom(targetType))
-                    return Context.Error(new global::app.error.@this(ex.Message, "TypeConversionFailed", 400));
-            }
+            catch (System.FormatException refused) { return Refused(refused.Message); }
+            catch (System.Text.Json.JsonException refused) { return Refused(refused.Message); }
+
+            data.@this Refused(string why) => Context.Error(new global::app.error.@this(why, "TypeConversionFailed", 400));
         }
 
         // The converted value already carries its type — held in a Data directly (no reflective Data<T> mint), made under
