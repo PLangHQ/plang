@@ -232,7 +232,13 @@ A value opened into its text with `ToString()`, where the value should answer. C
 - Fine, left: StringBuilder/writer results (~37), formatting at a real boundary (`Guid.ToString("N")`, dates `"O"`, numbers with `InvariantCulture`, ~30), and error messages and logs (~15).
 - **First, compares and keys (~23):** a value's text compared or used as a key, where the value has its own `Equals`/`Is`. The same fix as event-action 72. E.g. `goal/step/action/keep/this.cs:17`, `goal/step/pick/question/this.cs:72`, `goal/step/pick/list/this.cs:242,616`, `goal/list/setting/this.cs:36`, `type/item/note/this.cs:53`. The untouched-file sites listed under "The value answers its own equality" below go in this branch.
 - **Then, logic (~250):** a value opened into text to decide something, read one by one (some are leaves where the text is the answer), folder by folder: `type/item` (95), `module/http` (22), `goal/step` (18), `module/llm` (17), then the rest. Where the text feeds a .NET call, the replacement is `Clr<string>()` (e.g. `module/variable/set.cs:110,173`); `ToString` stays for display and logs.
-- The signature-identity compares (`type/item/setting/this.cs:139`, `module/identity/setting/this.cs:26`) and the sandbox's path regex (`module/terminal/code/Sandbox.cs:92`) go to security first.
+- The sandbox's path regex (`module/terminal/code/Sandbox.cs:101`) goes to security first. The signature-identity compares are gone: the identity answers (`identity`).
+
+**Recounted 2026-12-26 (`schema`, by reading), for cleanup branch (4):** 372 calls in 162 files. The facts for the talk with Ingi, before any plan:
+- **"Are you equal to this?" has three answers.** `Compare`/`Order` (what `==` in a step asks), C#'s `Equals`, and a public `AreEqual(object?)` that takes a raw .NET value too, on 12 types (binary, bool, choice, date, datetime, dict, duration, guid, null, tag, text, time). Outside those types one line asks it: `on error key=…` (`module/on/error.cs:147`). The tests ask it 19 times.
+- **They don't agree on a choice:** `choice.Equals(text)` is true by the name, `text.Equals(choice)` is false, and their hashes differ (`type/item/choice/this.cs:137-148`), so a look by hash misses.
+- **Compared as text from outside**, of the 37 lines a search gives, about ten are a decision about somebody else's value: `goal/list/setting/this.cs:36`, `goal/list/this.cs:312`, `goal/step/action/keep/this.cs:17`, `goal/step/action/list/this.Route.cs:38`, `goal/step/pick/list/this.cs:265`, `goal/step/pick/question/this.cs:72`, `module/code/this.Snapshot.cs:104`, `type/item/input/modifier/list/this.cs:31`, and one question asked in two places, "the line of a note by this name" (`type/item/note/this.cs:53`, `type/property/this.cs:143`). About as many only ask "is there any text?" (`.ToString() is { Length: > 0 }`), which is the value's own truth.
+- **The questions for Ingi:** (1) may `AreEqual` go (locked surface)? (2) two equal images are equal, by their bytes (the entry above); (3) 0 and false are not "empty" ("Empty is one intent", at the top); (4) is a path equal to its text (the entry below)?
 
 ### The value answers its own equality (Ingi, 2026-10-29: "check other places for this wrong pattern")
 
@@ -240,8 +246,7 @@ A value opened into its text with `ToString()`, where the value should answer. C
 
 Equality asked from outside, as strings, where the value has its own `Equals` (event-action 71–72 fixed the files that branch touched). Files no branch has touched yet:
 - `module/archive/type/archive/kind/this.cs:40`: `at.Absolute.TrimEnd('/') == into.Absolute.TrimEnd('/')`, two paths compared as trimmed strings.
-- `module/terminal/code/Sandbox.cs:92`: a regex over `path.Absolute` compared to a real path. The sandbox: security reads it first.
-- `type/item/setting/this.cs:139` and `module/identity/setting/this.cs:26`: `identity.PublicKey` against `signature.Identity.ToString()`, a signature's identity checked by text (the same code twice; security reads it).
+- `module/terminal/code/Sandbox.cs:101`: a regex over `path.Absolute` compared to a real path. The sandbox: security reads it first.
 - `module/archive/type/archive/held/this.cs:30`: `IsData => Of.ToString() == "data"`, a type check by its word (and `held` is banned).
 - `goal/list/setting/this.cs:36`: a choice compared by `ToString()` on both sides.
 - `type/item/note/this.cs:53`, `module/code/this.Snapshot.cs:104`, `serializer/Snapshot.cs:27`: a name's text compared outside its owner.
