@@ -208,6 +208,8 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12t | rows of `anyOf [inner, open]`, where inner is `anyOf [a, b]` with `if` kind is "swap" `then` a `else` b (103, the codeanalyzer's v11, 3): a row that is a, alone, before and after one that inner refuses | it is a and not b, all three |
 | 12u | `if` k was sent `then` m `else` x, k named only in the `if` (103): `{k: 2, m: 2}` made, then `validate`, then `as` again; the same with a `not` that names k | k and m are kept, and it's the same after each; `write out %form%` shows k |
 | 12v | a default in the file that an `if` asks about, not sent; a field that is wrong, asked about by an `if` inside a `then`; one mistake found by the file and by a part (92, 97; three of v11's mutations live) | the `if` sees the default; neither side is asked; told once |
+| 12w | 12u one level in (106): the `if` asks `address.country`, the file's `address` says only `street`; the same in a list's rows; `as` again after each | `country` is kept, and it's the same after each |
+| 12x | a file whose only word is a `not` that names k, or an `if` with no side that applies (106): `{k: 2, other: 1}` | both kept: a value with no fields of its own keeps every name |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
@@ -254,6 +256,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8h | `k` and `v` depend on each other both ways: "a" goes with "x", "b" with "y" (12, 103): from a and x, `set %form.k% = "b"`, `set %form.v% = "y"`, `validate` | all go |
 | 8i | as 8f with "US", and `state` is `"ZZ"`, in no list the file has | refused at `address.state`; `%form%` as it was |
 | 8j | `set %n[0]% = 5` and `add 5 to %n%` on a `list of number` (97, 103), in bytes | what a plain list pays |
+| 8k | as 8f with "IS": `set %form.address% = {street, state: "New York"}`, which no part takes (106); the same with a name that nothing in the file says | refused at `address.state`; the unknown name is left out and the write goes on, as today |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
@@ -286,6 +289,11 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 13 | `add "x" to %user.tags%`, `set %user.phone% = "x"`, no such field | written: a write asks for nothing | green |
 | 14 | `%form.phone%`, which a schema has and wasn't sent, handed to `contains`, `in`, `starts with` and `ends with` and their opposites, on either side (102) | it contains nothing and is in nothing, no error | green |
 | 15 | an option that is `%user.nope%` (104): `Clean` and `WorkingDirectory` of a start and an open, `set default %x% = 1` with its `Default`, `ask` with its `Sensitive`, a call's `Parameter` as a whole | stops, naming it, with nothing started, written, asked or called |
+| 16 | `if variable … exists` (105): `%form.phnoe%`, `%form[%k%]%` with no such field, `%form.who.nope%`, `%name.nope%` on a text, `%name[0]%`, `%!data.nope%` | false, all of them |
+| 17 | the same for `%text.a%` where the text is json that doesn't parse, `%form[%empty%]%`, `%name.nomethod()%` (105) | the step stops with that failure; never true, never false |
+| 18 | `%form[%k%]%` read, written, in a condition and in a text, `%k%` holding a made-up key and no such field (105) | the error says `%form[%k%]%` and the ways out, never the key |
+| 19 | `%d.nope.replace("a", "b")%`; `get %d.nope%`; `set default %form.who.nope% = 1` (105) | names `nope` and what lacks it; stops there, not in the next step; names the whole path |
+| 20 | a missing field handed to a goal channel, and to a window's argument (105, two of v12's mutations live) | the step stops, naming it; nothing is written or opened |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
 
