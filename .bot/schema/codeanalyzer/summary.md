@@ -130,3 +130,10 @@ reads itself (IDecode), a code.load dll included.
   a context's two unused dictionaries and trace (8 KB), empty `event.on` (4.6 KB). `context.GetOrCreate` has no caller.
 - Root start: catalog actions 94 KB, format kinds 93 KB, kinds made by reading `Alias` 54 KB.
 - Sent to the architect, who brings it to Ingi. No fix to the coder.
+
+## Waiting: the round of three commits (stage 7 50bfde3ac, 180 fix 2eb8bb5dc, small shapes with 77), coder says when
+- Architect: measure a schema file with many parts and an `if` (20, 100, 300 parts, one value; 1,000 rows differing in
+  which parts apply), bytes and time beside 3ca3adad0 where it ends; `whole.Asking` gathers again per field and looks in a list.
+- An ordinary file with one `if` must not cost more than before.
+- Try to find anything that still writes in a type a file's values share (row 46).
+- Also: does `raw.ToString()` behave otherwise once stage 7 is in (181).
