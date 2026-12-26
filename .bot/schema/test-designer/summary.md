@@ -12,6 +12,9 @@ the last full namespace run (not run since).
 
 **Row 34 is not written:** a value made of a schema drops a signature, never kept too.
 
+**Row 41 (163):** `Modules/.../variable/TypedListAsTests`, 44 of 66 red on 70999e672 (waiting for the coder). The
+codeanalyzer v25 one-line `Entry` fix makes rows read but drops the list's row kind, and the test catches that.
+
 **Still to do:** row 35's numbers, when the machine's load is low (before the third commit, bytes a row / ms of
 10,000: list of dict once 18835/2396, twice 34546/3082, [0].id+note 3131/378, sort 14261/1112, json 7344/1064; list of
 order 33727/6975, 55122/5391, 12107/1713, 28647/3076, 21481/1906). Row 30's "a row nobody reads isn't opened" has no
