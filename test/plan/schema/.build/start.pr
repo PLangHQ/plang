@@ -556,7 +556,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 22 uses goal.call, which the decider was not sure of (0.96)"
+          "message": "step 22 uses goal.call, which the decider was not sure of (0.97)"
         }
       ]
     },
@@ -933,7 +933,7 @@
         "number": 81,
         "indent": 0
       },
-      "comment": "stage 7: the goal listing's visibility, set and read back (166)",
+      "comment": "stage 5: the goal listing's visibility, set and read back (166)",
       "code": [
         {
           "module": "goal",
@@ -953,5 +953,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "11d762de499c1d5a3bf4cf31ae141c3ca98338faf1c981c4f50c16a9f86a96ff"
+  "hash": "3ff551d847d55dc5ac4b50ff92625afbaf5ef42b2aeaa03a888b37063e8b660f"
 }

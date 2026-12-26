@@ -654,3 +654,4 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 4a8213a63+ | ACheckOfWhatAValueIs with the number steps, rebuilt | 16 | 0 | 0 | 0 | first answer; passes |
 | 2026-12-26 | schema | 7b7751642+ | the two file/read tests the test designer changed, rebuilt | 14 | 0 | 0 | 0 | first answer; all four file/read tests pass |
 | 2026-12-26 | schema | aaaa5772a+ | row 42's plang test and the plan's index with its new call | 52 | 0 | 0 | 0 | first answer; the test is red at its run as said (the choice list is not read back) |
+| 2026-12-26 | schema | 6d311f00f | the plan's index after its comment changed | 39 | 1 | 1 | 0 | step 38's first answer left a quote unclosed and did not parse; the retry stood |
