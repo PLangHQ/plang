@@ -260,7 +260,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8g | two parts say `x`, one `{a}` and one `{b}` (103): `set %form.x% = {a, b}` when both apply; when neither does yet | both kept; both kept, or refused naming the one that would be lost, never quietly |
 | 8h | `k` and `v` depend on each other both ways: "a" goes with "x", "b" with "y" (12, 103): from a and x, `set %form.k% = "b"`, `set %form.v% = "y"`, `validate` | all go |
 | 8i | as 8f with "US", and `state` is `"ZZ"`, in no list the file has | refused at `address.state`; `%form%` as it was |
-| 8j | `set %n[0]% = 5` and `add 5 to %n%` on a `list of number` (97, 103), in bytes | what a plain list pays |
+| 8j | `set %n[0]% = %five%` and `add %five% to %n%` on a `list of number`, `%five%` a number that is read already (97, 103, 120), in bytes | what a plain list pays. The step's own `5` isn't read yet: a list of number reads it at the write and a plain list at its first use, so that isn't measured here |
 | 8k | as 8f with "IS": `set %form.address% = {street, state: "New York"}`, which no part takes (106); the same with a name that nothing in the file says | refused at `address.state`; the unknown name is left out and the write goes on, as today |
 | 8l | 8f and 8k again with the names in other letters, `{Street, State}` (107), with "US", with "IS", and `State: "New York"` | as 8f and 8k: kept, or refused at `address.state`; never quietly gone |
 | 8m | a file whose fields are only under a `then` (112), `kind` is "cash": `set %form.details%` to `{note}`, to `{number: 7, note}`, to `"cash"`; the same with an `anyOf` that has an empty option | as `as` keeps it: all of it, as sent |
