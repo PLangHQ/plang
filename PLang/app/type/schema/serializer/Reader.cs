@@ -23,10 +23,14 @@ internal sealed class Reader(item.path.@this path, global::app.type.list.@this t
     {
         var read = await Property(root, "", "");
         if (read.Default != null) throw Refused("`default` is for a field", "");
+        // plang's own code asks a type by its word (`image`, `goal`), so a file's never goes by one
+        var file = path.Name.ToString();
+        var word = file[..^global::app.type.schema.@this.Extension.Length];
         // what the whole is, holding the file
         return new global::app.type.@this(read.Type.Family, read.Type.kind.IsEmpty ? null : read.Type.kind, false, null)
         {
-            Schema = new(read.Type.Schema?.Property ?? new(), read.Type.Schema?.Rule ?? [], path) { IsOpen = read.Type.Schema?.IsOpen == true },
+            Schema = new(read.Type.Schema?.Property ?? new(), read.Type.Schema?.Rule ?? [], path, types.Contains(word) ? file : word)
+                { IsOpen = read.Type.Schema?.IsOpen == true },
         };
     }
 

@@ -50,8 +50,6 @@ internal sealed class @this
         if (!name.EndsWith(schema.@this.Extension, System.StringComparison.OrdinalIgnoreCase))
             throw Refused($"'{name}' is no schema's file: its name ends in {schema.@this.Extension} ({name[..^".json".Length]}{schema.@this.Extension})");
         var path = item.path.@this.Resolve(name, context);
-        var named = path.Name.ToString()[..^schema.@this.Extension.Length];
-        if (_types.Contains(named)) throw Refused($"{name} has the name of plang's own type {named}: give the file another name");
 
         // the file as it is before the read: a change during it is read again on the next use
         var stat = await path.Stat(context);

@@ -9,12 +9,13 @@ namespace app.type.schema;
 public sealed class @this
 {
     /// <summary>A schema of the fields <paramref name="property"/> and the rules <paramref name="rule"/>, read from
-    /// <paramref name="path"/>; one with no path is written where it is used.</summary>
-    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null)
+    /// <paramref name="path"/>, going by <paramref name="name"/>; one with no path is written where it is used.</summary>
+    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null, string? name = null)
     {
         Property = property;
         Rule = rule;
         Path = path;
+        Name = name;
     }
 
     /// <summary>What a schema file's name ends with.</summary>
@@ -40,9 +41,10 @@ public sealed class @this
     /// <summary>The file it was read from; null for one written where it is used.</summary>
     public item.path.@this? Path { get; }
 
-    /// <summary>The name a value of it goes by, its file's (<c>createUser.schema.json</c> is createUser); null with no
+    /// <summary>The name a value of it goes by, its file's (<c>createUser.schema.json</c> is createUser); the whole file
+    /// name when the short one is a type of plang's (<c>event.schema.json</c>), whose word stays plang's. Null with no
     /// file.</summary>
-    public string? Name => Path?.Name.ToString()[..^Extension.Length];
+    public string? Name { get; }
 
     /// <summary>Whether a value of it is one of <paramref name="word"/>, the name of a schema's file.</summary>
     internal bool Is(string word) => string.Equals(Name, word, System.StringComparison.OrdinalIgnoreCase);
