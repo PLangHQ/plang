@@ -103,7 +103,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "order.schema.json"
+              "value": {"name":"list","kind":"order.schema.json"}
             }
           ],
           "default": [
