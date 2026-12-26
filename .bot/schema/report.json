@@ -1360,6 +1360,29 @@
         "health": "two blocking, one older",
         "notes": "to coder"
       }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc-3",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T13:30:00Z",
+      "timestamp_end": "2026-12-26T15:17:00Z",
+      "intent": "Stage 5 run on f8deac430; rows 8w, 9, 16a, 26a, 32, 33 and the changed 26, 29, 30.",
+      "before": { "assumptions": "stage 5's second commit is in", "risk": "a test green or red for its own mistake" },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema/SchemaStoredTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaWriteTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaFixture.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "off-switch checks for rows 26 and 27 done and reverted; Text asks a value's Letters"
+        }
+      ],
+      "after": { "status": "rows written", "health": "red ones wait for stage 5's third commit", "notes": "to architect" }
     }
   ]
 }
