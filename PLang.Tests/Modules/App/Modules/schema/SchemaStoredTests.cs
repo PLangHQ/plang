@@ -1046,6 +1046,17 @@ public class SchemaStoredTests : SchemaRuleFixture
     // a snapshot of `Rows` rows made as `type`: its length, and what restoring it allocates
     private async Task<(int saved, long restored)> Cost(Func<int, string> row, string type)
     {
+        var text = await SavedRows(row, type);
+        Another();
+        var before = System.GC.GetTotalAllocatedBytes(precise: true);
+        await App.Restore(await Ctx.Snapshot(text), Ctx);
+        await (await Ctx.Variable.Get("form")).Value();
+        return (text.Length, System.GC.GetTotalAllocatedBytes(precise: true) - before);
+    }
+
+    // that snapshot's text
+    private async Task<string> SavedRows(Func<int, string> row, string type)
+    {
         Another();
         var rows = "[" + string.Join(",", Enumerable.Range(0, Rows).Select(row)) + "]";
         if (type == PlainRows)
@@ -1060,12 +1071,198 @@ public class SchemaStoredTests : SchemaRuleFixture
         await Assert.That(await Text("form.count")).IsEqualTo(Rows.ToString());
         // the plain list beside is one that has been read, all the way in: unread, it is saved as one text
         if (type == PlainRows) await ReadAll(await (await Ctx.Variable.Get("form")).Value() as global::app.type.item.@this);
-        var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+        return await App.Snapshot(Ctx).Saved().Text(Ctx);
+    }
+
+    // ── 35 (152): 10,000 kept orders used, beside a kept `list of dict` of the same rows. Numbers, no pin ──
+
+    [Test, Explicit]
+    public async Task S535_KeptOrdersUsed_Printed()
+    {
+        File("order35.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" }, "note": { "type": "string" }, "sku": { "type": "string" } } }""");
+        File("orders35.schema.json", """{ "type": "array", "items": { "$ref": "order35.schema.json" } }""");
+        Func<int, string> row = i => $"{{\"id\":{Rows - i},\"note\":\"n\",\"sku\":\"s{i}\"}}";
+
+        const string walk = "loop.foreach(Collection=%form%, Item=%order%); variable.set(Name=%out%, Value=%order.id%)";
+        var uses = new (string name, string[] steps)[]
+        {
+            ("gone through once", [walk]),
+            ("gone through twice", [walk, walk]),
+            ("orders[0].id then orders[0].note", ["variable.set(Name=%out%, Value=%form[0].id%)", "variable.set(Name=%out%, Value=%form[0].note%)"]),
+            ("sorted by id", ["list.query(List=%form%, Query={order: \"id\"}); variable.set(Name=%out%, Value=%!data%)"]),
+            ("written out as json", ["file.save(Path=\"out.json\", Value=%form%)"]),
+        };
+
+        foreach (var (kind, type) in new[] { ("list of dict", PlainRows), ("list of order", "orders35.schema.json") })
+        {
+            var text = await SavedRows(row, type);
+            foreach (var (name, steps) in uses)
+            {
+                // restored anew for each, so no row has been read
+                Another();
+                await App.Restore(await Ctx.Snapshot(text), Ctx);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var before = System.GC.GetTotalAllocatedBytes(precise: true);
+                await Succeeds(steps);
+                var bytes = System.GC.GetTotalAllocatedBytes(precise: true) - before;
+                Console.WriteLine($"BYTES35 {kind} | {name}: {bytes / Rows} bytes a row, {clock.ElapsedMilliseconds} ms");
+                await Assert.That(await Text("form.count")).IsEqualTo(Rows.ToString());
+            }
+        }
+    }
+
+    // ── 36 (152): what a `foreach` over kept orders does to the item ──
+
+    [Test]
+    [MethodDataSource(nameof(Places))]
+    public async Task S536_AForeachOverKeptOrders_DoesToTheItem_WhatItDoesOverOnesNeverKept(string place)
+    {
+        File("order36.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" }, "note": { "type": "string" } } }""");
+        await Made("[{id: 1}, {id: 2}]", "{name: \"list\", kind: \"order36.schema.json\"}");
+        var fresh = await Walked("form");
+        // the body sees its own writes, and the list's rows have none of them
+        await Assert.That(fresh).Contains(";1 x true;2 x true");
+        await Assert.That(fresh).DoesNotContain("[0].note x");
+
+        await Kept(place);
+
+        await Assert.That(await Walked("back")).IsEqualTo(fresh);
+    }
+
+    // what the body sees of %order% after it writes to it, and what %name[0]% and %name[1]% say after the loop
+    private async Task<string> Walked(string name)
+    {
+        await Succeeds("variable.set(Name=%seen%, Value=\"\")",
+            $"loop.foreach(Collection=%{name}%, Item=%order%); variable.set(Name=%order.note%, Value=\"x\"); variable.set(Name=%order!seen%, Value=true); variable.set(Name=%seen%, Value=\"%seen%;%order.id% %order.note% %order!seen%\")");
+        var said = "body " + await Text("seen");
+        foreach (var path in new[] { "[0]", "[0].note", "[0]!seen", "[1].note" })
+        {
+            var read = await Read(name + path);
+            said += $" | {path} " + (!read.Success ? "error " + read.Error!.Key : await Text(name + path) ?? "empty");
+        }
+        return said;
+    }
+
+    // ── 37 (153): a row taken out of a kept list, and the list dropped, holds the row and not the list ──
+
+    // the bytes in use once everything that can be is collected
+    private static long InUse()
+    {
+        var least = long.MaxValue;
+        for (var i = 0; i < 3; i++)
+        {
+            System.GC.WaitForPendingFinalizers();
+            least = Math.Min(least, System.GC.GetTotalMemory(forceFullCollection: true));
+        }
+        return least;
+    }
+
+    // what %one%, a row out of a kept list of `rows` rows, holds once nothing else has the list
+    private async Task<long> Held(string place, string kind, int rows)
+    {
         Another();
-        var before = System.GC.GetTotalAllocatedBytes(precise: true);
-        await App.Restore(await Ctx.Snapshot(text), Ctx);
-        await (await Ctx.Variable.Get("form")).Value();
-        return (text.Length, System.GC.GetTotalAllocatedBytes(precise: true) - before);
+        File("order37.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" }, "note": { "type": "string" } } }""");
+        File("orders37.schema.json", """{ "type": "array", "items": { "$ref": "order37.schema.json" } }""");
+        File("then37.schema.json", """
+            { "type": "array", "items": { "$ref": "order37.schema.json" },
+              "if": { "minItems": 1 }, "then": { "items": { "properties": { "extra": { "type": "string" } } } } }
+            """);
+        File("form37.schema.json", """{ "type": "object", "properties": { "orders": { "type": "array", "items": { "$ref": "order37.schema.json" } } } }""");
+        var list = "[" + string.Join(",", Enumerable.Range(0, rows).Select(i => $"{{\"id\":{i},\"note\":\"n\"}}")) + "]";
+        if (kind == "plain")
+        {
+            File("rows.json", list);
+            await Succeeds("file.read(Path=\"rows.json\"); variable.set(Name=%big%, Value=%!data%)");
+            await Succeeds(Make("%big%", PlainRows));
+            await ReadAll(await (await Ctx.Variable.Get("form")).Value() as global::app.type.item.@this);
+        }
+        else
+        {
+            await Ctx.Variable.Set("big", kind == "in a form" ? "{\"orders\":" + list + "}" : list);
+            await Succeeds(Make("%big%", kind switch { "list of order" => "orders37.schema.json", "with a then" => "then37.schema.json", _ => "form37.schema.json" }));
+        }
+        await Succeeds("variable.set(Name=%request%, Value=0)", "variable.set(Name=%big%, Value=0)");
+        await Kept(place);
+
+        var row = kind == "in a form" ? "back.orders[1]" : "back[1]";
+        await Succeeds($"variable.set(Name=%one%, Value=%{row}%)", "variable.set(Name=%back%, Value=0)", "variable.set(Name=%form%, Value=0)");
+        // it is still the row
+        await Assert.That(await Text("one.id")).IsEqualTo("1");
+        var with = InUse();
+        await Succeeds("variable.set(Name=%one%, Value=0)");
+        return with - InUse();
+    }
+
+    [Test, NotInParallel]
+    [MethodDataSource(nameof(Places))]
+    public async Task S537_ARowTakenOutOfAKeptList_HoldsNoMoreThanTheRow(string place)
+    {
+        var said = new System.Text.StringBuilder();
+        var held = new Dictionary<(string kind, int rows), long>();
+        foreach (var kind in new[] { "plain", "list of order", "with a then", "in a form" })
+            foreach (var rows in new[] { 500, 2_000 })
+            {
+                held[(kind, rows)] = await Held(place, kind, rows);
+                said.Append($"{kind} of {rows}: {held[(kind, rows)]} bytes; ");
+            }
+        Console.WriteLine($"BYTES37 {place}: {said}");
+
+        // only the plain list of order is pinned: the others are numbers to report
+        var (few, many, plain) = (held[("list of order", 500)], held[("list of order", 2_000)], held[("plain", 2_000)]);
+        await Assert.That(many).IsLessThan(few + 30_000).Because(said.ToString());
+        await Assert.That(many).IsLessThan(plain + 30_000).Because(said.ToString());
+    }
+
+    // ── 38 (152): a row nobody has read, in a kept list that is changed, is still of its file and of the `then` ──
+
+    public static IEnumerable<(string place, string change)> Unread() =>
+        from place in Places()
+        from change in new[] { "add", "insert", "remove", "reverse", "set", "plain, one removed", "plain, reversed", "plain, sorted" }
+        select (place, change);
+
+    [Test]
+    [MethodDataSource(nameof(Unread))]
+    public async Task S538_AnUnreadRow_OfAChangedKeptList_IsStillOfTheThen(string place, string change)
+    {
+        File("order38.schema.json", """{ "type": "object", "properties": { "id": { "type": "integer" }, "q": { "type": "string" } } }""");
+        File("orders38.schema.json", """
+            { "type": "array", "items": { "$ref": "order38.schema.json" },
+              "if": { "minItems": 1 }, "then": { "items": { "properties": { "q": { "maxLength": 2 }, "note": { "type": "string" } } } } }
+            """);
+        await Made("[{id: 1, q: \"a\"}, {id: 2, q: \"a\"}, {id: 3, q: \"a\"}]", "orders38.schema.json");
+        await Kept(place);
+
+        // nothing of the list has been read; `row` is where the order of id 2 stands after the change
+        const string more = "{id: 4, q: \"a\"}";
+        var row = "back[1]";
+        switch (change)
+        {
+            case "add": await Succeeds($"list.add(ListName=%back%, Value={more})"); break;
+            case "insert": await Succeeds($"list.add(ListName=%back%, Value={more}, At=0)"); row = "back[2]"; break;
+            case "remove": await Succeeds("list.remove(ListName=%back%, At=0)"); row = "back[0]"; break;
+            case "reverse": await Succeeds("list.reverse(ListName=%back%)"); break;
+            case "set": await Succeeds($"list.set(ListName=%back%, Index=0, Value={more})"); break;
+            default:
+                // the plain list is then [0, 1, 2, 3] by id
+                await Succeeds("variable.set(Name=%all%, Value=[{id: 0, q: \"a\"}])", "list.add(ListName=%all%, Value=%back%)");
+                await Assert.That(await Text("all.count")).IsEqualTo("4");
+                switch (change)
+                {
+                    case "plain, one removed": await Succeeds("list.remove(ListName=%all%, At=1)"); row = "all[1]"; break;
+                    case "plain, reversed": await Succeeds("list.reverse(ListName=%all%)"); row = "all[1]"; break;
+                    default:
+                        await Succeeds("list.reverse(ListName=%all%)",
+                            "list.query(List=%all%, Query={order: \"id\"}); variable.set(Name=%all%, Value=%!data%)");
+                        row = "all[2]";
+                        break;
+                }
+                break;
+        }
+
+        await Assert.That(await Text(row + ".id")).IsEqualTo("2");
+        await ReadsEmpty(row + ".note");
+        await Stops([$"variable.set(Name=%{row}.q%, Value=\"long\")"], "q");
+        await Assert.That(await Text(row + ".q")).IsEqualTo("a");
     }
 
     private const string PlainRows = "{name: \"list\", kind: \"dict\"}";
