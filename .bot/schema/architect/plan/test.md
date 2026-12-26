@@ -205,6 +205,9 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12q | `if` with `required: ["card"]`, and no field `card` anywhere; the same with `"card": {}` in the `if`'s own `properties` (96) | an error in the file that says to write that; applies when `card` was sent |
 | 12r | a file with a default, and one with none, first read by a sub app that has ended (96, 99) | the sub app isn't held, both; another file that builds on the first gets the default |
 | 12s | a default that only a `then` has: the `then` applies and the field wasn't sent; another part that asks about that field (97) | filled; the other part sees no such field, whichever stands first |
+| 12t | rows of `anyOf [inner, open]`, where inner is `anyOf [a, b]` with `if` kind is "swap" `then` a `else` b (103, the codeanalyzer's v11, 3): a row that is a, alone, before and after one that inner refuses | it is a and not b, all three |
+| 12u | `if` k was sent `then` m `else` x, k named only in the `if` (103): `{k: 2, m: 2}` made, then `validate`, then `as` again; the same with a `not` that names k | k and m are kept, and it's the same after each; `write out %form%` shows k |
+| 12v | a default in the file that an `if` asks about, not sent; a field that is wrong, asked about by an `if` inside a `then`; one mistake found by the file and by a part (92, 97; three of v11's mutations live) | the `if` sees the default; neither side is asked; told once |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
@@ -246,6 +249,11 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 8c | `state` is of the US list in one `then` and of the Canadian one in another (97): a US form, `set %form.country% = "CA"`, `set %form.state% = "ON"`, `validate`; the same with `state` a text in the file's own fields | all three go, both |
 | 8d | a `then` that requires `state`, applied, with `state` among the file's own fields, and with it only in the `then`; `set %form.country% = "IS"`, `set %form.state% to empty`, `validate`; a part's field that is an object, written into after another part's took its place | all three go; `%form%` is still of its file |
 | 8e | two of an `anyOf` have the field, and what is written fits both (97): `kind` is "a" with `x` a number, or "b" with `x` a text; %form% made with "a", then `set %form.kind% = "b"`, `set %form.x% = "5"`, `validate`; the file with the two the other way round | `%form.x%` is the text "5", both; never the number |
+| 8f | `address` is the file's own with `street`, and a `then` for "US" gives it `state` too (103): `set %form.address% = {street, state}` with "US"; with "IS", then `set %form.country% = "US"`; the same by an `anyOf`, from a variable, and a list whose rows the `then` says more of; `validate` after each | `state` is kept, all of them |
+| 8g | two parts say `x`, one `{a}` and one `{b}` (103): `set %form.x% = {a, b}` when both apply; when neither does yet | both kept; both kept, or refused naming the one that would be lost, never quietly |
+| 8h | `k` and `v` depend on each other both ways: "a" goes with "x", "b" with "y" (12, 103): from a and x, `set %form.k% = "b"`, `set %form.v% = "y"`, `validate` | all go |
+| 8i | as 8f with "US", and `state` is `"ZZ"`, in no list the file has | refused at `address.state`; `%form%` as it was |
+| 8j | `set %n[0]% = 5` and `add 5 to %n%` on a `list of number` (97, 103), in bytes | what a plain list pays |
 | 9 | a write that is refused: `%form%`, and a `%y%` set to it before; a secret written to a text field | neither has changed, and the error doesn't hold what was sent; refused as in stage 1's 20a |
 | 10 | two fields that depend on each other, the second never set, then `validate %form% as` its schema (43, with stage 2's rules) | the error, naming the rule |
 
@@ -277,6 +285,7 @@ First a list, before any test: which of our own goals (`os/`) and tests read a f
 | 12 | `%user%` empty (null, and `{}`): `if %user.phone% is empty`, `write out %user.phone%` | stops, saying that `%user%` is empty (23) | red for `if` |
 | 13 | `add "x" to %user.tags%`, `set %user.phone% = "x"`, no such field | written: a write asks for nothing | green |
 | 14 | `%form.phone%`, which a schema has and wasn't sent, handed to `contains`, `in`, `starts with` and `ends with` and their opposites, on either side (102) | it contains nothing and is in nothing, no error | green |
+| 15 | an option that is `%user.nope%` (104): `Clean` and `WorkingDirectory` of a start and an open, `set default %x% = 1` with its `Default`, `ask` with its `Sensitive`, a call's `Parameter` as a whole | stops, naming it, with nothing started, written, asked or called |
 
 The list is `.bot/schema/test-designer/stage4.md`: nothing in `os/` breaks, two goals in `test/`, nine C# tests. Those that pin the old answer are changed by 22 to 24, each named and ruled in 80.
 
