@@ -87,6 +87,25 @@ public class SchemaFromOutsideTests : SchemaFixture
         await Assert.That(await Text("read.f.value.a")).IsEqualTo("1");
     }
 
+    [Test] // 127: a field with plang's marker is refused, never a Data
+    [Arguments("a json file")]
+    [Arguments("a jsonl line")]
+    [Arguments("an http answer")]
+    public async Task S520_AFieldWithPlangsMarker_IsRefused_NeverAData(string source)
+    {
+        const string body = "{\"f\":{\"@schema\":\"data\",\"type\":{\"name\":\"number\"},\"value\":\"42\"}}";
+        var path = source == "a jsonl line" ? "sent.jsonl" : "sent.json";
+        File(path, body);
+        LlmTestHelper.SetupMockHttp(App).Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(body));
+        var arrives = source == "an http answer" ? "http.request(Url=\"https://service.example/ask\")" : $"file.read(Path=\"{path}\")";
+
+        var result = await Run($"{arrives}; variable.set(Name=%read%, Value=%!data%)",
+            source == "a jsonl line" ? "variable.set(Name=%n%, Value=%read[0].f%)" : "variable.set(Name=%n%, Value=%read.f%)");
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.ToString()).Contains("@schema");
+    }
+
     [Test] // plang's own format keeps its types, as today
     public async Task S520_APlangAnswersField_KeepsItsType()
     {

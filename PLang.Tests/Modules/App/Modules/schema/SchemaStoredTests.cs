@@ -254,9 +254,32 @@ public class SchemaStoredTests : SchemaRuleFixture
     [
         """{"type":{"name":"number"},"value":"42"}""",
         """{"type":{"name":"dict","schema":{"a":"number"}},"value":{"a":"1"}}""",
-        """{"@schema":"data","type":{"name":"number"},"value":"42"}""",
         """{"type":{"name":"goal"},"value":"/Secret.goal"}""",
     ];
+
+    // 127: `@schema` is plang's marker: such a body is refused where it's read, and the run is still resumed
+    [Test]
+    [Arguments("""{"@schema":"data","type":{"name":"number"},"value":"42"}""")]
+    [Arguments("""{"f":{"@schema":"data","type":{"name":"number"},"value":"42"}}""")]
+    [Arguments("""[{"@schema":"data","type":{"name":"number"},"value":"42"}]""")]
+    public async Task S519_ABodyWithPlangsMarker_IsRefusedWhereItsRead_AndTheRunIsStillResumed(string body)
+    {
+        File("body.json", body);
+        await Succeeds("variable.set(Name=%kept%, Value=\"here\")", "file.read(Path=\"body.json\"); variable.set(Name=%form%, Value=%!data%)");
+        var navigate = body.StartsWith("[") ? "variable.set(Name=%x%, Value=%form[0]%)" : "variable.set(Name=%x%, Value=%form.f%)";
+
+        var before = await Run(navigate);
+        var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
+        Another();
+        await App.Restore(await Ctx.Snapshot(text), Ctx);
+
+        await Assert.That(before.Success).IsFalse();
+        await Assert.That(before.Error!.ToString()).Contains("@schema");
+        await Assert.That(await Text("kept")).IsEqualTo("here");
+        var after = await Run(navigate);
+        await Assert.That(after.Success).IsFalse();
+        await Assert.That(after.Error!.ToString()).Contains("@schema");
+    }
 
     public static IEnumerable<(string shape, string stands)> Lookalikes() =>
         from shape in RowShapes from stands in new[] { "alone", "a field", "a row" } select (shape, stands);
