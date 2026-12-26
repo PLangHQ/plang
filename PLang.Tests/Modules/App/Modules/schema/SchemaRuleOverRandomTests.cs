@@ -422,14 +422,21 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         if (!made.Success) return Refusal(made) ? null :$"made: {made.Error!.Key}: {made.Error.Message}";
 
         var names = new List<string> { "form" };
+        var places = new List<string> { "" };
         foreach (var place in Places((await Holds("form"))!, "").ToList())
             if (await (await Read("form" + place)).Value() is Dict or Rows)
             {
                 await Succeeds($"variable.set(Name=%v{names.Count}%, Value=%form{place}%)");
                 names.Add($"v{names.Count}");
+                places.Add(place);
             }
         var before = new List<string>();
         foreach (var name in names) before.Add(await Answers(name));
+        // a kept whole is what the file says of what it holds, not of what was sent (154): `as` of the form, never kept
+        var again = await Run($"variable.set(Name=%again%, Value=%form%, Type=\"{file}\")");
+        if (!again.Success) return $"made again: {again.Error!.Key}: {again.Error.Message}";
+        before[0] = await Answers("again");
+        await Succeeds("variable.set(Name=%again%, Value=0)");
 
         var text = await App.Snapshot(Ctx).Saved().Text(Ctx);
         Another();
@@ -437,9 +444,48 @@ public class SchemaRuleOverRandomTests : SchemaFixture
 
         var wrong = "";
         for (var at = 0; at < names.Count; at++)
-            if (await Answers(names[at]) is var after && after != before[at])
-                wrong += $"\n  {names[at]} was {before[at]}\n  {names[at]} is  {after}";
+        {
+            var after = await Answers(names[at]);
+            // an object kept by itself is what its own place says: what only the whole around it said is gone (150)
+            var was = at == 0 ? before[at] : System.Text.RegularExpressions.Regex.Replace(before[at], @"(\w+): empty", field =>
+                after.Contains($"{field.Groups[1].Value}: stops") && !Says(JsonNode.Parse(Text31(file))!, places[at], field.Groups[1].Value)
+                    ? $"{field.Groups[1].Value}: stops" : field.Value);
+            if (after != was) wrong += $"\n  {names[at]} was {before[at]}\n  {names[at]} is  {after}";
+        }
         return wrong;
+    }
+
+    private string Text31(string file) => System.IO.File.ReadAllText(At(file));
+
+    // whether what stands at `place` of the file names `name` in any of its parts; a `$ref` on the way may, so it does
+    private static bool Says(JsonNode schema, string place, string name)
+    {
+        var at = new List<JsonObject>();
+        // on the way to the place, a `then`, an `else` or an option is the whole's and not the place's; `allOf` is both
+        var isThere = false;
+        void Parts(JsonNode? node)
+        {
+            if (node is not JsonObject one) return;
+            at.Add(one);
+            foreach (var word in isThere ? new[] { "allOf", "anyOf", "oneOf" } : ["allOf"])
+                if (one[word] is JsonArray many) foreach (var each in many) Parts(each);
+            if (isThere) foreach (var word in new[] { "if", "then", "else", "not" }) Parts(one[word]);
+        }
+
+        Parts(schema);
+        foreach (System.Text.RegularExpressions.Match step in System.Text.RegularExpressions.Regex.Matches(place, @"\.(\w+)|\[\d+\]"))
+        {
+            if (at.Any(one => one["$ref"] != null)) return true;
+            var next = at.Select(one => step.Groups[1].Success ? one["properties"]?[step.Groups[1].Value] : one["items"]).ToList();
+            at.Clear();
+            next.ForEach(Parts);
+        }
+        // at the place itself, any of its parts
+        isThere = true;
+        var here = at.ToList();
+        at.Clear();
+        here.ForEach(Parts);
+        return at.Any(one => one["$ref"] != null || one["properties"]?[name] != null);
     }
 
     // the places a random file has none of: a field two parts of an `allOf` say and the file doesn't, and a place

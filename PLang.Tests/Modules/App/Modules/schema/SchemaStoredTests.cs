@@ -1184,7 +1184,14 @@ public class SchemaStoredTests : SchemaRuleFixture
         else
         {
             await Ctx.Variable.Set("big", kind == "in a form" ? "{\"orders\":" + list + "}" : list);
-            await Succeeds(Make("%big%", kind switch { "list of order" => "orders37.schema.json", "with a then" => "then37.schema.json", _ => "form37.schema.json" }));
+            // a `list of order` has no schema of its own; a file that says an array is a list's schema (153)
+            await Succeeds(Make("%big%", kind switch
+            {
+                "list of order" => "{name: \"list\", kind: \"order37.schema.json\"}",
+                "an array file" => "orders37.schema.json",
+                "with a then" => "then37.schema.json",
+                _ => "form37.schema.json",
+            }));
         }
         await Succeeds("variable.set(Name=%request%, Value=0)", "variable.set(Name=%big%, Value=0)");
         await Kept(place);
@@ -1204,7 +1211,7 @@ public class SchemaStoredTests : SchemaRuleFixture
     {
         var said = new System.Text.StringBuilder();
         var held = new Dictionary<(string kind, int rows), long>();
-        foreach (var kind in new[] { "plain", "list of order", "with a then", "in a form" })
+        foreach (var kind in new[] { "plain", "list of order", "an array file", "with a then", "in a form" })
             foreach (var rows in new[] { 500, 2_000 })
             {
                 held[(kind, rows)] = await Held(place, kind, rows);
