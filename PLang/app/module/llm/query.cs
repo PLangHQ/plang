@@ -103,7 +103,7 @@ public partial class query : IContext
         if (!Schema.Success) return Schema;
         if (!await Schema.ToBooleanAsync()) return Context.Ok();
         if (!IsType(written)) return Schema;
-        if (await Named() is { } format and not "json") return Refused(format);
+        if (await Kind() is { } format and not "json") return Refused(format);
         if (written is global::app.type.@this) return Schema;
         var types = Context.App.type.list;
         return await types.schema.Type(isStep ? written.Retype(types["type"]) : written, Context);
@@ -123,7 +123,7 @@ public partial class query : IContext
     }
 
     /// <summary>The format the step names (json, md), in small letters however the step writes it; null for none.</summary>
-    internal async Task<string?> Named()
+    internal async Task<string?> Kind()
         => Format != null && await Format.ToBooleanAsync() ? (await Format.Value())?.ToString().ToLowerInvariant() : null;
 
     private data.@this Refused(string format) => Context.Error(new global::app.error.ActionError(
@@ -169,7 +169,7 @@ public partial class query : IContext
     /// </summary>
     public async Task<data.@this> Build()
     {
-        var format = Format is { HasVariable: false } ? await Named() : null;
+        var format = Format is { HasVariable: false } ? await Kind() : null;
         if (Schema is { HasVariable: false } && await Schema.ToBooleanAsync())
         {
             if (IsType(await Schema.Held())) return format is null or "json" ? Context.Ok() : Refused(format);

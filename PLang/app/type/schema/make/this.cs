@@ -39,7 +39,8 @@ internal sealed class @this(global::app.actor.context.@this context)
     internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, item.@this item)
     {
         if (_place.Count == 0 && _root == null) type = await context.App.type.list.schema.Open(type, context);
-        item = Sent(type, item);
+        if (Sent(type, item) is not { } sent) return null;
+        item = sent;
         if (item.IsNull && type.Schema?.Nullable == true) return new item.@null.@this(type);
         // the type of another value has the fields of the parts that applied to that one: this one is made by what was written
         if (type.Schema is { } its && !ReferenceEquals(its, its.Said)) type = Typed(type, its.Said);
@@ -141,9 +142,30 @@ internal sealed class @this(global::app.actor.context.@this context)
     internal async System.Threading.Tasks.ValueTask<bool> Is(item.@this item, global::app.type.@this type)
         => (await Open(item)).Is(await context.App.type.list.schema.Open(type, context));
 
-    // The whole may come as json's text; what is inside it is what it is.
-    private item.@this Sent(global::app.type.@this type, item.@this item)
-        => _place.Count == 0 && type.Name is "dict" or "list" && item is item.text.@this text ? Json(text) ?? item : item;
+    // The whole may come as json's text; what is inside it is what it is. Null for one nested too deep to read, which is told.
+    private item.@this? Sent(global::app.type.@this type, item.@this item)
+    {
+        if (_place.Count > 0 || type.Name is not ("dict" or "list") || item is not item.text.@this text) return item;
+        if (Json(text) is { } read) return read;
+        if (!IsDeeper(text)) return item;
+        Problem.Add(Place(), "type", $"is nested deeper than {field.@this.Deepest}");
+        return null;
+    }
+
+    // Whether `text` is json nested deeper than data may be, as far as it can be read.
+    private bool IsDeeper(item.text.@this text)
+    {
+        var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(text.ToString()),
+            new System.Text.Json.JsonReaderOptions { MaxDepth = int.MaxValue });
+        try
+        {
+            while (reader.Read())
+                if (reader.CurrentDepth >= field.@this.Deepest
+                    && reader.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray) return true;
+        }
+        catch (System.Text.Json.JsonException) { }
+        return false;
+    }
 
     // --- a later write: what is written is asked, by the type of the field or the row it is written to, and no rule
     // about the whole it is written into ---
@@ -454,7 +476,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         {
             whole = ((_root ?? this)._whole ??= new(context.App.type.list, context)).Of(type, part);
             // of no type by itself, it is what the part says
-            item = Sent(whole, item);
+            if (Sent(whole, item) is not { } sent) return null;
+            item = sent;
             look = await Look(whole, item);
         }
         Tell([.. look.Problem]);
@@ -628,7 +651,8 @@ internal sealed class @this(global::app.actor.context.@this context)
         if (type.Polymorphic) return item;
         if (item is item.sensitive.@this && type.Name != "sensitive")
         {
-            Problem.Add(Place(), "type", $"is a secret, and must be {field.@this.Must(type)}");
+            Problem.Add(Place(), "type", $"is a secret, and must be {field.@this.Must(type)}"
+                + (type.Name == "text" ? ": a file says that a field is one with \"format\": \"sensitive\"" : ""));
             return null;
         }
         // a dict and a list tell what is wrong inside them, and are made of the rest

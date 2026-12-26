@@ -93,45 +93,35 @@ internal sealed class Writer(global::app.actor.context.@this context)
                 Walk([said.Type!], [name.Length == 0 ? new(file, "") : new file.place.@this(file, "").Named(name)], asked);
     }
 
-    // Asks one value, which `each` says something of and which is described at `place`, then its fields and its rows. Two
-    // files may name each other, so what was `asked` is asked once.
-    private void Walk(System.Collections.Generic.IEnumerable<global::app.type.@this> each,
-        System.Collections.Generic.IEnumerable<file.place.@this> place, System.Collections.Generic.HashSet<string> asked)
+    // Asks one value, which the types `said` say something of and which is described at the places `described`, then its
+    // fields and its rows. Two files may name each other, so what was `asked` is asked once.
+    private void Walk(System.Collections.Generic.IEnumerable<global::app.type.@this> said,
+        System.Collections.Generic.IEnumerable<file.place.@this> described, System.Collections.Generic.HashSet<string> asked)
     {
         // the very types: two that are equal may say different things of it
-        var type = new System.Collections.Generic.HashSet<global::app.type.@this>(
-            each.SelectMany(one => (one.Schema?.Every() ?? []).Prepend(one)), System.Collections.Generic.ReferenceEqualityComparer.Instance);
-        if (!type.Any(IsSecret)) return;
+        var types = new System.Collections.Generic.HashSet<global::app.type.@this>(
+            said.SelectMany(type => (type.Schema?.Every() ?? []).Prepend(type)), System.Collections.Generic.ReferenceEqualityComparer.Instance);
+        if (!types.Any(context.App.type.list.schema.IsSecret)) return;
         // a place under which no value is written says nothing
-        var at = place.Concat(type.SelectMany(one => one.Schema?.All ?? []).Select(schema => schema.Place).OfType<file.place.@this>().Select(one => one.Value))
-            .Distinct().Where(one => one.File.Literal.Exists(literal => literal.Place.Value.IsIn(one))).ToList();
-        if (!asked.Add(string.Join(' ', type.Select(Number).Order()) + "|" + string.Join(' ', at.Select(one => $"{Number(one.File)}{one.Pointer}").Order())))
-            return;
+        var places = described.Concat(types.SelectMany(type => type.Schema?.All ?? []).Select(schema => schema.Place).OfType<file.place.@this>()
+            .Select(place => place.Value)).Distinct().Where(place => place.File.Writes(place)).ToList();
+        if (!asked.Add(string.Join(' ', types.Select(Number).Order()) + "|"
+                + string.Join(' ', places.Select(place => $"{Number(place.File)}{place.Pointer}").Order()))) return;
 
-        foreach (var one in at)
-            foreach (var (word, stands) in one.File.Literal)
-                if (string.Equals(stands.Value.Pointer, one.Pointer, System.StringComparison.OrdinalIgnoreCase))
-                    throw new global::app.error.DeclinedException(new global::app.error.@this(
-                        $"{one.File.Path.Raw} is sent as it is written, and its `{word}`{(stands.Field is { Length: > 0 } field ? $" at `{field}`" : "")} "
-                            + "holds a secret's value: leave it out of the file", "SecretInside", 400));
+        foreach (var place in places)
+            if (place.File.Literal(place) is var (word, stands))
+                throw new global::app.error.DeclinedException(new global::app.error.@this(
+                    $"{place.File.Path.Raw} is sent as it is written, and its `{word}`{(stands.Field is { Length: > 0 } field ? $" at `{field}`" : "")} "
+                        + "holds a secret's value: leave it out of the file", "SecretInside", 400));
 
-        foreach (var name in type.SelectMany(one => one.Schema?.Property.Select(field => field.Name) ?? [])
+        foreach (var name in types.SelectMany(type => type.Schema?.Property.Select(field => field.Name) ?? [])
             .Distinct(System.StringComparer.OrdinalIgnoreCase).ToList())
-            Walk(type.Select(one => one.Field(name)?.Type).OfType<global::app.type.@this>(), at.Select(one => one.Of(name)), asked);
-        Walk(type.Select(one => one.Element).OfType<global::app.type.@this>(), at.SelectMany(one => new[] { one.Row, one.Each }), asked);
+            Walk(types.Select(type => type.Field(name)?.Type).OfType<global::app.type.@this>(), places.Select(place => place.Of(name)), asked);
+        Walk(types.Select(type => type.Element).OfType<global::app.type.@this>(), places.SelectMany(place => new[] { place.Row, place.Each }), asked);
     }
 
     // A number for each type and file the walk meets, to tell what was asked.
     private int Number(object one) => _number.TryGetValue(one, out var number) ? number : _number[one] = _number.Count;
 
     private readonly System.Collections.Generic.Dictionary<object, int> _number = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-
-    /// <summary>Whether a value of <paramref name="type"/> is a secret, or may have one in it.</summary>
-    internal bool IsSecret(global::app.type.@this type) => IsSecret(type, []);
-
-    // Whether a value of `type` is a secret, or has one in it. A type may have itself in it: each schema is asked once.
-    private bool IsSecret(global::app.type.@this type, System.Collections.Generic.HashSet<schema.@this> asked)
-        => type.Name == "sensitive" || type.Element is { } element && IsSecret(element, asked)
-            || type.Schema is { } schema && asked.Add(schema)
-                && (schema.Property.Any(field => IsSecret(field.Type, asked)) || schema.Every().Any(part => IsSecret(part, asked)));
 }

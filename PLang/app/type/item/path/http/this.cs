@@ -217,8 +217,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         get
         {
             var cut = Raw.IndexOfAny(['?', '#']);
-            var extension = global::app.Utils.PathHelper.GetExtension(cut < 0 ? Raw : Raw[..cut]);
-            return Type.Types is { } types ? new global::app.type.item.text.@this(extension, types["text"]) : extension;
+            return Text(global::app.Utils.PathHelper.GetExtension(cut < 0 ? Raw : Raw[..cut]));
         }
     }
 

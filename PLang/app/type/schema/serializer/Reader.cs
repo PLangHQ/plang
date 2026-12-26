@@ -90,12 +90,12 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         if (name.Length == 0) written = _opened[file].Root;
         else if ((await Defs(file))?.Get(name, context) is { } def) written = await def.Value();
         else return null;
-        file.Says[name] = default;
+        file.Set(name, null);
         var place = new file.place.@this(file, "");
         if (name.Length > 0) place = place.Named(name);
         var said = await Schema(written, place, isNamed: true);
         if (said.Default != null) throw place.Refused("`default` is for a field");
-        file.Says[name] = (said.Type, said.Nullable);
+        file.Set(name, said.Type, said.Nullable);
         return said;
     }
 
@@ -112,7 +112,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
                 + "name this file has there. A web address is never asked");
         var path = item.path.@this.Resolve(name.StartsWith('/') ? name : $"{place.File.Path.Parent.Raw.TrimEnd('/')}/{name}", context);
         var file = await Open(path) ?? throw place.Refused($"`$ref` names {name}, and there is no {path.Raw}");
-        place.File.Names.Add(file);
+        place.File.Add(file);
         return (await Named(file, "", place))!.Value;
     }
 
@@ -136,7 +136,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         foreach (var word in dict.Entries(context))
         {
             var value = await word.Value();
-            if (word.Name is "enum" or "const" or "default" or "examples") place.File.Literal.Add((word.Name, place));
+            if (word.Name is "enum" or "const" or "default" or "examples") place.File.Add(word.Name, place);
             switch (word.Name)
             {
                 case "type": (type, nullable) = Type(value, place); break;

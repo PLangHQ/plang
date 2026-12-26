@@ -136,6 +136,16 @@ internal sealed class @this
     internal global::app.type.@this? Row(global::app.type.@this type, global::app.View view)
         => type.Element is { IsShaped: true } row && view.Shows(schema.@this.Member, tagged: true) ? row : null;
 
+    /// <summary>Whether a value of <paramref name="type"/> is a secret, or may have one in it. One whose address isn't opened
+    /// may.</summary>
+    internal bool IsSecret(global::app.type.@this type) => IsSecret(type, []);
+
+    // A type may have itself in it: each schema is asked once.
+    private bool IsSecret(global::app.type.@this type, System.Collections.Generic.HashSet<schema.@this> asked)
+        => type.Name == "sensitive" || type.Element is { } element && IsSecret(element, asked)
+            || type.Schema is { } schema && asked.Add(schema)
+                && (schema.IsAddress || schema.Property.Any(field => IsSecret(field.Type, asked)) || schema.Every().Any(part => IsSecret(part, asked)));
+
     /// <summary>A <paramref name="File"/> opened, and while its types are read: the <paramref name="Root"/> written in it,
     /// and the one that was kept <paramref name="Before"/> it, if any.</summary>
     internal readonly record struct Opened(file.@this File, item.dict.@this Root, file.@this? Before);

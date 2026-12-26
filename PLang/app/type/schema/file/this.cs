@@ -17,16 +17,41 @@ internal sealed class @this(item.path.@this path, item.path.@this.StatInfo? stat
         bytes ?? throw new System.InvalidOperationException($"the schema {path.Raw} is only named, and its text is asked")).TrimStart('\uFEFF');
     private string? _text;
 
-    /// <summary>Where it writes out values something may have, and by which word: each <c>enum</c>, <c>const</c>,
-    /// <c>default</c> and <c>examples</c>.</summary>
-    internal System.Collections.Generic.List<(string Word, place.@this Place)> Literal { get; } = [];
+    // Where it writes out values something may have, and by which word.
+    private readonly System.Collections.Generic.List<(string Word, place.@this Place)> _literal = [];
+
+    /// <summary>It writes out a value something may have at <paramref name="place"/>, by <paramref name="word"/>: an
+    /// <c>enum</c>, a <c>const</c>, a <c>default</c> or <c>examples</c>.</summary>
+    internal void Add(string word, place.@this place) => _literal.Add((word, place));
+
+    /// <summary>Whether it writes out a value of what <paramref name="place"/> is about, or of anything in that.</summary>
+    internal bool Writes(place.@this place) => _literal.Exists(literal => literal.Place.Value.IsIn(place));
+
+    /// <summary>The first value it writes out of what <paramref name="place"/> is about: by which word, and where. Null for
+    /// none.</summary>
+    internal (string Word, place.@this Place)? Literal(place.@this place)
+    {
+        foreach (var literal in _literal)
+            if (string.Equals(literal.Place.Value.Pointer, place.Pointer, System.StringComparison.OrdinalIgnoreCase)) return literal;
+        return null;
+    }
+
+    private readonly System.Collections.Generic.Dictionary<string, (global::app.type.@this? Type, bool? Nullable)> _says = [];
 
     /// <summary>The types it says, each with whether a null is taken too (null when it doesn't say): the file's own under
     /// the empty name, the others under theirs in <c>$defs</c>. One with no type yet is being read.</summary>
-    internal System.Collections.Generic.Dictionary<string, (global::app.type.@this? Type, bool? Nullable)> Says { get; } = [];
+    internal System.Collections.Generic.IReadOnlyDictionary<string, (global::app.type.@this? Type, bool? Nullable)> Says => _says;
+
+    /// <summary>It says <paramref name="type"/> by <paramref name="name"/>; null while that is read.</summary>
+    internal void Set(string name, global::app.type.@this? type, bool? nullable = null) => _says[name] = (type, nullable);
+
+    private readonly System.Collections.Generic.List<@this> _names = [];
 
     /// <summary>The files it names (<c>$ref</c>).</summary>
-    internal System.Collections.Generic.List<@this> Names { get; } = [];
+    internal System.Collections.Generic.IReadOnlyList<@this> Names => _names;
+
+    /// <summary>It names <paramref name="file"/>.</summary>
+    internal void Add(@this file) => _names.Add(file);
 
     /// <summary>Whether one of its types goes by <paramref name="word"/>.</summary>
     internal bool Has(string word)

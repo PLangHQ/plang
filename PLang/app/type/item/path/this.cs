@@ -148,7 +148,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     [LlmBuilder] public global::app.type.item.text.@this Stem => Text(_stem ??= PathHelper.GetFileNameWithoutExtension(_location));
 
     // `part` of the location as a text of the app this path is in; one in no app is a text of none.
-    private global::app.type.item.text.@this Text(string part)
+    private protected global::app.type.item.text.@this Text(string part)
         => Type.Types is { } types ? new global::app.type.item.text.@this(part, types["text"]) : part;
 
     /// <summary>The MIME of this location's extension — the format with that extension says it; a format with

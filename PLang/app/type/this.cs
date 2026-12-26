@@ -134,12 +134,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // Null until somebody asks for it: most types are made, held by a value and never asked.
     private global::app.type.kind.@this? _kind;
 
-    // The name of the kind that this type's class is asked for, empty for its own format; null when no class is asked.
-    private readonly string? _format;
+    // The word of the kind that this type's class is asked for, empty for its own format; null when no class is asked.
+    private readonly string? _word;
 
     // The kind of a type that wasn't given one: what its class declares, else the bare kind of that name.
     private global::app.type.kind.@this Unasked()
-        => _format is not { } name ? BornKind()
+        => _word is not { } name ? BornKind()
             : Declared(name) ?? (name.Length == 0 ? BornKind() : new global::app.type.kind.@this(name));
 
     /// <summary>This type's empty kind — a plain type mints one for its name. A kind is itself a type
@@ -988,7 +988,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// type answers its MIME / extension / text without asking an app. A class that declares no such format keeps the
     /// bare by-name kind. It exists for the values born through an operator, with no app's list to be born from.</summary>
     internal @this(string name, System.Type? clrType, string? kind = null, bool strict = false, global::app.type.item.template.kind.@this? template = null)
-        : this(name, clrType, strict, template) => _format = kind ?? "";
+        : this(name, clrType, strict, template) => _word = kind ?? "";
 
     // A type born knowing its C# class — its identity: the class, and its namespace for an item class. The registry's
     // entries are born here; their own format and kinds are the app's, held at enlist.
