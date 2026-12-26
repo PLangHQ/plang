@@ -1697,6 +1697,32 @@
         "health": "one high open",
         "notes": "F1 goes to the coder (180); stages 6, 7 and the type event not reviewed"
       }
+    },
+    {
+      "id": "06e513bf-a7f2-485a-9a18-cb4581058d8c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T20:56:25+00:00",
+      "timestamp_end": "2026-12-26T21:13:35Z",
+      "intent": "Decision 174: list work done at birth that nobody has asked for, measured",
+      "before": {
+        "assumptions": "Read and measure only; no fix to the coder",
+        "risk": "Sampled bytes and per-birth probes can differ"
+      },
+      "plan": ".bot/schema/codeanalyzer/v30/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v30/birth-cost.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Counters in a throwaway worktree, removed, nothing committed"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "notes": "About 48 KB of a 209 KB request is made and not asked for"
+      }
     }
   ]
 }

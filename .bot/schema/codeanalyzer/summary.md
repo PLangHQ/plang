@@ -124,3 +124,9 @@ reads itself (IDecode), a code.load dll included.
   `list.add`, a row set, or the store and a snapshot; same output as before c0fcec0bd.
 - Seen there, older: `list.add` puts a `text` row in a choice list, so `"nope"` is taken and read back as itself; a kept
   list of choices reads back typed `list<choice>` (the set gone from the name, the rows still right).
+
+## v30: decision 174, done (`v30/birth-cost.md`)
+- Births nobody asked for: about 48 KB of a 209 KB request. Biggest: the `Owns` closure over all 142 types (23 KB),
+  a context's two unused dictionaries and trace (8 KB), empty `event.on` (4.6 KB). `context.GetOrCreate` has no caller.
+- Root start: catalog actions 94 KB, format kinds 93 KB, kinds made by reading `Alias` 54 KB.
+- Sent to the architect, who brings it to Ingi. No fix to the coder.
