@@ -214,6 +214,7 @@ One row per behaviour of `start.md`. The test designer writes a stage's rows bef
 | 12z | the rule over random files (112), a fixed seed: `if`, `then`, `else`, `not`, `allOf`, rows, three deep, no `anyOf` | a value made again of what was made is the same |
 | 12aa | over 12z's files and values (113): each name that was sent, that an `if` or a `not` names at that place, and whose question is asked of the value (said by the file, or by a part that applies) | it is in what was made, where the value has fields. Red until 12y is fixed |
 | 12ab | a field `pet` that is `anyOf` cat or dog, and an `if` in the file that asks about something inside `pet` (118); the same with a `not` in a `then`; made, and after `set %form.pet%` | `%form.pet!type%` is cat or dog and `is cat` answers, as when the file has no `if` |
+| 12ac | a file that says `"additionalProperties": false` at the top, and whose `if` or `not` asks about `b.m`, which `b` doesn't say (119): made with `m` sent in `b`; the same with the closed type one level down, and as a list's row | `b.m` is kept, as in the open file. A name of the closed type's own that nothing says is still refused |
 | 13 | `$ref` to a file beside the schema (not the goal), to `#/$defs/line`; its name | green |
 | 14 | two files that name each other; a type that names itself | works |
 | 14a | a file that is directly a list of itself, a dict of itself (81); a tree, `children` a list of the same file, data three deep | an error in the file, naming the word and the place, both; made, each child of the type |
