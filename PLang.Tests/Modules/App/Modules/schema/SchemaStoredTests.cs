@@ -856,25 +856,27 @@ public class SchemaStoredTests : SchemaRuleFixture
 
     // ── 29 (150): which parts apply to the whole is settled once, however many of its rows are asked ──
 
-    // bytes allocated a row by reading a field not sent of each of `rows` rows of a kept form, the first read apart
-    private async Task<long> AllocatedARow(int rows)
+    // bytes allocated an ask, of a kept form of `rows` rows, by reading a field not sent: of a row each time, or of the
+    // form itself. The first read is apart
+    private async Task<long> AllocatedAnAsk(int rows, bool ofTheForm)
     {
         Another();
         File("form.schema.json", """
             { "type": "object", "properties": { "kind": { "type": "string" }, "orders": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "integer" } } } } },
-              "if": { "required": ["kind"] }, "then": { "properties": { "orders": { "items": { "properties": { "note": { "type": "string" } } } } } } }
+              "if": { "required": ["kind"], "properties": { "orders": { "items": { "properties": { "id": { "type": "integer" } }, "required": ["id"] } } } },
+              "then": { "properties": { "extra": { "type": "string" }, "orders": { "items": { "properties": { "note": { "type": "string" } } } } } } }
             """);
         await Ctx.Variable.Set("big", "{\"kind\":\"1\",\"orders\":[" + string.Join(",", Enumerable.Range(0, rows).Select(i => $"{{\"id\":{i}}}")) + "]}");
         await Succeeds(Make("%big%", "form.schema.json"));
         await Succeeds("variable.set(Name=%big%, Value=0)");
         await Kept(Snapshot);
-        await Assert.That(await Text("back.orders[0].note")).IsNull();
+        await Assert.That(await Text(ofTheForm ? "back.extra" : "back.orders[0].note")).IsNull();
 
         const int Asked = 500;
         var before = System.GC.GetTotalAllocatedBytes(precise: true);
         for (var row = 1; row <= Asked; row++)
         {
-            var read = await Read($"back.orders[{row}].note");
+            var read = await Read(ofTheForm ? "back.extra" : $"back.orders[{row}].note");
             await Assert.That(read.Success).IsTrue().Because(read.Error?.Message ?? "");
         }
         return (System.GC.GetTotalAllocatedBytes(precise: true) - before) / Asked;
@@ -883,11 +885,21 @@ public class SchemaStoredTests : SchemaRuleFixture
     [Test, NotInParallel]
     public async Task S529_WhichPartsApply_IsSettledOnce_HoweverManyRowsAreAsked()
     {
-        var few = await AllocatedARow(1_000);
-        var many = await AllocatedARow(10_000);
+        var few = await AllocatedAnAsk(1_000, ofTheForm: false);
+        var many = await AllocatedAnAsk(10_000, ofTheForm: false);
 
         // settled again for each row, a row of ten times as many would cost about ten times as much
         await Assert.That(many).IsLessThan(few * 3 + 2_000).Because($"a row costs {few} bytes of 1,000 rows and {many} of 10,000");
+    }
+
+    [Test, NotInParallel]
+    public async Task S529_WhichPartsApply_IsSettledOnce_HoweverManyTimesTheFormIsAsked()
+    {
+        var few = await AllocatedAnAsk(1_000, ofTheForm: true);
+        var many = await AllocatedAnAsk(10_000, ofTheForm: true);
+
+        // settled again at each ask, the whole form is walked: ten times as many rows, about ten times the bytes
+        await Assert.That(many).IsLessThan(few * 3 + 2_000).Because($"an ask costs {few} bytes beside 1,000 rows and {many} beside 10,000");
     }
 
     [Test]
