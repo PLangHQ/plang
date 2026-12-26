@@ -8,6 +8,11 @@ internal sealed class format : global::app.type.rule.@this
 
     internal override bool Reads => true;
 
+    /// <summary>Every one says the same: which image is the type's to say.</summary>
+    public override bool Equals(object? other) => other is format;
+
+    public override int GetHashCode() => typeof(format).GetHashCode();
+
     internal override item.@this? From(item.@this sent, global::app.type.@this type, global::app.type.schema.make.@this make)
     {
         var content = sent is text.@this { RawText: { } characters } ? Read(characters, make.Context)

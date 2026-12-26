@@ -38,7 +38,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     {
         var narrower = Narrower(type, rule, part, place);
         var on = All(part);
-        var made = new schema.@this(property, Rule(rule.Concat(on.SelectMany(one => one.Rule))), path, name, on);
+        var made = new schema.@this(property, Rule(rule.Concat(on.SelectMany(one => one.Rule))), path, name, on, place: place);
         _made.Add(made);
         _apart[made] = place;
         _of[property] = made;
@@ -242,7 +242,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var fields = new property.list.@this();
         foreach (var field in schema.Property) fields.Add(field);
         made = _sides[set] = new(fields, Rule(schema.Rule.Concat(all.Select(one => new item.rule.side(one)))), schema.Path, schema.Name, schema.All,
-            schema.Nullable);
+            schema.Nullable, place ?? schema.Place);
         foreach (var (name, written) in schema.Written) made.Written[name] = written;
         _alone[made] = (alone, all);
         return Kept(Typed(type, made));
@@ -307,11 +307,12 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         // it has the fields of whichever of its parts applies: the names are put among those then
         if (!HasFields(type))
             return Typed(type, _inside[(schema, asks.Schema)] =
-                new(schema.Property, Rule(schema.Rule.Append(new item.rule.asked(asks))), schema.Path, schema.Name, schema.All, schema.Nullable));
+                new(schema.Property, Rule(schema.Rule.Append(new item.rule.asked(asks))), schema.Path, schema.Name, schema.All, schema.Nullable,
+                    schema.Place));
         var fields = new property.list.@this();
         foreach (var field in schema.Property) fields.Add(field);
         // kept before its fields are, since a type may have itself in it
-        var made = _inside[(schema, asks.Schema)] = new(fields, schema.Rule, schema.Path, schema.Name, schema.All, schema.Nullable);
+        var made = _inside[(schema, asks.Schema)] = new(fields, schema.Rule, schema.Path, schema.Name, schema.All, schema.Nullable, schema.Place);
         foreach (var (name, written) in schema.Written) made.Written[name] = written;
         Ask(made, asks);
         // one that already has all it names is as it was
@@ -392,7 +393,8 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var set = all.ToHashSet();
         if (kept.TryGetValue(set, out var known)) return known;
         if (top == null) Count(place);
-        var made = new schema.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top);
+        // one that only a value is stands where the first of them does: what its own dict says of it
+        var made = new schema.@this(new(), Rule(all.SelectMany(one => one.Rule)), all, nullable, top, place ?? (top ?? all.FirstOrDefault())?.Place);
         kept[set] = made;
         _made.Add(made);
         _apart[made] = place;
@@ -414,7 +416,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         var type = each.Aggregate((one, other) => Common(one, other) ?? throw Refused(place, $"no value is both {one.Face} and {other.Face}"));
         var element = each.Select(Element).OfType<global::app.type.@this>().ToList();
         if (element.Count == 0) return type;
-        var inside = type.Name == "dict" ? place?.Of("*") : place?.Row;
+        var inside = type.Name == "dict" ? place?.Each : place?.Row;
         return Of(type, Both(element, inside), inside);
     }
 

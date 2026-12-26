@@ -91,7 +91,8 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         else if ((await Defs(file))?.Get(name, context) is { } def) written = await def.Value();
         else return null;
         file.Says[name] = default;
-        var place = new file.place.@this(file, name.Length == 0 ? "" : $"$defs.{name}");
+        var place = new file.place.@this(file, "");
+        if (name.Length > 0) place = place.Named(name);
         // plang's own code asks a type by its word (`image`, `goal`), so a file's never goes by one
         var full = file.Path.Name.ToString();
         var word = name.Length > 0 ? name : full[..^schema.@this.Extension.Length];
@@ -167,14 +168,15 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
             // one type or null is that type
             if (named == null && of == null && choice.Count == 1 && choice.First() is { Key: "anyOf" or "oneOf" } pick
                 && Options(pick.Key, pick.Value, place) is ([var option], true))
-                return (await Schema(option, place)) with { Nullable = true, Default = @default };
+                return (await Schema(option.Schema, option.Place)) with { Nullable = true, Default = @default };
         }
 
         var property = new property.list.@this();
         var part = new System.Collections.Generic.List<Said>();
         if (named is { } first) part.Add(first);
         if (all != null)
-            foreach (var row in all.Items(context)) part.Add(await Schema(await row.Value(), place, of ?? property));
+            foreach (var (at, row) in all.Items(context).Index())
+                part.Add(await Schema(await row.Value(), place.At("allOf", at.ToString()), of ?? property));
 
         // with no `type`, the words say it; none of them, any value
         var isSaid = type != null;
@@ -206,7 +208,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         // what each thing in it is, or what its text says
         (item.@this Schema, file.place.@this Place)? each = about.TryGetValue("items", out var items) ? (items, place.Row)
             : about.TryGetValue("additionalProperties", out var others) && others is item.dict.@this or item.@bool.@this { Value: true }
-                ? (others, place.Of("*")) : null;
+                ? (others, place.Each) : null;
         if (each is { } inside)
         {
             // `true` is any value, as a schema that says nothing is
@@ -239,25 +241,26 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
                 if (!choice.TryGetValue(word, out var list)) continue;
                 var (options, isNull) = Options(word, list, place);
                 var said = new System.Collections.Generic.List<Said>();
-                foreach (var option in options) said.Add(await Beside(option));
+                foreach (var option in options) said.Add(await Beside(option.Schema, option.Place));
                 // a null is taken by one that takes it; one that says no type says nothing of it
                 nullable ??= isNull || said.Exists(one => one.Nullable == true) ? true : said.TrueForAll(one => one.Nullable == false) ? false : null;
                 var fits = said.ConvertAll(one => one.Type);
                 rule.Add(word == "anyOf" ? new item.rule.anyOf(fits) : new item.rule.oneOf(fits));
             }
-            if (choice.TryGetValue("not", out var never)) rule.Add(new item.rule.not((await Beside(never, "not")).Type));
+            if (choice.TryGetValue("not", out var never)) rule.Add(new item.rule.not((await Beside(never, place.At("not"), "not")).Type));
             choice.TryGetValue("then", out var then);
             choice.TryGetValue("else", out var @else);
             if (choice.TryGetValue("if", out var @if))
             {
                 if (then == null && @else == null) throw place.Refused("`if` goes with a `then` or an `else`");
-                rule.Add(new item.rule.@if((await Beside(@if, "if")).Type, then == null ? null : (await Beside(then)).Type,
-                    @else == null ? null : (await Beside(@else)).Type));
+                rule.Add(new item.rule.@if((await Beside(@if, place.At("if"), "if")).Type,
+                    then == null ? null : (await Beside(then, place.At("then"))).Type,
+                    @else == null ? null : (await Beside(@else, place.At("else"))).Type));
             }
             else if (then != null || @else != null) throw place.Refused($"`{(then != null ? "then" : "else")}` goes with an `if`");
 
             // `asks` is the word that only asks whether the value fits it
-            async System.Threading.Tasks.Task<Said> Beside(item.@this other, string? asks = null)
+            async System.Threading.Tasks.Task<Said> Beside(item.@this other, file.place.@this place, string? asks = null)
             {
                 var fields = isAll && asks == null ? null : new property.list.@this();
                 if (fields != null && asks != null) _asked[fields] = asks;
@@ -280,11 +283,13 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         return new(made, nullable, @default);
     }
 
-    // The schemas `word` lists, and whether null is one of them.
-    private (System.Collections.Generic.List<item.@this> Option, bool IsNull) Options(string word, item.@this written, file.place.@this place)
+    // The schemas `word` lists, each with where it stands, and whether null is one of them.
+    private (System.Collections.Generic.List<(item.@this Schema, file.place.@this Place)> Option, bool IsNull) Options(string word, item.@this written,
+        file.place.@this place)
     {
-        var all = written is item.list.@this list ? list.Items(context).Select(row => row.Peek()).ToList() : [];
-        var option = all.FindAll(one => (one as item.dict.@this)?.Get("type", context)?.Peek() is not item.text.@this type || type.ToString() != "null");
+        var all = written is item.list.@this list
+            ? list.Items(context).Select((row, at) => (Schema: row.Peek(), Place: place.At(word, at.ToString()))).ToList() : [];
+        var option = all.FindAll(one => (one.Schema as item.dict.@this)?.Get("type", context)?.Peek() is not item.text.@this type || type.ToString() != "null");
         return option.Count > 0 ? (option, option.Count < all.Count)
             : throw place.Refused($"`{word}` is a list of schemas, one or more of them not null");
     }

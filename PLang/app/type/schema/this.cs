@@ -11,10 +11,11 @@ public sealed class @this
     /// <summary>A schema of the fields <paramref name="property"/> and the rules <paramref name="rule"/>, read from
     /// <paramref name="path"/>, going by <paramref name="name"/>; one with no path is written where it is used. The fields
     /// and the rules are all of them, those of <paramref name="on"/> too: every schema it builds on, all the way, each
-    /// once.</summary>
+    /// once. A file says it at <paramref name="place"/>.</summary>
     internal @this(property.list.@this property, global::app.type.rule.@this[] rule, item.path.@this? path = null, string? name = null,
-        System.Collections.Generic.IReadOnlyList<@this>? on = null, bool nullable = false)
+        System.Collections.Generic.IReadOnlyList<@this>? on = null, bool nullable = false, file.place.@this? place = null)
     {
+        Place = place;
         Nullable = nullable;
         Property = property;
         Rule = rule;
@@ -26,9 +27,11 @@ public sealed class @this
 
     /// <summary>The schema of a value that is one of <paramref name="all"/> at once, and says nothing of its own; or null
     /// too, when <paramref name="nullable"/>. It goes by the name of <paramref name="top"/>, the one of them that builds on
-    /// all the others.</summary>
-    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, bool nullable, @this? top)
+    /// all the others. A file says that it is all of them at <paramref name="place"/>.</summary>
+    internal @this(property.list.@this property, global::app.type.rule.@this[] rule, @this[] all, bool nullable, @this? top,
+        file.place.@this? place)
     {
+        Place = place;
         Property = property;
         Rule = rule;
         Path = top?.Path;
@@ -41,8 +44,13 @@ public sealed class @this
     /// <summary>The schema of one value of <paramref name="said"/>, which has the fields <paramref name="property"/> and the
     /// rules <paramref name="rule"/>: those of the parts that applied to the value too. The value is one of
     /// <paramref name="all"/>.</summary>
-    internal @this(@this said, property.list.@this property, global::app.type.rule.@this[] rule, @this[] all) : this(property, rule, all, false, said)
+    internal @this(@this said, property.list.@this property, global::app.type.rule.@this[] rule, @this[] all)
+        : this(property, rule, all, false, said, said.Place)
         => Said = said.Said;
+
+    /// <summary>Where a file says it; null for one written where it is used, and for one that only a value's own parts put
+    /// together.</summary>
+    internal schema.file.place.@this? Place { get; }
 
     /// <summary>What was written: this very one, or for one value's, with the fields of the parts that applied to it, the one
     /// the value was made by. Two values of one schema have one type, whichever parts applied.</summary>
@@ -91,7 +99,20 @@ public sealed class @this
     /// <summary>Whether a value of it is one of <paramref name="schema"/>: of every one that is of, and no null where that
     /// takes none. One value's asks what was written, as <c>as</c> does, so two equal ones answer alike.</summary>
     internal bool Is(@this schema)
-        => ReferenceEquals(this, schema) || (schema.Said.Nullable || !Nullable) && System.Array.TrueForAll(schema.Said.All, All.Contains);
+        => ReferenceEquals(this, schema) || (schema.Said.Nullable || !Nullable)
+            && System.Array.TrueForAll(schema.Said.All, asked => System.Array.Exists(All, asked.IsSame));
+
+    /// <summary>Whether this and <paramref name="other"/> are one: the very same; what one place in a file said, read twice;
+    /// or two written where they are used that have the same fields. Schemas are told apart by themselves where they are put
+    /// together: several may stand at one place there, each saying more than the last.</summary>
+    internal bool IsSame(@this other)
+        => ReferenceEquals(this, other) || (Place, other.Place) switch
+        {
+            ({ } place, { } its) => place.IsReadAgain(its),
+            (null, null) => Rule.SequenceEqual(other.Rule) && Property.Count == other.Property.Count
+                && Property.All(field => other.Property[field.Name] is { } its && field.Nullable == its.Nullable && field.Type.Equals(its.Type)),
+            _ => false,
+        };
 
     /// <summary>Whether a row of a list, or a value of a dict of one type, may be null, held as a null of its type. A field
     /// that may be says so itself (<c>property.Nullable</c>).</summary>

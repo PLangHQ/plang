@@ -167,7 +167,9 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // Whether both say the same of what is in a value: the one schema, and what a list or a dict is of the same type, all
     // the way in. Two that their names say all of are told apart by those alone.
     private bool SameShape(@this other)
-        => !IsNested && !other.IsNested || ReferenceEquals(Schema?.Said, other.Schema?.Said) && Equals(Element, other.Element);
+        => !IsNested && !other.IsNested
+           || (Schema == null || other.Schema == null ? Schema == other.Schema : Schema.Said.IsSame(other.Schema.Said))
+              && Equals(Element, other.Element);
 
     // What a list or a dict of one type is of; null for any other type.
     internal @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
