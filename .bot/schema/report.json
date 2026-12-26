@@ -1500,6 +1500,34 @@
         "health": "one regression",
         "notes": "to coder"
       }
+    },
+    {
+      "id": "f8689dd2-5c90-4497-8e83-4a2c4c9a4436",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T17:56:00Z",
+      "timestamp_end": "2026-12-26T18:11:25Z",
+      "intent": "Review 70999e672 (a type per kind of schema)",
+      "before": {
+        "assumptions": "no change in behaviour",
+        "risk": "an override that differs from the old class; a reader taking another source type"
+      },
+      "plan": ".bot/schema/codeanalyzer/v26/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v26/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "same probes on the commit and its parent, outputs compared; no source changed"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "same behaviour",
+        "notes": "163 to come"
+      }
     }
   ]
 }

@@ -96,3 +96,7 @@ reads itself (IDecode), a code.load dll included.
 - The restore's walk: the same goals load as before, restore bytes per row about halved. Nothing found.
 - Older, seen: a single size from a number comes back empty from the store.
 - Next: review the fix; the kinds of schema (156); the bench when load is under 3. Report: v25/report.md.
+
+## v26 (70999e672, a type per kind of schema): PASS
+- Probes on it and on its parent give the same output; a row holds the same. Two small placements noted.
+- Next: the list rows fix (163), same round; then the bench when load is under 3. Report: v26/report.md.
