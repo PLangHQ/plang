@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "count": { "type": "integer", "minimum": 1 } },
+        "required": ["count"]
+      }
+    }
+  }
+}

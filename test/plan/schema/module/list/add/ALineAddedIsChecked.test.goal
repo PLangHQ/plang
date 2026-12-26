@@ -1,0 +1,15 @@
+/ red until a later write is checked (stage 3)
+/ a right line is added to the order's items, a wrong one is refused and the order is as it was
+ALineAddedIsChecked
+- set %request% = {items: [{name: "apple", count: 2}]}
+- set %order% = %request% as cart.schema.json
+- set %line% = {name: "pear", count: 3}
+- add %line% to %order.items%
+- assert %order.items.count% equals 2
+- set %wrong% = {name: "plum", count: 0}
+- add %wrong% to %order.items%, on error call Noted
+- assert %message% contains "count"
+- assert %order.items.count% equals 2
+
+Noted
+- set %message% = %!error.message%

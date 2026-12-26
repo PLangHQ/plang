@@ -1,5 +1,5 @@
 / schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows
-/ the developer, in words (test.md, P1 to P21); the edges and the refusals are C# (PLang.Tests, classes Schema*).
+/ the developer, in words (test.md, P1 to P23); the edges and the refusals are C# (PLang.Tests, classes Schema*).
 Start
 / a set with a schema file makes each field its type and leaves out what the file doesn't name
 - call /plan/schema/module/variable/set/TheFieldsAreMade
@@ -41,6 +41,10 @@ Start
 - call /plan/schema/module/variable/set/AnotherFieldIsKept
 / a schema named as one of plang's types goes by its file name
 - call /plan/schema/module/condition/if/ASchemaNamedAsATypeGoesByItsFileName
+/ stage 3: a later write of a field is checked
+- call /plan/schema/module/variable/set/ALaterWriteIsChecked
+/ stage 3: a line added is checked
+- call /plan/schema/module/list/add/ALineAddedIsChecked
 / asking for the shape, said in other words
 - call /plan/schema/module/variable/set/TheShapeSaidInOtherWords
 / stage 2: an employee made a person

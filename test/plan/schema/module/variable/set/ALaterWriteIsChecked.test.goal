@@ -1,0 +1,13 @@
+/ red until a later write is checked (stage 3)
+/ writing a field that breaks its rule is refused and the form is as it was, a right one is written
+ALaterWriteIsChecked
+- set %request% = {name: "Jon", email: "jon@example.com", age: 20}
+- set %form% = %request% as createUser.schema.json
+- set %form.age% = 12, on error call Noted
+- assert %message% contains "age"
+- assert %form.age% equals 20
+- set %form.age% = 42
+- assert %form.age% equals 42
+
+Noted
+- set %message% = %!error.message%

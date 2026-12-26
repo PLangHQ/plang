@@ -301,6 +301,21 @@ public class SchemaWriteTests : SchemaFixture
         await Assert.That(await Text("form.cvc")).IsEqualTo("123");
     }
 
+    [Test] // 10: what the writes don't ask, `as` the schema asks of the same value
+    public async Task S310_TheSecondNeverSet_AsTheSchema_IsTheError()
+    {
+        File("pay.schema.json", """
+            { "type": "object", "properties": { "card": { "type": "string" }, "cvc": { "type": "string" } },
+              "dependentRequired": { "card": ["cvc"], "cvc": ["card"] } }
+            """);
+        await Made("{}", "pay.schema.json");
+        await Succeeds("variable.set(Name=%form.card%, Value=\"4111\")");
+
+        await WriteRefused("variable.set(Name=%form%, Value=%form%, Type=\"pay.schema.json\")", "cvc", "dependentRequired");
+
+        await Assert.That(await Text("form.card")).IsEqualTo("4111");
+    }
+
     [Test] // mine (12)
     public async Task Mine_AConditionIsNotAskedOfAWrite()
     {
