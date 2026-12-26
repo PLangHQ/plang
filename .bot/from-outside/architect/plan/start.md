@@ -2,7 +2,7 @@
 
 What another plang app sends comes in with its types, and only the types that have said they may.
 
-**Status:** a plan, nothing built (2026-12-26). Ingi went through it type by type and said yes; a small branch of its own after `schema`. Plain json isn't part of it: that holds no types at all, and is fixed on `schema` (123, 126, 129). What was run: `.bot/schema/security/v4/result.md`.
+**Status:** a plan, nothing built (2026-12-26). Ingi went through it type by type and said yes; a small branch of its own after `schema`, before `option-read`. Plain json isn't part of it: that holds no types at all, and is fixed on `schema` (123, 126, 129). What was run: `.bot/schema/security/v4/result.md`.
 
 ## Why
 
