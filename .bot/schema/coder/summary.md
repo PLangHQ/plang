@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108 and 111. Next is stage 5.
+**Version:** v1. Stages 1 to 4 are done, with their reviews' fixes: 103 to 108 and 111 to 114. Next are 115 (1) and (2), then stage 5.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -176,4 +176,15 @@ if variable %form.phnoe% exists   → false
 %form.phnoe% isn't there: %form% (a createUser) has no 'phnoe'. If it may be missing, ask first (`if variable %form.phnoe% exists, …`), or add it to createUser.schema.json.
 ```
 
-**Next:** stage 5. Waits for Ingi: `if %form!type% is createUser` unquoted (52), the surface golden's `.details` line under `type error` (88), what a field only a `then` names answers (100), and new members on locked classes (110).
+**A write keeps what `as` would (112, 113)**
+- `type/schema/make`: a write answers with the first way to make the whole that loses nothing sent and has no problem. When none does, it is refused and names the places. A value with no fields takes any name.
+- `type/schema/whole`: what an `if` or a `not` asks about inside a field is kept there, also where the field gets its fields only from a part of its own (`item/rule/asked`).
+
+**Ways out, bodies and names (114)**
+- `VariableNotFound.Way`: ask first, always; `set default`, for a dict and null; a schema, for a dict. A schema's file is named by its path, `/sub/addr.schema.json`.
+- `type.list.Mime`: a MIME no format answers to is of the format after its `+`.
+- `http`: a refused body is of its content type and unread. One that isn't what it says stops where a field of it is read, as a good answer's does.
+- `module/llm/decider.exchange.cs`: what the decider asks its service with, and the halving. `TypeSafe` only prepares it.
+- `data/JsonString.cs` had no caller and is removed.
+
+**Next:** 115 (1): `Takes(value)` and `Hop.Runs`. 115 (2): a field a `then` or an `else` names reads empty. 115 (3), `%!error.detail%`, is on the branch `schema-detail` until the builder's `Start.goal` and `500.txt` go with it. Then stage 5.

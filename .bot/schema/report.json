@@ -452,6 +452,25 @@
           "category": "code",
           "confidence": "high",
           "context": "104: an option that can't be read stops the step before it acts. 111: the error offers only ways out that work. 108: the decider asks in halves when its service says it is too much, read from the refused body http now keeps under the error's details"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/item/rule/asked.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/error/VariableNotFound.cs",
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/http/code/IHttp.cs",
+            "PLang/app/module/llm/decider.exchange.cs",
+            "PLang/app/module/llm/code/TypeSafe.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "112, 113: a later write keeps what `as` would keep, and nothing a file names goes with nothing said. 114: ways out only where they work, a schema's file by its path, a refused body is what it says it is, +json is json, the decider's exchange is a type"
         }
       ],
       "after": {}
