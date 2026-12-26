@@ -205,7 +205,7 @@ public class SchemaWriteEdgeTests : SchemaRuleFixture
         await Made("{address: {street: \"a\"}, who: {name: \"b\"}, rows: [{no: 1}], note: {x: 1}}", Rule);
         await Succeeds("variable.set(Name=%said%, Value={who: {name: \"b\"}}, Type={name: \"dict\", schema: {who: {name: \"dict\", schema: {name: \"text\"}}}})");
 
-        foreach (var (path, says) in new[] { ("form.x", Rule), ("form.who.x", Rule), ("form.rows[0].x", Rule), ("form.address.x", "address.schema.json"),
+        foreach (var (path, says) in new[] { ("form.x", "/" + Rule), ("form.who.x", "/" + Rule), ("form.rows[0].x", "/" + Rule), ("form.address.x", "/address.schema.json"),
                      ("said.x", "what %said% is set as"), ("said.who.x", "what %said% is set as") })
         {
             var read = await Run($"variable.set(Name=%z%, Value=%{path}%)");

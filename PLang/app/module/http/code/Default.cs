@@ -552,6 +552,7 @@ public sealed class Default : IHttp
                 var bytes = (await read.Value())!.Clr<byte[]>()!;
                 errorBody = Encoding.UTF8.GetString(bytes);
                 body = await context.App.type.list.Mime(response.Content.Headers.ContentType?.MediaType ?? "text/plain").Decode(bytes, context, "http");
+                unread = body.Error;
             }
             else unread = read.Error;
         }
@@ -563,8 +564,7 @@ public sealed class Default : IHttp
             $"{(int)response.StatusCode} {response.ReasonPhrase}: {errorBody}".Trim(),
             "HttpError", (int)response.StatusCode)
         {
-            // one that isn't what its content type says is the text it is
-            Details = unread != null ? null : new() { ["body"] = body is { Success: true } ? body : context.Ok(errorBody) },
+            Details = unread != null ? null : new() { ["body"] = body },
         });
         if (unread != null) err.Error!.list.Add(unread);
         BuildProperties(err, request, response);

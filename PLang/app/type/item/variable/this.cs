@@ -162,14 +162,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 // null, or a dict or a list with nothing in it; a number 0 and a false hold something, and one whose
                 // fields a schema says lacks this one, sent or not
                 var empty = !hasFields && (item.IsNull || !item.IsLeaf && !item.IsTruthy());
+                var isDict = await item.Is("dict", context);
                 return new global::app.error.VariableNotFound(this, reached, empty ? null : item.Type.Schema?.Name ?? parent.Type.Name,
-                    hop.Text.TrimStart('.'), hasFields ? says : null, isWrite);
+                    hop.Text.TrimStart('.'), new(item.IsNull || isDict, isDict && !item.IsNull, hasFields ? says : null, isWrite));
             }
             reached += hop.Text;
             // a field inside a file's is said by that file, unless it is another file's; so is what a list is of
             var type = data.Peek().Type;
             while (type is { Schema: null, Element: { } element }) type = element;
-            if (type.Schema != null) says = type.Schema.Path?.Name.ToString() ?? says ?? $"what %{reached}% is set as";
+            if (type.Schema != null) says = type.Schema.Path?.ToString() ?? says ?? $"what %{reached}% is set as";
         }
         return new global::app.error.VariableNotFound(Name);
     }

@@ -17,15 +17,24 @@ public class VariableNotFound : Error
 
     /// <summary>What <paramref name="variable"/> reads isn't there: <paramref name="reached"/> is the deepest part that
     /// answered, a <paramref name="type"/> (null when it is empty), and <paramref name="hop"/> what it doesn't have.
-    /// Says the ways out, but for a name of plang's own, which is never the program's to set. A value that has only the
-    /// fields its schema says gets one there, <paramref name="says"/> (null for any other value), and by no write
-    /// (<paramref name="isWrite"/>).</summary>
-    internal VariableNotFound(global::app.type.item.variable.@this variable, string reached, string? type, string hop,
-        string? says = null, bool isWrite = false)
+    /// Says the <paramref name="way"/> out, but for a name of plang's own, which is never the program's to set.</summary>
+    internal VariableNotFound(global::app.type.item.variable.@this variable, string reached, string? type, string hop, Way way)
         : base($"%{variable.Name}% isn't there: %{reached}% " + (type == null ? "is empty." : $"(a {type}) has no '{hop}'.")
-             + (variable.Name.StartsWith('!') ? "" : isWrite && says != null ? $" Add it to {says}."
-                : $" If it may be missing, ask first (`if variable %{variable.Name}% exists, …`), "
-                  + (says != null ? $"or add it to {says}."
-                     : $"give it a value to start from (`set default %{variable.Name}% to empty`), or say what %{reached}% has in a schema.")),
-               "VariableNotFound", 404) { }
+             + (variable.Name.StartsWith('!') ? "" : " " + way.Text(variable.Name, reached)), "VariableNotFound", 404) { }
+
+    /// <summary>What a program can do about a name that isn't there, each only where it works: any may be asked for first; a
+    /// value <paramref name="Takes"/> one that is written, a dict's or an empty one's; <paramref name="IsDict"/>, a schema
+    /// can say it. A value that has only the fields its schema says gets one there, in <paramref name="Says"/>, and by no
+    /// write (<paramref name="IsWrite"/>).</summary>
+    internal readonly record struct Way(bool Takes, bool IsDict, string? Says, bool IsWrite)
+    {
+        internal string Text(string name, string reached)
+        {
+            if (IsWrite && Says != null) return $"Add it to {Says}.";
+            var ask = $"If it may be missing, ask first (`if variable %{name}% exists, …`)";
+            if (Says != null) return $"{ask}, or add it to {Says}.";
+            var set = $"give it a value to start from (`set default %{name}% to empty`)";
+            return IsDict ? $"{ask}, {set}, or say what %{reached}% has in a schema." : Takes ? $"{ask}, or {set}." : $"{ask}.";
+        }
+    }
 }
