@@ -184,10 +184,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     internal bool IsShaped => Schema != null || kind is item.dict.kind.element.@this
         || kind is item.list.kind.element.@this { Element.IsShaped: true };
 
-    /// <summary>Whether its name and its kind's name say less than it is: it says what is in a value, or it is a list of
-    /// lists of something. The list of types finds no such type by those two names, and two of them are not told apart by
-    /// them.</summary>
-    internal bool IsNested => IsShaped || Element?.Element != null;
+    /// <summary>Whether its name and its kind's name say less than it is: it says what is in a value, or it is a list whose
+    /// rows have a kind (whole numbers, lists of something). The list of types finds no such type by those two names, and two
+    /// of them are not told apart by them.</summary>
+    internal bool IsNested => IsShaped || Element is { kind.IsEmpty: false };
 
     // Whether both say the same of what is in a value: the one schema, and what a list or a dict is of the same type, all
     // the way in. Two that their names say all of are told apart by those alone.
