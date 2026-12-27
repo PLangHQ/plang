@@ -11,8 +11,8 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | 1, the gate | built, 7d593e80c and c7948d280, read by the architect; the review comes with the coder's report |
 | 2, the listing | built, c237d2cd5 and 27c390af6 (15), 27c390af6 read by the architect; `folder.list` (16) left |
 | 3, how long a permission lasts | built, 744bda5b8, read by the architect; its goals built, 29485774b: 30 of 30 wordings right, and no step without a period got `Always` |
-| 4, what the sweep found on the gate | the waiting questions built, f44dd48d9, read by the architect; the link in its gate run; the url to be built (22); the move with stage 5 |
-| 5, only the path reaches the disk | shaped, Ingi's yes; tests first |
+| 4, what the sweep found on the gate | the waiting questions built, f44dd48d9, read by the architect; the link c91657530, the url and the move c8681f235, read by the architect |
+| 5, only the path reaches the disk | `Clear` and the oci layer built (c8681f235, ca77dae69), read by the architect; archive and terminal in their gate run |
 
 ## Decisions
 
@@ -44,6 +44,9 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | 24 | **What the path needs so that archive and terminal can leave the filesystem alone: three internal members on the file path,** beside `WriteBytes` (22). `Link(context)` reads what a link says, as it's written, a text, empty when it's no link; judged as a read of the link itself; `pack` asks it. `Clear(context)` makes room here before something is written: judged as the write that follows, and nothing there is nothing to do; a file or a link goes with the write, and a folder with what it holds is asked as a delete, entry by entry, the stores refused. It is archive's own `Clear` moved to its owner, and the move with overwrite and the making of a link go through it too: today each does it in its own way, and two of them ask nobody. `IsProgram(filesystem)` says whether a file is here with no permission asked; only the terminal asks it. **In, Ingi's yes** | the coder's list; the architect; Ingi, 2026-12-27: "Yes" |
 | 25 | **A program named by its path is asked about before anyone looks for it:** `execute` first, and only after the yes, is it there. Today `Program not found` comes before any permission, so an app learns which files exist outside it. A bare name (`git`) is looked for on the machine's PATH first, as a shell does, since plang can't ask about a program it hasn't found; it tells only whether a program of that name is there | the coder's question; the architect, 2026-12-27; the PATH half Ingi's, with 24 |
 | 26 | **An opaque folder in an oci layer is cleared of its folders too,** not only its files, in a commit of its own | the architect's reading, run by the coder, 2026-12-27 |
+| 27 | **`pack` holds every folder, the empty ones too,** each as an entry of its own, as tar and zip do. Today an empty folder is lost and the pack says success (run). No new member: the path's listing is asked for folders as well | the coder's question; the architect, 2026-12-27 |
+| 28 | **A folder moved over one that holds it, or that it holds, is refused with `MoveOverItself`,** whatever is in there. No walk to see first whether a store is under it: the move is refused either way, and nothing is touched. Row 28b then expects a refusal, not `StoreDenied` | the architect's reading of c8681f235, 2026-12-27 |
+| 29 | **Finding where an unpacked entry lands is judged as a write in the folder,** not a read: it reads only what the links there say, and an unpack given only write is asked for nothing else (row 48) | the coder; the architect, 2026-12-27 |
 
 ### Replaced decisions
 
