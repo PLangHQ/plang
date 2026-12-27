@@ -584,6 +584,31 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 8 (189 to 210): the build stops at what a schema doesn't have, the types the model is told, and what %!data% holds"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/type/item/variable/code/Index.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/this.Scope.cs",
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/file/this.cs",
+            "PLang/app/type/schema/serializer/Reader.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang.Generators/Emission/Action/this.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "after stage 8's reviews (211 to 221): what the build may be sure of, a field however it is reached, a text judged by its pieces, and depth that can't end the process"
         }
       ],
       "after": {}

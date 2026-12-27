@@ -1,6 +1,6 @@
 # schema: the coder
 
-**Version:** v1. Stages 1 to 8 are written (to 210), except the line that names the app's schemas to the writer, which is the builder's. Next are the reviews of the last commits.
+**Version:** v1. Stages 1 to 8 are written and mended after their reviews (to 221). Next are the reviews of the last commits.
 
 **What this is.** A step says what data should look like, and plang makes it so: `set %form% = %request% as createUser.schema.json`.
 
@@ -243,4 +243,18 @@ if variable %form.phnoe% exists   → false
 - `%!data%` is the last data returned to the goal: an action composed in C# leaves it as it was (`action.Leave`, 203).
 - Not here: an event's goal and a recovery before a retry still replace `%!data%` (199, a small branch), an event may turn a refused permission into a yes (204, its own branch), `write out %form!type.schema%` is an error (backlog, 210).
 
-**Next:** what the codeanalyzer and security find in the commits from e5b8d900d on. The builder adds the line of the app's schemas (S822).
+**What the build may be sure of (211 to 221)**
+- A variable set as a type is known by its type alone, a typed null (211). An empty value in its place would be judged: an empty text can't be a number, and the real one may be "12". So are a loop's item and an action's text (217); any other answer keeps its empty value, which by the measure refuses nothing a real one is taken for.
+- When an option (`anyOf`) may say more of a field, the build isn't sure (212: `schema.IsOpen`). What each row of a list is has one answer, `type.list.schema.Each(type)` (214).
+- `variable.Known(scratch, isWrite)` is the one answer to what a variable leads to: a type, why there is no such thing, or not there when it isn't known (216). The generated `Check` takes its error; the loop and `variable.set` take its type. A text in brackets on a dict is the same field as `.a`; on a list it is a row.
+- What the build can't follow isn't known, and is no error (220).
+- A step's known code is written by its actions, each asked `Know` over the pick's line (213).
+- Cover judges a text with variables in it by what stands between them (219).
+
+**Depth**
+- The reader counts the schemas that stand in each other, across files, and refuses past `field.Deepest`. A named one keeps how deep it is, so the order a file writes them in doesn't matter (218). Fields aren't counted: they are read one after another.
+- A value and its schema deep together: `make.Fit` asks whether the stack is long enough, and refuses the value when it isn't (221).
+
+**Run before a push that touches what the build refuses:** `./dev.sh test BuiltGoalWalkTests`.
+
+**Next:** the reviews of 216, 218, 219 and 221. After this branch: the permission gate (204), and a small branch for `%!data%` in events and before a retry (199, 203, 213).
