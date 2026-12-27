@@ -126,6 +126,11 @@ public class DownloadActionTests
 
     private string OnDisk(string plang) => System.IO.Path.Combine(_tempDir, plang.TrimStart('/'));
 
+    // every file in the folder, whatever its name: what a download leaves beside its path has a name of its own choosing
+    private string FilesIn(string plang)
+        => System.IO.Directory.Exists(OnDisk(plang))
+            ? string.Join(", ", System.IO.Directory.GetFiles(OnDisk(plang)).Select(System.IO.Path.GetFileName).Order()) : "";
+
     [Test]
     public async Task APathAndAMatchingHash_SaveTheBody_AndAnswerThePath()
     {
@@ -136,7 +141,7 @@ public class DownloadActionTests
         await result.IsSuccess();
         await Assert.That(await result.Value()).IsAssignableTo<global::app.type.item.path.@this>();
         await Assert.That(System.IO.File.ReadAllBytes(OnDisk("/out/layer.bin"))).IsEquivalentTo(body);
-        await Assert.That(System.IO.File.Exists(OnDisk("/out/layer.bin.part"))).IsFalse();
+        await Assert.That(FilesIn("/out")).IsEqualTo("layer.bin");
     }
 
     [Test]
@@ -151,8 +156,7 @@ public class DownloadActionTests
         await Assert.That(result.Error!.Key).IsEqualTo("HashMismatch");
         await Assert.That(result.Error.Message).Contains(Sha256(body));
         await Assert.That(result.Error.Message).Contains(expected);
-        await Assert.That(System.IO.File.Exists(OnDisk("/out/layer.bin"))).IsFalse();
-        await Assert.That(System.IO.File.Exists(OnDisk("/out/layer.bin.part"))).IsFalse();
+        await Assert.That(FilesIn("/out")).IsEmpty();
     }
 
     [Test]
@@ -170,13 +174,11 @@ public class DownloadActionTests
     {
         var body = new byte[4096];
 
-        // the cap's failure travels as an AppException (the action's dispatch answers it as the step's error)
-        var thrown = await Assert.That(async () => await Download(body, "/out/big.bin", null, max: 1000))
-            .Throws<global::app.error.AppException>();
+        var result = await Download(body, "/out/big.bin", null, max: 1000);
 
-        await Assert.That(thrown!.Error.Key).IsEqualTo("ResponseTooLarge");
-        await Assert.That(System.IO.File.Exists(OnDisk("/out/big.bin"))).IsFalse();
-        await Assert.That(System.IO.File.Exists(OnDisk("/out/big.bin.part"))).IsFalse();
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("ResponseTooLarge");
+        await Assert.That(FilesIn("/out")).IsEmpty();
     }
 
     [Test]
@@ -229,8 +231,9 @@ public class DownloadActionTests
     [Test]
     public async Task OverItsCap_TheLastReportCarriesResponseTooLarge()
     {
-        await Assert.That(async () => await Download(new byte[4096], null, null, max: 1000, progress: true))
-            .Throws<global::app.error.AppException>();
+        var result = await Download(new byte[4096], null, null, max: 1000, progress: true);
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("ResponseTooLarge");
         var last = await LastProgress();
 
         await last.IsFailure();
