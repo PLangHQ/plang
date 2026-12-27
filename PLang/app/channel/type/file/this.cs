@@ -1,5 +1,6 @@
 using app.error;
-using Verb = global::app.type.item.path.verb;
+using Place = global::app.type.item.path.file.place.@this;
+using Verb =global::app.type.item.path.verb;
 
 namespace app.channel.type.file;
 
@@ -24,10 +25,13 @@ public sealed class @this : global::app.channel.@this
         Mime = path.Mime(context).ToString();
     }
 
+    // where it is written is asked first, before the value is opened, and it is written there
     public override async Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default)
+        => await (await Path.Authorize(Verb.write, data.Context)).Use<Place>(place => Write(place, data, ct));
+
+    private async Task<global::app.data.@this> Write(Place place, global::app.data.@this data, CancellationToken ct)
     {
         var context = data.Context;
-        if (await Path.Authorize(Verb.write, context) is { } refused) return refused;
         try
         {
             var format = Path.Kind(context).kind;
@@ -37,12 +41,12 @@ public sealed class @this : global::app.channel.@this
             if (opened != null) return context.Error(opened);
             // plain bytes land as they are, whatever the file's name says; a typed value goes through its format
             if (data.Peek().Plain is { } plain)
-                return await Path.WriteBytes(plain, overwrite: true, context);
+                return await Path.Write(place, plain, overwrite: true, context);
 
             using var encoded = new MemoryStream();
             var result = await format.Encode(encoded, data, context, view, ct: ct);
             if (!result.Success) return result;
-            return await Path.WriteBytes(encoded.ToArray(), overwrite: true, context);
+            return await Path.Write(place, encoded.ToArray(), overwrite: true, context);
         }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

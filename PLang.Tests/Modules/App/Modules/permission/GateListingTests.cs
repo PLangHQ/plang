@@ -13,7 +13,7 @@ public class GateListingTests : GateFixture
     {
         private readonly string _closed;
         public Refusing(Disk disk, string closed) : base(disk) => _closed = closed;
-        protected internal override IEnumerable<FilePath> List(FilePath folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
+        protected internal override IEnumerable<FilePath> List(global::app.type.item.path.file.place.@this folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
         {
             var at = folder.Absolute.TrimEnd('/');
             // as the OS refuses it: the folder itself, and a walk that would go into it
@@ -202,7 +202,7 @@ public class GateListingTests : GateFixture
     private sealed class Counting(Disk disk) : Disk(disk)
     {
         private int _read;
-        protected internal override IEnumerable<FilePath> List(FilePath folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
+        protected internal override IEnumerable<FilePath> List(global::app.type.item.path.file.place.@this folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
         {
             if (++_read > 200) throw new InvalidOperationException("the listing read a folder over 200 times: it goes through folders again and again");
             return base.List(folder, pattern, recursive, entry);

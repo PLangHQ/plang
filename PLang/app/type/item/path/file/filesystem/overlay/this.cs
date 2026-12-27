@@ -1,4 +1,5 @@
 using app.Utils;
+using Place = global::app.type.item.path.file.place.@this;
 using StatInfo = global::app.type.item.path.@this.StatInfo;
 
 namespace app.type.item.path.file.filesystem.overlay;
@@ -46,7 +47,7 @@ public sealed class @this : filesystem.@this
     }
 
     /// <summary>A link is made here, in memory, over whatever was at <paramref name="p"/>: the disk is untouched.</summary>
-    protected internal override void Link(file.@this p, string target)
+    protected internal override void Link(Place p, string target)
     {
         lock (_lock)
         {
@@ -63,7 +64,16 @@ public sealed class @this : filesystem.@this
     }
 
     /// <summary>Hides what is at <paramref name="p"/>, and all under it, as a delete here does.</summary>
-    protected internal override void Remove(file.@this p) => Delete(p, recursive: true);
+    protected internal override void Remove(file.@this p)
+    {
+        lock (_lock)
+        {
+            _files.Keys.Where(k => Within(k, p.Absolute)).ToList().ForEach(k => _files.Remove(k));
+            _folders.RemoveWhere(k => Within(k, p.Absolute));
+            _links.Keys.Where(k => Within(k, p.Absolute)).ToList().ForEach(k => _links.Remove(k));
+            _gone.Add(p.Absolute);
+        }
+    }
 
     protected internal override bool IsFile(file.@this p)
     {
@@ -85,7 +95,7 @@ public sealed class @this : filesystem.@this
         return _under.IsFolder(p);
     }
 
-    protected internal override Task<byte[]> Read(file.@this p)
+    protected internal override Task<byte[]> Read(Place p)
     {
         lock (_lock)
         {
@@ -95,7 +105,7 @@ public sealed class @this : filesystem.@this
         return _under.Read(p);
     }
 
-    protected internal override Task Write(file.@this p, byte[] content, bool overwrite)
+    protected internal override Task Write(Place p, byte[] content, bool overwrite)
     {
         if (!overwrite && IsFile(p)) throw new System.IO.IOException($"The file '{p}' already exists.");
         lock (_lock) _files[p.Absolute] = content;
@@ -103,38 +113,29 @@ public sealed class @this : filesystem.@this
     }
 
     /// <summary>A build's file is held in memory: the stream is read whole into it.</summary>
-    protected internal override async Task Write(file.@this p, System.IO.Stream content, CancellationToken ct = default)
+    protected internal override async Task Write(Place p, System.IO.Stream content, CancellationToken ct = default)
     {
         using var stream = new System.IO.MemoryStream();
         await content.CopyToAsync(stream, ct);
         await Write(p, stream.ToArray(), overwrite: true);
     }
 
-    protected internal override async Task<System.IO.Stream> Open(file.@this p) => new System.IO.MemoryStream(await Read(p), writable: false);
+    protected internal override async Task<System.IO.Stream> Open(Place p) => new System.IO.MemoryStream(await Read(p), writable: false);
 
-    protected internal override async Task Append(file.@this p, string text)
+    protected internal override async Task Append(Place p, string text)
     {
         byte[] existing = IsFile(p) ? await Read(p) : [];
         lock (_lock) _files[p.Absolute] = [.. existing, .. System.Text.Encoding.UTF8.GetBytes(text)];
     }
 
-    protected internal override void Delete(file.@this p, bool recursive)
-    {
-        lock (_lock)
-        {
-            _files.Keys.Where(k => Within(k, p.Absolute)).ToList().ForEach(k => _files.Remove(k));
-            _folders.RemoveWhere(k => Within(k, p.Absolute));
-            _links.Keys.Where(k => Within(k, p.Absolute)).ToList().ForEach(k => _links.Remove(k));
-            _gone.Add(p.Absolute);
-        }
-    }
+    protected internal override void Delete(Place p, bool recursive) => Remove(p);
 
-    protected internal override void Create(file.@this p)
+    protected internal override void Create(Place p)
     {
         lock (_lock) _folders.Add(p.Absolute);
     }
 
-    protected internal override IEnumerable<file.@this> List(file.@this folder, string pattern, bool recursive, Entry? entry = null)
+    protected internal override IEnumerable<file.@this> List(Place folder, string pattern, bool recursive, Entry? entry = null)
     {
         var entries = new HashSet<string>(StringComparer.FromComparison(global::app.type.item.path.@this.RootComparison));
         var prefix = folder.Absolute.TrimEnd(PathHelper.DirectorySeparatorChar) + PathHelper.DirectorySeparatorChar;
@@ -162,26 +163,32 @@ public sealed class @this : filesystem.@this
         bool Is(file.@this put) => entry == null || (put.Location(this) is file.@this at && IsFolder(at)) == (entry == Entry.folder);
     }
 
-    protected internal override async Task Move(file.@this from, file.@this to, bool overwrite)
+    protected internal override async Task Move(Place from, Place to, bool overwrite)
     {
         if (IsFolder(from))
         {
             Create(to);
             foreach (var entry in List(from, "*", recursive: true).Where(IsFile).ToList())
-                await Copy(entry, new file.@this(to.Absolute + entry.Absolute[from.Absolute.Length..], to.Type), overwrite);
+            {
+                // what neither folder's yes covers (an app's stores) goes nowhere with it
+                if (from.Under(entry, this) is not { } source
+                    || to.Under(new file.@this(to.Absolute + entry.Absolute[from.Absolute.Length..], to.Type), this) is not { } target)
+                    throw new System.IO.IOException($"'{entry}' can't be moved with the folder it is in.");
+                await Copy(source, target, overwrite);
+            }
         }
         else await Copy(from, to, overwrite);
         Delete(from, recursive: true);
     }
 
-    protected internal override async Task Copy(file.@this from, file.@this to, bool overwrite)
+    protected internal override async Task Copy(Place from, Place to, bool overwrite)
     {
         if (!overwrite && IsFile(to)) throw new System.IO.IOException($"The file '{to}' already exists.");
         var content = await Read(from);
         lock (_lock) _files[to.Absolute] = content;
     }
 
-    protected internal override StatInfo Stat(file.@this p, actor.context.@this context)
+    protected internal override StatInfo Stat(Place p, actor.context.@this context)
     {
         lock (_lock)
         {

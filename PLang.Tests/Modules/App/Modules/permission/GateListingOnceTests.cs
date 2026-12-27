@@ -2,13 +2,13 @@ using Make = global::PLang.Tests.Shared.Make;
 
 namespace PLang.Tests.App.Modules.permission;
 
-/// <summary>A listing asks about a place once: a link that leads to a folder under a place already opened by a yes in the
-/// same listing is listed with it.</summary>
+/// <summary>A listing asks about a place once: a link that leads to a folder under a place a yes opened in the same
+/// listing asks nothing, and the folder is listed once, under its own name.</summary>
 [ExcludeOn(TUnit.Core.Enums.OS.Windows)]
 public class GateListingOnceTests : GateFixture
 {
     [Test]
-    public async Task ALink_IntoAPlaceAYesOpened_IsListed_AndNotAskedAboutAgain()
+    public async Task ALink_IntoAPlaceAYesOpened_AddsNothing_AndIsNotAskedAbout()
     {
         // tree/link leads outside; in there, near leads to its own neighbour, deep
         System.IO.Directory.CreateDirectory(At("app", "tree"));
@@ -24,7 +24,7 @@ public class GateListingOnceTests : GateFixture
         var files = (await (await User(_root).Variable.Get("files")).Value())!.ToString();
 
         await Assert.That(files).Contains("/tree/link/deep/far.txt");
-        await Assert.That(files).Contains("/tree/link/near/far.txt");
+        await Assert.That(files).DoesNotContain("near");
         await Assert.That(Shown.Split("Allow an app to").Length - 1).IsEqualTo(1).Because(Shown);
     }
 }

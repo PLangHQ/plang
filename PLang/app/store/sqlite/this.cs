@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using app.error;
+using Place = global::app.type.item.path.file.place.@this;
 
 namespace app.store.sqlite;
 
@@ -107,9 +108,15 @@ public sealed class @this : global::app.store.@this
         // Take-over API: authorize before passing .Absolute. Out-of-root paths the actor hasn't granted
         // fail the open — sqlite never sees them.
         // sqlite opens three more files by name beside it, and writes through a link at any of them: each is asked too
+        // where the file itself is, since sqlite finds them there
+        List<Place> places = [];
         foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
-            if (await _file.WithName(_file.Name + suffix).Authorize(global::app.type.item.path.verb.write, Context) is { } refused)
-                throw Stopped(refused);
+        {
+            var path = places.Count == 0 ? _file : places[0].At(places[0].Absolute + suffix);
+            var allowed = await path.Authorize(global::app.type.item.path.verb.write, Context);
+            if (!allowed.Success || allowed.Exits) throw Stopped(allowed);
+            places.Add((Place)allowed.Peek());
+        }
         // a folder that can't be made is the open's answer, as a refused file is — never a database that then can't open
         if (_file.Parent is { } parent && await parent.Mkdir(Context) is var made && (!made.Success || made.Exits)) throw Stopped(made);
         // The store's folder is its owner's alone (0700): a key saved in it is no other OS user's to read. Set on the
@@ -134,10 +141,12 @@ public sealed class @this : global::app.store.@this
         // the one writer. Only a database in memory shares its cache, since that is how its connections reach it.
         var connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = new UriBuilder(new Uri(_file.Absolute)) { Query = "store=" + _name }.Uri.AbsoluteUri,
+            DataSource = new UriBuilder(new Uri(places[0].Absolute)) { Query = "store=" + _name }.Uri.AbsoluteUri,
             Mode = SqliteOpenMode.ReadWriteCreate,
             Cache = SqliteCacheMode.Private
         }.ToString();
+        // sqlite opens them by name itself, so they are looked at last of all
+        foreach (var place in places) Context.Filesystem.Look(place);
         Wal(connectionString);
         return connectionString;
     }

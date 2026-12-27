@@ -362,14 +362,14 @@ public class GatePlaceTests : GateFixture
     {
         public Action<FilePath>? Creating;
         public Action<FilePath>? Deleting;
-        protected internal override void Create(FilePath p)
+        protected internal override void Create(global::app.type.item.path.file.place.@this p)
         {
             var now = Creating;
             Creating = null;
             now?.Invoke(p);
             base.Create(p);
         }
-        protected internal override void Delete(FilePath p, bool recursive)
+        protected internal override void Delete(global::app.type.item.path.file.place.@this p, bool recursive)
         {
             var now = Deleting;
             Deleting = null;

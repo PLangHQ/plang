@@ -1,4 +1,5 @@
 using File = global::app.type.item.path.file.@this;
+using Place = global::app.type.item.path.file.place.@this;
 using Kind = global::app.module.archive.type.archive.kind.bundle.entry.Kind;
 
 namespace app.module.archive.type.archive.kind.bundle;
@@ -41,43 +42,40 @@ public abstract class @this : kind.@this
         var stat = await folder.Stat(context);
         if (!stat.Success || stat.Exits) return (stat, null);
         if ((await stat.Value())!.IsFile != false) return (context.Error(error), null);
+        // the folder's yes is for all it holds
+        var allowed = await folder.Authorize(global::app.type.item.path.verb.read, context);
+        if (!allowed.Success || allowed.Exits) return (allowed, null);
+        var place = (Place)allowed.Peek();
 
-        // the refusal, or the question that waits, that ended the walk before all was written: what the pack answers
+        // what ended the walk before all was written: what the pack answers
         global::app.data.@this? answer = null;
-        await Write(into, Walk(folder), level, context.CancellationToken);
+        await Write(into, Walk(), level, context.CancellationToken);
         return answer != null ? (answer, null)
             : (context.Ok(), new held.@this(context.App.type.list[typeof(held.@this)], "folder", folder.Name.ToString()));
 
         // What the folder holds, as entries named from it: each folder and what is under it, a link as what it says, a
-        // file with its content. Folder by folder, so a link is an entry and never gone into; each is asked of its gate
-        // once, as it is reached, and one that can't be read stops the pack.
-        async IAsyncEnumerable<entry.@this> Walk(File inside)
+        // file with its content. A link is an entry and never gone into, wherever it leads; one that can't be read stops
+        // the pack.
+        async IAsyncEnumerable<entry.@this> Walk()
         {
-            var listing = await inside.List("*", false, context, global::app.type.item.path.Entry.folder);
-            if (!listing.Success || listing.Exits) { answer = listing; yield break; }
-            var folders = (await listing.Value())!.Items().ToHashSet();
-            listing = await inside.List("*", false, context);
-            if (!listing.Success || listing.Exits) { answer = listing; yield break; }
-            var files = (await listing.Value())!.Items();
-            foreach (var at in folders.Concat(files).OfType<File>())
+            List<(File Entry, string? Link, bool IsFolder)> tree;
+            try { tree = place.Tree(context.Filesystem).ToList(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                answer = context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+                yield break;
+            }
+            foreach (var (at, link, isFolder) in tree)
+            {
+                // an app's stores are no part of what its folder is packed as
+                if (place.Under(at, context.Filesystem) is not { } inside) continue;
                 // its name from the folder, / between its parts, as a bundle writes it
-                var name = global::app.Utils.PathHelper.GetRelativePath(folder.Absolute, at.Absolute).Replace('\\', '/');
-                if (IsLink(at, context))
-                {
-                    var link = await at.Link(context);
-                    if (!link.Success || link.Exits) { answer = link; yield break; }
-                    yield return new entry.@this(name, Kind.Link, File_, (await link.Value())!.ToString());
-                }
-                else if (folders.Contains(at))
-                {
-                    yield return new entry.@this(name, Kind.Folder, Folder);
-                    await foreach (var entry in Walk(at)) yield return entry;
-                    if (answer != null) yield break;
-                }
+                var name = global::app.Utils.PathHelper.GetRelativePath(place.Absolute, at.Absolute).Replace('\\', '/');
+                if (link != null) yield return new entry.@this(name, Kind.Link, File_, link);
+                else if (isFolder) yield return new entry.@this(name, Kind.Folder, Folder);
                 else
                 {
-                    var (content, refused) = await at.Open(context);
+                    var (content, refused) = await at.Open(inside, context);
                     if (content == null) { answer = refused; yield break; }
                     await using (content)
                         yield return new entry.@this(name, Kind.File, File_, content: content);

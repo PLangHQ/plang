@@ -44,7 +44,7 @@ public class ShippedIdentityStoreTests
         // the victim clones it (store included) and opens it with no identity of their own
         await using var victim = global::PLang.Tests.Root.App(root);
         var answered = false;
-        try { answered = await Read(victim, secret) == null; }
+        try { answered = (await Read(victim, secret))!.IsYes(); }
         catch (global::app.error.AppException) { answered = false; }
         await Assert.That(answered).IsTrue();   // documents the residual: closes only with the design change
     }

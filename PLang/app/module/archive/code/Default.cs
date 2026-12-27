@@ -44,11 +44,12 @@ public class Default : IArchive
         }
 
         // where it is written is asked first: only then is anything read, so one question is asked at a time
-        if (await to.Authorize(global::app.type.item.path.verb.write, context) is { } early) return early;
+        var allowed = await to.Authorize(global::app.type.item.path.verb.write, context);
+        if (!allowed.Success || allowed.Exits) return allowed;
         // written to the path as it is packed, never held whole; a pack that stops ends the pipe with a failure, so the
         // write puts nothing at the path and what was there stays
         var pipe = new System.IO.Pipelines.Pipe();
-        var writing = Write(to, pipe, context);
+        var writing = Write((File)to, (global::app.type.item.path.file.place.@this)allowed.Peek(), pipe, context);
         data.@this answer;
         try { (answer, _) = await format.Pack(packing, value!, pipe.Writer.AsStream(leaveOpen: true), level, context); }
         catch (Exception ex)
@@ -62,18 +63,17 @@ public class Default : IArchive
         data.@this file;
         try { file = await writing; }
         catch (OperationCanceledException) when (stopped != null) { return answer; }
-        // the path's own refusal or question came first
-        return file.Success && !file.Exits ? context.Ok<global::app.type.item.path.@this>(to) : file;
+        return file;
     }
 
-    // the pipe's bytes written to the path as they come; once the path has them all — or refused them — the pipe's
-    // reading end is done, so the pack never waits on a reader that left
-    private async Task<data.@this> Write(global::app.type.item.path.@this to, System.IO.Pipelines.Pipe pipe, global::app.actor.context.@this context)
+    // the pipe's bytes written at the place allowed, as they come; once they all are — or the disk refused them — the
+    // pipe's reading end is done, so the pack never waits on a reader that left
+    private async Task<data.@this> Write(File to, global::app.type.item.path.file.place.@this place, System.IO.Pipelines.Pipe pipe, global::app.actor.context.@this context)
     {
         try
         {
             await using var from = pipe.Reader.AsStream();
-            return await to.Write(from, context);
+            return await to.Write(place, from, context);
         }
         finally
         {

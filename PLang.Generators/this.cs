@@ -63,6 +63,7 @@ public class @this : IIncrementalGenerator
         Plng005.Register(context);
         Plng006.Register(context);
         Plng007.Register(context);
+        Plng008.Register(context);
     }
 
     private static string SanitizeHintName(string hintName) => hintName.Replace("@", "");

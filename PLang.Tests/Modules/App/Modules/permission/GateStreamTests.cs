@@ -24,15 +24,23 @@ public class GateStreamTests : GateFixture
 
     // ── 53 ──
 
-    // there/out.<format> is outside the app, given write; outside/ lists, and its file has a permission of its own to ask
+    // there/out.<format> is outside the app, given write; so is outside/, the folder packed, given nothing
     private async Task<string> OldArchive(string format)
     {
         var archive = At("there", "out." + format);
         Write(archive, "the old archive");
         Write(At("outside", "a.txt"), Held);
+        Write(At("outside", "b.txt"), Held);
         await _root.Give(Place(_root, archive), Verb.write);
-        await _root.Give(Place(_root, At("outside")), Verb.read);
         return archive;
+    }
+
+    // a disk that opens one file and refuses the next, as the OS refuses one that can't be read
+    private sealed class OpensOne(global::app.type.item.path.file.filesystem.@this disk) : global::app.type.item.path.file.filesystem.@this(disk)
+    {
+        private int _opened;
+        protected internal override Task<Stream> Open(global::app.type.item.path.file.place.@this p)
+            => ++_opened == 1 ? base.Open(p) : throw new UnauthorizedAccessException($"Access to the path '{p.Absolute}' is denied.");
     }
 
     private global::app.goal.step.action.@this Pack(string archive, string format)
@@ -49,16 +57,19 @@ public class GateStreamTests : GateFixture
     [Test]
     [Arguments("tar")]
     [Arguments("zip")]
-    public async Task ARefusedPack_LeavesTheOldArchive_AndAsksNobodyToDelete(string format)
+    public async Task APackStoppedHalfWay_LeavesTheOldArchive_AndAsksNobodyToDelete(string format)
     {
         var archive = await OldArchive(format);
+        await _root.Give(Place(_root, At("outside")), Verb.read);
         Typed("n", "n", "n", "n");
+        var context = new global::app.actor.context.@this(_root, _root.actor.list.User, parent: User(_root), filesystem: new OpensOne(_root.filesystem));
+        var goal = await Load(_root, "Work", Make.Step("pack it", Pack(archive, format)));
 
-        var result = await Does(_root, Pack(archive, format));
+        var result = await goal.Start(context);
 
         await OldStands(archive, format, result);
         await Assert.That(Asked("delete")).IsEqualTo(0).Because(Shown);
-        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(result.Error?.Key).IsEqualTo("IOError").Because(result.Error?.Message ?? "it went on");
     }
 
     [Test]

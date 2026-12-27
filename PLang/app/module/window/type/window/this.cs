@@ -86,8 +86,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal async Task<Data> Navigate(string typed, Context context)
     {
         var url = Where(typed);
-        if (await global::app.module.browser.type.browser.@this.Readable(url, context) is { } refused) return refused;
-        await (await Page()).Navigate(url);
+        var readable = await global::app.module.browser.type.browser.@this.Readable(url, context);
+        if (!readable.Success || readable.Exits) return readable;
+        var page = await Page();
+        await page.Navigate(global::app.module.browser.type.browser.@this.Address(url, readable, context));
         return context.Ok();
     }
 

@@ -117,14 +117,13 @@ public class GateArchiveTests : GateFixture
 
     // ── 51 ──
 
-    // the folder alone is given: it lists, and the read of the file in it asks
+    // nothing is given on the folder: the pack asks about it
     [Test]
     [Arguments("tar")]
     [Arguments("zip")]
-    public async Task APackWhereAFilesQuestionWaits_AnswersTheQuestion_AndLeavesNoArchive(string format)
+    public async Task APackWhoseFoldersQuestionWaits_AnswersTheQuestion_AndLeavesNoArchive(string format)
     {
         Write(At("outside", "a.txt"), Held);
-        await _root.Give(Place(_root, At("outside")), Verb.read);
 
         var ran = await Waiting(Make.Action(User(_root), "archive", "pack",
             ("Value", Place(_root, At("outside"))), ("Format", format), ("To", Place(_root, At("app", "out." + format)))));

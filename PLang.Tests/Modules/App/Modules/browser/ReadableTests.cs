@@ -45,7 +45,7 @@ public class ReadableTests : IDisposable
     [Test]
     public async Task AFilePageInTheCallersRoot_AndAWebsite_AreNotAsked()
     {
-        await Assert.That(await Browser.Readable(new Uri(Path.Combine(_root, "page.html")).AbsoluteUri, Context)).IsNull();
-        await Assert.That(await Browser.Readable("https://mbl.is", Context)).IsNull();
+        await (await Browser.Readable(new Uri(Path.Combine(_root, "page.html")).AbsoluteUri, Context)).IsAllowed();
+        await (await Browser.Readable("https://mbl.is", Context)).IsSuccess();
     }
 }

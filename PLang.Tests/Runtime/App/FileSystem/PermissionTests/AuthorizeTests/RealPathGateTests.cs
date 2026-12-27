@@ -121,7 +121,8 @@ public class RealPathGateTests : System.IAsyncDisposable
     {
         var overlay = new global::app.type.item.path.file.filesystem.overlay.@this(app.filesystem);
         var at = user.File(System.IO.Path.Combine(root, "made"));
-        overlay.Link(at, "a.txt");
+        var place = (global::app.type.item.path.file.place.@this)(await at.Authorize(global::app.type.item.path.verb.write, user)).Peek();
+        overlay.Link(place, "a.txt");
         await Assert.That(overlay.Link(at)).IsEqualTo("a.txt");
         await Assert.That(app.filesystem.Link(at)).IsNull();
         await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(root, "made"))).IsFalse();

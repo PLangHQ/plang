@@ -80,7 +80,7 @@ public class SubAppContainmentProbeTests : System.IAsyncDisposable
     }
 
     private static async Task<bool> Passes(global::app.actor.context.@this ctx, string path, Verb verb)
-        => await ctx.File(path).Authorize(verb, ctx) == null;
+        => (await ctx.File(path).Authorize(verb, ctx)).IsYes();
 
     // ── S1 `..` ────────────────────────────────────────────────────────────────
 

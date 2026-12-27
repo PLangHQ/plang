@@ -71,11 +71,23 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     }
 
     /// <summary>A <c>file://</c> page is read as the caller (a browser started trusted must not read
-    /// for a caller what the caller couldn't read itself); a website is the browser's normal job. The refusal, or null.</summary>
-    internal static async Task<global::app.data.@this?> Readable(string url, global::app.actor.context.@this context)
+    /// for a caller what the caller couldn't read itself); a website is the browser's normal job. The place of the file, or
+    /// nothing for a website (<see cref="Address"/> takes either); or the answer to hand back.</summary>
+    internal static async Task<global::app.data.@this> Readable(string url, global::app.actor.context.@this context)
+        => Uri.TryCreate(url, UriKind.Absolute, out var address) && address.IsFile
+            ? await global::app.type.item.path.file.@this.Resolve(url, context).Authorize(global::app.type.item.path.verb.read, context)
+            : context.Ok();
+
+    /// <summary>What Chromium is told to open for <paramref name="url"/>, once <see cref="Readable"/> answered: a file by the
+    /// place the gate judged, looked at now since Chromium opens it itself (so what the page takes from beside it is taken
+    /// from there); a website as it is.</summary>
+    internal static string Address(string url, global::app.data.@this readable, global::app.actor.context.@this context)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || !address.IsFile) return null;
-        return await global::app.type.item.path.file.@this.Resolve(url, context).Authorize(global::app.type.item.path.verb.read, context);
+        if (readable.Peek() is not global::app.type.item.path.file.place.@this place) return url;
+        context.Filesystem.Look(place);
+        if (place.Absolute == place.Written.Absolute) return url;
+        var asked = new Uri(url);
+        return new Uri(place.Absolute).AbsoluteUri + asked.Query + asked.Fragment;
     }
 
     private protected static global::app.data.@this<@this> Fail(global::app.actor.context.@this context, string message, string key, int status)

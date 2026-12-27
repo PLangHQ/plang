@@ -269,6 +269,37 @@
         "health": "listing blocks",
         "notes": "bench waits for decision 49"
       }
+    },
+    {
+      "id": "1c82b5a4-c520-4eba-a206-b239d0fe0235",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T17:00:00Z",
+      "timestamp_end": "2026-12-27T21:13:26Z",
+      "intent": "Build decisions 49 to 62: what the gate allowed is what is touched",
+      "before": {
+        "assumptions": "a link moved after the answer of the gate leads the disk elsewhere",
+        "risk": "every file verb goes through the change"
+      },
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file",
+            "PLang/app/module/archive",
+            "PLang/app/module/permission/give.cs",
+            "PLang.Generators/Diagnostics/Plng008.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the gate answers a place, and the disk takes only that"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 1 red, known (the container is root). plang: 406 pass, 1 skipped",
+        "notes": "the start time is approximate"
+      }
     }
   ]
 }

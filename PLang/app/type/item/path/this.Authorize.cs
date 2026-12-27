@@ -20,28 +20,28 @@ public partial class @this
     /// caller gave — and then a step of a goal that ships with plang (under the os folder, <c>/system/</c>) is trusted by
     /// its origin. The trust is the asking step's own goal's, never a goal further up the call: a user goal an os goal
     /// calls stays the user's, and a path an os goal was handed (a parameter, a variable) is judged as any other.
-    /// <para>Null when it may; else the answer for the asker to hand back whole: a refusal, or a question that waits for
-    /// its answer.</para></summary>
+    /// <para>Answers the place that was judged, for the asker to open (<c>Use</c>) and act on, and on nothing else; or the
+    /// answer to hand back whole: a refusal, or a question that waits for its answer.</para></summary>
     // where the OS lands for this path when it opens it, worked out once for the whole call (a link can change between
     // calls)
-    public Task<data.@this?> Authorize(Verb verb, actor.context.@this context, bool named = false)
+    public Task<data.@this> Authorize(Verb verb, actor.context.@this context, bool named = false)
         => Authorize(verb, Location(context.Filesystem), context, named);
 
     /// <summary>The app may <paramref name="verb"/> this path where the OS acts for it, <paramref name="place"/> — the
     /// door's own fact: where an open lands (<see cref="Location"/>), or the entry an unlink or a rename acts on
     /// (<see cref="Spot"/>). The permission asked for is on that place; one that lands nowhere the gate can tell (null)
-    /// is refused. Null when it may, else the answer to hand back.</summary>
-    private protected async Task<data.@this?> Authorize(Verb verb, @this? place, actor.context.@this context, bool named = false)
+    /// is refused. Answers the place, or the answer to hand back.</summary>
+    private protected virtual async Task<data.@this> Authorize(Verb verb, @this? place, actor.context.@this context, bool named = false)
     {
         if (place is null) return context.Error(Loop);
-        if (place.Standing(verb, context.Filesystem)) return null;
+        if (place.Standing(verb, context.Filesystem)) return context.Ok<@this>(place);
 
         // An app's stores — any app's, where its identities' keys are kept — are plang's alone: refused before any trust
         // or permission, and never asked for
         if (place.IsStore(context.Filesystem)) return context.Error(new global::app.error.StoreDenied(place, verb));
 
         // What ships with plang is trusted for what it names itself
-        if (named && AskedByOs(context)) return null;
+        if (named && AskedByOs(context)) return context.Ok<@this>(place);
 
         // the check is an action, so the app's events run around it: they may ask for a permission and have the check tried
         // again, and what they leave it answering can only refuse
@@ -53,7 +53,7 @@ public partial class @this
         var (permission, missing) = context.App.Code.Get<global::app.module.permission.code.IPermission>();
         if (permission is null) return context.Error(missing!);
         var given = await permission.Check(Check());
-        return given.Success && !given.Exits ? null : given;
+        return given.Success && !given.Exits ? context.Ok<@this>(place) : given;
 
         // the question, on the place and the verb the gate itself holds; each ask its own
         global::app.module.permission.check Check() => new(context)

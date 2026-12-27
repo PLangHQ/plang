@@ -45,7 +45,7 @@ public class DeleteMoveWindowTests : System.IAsyncDisposable
     {
         private readonly string _late;
         public Late(global::app.type.item.path.file.filesystem.@this disk, string late) : base(disk) => _late = late;
-        protected internal override IEnumerable<global::app.type.item.path.file.@this> List(global::app.type.item.path.file.@this folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
+        protected internal override IEnumerable<global::app.type.item.path.file.@this> List(global::app.type.item.path.file.place.@this folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
             => base.List(folder, pattern, recursive, entry).Where(at => at.Absolute != _late);
     }
 

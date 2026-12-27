@@ -48,7 +48,9 @@ public sealed class @this : screen.@this
         var socket = FilePath.Resolve("/.run/" + SocketName, context);
         await socket.Delete(recursive: false, context);   // a socket left by an earlier run; none there is NotFound, and fine
 
-        if (await socket.Authorize(Verb.write, context) is { } refused) return global::app.data.@this<screen.@this>.From(refused);
+        var allowed = await socket.Authorize(Verb.write, context);
+        if (!allowed.Success || allowed.Exits) return global::app.data.@this<screen.@this>.From(allowed);
+        var place = (global::app.type.item.path.file.place.@this)allowed.Peek();
 
         var output = toOutput ? (context.Actor.Channel[global::app.channel.list.@this.Output] as global::app.channel.type.stream.@this)?.Stream : null;
         var fontFile = FilePath.Resolve(FontPath, context);
@@ -61,10 +63,13 @@ public sealed class @this : screen.@this
             await foreach (var note in notes.Reader.ReadAllAsync())
                 if (context.App.debug is { } debug) await debug.Write(note, context);
         });
-        var display = new Wayland(new code.Size(width, height), "is", socket.Absolute, output,
+        var display = new Wayland(new code.Size(width, height), "is", place.Absolute, output,
             font == null ? null : (await font.Value())?.RawBytes, note => notes.Writer.TryWrite(note));
         var screen = new @this(title, width, height, display, folder.Absolute);
         screen._closing += () => notes.Writer.TryComplete();
+        // the OS makes the socket there by itself, so the place is looked at last of all
+        try { context.Filesystem.Look(place); }
+        catch (AppException ex) { return global::app.data.@this<screen.@this>.From(context.Error(ex.Error)); }
         screen.Told(context);
         screen.Watched(context);
         display.Start();

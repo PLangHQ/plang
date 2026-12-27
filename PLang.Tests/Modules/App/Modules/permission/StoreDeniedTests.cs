@@ -48,7 +48,7 @@ public class StoreDeniedTests
     }
 
     private static async Task<bool> Passes(global::app.actor.context.@this context, Path place, Verb verb)
-        => await place.Authorize(verb, context) == null;
+        => (await place.Authorize(verb, context)).IsYes();
 
     [Test]
     public async Task AHolderSayingYes_GivesNothingInItsStores()

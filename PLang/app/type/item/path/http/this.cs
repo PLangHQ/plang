@@ -228,13 +228,13 @@ public sealed partial class @this : global::app.type.item.path.@this
     internal override async Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context)
     {
         var verb = Verb.read;
-        if (await Authorize(verb, context) is { } early) return data.@this<global::app.type.item.binary.@this>.From(early);
+        if (await Authorize(verb, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.binary.@this>.From(early);
         return data.@this<global::app.type.item.binary.@this>.From(await Send(HttpMethod.Get, content: null, readBody: true, verb, context));
     }
 
     public override async Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context)
     {
-        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.@bool.@this>.From(early);
+        if (await Authorize(Verb.read, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.@bool.@this>.From(early);
         var (head, error) = await Head(context);
         if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
         using var resp = head!;
@@ -269,7 +269,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// </summary>
     public override async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> List(global::app.type.item.text.@this pattern, global::app.type.item.@bool.@this recursive, actor.context.@this context, Entry entry = Entry.file)
     {
-        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
+        if (await Authorize(Verb.read, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
         return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new Error(
             "HTTP scheme does not support directory listing.", "NotSupported", 400));
     }
@@ -286,7 +286,7 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     public override async Task<data.@this<global::app.type.item.path.@this.StatInfo>> Stat(actor.context.@this context)
     {
-        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
+        if (await Authorize(Verb.read, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
         var (head, error) = await Head(context);
         if (error != null) return context.Error<global::app.type.item.path.@this.StatInfo>(error);
         using var resp = head!;
@@ -323,7 +323,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         bool holdsSecret = false)
     {
         var verb = Verb.write;
-        if (await Authorize(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(verb, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this>.From(early);
         var sent = await Send(HttpMethod.Post, content, readBody: false, verb, context, holdsSecret ? this : null);
         return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
     }
@@ -334,7 +334,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
     {
-        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this>.From(early);
         return context.Error<global::app.type.item.path.@this>(new Error(
             "HTTP scheme does not support directory creation.", "NotSupported", 400));
     }
@@ -370,7 +370,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     public override async Task<data.@this<global::app.type.item.path.@this>> Delete(global::app.type.item.@bool.@this recursive, actor.context.@this context)
     {
         var verb = Verb.delete;
-        if (await Authorize(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(verb, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this>.From(early);
         var sent = await Send(HttpMethod.Delete, content: null, readBody: false, verb, context);
         return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
     }
@@ -477,10 +477,10 @@ public sealed partial class @this : global::app.type.item.path.@this
 
         var nextPath = new @this(target.ToString(), Typed(target.ToString(), context));
 
-        // The consent prompt for the new host. Authorize returns null on grant.
+        // The consent prompt for the new host.
         // Whoever is asked is asked about the whole address; the refusal of a write that held a secret names only its origin,
         // and leaves its cause out, which names it whole.
-        if (await nextPath.Authorize(verb, context) is { } denial)
+        if (await nextPath.Authorize(verb, context) is var denial && (!denial.Success || denial.Exits))
             return step == null || denial.Exits || denial.Error is not { } refused ? denial
                 : context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
 

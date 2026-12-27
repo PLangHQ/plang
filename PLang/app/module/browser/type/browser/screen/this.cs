@@ -165,7 +165,8 @@ public sealed class @this : browser.@this
     internal static async Task<global::app.data.@this<browser.@this>> Start(Display display, string url,
         global::app.goal.step.action.@this? onMessage, global::app.actor.context.@this context)
     {
-        if (await Readable(url, context) is { } refused) return global::app.data.@this<browser.@this>.From(refused);
+        // asked before Chromium starts; the desktop asks again as it goes there
+        if (await Readable(url, context) is var readable && (!readable.Success || readable.Exits)) return global::app.data.@this<browser.@this>.From(readable);
         var (program, failed) = await Started("Screen", context);
         if (program == null) return global::app.data.@this<browser.@this>.From(failed!);
         var cdp = new cdp.@this(program.pipe!);
@@ -193,6 +194,11 @@ public sealed class @this : browser.@this
             if (display.Wayland.Codecs.Length > 0) await browser.Codecs(display.Wayland.Codecs, context);
             await browser.Watch(desktop);
         }
+        catch (global::app.error.AppException ex)
+        {
+            program.Kill();
+            return global::app.data.@this<browser.@this>.From(context.Error(ex.Error));
+        }
         catch (Exception ex) when (ex is TimeoutException or IOException or InvalidOperationException or KeyNotFoundException)
         {
             program.Kill();
@@ -216,7 +222,8 @@ public sealed class @this : browser.@this
     /// (<c>/system/browser/Window</c>), then sent to <paramref name="url"/> — read as the caller when it is a file.</summary>
     internal async Task<global::app.data.@this> Open(string url, global::app.actor.context.@this context)
     {
-        if (await Readable(url, context) is { } refused) return refused;
+        var readable = await Readable(url, context);
+        if (!readable.Success || readable.Exits) return readable;
         var before = (await Cdp.Pages()).Select(p => p.target).ToHashSet();
         var data = await context.App.goal.list.Find("/system/browser/Window", context.call.Goal);
         if (!data.Success || await data.Value() is not { } goal) return data;
@@ -228,7 +235,7 @@ public sealed class @this : browser.@this
             if ((await Cdp.Pages()).FirstOrDefault(p => !before.Contains(p.target)) is { target: { } fresh })
             {
                 var page = await Cdp.Attach(fresh);
-                try { await page.Ask("Page.navigate", new JsonObject { ["url"] = url }); }
+                try { await page.Ask("Page.navigate", new JsonObject { ["url"] = Address(url, readable, context) }); }
                 finally { await page.Detach(); }
                 return context.Ok();
             }

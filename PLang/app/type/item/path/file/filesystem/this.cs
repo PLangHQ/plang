@@ -1,12 +1,15 @@
 using app.Utils;
+using Place = global::app.type.item.path.file.place.@this;
+using Verb = global::app.type.item.path.verb;
 using StatInfo = global::app.type.item.path.@this.StatInfo;
 
 namespace app.type.item.path.file.filesystem;
 
 /// <summary>
 /// The disk: what a file path's verbs read, write and list, after their gate. The one place a file path meets
-/// <c>System.IO</c>. It asks nothing — every caller is a path verb that has already passed its
-/// <c>Authorize</c>. A missing file reads as the IO exception the verbs already answer.
+/// <c>System.IO</c>. It asks no permission: what it touches is a <see cref="Place"/>, which only the gate makes, and it
+/// looks that it still is that place as it touches it (<see cref="Look"/>; what is opened, once it is). A missing file
+/// reads as the IO exception the verbs already answer.
 /// </summary>
 public class @this
 {
@@ -128,32 +131,128 @@ public class @this
 
     protected internal virtual bool IsFolder(file.@this p) => System.IO.Directory.Exists(p.Absolute);
 
-    protected internal virtual Task<byte[]> Read(file.@this p) => System.IO.File.ReadAllBytesAsync(p.Absolute);
+    /// <summary>Stops when <paramref name="p"/> is no longer where the gate judged it: a link put on the way there since
+    /// would lead the OS elsewhere. Asked right before the OS is told to act on what isn't opened here (a delete, a
+    /// rename, a program's start), and after a listing is read. <paramref name="last"/>: what is there is opened, so it is
+    /// no link itself; without it the entry itself is acted on, and may be one. Looked at on Linux only: on Windows and
+    /// macOS a link moved after the gate's answer is not seen.</summary>
+    protected internal void Look(Place p, bool last = true)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var named = Named(p);
+        // the OS's own answer when it is the place itself; a place that isn't there yet, or is acted on by its name, is
+        // walked
+        if (ReferenceEquals(named, p)
+            && (last ? p.Absolute : PathHelper.GetDirectoryName(p.Absolute)) is { } absolute && Real(absolute) == absolute) return;
+        if (Land(named, last)?.Absolute != p.Absolute) throw new global::app.error.AppException(p.Moved);
+    }
+
+    /// <summary>Stops when what <paramref name="handle"/> holds open isn't at <paramref name="p"/>: for what is opened by
+    /// the OS's own call.</summary>
+    protected internal void Look(Place p, nint handle)
+    {
+        if (!IsAt(handle, p.Absolute)) throw new global::app.error.AppException(p.Moved);
+    }
+
+    // where the OS lands for a path that is there, each link followed; null when it isn't there
+    private string? Real(string absolute)
+    {
+        Span<byte> real = stackalloc byte[4096];   // PATH_MAX, the most the call writes
+        return realpath(absolute, ref System.Runtime.InteropServices.MemoryMarshal.GetReference(real)) == IntPtr.Zero ? null
+            : System.Text.Encoding.UTF8.GetString(real[..real.IndexOf((byte)0)]);
+    }
+
+    // The OS boundary's own call (libc): a path with each link in it followed. Linux only.
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    private static extern IntPtr realpath([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string path, ref byte resolved);
+
+    // the path the OS is handed for p: p itself, so no link is followed — but a program goes by the name it was asked by (it
+    // may read it), and so does what the OS keeps in its own folders (what /dev/stdout leads to may be no name at all)
+    private global::app.type.item.path.file.@this Named(Place p) => p.Verb == Verb.execute || IsDevice(p) ? p.Written : p;
+
+    // in the folders where the OS keeps what looks like a file and is its own: written to, never replaced
+    private bool IsDevice(Place p)
+        => !OperatingSystem.IsWindows() && Devices.Any(folder =>
+            p.Written.Absolute.StartsWith(folder, StringComparison.Ordinal) || p.Absolute.StartsWith(folder, StringComparison.Ordinal));
+
+    private string[] Devices => ["/dev/", "/proc/", "/sys/"];
+
+    // The file at p, open: looked at once it is, so what is read and written is what was judged, whatever is put on the way
+    // there. Never emptied by the opening: that is for after the look.
+    private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options)
+    {
+        var at = Named(p).Absolute;
+        var file = new System.IO.FileStream(at, options);
+        if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p.Absolute)) return file;
+        file.Dispose();
+        // another write may have put its file here between the open and the look, and the one opened has no name then: once
+        // more, never for a new file (the first open made it)
+        if (options.Mode == System.IO.FileMode.CreateNew) throw new global::app.error.AppException(p.Moved);
+        file = new System.IO.FileStream(at, options);
+        if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p.Absolute)) return file;
+        file.Dispose();
+        throw new global::app.error.AppException(p.Moved);
+    }
+
+    // whether the open file is the one at absolute, by where the OS says the one its handle holds is (Linux only, as Look).
+    // What has no place of its own (a pipe) is named without one, by the last part of where its link leads
+    private bool IsAt(nint handle, string absolute)
+    {
+        if (!OperatingSystem.IsLinux()) return true;
+        var name = new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
+        return name == absolute || name != null && !name.StartsWith('/') && name == PathHelper.GetFileName(absolute);
+    }
+
+    protected internal virtual async Task<byte[]> Read(Place p)
+    {
+        await using var file = Opened(p, new() { Options = System.IO.FileOptions.Asynchronous | System.IO.FileOptions.SequentialScan, BufferSize = 0 });
+        // what the OS makes as it is read says no length, or none it holds to
+        if (!file.CanSeek || file.Length == 0)
+        {
+            using var read = new System.IO.MemoryStream();
+            await file.CopyToAsync(read);
+            return read.ToArray();
+        }
+        if (file.Length > Array.MaxLength) throw new System.IO.IOException($"'{p.Written.Raw}' is too big to be read whole.");
+        var content = new byte[file.Length];
+        var length = await file.ReadAtLeastAsync(content, content.Length, throwOnEndOfStream: false);
+        return length == content.Length ? content : content[..length];
+    }
 
     /// <summary>Writes the file whole, making its folder when there is none — over the one that is there when
     /// <paramref name="overwrite"/>; without it the write itself refuses, so none can come in between.</summary>
-    protected internal virtual async Task Write(file.@this p, byte[] content, bool overwrite)
+    protected internal virtual async Task Write(Place p, byte[] content, bool overwrite)
     {
         Parent(p);
-        await using var file = new System.IO.FileStream(p.Absolute, overwrite ? System.IO.FileMode.Create : System.IO.FileMode.CreateNew,
-            System.IO.FileAccess.Write, System.IO.FileShare.Read);
+        await using var file = Opened(p, new()
+        {
+            Mode = overwrite ? System.IO.FileMode.OpenOrCreate : System.IO.FileMode.CreateNew,
+            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.Read
+        });
+        Empty(file);
         await file.WriteAsync(content);
+    }
+
+    // what the file held is gone; what holds nothing to take away (a pipe, a device) is left
+    private void Empty(System.IO.FileStream file)
+    {
+        if (file.CanSeek && file.Length > 0) file.SetLength(0);
     }
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read, never held whole, making its folder when
     /// there is none. It is written beside its place and put there when the content has ended: a content that fails leaves
     /// what was there as it was. A link is written where it leads, and a file that was there keeps who may read it. What is
     /// no ordinary file (a device, a pipe) is written to as it is.</summary>
-    protected internal virtual async Task Write(file.@this p, System.IO.Stream content, CancellationToken ct = default)
+    protected internal virtual async Task Write(Place p, System.IO.Stream content, CancellationToken ct = default)
     {
         Parent(p);
-        var at = p.Landing(this, last: true)?.Absolute ?? throw new System.IO.IOException($"too many links at '{p.Absolute}'.");
+        var at = p.Absolute;
         if (System.IO.Directory.Exists(at)) throw new System.IO.IOException($"'{at}' is a folder.");
-        // opened by the name it was given: what the OS shows as its link (/dev/stdout) may lead to no name at all
-        if (Machine.Any(folder => p.Absolute.StartsWith(folder, StringComparison.Ordinal) || at.StartsWith(folder, StringComparison.Ordinal)))
+        if (IsDevice(p))
         {
-            await using var machine = System.IO.File.Create(p.Absolute);
-            await content.CopyToAsync(machine, ct);
+            await using var device = Opened(p, new() { Mode = System.IO.FileMode.OpenOrCreate, Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None });
+            Empty(device);
+            await content.CopyToAsync(device, ct);
             return;
         }
         var isThere = System.IO.File.Exists(at);
@@ -161,14 +260,14 @@ public class @this
         if (isThere)
         {
             // opened to write, so one that may not be written refuses here, before any content is read
-            await using var there = new System.IO.FileStream(at, System.IO.FileMode.Open, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite);
+            await using var there = Opened(p, new() { Mode = System.IO.FileMode.Open, Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.ReadWrite });
             if (!there.CanSeek)
             {
                 await content.CopyToAsync(there, ct);
                 return;
             }
             // who may read, write and run it; never that it runs as its owner
-            if (!OperatingSystem.IsWindows()) mode = System.IO.File.GetUnixFileMode(at) & (System.IO.UnixFileMode)0b111_111_111;
+            if (!OperatingSystem.IsWindows()) mode = System.IO.File.GetUnixFileMode(there.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
         }
 
         var beside = PathHelper.Combine(PathHelper.GetDirectoryName(at) ?? "", $".{Guid.NewGuid():N}.part");
@@ -184,8 +283,15 @@ public class @this
                 throw new System.UnauthorizedAccessException(
                     $"The folder '{PathHelper.GetDirectoryName(at)}' can't be written, so '{at}' in it can't be either: it is written beside its place first.");
             }
-            await using (file) await content.CopyToAsync(file, ct);
-            if (mode is { } kept && !OperatingSystem.IsWindows()) System.IO.File.SetUnixFileMode(beside, kept);
+            await using (file)
+            {
+                // beside the place itself, before any content is in it
+                if (!IsAt(file.SafeFileHandle.DangerousGetHandle(), beside)) throw new global::app.error.AppException(p.Moved);
+                await content.CopyToAsync(file, ct);
+                if (mode is { } kept && !OperatingSystem.IsWindows()) System.IO.File.SetUnixFileMode(file.SafeFileHandle, kept);
+            }
+            // the content may have been long in coming
+            Look(p, last: false);
             // a replace on Windows keeps who may read the file that was there
             if (isThere && OperatingSystem.IsWindows()) System.IO.File.Replace(beside, at, null);
             else System.IO.File.Move(beside, at, overwrite: true);
@@ -197,22 +303,21 @@ public class @this
         }
     }
 
-    // the folders where the OS keeps what looks like a file and is its own: written to, never replaced
-    private string[] Machine => OperatingSystem.IsWindows() ? [] : ["/dev/", "/proc/", "/sys/"];
-
     /// <summary>The file, to be read as it streams.</summary>
-    protected internal virtual Task<System.IO.Stream> Open(file.@this p) => Task.FromResult<System.IO.Stream>(System.IO.File.OpenRead(p.Absolute));
+    protected internal virtual Task<System.IO.Stream> Open(Place p) => Task.FromResult<System.IO.Stream>(Opened(p, new()));
 
-    protected internal virtual async Task Append(file.@this p, string text)
+    protected internal virtual async Task Append(Place p, string text)
     {
         Parent(p);
-        await System.IO.File.AppendAllTextAsync(p.Absolute, text);
+        await using var file = Opened(p, new() { Mode = System.IO.FileMode.Append, Access = System.IO.FileAccess.Write });
+        await file.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
     }
 
     /// <summary>Removes the file, or the folder — with what it holds when <paramref name="recursive"/>. A link is
     /// removed itself, never what it leads to.</summary>
-    protected internal virtual void Delete(file.@this p, bool recursive)
+    protected internal virtual void Delete(Place p, bool recursive)
     {
+        Look(p, last: false);
         // a link to a folder (a junction too) is removed as a folder is, alone: a file's delete refuses it on Windows
         if (Link(p) != null) { if (IsFolder(p)) System.IO.Directory.Delete(p.Absolute, recursive: false); else System.IO.File.Delete(p.Absolute); }
         else if (IsFile(p)) System.IO.File.Delete(p.Absolute);
@@ -225,23 +330,51 @@ public class @this
 
     /// <summary>Makes a link at <paramref name="p"/> leading to <paramref name="target"/>, as it is written, making its
     /// folder when there is none. A file that is there gives way to it; a link or a folder doesn't.</summary>
-    protected internal virtual void Link(file.@this p, string target)
+    protected internal virtual void Link(Place p, string target)
     {
         Parent(p);
-        if (Link(p) == null && IsFile(p)) System.IO.File.Delete(p.Absolute);
-        System.IO.File.CreateSymbolicLink(p.Absolute, target);
+        Look(p, last: false);
+        if (Link(p) != null || !IsFile(p))
+        {
+            System.IO.File.CreateSymbolicLink(p.Absolute, target);
+            return;
+        }
+        // made beside the file and put in its place, so a link that can't be made leaves the file as it was
+        var beside = PathHelper.Combine(PathHelper.GetDirectoryName(p.Absolute) ?? "", $".{Guid.NewGuid():N}.part");
+        System.IO.File.CreateSymbolicLink(beside, target);
+        var isFolder = System.IO.Directory.Exists(beside);
+        try
+        {
+            // a link to a folder is moved as a folder is, over nothing
+            if (isFolder) System.IO.File.Delete(p.Absolute);
+            if (isFolder) System.IO.Directory.Move(beside, p.Absolute);
+            else System.IO.File.Move(beside, p.Absolute, overwrite: true);
+        }
+        catch
+        {
+            if (isFolder) System.IO.Directory.Delete(beside); else System.IO.File.Delete(beside);
+            throw;
+        }
     }
 
     /// <summary>Sets who may read, write and run what is at <paramref name="p"/>.</summary>
-    protected internal virtual void Mode(file.@this p, System.IO.UnixFileMode mode) => System.IO.File.SetUnixFileMode(p.Absolute, mode);
+    protected internal virtual void Mode(Place p, System.IO.UnixFileMode mode)
+    {
+        Look(p);
+        System.IO.File.SetUnixFileMode(Named(p).Absolute, mode);
+    }
 
     /// <summary>Makes the folder, and the folders above it.</summary>
-    protected internal virtual void Create(file.@this p) => System.IO.Directory.CreateDirectory(p.Absolute);
+    protected internal virtual void Create(Place p)
+    {
+        Look(p);
+        System.IO.Directory.CreateDirectory(p.Absolute);
+    }
 
     /// <summary>The files in <paramref name="folder"/>, or the folders, as <paramref name="entry"/> says (none: both),
     /// whose name matches <paramref name="pattern"/>; those under its folders too when <paramref name="recursive"/>. A
     /// link is what it leads to. Each holds the folder's type.</summary>
-    protected internal virtual IEnumerable<file.@this> List(file.@this folder, string pattern, bool recursive, Entry? entry = null)
+    protected internal virtual IEnumerable<file.@this> List(Place folder, string pattern, bool recursive, Entry? entry = null)
     {
         var under = recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly;
         var found = entry switch
@@ -250,25 +383,52 @@ public class @this
             Entry.folder => System.IO.Directory.EnumerateDirectories(folder.Absolute, pattern, under),
             _ => System.IO.Directory.EnumerateFileSystemEntries(folder.Absolute, pattern, under),
         };
-        return found.Select(at => new file.@this(at, folder.Type));
+        // read whole, then looked at: what was read is what was judged, or none of it is answered
+        var entries = found.Select(at => new file.@this(at, folder.Type)).ToList();
+        Look(folder);
+        return entries;
     }
 
     /// <summary>Moves the file — over the one at <paramref name="to"/> when <paramref name="overwrite"/> — or the folder
     /// whole, to where nothing is: what was there is the path's to take away.</summary>
-    protected internal virtual Task Move(file.@this from, file.@this to, bool overwrite)
+    protected internal virtual Task Move(Place from, Place to, bool overwrite)
     {
         Parent(to);
-        if (IsFile(from)) System.IO.File.Move(from.Absolute, to.Absolute, overwrite);
+        var isFile = IsFile(from);
+        Look(from, last: false);
+        Look(to, last: false);
+        if (isFile) System.IO.File.Move(from.Absolute, to.Absolute, overwrite);
         else System.IO.Directory.Move(from.Absolute, to.Absolute);
         return Task.CompletedTask;
     }
 
-    /// <summary>Copies the file.</summary>
-    protected internal virtual Task Copy(file.@this from, file.@this to, bool overwrite)
+    /// <summary>Copies the file, with who may read, write and run it and when it was written.</summary>
+    protected internal virtual async Task Copy(Place from, Place to, bool overwrite)
     {
         Parent(to);
-        System.IO.File.Copy(from.Absolute, to.Absolute, overwrite);
-        return Task.CompletedTask;
+        if (!OperatingSystem.IsLinux())
+        {
+            System.IO.File.Copy(from.Absolute, to.Absolute, overwrite);
+            return;
+        }
+        // both ends open, so what is read and what is written are the places that were judged
+        await using var source = Opened(from, new() { BufferSize = 0 });
+        var mode = System.IO.File.GetUnixFileMode(source.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
+        await using var target = Opened(to, new()
+        {
+            Mode = overwrite ? System.IO.FileMode.OpenOrCreate : System.IO.FileMode.CreateNew,
+            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None, BufferSize = 0, UnixCreateMode = mode
+        });
+        Empty(target);
+        await source.CopyToAsync(target);
+        if (IsDevice(from) || IsDevice(to)) return;
+        try
+        {
+            System.IO.File.SetUnixFileMode(target.SafeFileHandle, mode);
+            System.IO.File.SetLastWriteTimeUtc(target.SafeFileHandle, System.IO.File.GetLastWriteTimeUtc(source.SafeFileHandle));
+        }
+        // a file that was there and is another user's keeps both: only its owner changes them
+        catch (System.UnauthorizedAccessException) { }
     }
 
     /// <summary>A file said to be at <paramref name="p"/> — with <paramref name="content"/>, or empty when what it
@@ -281,23 +441,30 @@ public class @this
 
     /// <summary>What is at the path: a file with its size (in <paramref name="context"/>'s standard), a folder, or
     /// nothing.</summary>
-    protected internal virtual StatInfo Stat(file.@this p, actor.context.@this context)
+    protected internal virtual StatInfo Stat(Place p, actor.context.@this context)
     {
-        if (IsFile(p))
+        var at = Named(p);
+        StatInfo stat = new(Exists: false);
+        if (IsFile(at))
         {
-            var info = new System.IO.FileInfo(p.Absolute);
-            return new StatInfo(Exists: true, IsFile: true, Size: global::app.type.item.size.@this.Create(info.Length, context),
+            var info = new System.IO.FileInfo(at.Absolute);
+            stat = new StatInfo(Exists: true, IsFile: true, Size: global::app.type.item.size.@this.Create(info.Length, context),
                 Modified: info.LastWriteTimeUtc);
         }
-        if (IsFolder(p))
-            return new StatInfo(Exists: true, IsFile: false, Modified: new System.IO.DirectoryInfo(p.Absolute).LastWriteTimeUtc);
-        return new StatInfo(Exists: false);
+        else if (IsFolder(at))
+            stat = new StatInfo(Exists: true, IsFile: false, Modified: new System.IO.DirectoryInfo(at.Absolute).LastWriteTimeUtc);
+        // what was read is what was judged, or it isn't answered
+        Look(p);
+        return stat;
     }
 
     // The folder a file lands in, made when there is none.
-    private void Parent(file.@this p)
+    private void Parent(Place p)
     {
-        var folder = PathHelper.GetDirectoryName(p.Absolute);
-        if (!string.IsNullOrEmpty(folder)) Create(new file.@this(folder, p.Type));
+        if (PathHelper.GetDirectoryName(p.Absolute) is not { Length: > 0 } folder || System.IO.Directory.Exists(folder)) return;
+        // a pipe's place is in no folder that could be made
+        if (IsDevice(p)) return;
+        Look(p, last: false);
+        System.IO.Directory.CreateDirectory(folder);
     }
 }
