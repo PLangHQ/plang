@@ -820,7 +820,7 @@ public sealed class Default : IHttp
         if (content is global::app.type.item.text.@this)
         {
             var str = content.ToString()!;
-            // Try as file path — gated through path.Exists (AuthGate(Read)).
+            // Try as file path — gated through path.Exists (Authorize(read)).
             // Out-of-root probes prompt or deny; in-root fast-passes. Any failure
             // (including denial) falls through to "treat as a string body" —
             // matches the prior "if not a file, send as string" shape.

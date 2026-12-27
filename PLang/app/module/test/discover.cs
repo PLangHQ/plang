@@ -8,7 +8,7 @@ namespace app.module.test;
 [Action("discover")]
 public partial class discover : IContext
 {
-    /// <summary>Directory to walk. AuthGate(Read) enforces in-root vs prompt-or-deny.</summary>
+    /// <summary>Directory to walk. Authorize(read) enforces in-root vs prompt-or-deny.</summary>
     [Default(".")]
     public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
 

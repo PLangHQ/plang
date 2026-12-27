@@ -50,7 +50,7 @@ public sealed partial class @this(IProgram asked)
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
         if (!fence.Held) return null;
-        if (await fence.Hold(File!) is { Success: false } refused) return refused;
+        if (await fence.Hold(File!) is { } refused) return refused;
         Sandbox = fence;
         return null;
     }
@@ -109,14 +109,8 @@ public sealed partial class @this(IProgram asked)
             : asked.Terminal.Find(name, context);
         if (program == null)
             return context.Error(new ActionError($"Program not found: {name}. Not a path, and not on PATH.", "ProgramNotFound", 404));
-        var allowed = await program.Authorize(Verb.execute, context, named);
-        if (allowed.Exits || !allowed.Success) return allowed;
-
-        if (folder != null)
-        {
-            var readable = await folder.Authorize(Verb.read, context);
-            if (readable.Exits || !readable.Success) return readable;
-        }
+        if (await program.Authorize(Verb.execute, context, named) is { } refused) return refused;
+        if (folder != null && await folder.Authorize(Verb.read, context) is { } unread) return unread;
 
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
         if (parameter != null && await global::app.View.Send.Option(parameter, context) is ({ } line, var send))

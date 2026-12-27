@@ -48,8 +48,7 @@ public sealed class @this : screen.@this
         var socket = FilePath.Resolve("/.run/" + SocketName, context);
         await socket.Delete(recursive: false, context);   // a socket left by an earlier run; none there is NotFound, and fine
 
-        var allowed = await socket.Authorize(Verb.write, context);
-        if (!allowed.Success) return global::app.data.@this<screen.@this>.From(allowed);
+        if (await socket.Authorize(Verb.write, context) is { } refused) return global::app.data.@this<screen.@this>.From(refused);
 
         var output = toOutput ? (context.Actor.Channel[global::app.channel.list.@this.Output] as global::app.channel.type.stream.@this)?.Stream : null;
         var fontFile = FilePath.Resolve(FontPath, context);

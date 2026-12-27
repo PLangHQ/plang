@@ -75,8 +75,7 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     internal static async Task<global::app.data.@this?> Readable(string url, global::app.actor.context.@this context)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || !address.IsFile) return null;
-        var allowed = await global::app.type.item.path.file.@this.Resolve(url, context).Authorize(global::app.type.item.path.verb.read, context);
-        return allowed.Success && !allowed.Exits ? null : allowed;
+        return await global::app.type.item.path.file.@this.Resolve(url, context).Authorize(global::app.type.item.path.verb.read, context);
     }
 
     private protected static global::app.data.@this<@this> Fail(global::app.actor.context.@this context, string message, string key, int status)

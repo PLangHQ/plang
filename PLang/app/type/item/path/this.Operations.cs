@@ -39,30 +39,6 @@ public abstract partial class @this
             => (!Exists || Modified != null || Size != null) && Exists == then.Exists && Modified == then.Modified && Size?.Value == then.Size?.Value;
     }
 
-    /// <summary>
-    /// Authorize + Exit-bubble guard. Returns non-null when the caller should
-    /// return early (either the gate denied or the result is Exit-typed and
-    /// must bubble to the step loop). Returns null on grant — caller proceeds
-    /// with the IO. Stays on base; reused by every scheme's verb impl.
-    /// </summary>
-    protected async Task<data.@this?> AuthGate(Verb verb, actor.context.@this context)
-    {
-        var auth = await Authorize(verb, context);
-        if (auth.Exits) return auth;
-        if (!auth.Success) return auth;
-        return null;
-    }
-
-    /// <summary>The same guard on the place the door acts on (<see cref="Spot"/> for an unlink); one that lands nowhere
-    /// the gate can tell (null) is refused.</summary>
-    private protected async Task<data.@this?> AuthGate(Verb verb, @this? place, actor.context.@this context)
-    {
-        var auth = place == null ? context.Error(Loop) : await Authorize(verb, place, context);
-        if (auth.Exits) return auth;
-        if (!auth.Success) return auth;
-        return null;
-    }
-
     // --- Abstract verb surface ---
     //
     // The option-bearing verbs (Delete/List/CopyTo/MoveTo/Save) live here, on
@@ -132,8 +108,8 @@ public abstract partial class @this
     /// to load it). FilePath implements; non-filesystem schemes return Fail.
     /// </summary>
     // Assembly is a CLR runtime artifact, not a PLang value — but it rides in a BARE
-    // Data (no generic T → satisfies `where T : item`) so the AuthGate ask/exit bubble
-    // (a Data Type signal) still propagates. .Value holds the Assembly.
+    // Data (no generic T → satisfies `where T : item`) so what the gate answers (a refusal,
+    // a question that waits) is handed back whole. .Value holds the Assembly.
     public virtual Task<data.@this> LoadAssemblyAsync(actor.context.@this context) =>
         Task.FromResult(context.Error(
             new error.ServiceError($"Scheme '{Scheme}' does not support assembly loading.", "NotSupported", 400)));

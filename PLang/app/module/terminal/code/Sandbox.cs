@@ -106,11 +106,12 @@ internal sealed class Sandbox
         return _context.Ok();
     }
 
-    /// <summary>Holds <paramref name="program"/> to the folders the step names: ok when each is good, the kernel can hold
-    /// it, and each verb on each folder is one its gate lets the caller use; else why not. A folder that is no good is
+    /// <summary>Holds <paramref name="program"/> to the folders the step names: null when each is good, the kernel can hold
+    /// it, and each verb on each folder is one its gate lets the caller use; else why not, or the gate's question that
+    /// waits for its answer, for the caller to hand back. A folder that is no good is
     /// refused first, whatever the kernel can do; a kernel that can't hold a program refuses before any folder is put to
     /// its gate, so no one is asked for a program that can't be held.</summary>
-    internal async Task<data.@this> Hold(FilePath program)
+    internal async Task<data.@this?> Hold(FilePath program)
     {
         // each verb's list, its own
         if (await Take(Verb.read, _asked.Read) is { Success: false } read) return read;
@@ -119,12 +120,9 @@ internal sealed class Sandbox
         if (Unavailable() is { } why) return _context.Error(new global::app.error.ActionError(why, "PermissionNotEnforced", 501));
         foreach (var rule in _rules.Values)
             foreach (var verb in rule.Verbs)
-            {
-                var allowed = await rule.Path.Authorize(verb, _context);
-                if (allowed.Exits || !allowed.Success) return allowed;
-            }
+                if (await rule.Path.Authorize(verb, _context) is { } refused) return refused;
         _program = program.Absolute;
-        return _context.Ok();
+        return null;
     }
 
     private data.@this Invalid(string message) => _context.Error(new global::app.error.ActionError(message, "PermissionInvalid", 400));

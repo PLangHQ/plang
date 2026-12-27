@@ -44,7 +44,7 @@ public sealed class @this
 
         foreach (var file in candidates)
         {
-            // Exists routes through AuthGate(Read) — in-root setup probes
+            // Exists routes through Authorize(read) — in-root setup probes
             // fast-pass via IsInRoot. Out-of-root would prompt, but setup paths
             // are derived from the app's root so this is always in-root.
             var exists = await file.Exists(context);

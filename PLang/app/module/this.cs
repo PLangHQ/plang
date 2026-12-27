@@ -368,7 +368,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal void Clear() => _action.Clear();
 
     /// <summary>Where the modules' teaching markdown lives — <c>/system/modules</c>, resolved through
-    /// <c>path.Resolve</c> so every read passes <c>AuthGate</c> (FilePath redirects <c>/system/*</c> to the
+    /// <c>path.Resolve</c> so every read passes <c>Authorize</c> (FilePath redirects <c>/system/*</c> to the
     /// OS directory when the app root has none).</summary>
     private global::app.type.item.path.@this Teaching
         => global::app.type.item.path.@this.Resolve("/system/modules", App.actor.list.System.Context);
@@ -377,7 +377,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// module and has no name, is the modules folder itself. Its actions reach their own doc files through it.</summary>
     internal global::app.type.item.path.@this Folder => _root is null ? Teaching : Teaching.Combine(Name);
 
-    // A lazy file handle: born unread, content materializes at the Value door (AuthGate'd path
+    // A lazy file handle: born unread, content materializes at the Value door (gated path
     // verbs), and an absent file is falsy (existence truthiness), so `{% if module.Description %}`
     // guards presence without reading.
     private global::app.type.item.file.@this? _description;

@@ -18,36 +18,37 @@ public partial class @this
     /// <paramref name="named"/>: the asking step names this path itself — written in the step, no %ref%, nothing its
     /// caller gave — and then a step of a goal that ships with plang (under the os folder, <c>/system/</c>) is trusted by
     /// its origin. The trust is the asking step's own goal's, never a goal further up the call: a user goal an os goal
-    /// calls stays the user's, and a path an os goal was handed (a parameter, a variable) is judged as any other.</summary>
-    public async Task<data.@this> Authorize(Verb verb, actor.context.@this context, bool named = false)
-    {
-        // where the OS lands for this path when it opens it, worked out once for the whole call (a link can change
-        // between calls); one that lands nowhere the gate can tell is refused
-        if (Location(context.Filesystem) is not { } place) return context.Error(Loop);
-        return await Authorize(verb, place, context, named);
-    }
+    /// calls stays the user's, and a path an os goal was handed (a parameter, a variable) is judged as any other.
+    /// <para>Null when it may; else the answer for the asker to hand back whole: a refusal, or a question that waits for
+    /// its answer.</para></summary>
+    // where the OS lands for this path when it opens it, worked out once for the whole call (a link can change between
+    // calls)
+    public Task<data.@this?> Authorize(Verb verb, actor.context.@this context, bool named = false)
+        => Authorize(verb, Location(context.Filesystem), context, named);
 
     /// <summary>The app may <paramref name="verb"/> this path where the OS acts for it, <paramref name="place"/> — the
     /// door's own fact: where an open lands (<see cref="Location"/>), or the entry an unlink or a rename acts on
-    /// (<see cref="Spot"/>). The permission asked for is on that place.</summary>
-    private protected async Task<data.@this> Authorize(Verb verb, @this place, actor.context.@this context, bool named = false)
+    /// (<see cref="Spot"/>). The permission asked for is on that place; one that lands nowhere the gate can tell (null)
+    /// is refused. Null when it may, else the answer to hand back.</summary>
+    private protected async Task<data.@this?> Authorize(Verb verb, @this? place, actor.context.@this context, bool named = false)
     {
-        if (place.Standing(verb, context.Filesystem)) return context.Ok();
+        if (place is null) return context.Error(Loop);
+        if (place.Standing(verb, context.Filesystem)) return null;
 
         // An app's stores — any app's, where its identities' keys are kept — are plang's alone: refused before any trust
         // or permission, and never asked for
         if (place.IsStore(context.Filesystem)) return context.Error(new global::app.error.StoreDenied(place, verb));
 
         // What ships with plang is trusted for what it names itself
-        if (named && AskedByOs(context)) return context.Ok();
+        if (named && AskedByOs(context)) return null;
 
-        // the permission module answers, whole: a permission this app was given by the app the path is in, or
-        // PermissionDenied
-        return await new global::app.goal.step.action.composed.@this(new global::app.module.permission.check(context)
+        // the permission module answers: a permission this app was given by the app the path is in, or PermissionDenied
+        var answer = await new global::app.goal.step.action.composed.@this(new global::app.module.permission.check(context)
         {
             Path = context.Ok(place),
             Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(verb, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
         }, context).Start(context);
+        return answer.Success && !answer.Exits ? null : answer;
     }
 
     /// <summary>Whether the app may <paramref name="verb"/> this place with no permission asked, whatever the actor: never

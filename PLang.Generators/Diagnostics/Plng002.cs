@@ -28,7 +28,7 @@ namespace PLang.Generators.Diagnostics;
 ///   <item><b><c>System.IO.File</c> / <c>Directory</c> / <c>FileInfo</c> /
 ///   <c>DirectoryInfo</c> / <c>FileStream</c> / …</b> (actual IO) is allowed
 ///   only under <c>PLang/app/types/path/**</c> — the verb surface that gates
-///   every disk touch through <c>AuthGate</c>.</item>
+///   every disk touch through <c>Authorize</c>.</item>
 /// </list>
 ///
 /// <para>Also exempts <c>PLang.Generators/**</c> (meta, not runtime),
@@ -43,11 +43,11 @@ public static class Plng002
     public static readonly DiagnosticDescriptor Descriptor = new(
         id: DiagnosticId,
         title: "System.IO is banned in PLang action code (use app.type.path verbs)",
-        messageFormat: "{0}. Use app.type.path.@this verbs (ReadText/WriteText/List/Stat/...) — they route through AuthGate.",
+        messageFormat: "{0}. Use app.type.path.@this verbs (ReadText/WriteText/List/Stat/...) — they route through Authorize.",
         category: "PLang.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Direct System.IO reaches bypass FilePath.AuthGate, the only thing stopping out-of-root reads/writes.");
+        description: "Direct System.IO reaches bypass FilePath.Authorize, the only thing stopping out-of-root reads/writes.");
 
     /// <summary>
     /// Path-like names that, when paired with <c>Data&lt;string&gt;</c> on an
@@ -165,7 +165,7 @@ public static class Plng002
         var span = loc.GetLineSpan();
         var message = isPathMember
             ? $"'Path.{symbol.Name}' must route through app.Utils.PathHelper — direct System.IO.Path use is banned outside PathHelper"
-            : $"'{containingType.Name}.{symbol.Name}' under System.IO bypasses FilePath.AuthGate";
+            : $"'{containingType.Name}.{symbol.Name}' under System.IO bypasses FilePath.Authorize";
         return new Finding(
             filePath!,
             span.StartLinePosition.Line, span.StartLinePosition.Character,
@@ -211,7 +211,7 @@ public static class Plng002
 
         var loc = prop.Identifier.GetLocation();
         var span = loc.GetLineSpan();
-        var msg = $"Action property '{declaring.Name}' should be Data<path>, not Data<string> — string paths bypass AuthGate";
+        var msg = $"Action property '{declaring.Name}' should be Data<path>, not Data<string> — string paths bypass Authorize";
         return new Finding(
             filePath,
             span.StartLinePosition.Line, span.StartLinePosition.Character,

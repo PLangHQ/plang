@@ -42,7 +42,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// reading something else — IMDS at <c>169.254.169.254</c>, loopback
     /// services, private-IP ranges — with the user only ever consenting to
     /// the original URL. Redirects are now handled in <see cref="SendWithHops"/>:
-    /// each hop builds a fresh <see cref="@this"/>, calls <see cref="@this.AuthGate"/>
+    /// each hop builds a fresh <see cref="@this"/>, calls <see cref="@this.Authorize"/>
     /// on it (separate consent prompt for the new host), and signs the new
     /// destination's URL fresh — the prior hop's <c>X-Signature</c> never
     /// reaches a different origin.
@@ -228,13 +228,13 @@ public sealed partial class @this : global::app.type.item.path.@this
     internal override async Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context)
     {
         var verb = Verb.read;
-        if (await AuthGate(verb, context) is { } early) return data.@this<global::app.type.item.binary.@this>.From(early);
+        if (await Authorize(verb, context) is { } early) return data.@this<global::app.type.item.binary.@this>.From(early);
         return data.@this<global::app.type.item.binary.@this>.From(await Send(HttpMethod.Get, content: null, readBody: true, verb, context));
     }
 
     public override async Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.@bool.@this>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.@bool.@this>.From(early);
         var (head, error) = await Head(context);
         if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
         using var resp = head!;
@@ -264,12 +264,12 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// <summary>
     /// HTTP has no universal directory listing. <paramref name="pattern"/> /
     /// <paramref name="recursive"/> are filesystem-only — no-ops here. Returns a
-    /// Fail, but routes through <see cref="@this.AuthGate"/> first so the verb
+    /// Fail, but routes through <see cref="@this.Authorize"/> first so the verb
     /// surface is consistent with every other HttpPath verb.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> List(global::app.type.item.text.@this pattern, global::app.type.item.@bool.@this recursive, actor.context.@this context, Entry entry = Entry.file)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
         return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new Error(
             "HTTP scheme does not support directory listing.", "NotSupported", 400));
     }
@@ -286,7 +286,7 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     public override async Task<data.@this<global::app.type.item.path.@this.StatInfo>> Stat(actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
         var (head, error) = await Head(context);
         if (error != null) return context.Error<global::app.type.item.path.@this.StatInfo>(error);
         using var resp = head!;
@@ -322,18 +322,18 @@ public sealed partial class @this : global::app.type.item.path.@this
         bool holdsSecret = false)
     {
         var verb = Verb.write;
-        if (await AuthGate(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         var sent = await Send(HttpMethod.Post, content, readBody: false, verb, context, holdsSecret ? this : null);
-        return sent.Success ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
+        return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
     }
 
     /// <summary>
-    /// HTTP has no mkdir — Fail, routed through <see cref="@this.AuthGate"/>
+    /// HTTP has no mkdir — Fail, routed through <see cref="@this.Authorize"/>
     /// first for verb-surface consistency.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         return context.Error<global::app.type.item.path.@this>(new Error(
             "HTTP scheme does not support directory creation.", "NotSupported", 400));
     }
@@ -369,9 +369,9 @@ public sealed partial class @this : global::app.type.item.path.@this
     public override async Task<data.@this<global::app.type.item.path.@this>> Delete(global::app.type.item.@bool.@this recursive, actor.context.@this context)
     {
         var verb = Verb.delete;
-        if (await AuthGate(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(verb, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         var sent = await Send(HttpMethod.Delete, content: null, readBody: false, verb, context);
-        return sent.Success ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
+        return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
     }
 
     // --- HTTP plumbing -------------------------------------------------------
@@ -381,11 +381,11 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// <paramref name="readBody"/>); non-2xx (non-3xx) → Fail with the status;
     /// network failure → Fail/NetworkError. 3xx responses delegate to
     /// <see cref="FollowRedirect"/> — each hop costs a fresh
-    /// <see cref="@this.AuthGate"/> prompt on the new URL and signs with that
+    /// <see cref="@this.Authorize"/> prompt on the new URL and signs with that
     /// host's destination, so the user's consent and identity never cross
     /// the trust boundary of an origin they didn't explicitly OK.
     ///
-    /// <paramref name="verb"/> rides along so the redirect hop's AuthGate
+    /// <paramref name="verb"/> rides along so the redirect hop's Authorize
     /// uses the same verb the calling FS-action started with. <paramref name="step"/> is the location the step
     /// named, when the content holds a secret: no hop sends it to another origin. Null when it holds none.
     /// </summary>
@@ -432,7 +432,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// <summary>
     /// Handles a 3xx by resolving the Location header against the current
     /// URI, constructing a fresh <see cref="@this"/>, gating it through
-    /// <see cref="@this.AuthGate"/> (the user sees and consents to the new
+    /// <see cref="@this.Authorize"/> (the user sees and consents to the new
     /// URL), and sending the next request from that path. Method/body
     /// preservation mirrors RFC 7231: 303 → GET (no body); 301/302/307/308 →
     /// keep method and body.
@@ -476,10 +476,10 @@ public sealed partial class @this : global::app.type.item.path.@this
 
         var nextPath = new @this(target.ToString(), Typed(target.ToString(), context));
 
-        // The consent prompt for the new host. AuthGate returns null on grant.
+        // The consent prompt for the new host. Authorize returns null on grant.
         // Whoever is asked is asked about the whole address; the refusal of a write that held a secret names only its origin,
         // and leaves its cause out, which names it whole.
-        if (await nextPath.AuthGate(verb, context) is { } denial)
+        if (await nextPath.Authorize(verb, context) is { } denial)
             return step == null || denial.Exits || denial.Error is not { } refused ? denial
                 : context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
 

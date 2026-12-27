@@ -3,7 +3,7 @@ namespace app.type.item.path.http;
 /// <summary>
 /// HttpPath-scheme derivation verbs. URL semantics via <see cref="Uri"/>
 /// — path separators are always <c>/</c>, scheme stays <c>http</c>/<c>https</c>.
-/// Pure transformation: no requests, no AuthGate.
+/// Pure transformation: no requests, no gate.
 /// </summary>
 public sealed partial class @this
 {

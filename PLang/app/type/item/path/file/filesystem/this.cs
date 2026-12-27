@@ -6,7 +6,7 @@ namespace app.type.item.path.file.filesystem;
 /// <summary>
 /// The disk: what a file path's verbs read, write and list, after their gate. The one place a file path meets
 /// <c>System.IO</c>. It asks nothing — every caller is a path verb that has already passed its
-/// <c>AuthGate</c>. A missing file reads as the IO exception the verbs already answer.
+/// <c>Authorize</c>. A missing file reads as the IO exception the verbs already answer.
 /// </summary>
 public class @this
 {

@@ -559,7 +559,7 @@ public class Fluid : ITemplate
         }
 
         // The include's text — its key, or the name without the added extension; null when neither is there. The
-        // probe and the read go through AuthGate(Read): an out-of-root include (`{% include '../../etc/passwd' %}`)
+        // probe and the read go through Authorize(read): an out-of-root include (`{% include '../../etc/passwd' %}`)
         // is a prompt or a denial, never a silent read, and a failed probe or read fails the render; only "absent"
         // is not found. An include is UTF-8 text, whatever its extension.
         private async Task<string?> Text(string key)

@@ -8,7 +8,7 @@ using Verb = global::app.type.item.path.verb;
 namespace app.type.item.path.file;
 
 /// <summary>
-/// FilePath verb implementations. Every method passes through <see cref="@this.AuthGate"/> (defined on the
+/// FilePath verb implementations. Every method passes through <see cref="@this.Authorize"/> (defined on the
 /// base) first, then reaches the caller's filesystem (<c>context.Filesystem</c>) — the disk, or the overlay a
 /// build checks its goals over. Same-scheme MoveTo/CopyTo override the base's naive default with the
 /// filesystem's own Move/Copy and the bundled-consent prompt for fresh out-of-root pairs. Every verb acts as the
@@ -25,7 +25,7 @@ public partial class @this
     /// </summary>
     public override async Task<data.@this> LoadAssemblyAsync(actor.context.@this context)
     {
-        if (await AuthGate(Verb.execute, context) is { } early)
+        if (await Authorize(Verb.execute, context) is { } early)
             return early;
         if (!context.Filesystem.IsFile(this))
             return context.Error(new global::app.error.ServiceError($"Not found: {this}", "NotFound", 404));
@@ -95,7 +95,7 @@ public partial class @this
 
     internal override async Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.binary.@this>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.binary.@this>.From(early);
         if (!context.Filesystem.IsFile(this))
             return context.Error<global::app.type.item.binary.@this>(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
         try
@@ -110,7 +110,7 @@ public partial class @this
 
     public override async Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.@bool.@this>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.@bool.@this>.From(early);
         return context.Ok<global::app.type.item.@bool.@this>(context.Filesystem.IsFile(this) || context.Filesystem.IsFolder(this));
     }
 
@@ -118,7 +118,7 @@ public partial class @this
     /// Truthiness of a file path is "does it exist". Routes through the gated
     /// <see cref="Exists"/> — the same shape as <c>HttpPath.AsBooleanAsync</c>:
     /// a denied or errored probe answers false. Keeps the existence check behind
-    /// <see cref="@this.AuthGate"/> so an out-of-root probe still needs a Read
+    /// <see cref="@this.Authorize"/> so an out-of-root probe still needs a Read
     /// grant (in-root is free via IsInRoot).
     /// </summary>
     public override async Task<bool> AsBooleanAsync(actor.context.@this context)
@@ -133,7 +133,7 @@ public partial class @this
     /// </summary>
     public override async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> List(global::app.type.item.text.@this pattern, global::app.type.item.@bool.@this recursive, actor.context.@this context, Entry entry = Entry.file)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
         var listType = context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.path.@this>)];
         if (entry == Entry.file && context.Filesystem.IsFile(this))
             return context.Ok<global::app.type.item.list.@this<global::app.type.item.path.@this>>(
@@ -165,7 +165,7 @@ public partial class @this
 
     public override async Task<data.@this<global::app.type.item.path.@this.StatInfo>> Stat(actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
+        if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
         return context.Ok<global::app.type.item.path.@this.StatInfo>(context.Filesystem.Stat(this, context));
     }
 
@@ -173,7 +173,7 @@ public partial class @this
 
     public override async Task<data.@this<global::app.type.item.path.@this>> WriteText(string content, actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         await context.Filesystem.Write(this, Encoding.UTF8.GetBytes(content));
         return context.Ok<global::app.type.item.path.@this>(this);
     }
@@ -195,7 +195,7 @@ public partial class @this
 
     public override async Task<data.@this<global::app.type.item.path.@this>> WriteBytes(byte[] content, actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         await context.Filesystem.Write(this, content);
         return context.Ok<global::app.type.item.path.@this>(this);
     }
@@ -204,7 +204,7 @@ public partial class @this
     /// gated as a write.</summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Write(System.IO.Stream content, actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         await context.Filesystem.Write(this, content, context.CancellationToken);
         return context.Ok<global::app.type.item.path.@this>(this);
     }
@@ -212,7 +212,7 @@ public partial class @this
     /// <summary>A file's bytes are its contents — read as they stream, gated as a read, never held whole.</summary>
     public override async Task<data.@this> Pour(System.IO.Stream into, actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return early;
+        if (await Authorize(Verb.read, context) is { } early) return early;
         if (!context.Filesystem.IsFile(this))
             return context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
         try
@@ -242,7 +242,7 @@ public partial class @this
     /// caller disposes the stream.</summary>
     internal async Task<(System.IO.Stream? stream, data.@this? refused)> Open(actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return (null, early);
+        if (await Authorize(Verb.read, context) is { } early) return (null, early);
         if (!context.Filesystem.IsFile(this))
             return (null, context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404)));
         return (await context.Filesystem.Open(this), null);
@@ -252,7 +252,7 @@ public partial class @this
     /// (a link itself, never what it leads to). Gated as a write.</summary>
     internal async Task<data.@this<global::app.type.item.path.@this>> Link(string target, actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         var filesystem = context.Filesystem;
         if (filesystem.Link(this) != null || filesystem.IsFile(this) || filesystem.IsFolder(this)) filesystem.Delete(this, recursive: true);
         filesystem.Link(this, target);
@@ -279,7 +279,7 @@ public partial class @this
     /// Gated as a write; nothing on a system with no such modes.</summary>
     internal async Task<data.@this<global::app.type.item.path.@this>> Mode(System.IO.UnixFileMode mode, actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         if (OperatingSystem.IsWindows()) return context.Ok<global::app.type.item.path.@this>(this);
         var permissions = mode | System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite
                    | (context.Filesystem.IsFolder(this) ? System.IO.UnixFileMode.UserExecute : 0);
@@ -303,7 +303,7 @@ public partial class @this
     /// </summary>
     internal async Task<(@this? at, data.@this? refused)> Follow(string relative, bool last, actor.context.@this context)
     {
-        if (await AuthGate(Verb.read, context) is { } early) return (null, early);
+        if (await Authorize(Verb.read, context) is { } early) return (null, early);
         return Reach(relative, last, context.Filesystem) is { } at ? (at, null)
             : (null, context.Error(new global::app.error.ServiceError($"too many links resolving {relative} in {Raw}", "LinkLoop", 400)));
     }
@@ -358,14 +358,14 @@ public partial class @this
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         await context.Filesystem.Append(this, content);
         return context.Ok<global::app.type.item.path.@this>(this);
     }
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
     {
-        if (await AuthGate(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         try
         {
             context.Filesystem.Create(this);
@@ -389,7 +389,7 @@ public partial class @this
     {
         var filesystem = context.Filesystem;
         // an unlink acts on the entry itself — a link removed, never what it leads to — so it is judged there
-        if (await AuthGate(Verb.delete, Spot(filesystem), context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
+        if (await Authorize(Verb.delete, Spot(filesystem), context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
         try
         {
             if (filesystem.Link(this) != null || filesystem.IsFile(this))
@@ -467,11 +467,11 @@ public partial class @this
 
         // A copy reads its source; a move reads it too (what it holds is reachable where it lands) and deletes it (the
         // name taken away): a read access alone never removes a file by moving it. Either writes its destination.
-        if (await Authorize(Verb.read, source, context) is { Success: false } unread)
+        if (await Authorize(Verb.read, source, context) is { } unread)
             return data.@this<global::app.type.item.path.@this>.From(unread);
-        if (isMove && await Authorize(Verb.delete, source, context) is { Success: false } undeleted)
+        if (isMove && await Authorize(Verb.delete, source, context) is { } undeleted)
             return data.@this<global::app.type.item.path.@this>.From(undeleted);
-        if (await Authorize(Verb.write, target, context) is { Success: false } unwritten)
+        if (await Authorize(Verb.write, target, context) is { } unwritten)
             return data.@this<global::app.type.item.path.@this>.From(unwritten);
 
         // The entries the transfer writes, walked once: a folder's, or a file alone where it lands (under the destination
@@ -512,7 +512,7 @@ public partial class @this
         }
     }
 
-    // The first entry the gate refuses: each entry for verb, its into for toward, both at the place the door acts on
+    // The gate's answer for the first entry it doesn't open (a refusal, or a question that waits): each entry for verb, its into for toward, both at the place the door acts on
     // (place: where an open lands, or the entry an unlink or a rename acts on; a link entry is never opened — it is made
     // again or taken away as the link — so it is judged where it is). An entry under the top's place (from, or target
     // for where it lands) is the top's answer's; one a link leads out of it, or one in the stores' folder, is no part of
@@ -525,10 +525,10 @@ public partial class @this
         {
             if ((context.Filesystem.Link(entry) != null ? entry.Spot(context.Filesystem) : place(entry)) is not { } at)
                 return context.Error(entry.Loop);
-            if (!Covered(at, from) && await Authorize(verb, at, context) is { Success: false } refused) return refused;
+            if (!Covered(at, from) && await Authorize(verb, at, context) is { } refused) return refused;
             if (into == null) continue;
             if (place(into) is not { } lands) return context.Error(into.Loop);
-            if (!Covered(lands, target) && await Authorize(toward, lands, context) is { Success: false } landed) return landed;
+            if (!Covered(lands, target) && await Authorize(toward, lands, context) is { } landed) return landed;
         }
         return null;
 
