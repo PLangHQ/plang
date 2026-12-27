@@ -107,3 +107,12 @@ with it is the one still owed.
   refused only for its empty value. Older: a list or dict handed to a `browser`, `screen` or `task` option throws out of
   the walk instead of refusing.
 - The walk is now a test: `v32/BuiltGoalWalkTests.cs`.
+
+## 220 (3f75f178e), at c96f84ce6: the walk is clean
+
+- `BuiltGoalWalkTests` passes: no built goal refused, the four rebuilt ones included. The mend is the one asked, and
+  `foreach` reads `Success` too.
+- `Modules` 10 red: `S831` ×2 and `S832` ×3 (216, not in), `S837` ×4 (221, not in), the older one. `Wire` 3 (the pins).
+  Runtime green.
+- 219 (c1e24cfa6), by reading: right for what it says. A `%!…%` written into a text the step doesn't have (`"%!error% world"`)
+  is now taken, as a bare `Value=%!error%` already was; a variable of the program's that the step doesn't name is still refused.
