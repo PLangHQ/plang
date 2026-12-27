@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-27T02:22:40.868802Z",
+  "timestamp": "2026-12-27T03:11:08.808859Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -250,7 +250,7 @@
       ],
       "exploit_sketch": "security/v13/result.md",
       "proposed_fix": "Throw the error (architect 225)",
-      "status": "open"
+      "status": "fixed"
     }
   ],
   "summary": "197, the field check and build-time reads hold at 476ebbd22. Open: 12 HIGH (permission gate, own branch after schema), 13 medium, 9 low."

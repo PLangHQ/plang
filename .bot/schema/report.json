@@ -2079,6 +2079,35 @@
         "health": "mend 225 pending",
         "notes": "Re-run gen34/35 after 225"
       }
+    },
+    {
+      "id": "a3c3ac44-810d-4855-b550-ef959d2626b5",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T03:11:08.808859Z",
+      "timestamp_end": "2026-12-27T03:11:08.808859Z",
+      "intent": "Re-run the depth cases on 225",
+      "before": {
+        "assumptions": "Thrown, so nothing to read",
+        "risk": "A catch that goes on"
+      },
+      "plan": ".bot/schema/security/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v14/result.md",
+            ".bot/schema/security/v14/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes on built goals; catches read"
+        }
+      ],
+      "after": {
+        "status": "225 holds",
+        "health": "name filter 226 pending",
+        "notes": ""
+      }
     }
   ]
 }
