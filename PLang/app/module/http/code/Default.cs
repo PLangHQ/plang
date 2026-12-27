@@ -40,7 +40,7 @@ public sealed class Default : IHttp
 
     // --- IHttp: action-level methods ---
 
-    public Task<data.@this> SendAsync(request action) => Exchange(action, async url =>
+    public Task<data.@this> Send(request action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
@@ -112,7 +112,7 @@ public sealed class Default : IHttp
         if (onStream != null)
         {
             var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
-            return await HandleStreamingAsync(
+            return await HandleStreaming(
                 response, requestMessage, onStream, (action.StreamAs == null ? null : await action.StreamAs.Value())?.Value,
                 unsigned, app, action.Context, maxSSEBuffer, cts.Token);
         }
@@ -121,11 +121,11 @@ public sealed class Default : IHttp
 
         using (response)
         {
-            return await ParseResponseAsync(response, requestMessage, unsigned, app, action.Context, maxResponseSize, sw.Elapsed);
+            return await ParseResponse(response, requestMessage, unsigned, app, action.Context, maxResponseSize, sw.Elapsed);
         }
     });
 
-    public Task<data.@this> DownloadAsync(download action) => Exchange(action, async url =>
+    public Task<data.@this> Download(download action) => Exchange(action, async url =>
     {
         var app = action.Context.App;
         // T? convention — plang-null pass converts these (value-door-plang-null branch)
@@ -144,14 +144,14 @@ public sealed class Default : IHttp
 
         if (!response.IsSuccessStatusCode)
         {
-            return await ReadErrorResponseAsync(response, requestMessage, action.Context, cts.Token);
+            return await ReadErrorResponse(response, requestMessage, unsigned, action.Context, cts.Token);
         }
 
         var totalBytes = response.Content.Headers.ContentLength;
         var maxDownloadSize = (await action.MaxDownloadSize.Value())!;
         var onProgress = action.OnProgress == null ? null : await action.OnProgress.Value();
         System.Func<data.@this, Task>? report = onProgress == null ? null
-            : progress => RunCallbackAsync(onProgress, progress, null, "progress", app, action.Context, cts.Token);
+            : progress => RunCallback(onProgress, progress, null, "progress", app, action.Context, cts.Token);
 
         // the digest the body must have, its algorithm the value's
         var expected = action.Hash == null || !action.Hash.IsInitialized ? null : await action.Hash.Value();
@@ -198,7 +198,7 @@ public sealed class Default : IHttp
         return moved.Success ? action.Context.Ok<global::app.type.item.path.@this>(path) : moved;
     });
 
-    public Task<data.@this> UploadAsync(upload action) => Exchange(action, async url =>
+    public Task<data.@this> Upload(upload action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
@@ -212,7 +212,7 @@ public sealed class Default : IHttp
 
         // whatever the content goes as: a secret the step names is sent, one inside something bigger stops the upload
         var (judged, view) = await global::app.View.Send.Judge(action.Content, action.Context);
-        var (httpContent, contentErr) = await ResolveUploadContentAsync(action, judged, view, app, encoding);
+        var (httpContent, contentErr) = await ResolveUploadContent(action, judged, view, app, encoding);
         if (contentErr != null) return action.Context.Error(contentErr);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
@@ -222,7 +222,7 @@ public sealed class Default : IHttp
         var onProgress = action.OnProgress == null ? null : await action.OnProgress.Value();
         if (onProgress != null && httpContent != null)
             httpContent = new content(httpContent,
-                progress => RunCallbackAsync(onProgress, progress, null, "progress", app, action.Context, cts.Token), action.Context);
+                progress => RunCallback(onProgress, progress, null, "progress", app, action.Context, cts.Token), action.Context);
 
         var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, view.HoldsSecret);
 
@@ -230,7 +230,7 @@ public sealed class Default : IHttp
         requestMessage = response.RequestMessage!;
 
         var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
-        return await ParseResponseAsync(response, requestMessage, unsigned, app, action.Context, maxResponseSize, sw.Elapsed);
+        return await ParseResponse(response, requestMessage, unsigned, app, action.Context, maxResponseSize, sw.Elapsed);
     });
 
     // --- Unified error handling ---
@@ -270,7 +270,7 @@ public sealed class Default : IHttp
     /// Returns Data so the size/throughput failures carry their own keys instead
     /// of being laundered through the outer catch.
     /// </summary>
-    private static async Task<data.@this<global::app.type.item.binary.@this>> ReadLimitedBytesAsync(
+    private static async Task<data.@this<global::app.type.item.binary.@this>> ReadLimitedBytes(
         HttpContent content, long maxBytes, actor.context.@this context, CancellationToken ct = default)
     {
         using var stream = await content.ReadAsStreamAsync(ct);
@@ -304,19 +304,6 @@ public sealed class Default : IHttp
         }
 
         return context.Ok<global::app.type.item.binary.@this>(limited.ToArray());
-    }
-
-    /// <summary>
-    /// Reads HTTP content as UTF-8 string with a byte size limit. Thin wrapper
-    /// over <see cref="ReadLimitedBytesAsync"/> — size-cap / slow-loris logic
-    /// lives in one place.
-    /// </summary>
-    private static async Task<data.@this<global::app.type.item.text.@this>> ReadLimitedStringAsync(
-        HttpContent content, long maxBytes, actor.context.@this context, CancellationToken ct = default)
-    {
-        var bytes = await ReadLimitedBytesAsync(content, maxBytes, context, ct);
-        if (!bytes.Success) return context.Error<global::app.type.item.text.@this>(bytes.Error!);
-        return context.Ok<global::app.type.item.text.@this>(Encoding.UTF8.GetString((await bytes.Value())!.Clr<byte[]>()!));
     }
 
     // --- Internal HTTP transport ---
@@ -450,7 +437,7 @@ public sealed class Default : IHttp
 
     // --- Response parsing ---
 
-    private async Task<data.@this> ParseResponseAsync(
+    private async Task<data.@this> ParseResponse(
         HttpResponseMessage response,
         HttpRequestMessage request,
         bool unsigned,
@@ -459,41 +446,26 @@ public sealed class Default : IHttp
         long maxResponseSize = DefaultMaxResponseSize,
         System.TimeSpan duration = default)
     {
-        var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
+        if (!response.IsSuccessStatusCode) return await ReadErrorResponse(response, request, unsigned, context);
 
-        if (!response.IsSuccessStatusCode)
+        var format = Format(response, context);
+        if (Refused(format, unsigned) is { } refused)
         {
-            return await ReadErrorResponseAsync(response, request, context);
+            var err = context.Error(refused);
+            BuildProperties(err, request, response);
+            return err;
         }
 
-        // application/plang response — keeps the historic shape (deserialized
-        // Data flows through); no Response wrapping here.
-        if (contentType.StartsWith("application/plang", StringComparison.OrdinalIgnoreCase))
-        {
-            if (unsigned)
-            {
-                var err = context.Error(new ServiceError(
-                    "Unsigned request received application/plang response — this is not allowed",
-                    "UnsignedPlang", 403));
-                BuildProperties(err, request, response);
-                return err;
-            }
-
-            return await ParsePlangResponseAsync(response, request, app, context, maxResponseSize);
-        }
-
-        // The response body is decoded by its Content-Type's format into LAZY Data, born with the asker's
-        // context — the body is NOT deserialized at read time, it materializes on first touch (navigation /
-        // As<T>). A status check (%response!status%) reads a Property and never touches the body. A response
-        // with no Content-Type is web text.
-        var bytesRead = await ReadLimitedBytesAsync(response.Content, maxResponseSize, context);
+        // The body is decoded by its format, with the asker's context, and stays unread until it is used: a status check
+        // (%response!status%) reads a property and never the body. plang's own is a whole Data, checked by its format here,
+        // where it arrives: the answer is the Data sent, the failure it carries, or why it can't be trusted.
+        var bytesRead = await ReadLimitedBytes(response.Content, maxResponseSize, context);
         if (!bytesRead.Success)
         {
             BuildProperties(bytesRead, request, response);
             return bytesRead;
         }
 
-        var format = context.App.type.list.Mime(string.IsNullOrEmpty(contentType) ? "text/plain" : contentType);
         var result = await format.Decode((await bytesRead.Value())!.Clr<byte[]>()!, context, "http");
         // Metadata (status, headers, duration, url, ...) rides as Properties —
         // read with `!`. BuildProperties populates the protocol metadata; duration
@@ -505,56 +477,61 @@ public sealed class Default : IHttp
         return result;
     }
 
-    /// <summary>
-    /// An application/plang response is a whole Data, read by plang's own format and checked here, where it
-    /// arrives, so the answer is the Data sent — or the failure it carries, or why it couldn't be trusted. Same door serves <c>StreamPlangAsync</c>'s per-line NDJSON read.
-    /// </summary>
-    private async Task<data.@this> ParsePlangResponseAsync(
-        HttpResponseMessage response,
-        HttpRequestMessage request,
-        AppType app,
-        actor.context.@this context,
-        long maxResponseSize = DefaultMaxResponseSize)
-    {
-        var bodyRead = await ReadLimitedStringAsync(response.Content, maxResponseSize, context);
-        if (!bodyRead.Success)
-        {
-            BuildProperties(bodyRead, request, response);
-            return bodyRead;
-        }
-        var body = (await bodyRead.Value())!.Clr<string>()!;
+    // The format an answer is in, by its content type; web text with none.
+    private static global::app.type.kind.@this Format(HttpResponseMessage response, actor.context.@this context)
+        => context.App.type.list.Mime(response.Content.Headers.ContentType?.MediaType is { Length: > 0 } type ? type : "text/plain");
 
-        // Read in the transport's own view — the sender signed what it sent in Out. Decode checks the signature where
-        // the response arrives, before this read's own facts are written onto it: a refusal, or a parse failure
-        // (PlangDeserializeError), is the read's error; the value stays unparsed until it is used.
-        var read = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(body), context);
-        BuildProperties(read, request, response);
-        return read;
+    private static bool IsPlang(global::app.type.kind.@this format) => format is global::app.type.item.wire.kind.plang.@this;
+
+    // Why an answer in this format isn't taken: plang's own comes only to a request that was signed, and what plang keeps
+    // things in comes from no answer at all. Null when it is.
+    private static ServiceError? Refused(global::app.type.kind.@this format, bool unsigned)
+    {
+        if (format.View == global::app.View.Store)
+            return new($"The answer is a {format.Owner?.Name}, and only this app's own build makes those — this is not allowed", "UnsignedPlang", 403);
+        return unsigned && IsPlang(format) ? new("Unsigned request received a plang response — this is not allowed", "UnsignedPlang", 403) : null;
     }
 
     /// <summary>
-    /// Reads an error HTTP response and builds a Data error with properties.
+    /// Reads an error HTTP response and builds a Data error with properties. The body the service sent is kept under the
+    /// error's detail (<c>%!error.detail.body%</c>), of its content type and unread, as a good answer's is; one a good
+    /// answer couldn't have isn't read.
     /// </summary>
-    private static async Task<data.@this> ReadErrorResponseAsync(
-        HttpResponseMessage response, HttpRequestMessage request, actor.context.@this context, CancellationToken ct = default)
+    private static async Task<data.@this> ReadErrorResponse(
+        HttpResponseMessage response, HttpRequestMessage request, bool unsigned, actor.context.@this context, CancellationToken ct = default)
     {
+        var format = Format(response, context);
         var errorBody = "";
-        global::app.error.@this? unread = null;
+        data.@this? body = null;
+        global::app.error.@this? unread = Refused(format, unsigned);
         // An error body that can't be read (size cap, slow sender, network) is said on the error — the status
         // still answers, and why its body is missing isn't lost.
         try
         {
-            var read = await ReadLimitedStringAsync(response.Content, MaxErrorBodySize, context, ct);
-            if (read.Success) errorBody = (await read.Value())!.Clr<string>()!;
-            else unread = read.Error;
+            if (unread == null)
+            {
+                var read = await ReadLimitedBytes(response.Content, MaxErrorBodySize, context, ct);
+                if (read.Success)
+                {
+                    var bytes = (await read.Value())!.Clr<byte[]>()!;
+                    // plang's own is a signed Data, nothing a person reads
+                    if (!IsPlang(format)) errorBody = Encoding.UTF8.GetString(bytes);
+                    body = await format.Decode(bytes, context, "http");
+                }
+                unread = (body ?? read).Error;
+            }
         }
         catch (Exception ex) when (ex is not (NullReferenceException or OutOfMemoryException or StackOverflowException))
         {
             unread = new ServiceError($"the error response's body couldn't be read: {ex.Message}", "HttpBodyUnreadable", 500) { Exception = ex };
         }
         var err = context.Error(new ServiceError(
-            $"{(int)response.StatusCode} {response.ReasonPhrase}: {errorBody}".Trim(),
-            "HttpError", (int)response.StatusCode));
+            $"{(int)response.StatusCode} {response.ReasonPhrase}{(errorBody.Length == 0 ? "" : $": {errorBody}")}".Trim(),
+            "HttpError", (int)response.StatusCode)
+        {
+            Detail = unread != null ? null
+                : new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]).Set("body", body),
+        });
         if (unread != null) err.Error!.list.Add(unread);
         BuildProperties(err, request, response);
         return err;
@@ -603,7 +580,7 @@ public sealed class Default : IHttp
 
     // --- Streaming ---
 
-    private async Task<data.@this> HandleStreamingAsync(
+    private async Task<data.@this> HandleStreaming(
         HttpResponseMessage response,
         HttpRequestMessage request,
         Call onStream,
@@ -618,21 +595,16 @@ public sealed class Default : IHttp
         {
             using (response)
             {
-                return await ReadErrorResponseAsync(response, request, context, ct);
+                return await ReadErrorResponse(response, request, unsigned, context, ct);
             }
         }
 
-        var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
-        var format = streamAs ?? DetectStreamFormat(contentType);
-
-        var isPlang = contentType.StartsWith("application/plang", StringComparison.OrdinalIgnoreCase);
-        if (isPlang && unsigned)
+        var format = Format(response, context);
+        if (Refused(format, unsigned) is { } refused)
         {
             using (response)
             {
-                var err = context.Error(new ServiceError(
-                    "Unsigned request received application/plang streaming response — this is not allowed",
-                    "UnsignedPlang", 403));
+                var err = context.Error(refused);
                 BuildProperties(err, request, response);
                 return err;
             }
@@ -642,21 +614,21 @@ public sealed class Default : IHttp
         {
             using var stream = await response.Content.ReadAsStreamAsync(ct);
 
-            switch (format)
+            switch (streamAs ?? DetectStreamFormat(response.Content.Headers.ContentType?.MediaType ?? ""))
             {
                 case StreamFormat.Bytes:
-                    await StreamBytesAsync(stream, onStream, app, context, ct);
+                    await StreamBytes(stream, onStream, app, context, ct);
                     break;
 
                 case StreamFormat.SSE:
-                    await StreamSSEAsync(stream, onStream, app, context, maxSSEBufferSize, ct);
+                    await StreamSSE(stream, onStream, app, context, maxSSEBufferSize, ct);
                     break;
 
                 default:
-                    if (isPlang)
-                        await StreamPlangAsync(stream, onStream, app, context, ct);
+                    if (IsPlang(format))
+                        await StreamPlang(stream, onStream, app, context, ct);
                     else
-                        await StreamLinesAsync(stream, onStream, app, context, ct);
+                        await StreamLines(stream, onStream, app, context, ct);
                     break;
             }
 
@@ -672,7 +644,7 @@ public sealed class Default : IHttp
     /// <c>%chunk%</c>, <c>%progress%</c>) in the context the call runs under; the call then runs
     /// as itself, binding its authored arguments after, so an authored name wins a collision.
     /// </summary>
-    private static async Task RunCallbackAsync(
+    private static async Task RunCallback(
         Call call, object? value, PlangType? type, string name,
         AppType app, actor.context.@this context, CancellationToken ct)
     {
@@ -695,7 +667,7 @@ public sealed class Default : IHttp
         return StreamFormat.Line;
     }
 
-    private static async Task StreamLinesAsync(
+    private static async Task StreamLines(
         Stream stream, Call onStream,
         AppType app, actor.context.@this context, CancellationToken ct)
     {
@@ -706,11 +678,11 @@ public sealed class Default : IHttp
             if (line == null) break;
             if (string.IsNullOrEmpty(line)) continue;
 
-            await RunCallbackAsync(onStream, line, context.App.type.list["text"], "chunk", app, context, ct);
+            await RunCallback(onStream, line, context.App.type.list["text"], "chunk", app, context, ct);
         }
     }
 
-    private static async Task StreamSSEAsync(
+    private static async Task StreamSSE(
         Stream stream, Call onStream,
         AppType app, actor.context.@this context, long maxBufferSize, CancellationToken ct)
     {
@@ -725,7 +697,7 @@ public sealed class Default : IHttp
             if (line == null)
             {
                 if (dataBuffer.Length > 0)
-                    await RunCallbackAsync(onStream, dataBuffer.ToString(), context.App.type.list["text"], "chunk", app, context, ct);
+                    await RunCallback(onStream, dataBuffer.ToString(), context.App.type.list["text"], "chunk", app, context, ct);
                 break;
             }
 
@@ -756,13 +728,13 @@ public sealed class Default : IHttp
             else if (line.Length == 0 && dataBuffer.Length > 0)
             {
                 consecutiveOverflows = 0; // successful event resets counter
-                await RunCallbackAsync(onStream, dataBuffer.ToString(), context.App.type.list["text"], "chunk", app, context, ct);
+                await RunCallback(onStream, dataBuffer.ToString(), context.App.type.list["text"], "chunk", app, context, ct);
                 dataBuffer.Clear();
             }
         }
     }
 
-    private static async Task StreamBytesAsync(
+    private static async Task StreamBytes(
         Stream stream, Call onStream,
         AppType app, actor.context.@this context, CancellationToken ct)
     {
@@ -773,11 +745,11 @@ public sealed class Default : IHttp
             var chunk = new byte[bytesRead];
             System.Buffer.BlockCopy(buffer, 0, chunk, 0, bytesRead);
 
-            await RunCallbackAsync(onStream, chunk, null, "chunk", app, context, ct);
+            await RunCallback(onStream, chunk, null, "chunk", app, context, ct);
         }
     }
 
-    private async Task StreamPlangAsync(
+    private async Task StreamPlang(
         Stream stream, Call onStream,
         AppType app, actor.context.@this context, CancellationToken ct)
     {
@@ -793,7 +765,7 @@ public sealed class Default : IHttp
             // the read answers is that chunk's answer — the Data sent, the failure it carries, or why it couldn't be
             // read or trusted — so the callback's on error sees every one.
             var data = await context.App.type.list.Plang.Decode(Encoding.UTF8.GetBytes(line), context, ct: ct);
-            await RunCallbackAsync(onStream, data, null, "chunk", app, context, ct);
+            await RunCallback(onStream, data, null, "chunk", app, context, ct);
         }
     }
 
@@ -801,7 +773,7 @@ public sealed class Default : IHttp
 
     // HttpContent is a transport artifact, never a PLang value — it rides as a plain
     // (HttpContent?, error) tuple, not Data<HttpContent>.
-    private async Task<(HttpContent? Content, global::app.error.@this? Error)> ResolveUploadContentAsync(
+    private async Task<(HttpContent? Content, global::app.error.@this? Error)> ResolveUploadContent(
         upload action, data.@this judged, global::app.View view, global::app.@this app, string encoding)
     {
         var context = action.Context;
@@ -824,7 +796,7 @@ public sealed class Default : IHttp
             switch (contentAs)
             {
                 // a file is found by its name: a secret names none
-                case ContentAs.File: return await CreateFileContentAsync(app, context, await global::app.View.Use.Text(judged, context) ?? "");
+                case ContentAs.File: return await CreateFileContent(app, context, await global::app.View.Use.Text(judged, context) ?? "");
                 case ContentAs.Base64: return (CreateBase64Content(await view.Text(judged, context) ?? ""), null);
                 case ContentAs.Form: return await Form(judged, view, context);
                 case ContentAs.Text:
@@ -855,7 +827,7 @@ public sealed class Default : IHttp
             var p = global::app.type.item.path.@this.Resolve(str, context);
             var exists = await p.Exists(context);
             if (exists.Success && await exists.ToBooleanAsync())
-                return await CreateFileContentAsync(app, context, str);
+                return await CreateFileContent(app, context, str);
 
             return (new StringContent(str, Encoding.GetEncoding(encoding)), null);
         }
@@ -870,7 +842,7 @@ public sealed class Default : IHttp
     // internal so HttpStaticFileDenialTests can invoke the handler's read
     // path directly (driving the full upload action requires a real HTTP
     // endpoint).
-    internal static async Task<(HttpContent? Content, global::app.error.@this? Error)> CreateFileContentAsync(global::app.@this app, actor.context.@this context, string path)
+    internal static async Task<(HttpContent? Content, global::app.error.@this? Error)> CreateFileContent(global::app.@this app, actor.context.@this context, string path)
     {
         // The file's raw bytes, through the gate — out-of-root paths the actor hasn't granted bubble up as Fail.
         var resolved = global::app.type.item.path.@this.Resolve(path, context);

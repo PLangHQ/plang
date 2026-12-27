@@ -46,14 +46,18 @@ public sealed partial class @this
         var known = new Dictionary<string, global::app.type.@this>();
         var declined = new List<global::app.error.@this>();
         var actions = (Code.Count > 0 ? Code : Pick.Known).Items().ToList();
+        // from its condition or its loop on, what the step does may not run
+        body.@this? body = null;
         // before each action — and once for a step whose code nothing knows yet
         for (int i = 0; i < Math.Max(1, actions.Count); i++)
         {
+            if (body == null && i < actions.Count && actions[i].IsGate) body = new(scratch);
             foreach (var name in names.Where(n => !known.ContainsKey(n)))
                 if (await scratch.Variable.Get(name) is { IsInitialized: true, Type: { } type } && type.Name != "item")
                     known[name] = type;
             if (i < actions.Count) declined.AddRange(await actions[i].Scope(scratch));
         }
+        if (body != null) await body.Leave();
         _typed = new();
         foreach (var name in names.Where(known.ContainsKey))
             _typed.Add(new global::app.type.property.@this { Name = name, Type = known[name] });

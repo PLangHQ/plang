@@ -13,15 +13,15 @@ namespace PLang.Tests.App.Types
         public async Task AFamilysSubclass_IsOneOfItsKinds_AndItsValueReadsAsIt()
         {
             await using var app = global::PLang.Tests.Parent.App("/app").Testing();
-            var types = global::PLang.Tests.Root.Code(global::app.Wiring.none).type;
+            var types = app.type.list;
             await types.Add(typeof(Gadget.Gadget).Assembly, Ctx(app)).IsSuccess();
             var mouse = new Gadget.Mouse();
 
             await Assert.That(types["gadget"].kind["mouse"]).IsNotNull();
             await Assert.That(mouse.Type.Name).IsEqualTo("gadget");
             await Assert.That(mouse.Type.kind.Name).IsEqualTo("mouse");
-            await Assert.That(mouse.Is("mouse", types)).IsTrue();
-            await Assert.That(mouse.Is("gadget", types)).IsTrue();
+            await Assert.That(await mouse.Is("mouse", Ctx(app))).IsTrue();
+            await Assert.That(await mouse.Is("gadget", Ctx(app))).IsTrue();
         }
 
         // query's clauses are its kinds now; path holds file and http once, as its schemes

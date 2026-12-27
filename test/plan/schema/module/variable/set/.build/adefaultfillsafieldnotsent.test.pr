@@ -1,0 +1,169 @@
+{
+  "name": "ADefaultFillsAFieldNotSent",
+  "comment": "a field with a default is filled in when it wasn't sent",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %search% = {q: \"shoes\"}",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%search%",
+              "variable": [
+                {
+                  "text": "%search%",
+                  "code": [
+                    {
+                      "variable": "search"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"q":"shoes"}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %query% = %search% as page.schema.json",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%query%",
+              "variable": [
+                {
+                  "text": "%query%",
+                  "code": [
+                    {
+                      "variable": "query"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%search%",
+              "variable": [
+                {
+                  "text": "%search%",
+                  "code": [
+                    {
+                      "variable": "search"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "page.schema.json"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %query.page% equals 1",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%query.page%",
+              "variable": [
+                {
+                  "text": "%query.page%",
+                  "code": [
+                    {
+                      "variable": "query"
+                    },
+                    {
+                      "property": "page"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ADefaultFillsAFieldNotSent.test.goal",
+  "hash": "b092587b4a118f450cc898efdf9e4c9535faec6a37e32df8beff81a6f685f453"
+}

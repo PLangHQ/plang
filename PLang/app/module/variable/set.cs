@@ -15,21 +15,53 @@ namespace app.module.variable;
 [Action("set", Cacheable = false)]
 public partial class Set : IContext, IScope, IKeep
 {
-    /// <summary>At the build's walk: the name takes what the build knows the value is — one literal,
-    /// or one whole variable the store knows. A template, a navigation, a variable the store doesn't
-    /// know, a setting (<c>%!x%</c>) or a property (<c>%x!p%</c>) leaves the name unknown.</summary>
-    public async Task Scope()
+    /// <summary>At the build's walk: the name takes what the build knows the value is: the type the step declares, its
+    /// file read, with a literal made as it; or, when it declares none, one literal, or one whole variable the store knows. A
+    /// template or a variable the store doesn't know, set as no type, a type held in a variable, or nothing leaves the name
+    /// unknown, whatever it held. A setting (<c>%!x%</c>), a property
+    /// (<c>%x!p%</c>) and a write deeper in are no change to what is known; nor is a default, since the name may hold
+    /// something already. Answers why it can't be: a type that doesn't read, or a write to what isn't there.</summary>
+    public async Task<global::app.error.@this?> Scope()
     {
         var name = await Name.Value();
-        if (name == null || name.Code.Count != 1 || name.Code.Root.Name.StartsWith('!')) return;
-        if (Value.IsVariable)
-        {
-            if (await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
-            return;
-        }
-        // a text with variables inside is unknown; a literal is read as the value it is
-        if (Value.HasVariable) return;
-        if (await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
+        if (Type is { HasVariable: false }) await Type.Value();
+        if (Type is { Success: false }) return Type.Error;
+        if (name == null || name.Code.Root.Name.StartsWith('!')) return null;
+        if (name.Code.Count != 1) return name.Known(Context, isWrite: true).Error;
+        if (await Default.ToBooleanAsync()) return null;
+
+        var known = Type?.Peek() is { IsNull: false } ? await Declared(name) : await Given(name);
+        if (known == null) await Context.Variable.Remove(name.Code.Root.Name);
+        else if (!known.Success) return known.Error;
+        else await name.Set(known, Context);
+        return null;
+    }
+
+    // What the build knows of a value the step declares a type of; null when a variable says which type.
+    private async Task<data.@this?> Declared(global::app.type.item.variable.@this name)
+    {
+        if (Type!.HasVariable || await Type.Value() is not { } type) return null;
+        if (!type.IsShaped && !Value.HasVariable && await Value.Value() is { IsNull: false } literal)
+            return Made(name.Code.Root.Name, literal, type);
+        // its type is known and what it holds isn't, so no option judges it: a text may be any
+        return new data.@this(name.Code.Root.Name, new global::app.type.item.@null.@this(type), type, context: Context);
+    }
+
+    // What the build knows of a value the step declares no type of: a literal is the value it is, a whole variable what
+    // the store holds for it, else the type it leads to. Null for anything else, one with a key that isn't known yet among
+    // them.
+    private async Task<data.@this?> Given(global::app.type.item.variable.@this name)
+    {
+        if (!Value.IsVariable) return !Value.HasVariable && await Value.Value() is { IsNull: false } ? Binding(name, Value) : null;
+        if (await Value.Follow(Context) is { IsInitialized: true, Success: true } held) return held;
+        return Value.Peek().Variable[0].Known(Context) is { IsInitialized: true, Success: true } known ? known : null;
+    }
+
+    // The literal the step holds, made as the type it declares; one that doesn't make it is the type's own reason.
+    private data.@this Made(string name, global::app.type.item.@this literal, global::app.type.@this type)
+    {
+        try { return new data.@this(name, Context.App.type.list[type, Context].Make(literal, Context), context: Context); }
+        catch (global::app.error.AppException refused) { return Context.Error(refused.Error); }
     }
 
     // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under
@@ -72,10 +104,7 @@ public partial class Set : IContext, IScope, IKeep
         // A literal is made as the type the step declares, here at build: one that doesn't make it (`"30s" as iso
         // duration`) is the step's error, with the type's own reason, so the LLM fixes the step. A %var% defers to Run.
         if (Type?.Peek() is global::app.type.@this type && !Value.HasVariable && await Value.Value() is { } literal)
-        {
-            try { Context.App.type.list[type, Context].Make(literal, Context); }
-            catch (global::app.error.AppException refused) { return refused.Error; }
-        }
+            return Made(Value.Name, literal, type).Error;
         return null;
     }
 
@@ -135,7 +164,10 @@ public partial class Set : IContext, IScope, IKeep
 
         // `set default` writes only where nothing is — a setting included (%!build.setting.cache% holds its
         // class's default, or this run's value).
-        if (await Default.ToBooleanAsync())
+        var isDefault = await Default.ToBooleanAsync();
+        // whether it may write over what is there isn't known
+        if (!Default.Success) return Default;
+        if (isDefault)
         {
             var existing = await name.Start(Context);
             if (existing.IsInitialized)
@@ -150,10 +182,11 @@ public partial class Set : IContext, IScope, IKeep
 
         // An omitted `as` clause is an EMPTY slot, not C# null — it holds the null item, which is not truthy. With no type,
         // just set the data. Data flows: bind what was given under the target name, without inspecting or computing it
-        // (no .Value). A template renders on its own door at read; a literal is itself. A self-write (`set %a%=%a%`) is
-        // dropped at build, never handled here. The variable writes itself: a bare name rebinds, `%x.a%` sets a member,
-        // `%x!cost%` the binding's Properties, `%!llm.setting.cache%` a setting's option for this run.
+        // (no .Value). A template renders on its own door at read; a literal is itself. The variable writes itself: a
+        // bare name rebinds, `%x.a%` sets a member, `%x!cost%` the binding's Properties, `%!llm.setting.cache%` a
+        // setting's option for this run.
         var typeValue = Type == null || !await Type.ToBooleanAsync() ? null : await Type.Value();
+        if (Type is { Success: false }) return Context.Error(Type.Error!);
         if (typeValue == null) return await name.Set(Binding(name, value), Context);
 
         // Forced type via [Type]: the type makes the value. Conversion failure surfaces as Data.Error (Success=false) —
@@ -183,8 +216,9 @@ public partial class Set : IContext, IScope, IKeep
 
         // A value that already is the declared type is kept as it is (`%!data%` is the Data it names), never read and
         // never converted: a file stays the file, unread, and is no new birth. Only a value that isn't the type is opened
-        // and converted below (a re-kind and a strict declaration go on too).
-        if (!type.Strict && value.Peek() is { IsNull: false } item && item.Is(type)
+        // and converted below (a re-kind and a strict declaration go on too). A type that says what is in a value always
+        // looks: a field may have been set since the value was made.
+        if (!type.Strict && !type.IsShaped && value.Peek() is { IsNull: false } item && item.Is(type)
             && (type.kind.IsEmpty || string.Equals(item.Type.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase)))
             return await name.Set(Binding(name, value), Context);
 
@@ -229,9 +263,9 @@ public partial class Set : IContext, IScope, IKeep
         // (file.read/channel.read stamp {table,csv}/{object,json} and the same stamp lands here). Store it as-is so it
         // stays lazy: scalar %var% remains the raw source form and verbatim passthrough holds. Re-materializing would
         // parse it on store and defeat the whole lazy path.
-        if (unread && value.Type is { } vt
+        if (unread && !type.IsShaped && value.Type is { } vt
             && string.Equals(vt.Name, type.Name, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(vt.kind.Name, type.kind.Name, StringComparison.OrdinalIgnoreCase) && vt.Is(type))
             return await name.Set(Binding(name, value), Context);
 
         if (unread) converted = await value.Value();
@@ -241,7 +275,7 @@ public partial class Set : IContext, IScope, IKeep
         // to a `path` slot satisfies `path`) — keep its own richer type; downgrading would drop the bytes. Same-name is
         // excluded so `as text/md` over `{text}` (and strict) still applies. Ask the VALUE — its type history answers "an
         // image is-a path" from the "path" entry it was born with (no CLR-inheritance lattice on the type entity).
-        var keepAsIs = value.Type != null
+        var keepAsIs = !type.IsShaped && value.Type != null
             && !string.Equals(value.Type.Name, type.Name, StringComparison.OrdinalIgnoreCase)
             && value.Is(type);
 
@@ -252,28 +286,44 @@ public partial class Set : IContext, IScope, IKeep
         // {item, kind: json} would never reach type.Create and would stay text. Is reads the kind (a text is an item but
         // not {item, json}), so a format-typed literal is re-typed through the type's own kind-aware birth (the kind
         // decides eager vs lazy).
-        if (!keepAsIs && converted != null && !value.Is(type))
+        var made = false;
+        if (!keepAsIs && converted != null && (type.IsShaped || !value.Is(type)))
         {
-            // The build throws on a bad conversion (the throw boundary) — converted is a materialized leaf, so this
-            // re-types eagerly. A kind-validatable target defers: its failure surfaces when the value loads (its own load
-            // validates and throws); anything else surfaces the failure here.
+            // converted is a materialized leaf, so this re-types eagerly. A value the type can't be read from is refused; any
+            // other exception is plang's own error, and goes on as one.
             try
             {
                 var born = await type.Create(converted, Context, name);
                 if (!born.Success || born.Handled) return born;
-                converted = born.Peek();
+                made = true;
+                // a dict, a list or a record that isn't the type is one the type makes nothing of (asked by name: a kind
+                // that differs is the strict check's, below). As text it is what
+                // the text writer writes for it, as a template it stands in shows it; as any other type it can't be made.
+                // An image has no text, and the error says how to have its bytes as one.
+                if (born.Peek() is { IsLeaf: false } structure && !structure.Type.Is(type.Name))
+                {
+                    var isText = targetType == typeof(global::app.type.item.text.@this) && type.kind.IsEmpty;
+                    if (!isText || structure.Type.Is("image"))
+                        return Context.Error(new global::app.error.@this(
+                            $"cannot make a '{type}' from a {structure.Type.Name} value"
+                            + (isText ? ": `as base64` gives its bytes as text" : ""), "TypeConversionFailed", 400));
+                    var writer = new global::app.type.item.text.Writer(
+                        (await Context.Setting.Get<global::app.setting.@this>()).Culture, global::app.View.Out, Context);
+                    await structure.Output(writer);
+                    converted = writer.Answer(type);
+                }
+                else converted = born.Peek();
             }
-            catch (System.Exception ex) when (ex is System.FormatException
-                                              or System.InvalidOperationException or System.Text.Json.JsonException)
-            {
-                if (!typeof(global::app.data.IKindValidatable).IsAssignableFrom(targetType))
-                    return Context.Error(new global::app.error.@this(ex.Message, "TypeConversionFailed", 400));
-            }
+            catch (System.FormatException refused) { return Refused(refused.Message); }
+            catch (System.Text.Json.JsonException refused) { return Refused(refused.Message); }
+
+            data.@this Refused(string why) => Context.Error(new global::app.error.@this(why, "TypeConversionFailed", 400));
         }
 
         // The converted value already carries its type — held in a Data directly (no reflective Data<T> mint), made under
-        // the variable's own name, so it is written as made. keepAsIs keeps the value's own richer type.
-        var typedData = new data.@this(name.Code.Root.Name, converted, keepAsIs ? null : type, context: Context);
+        // the variable's own name, so it is written as made. A value the type made is held as the type made it (a dict with
+        // a secret inside, as text, is a secret), and keepAsIs keeps the value's own richer type.
+        var typedData = new data.@this(name.Code.Root.Name, converted, keepAsIs || made ? null : type, context: Context);
 
         // Strict kind for a reference fundamental rides WITH the value to its load seam: a strict kind is validated when
         // the bytes materialize, and a mismatch throws. An already-loaded value (read-lift, raw bytes in hand) validates
@@ -294,17 +344,16 @@ public partial class Set : IContext, IScope, IKeep
 
         // Properties carry per-Data result metadata (test.report's summaryFail, condition.if's branchIndex, etc.) that
         // downstream %var!prop% navigation depends on: the forced-type value is a fresh Data, so they are carried onto
-        // it, each as its value (one read back as its own layer rides as a Data, opened here)
-        if (!ReferenceEquals(value, typedData) && value.HasProperties)
+        // it
+        if (value.HasProperties)
             foreach (var p in value.Properties)
-                typedData.Properties[p.Key] = p.Value is data.@this property ? await property.Value() : p.Value;
+                typedData.Properties[p.Key] = p.Value;
         return await name.Set(typedData, Context);
     }
 
 
-    /// <summary>
-    /// Reflection construction of Data&lt;T&gt; for a runtime type not in the hot if-chain.
-    /// </summary>
+    /// <summary>A sample of <paramref name="targetType"/> made from the raw value, for the strict kind check to ask — by the
+    /// first constructor that takes it; null when none does.</summary>
     private static object? TryInstantiateValidator(System.Type targetType, object? rawValue)
     {
         if (rawValue == null) return null;

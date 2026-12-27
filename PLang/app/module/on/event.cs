@@ -59,10 +59,10 @@ public partial class OnEvent : IContext
         // item that isn't there is unreached; a path ending at something other than a moment names no event.
         var path = Event.Peek()?.ToString() ?? Event.Name;
         var reached = await Event.Follow(Context);
-        if (!reached.Success) return Context.Error<global::app.@event.@this>(reached.Error!);
         if (!reached.IsInitialized)
             return Context.Error<global::app.@event.@this>(new global::app.error.@this(
                 $"on.event: '{path}' reaches nothing — the item isn't there to bind on", "EventUnreached", 404));
+        if (!reached.Success) return Context.Error<global::app.@event.@this>(reached.Error!);
         // something other than a moment: the item reached refuses the path, naming the moments it has
         if (reached.Peek() is not global::app.@event.on.@this { item: { } item } moment)
             return Context.Error<global::app.@event.@this>((await Context.Actor!.@event.On(reached.Peek())).NoEvent(path));

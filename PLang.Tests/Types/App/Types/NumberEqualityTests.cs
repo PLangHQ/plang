@@ -51,6 +51,27 @@ public class NumberEqualityTests
         await Assert.That(h3).IsEqualTo(h4);
     }
 
+    [Test] // what equal numbers are held in says nothing, on each side of what a long holds
+    [Arguments("0"), Arguments("-1"), Arguments("-5"), Arguments("9223372036854775807"), Arguments("-9223372036854775808")]
+    [Arguments("9223372036854775808"), Arguments("-9223372036854775809")]
+    public async Task GetHashCode_OneNumber_IsOneHash_WhateverHoldsIt(string digits)
+    {
+        var big = System.Numerics.BigInteger.Parse(digits);
+        var held = new System.Collections.Generic.List<number> { (number)big, (number)(System.Int128)big, (number)(decimal)big };
+        if (big >= long.MinValue && big <= long.MaxValue) held.Add((number)(long)big);
+        if (big >= int.MinValue && big <= int.MaxValue) { held.Add((number)(int)big); held.Add((number)(double)big); }
+
+        await Assert.That(held.Select(one => one.GetHashCode()).Distinct().Count()).IsEqualTo(1);
+    }
+
+    [Test] public async Task GetHashCode_Numbers_OfALongAndPastIt_DontShareOne()
+    {
+        var hashes = Enumerable.Range(1, 1000).SelectMany(n => new[]
+            { ((number)n).GetHashCode(), ((number)(-n)).GetHashCode(), ((number)((System.Numerics.BigInteger)long.MaxValue + n)).GetHashCode() });
+
+        await Assert.That(hashes.Distinct().Count()).IsGreaterThan(2990);
+    }
+
     [Test] public async Task GetHashCode_DecimalNonIntegerValued_DoesNotBucketWithInt()
     {
         var h1 = ((number)(5)).GetHashCode();

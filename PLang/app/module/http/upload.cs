@@ -64,7 +64,7 @@ public partial class upload : IContext, IAddressed
     public partial IHttp Http { get; }
 
     // Plain Data — body lazy (from Content-Type), metadata in Properties.
-    public async Task<data.@this> Start() => await Http.UploadAsync(this);
+    public async Task<data.@this> Start() => await Http.Upload(this);
 
     // A literal url says what its body will be by its extension — the path's Kind; none for a %variable% url
     // or an extension no type has.

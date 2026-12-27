@@ -1,0 +1,49 @@
+{
+  "tester": "tester",
+  "branch": "schema",
+  "timestamp": "2026-12-27T12:39:22Z",
+  "tested_version": "v1",
+  "test_run": {
+    "csharp": {
+      "total": 10537,
+      "passed": 10502,
+      "failed": 1,
+      "skipped": 34
+    },
+    "plang": {
+      "total": 395,
+      "passed": 394,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "coverage": {
+    "changed_files_covered": 126,
+    "changed_files_total": 129,
+    "uncovered_files": []
+  },
+  "findings": [
+    {
+      "id": 10,
+      "severity": "minor",
+      "type": "missing-coverage",
+      "code_file": "PLang/app/type/schema/list/this.cs",
+      "test_file": "PLang.Tests/Modules/App/Modules/schema",
+      "issue": "No test holds `schema.IsAddress ||` in IsSecret",
+      "impact": "None reachable today",
+      "suggestion": "None owed (architect)"
+    },
+    {
+      "id": 11,
+      "severity": "minor",
+      "type": "edge-case",
+      "code_file": "PLang/app/type/schema/make/this.cs",
+      "test_file": "PLang.Tests/Modules/App/Modules/schema/SchemaPartEdgeTests.cs",
+      "issue": "Three cases still have 10 or 20 s limits (also SchemaChoiceEdgeTests.cs:184, SchemaChoiceTests.cs:149)",
+      "impact": "A false red under load",
+      "suggestion": "60 s, as the others"
+    }
+  ],
+  "verdict": "approved",
+  "summary": "Findings 1-9 are mended. The gate on 16d6702a6 has one red case, known and older than the branch. No baseline-failures.txt on the branch. Two minor notes are left."
+}

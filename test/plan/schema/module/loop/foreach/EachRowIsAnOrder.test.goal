@@ -1,0 +1,13 @@
+/ each row of a list of orders is an order
+EachRowIsAnOrder
+- set %rows% = [{id: "1", count: "2"}, {id: "2", count: "3"}]
+- set %orders% = %rows% as list of order.schema.json
+- set %checked% = 0
+- foreach %orders%, call CheckOrder item=%order%
+- assert %checked% equals 2
+
+CheckOrder
+- if %order% is order, call Count
+
+Count
+- add 1 to %checked%

@@ -1,0 +1,19 @@
+/ the words that say what is checked say nothing of what is set: a type named in the condition is not the type of
+/ the value the step then sets
+ACheckOfWhatAValueIs_SetsWhatTheStepSays
+- set %n% = 5
+- set %ok% = false
+- if %n% is a number, set %ok% = true
+- assert %ok% is true
+- set %same% = false
+- if %n!type% is number, set %same% = true
+- assert %same% is true
+- set %x% = "apple"
+- set %y% = "unset"
+- if %x% is not a list, set %y% = "none"
+- assert %y% equals "none"
+- set %m% = 7
+- if %m% is a number, set %m% = %m% as text
+- assert %m!type% equals "text"
+- check if %n!type% is number, write to %r%
+- assert %r% is true

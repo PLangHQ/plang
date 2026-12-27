@@ -47,6 +47,8 @@ A list is kept by what stays around, in a map owned by the actor's events, so it
 
 "Does this event apply to this item?" is asked at a load and at an add, and one member answers it: `event.Item.Has(item)` (`:96`, `:118`). The item bound on answers for itself: one goal, one catalog action; a type answers for its items (each goal, each action); a module for its actions; a pattern by the goal's path (`goal/pattern/this.cs:29`); a variable by its name.
 
+A type's `create` runs for the birth of everything that is that type: one bound on `dict` runs for a review (a schema's value) and for a dict of numbers, one on `text` for a md text, one on `number` for an int. A value set to a type it already is is no birth: `set %a% = {score: 5} as dict` runs nothing (`PLang.Tests/Modules/App/Modules/schema/SchemaEventTests.cs`).
+
 ## By pattern
 
 A name with a wildcard names goals, not one goal (`goal/list/this.cs:214–215`): `%!app.goal["/api/*"]%` is the pattern of them, never the goals that match today, so a goal loaded later under `api/` is named too (`goal/pattern/this.cs:3–8`). A pattern is rooted as a plang path is (`goal/pattern/this.cs:13–19`): `/api/*` from the app's root, `api/*` in the folder of the goal whose step names it. `..` in a name is refused (`GoalNameClimbs`, `goal/list/this.cs:210`). A pattern never runs (`NotAGoal`).

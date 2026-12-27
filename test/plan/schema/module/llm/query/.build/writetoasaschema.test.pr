@@ -1,0 +1,206 @@
+{
+  "name": "WriteToAsASchema",
+  "comment": "red until the llm's answer is made its schema's type (stage 6)\nsaying the schema where the answer is written means the same",
+  "step": [
+    {
+      "index": 0,
+      "text": "ask llm, system: \"Review what the user says about a book\", user: \"I loved it, the best I read this year\", write to %review% as review.schema.json",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "llm",
+          "name": "query",
+          "property": [
+            {
+              "name": "Message",
+              "type": {
+                "name": "list",
+                "kind": "message"
+              },
+              "value": [{"Role":"system","Content":"Review what the user says about a book"},{"Role":"user","Content":"I loved it, the best I read this year"}]
+            },
+            {
+              "name": "Schema",
+              "type": {
+                "name": "text"
+              },
+              "value": "review.schema.json"
+            }
+          ],
+          "default": [
+            {
+              "name": "conversation",
+              "type": {
+                "name": "conversation"
+              },
+              "value": {}
+            },
+            {
+              "name": "limit",
+              "type": {
+                "name": "limit"
+              },
+              "value": {
+                "token": 16000,
+                "tool": 10,
+                "retry": 1
+              }
+            },
+            {
+              "name": "cache",
+              "type": {
+                "name": "choice",
+                "kind": "cache"
+              },
+              "value": "use"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%review%",
+              "variable": [
+                {
+                  "text": "%review%",
+                  "code": [
+                    {
+                      "variable": "review"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %review!type% equals \"review\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "review"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%review!type%",
+              "variable": [
+                {
+                  "text": "%review!type%",
+                  "code": [
+                    {
+                      "variable": "review"
+                    },
+                    {
+                      "property": "!type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %review.score% is greater than 0",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "greaterThan",
+          "property": [
+            {
+              "name": "A",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%review.score%",
+              "variable": [
+                {
+                  "text": "%review.score%",
+                  "code": [
+                    {
+                      "variable": "review"
+                    },
+                    {
+                      "property": "score"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "WriteToAsASchema.test.goal",
+  "hash": "b3376c41417b8c1e67879e628b516ead801b616783dac26c13f53b35c37f213f"
+}

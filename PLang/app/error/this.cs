@@ -13,7 +13,7 @@ namespace app.error;
 /// <c>%!error%</c> view, the errors-trail, a re-raised <c>throw %!error%</c>, a
 /// snapshot capturing an error — it renders and navigates itself, with no
 /// wrapper and no <c>clr</c>/<c>TypedValueNode</c> carrier. Its members
-/// (<c>Message</c>, <c>Key</c>, <c>Details</c>, the causing <c>list</c>) navigate
+/// (<c>Message</c>, <c>Key</c>, <c>Detail</c>, the causing <c>list</c>) navigate
 /// directly. The value-face is independent of <c>Data.Error</c>, the sidecar
 /// failure channel on the envelope.</para>
 /// </summary>
@@ -80,11 +80,11 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>
     /// Arbitrary structured context about the failure. Providers attach things
     /// like raw LLM responses, HTTP status bodies, parse positions, etc. Exposed
-    /// to PLang goals via %!error.Details.KEY% so error handlers can report
+    /// to PLang goals via %!error.detail.KEY% so error handlers can report
     /// rich context without the provider having to extend the error class.
     /// </summary>
     [global::app.LlmBuilder]
-    public Dictionary<string, object?>? Details { get; set; }
+    public global::app.type.item.dict.@this? Detail { get; set; }
     /// <summary>
     /// Snapshot of the parameters as they arrived at the failing handler — the .pr
     /// raw value/type and the resolved final value for each. Populated by the
@@ -100,7 +100,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// Held as the intact <see cref="data.@this"/> (a plang <c>list</c>) so the values
     /// keep their type and render/navigate in full (<c>%!error.data%</c>,
     /// <c>%!error.data[0]%</c>) instead of being flattened to a string. Distinct from
-    /// <see cref="Message"/> (the human line) and <see cref="Details"/> (provider
+    /// <see cref="Message"/> (the human line) and <see cref="Detail"/> (provider
     /// diagnostic context).
     /// </summary>
     [global::app.LlmBuilder]

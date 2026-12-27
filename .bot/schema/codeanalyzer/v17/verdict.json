@@ -1,0 +1,1 @@
+{"status":"pass","summary":"v17: 0869c5200 keeps a row-shaped dict through a snapshot; small cost; one half of IsRow no test can guard"}

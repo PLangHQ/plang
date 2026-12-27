@@ -1,0 +1,12 @@
+/ red until a schema's if and then are taken
+/ a card number is asked for when paying by card, and not otherwise
+AFieldRequiredWhenItApplies
+- set %cash% = {pay: "cash"}
+- set %paid% = %cash% as pay.schema.json
+- assert %paid.pay% equals "cash"
+- set %card% = {pay: "card"}
+- set %refused% = %card% as pay.schema.json, on error call Told
+- assert %field% equals "cardNumber"
+
+Told
+- set %field% = %!error.validation.list[0].field%

@@ -20,7 +20,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         var parser = context.Json;
         // An authored list (the reader's source carries "plang") is born a template and re-resolves its `%ref%` string
         // leaves on read — list.@this.Value → Resolve. A runtime-ingest read (no source template) stays literal.
-        var type = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(null, reader.Source?.Type.Template);
+        var type = context.App.type.list[typeof(global::app.type.item.list.@this)].Kinded(kind, reader.Source?.Type.Template);
         // the rows filled once, in place: the list takes them as they stand, no second copy
         var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         // The element type rides as this list's kind (list<action> = {list, kind:action}). A bare element
@@ -38,10 +38,14 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             rows.Add(elementReader is null ? parser.Entry(ref reader) : elementReader.Read(ref reader, null));
             return new global::app.type.item.list.@this(rows.ToImmutable(), type);
         }
+        // rows whose type says what is in one are of the very type the list was kept with
+        var row = reader.Source?.Type is { IsShaped: true } kept ? context.App.type.list.schema.Row(kept, reader.View) : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(context);
         reader.BeginArray();
         while (reader.NextElement())
         {
-            if (elementReader is null) rows.Add(parser.Entry(ref reader));
+            if (row != null) rows.Add(make!.Entry(row, ref reader));
+            else if (elementReader is null) rows.Add(parser.Entry(ref reader));
             // a typed entry is an object; any other token is a bare element
             else if (reader.Peek() != global::app.type.format.TokenKind.Object) rows.Add(elementReader.Read(ref reader, null));
             else rows.Add(Element(elementReader, parser, ref reader));

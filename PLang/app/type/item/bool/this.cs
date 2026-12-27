@@ -77,7 +77,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// wrong type). A value is born holding the declared type, else the app's bool.</summary>
     public static @this? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (value is @this self) return self;
+        if (value is @this self) return type is null || self.Is(type) ? self : new(self.Value, type);
         if (Create(value, type ?? data.Context.App.type.list[typeof(@this)]) is { } @bool) return @bool;
         data.Fail((((value as global::app.type.item.@this)?.Clr<object>() ?? value) is string s)
             ? new global::app.error.@this($"Cannot parse '{s}' as bool — expected true or false.", "BoolParseFailed", 400)

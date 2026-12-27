@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "summary": "No wrong behaviour found. Before the merge: Ingi's yes (or removal) for five additions to the locked core, and one list of what the docs must say.",
+  "next_bot": "architect",
+  "next_scope": "Ask Ingi about base64.Takes, variable.Known, json.IsRow(item), Hop.Field/Put/Place; gather the docs notes; rule the error wording (finding 2). No code change needed to pass unless Ingi says no."
+}

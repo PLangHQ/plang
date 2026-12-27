@@ -398,7 +398,19 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <para>Only the root type and the type list are born without one; a value born without one answers a type made
     /// from its class.</para>
     /// </summary>
-    private readonly global::app.type.@this? _type;
+    private global::app.type.@this? _type;
+
+    /// <summary>This value holding <paramref name="type"/>: another object, everything else as it is. What it came from
+    /// it holds in a history that is its alone, since a history is added to.</summary>
+    internal @this Retype(global::app.type.@this type)
+    {
+        var value = (@this)MemberwiseClone();
+        value._type = type;
+        value._history = null;
+        if (_history != null)
+            foreach (var prior in _history.list) value.history.Add(prior);
+        return value;
+    }
 
     protected internal virtual global::app.type.@this Type
         => _type ?? (FamilyOf(GetType()) is { } kind ? new(NameOf(kind.Family), kind.Family, kind.Kind) : new(GetType()));
@@ -432,12 +444,33 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     internal virtual bool Is(global::app.goal.pattern.@this pattern) => false;
 
     /// <summary>
-    /// Is this value a <paramref name="name"/> — the word a program writes after <c>is</c>? A type's name asks the type
-    /// (<see cref="Is(global::app.type.@this?)"/>), so a type wins over a kind by the same word; any other word is a
-    /// kind, answered by <see cref="IsKind"/>: <c>%n% is int</c>, a read file <c>is json</c>, an archive <c>is gzip</c>.
+    /// Is this value a <paramref name="name"/> — the word a program writes after <c>is</c>? A schema file's name asks for
+    /// the type from that very file. Any other asks its own type first, whose schema may have the name of a kind; then a
+    /// type's name asks what it was before too (<see cref="Is(global::app.type.@this?)"/>), so a type wins over a kind by
+    /// the same word; what is left is a kind, answered by <see cref="IsKind"/>: <c>%n% is int</c>, a read file <c>is
+    /// json</c>, an archive <c>is gzip</c>. Answered as it is now: nothing is read but the schema's own file, when a value
+    /// that was kept is asked of a schema it doesn't go by.
     /// </summary>
-    public bool Is(string name, global::app.type.list.@this types)
-        => types.Contains(name) ? Is(types[name]) : IsKind(name);
+    public System.Threading.Tasks.ValueTask<bool> Is(string name, global::app.actor.context.@this context)
+    {
+        if (Type.Schema is { IsAddress: true } address) return Is(address, name, context);
+        if (global::app.type.schema.@this.IsFile(name))
+            return new(Type.Schema?.Is(path.@this.Resolve(name, context)) == true);
+        var types = context.App.type.list;
+        return new(Type.Is(name) || Type.Schema?.Is(name) == true || (types.Contains(name) ? Is(types[name]) : IsKind(name)));
+    }
+
+    // The same of a value that was kept: its schema's `address` says what it goes by, and is opened for any other schema.
+    private async System.Threading.Tasks.ValueTask<bool> Is(global::app.type.schema.@this address, string name, global::app.actor.context.@this context)
+    {
+        if (global::app.type.schema.@this.IsFile(name) ? path.@this.Resolve(name, context).Equals(address.Path)
+            : string.Equals(address.Name, name, System.StringComparison.OrdinalIgnoreCase)) return true;
+        // no schema goes by a word of plang's
+        var type = context.App.type.list.Contains(name)
+            ? new global::app.type.@this(Type.Family, Type.kind.IsEmpty ? null : Type.kind, Type.Strict, Type.Template)
+            : await address.Open(this, new global::app.type.schema.make.@this(context));
+        return await Retype(type).Is(name, context);
+    }
 
     /// <summary>Does this value, as an answer writes it, hold the text a step quoted (<paramref name="quoted"/>)? By its
     /// own written form, by default — the build's check that an answer kept what the step said. A value that stands for

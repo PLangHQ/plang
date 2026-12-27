@@ -1,0 +1,675 @@
+{
+  "name": "ARefusedSetIsOneError",
+  "comment": "data that doesn't fit is one error with every problem in it, each with its field and message, and nothing is set",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %written% = []",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%written%",
+              "variable": [
+                {
+                  "text": "%written%",
+                  "code": [
+                    {
+                      "variable": "written"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": []
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %request% = {name: \"Jon\", age: 12}",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%request%",
+              "variable": [
+                {
+                  "text": "%request%",
+                  "code": [
+                    {
+                      "variable": "request"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"Jon","age":12}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "set %form% = %request% as createUser.schema.json, on error call WriteProblems",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%form%",
+              "variable": [
+                {
+                  "text": "%form%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%request%",
+              "variable": [
+                {
+                  "text": "%request%",
+                  "code": [
+                    {
+                      "variable": "request"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "createUser.schema.json"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "WriteProblems"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %written.count% equals 2",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "number"
+              },
+              "value": 2
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%written.count%",
+              "variable": [
+                {
+                  "text": "%written.count%",
+                  "code": [
+                    {
+                      "variable": "written"
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %written% contains \"email is required\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%written%",
+              "variable": [
+                {
+                  "text": "%written%",
+                  "code": [
+                    {
+                      "variable": "written"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "email is required"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %written% contains \"age must be at least 18\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%written%",
+              "variable": [
+                {
+                  "text": "%written%",
+                  "code": [
+                    {
+                      "variable": "written"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "age must be at least 18"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "check if variable %form% exists, write to %isSet%",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%form%",
+              "variable": [
+                {
+                  "text": "%form%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%isSet%",
+              "variable": [
+                {
+                  "text": "%isSet%",
+                  "code": [
+                    {
+                      "variable": "isSet"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 6 uses variable.set, which the decider was not sure of (0.51)"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "assert %isSet% is false",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%isSet%",
+              "variable": [
+                {
+                  "text": "%isSet%",
+                  "code": [
+                    {
+                      "variable": "isSet"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "WriteProblems",
+      "step": [
+        {
+          "index": 0,
+          "text": "foreach %!error.validation.list%, call WriteProblem item=%problem%",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "loop",
+              "name": "foreach",
+              "property": [
+                {
+                  "name": "Collection",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.validation.list%",
+                  "variable": [
+                    {
+                      "text": "%!error.validation.list%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "validation"
+                        },
+                        {
+                          "property": "list"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Item",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%problem%",
+                  "variable": [
+                    {
+                      "text": "%problem%",
+                      "code": [
+                        {
+                          "variable": "problem"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "WriteProblem"
+                },
+                {
+                  "name": "Parameter",
+                  "type": {
+                    "name": "list"
+                  },
+                  "value": [{"name":"item","type":{"name":"item","template":"plang"},"value":"%problem%","variable":[{"text":"%problem%","code":[{"variable":"problem"}]}]}]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "c180ab4211c4b1d07b3c1f899a66b1658c27cebf98458402fdfb75b385250673"
+    },
+    {
+      "name": "WriteProblem",
+      "step": [
+        {
+          "index": 0,
+          "text": "write out \"%problem.field% %problem.message%\"",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "output",
+              "name": "write",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%problem.field% %problem.message%",
+                  "variable": [
+                    {
+                      "text": "%problem.field%",
+                      "code": [
+                        {
+                          "variable": "problem"
+                        },
+                        {
+                          "property": "field"
+                        }
+                      ]
+                    },
+                    {
+                      "text": "%problem.message%",
+                      "code": [
+                        {
+                          "variable": "problem"
+                        },
+                        {
+                          "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "add \"%problem.field% %problem.message%\" to %written%",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "list",
+              "name": "add",
+              "property": [
+                {
+                  "name": "ListName",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%written%",
+                  "variable": [
+                    {
+                      "text": "%written%",
+                      "code": [
+                        {
+                          "variable": "written"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%problem.field% %problem.message%",
+                  "variable": [
+                    {
+                      "text": "%problem.field%",
+                      "code": [
+                        {
+                          "variable": "problem"
+                        },
+                        {
+                          "property": "field"
+                        }
+                      ]
+                    },
+                    {
+                      "text": "%problem.message%",
+                      "code": [
+                        {
+                          "variable": "problem"
+                        },
+                        {
+                          "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "at",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "e3022b32cc5fb9399c07655ad036aaa6a0dd072567ad5fde22093205000a4302"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ARefusedSetIsOneError.test.goal",
+  "hash": "d81396c475088139dcc2a92e970ad17aadd9922fc1ebc4f5c9d02b7eb52b50dd"
+}

@@ -29,7 +29,7 @@ After the step is judged, the list checks its variables against the settings sto
 | a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","`, and a `dict` holds a name and its value in one text: `{Authorization: "Bearer %key%"}` holds `"Authorization: Bearer %key%"`, `{TOKEN: %key%}` holds `"TOKEN=%key%"` (the entry's exact name, `:` or `=`, then what its value holds) |
 | a bare path (`/photos`, `./x`) | the same: held by one of the answer's values |
 | a number written as digits | it stands in the answer on its own, or a value holds it (`value.Holds(number)`): a `duration` written `1s` holds the step's `1000` from `1000 ms` |
-| — | a `text` the answer writes that the step's words don't contain is invented; a choice option, a number and a dict's keys are not texts |
+| — | a `text` the answer writes that the step's words don't contain is invented; one with variables in it is judged by its pieces, each text before, between and after them (`"%note% world"` for `add " world" to %note%` is the step's own); a choice option, a number and a dict's keys are not texts |
 
 A literal whose backslashes the answer **doubled** (`\\n` for the step's `\n`) is told so by name, so the retry writes the escape as the step does. Cover runs after the code dropped the defaults it didn't need to write, so a default left out never counts as missing.
 
@@ -68,7 +68,7 @@ An action's question asks about the action **where the code puts it**, not wheth
 
 ## A refusal reaches the writer
 
-An error from `build.match` means one thing: refused. It holds every refused step's problems, the steps under `Details["steps"]`, and the key `StepsRefused`, or `ElseWithoutIf` when the programmer's own `else` is the fault. `Compile` sends `StepsRefused` to `FixSteps`, where the writer answers only the refused steps in the same conversation and the answer is matched again, questions included. Any other error, such as a decider that doesn't answer, ends the goal's build.
+An error from `build.match` means one thing: refused. It holds every refused step's problems, the steps under `detail["steps"]`, and the key `StepsRefused`, or `ElseWithoutIf` when the programmer's own `else` is the fault. `Compile` sends `StepsRefused` to `FixSteps`, where the writer answers only the refused steps in the same conversation and the answer is matched again, questions included. Any other error, such as a decider that doesn't answer, ends the goal's build.
 
 **After the retry, a step still refused is written broken.** Each read of the answer sets every step's `Error` (`Step.Error`): a refused step holds `StepBroken` whose `list` is what refuses it, a step left open by its questions holds `StepUnconfirmed` until the read with the answers clears or replaces it, and a step that took its code holds none. So a step with no code always says why, also when the decider is down during the retry. When the retry is refused too, `BuildGoal/Start.goal` catches the `StepsRefused` (`LeaveBroken`) and the goal is saved: the steps that built keep their code, the refused ones have no code and their `error`. So **the `.pr` is always the latest build** and it says which step is broken and why. The step writes `error` beside `warning` through the error's own `Write`, and the `.pr` reader reads it back through the error's own reader.
 

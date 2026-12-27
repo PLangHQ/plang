@@ -1,0 +1,8 @@
+/ a wrong row in a list of orders is told by its place
+AWrongRowIsToldByItsPlace
+- set %rows% = [{id: 1, count: 1}, {id: 2, count: "many"}]
+- set %orders% = %rows% as list of order.schema.json, on error call Told
+- assert %field% equals "[1].count"
+
+Told
+- set %field% = %!error.validation.list[0].field%

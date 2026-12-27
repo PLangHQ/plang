@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "f8deac430: on a kept value under then/anyOf, list.add doubles, reverse does nothing and remove takes two, silently; nested writes the file refuses are taken (S526 passes only by its first write)" }

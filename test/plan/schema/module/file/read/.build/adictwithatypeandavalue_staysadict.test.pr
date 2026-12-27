@@ -1,0 +1,245 @@
+{
+  "name": "ADictWithATypeAndAValue_StaysADict",
+  "comment": "a `type` and a `value` in the developer's own data are two fields like any other: the type written there is not\ntaken for the field's type",
+  "step": [
+    {
+      "index": 0,
+      "text": "read file 'unit.json', write to %body%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "read",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "unit.json"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%body%",
+              "variable": [
+                {
+                  "text": "%body%",
+                  "code": [
+                    {
+                      "variable": "body"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {
+                "name": "file",
+                "kind": "json"
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %body.price.type.name% equals \"number\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "number"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%body.price.type.name%",
+              "variable": [
+                {
+                  "text": "%body.price.type.name%",
+                  "code": [
+                    {
+                      "variable": "body"
+                    },
+                    {
+                      "property": "price"
+                    },
+                    {
+                      "property": "type"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %body.price.value% equals \"42\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "42"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%body.price.value%",
+              "variable": [
+                {
+                  "text": "%body.price.value%",
+                  "code": [
+                    {
+                      "variable": "body"
+                    },
+                    {
+                      "property": "price"
+                    },
+                    {
+                      "property": "value"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %body.price.value!type% equals \"text\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "text"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%body.price.value!type%",
+              "variable": [
+                {
+                  "text": "%body.price.value!type%",
+                  "code": [
+                    {
+                      "variable": "body"
+                    },
+                    {
+                      "property": "price"
+                    },
+                    {
+                      "property": "value"
+                    },
+                    {
+                      "property": "!type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses assert.equals, which the decider was not sure of (0.98)"
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ADictWithATypeAndAValue_StaysADict.test.goal",
+  "hash": "08d010f0782882bb769b8a190aa5a9d81da7fc6af49dd74e5f4ea80559b091c4"
+}

@@ -1,0 +1,16 @@
+/ inside an address that wasn't sent a field of it is empty, and a misspelled one stops
+AnAddressNotSent
+/ the order is made in a called goal, so the build can't know it and the run is what stops
+- call MakeOrder
+- write out %order.address.street%
+- set %text% = "<%order.address.street%>"
+- assert %text% equals "<>"
+- write out %order.address.stret%, on error call Noted
+- assert %message% contains "stret"
+
+MakeOrder
+- set %request% = {name: "Jon"}
+- set %order% = %request% as shipping.schema.json
+
+Noted
+- set %message% = %!error.message%

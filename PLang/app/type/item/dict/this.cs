@@ -192,10 +192,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         writer.BeginObject();
+        // entries whose type says what is in one: where that is kept the dict says it, not each entry
+        var row = Type.IsShaped ? writer.Context.App.type.list.schema.Row(Type, writer.View) : null;
+        var make = row == null ? null : new global::app.type.schema.make.@this(writer.Context);
         foreach (var entry in Entries(writer.Context))
         {
             writer.Name(entry.Name);
-            try { await writer.View.Entry(entry, writer); }
+            try { await writer.View.Entry(row == null ? entry : make!.Bare(row, entry), writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(entry.Name); }
         }
         writer.EndObject();
@@ -286,22 +289,51 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public @this Set(string key, object? value) => Put(key, value);
 
     /// <summary>A dict owns its child write — the dict with the key set (created or overwritten). A dict keys by
-    /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot.</summary>
+    /// name whether the leaf was <c>[k]</c> or <c>.k</c>, so <paramref name="isIndex"/> is moot. One of a schema stays one
+    /// when <paramref name="value"/> is of the field's type, or the schema says nothing that could be broken.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, actor.context.@this context)
-        => new(context.Ok(Set(key, value)));
+        => Set(key, value) is var changed && Type.IsShaped ? Shaped(changed, key, value, context) : new(context.Ok(changed));
+
+    // `changed`, this with `value` as `key`: of this one's schema when it still is one.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Shaped(@this changed, string key, object? value, actor.context.@this context)
+    {
+        try
+        {
+            var make = new global::app.type.schema.make.@this(context);
+            var type = await make.Open(this);
+            if ((type.Field(key)?.Type ?? type.Schema?.Of(key)) is not { } field)
+                return context.Ok(type.Schema?.IsSilent == true ? changed.Retype(type) : changed);
+            if (((value as Data)?.Peek() ?? value as global::app.type.item.@this) is not { } item) return context.Ok(changed);
+            return context.Ok(await make.Is(item, field) ? changed.Retype(type) : changed);
+        }
+        catch (global::app.error.AppException unread) { return context.Error(unread.Error); }
+    }
+
+    /// <summary>The dict without <paramref name="key"/>. O(n): every entry after it moves.</summary>
+    internal @this Remove(string key)
+        => !_index.TryGetValue(key, out var at) ? this
+            : new @this(_entries.RemoveAt(at), System.Collections.Immutable.ImmutableDictionary.CreateRange(_index.KeyComparer,
+                _index.Where(entry => entry.Value != at).Select(entry => new KeyValuePair<string, int>(entry.Key, entry.Value > at ? entry.Value - 1 : entry.Value))),
+                Type.Unshaped);
 
     /// <summary>
     /// A dict owns its child read — case-insensitive key lookup. A real key wins; its own surface
     /// (<c>count</c>, the members it marks) answers only when no such key exists
-    /// (a literal <c>{count: "x"}</c> reads "x", not the length). Absent → NotFound,
-    /// so the caller falls through. An entry is handed out with the asker's context.
+    /// (a literal <c>{count: "x"}</c> reads "x", not the length). One of a schema answers a field that wasn't sent
+    /// before its surface; one of one type answers any name, after its surface, as empty. Absent → NotFound, so the caller
+    /// falls through. An entry is handed out with the asker's context.
     /// </summary>
-    public override async System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
-        => Get(key, parent.Context) ?? await Member(parent, key) ?? parent.Context.NotFound(key);
+    public override System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
+        => Get(key, parent.Context) is { } entry ? new(entry) : Unheld(parent, key);
+
+    // What a name this has no entry of is.
+    private async System.Threading.Tasks.ValueTask<Data> Unheld(Data parent, string key)
+        => (Type.Schema == null ? null : await Type.Schema.Unsent(this, key, parent.Context)) ?? await Member(parent, key)
+           ?? (Type.kind as kind.element.@this)?.Unsent(key, parent.Context) ?? parent.Context.NotFound(key);
 
     // The one change seam: a new dict, last-wins on a duplicate key (json object
     // semantics), order and casing kept from the first occurrence. O(log n): a key held is one entry replaced, a new
-    // key one entry and one position added.
+    // key one entry and one position added. A change nobody checked has no schema: who checked it puts it on again.
     private @this Put(string key, object? slot)
     {
         // `@schema` is the wire marker that tags a serialized envelope — a dict
@@ -314,8 +346,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         // the key, so the one who handed it keeps its own name.
         if (slot is Data d && d.Name != key) slot = d.Copy(key);
         return _index.TryGetValue(key, out var at)
-            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type)
-            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type);
+            ? new @this(_entries.SetItem(at, new KeyValuePair<string, object?>(_entries[at].Key, slot)), _index, Type.Unshaped)
+            : new @this(_entries.Add(new KeyValuePair<string, object?>(key, slot)), _index.Add(key, _entries.Count), Type.Unshaped);
     }
 
     /// <summary>The entry at <paramref name="key"/> a write goes into: a Data of its own (a held Data's copy), so the
@@ -449,9 +481,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override async System.Threading.Tasks.ValueTask<bool> Contains(Data needle)
         => await needle.Value() is { IsNull: false } value && Has(await value.Letters(needle.Context));
 
-    /// <summary>A dict's field is its entry.</summary>
+    /// <summary>A dict's field is its entry, or one that wasn't sent: its schema's, or any name of a dict of one
+    /// type.</summary>
     public override System.Threading.Tasks.Task<Data?> Field(string name, actor.context.@this context)
-        => System.Threading.Tasks.Task.FromResult(Get(name, context));
+        => Get(name, context) is { } entry ? System.Threading.Tasks.Task.FromResult<Data?>(entry) : Unsent(name, context);
+
+    // The field `name`, which this has no entry of, when its type says one may have it; else null.
+    private async System.Threading.Tasks.Task<Data?> Unsent(string name, actor.context.@this context)
+        => (Type.Schema == null ? null : await Type.Schema.Unsent(this, name, context)) ?? (Type.kind as kind.element.@this)?.Unsent(name, context);
 
     /// <summary>A dict's fields are its keys. O(n) once, as the caller walks them.</summary>
     protected internal override IEnumerable<string> Fields => KeyNames;

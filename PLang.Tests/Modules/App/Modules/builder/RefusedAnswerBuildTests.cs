@@ -9,18 +9,20 @@ namespace PLang.Tests.App.Modules.builder;
 /// </summary>
 public class RefusedAnswerBuildTests : System.IAsyncDisposable
 {
-    private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "refused-" + System.Guid.NewGuid().ToString("N")[..8]);
-    private readonly global::app.@this _app;
+    protected readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "refused-" + System.Guid.NewGuid().ToString("N")[..8]);
+    protected readonly global::app.@this _app;
 
     // what the decider scores at 0.99, what it chooses, and the questions it is down for
-    private string[] _certain = [];
+    protected string[] _certain = [];
     private Dictionary<string, string> _choice = new();
     private string[] _down = [];
     // the writer's answers in the order it is asked, the last repeated as often as it is asked after
-    private string[] _answer = [];
+    protected string[] _answer = [];
     // the ids of the questions of each exchange with the decider, and how often the writer was asked
-    private readonly List<List<string>> _asked = new();
-    private int _written;
+    protected readonly List<List<string>> _asked = new();
+    protected int _written;
+    // the body of each request to the writer
+    protected readonly List<string> _requests = new();
 
     public RefusedAnswerBuildTests()
     {
@@ -30,7 +32,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         _app = global::PLang.Tests.Parent.App(_root).Testing().Building();
         LlmTestHelper.SetupMockHttp(_app).Handler = async request => request.RequestUri!.AbsolutePath.Contains("systemone")
             ? Decide(JsonNode.Parse(await request.Content!.ReadAsStringAsync())!["questions"]!.AsObject())
-            : Write();
+            : Write(await request.Content!.ReadAsStringAsync());
         _app.actor.list.System.Context.Setting.Set("app.module.llm.decider.setting.key", "test");
     }
 
@@ -55,19 +57,42 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     }
 
     // a writer asked for ever is stopped, so a build that goes round ends
-    private System.Net.Http.HttpResponseMessage Write()
-        => ++_written > 6
+    private System.Net.Http.HttpResponseMessage Write(string request)
+    {
+        _requests.Add(request);
+        return ++_written > 6
             ?LlmTestHelper.JsonResponse("""{"error":{"message":"asked too often"}}""", System.Net.HttpStatusCode.BadRequest)
             : LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse(_answer[System.Math.Min(_written, _answer.Length) - 1]));
+    }
 
-    private async Task<global::app.data.@this> Build(string source)
+    // schema test.md stage 6, row 19 (168): a query with a schema, then a set with no `as`: the set gets no type, the
+    // answer being made its schema's type when it comes
+    [Test]
+    [Arguments("review.schema.json", "\"review.schema.json\"")]
+    [Arguments("list of review.schema.json", "{name: \"list\", kind: \"review.schema.json\"}")]
+    [Arguments("{score: number}", "{name: \"dict\", schema: {score: \"number\"}}")]
+    public async Task AQuerysSchema_GivesTheSetAfterItNoType(string said, string schema)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "review.schema.json"),
+            """{"title": "review", "type": "object", "properties": {"score": {"type": "number"}}}""");
+        _certain = ["s0_@main.llm.query", "s0_variable.set"];
+        _answer = [$"[0] llm.query(Message=[{{Role: \"user\", Content: \"review this\"}}], Schema={schema}); variable.set(Name=%review%, Value=%!data%)"];
+
+        await (await Build($"Start\n- ask the llm to review this, schema {said}, write to %review%\n")).IsSuccess();
+
+        var set = Steps()![0]!["code"]!.AsArray().Single(a => a!["name"]!.GetValue<string>() == "set")!;
+        var type = set["property"]!.AsArray().SingleOrDefault(p => p!["name"]!.GetValue<string>() == "Type")?.ToJsonString() ?? "no Type";
+        await Assert.That(type).IsEqualTo("no Type");
+    }
+
+    protected async Task<global::app.data.@this> Build(string source)
     {
         System.IO.File.WriteAllText(System.IO.Path.Combine(_root, "Start.goal"), source);
         return await _app.build!.Start(_app.actor.list.System.Context);
     }
 
     // the built goal's steps, as its .pr writes them; null when none was saved
-    private JsonArray? Steps()
+    protected JsonArray? Steps()
     {
         var pr = System.IO.Path.Combine(_root, ".build", "start.pr");
         return System.IO.File.Exists(pr) ? JsonNode.Parse(System.IO.File.ReadAllText(pr))!["step"]!.AsArray() : null;
@@ -113,7 +138,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     }
 
     // an error and every cause it holds, however deep
-    private static IEnumerable<global::app.error.@this> Causes(global::app.error.@this error)
+    protected static IEnumerable<global::app.error.@this> Causes(global::app.error.@this error)
         => error.list.SelectMany(Causes).Prepend(error);
 
     // the same after one refusal, while the second answer is confirmed: the step that built is saved, the other says what

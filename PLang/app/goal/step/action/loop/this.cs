@@ -15,9 +15,16 @@ public class @this : global::app.goal.step.action.@this
     internal override global::app.goal.step.action.@this Program(global::app.goal.step.@this? step)
         => new @this(Module.App.type.list) { Module = Module, Name = Name, Step = step };
 
+    /// <summary>What follows a loop runs once for each item, so perhaps never.</summary>
+    internal override bool IsGate => true;
+
     /// <summary>A loop leads the pre-filled line: what follows it is what it runs.</summary>
     internal override void Prefill(global::app.goal.step.pick.line.@this line, string call) => line.Lead(call);
 
-    /// <summary>A loop leads the known code.</summary>
-    internal override void Know(List<string> line, string call) => line.Insert(0, call);
+    /// <summary>A loop leads the known code, over the step's first variable; with none it isn't known.</summary>
+    internal override Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
+    {
+        if (pick.First() is { } collection) line.Lead($"{Module.Name}.{Name}(Collection={collection.Text})");
+        return Task.CompletedTask;
+    }
 }

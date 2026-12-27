@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "c0fcec0bd: a list<choice<V>> row now throws, so the goal listing's visibility setting can't be read once set" }

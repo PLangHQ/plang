@@ -117,16 +117,16 @@ public sealed class @this
         }
     }
 
-    // The step's first variable that names a value by members.
-    private global::app.type.item.variable.@this? First()
+    /// <summary>The step's first variable that names a value by members.</summary>
+    internal global::app.type.item.variable.@this? First()
         => Placed().Select(p => p.Variable).FirstOrDefault(v => v.IsMembers);
 
     // The variable an assignment writes: `%x% = …` (not `==`), whatever it is set to.
     private global::app.type.item.variable.@this? Target()
         => Placed().FirstOrDefault(p => p.Variable.IsBare && Assigns.IsMatch(_step.Text[p.End..])).Variable;
 
-    // `%x% = ` ending in one literal or one bare variable: the variable and what it is set to.
-    private (string Name, string Value)? Assigned()
+    /// <summary><c>%x% = </c> ending in one literal or one bare variable: the variable and what it is set to.</summary>
+    internal (string Name, string Value)? Assigned()
     {
         foreach (var (v, end) in Placed())
         {
@@ -157,7 +157,7 @@ public sealed class @this
     /// <summary>The variable a <c>%x% = …</c> on a step that tests no condition writes (there `=`
     /// compares). Null when the words say none. A <c>write to %x%</c> is not read here — the decider
     /// offers variable.set and the writer fills its Name from the step like any other property.</summary>
-    private string? Writes()
+    internal string? Writes()
         => !Tests && Target() is { } target ? target.Text : null;
 
     /// <summary>The top three of the popular choice (when the step was asked it), most probable first.</summary>
@@ -361,28 +361,10 @@ public sealed class @this
     {
         var certain = _listed.Where(l => l.Mark == listed.Mark.Certain).Select(l => Catalog(l.Name, context))
             .Where(a => a != null).Select(a => a!).ToList();
-        var line = new List<string>();
-        // each certain action adds itself (a loop leads: what follows it is its body)
-        foreach (var action in certain)
-        {
-            var name = $"{action.Module.Name}.{action.Name}";
-            if (name == "loop.foreach")
-            {
-                if (First() is not { } collection) continue;
-                action.Know(line, $"loop.foreach(Collection={collection.Text})");
-            }
-            else if (name == "variable.set")
-            {
-                if (Assigned() is { } set) line.Add($"variable.set(Name={set.Name}, Value={set.Value})");
-                // a capture keeps the step's earlier answer: the decider says which variable (Name), its value is %!data%
-                else if ((await Chosen(action, context)).FirstOrDefault(c => c.Property.Name == "Name") is { Written: { } named })
-                    line.Add($"variable.set({named}, Value=%!data%)");
-                // else the words name no variable the decider chose: the writer fills Name from the step
-            }
-            else action.Know(line, $"{name}()");
-        }
-        if (line.Count == 0) return new(_step.Code.Type);
-        var read = await new global::app.goal.step.action.formal.Reader(_step, modules).Read(string.Join("; ", line), context);
+        var line = new line.@this(nests: false);
+        foreach (var action in certain) await action.Know(line, this, context);
+        if (line.ToString() is not { } known) return new(_step.Code.Type);
+        var read = await new global::app.goal.step.action.formal.Reader(_step, modules).Read(known, context);
         if (read.Success) return (global::app.goal.step.action.list.@this)read.Peek()!;
         await (context.App.debug?.Write($"build.pick: step {_step.Index}'s known code does not read: {read.Error?.Message}", context) ?? Task.CompletedTask);
         return new(_step.Code.Type);
@@ -403,10 +385,10 @@ public sealed class @this
         return $"{action.Module.Name}.{action.Name}({string.Join(", ", given)})";
     }
 
-    // The options the decider chose a value of for <paramref name="action"/>, each as formal writes an option
-    // (`Template="plang"`, `Item=%value%`, `Name="Page"`, a bare `Permission` the writer fills). What the starting line
-    // writes and what the listed action carries: one reading, so they never drift.
-    private async Task<List<(global::app.type.property.@this Property, string Written)>> Chosen(
+    /// <summary>The options the decider chose a value of for <paramref name="action"/>, each as formal writes an option
+    /// (<c>Template="plang"</c>, <c>Item=%value%</c>, <c>Name="Page"</c>, a bare <c>Permission</c> the writer fills). What
+    /// the starting line writes and what the listed action carries: one reading, so they never drift.</summary>
+    internal async Task<List<(global::app.type.property.@this Property, string Written)>> Chosen(
         global::app.goal.step.action.@this? action, global::app.actor.context.@this context)
     {
         if (action == null) return [];

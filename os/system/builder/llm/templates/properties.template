@@ -20,8 +20,29 @@ Then every listed action ONCE (goal.call too when a listed action holds actions)
 first line of its description, its notes (their headings one level down), its examples (each a step and its formal).
 
 Its shape is pinned by PickListTests (PLang.Tests/Wire/App/Decider/pick_golden.json, the `user` field).
-Needs: goal (its steps' Pick taken), modules (%!app.module.list%).
-{% endcomment %}Goal, as written:
+Needs: goal (its steps' Pick taken), modules (%!app.module.list%), schemaFiles (the app's *.schema.json files; none
+of them, no line).
+{% endcomment -%}
+{%- comment %} only a name a step can write as a word, from no hidden file or folder: a file's name may be someone
+else's, and it goes into the request. A `/` is in no file name, so it separates them {% endcomment -%}
+{%- assign schemas = "" -%}
+{%- for f in schemaFiles -%}
+{%- assign at = f.relative | prepend: "/" -%}
+{%- if at contains "/." -%}{%- continue -%}{%- endif -%}
+{%- assign name = f.Name | remove: ".schema.json" -%}
+{%- if name.size > 64 or name == "" -%}{%- continue -%}{%- endif -%}
+{%- comment %} letters, digits, - _ . alone. url_encode leaves those (and ! * ( ), refused by name) as they are, writes
+a space as + and everything else as %XX. The letters U+00C0 to U+017F start %C3 %C4 %C5, the two signs among them
+(× ÷) refused first; what still holds a % or a + isn't a name {% endcomment -%}
+{%- if name contains "!" or name contains "*" or name contains "(" or name contains ")" -%}{%- continue -%}{%- endif -%}
+{%- assign code = name | url_encode -%}
+{%- if code contains "+" or code contains "%C3%97" or code contains "%C3%B7" -%}{%- continue -%}{%- endif -%}
+{%- assign left = code | replace: "%C3%", "" | replace: "%C4%", "" | replace: "%C5%", "" -%}
+{%- if left contains "%" -%}{%- continue -%}{%- endif -%}
+{%- assign schemas = schemas | append: name | append: "/" -%}
+{%- endfor -%}
+{%- if schemas != "" %}This app's schemas: {{ schemas | split: "/" | uniq | sort | join: ", " }}
+{% endif %}Goal, as written:
   {{ goal.Name }}
 {%- assign shown = "|" -%}
 {%- for s in goal.Step -%}

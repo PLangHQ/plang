@@ -57,9 +57,10 @@ public class @this : global::app.type.item.source
     private protected override global::app.type.item.text.@this? Text(global::app.actor.context.@this context) => null;
 
     // The slice's own read keeps whose bytes they are, and what they were written for: a row nested in the build's
-    // slice (a goal call's parameters) is the build's too, and one in a snapshot is read as a snapshot's.
+    // slice (a goal call's parameters) is the build's too, and one in a snapshot is read as a snapshot's. A value's class
+    // knows no schema, and of its rows only the name of their type: the slice's type says the whole of it.
     internal override global::app.type.item.@this Read(actor.context.@this context)
-        => _kind.Read(this, _view, context);
+        => Type.IsNested ? new global::app.type.schema.make.@this(context).Kept(this) : _kind.Read(this, _view, context);
 
     // What the slice's view needs loaded before it is read (a goal's .pr, in a snapshot).
     private protected override System.Threading.Tasks.Task<global::app.data.@this> Load(actor.context.@this context)
@@ -68,7 +69,7 @@ public class @this : global::app.type.item.source
     // The decoded value, with the caller's context: the kind owns the decode (one Parse, the same
     // value Value() materializes to); a kind that declines (csv, png) falls to the type reader.
     private protected global::app.type.item.@this Decoded(actor.context.@this context)
-        => (Type.kind is { IsEmpty: false } ? context.App.type.list.Kind(Type, context).Parse(Raw, context) : null) ?? Read(context);
+        => Parse(context) ?? Read(context);
 
     /// <summary>What the bytes were written for.</summary>
     internal global::app.View View => _view;

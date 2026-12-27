@@ -1,0 +1,2334 @@
+{
+  "branch": "schema",
+  "sessions": [
+    {
+      "id": "7d2e9a41-5c8b-4f36-b0a7-1e6d4c93f258",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T01:00:00Z",
+      "timestamp_end": "2026-12-26T03:40:00Z",
+      "intent": "Write the rows of stages 3 to 8 ahead of the code, up to decision 92.",
+      "before": {
+        "assumptions": "stages 1 and 2 have their tests",
+        "risk": "a row red for another reason than its own"
+      },
+      "plan": ".bot/schema/test-designer/tests.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "PLang.Tests/Modules/App/Modules/builder",
+            "PLang.Tests/Modules/App/Modules/variable/NeverSetFixture.cs",
+            "test/plan/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "red rows for stages 3 to 8 and decisions 79 to 92; S219 times against an ordinary input, checked by a mutation of app/type/rule/same.cs, reverted"
+        }
+      ],
+      "after": {
+        "status": "written, waiting for code",
+        "health": "red by design",
+        "notes": "P22-P32 not built; see summary.md"
+      }
+    },
+    {
+      "id": "c4a7e1d9-2b63-4e8f-8a15-6f0d9b3c7e21",
+      "bot": "security",
+      "timestamp_start": "2026-12-24T08:40:00Z",
+      "timestamp_end": "2026-12-24T08:56:00Z",
+      "intent": "Find what plang does with a sensitive value where it is used.",
+      "before": {
+        "assumptions": "the architect's reading: hash digests the mask",
+        "risk": "password verification accepting any input"
+      },
+      "plan": ".bot/schema/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v1/result.md",
+            ".bot/schema/security-report.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "formal-step probes with made-up values; no production edits"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "notes": "two High, two Medium, older than the branch"
+      }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-24T09:30:00Z",
+      "timestamp_end": "2026-12-25T21:00:00Z",
+      "intent": "Stage 1's tests for schema, red before any code.",
+      "before": {
+        "assumptions": "the architect's test.md, stage 1",
+        "risk": "a row passing for the wrong reason"
+      },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "test/plan/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "rows 1-60 and seven added; no production edits"
+        },
+        {
+          "paths": [
+            "Tools/Build/record.md",
+            "PLang.Tests/Modules/App/Modules/schema"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "merged runtime2 (record.md: both sides kept); rows 18a, 20a, 20b, 45h, 45k; row 59's write pin re-measured 3896 -> 4024"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "test/plan/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "20a and 45k rewritten to decision 27 corrected; stage 2's rows, 104 tests, all red"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "rows 4a, 4b, 44a, 44b (decisions 30, 31); stage 3's rows 1-9, 34 tests, all red; read against part A"
+        }
+      ],
+      "after": {
+        "status": "stages 1-3 tested; 1 partly built (part A)",
+        "notes": "324 C#: 295 red, 29 green"
+      }
+    },
+    {
+      "id": "e2f7a3c9-51b4-4d80-b6e1-8a40d9c35f27",
+      "bot": "security",
+      "timestamp_start": "2026-12-25T19:10:00Z",
+      "timestamp_end": "2026-12-25T19:40:00Z",
+      "intent": "Answer which types made from sent text reach into the app, before a schema field may have them (30).",
+      "plan": ".bot/schema/security/v2/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v2/result.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Types probed with made-up files and variables; no production files changed."
+        }
+      ],
+      "after": {
+        "status": "answered",
+        "notes": "variable, image, path, archive reach into the app; recommend an allow list said by the type, path off it"
+      }
+    },
+    {
+      "id": "47732988-94a5-4c96-a9bc-d43090249b3a",
+      "bot": "coder",
+      "timestamp_start": "2026-12-25T20:44:52Z",
+      "timestamp_end": null,
+      "intent": "Stage 1: what needs no schema (Part A), then the schema itself (Part B).",
+      "before": {
+        "assumptions": "the as can be stopped in variable.set alone; the type door keeps holding containers for parameters",
+        "risk": "a program or a test that counts on an as that changes nothing"
+      },
+      "plan": ".bot/schema/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/type/serializer/Reader.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the stop in the as, after the birth: put in the birth first, which broke saves"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/variable/AsAnotherTypeTests.cs",
+            "PLang.Tests/Types/App/TypeKindStrict/TypeValueModelTests/TypeIsTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveAsideTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaSecretTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "decision 32, and a value with a variable inside"
+        },
+        {
+          "paths": [
+            "PLang/app/module/variable/set.cs",
+            "PLang.Tests/Modules/App/Modules/variable/AsAnotherTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Review of part A (36): an image as text stops instead of becoming the placeholder a writer shows for bytes."
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/rule",
+            "PLang/app/type/item/dict/kind",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/type/list/Registry.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "Part B (a): the schema, its file reader, the closed list of field types, the app list of schemas, type.Select. No value is made of a schema yet."
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "The build check skipped every slot of a selected type; it now skips only one that holds a key, so an as without a schema is still judged at build."
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/error/validation",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "part B (b): a value is made of its schema in one walk, all problems in one error (17, 27, 28, 37, 38, 39)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the reviews of part B (a) and (b): data named which schema file was read; a changed value passed unchecked (40-43)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/this.cs",
+            "PLang/app/data/Operator.cs",
+            "PLang/app/type/item/number",
+            "PLang/app/type/item/bool/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "part B (c): the name of a schema file on !type and after is; one object for one read of a type (45)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/null/this.cs",
+            "PLang/app/type/item/variable",
+            "PLang/app/data/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/module/goal/call.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "part B (d): a field of the schema that was not sent reads as empty, a name that is no field stops (35)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/data/Operator.cs",
+            "PLang/app/type/item/dict/kind/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a word after is from a variable never searches the disk, a found file is remembered (48); NaN is a problem in a schema (49)"
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/item/variable"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "data tells a field that was not sent: NotFound with a type, IsUnsent (47, approved by Ingi)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/item/variable/code/Method.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/schema/make/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decision 50: an unsent field asked of the read data, a method on an empty value, a kind that is a type"
+        },
+        {
+          "paths": [
+            "PLang/app/type/rule",
+            "PLang/app/type/item/rule",
+            "PLang/app/type/item/text/rule",
+            "PLang/app/type/item/number/rule",
+            "PLang/app/type/item/list/rule",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/type/schema"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2 part 1: the words about one value, a class for each (51 before it: no template from a variable)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2 part 2: $ref, $defs, allOf; schemas put together are one for each set, a type of its own (46, 81, 85-87, 90, 91)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/dict/kind",
+            "PLang/app/type/list",
+            "PLang/app/type/item/list"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a dict refuses a type it can't be of (84, 88); a list of lists keeps its whole type (89)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/rule",
+            "PLang/app/type/item/dict/rule",
+            "PLang/app/type/schema"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "medium",
+          "context": "stage 2 part 3: anyOf, oneOf, not, if, dependentRequired (92)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/make",
+            "PLang/app/type/item/variable/code",
+            "PLang/app/type/item/dict",
+            "PLang/app/type/item/list"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 3: a later write is asked where it is written (12, 43, 95)"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "two actions are the same when they are written the same (98)"
+        },
+        {
+          "paths": [
+            "PLang/app/Attributes/GoalAttribute.cs",
+            "PLang/app/module/window/call.cs"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "the [Goal] attribute, which nothing reads"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/whole",
+            "PLang/app/type/schema/make",
+            "PLang/app/type/schema/list",
+            "PLang/app/type/schema/file",
+            "PLang/app/type/schema/serializer",
+            "PLang/app/type/item/rule",
+            "PLang/app/type/item/list"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "which parts apply is settled first and the value made once (96); a write asks what the file says (97); a kept file holds nothing of its first reader (99)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable",
+            "PLang/app/data",
+            "PLang/app/error/VariableNotFound.cs",
+            "PLang/app/View.cs",
+            "PLang/app/module"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 4: a missing field stops where it is read (102); a walk of the whole path before the action was tried and dropped, since it reads each option twice"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/rule/this.cs",
+            "PLang/app/type/item/rule/choice.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "103 and 106: a write in one loop that loses nothing the file or a part names; fields only an if or a not asks about are kept"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema",
+            "PLang/app/type/item/variable",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/null/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/rule/this.cs",
+            "PLang/app/module/variable"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "107 and 105: what a value doesn't have isn't there, whatever the value; the variable alone says why; exists is false for it; a write's sets ignore case; a rule answers Reads and Closes"
+        },
+        {
+          "paths": [
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/variable/get.cs",
+            "PLang/app/module/output/ask.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/error/VariableNotFound.cs",
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/llm/code/TypeSafe.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "104: an option that can't be read stops the step before it acts. 111: the error offers only ways out that work. 108: the decider asks in halves when its service says it is too much, read from the refused body http now keeps under the error's details"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/item/rule/asked.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/error/VariableNotFound.cs",
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/http/code/IHttp.cs",
+            "PLang/app/module/llm/decider.exchange.cs",
+            "PLang/app/module/llm/code/TypeSafe.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "112, 113: a later write keeps what `as` would keep, and nothing a file names goes with nothing said. 114: ways out only where they work, a schema's file by its path, a refused body is what it says it is, +json is json, the decider's exchange is a type"
+        },
+        {
+          "paths": [
+            "PLang/app/type/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/item/rule/outside.cs",
+            "PLang/app/type/rule/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "115: a field only a then or an else names reads empty. 118, 119, 120: plang's format says whether an answer is plang's; a closed type keeps what is asked inside its fields; a write is refused only by the parts that apply; questions about a schema are the schema's"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/type/item/serializer/json.cs",
+            "PLang/app/type/format/IReader.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "123 (1): a dict with a row's names stays that dict in a snapshot. 126 to 129: plain json holds no rows. 125, 133, 135, 136: the codeanalyzer's v16 findings, and no http answer is a goal"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/file/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/serializer/Reader.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/history/this.cs",
+            "PLang/app/type/item/kind/json/source.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 5, second commit: a kept value's type is written as where its schema stands, and opened by its first asker. 145: a write loses nothing the parts that apply keep; unread json is pasted or quoted by the body alone"
+        },
+        {
+          "paths": [
+            "PLang/app/type/this.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/item/list/this.Generic.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang.Tests/Types/App/Types/KindFirstAskTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 5 finished: a list of one type says it once, the kinds of schema, a typed list's rows by their type, the catch in variable.set, a type's kind made by its first asker"
+        },
+        {
+          "paths": [
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/schema/written/this.cs",
+            "PLang/app/type/schema/file/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/serializer/Reader.cs",
+            "PLang/app/type/schema/serializer/Writer.cs",
+            "PLang/app/type/rule/same.cs",
+            "PLang/app/type/item/rule/enum.cs",
+            "PLang/app/module/llm/query.cs",
+            "PLang/app/module/llm/code/OpenAi.cs",
+            "PLang/app/type/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stages 6 and 7, security's schema that asks about itself (180), and the shapes of two reviews"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/type/item/variable/code/Index.cs",
+            "PLang/app/module/IScope.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/module/llm/query.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/this.Scope.cs",
+            "PLang/app/goal/step/action/composed/this.cs",
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang.Generators/Emission/Action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 8 (189 to 210): the build stops at what a schema doesn't have, the types the model is told, and what %!data% holds"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/variable/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/type/item/variable/code/Index.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/this.Scope.cs",
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/list/this.cs",
+            "PLang/app/type/schema/file/this.cs",
+            "PLang/app/type/schema/serializer/Reader.cs",
+            "PLang/app/type/schema/make/this.cs",
+            "PLang.Generators/Emission/Action/this.cs",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "after stage 8's reviews (211 to 221): what the build may be sure of, a field however it is reached, a text judged by its pieces, and depth that can't end the process"
+        }
+      ],
+      "after": {}
+    },
+    {
+      "id": "5d0f3a7e-91c4-4b2a-a6d8-3e7b14c9f052",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T21:00:00Z",
+      "timestamp_end": "2026-12-25T21:45:00Z",
+      "intent": "Review stage 1 Part A (bed37b28b).",
+      "before": {
+        "assumptions": "the coder's gate is green on Part A rows",
+        "risk": "made ? null : type changes every as"
+      },
+      "plan": ".bot/schema/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "before/after matrix, three mutations reverted, sweep at commit and parent; probes deleted"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "leaf conversions unchanged",
+        "notes": "An image as text becomes [12 bytes]"
+      }
+    },
+    {
+      "id": "b7e2c915-4a3d-4f08-9c6b-1d5a8e30f274",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T21:50:00Z",
+      "timestamp_end": "2026-12-25T22:45:00Z",
+      "intent": "Review schema part A fix and part B (a) and (b).",
+      "before": {
+        "assumptions": "coder gate green outside schema rows",
+        "risk": "a type trusted without looking; data naming a schema file"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes deleted, mutations reverted, sweep, bench A B A B"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "byte bands and lowest rows, asked by the architect; four rows"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "suites green outside schema rows",
+        "notes": "A changed value passes as of its schema"
+      }
+    },
+    {
+      "id": "c9a3f6d1-2b57-4e18-8a4c-6f0d9b2e7a15",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T22:25:00Z",
+      "timestamp_end": "2026-12-25T23:10:00Z",
+      "intent": "Review 2c6e70478, the fixes for decisions 40 to 43.",
+      "before": {
+        "assumptions": "coder gate green outside schema rows",
+        "risk": "a way in still reads a named file; a door still trusts a changed value"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v3/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, two mutations reverted, sweep, bench A B A B, classes added in a scratch worktree, Release walk cost"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "two rows"
+        }
+      ],
+      "after": {
+        "status": "NEEDS WORK",
+        "health": "v2 findings fixed",
+        "notes": "list<number> unchecked; root birth +42 KB partly told"
+      }
+    },
+    {
+      "id": "d4b8e2a7-6c15-4f93-b0d2-8e5a1c7f3b29",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-25T23:10:00Z",
+      "timestamp_end": "2026-12-26T00:30:00Z",
+      "intent": "Review the rest of stage 1 and stage 2 part 1.",
+      "before": {
+        "assumptions": "coder gates green outside later rows",
+        "risk": "a second door past the closed list; unsent fields read as misses"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v4/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes deleted, sweeps, allocation sampling and first-birth measure in scratch worktrees"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "sweeps green outside later rows",
+        "notes": "closed list bypass and stack overflow taken as decision 57; uri newline open"
+      }
+    },
+    {
+      "id": "7a2f5c81-3b9e-4d17-a6c4-1e8f0d92b4a5",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T00:40:00Z",
+      "timestamp_end": "2026-12-26T01:10:00Z",
+      "intent": "Mutations on stage 2 part 1 rules; cost of a field with no rule.",
+      "before": {
+        "assumptions": "part 1 may have added bytes per field",
+        "risk": "rules untested at their edges"
+      },
+      "plan": ".bot/schema/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v5/report.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "mutations in a scratch worktree, removed"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "19 mutations, 3 survive",
+        "notes": "no added cost on unruled fields"
+      }
+    },
+    {
+      "id": "f9c976bc-77d7-4230-9ab7-1738c50c14b2",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T00:40:00Z",
+      "timestamp_end": "2026-12-26T00:50:00Z",
+      "intent": "Answer the architect: can a sender still choose a hash (decisions 56, 63).",
+      "before": {
+        "assumptions": "63's keyed hash for number, datetime, duration, time is planned, not built",
+        "risk": "another hashed lookup of outside values stays choosable"
+      },
+      "plan": ".bot/schema/security/v3/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v3/result.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read the hashes; binary and whole-number collisions counted with a .NET script outside plang"
+        }
+      ],
+      "after": {
+        "status": "findings",
+        "health": "binary not covered by 63; image and sensitive compared by reference",
+        "notes": "ruling proposed to the architect"
+      }
+    },
+    {
+      "id": "c9d1e4f2-58a7-4b36-9e02-6f1b8a3d7c45",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T01:40:00Z",
+      "timestamp_end": "2026-12-26T02:30:00Z",
+      "intent": "Review decisions 54, 56 to 75, 79 and 52, ownership of each decision first.",
+      "before": {
+        "assumptions": "coder gates green outside later rows",
+        "risk": "decisions taken outside the type they are about"
+      },
+      "plan": ".bot/schema/codeanalyzer/v6/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v6/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "files read whole or by diff, probes, 23 mutations, cost, sweep and plang tests"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "suites green outside later rows",
+        "notes": "silent unchecked dict kind, second answers, guid hash allocation"
+      }
+    },
+    {
+      "id": "e7a3b9c1-2d64-4f8a-b5e0-9c1f7a246d38",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T02:50:00Z",
+      "timestamp_end": "2026-12-26T03:15:00Z",
+      "intent": "Answer whether reading schemas that name each other ends.",
+      "before": {
+        "assumptions": "coder reasons that it ends, no proof",
+        "risk": "a step that never returns"
+      },
+      "plan": ".bot/schema/codeanalyzer/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v7/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probe with a time limit; counted schemas in a scratch worktree"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "not the full part 2 review",
+        "notes": "never ends on two names; exponential walk over parts"
+      }
+    },
+    {
+      "id": "f1c8d2a5-7b3e-4c19-a6d4-82e5b0f9c713",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T03:05:00Z",
+      "timestamp_end": "2026-12-26T03:12:00Z",
+      "intent": "Check the fixes of the reading that did not end.",
+      "before": {
+        "assumptions": "fixes pushed",
+        "risk": "a limit too low or too slow"
+      },
+      "plan": ".bot/schema/codeanalyzer/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v7/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "the same probes plus rings, shared fields and long chains"
+        }
+      ],
+      "after": {
+        "status": "fixes hold",
+        "health": "parts 2 and 3 not reviewed",
+        "notes": "1000 is quick and enough"
+      }
+    },
+    {
+      "id": "a4b7e9d2-1c56-4a8f-9e37-5d02c8f6b1a4",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T03:20:00Z",
+      "timestamp_end": "2026-12-26T04:20:00Z",
+      "intent": "Review stage 2 parts 2 and 3, ownership of each decision first.",
+      "before": {
+        "assumptions": "94 ruled, not to be found again",
+        "risk": "data chosen by a sender"
+      },
+      "plan": ".bot/schema/codeanalyzer/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v7/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "files read whole, probes, 16 mutations, A B A B walk cost, C# and plang suites"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "suites green outside later stages",
+        "notes": "parts drop each other nested fields; C# dictionaries exponential under anyOf"
+      }
+    },
+    {
+      "id": "b6d1f4a8-3e72-4b9c-a015-7c8d2e5f9a31",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T04:18:00Z",
+      "timestamp_end": "2026-12-26T04:28:00Z",
+      "intent": "Measure decision 29 in Release.",
+      "before": {
+        "assumptions": "by reading it is the debug build alone",
+        "risk": "a real cost per write"
+      },
+      "plan": ".bot/schema/codeanalyzer/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v8/report.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "same probe at the commit before the merge, the merge and schema"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "no cost in Release",
+        "notes": "stage 3 and the 96 rework still to review"
+      }
+    },
+    {
+      "id": "d2a9c6f1-48b3-4e75-8c1a-3f6b9d0e7a52",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T04:30:00Z",
+      "timestamp_end": "2026-12-26T04:55:00Z",
+      "intent": "Review 4b0313b71 and gate it on runtime2 without pushing.",
+      "before": {
+        "assumptions": "files are the same on both branches",
+        "risk": "a second reader of an unread value"
+      },
+      "plan": ".bot/schema/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v9/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "cherry-pick without commit in a worktree, full gate, tests without the fix, probes"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "runtime2 gate green with the commit",
+        "notes": "[Goal] attribute left with no reader"
+      }
+    },
+    {
+      "id": "e5c3a1d7-9f24-4b68-a0c2-7d81b5e4f936",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T04:58:00Z",
+      "timestamp_end": "2026-12-26T05:30:00Z",
+      "intent": "Run the places that ask a type of an unread value.",
+      "before": {
+        "assumptions": "most places open the value first",
+        "risk": "a member silently refused"
+      },
+      "plan": ".bot/schema/codeanalyzer/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v10/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "same probe on schema, runtime2 and before sensitive, in worktrees"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "same on runtime2",
+        "notes": "status, redirect, limit members; throw swallows the refusal"
+      }
+    },
+    {
+      "id": "0b7d4e92-6a15-4c3f-9f8a-2d51c7b9e604",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T05:00:00Z",
+      "timestamp_end": "2026-12-26T06:30:00Z",
+      "intent": "Review 96, 97, 99 and stage 3.",
+      "before": {
+        "assumptions": "one walk by one schema closes v7",
+        "risk": "a write quietly less than written"
+      },
+      "plan": ".bot/schema/codeanalyzer/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v11/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, permutation fuzz, A/B allocation, gate, 6 mutations, bench bytes"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "nothing newly red",
+        "notes": "write side has a second answer for which parts apply"
+      }
+    },
+    {
+      "id": "4f1a9c83-2b60-4e17-8d35-c7a0e91b5d26",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T06:05:00Z",
+      "timestamp_end": "2026-12-26T07:00:00Z",
+      "intent": "Review stage 4: a missing field stops where it is read.",
+      "before": {
+        "assumptions": "one place answers a miss",
+        "risk": "a road where missing still reads empty"
+      },
+      "plan": ".bot/schema/codeanalyzer/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v12/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "matrices on commit and parent, A/B bytes, gate, six mutations"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "nothing newly red",
+        "notes": "exists on failed read"
+      }
+    },
+    {
+      "id": "9b3e5d17-6a02-4c4f-b5e9-12d8f0a7c641",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T07:10:00Z",
+      "timestamp_end": "2026-12-26T07:40:00Z",
+      "intent": "Review the write fix and 105.",
+      "before": {
+        "assumptions": "one loop loses nothing named",
+        "risk": "a name lost quietly"
+      },
+      "plan": ".bot/schema/codeanalyzer/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v13/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "fuzz of 12,106 values, probes, Release cost of 10,000 rows"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "gate in v14",
+        "notes": "two quiet losses"
+      }
+    },
+    {
+      "id": "c7d21a58-3f94-4b0e-8a66-2e1b9f4d0c73",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T07:25:00Z",
+      "timestamp_end": "2026-12-26T07:55:00Z",
+      "intent": "Review 104, 111, 108, with gate and mutations for five commits.",
+      "before": {
+        "assumptions": "ways out work; a refused body is kept",
+        "risk": "advice that fails, a body that breaks recovery"
+      },
+      "plan": ".bot/schema/codeanalyzer/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v14/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, gate, ten mutations"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "gate as expected",
+        "notes": "111 and 108"
+      }
+    },
+    {
+      "id": "9567f563-4105-415a-bff0-83945a6d69f8",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T08:30:00Z",
+      "timestamp_end": "2026-12-26T09:07:11Z",
+      "intent": "Review 112, 113, 114 (v15)",
+      "before": {
+        "assumptions": "coder gate clean but for later rows",
+        "risk": "a write losing names; flaky variable read"
+      },
+      "plan": ".bot/schema/codeanalyzer/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v15/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, 2500-seed fuzz, cost table, gate, three mutations, all reverted"
+        }
+      ],
+      "after": {
+        "status": "FAIL, to coder",
+        "notes": "the unrepeatable red not reproduced in 122 loaded runs"
+      }
+    },
+    {
+      "id": "49883585-571d-4f96-a34c-cd6b396befa6",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T09:00:00Z",
+      "timestamp_end": "2026-12-26T09:40:12Z",
+      "intent": "Trial for the architect: data<T>.Fail throws (mutation, not kept)",
+      "before": {
+        "assumptions": "readers of data<T> ask Success",
+        "risk": "places that use a data<T> only to hold a reason"
+      },
+      "plan": ".bot/schema/codeanalyzer/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v15/trial-read-throws.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "four runs, probes, all reverted"
+        }
+      ],
+      "after": {
+        "status": "reported",
+        "notes": "does not work as an override alone"
+      }
+    },
+    {
+      "id": "0af38784-3939-4d25-9381-daf9030f4d3a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T09:45:00Z",
+      "timestamp_end": "2026-12-26T10:01:44Z",
+      "intent": "Review the fixes of 118 with 115, 119, 120 (v16)",
+      "before": {
+        "assumptions": "coder gate clean",
+        "risk": "Sided not ending on self-referring files"
+      },
+      "plan": ".bot/schema/codeanalyzer/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v16/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, random test, rows table, gate, one mutation reverted"
+        }
+      ],
+      "after": {
+        "status": "FAIL, to coder",
+        "notes": "exponential side composition"
+      }
+    },
+    {
+      "id": "3c3ebae8-c6e7-4668-8221-d88d950de994",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T09:55:00Z",
+      "timestamp_end": "2026-12-26T10:06:00Z",
+      "intent": "Run what a sender reaches by naming a plang type inside plain json and in a signed plang answer.",
+      "before": {
+        "assumptions": "the json reader takes {type:{name}, value} for plang's own row; 123 not built",
+        "risk": "a sender chooses the type of what it sent"
+      },
+      "plan": ".bot/schema/security/v4/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v4/result.md",
+            ".bot/schema/security/v4/verdict.json",
+            ".bot/schema/security-report.json",
+            ".bot/schema/security/summary.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probed with made-up secrets and local servers at 4755e88b4"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "a sent goal runs on call; variables and app files leave through ordinary steps",
+        "notes": "ruled a closed list for rows from another actor"
+      }
+    },
+    {
+      "id": "97734435-e45d-4df7-a96e-c295952aaaed",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T10:18:00Z",
+      "timestamp_end": "2026-12-26T10:52:25Z",
+      "intent": "Review 0869c5200: a row-shaped dict in a snapshot (v17)",
+      "before": {
+        "assumptions": "v16 fixes not in yet",
+        "risk": "a shape that gets past the guard"
+      },
+      "plan": ".bot/schema/codeanalyzer/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v17/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes at head and parent, save costs, three reverted mutations, gate"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "S431 red from 115, outside this commit"
+      }
+    },
+    {
+      "id": "3237c23f-f23d-4b9f-bb05-700b0dd0d4f3",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T10:54:00Z",
+      "timestamp_end": "2026-12-26T11:02:00Z",
+      "intent": "Go past the plain json fix (e80ec117d) once more.",
+      "before": {
+        "assumptions": "only a read with a source takes a row",
+        "risk": "another read is given a source, or a kept form names the type"
+      },
+      "plan": ".bot/schema/security/v5/result.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v5/result.md",
+            ".bot/schema/security/v5/verdict.json",
+            ".bot/schema/security-report.json",
+            ".bot/schema/security/summary.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "earlier probes rerun at 247fcba78, plus conversions and kept forms"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "plain json names no type; an unopened json file kept as plang picks what is opened",
+        "notes": "finding 7 to coder"
+      }
+    },
+    {
+      "id": "c444eed6-a09c-4786-b412-124d814dcaee",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T10:55:00Z",
+      "timestamp_end": "2026-12-26T11:31:11Z",
+      "intent": "Review e80ec117d: plain json holds no rows (v18)",
+      "before": {
+        "assumptions": "v17 passed",
+        "risk": "a read of plain json that carries a source"
+      },
+      "plan": ".bot/schema/codeanalyzer/v18/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v18/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes, runtime2 runs, two full gates and two mutations, all reverted"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "application/plang-goal door found, back on schema (133)"
+      }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc-2",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T09:00:00Z",
+      "timestamp_end": "2026-12-26T13:05:00Z",
+      "intent": "Rows 12ae, 12af, 24, stage 5's 23 and 26 to 31, and the random tests made to stop at no fault.",
+      "before": {
+        "assumptions": "stage 5 not built",
+        "risk": "a test green for nothing"
+      },
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "new rows; 8o compares with what the form holds; ServiceError refused"
+        }
+      ],
+      "after": {
+        "status": "pushed 7eab30bff",
+        "notes": "long runs green; stage 5 rows red until the coder's second commit"
+      }
+    },
+    {
+      "id": "dce96203-86de-4290-ad89-7e4e9c6375ca",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T11:30:00Z",
+      "timestamp_end": "2026-12-26T13:23:30Z",
+      "intent": "Review c2efe27f0, f757c8f17, aa0319bf2 and 49c209039 on schema",
+      "before": {
+        "assumptions": "v16 findings are fixed as the architect read them",
+        "risk": "schema write and unread json change what is kept"
+      },
+      "plan": ".bot/schema/codeanalyzer/v19/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/schema/whole/this.cs",
+            "PLang/app/type/item/kind/json/source.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "random files, a shrunk repro, depth sweep, gate"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two findings, both run",
+        "notes": "stage 5 f91328532 is next (v20)"
+      }
+    },
+    {
+      "id": "fe7277db-a4a8-4e53-9ed4-98fced36e4e9",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T13:20:00Z",
+      "timestamp_end": "2026-12-26T13:31:49Z",
+      "intent": "Review f91328532, stage 5 first commit",
+      "before": {
+        "assumptions": "equality by place may merge schemas kept apart",
+        "risk": "rows taken unchecked"
+      },
+      "plan": ".bot/schema/codeanalyzer/v20/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/this.cs",
+            "PLang/app/type/schema/file/place/this.cs",
+            "PLang/app/type/this.cs",
+            "PLang/app/type/schema/whole/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes on both commits: writes of old values, per-call cost, load bytes"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "no own finding",
+        "notes": "Tools/Bench not run, load 27"
+      }
+    },
+    {
+      "id": "2844df56-8673-4a10-8a67-81f5e6f4a9e4",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T13:47:00Z",
+      "timestamp_end": "2026-12-26T14:06:33Z",
+      "intent": "Review cbef1e44b, the fix of v19 findings",
+      "before": {
+        "assumptions": "the fix closes both",
+        "risk": "skipInputValidation lets invalid json into a file"
+      },
+      "plan": ".bot/schema/codeanalyzer/v21/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/item/kind/json/source.cs",
+            "PLang/app/type/item/kind/json/writer.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "random files, depth sweep, hostile bodies, cost, gate"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "both findings fixed",
+        "notes": "stage 5 rows not built yet"
+      }
+    },
+    {
+      "id": "516a2d17-75b9-4199-9d57-2d82a1ff8da2",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T14:35:00Z",
+      "timestamp_end": "2026-12-26T14:58:57Z",
+      "intent": "Review f8deac430 (stage 5, second commit)",
+      "before": {
+        "assumptions": "a kept value answers as before, except ruling 146",
+        "risk": "data from outside choosing the opened file; an address asked what it cannot answer"
+      },
+      "plan": ".bot/schema/codeanalyzer/v22/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v22/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "random and minimal probes, one mutation reverted; findings 1 and 2 run, the cause of 2 by reading"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two blocking, one older",
+        "notes": "to coder"
+      }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc-3",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T13:30:00Z",
+      "timestamp_end": "2026-12-26T15:17:00Z",
+      "intent": "Stage 5 run on f8deac430; rows 8w, 9, 16a, 26a, 32, 33 and the changed 26, 29, 30.",
+      "before": {
+        "assumptions": "stage 5's second commit is in",
+        "risk": "a test green or red for its own mistake"
+      },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema/SchemaStoredTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaWriteTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaFixture.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "off-switch checks for rows 26 and 27 done and reverted; Text asks a value's Letters"
+        }
+      ],
+      "after": {
+        "status": "rows written",
+        "health": "red ones wait for stage 5's third commit",
+        "notes": "to architect"
+      }
+    },
+    {
+      "id": "ea72fac0-a5b7-48cf-b4d5-1c931b07c4d1",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T15:40:00Z",
+      "timestamp_end": "2026-12-26T16:05:00Z",
+      "intent": "Review d15727945 and 0ab13c34e (the fix for v22)",
+      "before": {
+        "assumptions": "a kept value now changes as one never kept",
+        "risk": "a row holding its list; a holder Change takes for another writer; nested parts lost"
+      },
+      "plan": ".bot/schema/codeanalyzer/v23/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v23/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and allocation measurements against 9d850d080; no source changed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "behaviour fixed, one memory finding",
+        "notes": "to coder"
+      }
+    },
+    {
+      "id": "32d465dd-d7f5-4995-b77e-8bc65309a716",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T16:27:00Z",
+      "timestamp_end": "2026-12-26T16:44:34Z",
+      "intent": "Review a7ae1ac79 and 73ecf913a (a kept list names its rows schema once)",
+      "before": {
+        "assumptions": "rows are bare and read when taken out",
+        "risk": "something else read as a row; a row holding the list"
+      },
+      "plan": ".bot/schema/codeanalyzer/v24/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v24/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes against 9b5621cc4; one announced mutation of type/schema/make/this.cs, reverted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "snapshot of text lists broken; retention not fixed",
+        "notes": "to coder"
+      }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc-4",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T15:30:00Z",
+      "timestamp_end": "2026-12-26T18:00:00Z",
+      "intent": "Rows 37, 39, 40 and the time limits of 217b and 219b (decisions 154-162)",
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema/SchemaStoredTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaPartsTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaRefTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "37 pins what is let go by weak reference, bytes printed only; 29 asks 100 times; 217b and 219b limits widened"
+        }
+      ],
+      "after": {
+        "status": "pushed 6709ed342",
+        "health": "stored rows green",
+        "notes": "row 35 waits for a quieter machine"
+      }
+    },
+    {
+      "id": "fbb6c73d-8ec6-4107-bd07-35e9f5df55fc-5",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T19:00:00Z",
+      "timestamp_end": "2026-12-26T21:00:00Z",
+      "intent": "Stage 6, 7 and 8 tests through decision 178; row 35's numbers",
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema/SchemaLlmTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaEventTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaBuiltGoalTests.cs",
+            "test/plan/schema/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "stage 8 row 14 has no test: it needs a real model"
+        }
+      ],
+      "after": {
+        "status": "pushed",
+        "health": "the reds are unbuilt stages",
+        "notes": "plang .pr files asked of the builder"
+      }
+    },
+    {
+      "id": "5098f0e3-046d-439f-9e87-ead838dd975a",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T17:38:00Z",
+      "timestamp_end": "2026-12-26T17:51:57Z",
+      "intent": "Review 4bc4823d7 (restore walk) and d7a2e2640 (whole numbers)",
+      "before": {
+        "assumptions": "same goals loaded; IsNested wider",
+        "risk": "a list compared or read differently"
+      },
+      "plan": ".bot/schema/codeanalyzer/v25/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v25/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "before and after probes against 2f800c843; announced mutations of the type and type list files, reverted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one regression",
+        "notes": "to coder"
+      }
+    },
+    {
+      "id": "f8689dd2-5c90-4497-8e83-4a2c4c9a4436",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T17:56:00Z",
+      "timestamp_end": "2026-12-26T18:11:25Z",
+      "intent": "Review 70999e672 (a type per kind of schema)",
+      "before": {
+        "assumptions": "no change in behaviour",
+        "risk": "an override that differs from the old class; a reader taking another source type"
+      },
+      "plan": ".bot/schema/codeanalyzer/v26/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v26/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "same probes on the commit and its parent, outputs compared; no source changed"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "same behaviour",
+        "notes": "163 to come"
+      }
+    },
+    {
+      "id": "bfb6d91c-c480-4a70-ac01-62b2215c5b59",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T18:12:00Z",
+      "timestamp_end": "2026-12-26T18:27:13Z",
+      "intent": "Review c0fcec0bd (a typed list makes each row as its rows type)",
+      "before": {
+        "assumptions": "a one line change",
+        "risk": "a Create that read a null type as its own"
+      },
+      "plan": ".bot/schema/codeanalyzer/v27/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v27/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes on the commit and the one before; saves by 2f800c843 read by the tip; no source changed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "a list of choice row throws",
+        "notes": "to the coder"
+      }
+    },
+    {
+      "id": "fd5c528d-d73e-4492-9968-daf43d413066",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T19:17:00Z",
+      "timestamp_end": "2026-12-26T20:40:35Z",
+      "intent": "Stage 5 last round and its bench",
+      "before": {
+        "assumptions": "private changes, same answers",
+        "risk": "a kind that answers otherwise when made late"
+      },
+      "plan": ".bot/schema/codeanalyzer/v28/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v28/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and suites on the tip and on 70999e672; no source changed"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bench rows, A B A B"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "same behaviour, fewer bytes",
+        "notes": "stage 6 next, then 174"
+      }
+    },
+    {
+      "id": "7bb3cf15-583f-4b8b-9f1a-d1a2127c3a51",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T20:41:00Z",
+      "timestamp_end": "2026-12-26T20:56:24Z",
+      "intent": "Review stage 6 (the llm step schema)",
+      "before": {
+        "assumptions": "as ruled in 168-177",
+        "risk": "a secret written into a file and sent"
+      },
+      "plan": ".bot/schema/codeanalyzer/v29/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v29/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "diffs read, probes, C# suites; no source changed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "C# as ruled",
+        "notes": "teaching line to the builder, small shapes to the coder"
+      }
+    },
+    {
+      "id": "8f57ee88-19ca-496d-b52e-ad6da46f2078",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T20:42:31.673388Z",
+      "intent": "Full security pass over schema stages 1 to 5",
+      "before": {
+        "assumptions": "Stage 5 passed codeanalyzer at e1eff7661",
+        "risk": "A kept value opens a file and is of a type again from stored text"
+      },
+      "plan": ".bot/schema/security/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v7/result.md",
+            ".bot/schema/security/v7/verdict.json",
+            ".bot/schema/security-report.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes run in plang at e1eff7661; the kept address and the lazy kind by reading"
+        }
+      ],
+      "timestamp_end": "2026-12-26T20:59:51.571314Z",
+      "after": {
+        "status": "fail",
+        "health": "one high open",
+        "notes": "F1 goes to the coder (180); stages 6, 7 and the type event not reviewed"
+      }
+    },
+    {
+      "id": "06e513bf-a7f2-485a-9a18-cb4581058d8c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T20:56:25+00:00",
+      "timestamp_end": "2026-12-26T21:13:35Z",
+      "intent": "Decision 174: list work done at birth that nobody has asked for, measured",
+      "before": {
+        "assumptions": "Read and measure only; no fix to the coder",
+        "risk": "Sampled bytes and per-birth probes can differ"
+      },
+      "plan": ".bot/schema/codeanalyzer/v30/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v30/birth-cost.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Counters in a throwaway worktree, removed, nothing committed"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "notes": "About 48 KB of a 209 KB request is made and not asked for"
+      }
+    },
+    {
+      "id": "a38a1b9d-a6af-428f-969d-77411f5e7518",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T21:58:17.430624Z",
+      "timestamp_end": "2026-12-26T21:58:17.430624Z",
+      "intent": "Run the v7 crash cases again on the fix",
+      "before": {
+        "assumptions": "2eb8bb5dc fixes the overflow",
+        "risk": "The limit does not hold against many sets"
+      },
+      "plan": ".bot/schema/security/v7/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v8/result.md",
+            ".bot/schema/security/v8/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Run in plang at e9d660913; the fix was not read"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "one low open",
+        "notes": "Stages 6, 7 and the type event wait for codeanalyzer"
+      }
+    },
+    {
+      "id": "db004501-1b10-4c14-ba44-a851a3de7a96",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-26T22:03:54.677448Z",
+      "timestamp_end": "2026-12-26T22:03:54.677448Z",
+      "intent": "Mend rows 43-47 and write stage 8 rows 16-19",
+      "before": {
+        "assumptions": "the architect's rows as mended",
+        "risk": "rows green for the wrong reason"
+      },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/schema",
+            "PLang.Tests/Modules/App/Modules/builder/SchemaBuildTests.cs",
+            "PLang.Tests/Runtime/App/SingularNamespaces/AccessorTests/TypeAccessorTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 43-47 and 16-19; old production code checked out briefly to see rows red, then restored"
+        }
+      ],
+      "after": {
+        "status": "pushed",
+        "notes": "stage 8 rows red until built; row 46 random half sees the old fault only by the exception"
+      }
+    },
+    {
+      "id": "8809b8bb-4404-45f9-a8b0-6ad456cd289c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T21:41:45+00:00",
+      "timestamp_end": "2026-12-26T22:25:09Z",
+      "intent": "Review stage 7, the fix for 180 and the small shapes with 77",
+      "before": {
+        "assumptions": "Three commits, coder-gated",
+        "risk": "A write in shared types that no test sees"
+      },
+      "plan": ".bot/schema/codeanalyzer/v31/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v31/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Probes and counters in throwaway copies, removed, nothing committed"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "Two small shape points; rebuilt sets ruled as 191"
+      }
+    },
+    {
+      "id": "cf634680-c8e5-4439-8800-07805987837a",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T22:39:53.987733Z",
+      "timestamp_end": "2026-12-26T22:39:53.987733Z",
+      "intent": "Review schema stages 6, 7 and the event on a type",
+      "before": {
+        "assumptions": "codeanalyzer v31 passed them",
+        "risk": "A secret in the model's answer shows somewhere"
+      },
+      "plan": ".bot/schema/security/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v9/result.md",
+            ".bot/schema/security/v9/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Diff read, then run in plang against a fake model server"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "one medium, two low open",
+        "notes": "Stage 8 is not reviewed"
+      }
+    },
+    {
+      "id": "28f944ca-85e8-44cf-bba4-c7a4fc5b6f24",
+      "bot": "security",
+      "timestamp_start": "2026-12-26T23:11:21.342260Z",
+      "timestamp_end": "2026-12-26T23:11:21.342260Z",
+      "intent": "Map what can open the permission gate besides the check",
+      "before": {
+        "assumptions": "Only the check's own ok opens it",
+        "risk": "An app opens it for itself"
+      },
+      "plan": ".bot/schema/security/v10/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v10/result.md",
+            ".bot/schema/security/v10/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Run in plang at 5bdf11332; no production change"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one high open, older than the branch",
+        "notes": "Stage 8 and 197 still to review"
+      }
+    },
+    {
+      "id": "c583ec15-c941-4247-95d0-1cfd8a7ac38c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T23:35:20+00:00",
+      "timestamp_end": "2026-12-27T00:16:57Z",
+      "intent": "Review stage 8: is a right goal ever stopped",
+      "before": {
+        "assumptions": "Coder-built, gate with known reds",
+        "risk": "The build refuses a goal that runs"
+      },
+      "plan": ".bot/schema/codeanalyzer/v32/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v32/report.md",
+            ".bot/schema/codeanalyzer/v32/anyof-shapes.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Walk of all built goals, hop probe, mutations in a throwaway worktree, nothing committed"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "anyOf under a declared field (212); walk owed after the mend"
+      }
+    },
+    {
+      "id": "ba7d76d9-e0e6-4a74-a798-880b66245e43",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T00:45:42.891432Z",
+      "timestamp_end": "2026-12-27T00:45:42.891432Z",
+      "intent": "Review schema stage 8 and run 197 again",
+      "before": {
+        "assumptions": "codeanalyzer v32 passed stage 8",
+        "risk": "A build message shows a secret; a schema file breaks the build"
+      },
+      "plan": ".bot/schema/security/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v11/result.md",
+            ".bot/schema/security/v11/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Diffs read, small runs in plang"
+        }
+      ],
+      "after": {
+        "status": "fail on the older gate finding only",
+        "health": "one new medium",
+        "notes": "213, 216 and the builder line still to come"
+      }
+    },
+    {
+      "id": "5071e76c-8ca3-4e7f-a597-a825f98a9766",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T01:38:42.449374Z",
+      "timestamp_end": "2026-12-27T01:38:42.449374Z",
+      "intent": "Review the schema names line in the builder",
+      "before": {
+        "assumptions": "Names only, the app's own",
+        "risk": "A name carries instructions; the listing leaves the app"
+      },
+      "plan": ".bot/schema/security/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v12/result.md",
+            ".bot/schema/security/v12/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Ran the listing and template line; no model asked"
+        }
+      ],
+      "after": {
+        "status": "two lows",
+        "health": "depth round pending",
+        "notes": "216 and the depth mends not reviewed"
+      }
+    },
+    {
+      "id": "27def0c2-fbcb-4079-85f7-094b90f84988",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-27T01:55:23.807251Z",
+      "timestamp_end": "2026-12-27T01:55:23.807251Z",
+      "intent": "Write schema test.md rows 29-37 and row 22's new names; place the built-goal walk",
+      "before": {
+        "assumptions": "Rows as in test.md",
+        "risk": "A test that ends the test process"
+      },
+      "plan": ".bot/schema/architect/plan/test.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/builder",
+            "PLang.Tests/Modules/App/Modules/schema",
+            "PLang.Tests/Runtime/App/SingularNamespaces/BuilderSchemaTests",
+            "test/module/variable/set/AddATextToAText.test.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Each row run and seen red or green before reporting"
+        }
+      ],
+      "after": {
+        "status": "rows 31, 32, 37 and 22's names red for the coder and builder",
+        "health": "walk green"
+      }
+    },
+    {
+      "id": "18adbbe2-44c7-42d0-a499-57cd6023f79e",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T02:22:40.868802Z",
+      "timestamp_end": "2026-12-27T02:22:40.868802Z",
+      "intent": "Depth round after 218/221, and the name filter 222",
+      "before": {
+        "assumptions": "The mends hold",
+        "risk": "A part answer taken without looking at the top"
+      },
+      "plan": ".bot/schema/security/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v13/result.md",
+            ".bot/schema/security/v13/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes run on built goals; kept-value addresses not run"
+        }
+      ],
+      "after": {
+        "status": "one medium, one low",
+        "health": "mend 225 pending",
+        "notes": "Re-run gen34/35 after 225"
+      }
+    },
+    {
+      "id": "a3c3ac44-810d-4855-b550-ef959d2626b5",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T03:11:08.808859Z",
+      "timestamp_end": "2026-12-27T03:11:08.808859Z",
+      "intent": "Re-run the depth cases on 225",
+      "before": {
+        "assumptions": "Thrown, so nothing to read",
+        "risk": "A catch that goes on"
+      },
+      "plan": ".bot/schema/security/v14/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v14/result.md",
+            ".bot/schema/security/v14/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes on built goals; catches read"
+        }
+      ],
+      "after": {
+        "status": "225 holds",
+        "health": "name filter 226 pending",
+        "notes": ""
+      }
+    },
+    {
+      "id": "2c83e17e-cc12-4e9c-9a01-b7d0b4b1c920",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T02:05:00Z",
+      "timestamp_end": "2026-12-27T03:48:32Z",
+      "intent": "Last look at stage 8 C#: 216 and 225 by running",
+      "plan": ".bot/schema/codeanalyzer/v32/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "walk, build probes, mutations in throwaway worktrees, row cost"
+        },
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v32/report.md",
+            ".bot/schema/codeanalyzer/v32/TooDeepPartedWrite.cs"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "FAIL on tests only",
+        "notes": "behaviour and cost hold; security case untested"
+      }
+    },
+    {
+      "id": "a92b9e5b-ca8d-4365-807b-643a9b21691b",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T05:16:20.361309Z",
+      "timestamp_end": "2026-12-27T05:16:20.361309Z",
+      "intent": "Check the schema names allow list",
+      "before": {
+        "assumptions": "url_encode reading is sound",
+        "risk": "A character passes unencoded"
+      },
+      "plan": ".bot/schema/security/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v15/result.md",
+            ".bot/schema/security/v15/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "The template lines run over 815 names"
+        }
+      ],
+      "after": {
+        "status": "226 holds",
+        "health": "stage 8 security done; gate finding 12 open for its own branch",
+        "notes": ""
+      }
+    },
+    {
+      "id": "d9d0b3c0-8142-4ad2-8e79-a5e820f83a3b",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T04:46:00Z",
+      "timestamp_end": "2026-12-27T05:18:23Z",
+      "intent": "Stage 8 C#, last round: mutations, row 38, lists, walk",
+      "plan": ".bot/schema/codeanalyzer/v32/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/Hop.cs",
+            "PLang/app/type/schema/make/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high"
+        },
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v32/report.md",
+            ".bot/schema/codeanalyzer/v32/verdict.json"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    },
+    {
+      "id": "e25132e6-1640-40d1-94c3-5e4eb8706deb",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-27T06:51:16Z",
+      "intent": "Audit the whole schema branch against its plan, the locked core and the reviews",
+      "before": {
+        "assumptions": "Each stage was reviewed; nobody has read the whole",
+        "risk": "Locked-core additions nobody counted, findings that fell between reviews"
+      },
+      "plan": ".bot/schema/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/architect/summary.md",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "locked core, plan behaviours, goes-away; two helpers for leftovers and review findings"
+        },
+        {
+          "paths": [
+            ".bot/schema/auditor/v1/report.md",
+            ".bot/schema/auditor/v1/verdict.json",
+            ".bot/schema/auditor/summary.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "timestamp_end": "2026-12-27T07:09:32Z",
+      "after": {
+        "status": "FAIL",
+        "notes": "No wrong behaviour; locked-core additions without a yes and no docs list, both before the merge"
+      }
+    },
+    {
+      "id": "39ee6001-a9df-4f59-9240-afd57d386473",
+      "bot": "tester",
+      "timestamp_start": "2026-12-27T05:20:00Z",
+      "timestamp_end": "2026-12-27T12:39:22Z",
+      "intent": "Test quality and gate for the schema branch",
+      "before": {
+        "assumptions": "All 8 stages passed codeanalyzer and security",
+        "risk": "tests green by luck or by the machine"
+      },
+      "plan": ".bot/schema/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "findings 1-10; temporary source edits all reverted"
+        },
+        {
+          "paths": [
+            ".bot/schema/tester/v1/result.md",
+            ".bot/schema/tester/v1/verdict.json",
+            ".bot/schema/tester/v1/coverage.json",
+            ".bot/schema/test-report.json"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "gate on 16d6702a6, findings 6-9 rechecked with faults, coverage"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "two minor notes; no baseline-failures.txt on the branch"
+      }
+    },
+    {
+      "id": "a9ba8158-7839-4a8b-bb8b-6ca8effe404a",
+      "bot": "docs",
+      "timestamp_start": "2026-12-27T11:52:55Z",
+      "timestamp_end": "2026-12-27T11:52:55Z",
+      "intent": "Document the schema branch",
+      "plan": ".bot/schema/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/schema.md",
+            "doc",
+            "docs/modules",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "17 of 18 points"
+        }
+      ],
+      "after": {
+        "status": "waiting",
+        "notes": "Point 16 waits for the coder"
+      }
+    },
+    {
+      "id": "15f8cb9a-7a57-4543-a0b0-c082c618e577",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-27T12:25:00Z",
+      "timestamp_end": "2026-12-27T12:42:00Z",
+      "intent": "Last word on schema: v1 findings, the docs page, anything unread",
+      "before": {
+        "assumptions": "reading only; the machine is in use",
+        "risk": "claims not run"
+      },
+      "plan": ".bot/schema/auditor/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/auditor/v2/report.md",
+            ".bot/schema/auditor/v2/verdict.json",
+            ".bot/schema/auditor/summary.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "v1 settled; schema.md:154 overstates what a signed answer can't do"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "one docs line, no code change"
+      }
+    }
+  ]
+}

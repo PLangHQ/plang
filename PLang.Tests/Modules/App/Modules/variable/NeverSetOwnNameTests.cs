@@ -125,13 +125,13 @@ public class NeverSetOwnNameTests : NeverSetFixture
 
     // F9
     [Test]
-    public async Task F9_AFieldTheLastAnswerDoesNotHave_IsNull()
+    public async Task F9_AFieldTheLastAnswerDoesNotHave_Stops()
     {
         var result = await Run("variable.set(Name=%u%, Value={\"name\": \"a\"})",
             "variable.get(Name=%u%); condition.if(Left=%!data.phone%, Operator=\"==\", Right=null) { variable.set(Name=%r%, Value=true) }");
 
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(await Held("r")).IsEqualTo("true");
+        await Stops(result, "%!data.phone%");
+        await Assert.That(await IsSet("r")).IsFalse();
     }
 
     // F10: the node's own error, as it is today
@@ -232,6 +232,37 @@ public class NeverSetOwnNameTests : NeverSetFixture
         await Stops(result, "nope");
         await Assert.That(Output).IsEqualTo("");
         await Assert.That(counter.Calls).IsEqualTo(1);
+    }
+
+    // nor is what stands inside an index called to say what isn't there, and a field before it is named
+    [Test]
+    [Arguments("%d.nope[%counter.next()%]%", 0, "%d% (a dict) has no 'nope'")]
+    [Arguments("%d[%counter.next()%]%", 1, "%d[%counter.next()%]%")]
+    public async Task G10_AMethodInAnIndex_IsNotCalledToSayWhatIsntThere(string path, int calls, string says)
+    {
+        var counter = await Counting("0");
+
+        var result = await Run("variable.set(Name=%d%, Value={a: 1})", $"output.write(Data={path})");
+
+        await Stops(result, says);
+        await Assert.That(counter.Calls).IsEqualTo(calls);
+    }
+
+    [Test]
+    [Arguments("%d.nope[%!goal.name%]%", 0, "%d% (a dict) has no 'nope'")]
+    [Arguments("%d[%!goal.name%]%", 1, "%d[%!goal.name%]%")]
+    public async Task G11_AShortcutInAnIndex_IsNotRunToSayWhatIsntThere(string path, int runs, string says)
+    {
+        var started = 0;
+        await App.actor.list.User.@event.Add(new global::app.@event.code.@this(App.type.list["goal"], "start", global::app.@event.When.before,
+            (item, result, _) => { if (((global::app.goal.@this)item).Name == "Goal") started++; return Task.FromResult(result); },
+            App.actor.list.User, global::app.@event.code.@this.Always));
+        await Run("variable.set(Name=%!app.event.setting.goal%, Value=\"all\")", "variable.set(Name=%d%, Value={a: 1})");
+
+        var result = await (await Goal("Asks", $"output.write(Data={path})")).Start(Ctx);
+
+        await Stops(result, says);
+        await Assert.That(started).IsEqualTo(runs);
     }
 
     // G5: a build reads steps naming variables set only at run

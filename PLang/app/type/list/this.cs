@@ -24,6 +24,15 @@ public sealed partial class @this
         Scan();
     }
 
+    /// <summary>The schemas: the types this app's schema files are, made by the first step that asks for one. A sub app has
+    /// its maker's, whichever of them asks first.</summary>
+    internal global::app.type.schema.list.@this schema => _maker?.schema ?? _schema
+        ?? System.Threading.Interlocked.CompareExchange(ref _schema, new(this), null) ?? _schema;
+    private global::app.type.schema.list.@this? _schema;
+
+    // The list of the app that made this one's; null for a root app's, and for the code's.
+    private readonly @this? _maker;
+
     /// <summary>An app's types: a layer of its own over <paramref name="under"/>, the list its origin answers, which it
     /// holds whole as its first row and reads through — no entry copied, so a type it reaches is that list's own object.
     /// What it loads is its layer's alone, read from the facts of its own code, and a kind it adds to a type below is
@@ -32,6 +41,8 @@ public sealed partial class @this
     {
         code = new Code();
         Reader = new reader.layer(under.Reader);
+        // the list under a root app's is the code's, every app's: its schemas are no app's files
+        _maker = under.Under.Length == 0 ? null : under;
         // the scan is the list under's: this list reads no class of its own until it loads one
         base.Add(under);
     }
@@ -58,10 +69,15 @@ public sealed partial class @this
     public global::app.type.kind.@this Kind(string type, string? kind)
     {
         var root = Named(type)?.kind;
-        var had = string.IsNullOrEmpty(kind) ? root : root?[kind] ?? root?.Coin(kind);
+        var had = string.IsNullOrEmpty(kind) ? root : root?[kind] ?? Coin(root, kind);
         return had is { Owner: not null } ? had
             : string.IsNullOrEmpty(kind) ? new app.type.@this(type).kind : new global::app.type.kind.@this(kind!);
     }
+
+    // The kind a type of others has for the one named `name`, `kind` being its own; null when it is of nothing. A name no
+    // type answers to is handed on as it is: what may be of it is the kind's to say.
+    private global::app.type.kind.@this? Coin(global::app.type.kind.@this? kind, string name)
+        => kind?.Coin(Named(name) ?? new app.type.@this(name));
 
     // The kind a type holds that answers to the key — by name, alias, MIME or extension; a type's own
     // format answers as its empty kind. Null when no type holds one. Registration keeps a MIME or an
@@ -123,11 +139,17 @@ public sealed partial class @this
     /// <summary>
     /// The format content of this MIME is — a kind of the type that reads it: <c>image/png</c> → image's png,
     /// <c>text/plain</c> → text's own, <c>application/json; charset=utf-8</c> → item's json, <c>video/mp4</c> →
-    /// binary's mp4. A MIME no format answers to is opaque bytes: binary's own. The format decodes and encodes
-    /// its content.
+    /// binary's mp4. One no format answers to is of the format it says it is written in, after its <c>+</c>:
+    /// <c>application/problem+json</c> → item's json. Any other is opaque bytes: binary's own. The format decodes and
+    /// encodes its content.
     /// </summary>
     public global::app.type.kind.@this Mime(string mime)
-        => !string.IsNullOrEmpty(mime) && Find(mime) is { } kind ? kind : this["binary"].kind;
+    {
+        if (string.IsNullOrEmpty(mime)) return this["binary"].kind;
+        if (Find(mime) is { } kind) return kind;
+        var name = mime.Split(';')[0];
+        return name.LastIndexOf('+') is var plus and > 0 && Format(name[(plus + 1)..]) is { } its ? its : this["binary"].kind;
+    }
 
     /// <summary>
     /// The format <paramref name="named"/> names — by MIME (<c>application/plang</c>), name or alias (<c>json</c>), or
@@ -180,7 +202,8 @@ public sealed partial class @this
     public app.type.@this this[app.type.@this type, actor.context.@this context] => Entry(type);
 
     // The list's entry for type, its kind named by the kind it carries.
-    private app.type.@this Entry(app.type.@this type) => Full(type, type.kind is { IsEmpty: false } k ? k.Name : null);
+    // One those two names don't say all of is itself.
+    private app.type.@this Entry(app.type.@this type) => type.IsNested ? type : Full(type, type.kind is { IsEmpty: false } k ? k.Name : null);
 
     /// <summary>
     /// Index by CLR type — the type entity for a live CLR type's plang identity, or null when
@@ -244,7 +267,7 @@ public sealed partial class @this
     {
         var made = kind == null ? null
             : entry?.kind[kind] is { } match ? (match.IsEmpty ? null : match)
-            : entry?.kind.Coin(kind) ?? new global::app.type.kind.@this(kind);
+            : Coin(entry?.kind, kind) ?? new global::app.type.kind.@this(kind);
         if (entry != null && made == null && !strict && template == null) return entry;
         // kept: answered with nothing made
         var key = (entry, name, made?.Name, strict, template?.Name);
@@ -337,8 +360,15 @@ public sealed partial class @this
         // An item class is named by its own class above; a raw C# shape by the type that owns it.
         if (Types.FirstOrDefault(t => t.Owns(type)) is { } owner)
             return (owner.Name, null);
-        if (ContainerFamily(type) is { } fam) return (fam.Family, Face(PlangName(fam.Element)));
-        return ("clr", null);
+        if (ContainerFamily(type) is not { } fam) return ("clr", null);
+        if (fam.Family == "dict")
+        {
+            var element = fam.Element;
+            while (ContainerFamily(element) is { Family: "list" } row) element = row.Element;
+            // plang has no dict of those, and nothing checks them: a dict of any
+            if (global::app.type.schema.field.@this.Of(new app.type.@this(PlangName(element).Name)) == null) return ("dict", null);
+        }
+        return (fam.Family, Face(PlangName(fam.Element)));
     }
 
     /// <summary>The name a C# class prints as — the kind rides in the name for a family

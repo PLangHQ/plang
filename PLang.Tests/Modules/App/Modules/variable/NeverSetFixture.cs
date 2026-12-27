@@ -7,8 +7,47 @@ namespace PLang.Tests.App.Modules.variable;
 public abstract class NeverSetFixture : System.IAsyncDisposable
 {
     protected readonly string Dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-never-" + System.Guid.NewGuid().ToString("N")[..10]);
-    protected readonly global::app.@this App;
+    protected global::app.@this App { get; private set; }
     private CapturedOutput? _output;
+
+    /// <summary>The test's app made a root of its own: what asks its user (a file outside the app) is then asked of
+    /// this app, not of the parent every test shares. Before anything is run.</summary>
+    protected async Task Rooted()
+    {
+        await App.DisposeAsync();
+        App = global::PLang.Tests.Root.App(Dir).Testing();
+    }
+
+    /// <summary>The app made one test's own, as a test run makes it, so the apps inside it on this folder open its
+    /// stores. Before anything is run.</summary>
+    protected async Task AsOneTest()
+    {
+        await App.DisposeAsync();
+        App = await global::PLang.Tests.Parent.App(Dir).OneTest();
+    }
+
+    /// <summary>From here the test runs in another app inside this one, on the same folder: one that has read and held
+    /// nothing. The first one stays open (their store is one) until the test ends.</summary>
+    protected void Another()
+    {
+        _first ??= App;
+        App = _first.actor.list.User.Sub(Dir);
+    }
+
+    private global::app.@this? _first;
+
+    /// <summary><paramref name="work"/> run in a sub app of the test's app, which has ended when this answers. Only a weak
+    /// reference to it comes out.</summary>
+    protected async Task<System.WeakReference> InAnEndedSubApp(System.Func<Task> work)
+    {
+        var first = App;
+        var sub = first.actor.list.User.Sub(Dir);
+        App = sub;
+        try { await work(); }
+        finally { App = first; }
+        await sub.DisposeAsync();
+        return new System.WeakReference(sub);
+    }
 
     protected NeverSetFixture()
     {
@@ -26,6 +65,7 @@ public abstract class NeverSetFixture : System.IAsyncDisposable
     public async System.Threading.Tasks.ValueTask DisposeAsync()
     {
         await App.DisposeAsync();
+        if (_first != null) await _first.DisposeAsync();
         if (System.IO.Directory.Exists(Dir)) System.IO.Directory.Delete(Dir, true);
     }
 

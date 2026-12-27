@@ -41,6 +41,38 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     /// (<c>.replace("a", %b%)</c>); most steps hold none.</summary>
     internal virtual IEnumerable<variable.@this> Inside => [];
 
+    /// <summary>Whether reading this step runs something: a method, a goal of plang's (a shortcut), or one in a variable
+    /// written inside it.</summary>
+    internal virtual async System.Threading.Tasks.ValueTask<bool> Runs(global::app.actor.context.@this context)
+    {
+        if (!IsLookup) return true;
+        foreach (var variable in Inside)
+            if (await variable.Code.Runs(context)) return true;
+        return false;
+    }
+
+    /// <summary>The type this step leads to on a value of <paramref name="type"/>, as far as that says: <c>item</c> when it
+    /// may be anything, null when a value of it surely has no such thing. Nothing is read.</summary>
+    internal virtual global::app.type.@this? Of(global::app.type.@this type) => Type.Types!["item"];
+
+    /// <summary>What a value of <paramref name="type"/> has by <paramref name="name"/>: the field a schema says, else the
+    /// value's own member (<c>count</c>), else what a dict of one type is of. Null when a schema names the fields and this is
+    /// none of them, nor one that a part of it may have. A field that an option may say more of is <c>item</c>. On a list a
+    /// number is a row, and any other name isn't known: it may be the list's own, or its first row's.</summary>
+    private protected global::app.type.@this? Field(global::app.type.@this type, string name)
+    {
+        var any = Type.Types!["item"];
+        if (type.kind is global::app.type.item.list.kind.element.@this)
+            return int.TryParse(name, out _) ? Type.Types!.schema.Each(type) ?? any : any;
+        var schema = type.Schema;
+        if (schema?.IsOpen(name) == true) return any;
+        // one that only a part names is, in a dict of one type, of that type too
+        if (schema?.Of(name) is { } field) return type.Element == null || schema.Property[name] != null ? field : any;
+        if (type.Property?[name] != null) return any;
+        if (type.Element is { } element) return element;
+        return schema is { IsAny: false } && schema.Naming(name, isField: false).Count == 0 ? null : any;
+    }
+
     /// <summary>Its one step on <paramref name="previous"/> — the root has none.</summary>
     public abstract System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context);
@@ -52,17 +84,61 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         => System.Threading.Tasks.ValueTask.FromResult(context.Error(new global::app.error.@this(
             $"'{Text}' can't be written to — a {Kind} answers a value, it holds none.", "VariableNotWritable", 400)));
 
-    /// <summary>Its write on <paramref name="parent"/>, knowing whether that is the variable's binding
-    /// (<paramref name="binding"/>). Most steps are the same either way.</summary>
-    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
-        global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding) => Set(parent, value, context);
+    /// <summary>What a value that says what is in it asks of what is written into it.</summary>
+    internal enum Asked : byte
+    {
+        /// <summary>All that the type of the field or the row says: the step wrote it.</summary>
+        All,
 
-    /// <summary>Its step, then the steps after it; a step that fails or reaches nothing answers there.</summary>
+        /// <summary>Only that it is the type: it is empty, there for the next write to go into.</summary>
+        Type,
+
+        /// <summary>Nothing: it was asked where it was changed.</summary>
+        Nothing,
+    }
+
+    /// <summary>Its write on <paramref name="parent"/>, knowing whether that is the variable's binding
+    /// (<paramref name="binding"/>), and what is asked of the value. Most steps are the same either way.</summary>
+    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Set(global::app.data.@this? parent, object? value,
+        global::app.actor.context.@this context, bool binding, Asked asked) => Set(parent, value, context);
+
+    // Writes `value` into what `parent` holds, at `key`.
+    private protected System.Threading.Tasks.ValueTask<global::app.data.@this> Put(global::app.data.@this parent, string key, bool isIndex,
+        object? value, global::app.actor.context.@this context, bool binding, Asked asked)
+        => asked == Asked.Nothing || parent.Peek().Type.Takes((value as global::app.data.@this)?.Peek() ?? value as global::app.type.item.@this)
+            ? parent.Set(key, isIndex, value, keeps: binding) : Check(parent, key, isIndex, value, context, binding, asked);
+
+    private static async System.Threading.Tasks.ValueTask<global::app.data.@this> Check(global::app.data.@this parent, string key, bool isIndex,
+        object? value, global::app.actor.context.@this context, bool binding, Asked asked)
+    {
+        var data = value as global::app.data.@this ?? new global::app.data.@this(key, value, context: context);
+        // read, it may be one that is written as it is
+        if (parent.Peek().Type.Takes(await data.Value())) return await parent.Set(key, isIndex, data, keeps: binding);
+        var written = await new global::app.type.schema.make.@this(context).Write(parent, key, isIndex, data, asked == Asked.Type);
+        if (written == null) return await parent.Set(key, isIndex, value, keeps: binding);
+        // no such field: nothing is written, and the variable says why
+        if (!written.Success || !written.IsInitialized) return written;
+        parent.SetValue(written.Peek());
+        return parent;
+    }
+
+    /// <summary>Where it stands in the value it steps on, as a problem says it (<c>address</c>, <c>[0]</c>).</summary>
+    private protected virtual System.Threading.Tasks.ValueTask<string> Place(global::app.actor.context.@this context) => new(Text);
+
+    /// <summary><paramref name="refused"/>, the answer of a write into what this step reaches, said from the value it steps
+    /// on.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Placed(global::app.data.@this refused,
+        global::app.actor.context.@this context)
+        => refused.Error is global::app.error.ValidationError { validation: not null } error
+            ? context.Error(error.At(await Place(context))) : refused;
+
+    /// <summary>Its step, then the steps after it; a step that fails or reaches nothing answers there. The walk goes
+    /// on into a field that wasn't sent, whose type says what is in it.</summary>
     internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Read(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
         var data = await Start(previous, context);
-        return Next is null || !data.Success || !data.IsInitialized ? data : await Next.Read(data, context);
+        return Next is null || !data.Success || !data.IsInitialized && !data.IsUnsent ? data : await Next.Read(data, context);
     }
 
     /// <summary>The value in <paramref name="parent"/>'s slot at this step, for a write that goes further in. By default
@@ -76,12 +152,13 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Writes <paramref name="value"/>: the last step sets itself on <paramref name="parent"/>; any other step
     /// takes its slot in the parent and hands it to the next. A slot holding nothing leaves the write nowhere to land.
-    /// Whether <paramref name="parent"/> is the variable's binding (<paramref name="binding"/>) is the root's to say.</summary>
-    internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(
-        global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding = false)
+    /// Whether <paramref name="parent"/> is the variable's binding (<paramref name="binding"/>) is the root's to say, and
+    /// what is asked of the value (<paramref name="asked"/>) is the writer's.</summary>
+    internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.data.@this? parent, object? value,
+        global::app.actor.context.@this context, bool binding = false, Asked asked = Asked.All)
     {
-        if (parent is null) return Next is null ? await Set(parent, value, context, binding) : context.NotFound(Text);
-        var written = await Landed(parent, value, context, binding);
+        if (parent is null) return Next is null ? await Set(parent, value, context, binding, asked) : context.NotFound(Text);
+        var written = await Landed(parent, value, context, binding, asked);
         // a write that landed in parent, at this step or deeper, changed what parent covers — whether a level repointed
         // or the rebuild stopped in place below (a structure, a domain object, a bag)
         if (written.Success) parent.Changed();
@@ -92,11 +169,12 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     // new one in the slot, which this step then writes into the parent, so each step up holds a new value too. A node
     // changed where it stands (a program's structure, a domain object, a binding's Properties) is the same instance
     // after the write, and the rebuild ends there.
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Landed(
-        global::app.data.@this parent, object? value, global::app.actor.context.@this context, bool binding)
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Landed(global::app.data.@this parent, object? value,
+        global::app.actor.context.@this context, bool binding, Asked asked)
     {
-        if (Next is null) return await Set(parent, value, context, binding);
+        if (Next is null) return await Set(parent, value, context, binding, asked);
         var found = await Slot(parent, context);
+        if (found.IsUnsent) found = await Empty(found, context);
         if (!found.Success) return found;
         if (!found.IsInitialized)
             return context.Error(new global::app.error.@this(
@@ -105,13 +183,20 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
         // the slot is a Data of the write's own: the parent's value hands its row's copy (a dict's, a list's), so the row
         // that value holds stays as it was
         var held = found.Peek();
-        var written = await Next.Write(found, value, context);
-        if (!written.Success) return written;
+        var written = await Next.Write(found, value, context, asked: asked);
+        if (!written.Success) return await Placed(written, context);
         // a write that left the slot's value as it was wrote it where it stands (a domain object's member, a program's
         // structure): it ran once, there, and the rebuild ends
         if (ReferenceEquals(found.Peek(), held)) return written;
-        var rebuilt = await Set(parent, found, context, binding);
+        var rebuilt = await Set(parent, found, context, binding, Asked.Nothing);
         return rebuilt.Success ? written : rebuilt;
+    }
+
+    // What the field `unsent`, which wasn't sent, is for a write that goes into it.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Empty(global::app.data.@this unsent, global::app.actor.context.@this context)
+    {
+        var empty = await new global::app.type.schema.make.@this(context).Empty(unsent.Type);
+        return empty.Success ? empty.Copy(unsent.Name) : await Placed(empty, context);
     }
 
     /// <summary>Its <c>.pr</c> form, in every view: one object under its kind — <c>{"property": "address"}</c>.</summary>

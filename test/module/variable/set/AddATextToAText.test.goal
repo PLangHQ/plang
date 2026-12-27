@@ -1,0 +1,5 @@
+/ adding a text to a text is the two of them written as one (219)
+AddATextToAText
+- set %note% = "hello"
+- add " world" to %note%
+- assert %note% equals "hello world"

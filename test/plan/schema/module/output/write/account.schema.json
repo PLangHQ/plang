@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "password": { "type": "string", "format": "sensitive", "minLength": 12 }
+  },
+  "required": ["name", "password"]
+}

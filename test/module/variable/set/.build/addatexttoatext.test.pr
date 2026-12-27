@@ -1,0 +1,159 @@
+{
+  "name": "AddATextToAText",
+  "comment": "adding a text to a text is the two of them written as one (219)",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %note% = \"hello\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%note%",
+              "variable": [
+                {
+                  "text": "%note%",
+                  "code": [
+                    {
+                      "variable": "note"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "add \" world\" to %note%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%note%",
+              "variable": [
+                {
+                  "text": "%note%",
+                  "code": [
+                    {
+                      "variable": "note"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%note% world",
+              "variable": [
+                {
+                  "text": "%note%",
+                  "code": [
+                    {
+                      "variable": "note"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %note% equals \"hello world\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello world"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%note%",
+              "variable": [
+                {
+                  "text": "%note%",
+                  "code": [
+                    {
+                      "variable": "note"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AddATextToAText.test.goal",
+  "hash": "1e3928ebeea66aa92f3bbcc7517874b68e43922f340cb58914c6f3975e90e00e"
+}

@@ -144,44 +144,43 @@ public sealed class Operator
     }
 
     /// <summary>
-    /// IS-A: does the left value's type satisfy the named type (right operand)? The right is the type's name read
-    /// as a value (<see cref="data.@this.Held"/>: a formal <c>"ask"</c> is the word ask). The left follows its
-    /// reference to the Data it names, unread (<c>%said% is ask</c> asks what %said% holds; a reference to nothing
-    /// is no type: false), and that Data answers from its provenance chain — <c>%f% is file</c> never reads the
-    /// file. Only a miss on a value not yet read (a file reference asked <c>is dict</c>) reads it, since that
-    /// question examines the content. A type name the developer wrote that does not exist is their error.
+    /// Whether the left value is one of what the right names: a type, a kind, or a schema. The right is the word read as
+    /// a value (<see cref="data.@this.Held"/>: a formal <c>"ask"</c> is the word ask). The left is followed to the Data
+    /// its variable names (<c>%said% is ask</c> asks what %said% holds), and that answers
+    /// (<see cref="data.@this.Is(string, actor.context.@this)"/>). A left that failed, or names nothing, is the answer
+    /// whatever the word is. When the value isn't one, a word that names nothing is an error.
     /// </summary>
     private static async Task<Answer> IsType(data.@this? left, data.@this? right, actor.context.@this context)
     {
         if (left == null || right == null) return Answer(context, false);
+        // asked before the word is read: read, one from a variable looks like any text
+        var isStep = right.Peek() is global::app.type.item.source { IsBuilt: true, HasVariable: false };
         var typeName = (await right.Held()).ToString();
         if (!right.Success) return Failed(right, context);
         if (string.IsNullOrWhiteSpace(typeName)) return Answer(context, false);
-        // the word names a type or a kind: the value answers which it is
         var types = context.App.type.list;
-        if (!types.Contains(typeName) && !types.HasKind(typeName))
-            return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
-        if (!left.Success) return Failed(left, context);
-        var value = await left.Follow(context);
-        if (!value.IsInitialized) return Answer(context, false);
-        if (value.Is(typeName, types)) return Answer(context, true);
-        if (value.Peek() is { IsFinal: false })
+        try
         {
-            // `is dict` on a reference not yet read examines its content: its value is read, a json source parsed
-            // once and kept — then the value answers from its retained chain
-            _ = await value.Value();
-            if (!value.Success) return Failed(value, context);
-            return Answer(context, value.Is(typeName, types));
+            // followed once: the left may be a call
+            if (left.Success && await left.Follow(context) is var value)
+            {
+                if (await value.Is(typeName, context)) return Answer(context, true);
+                if (!value.Success) return Failed(value, context);
+            }
+            // no such value: then the word has to name something
+            if (!types.Contains(typeName) && !types.HasKind(typeName) && !await types.schema.Has(typeName, isStep, context))
+                return Refused(context, $"Unknown type '{typeName}'", "UnknownType");
         }
-        return Answer(context, false);
+        catch (global::app.error.AppException unread) { return Failed(context.Error(unread.Error), context); }
+        return left.Success ? Answer(context, false) : Failed(left, context);
     }
 
     /// <summary>
     /// A value's own truth, as an answer — a condition with no Operator, <c>isnotempty</c> (and, inverted,
     /// <c>isempty</c>), and each side of <c>and</c>/<c>or</c>. The value answers through the truthiness door
-    /// (<see cref="data.@this.ToBooleanAsync"/>): what doesn't exist — a reference to nothing, an operand left
-    /// out — is not truthy, with no error. A failed operand, failed before it was asked or on the way (a parse,
-    /// a read), is the answer.
+    /// (<see cref="data.@this.ToBooleanAsync"/>): an operand left out, or a field a schema has that wasn't
+    /// sent, is not truthy, with no error. A failed operand, failed before it was asked or on the way (a parse,
+    /// a reference to nothing), is the answer.
     /// </summary>
     public static async Task<Answer> Truth(data.@this? data, actor.context.@this context)
     {
@@ -193,8 +192,8 @@ public sealed class Operator
 
     private static async Task<Answer> Equal(data.@this? left, data.@this? right, actor.context.@this context)
     {
-        // Each operand as it holds (Data.Held): a reference to nothing is null, so `%event.guest% == null` is
-        // true; an operand whose read failed is the answer.
+        // Each operand as it holds (Data.Held): a field a schema has that wasn't sent is null, so `%form.phone% == null`
+        // is true; an operand whose read failed (a reference to nothing) is the answer.
         var rv = right == null ? null : await right.Held();
         if (right is { Success: false }) return Failed(right, context);
         var lv = left == null ? null : await left.Held();
@@ -224,8 +223,8 @@ public sealed class Operator
 
     // Membership — the ITEM owns the answer (text substring, list element
     // equality through THE comparison entry, dict key, directory listing).
-    // Each side as it holds (Data.Held): a reference to nothing is null, which contains nothing; a side whose read
-    // failed is the answer.
+    // Each side as it holds (Data.Held): a field a schema has that wasn't sent is null, which contains nothing; a side
+    // whose read failed is the answer.
     private static async Task<Answer> Contains(data.@this? left, data.@this? right, actor.context.@this context)
     {
         if (left == null || right == null) return Answer(context, false);
@@ -237,8 +236,8 @@ public sealed class Operator
     }
 
     // How one text stands to another: startswith/endswith are text questions, so a non-text answers through its
-    // canonical text form. Each side as it holds (Data.Held): a reference to nothing is null, which is no text; a side
-    // whose read failed is the answer.
+    // canonical text form. Each side as it holds (Data.Held): a field a schema has that wasn't sent is null, which is no
+    // text; a side whose read failed is the answer.
     private static async Task<Answer> Worded(data.@this? left, data.@this? right, actor.context.@this context,
         Func<string, string, bool> stands)
     {

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "a snapshot loses or changes lists of text (make.Entry parses a string's content as json); a row still holds the whole value (a closure; list of order has a holder, S537 red)" }

@@ -65,8 +65,11 @@ public partial class ask : IContext
     // answer is a sensitive value of what the user wrote.
     public async Task<data.@this> Start()
     {
+        // before anyone is asked: a secret that is given must be known to be one
+        var isSensitive = await Sensitive.ToBooleanAsync();
+        if (!Sensitive.Success) return Sensitive;
         var answer = await Answer();
-        if (!answer.Success || !answer.IsInitialized || !await Sensitive.ToBooleanAsync()
+        if (!answer.Success || !answer.IsInitialized || !isSensitive
             || answer.Peek() is global::app.type.item.sensitive.@this) return answer;
         return Context.Ok(new global::app.type.item.sensitive.@this((await answer.Value())?.ToString() ?? "",
             Context.App.type.list[typeof(global::app.type.item.sensitive.@this)]));

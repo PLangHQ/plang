@@ -76,37 +76,15 @@ public sealed class OpenAi : ILlm
         // %vars% in the message content (e.g. %goalForLlm%) are resolved when Messages materializes —
         // a template=plang container resolves its string leaves at .Value() (dict/list.Value).
         var messages = CloneMessages(rawMessages);
-        string? schema;
-
-        // Serialize Schema at the LLM boundary. Schema is `Data<object>?` because the
-        // builder LLM may store it as a structured value (dict/list from a JSON
-        // literal in .goal source) or as a free-form string (YAML/XML/prose). The LLM
-        // expects text — JSON-serialize structured values, pass text through as-is.
-        // An ABSENT/empty schema slot is "no schema" — asked via its truthiness
-        // (an absent slot holds the null item, which is not truthy).
-        async System.Threading.Tasks.Task<string?> SchemaOf(query a)
-        {
-            if (a.Schema == null || !await a.Schema.ToBooleanAsync()) return null;
-            // The schema writes ITSELF through the Text serializer: a free-form json/yaml string
-            // rides bare (as authored), a structured value (dict/list from a .goal json literal)
-            // renders as json. NEVER STJ on the wrapper — that emitted the value's C# property bag
-            // ({"Cacheable":…,"IsLeaf":…}) instead of the schema.
-            using var ms = new System.IO.MemoryStream();
-            await context.App.type.list["text"].kind.Encode(ms, a.Schema, context);
-            return System.Text.Encoding.UTF8.GetString(ms.ToArray());
-        }
-
-        // Format slot — absent/empty is "no explicit format" (not truthy), so the
-        // schema-implies-json fallback can fire.
-        async System.Threading.Tasks.Task<string?> FormatOf(query a)
-            => a.Format == null || !await a.Format.ToBooleanAsync() ? null : (await a.Format.Value())?.ToString();
+        var format = await action.Kind();
+        var shape = await action.Shape();
+        if (!shape.Success) return shape;
 
         // a record that refuses what the step wrote answers why
         if (await action.Conversation.Value() is not { } conversation) return context.Error(action.Conversation.Error!);
         if (await action.Limit.Value() is not { } limit) return context.Error(action.Limit.Error!);
         // the conversation continued rides on the response it continues: its messages, and its schema when this
-        // query gives none
-        schema = await SchemaOf(action);
+        // query gives none, nor a format that schema's answer isn't in
         if (conversation.Continue is { } continued)
         {
             // a conversation continues an llm answer — the response carries its messages; a value that carries none
@@ -118,14 +96,37 @@ public sealed class OpenAi : ILlm
                     $"a conversation continues an llm answer; %{previous.Name}% isn't one", "ConversationInvalid", 400));
             messages.InsertRange(0, history.Clr<List<LlmMessage>>() ?? new List<LlmMessage>());
             var said = new global::app.data.@this("Schema", previous.Properties["Schema"], parent: previous);
-            if (said.HasValue) schema ??= (await said.Value())?.ToString();
+            if (shape.Peek().IsNull && said.HasValue && format is null or "json") shape = said;
         }
+
+        // What the answer is made (null for free words, and for no schema), and what the model is told of it. One that was
+        // kept is opened here, so what is sent and what is checked are one.
+        global::app.type.@this? type = null;
+        string? schema = null;
+        try
+        {
+            if (await shape.Value() is global::app.type.@this written)
+            {
+                type = await app.type.list.schema.Open(written, context);
+                schema = await new global::app.type.schema.serializer.Writer(context).Text(type);
+            }
+            else if (!shape.Peek().IsNull)
+            {
+                // words are sent bare, and an object of them as json
+                using var stream = new System.IO.MemoryStream();
+                await app.type.list["text"].kind.Encode(stream, shape, context);
+                schema = Encoding.UTF8.GetString(stream.ToArray());
+            }
+        }
+        catch (AppException refused) { return context.Error(refused.Error); }
+        if (!shape.Success) return shape;
 
         // Snapshot originals BEFORE format mutation
         var originalMessages = CloneMessages(messages);
 
-        // Append format/schema instruction
-        var formatInstruction = BuildFormatInstruction(await FormatOf(action), schema);
+        // Append format/schema instruction: the answer to a schema is json when the step names no format
+        var effectiveFormat = format ?? (schema != null ? "json" : null);
+        var formatInstruction = BuildFormatInstruction(effectiveFormat, schema);
         if (formatInstruction != null)
         {
             var systemMsg = messages.Find(m => m.Role == "system");
@@ -152,13 +153,14 @@ public sealed class OpenAi : ILlm
             && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
         if (!skipped && (await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
         {
-            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), schema, await FormatOf(action));
+            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), schema, format);
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);
             // A missing key returns the null citizen (Ok(null) → Peek is null.this),
             // which is a real instance — test .IsNull, not a C# != null reference check.
-            if (cached.Success && cached.Peek() is { IsNull: false })
+            if (cached.Success && cached.Peek() is { IsNull: false } && await RestoreFromCache(cached, type) is { } kept)
             {
-                return await RestoreFromCache(cached);
+                SetProp(kept, "Schema", (object?)type ?? schema);
+                return kept;
             }
         }
 
@@ -173,7 +175,7 @@ public sealed class OpenAi : ILlm
                 {
                     ["name"] = t.Name,
                     ["description"] = "",
-                    ["parameters"] = BuildParamSchema(t.Declared)
+                    ["parameters"] = BuildParamSchema(t.Declared, context)
                 }
             }).ToList();
         }
@@ -280,15 +282,15 @@ public sealed class OpenAi : ILlm
                     : $"LLM response ended abnormally (finish_reason={finishReason}).";
                 return context.Error(new ActionError(msg, key, 400)
                 {
-                    Details = new Dictionary<string, object?>
+                    Detail = (global::app.type.item.dict.@this)item.Create(new Dictionary<string, object?>
                     {
                         ["FinishReason"] = finishReason,
-                        ["RawResponse"] = content,
+                        ["RawResponse"] = content == null ? null : await Raw(content, null, type, context),
                         ["Model"] = model,
                         ["PromptTokens"] = totalPromptTokens,
                         ["CompletionTokens"] = totalCompletionTokens,
                         ["Limit"] = limit
-                    }
+                    }, context)
                 });
             }
 
@@ -355,37 +357,46 @@ public sealed class OpenAi : ILlm
             }
 
             // --- No tool calls — content response ---
-            var rawResponse = content ?? "";
+            var result = await Answer(content ?? "", effectiveFormat, type, context);
+            // by everything that keeps the answer's characters or shows them
+            var raw = await Raw(content ?? "", result, type, context);
+            await (context.App.debug?.Response(raw.ToString(), context) ?? Task.CompletedTask);
 
-            // --- Format extraction ---
-            var effectiveFormat = await FormatOf(action) ?? (schema != null ? "json" : null);
-            var extracted = ExtractResponse(rawResponse, effectiveFormat);
-            var result = await Answer(rawResponse, effectiveFormat, context);
+            // --- The schema --- an answer that doesn't fit is asked for again, told what is wrong and nothing of what it
+            // held; any other error (an event that refuses it) is the query's.
+            if (result.Error is ValidationError unfit && type != null && validationRetries < limit.Retry.ToInt64())
+            {
+                await Retry(unfit.Message);
+                continue;
+            }
+            if (!result.Success && type != null) return result;
 
-            // --- JSON validation --- a json answer is used now (checked against the schema): its value is read,
-            // parsing once; one that isn't json is the query's error.
-            if (effectiveFormat == "json")
+            // --- JSON validation --- a json answer is used now: its value is read, parsing once; one that isn't json is
+            // the query's error.
+            if (effectiveFormat == "json" && type == null)
             {
                 await result.Value();
                 if (!result.Success)
                     return context.Error(new ActionError(
                         "Response is not valid JSON", "JsonParseError", 400)
                     {
-                        Details = new Dictionary<string, object?>
+                        Detail = (global::app.type.item.dict.@this)item.Create(new Dictionary<string, object?>
                         {
-                            ["RawResponse"] = rawResponse,
+                            ["RawResponse"] = raw,
                             ["Model"] = model,
                             ["Schema"] = schema
-                        }
+                        }, context)
                     });
             }
 
             // --- Custom validation ---
             if ((action.OnValidateResponse == null ? null : await action.OnValidateResponse.Value()) is { } validator)
             {
-                // The answer is the validator's %response%, in a frame for it — never the caller's own variables.
+                // The answer is the validator's %response%, in a frame for it — never the caller's own variables: the value
+                // the schema made of it, else its text.
                 data.@this validationResult;
-                await using (context.call.Push([new data.@this("response", extracted, context: context)], await context.call.Setting(), validator))
+                object? value = type != null ? result.Peek() : ExtractResponse(content ?? "", effectiveFormat);
+                await using (context.call.Push([new data.@this("response", value, context: context)], await context.call.Setting(), validator))
                     validationResult = await validator.Start(context);
 
                 if (!validationResult.Success)
@@ -394,32 +405,20 @@ public sealed class OpenAi : ILlm
 
                     if (validationRetries >= limit.Retry.ToInt64())
                     {
-                        await context.Actor.Channel[global::app.channel.list.@this.Output].WriteText(
-                            $"  Validation failed (no retries left): {validationError}");
+                        await Debug($"no retries left: {validationError}");
                         return context.Error(new ActionError(
                             $"LLM validation failed: {validationError}",
                             "ValidationFailed", 400));
                     }
 
-                    validationRetries++;
-                    await context.Actor.Channel[global::app.channel.list.@this.Output].WriteText(
-                        $"  Validation failed (retry {validationRetries}/{limit.Retry}): {validationError}");
-                    messages.Add(new LlmMessage
-                    {
-                        Role = "user",
-                        Content = "Your response failed validation: "
-                               + validationError
-                               + "\nPlease fix and try again."
-                    });
+                    await Retry(validationError);
                     continue; // re-query
                 }
             }
 
             // --- The conversation as sent (pre-mutation originals) and the answer: what a later query continues ---
-            originalMessages.Add(new LlmMessage { Role = "assistant", Content = rawResponse });
+            originalMessages.Add(new LlmMessage { Role = "assistant", Content = raw.ToString() });
             var conversed = global::app.type.item.@this.Create(originalMessages, context);
-
-            await (context.App.debug?.Response(rawResponse, context) ?? Task.CompletedTask);
 
             // --- Cache store ---
             // Properties are [JsonIgnore] on Data, so store metadata as the value itself
@@ -427,14 +426,8 @@ public sealed class OpenAi : ILlm
             {
                 var cacheEntry = new Dictionary<string, object?>
                 {
-                    // Store the UNWRAPPED native value (result.Value), not the raw
-                    // JsonElement: a JsonElement does not survive the cache's disk
-                    // serialization — Normalize reflects it to {"valuekind":"Object"},
-                    // losing all content, so every cached JSON response would restore
-                    // empty. The answer is read here (the cache keeps the value, not its unread bytes),
-                    // so it rides as a native dict/list (or scalar) that serializes round-trip.
-                    ["Value"] = await result.Value(),
-                    ["RawResponse"] = rawResponse,
+                    // the answer is made again of this, as a fresh one is; what it is to be, the query says
+                    ["RawResponse"] = raw,
                     ["Model"] = model,
                     ["PromptTokens"] = totalPromptTokens,
                     ["CompletionTokens"] = totalCompletionTokens,
@@ -444,14 +437,13 @@ public sealed class OpenAi : ILlm
                     ["ToolCallCount"] = toolCallCount,
                     ["ValidationRetries"] = validationRetries,
                     ["Format"] = effectiveFormat,
-                    ["Schema"] = schema,
                     ["Messages"] = conversed
                 };
                 await app.store.Set(CacheTable, cacheKey, new data.@this("cache", cacheEntry, context: context));
             }
 
             // --- Populate response properties ---
-            SetProp(result, "RawResponse", rawResponse);
+            SetProp(result, "RawResponse", raw);
             SetProp(result, "Model", model);
             SetProp(result, "Messages", conversed);
             SetProp(result, "Temperature", temperature);
@@ -465,12 +457,25 @@ public sealed class OpenAi : ILlm
             SetProp(result, "ToolCallCount", toolCallCount);
             SetProp(result, "ValidationRetries", validationRetries);
             SetProp(result, "Format", effectiveFormat);
-            SetProp(result, "Schema", schema);
+            SetProp(result, "Schema", (object?)type ?? schema);
 
             return result;
         }
 
-        // Loop exited via break (limit.tool or streaming)
+        // The next question tells the model why its answer was refused; the program's output is told nothing of it.
+        async Task Retry(string why)
+        {
+            validationRetries++;
+            await Debug($"retry {validationRetries}/{limit.Retry}: {why}");
+            messages.Add(new LlmMessage { Role = "user", Content = $"Your response failed validation: {why}\nPlease fix and try again." });
+        }
+
+        Task Debug(string text) => context.App.debug?.Write($"llm.query: the answer was refused, {text}", context) ?? Task.CompletedTask;
+
+        // Loop exited via break (limit.tool): the model has given no answer, so nothing was made what the schema says
+        if (type != null)
+            return context.Error(new ActionError(
+                $"the model called tools {toolCallCount} times, all it may, and gave no {type}. Raise limit.tool", "ResponseIncomplete", 400));
         var exitResult = context.Ok(lastContent);
         SetProp(exitResult, "Model", model);
         SetProp(exitResult, "ToolCallCount", toolCallCount);
@@ -666,17 +671,9 @@ public sealed class OpenAi : ILlm
 
     private static string? BuildFormatInstruction(string? format, string? schema)
     {
-        var effectiveFormat = format ?? (schema != null ? "json" : null);
-
-        if (effectiveFormat == null)
-            return null;
-
-        if (effectiveFormat == "json" && schema != null)
-            return $"You MUST respond in JSON, schema: {schema}";
-        if (effectiveFormat == "json")
-            return "You MUST respond in JSON";
-
-        return $"You MUST respond in ```{effectiveFormat}``` code block";
+        if (format == null) return null;
+        return (format == "json" ? "You MUST respond in JSON" : $"You MUST respond in ```{format}``` code block")
+            + (schema != null ? $", schema: {schema}" : "");
     }
 
     // The part of the model's answer its format asks for: the answer as it is when no format was asked; the
@@ -705,20 +702,49 @@ public sealed class OpenAi : ILlm
     /// format's kind (json → json, md → text/md; no format, or one no type reads, is text) — content from
     /// outside, so a birth through its type, left unread until touched. The live answer and the cache replay
     /// both read it here, so a replayed answer is the same value as a fresh one (the cache keeps the plain
-    /// response text, never a parsed object).
+    /// response text, never a parsed object). With a <paramref name="type"/> it is read and made one, and an answer that
+    /// doesn't fit is the <see cref="ValidationError"/>; one that is no json is a text, which doesn't fit either.
     /// </summary>
-    private async Task<data.@this> Answer(string rawResponse, string? format, actor.context.@this context)
+    private async Task<data.@this> Answer(string rawResponse, string? format, global::app.type.@this? type, actor.context.@this context)
     {
         var types = context.App.type.list;
+        var said = ExtractResponse(rawResponse, format);
         // the response's format by its MIME or extension (never an app-wide search by bare name)
         var kind = format != null && types.Format(format) is { Owner: not null } read ? read : types.Mime("text/plain");
-        return await kind.Decode(Encoding.UTF8.GetBytes(ExtractResponse(rawResponse, format)), context);
+        var answer = await kind.Decode(Encoding.UTF8.GetBytes(said), context);
+        if (type == null) return answer;
+        var value = await answer.Value();
+        if (!answer.Success) value = new text(said, types["text"]);
+        // a list of a plain type isn't looked into at its birth (`as list of number`), and what a model answers is
+        if (!type.IsShaped)
+        {
+            var made = await new global::app.type.schema.make.@this(context).Create(type, new data.@this("", value, context: context));
+            if (!made.Success) return made;
+            value = made.Peek();
+        }
+        return await type.Create(value, context);
+    }
+
+    // The characters `said` of an answer that is to be a `type`, as they are kept and shown. When a secret may be in them they
+    // are one: kept whole, and shown as the value `answer` that was made of them, its secrets masked; masked whole when none
+    // was. The characters themselves are never searched for it: a key written twice or a letter written as \u would leave it in.
+    private async Task<item> Raw(string said, data.@this? answer, global::app.type.@this? type, actor.context.@this context)
+    {
+        var types = context.App.type.list;
+        if (type == null || !types.schema.IsSecret(type)) return new text(said, types["text"]);
+        if (answer?.Success != true) return new global::app.type.item.sensitive.@this(said, types["sensitive"]);
+        using var stream = new MemoryStream();
+        var written = await types["text"].kind.Encode(stream, answer, context, global::app.View.Out);
+        return written.Success
+            ? new global::app.type.item.sensitive.@this(said, Encoding.UTF8.GetString(stream.ToArray()), types["sensitive"])
+            : new global::app.type.item.sensitive.@this(said, types["sensitive"]);
     }
 
     // --- Parameter schema ---
 
-    private static Dictionary<string, object> BuildParamSchema(IReadOnlyList<data.@this> parameters)
+    private static Dictionary<string, object> BuildParamSchema(IReadOnlyList<data.@this> parameters, actor.context.@this context)
     {
+        var writer = new global::app.type.schema.serializer.Writer(context);
         if (parameters.Count == 0)
             return new Dictionary<string, object>
             {
@@ -731,10 +757,10 @@ public sealed class OpenAi : ILlm
 
         foreach (var param in parameters)
         {
-            props[param.Name] = new Dictionary<string, string>
-            {
-                ["type"] = MapPlangTypeToJsonSchema(param.Type?.Name, param.Type?.kind is { IsEmpty: false } kind ? kind.Name : null)
-            };
+            // one of any type, or of a type that json schema can't say (a path, a choice), is told as a text; one that says
+            // what is in it, as an object or an array, since no file goes with a tool
+            props[param.Name] = context.App.type.list[param.Type.Unshaped, context] is { Polymorphic: false } type && writer.Write(type) is { } said
+                ? said : new Dictionary<string, object?> { ["type"] = "string" };
             if (param.Peek().IsNull)
                 required.Add(param.Name);
         }
@@ -748,29 +774,6 @@ public sealed class OpenAi : ILlm
             result["required"] = required;
 
         return result;
-    }
-
-    private static string MapPlangTypeToJsonSchema(string? typeName, string? kind = null)
-    {
-        // Post-Stage-2: typeName "number" with kind discriminates precision.
-        // int/long → integer; decimal/double/float → number.
-        if (string.Equals(typeName, "number", System.StringComparison.OrdinalIgnoreCase))
-        {
-            return kind?.ToLowerInvariant() switch
-            {
-                "int" or "long" => "integer",
-                _ => "number"
-            };
-        }
-        return typeName?.ToLowerInvariant() switch
-        {
-            "int" or "long" or "int32" or "int64" => "integer",
-            "double" or "float" or "decimal" => "number",
-            "bool" or "boolean" => "boolean",
-            "list" or "array" => "array",
-            "object" or "dictionary" => "object",
-            _ => "string"
-        };
     }
 
     // --- Caching ---
@@ -828,17 +831,14 @@ public sealed class OpenAi : ILlm
     // --- Helpers ---
 
     /// <summary>
-    /// Restores a cached result from the app's store.
+    /// The answer an earlier query kept in the app's store, made again of its characters as a fresh one is; null when they
+    /// can't be read, or what they say is no <paramref name="type"/>, and the model is asked.
     /// The cache stores metadata as a dictionary since Data.Properties is [JsonIgnore].
     /// </summary>
-    private async Task<data.@this> RestoreFromCache(data.@this cached)
+    private async Task<data.@this?> RestoreFromCache(data.@this cached, global::app.type.@this? type)
     {
-        // Materialize the stored entry — a settings-stored dict round-trips as a lazy wire, so
-        // Peek() alone would hand back the still-encoded slice (neither dict nor clr), and the
-        // Value-unwrap below would silently miss, riding the whole {Value, RawResponse, …} cache
-        // entry back as the result. Value() decodes the wire to its native dict first.
+        // a stored dict is still its characters until it is read
         var cachedValue = await cached.Value();
-        object? resultValue = cachedValue;   // non-container fallback; overridden below by RawResponse
         var props = new Dictionary<string, object?>();
 
         // The cache entry round-trips as a native dict (in-memory) or a clr(json) (through the
@@ -850,42 +850,28 @@ public sealed class OpenAi : ILlm
             global::app.type.clr.@this c => c.Enumerate(cached.Context),
             _ => null
         };
-        if (entries != null)
-        {
-            resultValue = null;
-            foreach (var entry in entries)
-            {
-                if (entry.Name == "Value") { resultValue = entry.Peek(); continue; }
-                // each property read through its Data, so a stored one comes back as what it is, not its wire
-                props[entry.Name] = await entry.Value();
-            }
-        }
+        // each property read through its Data, so a stored one comes back as what it is, not its wire
+        foreach (var entry in entries ?? []) props[entry.Name] = await entry.Value();
 
-        // Authoritative reconstruction: re-parse the round-tripped RawResponse
-        // string with the same logic the live path uses. The plain string
-        // survives disk serialization losslessly, whereas a parsed JsonElement /
-        // native value does not always round-trip its element shape — so trusting
-        // the stored "Value" can yield a list/dict the consumer can't convert.
-        // A dict-navigated prop rides as the native text value — read its backing
-        // string; a legacy raw prop is already a string.
         // An LLM's answer is data from outside, never a template: the store hands its values back
         // unopened (a %name% in them reads as a template's variable there), so the raw response is
         // taken as the text it is — its raw content, never opened through a door that renders it.
         static string? AsText(object? v) => v switch
         {
             string s => s,
-            global::app.type.item.wire.@this => null,   // still encoded: the stored Value stands
+            global::app.type.item.wire.@this => null,   // still encoded
             global::app.type.item.source { RawText: { } raw } => raw,
             global::app.type.item.text.@this t => t.Clr<string>(),
+            global::app.type.item.sensitive.@this secret => secret.Characters,
             _ => null,
         };
-        string? rawResp = AsText(props.GetValueOrDefault("RawResponse"));
-        var result = !string.IsNullOrEmpty(rawResp)
-            ? await Answer(rawResp, AsText(props.GetValueOrDefault("Format")), cached.Context)
-            : cached.Context.Ok(resultValue);
+        if (AsText(props.GetValueOrDefault("RawResponse")) is not { } said) return null;
+        var result = await Answer(said, AsText(props.GetValueOrDefault("Format")), type, cached.Context);
+        if (!result.Success) return null;
         SetProp(result, "Cached", true);
         foreach (var kvp in props)
             SetProp(result, kvp.Key, kvp.Value);
+        SetProp(result, "RawResponse", await Raw(said, result, type, cached.Context));
         return result;
     }
 
@@ -935,12 +921,12 @@ public sealed class OpenAi : ILlm
             }
             return Supplied();
 
-            // the model's arguments, then each name declared with no value it left out
+            // the model's arguments, then each name declared with no value it left out: a field that wasn't sent, of its type
             List<data.@this> Supplied() =>
             [
                 .. arguments,
                 .. declared.Where(d => d.Peek().IsNull && !arguments.Exists(a => string.Equals(a.Name, d.Name, StringComparison.OrdinalIgnoreCase)))
-                    .Select(d => context.NotFound(d.Name)),
+                    .Select(d => data.@this.NotFound(d.Name, d.Type, context)),
             ];
         }
     }

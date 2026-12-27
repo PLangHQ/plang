@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "The stack overflow is fixed at e9d660913, and stages 1 to 5 pass. One low: a contrived 1 KB schema costs 55 KB an object." }

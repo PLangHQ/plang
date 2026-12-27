@@ -55,7 +55,7 @@ A step has no module or action of its own: each action in `Code` names its own. 
 | `Property` | what the step set, each a name, a type and a value |
 | `Child` | a branch's body, a list of steps |
 
-The actions of a step are a chain. A successful action's result is `%!data%`; `write to %x%` is a `variable.set` of it. The result stays in `%!data%` until the next action succeeds, so the next step's first action can read it too:
+The actions of a step are a chain. A successful action's result is `%!data%`; `write to %x%` is a `variable.set` of it. The result stays in `%!data%` until the next action succeeds, so the next step's first action can read it too. It is the last data returned to the goal you're in, and an event doesn't influence it:
 
 ```plang
 - sort [3, 1, 2]

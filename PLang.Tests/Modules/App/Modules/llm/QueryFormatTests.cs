@@ -202,6 +202,21 @@ public class QueryFormatTests
 
     #endregion
 
+    [Test] // the action as the builder reads it: its values are still unread
+    public async Task Build_AnswersTheFormatTheStepWrites()
+    {
+        var step = Make.Goal(Ctx, "G", Make.Step("ask")).Step[0];
+        var read = await new global::app.goal.step.action.formal.Reader(step, _app.module)
+            .Read("llm.query(Message=\"ask\", Format=\"md\")", Ctx);
+        await read.IsSuccess();
+        var (handler, error) = await ((global::app.goal.step.action.list.@this)read.Peek()!)[0].Bind(Ctx);
+        await Assert.That(error).IsNull();
+
+        var built = await ((global::app.module.IClass)handler!).Build();
+
+        await Assert.That((await built.Value()).ToString()).IsEqualTo("md");
+    }
+
     #region Format Instruction Placement
 
     [Test]

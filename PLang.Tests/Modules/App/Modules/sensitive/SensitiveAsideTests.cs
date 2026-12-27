@@ -78,14 +78,14 @@ public class SensitiveAsideTests : SensitiveFixture
         await Assert.That(result.Error.Message).DoesNotContain("Clr").And.DoesNotContain("4711");
     }
 
-    // a dict stays a dict, whatever it is set as: the secret in it is still met
+    // a dict as text with a secret written into it is a secret, as a template is
     [Test]
     public async Task ADictHoldingOne_SetAsAText_StopsWhenHashed()
     {
         await Secret("password");
         var set = await Run("variable.set(Name=%d%, Value={\"p\": %password%})", "variable.set(Name=%t%, Value=%d%, Type=\"text\")");
         await Assert.That(set.Success).IsTrue().Because(Why(set));
-        await Assert.That((await (await Ctx.Variable.Get("t")).Value())!.Type.Name).IsEqualTo("dict");
+        await Assert.That((await (await Ctx.Variable.Get("t")).Value())!.Type.Name).IsEqualTo("sensitive");
 
         await StopsKeeping(await Run("crypto.hash(Data=%t%)"));
     }

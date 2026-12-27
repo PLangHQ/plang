@@ -541,7 +541,7 @@ public class QueryToolTests
                 Make.Tool(Ctx, "TypedTool", parameter: new List<Data>
                     {
                         new Data("name", null, Ctx.App.type.list["text"], context: Ctx),
-                        new Data("count", null, new global::app.type.@this("int"), context: Ctx),
+                        new Data("count", null, new global::app.type.@this("number", "int"), context: Ctx),
                         new Data("enabled", null, new global::app.type.@this("bool"), context: Ctx),
                         new Data("items", null, new global::app.type.@this("list"), context: Ctx),
                         new Data("config", null, new global::app.type.@this("object"), context: Ctx)

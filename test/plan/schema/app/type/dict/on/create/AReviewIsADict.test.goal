@@ -1,0 +1,13 @@
+/ An event on dict runs for each item of it, and a value of a schema's object is one: made of a text it runs once,
+/ and a dict said to be a dict is born of nothing.
+Start
+- set %born% = 0
+- after %!app.type.dict.on.create% call CountBorn
+- set %review% = '{"score": 5, "why": "good"}' as /plan/schema/module/llm/query/review.schema.json
+- assert %born% equals 1, "a review is a dict, born once"
+- set %born% = 0
+- set %again% = %review% as dict
+- assert %born% equals 0, "it is a dict already"
+
+CountBorn
+- set %born% = %born% + 1

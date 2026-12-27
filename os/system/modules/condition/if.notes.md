@@ -17,6 +17,10 @@ Right — what Left is compared to · say: the value after the operator · build
 
 **`is` / `is not` followed by a TYPE'S NAME — any plang type (`file`, `dict`, `path`, `text`, `number`, `list`, `datetime`, …), with or without `a`/`an` — is the TYPE CHECK `is`/`isnot`, Right the type's name.** `is file` → `Operator="is", Right="file"`; `is not a dict` → `Operator="isnot", Right="dict"`. Never `==`/`!=` (those compare two VALUES — `is "file"` as a quoted string is an equality, but a bare type word is a type check) and never `Operator="not"`.
 
+That type check asks about the value itself. When what is asked about is a value's type (`%x!type%`), the person is comparing types, however they say it: `Operator="=="`, or `"!="` for the negation, Right the type's name or the other type.
+
+A schema is a type too, and Right is it as the step writes it: a schema file's name stays whole (`is invoice.schema.json` → `Operator="is", Right="invoice.schema.json"`) and a bare word stays bare (`is invoice`, naming a schema the goal or app has → `Operator="is", Right="invoice"`). The request's first line names the app's schemas when it has any. A bare word is one of them only where the variable can have a shape: a schema says what fields data has. A variable that holds a text (`=> types` says text) compared with a word is compared with that word, `Operator="=="`, also when the app happens to have a schema of that name.
+
 `if %name% is "Ingi", write out "hi"` is `condition.if(Left=%name%, Operator="==", Right="Ingi") { output.write(Data="hi") }`.
 
 `if "= %oldHash%" is "= %hash%", call Keep` is `condition.if(Left="= %oldHash%", Operator="==", Right="= %hash%") { goal.call(Name="Keep") }` — each quoted text is a whole operand; the `= ` inside the quotes is part of the text, NOT the operator.

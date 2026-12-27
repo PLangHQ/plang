@@ -369,9 +369,12 @@ public sealed partial class @this : global::app.type.item.list.structure<global:
                 foreach (var attribute in format.Attribute)
                     Put((global::app.type.kind.@this)System.Activator.CreateInstance(format.Kind, attribute, declaring, format.Encode, format.Decode)!);
             }
-            // a list's element kinds, made as a list names its element (list<path>)
+            // a list's element kinds, made as a list names its element (list<path>), and a dict's (dict<number>)
             if (mark.List && Named(global::app.type.item.@this.NameOf(t)!) is { } list)
+            {
                 Put(new global::app.type.item.list.kind.@this(Own(list.Name), this));
+                Put(new global::app.type.item.dict.kind.@this(Own("dict"), this));
+            }
             // each class marked a choice ([Choice]) is the closed set a choice<T> draws on, a kind of choice, with its reader
             if (mark.Choice)
             {

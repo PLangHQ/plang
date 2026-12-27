@@ -1,0 +1,11 @@
+/ a set with a schema file makes each field its type, leaves out what the file doesn't name, and leaves the source alone
+TheFieldsAreMade
+- set %request% = {name: "Jon", email: "jon@example.com", age: "42", nickname: "jj"}
+- set %form% = %request% as createUser.schema.json
+- set %isNumber% = false
+- if %form.age% is number, set %isNumber% = true
+- assert %isNumber% is true
+- assert %form.age% equals 42
+- assert %form.count% equals 3
+- assert %request.nickname% equals "jj"
+- assert %request.age% equals "42"

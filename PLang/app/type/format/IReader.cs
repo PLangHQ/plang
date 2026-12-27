@@ -49,8 +49,9 @@ public interface IReader
     global::app.actor.context.@this Context { get; }
 
     /// <summary>What is read, when it is a value as written: its type (its template mark), its written variables, where
-    /// its bytes came from and whether they are the build's own. Null for a read of nothing known (a channel, an http
-    /// body, a C# value).</summary>
+    /// its bytes came from and whether they are the build's own. A source says the bytes are plang's own form, whose rows
+    /// name their types: a read of plain json (a channel, an http body, a C# value) gives null, or its sender would pick
+    /// the types.</summary>
     global::app.type.item.source? Source { get; }
 
     /// <summary>The kind of the value token the reader is currently positioned at — branch on it.</summary>

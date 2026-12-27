@@ -223,11 +223,11 @@ public class TypeMappingTests
     }
 
     [Test]
-    public async Task GetTypeName_IDictionaryStringObject_ReturnsDictStringObject()
+    public async Task GetTypeName_IDictionaryStringObject_ReturnsDict()
     {
         var name = TypeMapping.GetTypeName(typeof(IDictionary<string, object>));
 
-        await Assert.That(name).IsEqualTo("dict<clr>");
+        await Assert.That(name).IsEqualTo("dict");
     }
 
     [Test]

@@ -334,9 +334,6 @@ interface app.data.IStrictKindEnforcer
 class app.data.IncomparableException : System.ArgumentException
   ctor(System.String message)
 
-static class app.data.JsonString
-  static ToJson(System.String str) : System.ValueTuple<System.Text.Json.Nodes.JsonNode, app.error.this>
-
 class app.data.NormalizeException : app.error.AppException
   ctor(System.String message, System.String key, System.Exception inner = …)
 
@@ -435,7 +432,7 @@ class app.data.this
   HasValue : System.Boolean { get; }
   HasVariable : System.Boolean { get; }
   Held() : System.Threading.Tasks.ValueTask<app.type.item.this>
-  Is(System.String name, app.type.list.this types) : System.Boolean
+  Is(System.String name, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   Is(app.type.this other) : System.Boolean
   IsInitialized : System.Boolean { get; set; }
   IsVariable : System.Boolean { get; }
@@ -638,7 +635,7 @@ interface app.module.IKeep
 interface app.module.ILoop
 
 interface app.module.IScope
-  abstract Scope() : System.Threading.Tasks.Task
+  abstract Scope() : System.Threading.Tasks.Task<app.error.this>
 
 interface app.module.IStatic
   abstract Static : System.Collections.Concurrent.ConcurrentDictionary<System.String, System.Object> { get; set; }
@@ -1255,6 +1252,7 @@ class app.type.item.base64.this : app.type.item.this, app.type.item.ICreate<app.
   static Create(System.Object raw, app.type.this type, app.actor.context.this context) : app.type.item.base64.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.base64.this
   static Shape : System.String { get; }
+  static Takes(app.type.this other) : System.Boolean
 
 class app.type.item.binary.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
@@ -1945,7 +1943,7 @@ class app.type.item.list.kind.element.this : app.type.kind.this<app.type.item.li
 
 class app.type.item.list.kind.this : app.type.kind.this<app.type.item.list.this>
   ctor(app.type.this owner, app.type.list.this types)
-  override Coin(System.String name) : app.type.kind.this
+  override Coin(app.type.this element) : app.type.kind.this
 
 class app.type.item.list.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
@@ -2054,6 +2052,7 @@ class app.type.item.null.this : app.type.item.this, app.type.item.ICreate<app.ty
   AreEqual(System.Object other) : System.Boolean
   override Debug(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.String>
   override Equals(System.Object obj) : System.Boolean
+  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override GetHashCode() : System.Int32
   override IsLeaf : System.Boolean { get; }
   override IsNull : System.Boolean { get; }
@@ -2772,7 +2771,7 @@ class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.i
 abstract class app.type.item.this : app.data.IBooleanResolvable, app.type.item.ICreate<app.type.item.this> [PlangType]
   Compare(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   HasVariable : System.Boolean { get; }
-  Is(System.String name, app.type.list.this types) : System.Boolean
+  Is(System.String name, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   Is(app.type.this other) : System.Boolean
   Output(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   ctor()
@@ -3076,7 +3075,7 @@ class app.type.item.wire.this : app.type.item.source [PlangType]
 
 class app.type.kind.empty.this : app.type.kind.this
   ctor(app.type.this owner, app.type.kind.this format = …)
-  override Coin(System.String name) : app.type.kind.this
+  override Coin(app.type.this element) : app.type.kind.this
   override Compressible : System.Boolean { get; }
   override Decode(System.Byte[] raw, app.actor.context.this context, app.View view, System.String name = …, System.Threading.CancellationToken ct = …, app.type.item.template.kind.this template = …, app.type.item.path.this origin = …) : System.Threading.Tasks.Task<app.data.this>
   override Encode(System.IO.Stream stream, app.data.this data, app.actor.context.this context, app.View view, System.Text.Encoding encoding = …, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task<app.data.this>
@@ -3126,7 +3125,7 @@ class app.type.kind.this : app.type.this
   virtual Check(app.type.item.content.this content, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   virtual Clr(System.Object host, System.Type target, app.actor.context.this ctx) : System.Object
   virtual ClrForm : System.Type { get; }
-  virtual Coin(System.String name) : app.type.kind.this
+  virtual Coin(app.type.this element) : app.type.kind.this
   virtual Compressible : System.Boolean { get; }
   virtual Convert(app.data.this source, app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Data(System.String name, System.Object node, app.data.this parent, app.actor.context.this ctx) : app.data.this
@@ -3264,6 +3263,11 @@ abstract class app.type.reader.this
   TypeOf(System.String kind) : System.String
   static const AnyKind : System.String
 
+class app.type.schema.this
+  Name : System.String { get; }
+  Path : app.type.item.path.this { get; }
+  Property : app.type.property.list.this { get; }
+
 class app.type.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
   Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
@@ -3308,6 +3312,7 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   Polymorphic : System.Boolean { get; }
   Property : app.type.property.list.this { get; init; }
   Read(app.type.item.kind.json.Reader& reader) : app.type.item.this
+  Schema : app.type.schema.this { get; init; } [Store]
   Shape : System.String { get; init; }
   Strict : System.Boolean { get; init; }
   Template : app.type.item.template.kind.this { get; init; }
@@ -3319,7 +3324,9 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override GetHashCode() : System.Int32
   override IsNull : System.Boolean { get; }
+  override Rank : System.Int32 { get; }
   override ToString() : System.String
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Setting(app.data.this parent) : System.Threading.Tasks.ValueTask<app.data.this>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.text.Writer writer) : System.Threading.Tasks.ValueTask
@@ -3331,8 +3338,10 @@ class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, 
   protected virtual OwnProperty : app.type.property.list.this { get; }
   protected virtual OwnValues : System.Collections.Generic.IReadOnlyList<System.String> { get; }
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.this
+  static IsSelected : System.Boolean { get; }
   static List(app.this app) : app.type.list.this
   static Null : app.type.this { get; }
+  static Select(app.type.item.this key, app.actor.context.this asker) : System.Threading.Tasks.ValueTask<app.data.this<app.type.this>>
   virtual IsClosed : System.Boolean { get; }
   virtual Offers(app.goal.step.this step) : System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<app.type.item.this>>
 
@@ -3496,6 +3505,11 @@ type app.channel.list
   .setting : app.channel.setting
 
 type app.channel.setting
+
+type app.error.validation
+  .field : text
+  .rule : text
+  .message : text
 
 type app.event.call
   .name : text
@@ -3721,7 +3735,7 @@ type error
   .helpfulLinks : text
   .createdUtc : datetime
   .trace : text
-  .details : dict<clr>
+  .detail : dict
   .params : list<clr>
   .data : list
   .list : list<error>

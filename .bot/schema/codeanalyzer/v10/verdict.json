@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "A variable as a status, redirect or limit member is refused, and error.throw then throws 400 silently; Schema=\"\" builds as json. All as on runtime2." }

@@ -37,16 +37,41 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>Writes the type's identity — <c>{name, kind?, strict?, template?}</c>: what a type is written as in json
     /// and plang (a Data's and a property row's type slot, a type held as a value). A nested kind is written as its own
-    /// identity, not as a kind held as a value (its name).</summary>
+    /// identity, not as a kind held as a value (its name). In a view that shows its schema, the schema is written too: where a
+    /// file says it, or its fields when none does.</summary>
     private protected void Identify(global::app.type.format.IWriter writer)
     {
+        var isKept = IsShaped && writer.View.Shows(schema.@this.Member, tagged: true);
         writer.BeginObject();
         writer.Name("name"); writer.String(Name);
-        // a kind nests: a kind that is itself kinded writes as the object it is ({list, kind: {list, kind:
-        // path}}), so read and write are symmetric; a plain kind writes its name.
-        if (!kind.IsEmpty) { writer.Name("kind"); if (kind.kind.IsEmpty) writer.String(kind.Name); else kind.Identify(writer); }
+        // a kind nests: a kind that is itself kinded, or has a schema, writes as the object it is ({list, kind: {list,
+        // kind: path}}), so read and write are symmetric; a plain kind writes its name.
+        if (!kind.IsEmpty)
+        {
+            writer.Name("kind");
+            if (kind.kind.IsEmpty && !(isKept && kind.Schema != null)) writer.String(kind.Name);
+            else kind.Identify(writer);
+        }
         if (Strict) { writer.Name("strict"); writer.Bool(true); }
         if (Template != null) { writer.Name("template"); writer.String(Template.Name); }
+        if (isKept && Schema?.Said is { } said)
+        {
+            writer.Name("schema");
+            if (said.Place is not { } place)
+            {
+                writer.BeginObject();
+                foreach (var field in said.Property) { writer.Name(field.Name); field.Type.Identify(writer); }
+                writer.EndObject();
+            }
+            else if (said.By is not { } by) writer.String(place.Address(writer.Context));
+            else
+            {
+                writer.BeginArray(2);
+                writer.String(place.Address(writer.Context));
+                writer.String(by.Address(writer.Context));
+                writer.EndArray();
+            }
+        }
         writer.EndObject();
     }
 
@@ -68,7 +93,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>The word a type goes by with its kind (<c>text</c>, <c>list&lt;path&gt;</c>): what text writes, and what a
     /// formal row names its type by (<c>Path: path = …</c>).</summary>
-    internal virtual string Face => Family.Word ?? (kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
+    /// <remarks>A type read from a schema's file goes by the file's name, alone or as what a list or a dict is of
+    /// (<c>createUser</c>, <c>list&lt;order&gt;</c>).</remarks>
+    internal virtual string Face => Schema?.Name ?? Family.Word ?? (Element is { } element && (element.IsShaped || element.Element != null)
+        ? $"{Name}<{element.Face}>" : kind.IsEmpty ? Name : $"{Name}<{kind.Name}>");
 
     // The word a class of options goes by where a step names it (signing.setting), its Name staying its identity: its
     // class's facts answer it when asked (they keep it). Null for any other type, and for a type not born from its
@@ -92,7 +120,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// kind (<see cref="global::app.type.kind.@this.IsEmpty"/>), which knows this type and is never
     /// written. Read-only once born: a type object is shared (a program row's declared type, the
     /// registry's entries), so a different kind is a different type object. Given no kind, the type
-    /// takes its empty kind.
+    /// takes its empty kind, or its class's own: the first who asks has it made, and two at once get one.
     /// </summary>
     // JsonIgnore: a kind is a type now, so walking this member in raw STJ reflection recurses
     // (kind.kind.kind…). The kind's wire form is its name, written by Write/Output, never by STJ.
@@ -100,32 +128,40 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     [System.Diagnostics.CodeAnalysis.AllowNull]
     public global::app.type.kind.@this kind
     {
-        get => _kind;
-        init => _kind = value ?? BornKind();
+        get => _kind ?? System.Threading.Interlocked.CompareExchange(ref _kind, Unasked(), null) ?? _kind;
+        init => _kind = value;
     }
-    private readonly global::app.type.kind.@this _kind;
+    // Null until somebody asks for it: most types are made, held by a value and never asked.
+    private global::app.type.kind.@this? _kind;
+
+    // The word of the kind that this type's class is asked for, empty for its own format; null when no class is asked.
+    private readonly string? _word;
+
+    // The kind of a type that wasn't given one: what its class declares, else the bare kind of that name.
+    private global::app.type.kind.@this Unasked()
+        => _word is not { } name ? BornKind()
+            : Declared(name) ?? (name.Length == 0 ? BornKind() : new global::app.type.kind.@this(name));
 
     /// <summary>This type's empty kind — a plain type mints one for its name. A kind is itself a type
-    /// (<c>kind : type</c>); the empty kind answers itself here (never a new one), ending the ctor's
-    /// kind-minting chain. Serializers are kept off <see cref="kind"/> (JsonIgnore), so the self-kind
-    /// never loops a walk.</summary>
+    /// (<c>kind : type</c>); the empty kind answers itself here (never a new one). Serializers are kept off
+    /// <see cref="kind"/> (JsonIgnore), so the self-kind never loops a walk.</summary>
     protected virtual global::app.type.kind.@this BornKind() => new global::app.type.kind.empty.@this(this);
 
     /// <summary>The kind this type's class declares for <paramref name="name"/> — or its own format for the empty
     /// name — read from the class's <c>[Format]</c>: the facts (MIME, extension, whether it is characters) a
-    /// value carries without asking the app, a kind of this type. Null when the class declares no such format, so the
-    /// bare by-name kind stays. Only a class-built type asks: a value born through an operator, with no app.</summary>
-    private global::app.type.kind.@this? Declared(string? name)
+    /// value carries without asking the app, a kind of this type. Null when the class declares no such format, or is no
+    /// item's. Only a class-built type asks: a value born through an operator, with no app.</summary>
+    private global::app.type.kind.@this? Declared(string name)
     {
-        var wanted = name ?? "";
+        if (_clrType is not { } clr || !typeof(item.@this).IsAssignableFrom(clr)) return null;
         global::app.Attributes.FormatAttribute? format = null;
-        foreach (var attribute in ClrType!.GetCustomAttributes(typeof(global::app.Attributes.FormatAttribute), inherit: false))
+        foreach (var attribute in clr.GetCustomAttributes(typeof(global::app.Attributes.FormatAttribute), inherit: false))
             if (attribute is global::app.Attributes.FormatAttribute fmt
-                && string.Equals(fmt.Name, wanted, System.StringComparison.OrdinalIgnoreCase)) { format = fmt; break; }
+                && string.Equals(fmt.Name, name, System.StringComparison.OrdinalIgnoreCase)) { format = fmt; break; }
         if (format == null) return null;
         var facts = (global::app.type.kind.@this)System.Activator.CreateInstance(
-            typeof(global::app.type.kind.format.@this<>).MakeGenericType(ClrType), format, this, null, null)!;
-        return wanted.Length == 0 ? new global::app.type.kind.empty.@this(this, facts) : facts;
+            typeof(global::app.type.kind.format.@this<>).MakeGenericType(clr), format, this, null, null)!;
+        return name.Length == 0 ? new global::app.type.kind.empty.@this(this, facts) : facts;
     }
 
     /// <summary>
@@ -145,6 +181,56 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// </summary>
     public global::app.type.item.template.kind.@this? Template { get; init; }
 
+    /// <summary>What a value of this type looks like — its fields and rules, from a schema's file or written in the step;
+    /// null for a type that says none.</summary>
+    [JsonIgnore]
+    [global::app.Store]
+    public schema.@this? Schema { get; init; }
+
+    /// <summary>Whether this type says what is in a value of it, so making one looks inside: it has a schema, it is a dict
+    /// of one type, or a list of a type that does.</summary>
+    internal bool IsShaped => Schema != null || kind is item.dict.kind.element.@this
+        || kind is item.list.kind.element.@this { Element.IsShaped: true };
+
+    /// <summary>Whether its name and its kind's name say less than it is: it says what is in a value, or it is a list whose
+    /// rows have a kind (whole numbers, lists of something). The list of types finds no such type by those two names, and two
+    /// of them are not told apart by them.</summary>
+    internal bool IsNested => IsShaped || Element is { kind.IsEmpty: false };
+
+    // Whether both say the same of what is in a value: the one schema, and what a list or a dict is of the same type, all
+    // the way in. Two that their names say all of are told apart by those alone.
+    private bool SameShape(@this other)
+        => !IsNested && !other.IsNested
+           || (Schema == null || other.Schema == null ? Schema == other.Schema : Schema.Said.IsSame(other.Schema.Said))
+              && Equals(Element, other.Element);
+
+    // What a list or a dict of one type is of; null for any other type.
+    internal @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
+
+    /// <summary>Whether <paramref name="value"/> may be written into a value of it as it is, with nothing to ask: it says
+    /// nothing of what is in one, or it is a list of a type that data from outside may be (<c>list&lt;number&gt;</c>) and
+    /// this is one. What isn't read yet only says that it is.</summary>
+    internal bool Takes(item.@this? value)
+        => !IsShaped && (Element is not { Polymorphic: false } element
+            || value is not (null or item.source) && value.Type.Is(element) || schema.field.@this.Of(element) == null);
+
+    /// <summary>The field <paramref name="name"/> of a value of it; for one of a type (<c>dict&lt;number&gt;</c>) any name
+    /// is one. Null when it says no such field.</summary>
+    internal property.@this? Field(string name) => Schema?.Property[name]
+        ?? (Element is { } element ? new property.@this { Name = name, Type = element, Nullable = element.Schema?.Nullable == true } : null);
+
+    /// <summary>This, saying nothing of what is in a value: what one is when a change to it wasn't checked.</summary>
+    internal @this Unshaped => IsShaped ? new(Family, null, Strict, Template) : this;
+
+    /// <summary>A type a step writes with a schema is found by what it wrote, once the step runs: a file is read then,
+    /// never before.</summary>
+    public static bool IsSelected => true;
+
+    /// <summary>The type <paramref name="key"/> writes when it has a schema (<c>createUser.schema.json</c>,
+    /// <c>{name: "dict", schema: {…}}</c>), as <paramref name="asker"/> finds its file, or why it is none. Any other key
+    /// names no such type.</summary>
+    public static System.Threading.Tasks.ValueTask<global::app.data.@this<@this>?> Select(item.@this key, global::app.actor.context.@this asker)
+        => schema.@this.Has(key, asker) ? new(asker.App.type.list.schema.Type(key, asker)!) : default;
 
     [JsonConstructor]
     /// <summary>A type object holds an already-canonical name — <c>app.Type[name]</c> is the one door
@@ -152,7 +238,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     public @this(string name, string? kind = null, bool strict = false, global::app.type.item.template.kind.@this? template = null)
     {
         Name = name.ToLowerInvariant();
-        _kind = string.IsNullOrEmpty(kind) ? BornKind() : new global::app.type.kind.@this(kind);
+        if (!string.IsNullOrEmpty(kind)) _kind = new global::app.type.kind.@this(kind);
         Strict = strict;
         Template = template;
     }
@@ -269,9 +355,54 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         if (raw is @this self) return self;
         var context = data.Context!;
         if (raw is item.dict.@this dict && dict.Get<item.text.@this>("name", context)?.ToString() is { Length: > 0 } described)
-            return context.App.type.list[new @this(described, dict.Get<item.text.@this>("kind", context)?.ToString(),
-                dict.Get<item.@bool.@this>("strict", context)?.Value == true), context];
-        if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named)
+        {
+            // no template: the step marks one when it is built, since a value marked by data would have the program's
+            // variables filled into it
+            if (dict.Entries(context).FirstOrDefault(word => word.Name.ToLowerInvariant() is not ("name" or "kind" or "strict")) is { } unknown)
+            {
+                data.Fail(new global::app.error.@this(
+                    $"a type held in a variable takes no '{unknown.Name}'. It is written with: name, kind, strict", "TypeInvalid", 400));
+                return null;
+            }
+            var held = dict.Get("kind", context)?.Peek();
+            // counted before any of it is made: a loop can nest one deeper than the stack is
+            var deep = 0;
+            for (var inner = held; inner is item.dict.@this or @this { Element: not null };
+                 inner = inner is @this made ? made.Element : (inner as item.dict.@this)?.Get("kind", context)?.Peek())
+                if (++deep >= schema.field.@this.Deepest)
+                {
+                    data.Fail(new global::app.error.@this($"the type is nested deeper than {schema.field.@this.Deepest}", "TypeInvalid", 400));
+                    return null;
+                }
+            var kind = held is { IsNull: false, IsLeaf: true } and not @this ? held.RawText : null;
+            // a file here was filled in by a variable: one the step wrote is selected, never made here
+            if (schema.@this.IsFile(described) || schema.@this.IsFile(kind))
+            {
+                data.Fail(new global::app.error.@this("a schema's file is named by the step itself, never by a variable", "SchemaInvalid", 400));
+                return null;
+            }
+            var strict = dict.Get<item.@bool.@this>("strict", context)?.Value == true;
+            var types = context.App.type.list;
+            @this? element = null;
+            try
+            {
+                if (held is null or { IsNull: true } || kind != null) return types[new @this(described, kind, strict), context];
+                // a kind may be a type itself, of what a list or a dict holds: {name: "list", kind: {name: "dict", kind: "number"}}
+                var family = types[new @this(described), context];
+                if (held is @this or item.dict.@this && (element = Create(held, type, data)) == null) return null;
+                if (element != null && family.kind.Coin(element) is { } coined) return new @this(family, coined, strict, null);
+            }
+            catch (global::app.error.AppException refused)
+            {
+                data.Fail(refused.Error);
+                return null;
+            }
+            data.Fail(new global::app.error.@this("the kind of a type is its name; a list's or a dict's may be a type itself, written "
+                + $"{{name, kind?}}. The kind of '{described}' " + (element == null ? "is neither" : $"can't be '{element.Face}'"), "TypeInvalid", 400));
+            return null;
+        }
+        // a schema's file is no name: the type it says is selected, its file read (Select)
+        if (raw is item.@this { IsLeaf: true } leaf && leaf.RawText is { Length: > 0 } named && !schema.@this.IsFile(named))
             return context.App.type.list[new @this(named), context];
         data.Fail(new global::app.error.@this(
             $"%{data.Name}% holds a {(raw as item.@this)?.Type.Name ?? raw?.GetType().Name} — a type is its name (path) or {{name, kind?, strict?}}",
@@ -286,7 +417,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     {
         // a value that already is this type is no birth: it is answered as it is, nothing fired, nothing read
         if (Answer(raw) is { } value) return new(new global::app.data.@this(name, value, context: context));
-        if (context.Actor is not { } actor) return new(Made(raw, context, name, origin));
+        if (context.Actor is not { } actor) return Making(raw, context, name, origin);
         // the actor's events loaded (the common path): nothing awaited, nothing else allocated when nothing is bound
         var on = actor.@event.On(this);
         return on.IsCompletedSuccessfully ? Birth(on.Result, raw, context, name, origin) : Awaited(on, raw, context, name, origin);
@@ -300,13 +431,14 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // The birth through the type's create when something is bound there, else the value just made.
     private System.Threading.Tasks.ValueTask<global::app.data.@this> Birth(global::app.@event.on.@this on,
         object? raw, global::app.actor.context.@this context, string name, global::app.type.item.path.@this? origin)
-        => on.create is { IsBound: true } create ? Born(create, raw, context, name, origin) : new(Made(raw, context, name, origin));
+        => on.create is { IsBound: true } create ? Born(create, raw, context, name, origin) : Making(raw, context, name, origin);
 
     // What a value that already is this type is, as it is — a source declared this type (unread), a value of this
     // type with its kind, a value whose history is this type (an image is-a path); null when making it into this
     // type is a birth (a structure this type doesn't take is a birth attempt). A strict declaration always checks
-    // and a template is a birth fact, so either holds nothing.
-    private item.@this? Answer(object? raw) => Strict || Template != null ? null : raw switch
+    // and a template is a birth fact, so either holds nothing; nor does a type that says what is in a value, since a field
+    // may have been set since the value was made.
+    private item.@this? Answer(object? raw) => Strict || Template != null || IsShaped ? null : raw switch
     {
         item.source src when Same(src.Type) => src,
         item.@this { IsLeaf: true } leaf when Same(leaf.Type) || (!Names(leaf.Type.Name) && leaf.Is(this)) => leaf,
@@ -314,7 +446,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     };
 
     // This type by name, with a kind that agrees (none declared, or the same one).
-    private bool Same(@this other) => Names(other.Name)
+    private bool Same(@this other) => Names(other.Name) && SameShape(other)
         && (kind.IsEmpty || string.Equals(other.kind.Name, kind.Name, System.StringComparison.OrdinalIgnoreCase));
 
     // The birth with something bound: before is handed the raw, after the value.
@@ -324,9 +456,17 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         if (await create.before.Start(this, context, new global::app.data.@this(name, raw, context: context)) is { } answer
             && (!answer.Success || answer.Handled))
             return answer;
-        var value = Made(raw, context, name, origin);
+        var value = await Making(raw, context, name, origin);
         return value.Success ? await create.after.Start(this, value, context) : value;
     }
+
+    // What a birth answers: a type that says what is in it looks inside, and what is there may not be read yet.
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Making(object? raw, global::app.actor.context.@this context, string name,
+        global::app.type.item.path.@this? origin)
+        => IsShaped
+            ? new schema.make.@this(context).Create(this,
+                new global::app.data.@this(name, raw is byte[] bytes ? System.Text.Encoding.UTF8.GetString(bytes) : raw, context: context))
+            : new(Made(raw, context, name, origin));
 
     // The value a birth makes, or the reason this type declined to make it.
     private global::app.data.@this Made(object? raw, global::app.actor.context.@this context, string name,
@@ -630,9 +770,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // business, not ToString's. Templates and catalog text print this.
     public override string ToString() => Face;
 
-    /// <summary>An event bound on a type runs for the type itself (its create, a goal's load before there is a goal) and
-    /// for each item of it (each goal, each action, a kind of it among them).</summary>
-    internal override bool Has(item.@this item) => base.Has(item) || item.Is(this);
+    /// <summary>An event bound on a type runs for each item of it (each goal, each action, a kind of it among them). A type
+    /// stands for the value being made of it (its create, a goal's load before there is a goal), which is what
+    /// <c>is</c> says it is: one on <c>dict</c> runs for a dict with a schema, one on <c>text</c> for a text of kind md.</summary>
+    internal override bool Has(item.@this item) => item is @this type ? type.Is(this) : item.Is(this);
 
     /// <summary>A type stands for each item of it.</summary>
     internal override bool IsMany => true;
@@ -645,7 +786,26 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         obj is @this other
         && string.Equals(Name, other.Name, System.StringComparison.OrdinalIgnoreCase)
         && string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase)
-        && Strict == other.Strict;
+        && Strict == other.Strict && SameShape(other);
+
+    /// <summary>Above text: a type says which words it equals.</summary>
+    public override int Rank => 120;
+
+    /// <summary>A type equals the same type, and in a text the word it is written as (<c>createUser</c>,
+    /// <c>list&lt;path&gt;</c>), capitals or not; one whose schema gives it no name also its name without the kind
+    /// (<c>number</c>). It has no order, and no other value is comparable with it.</summary>
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(item.@this other, global::app.actor.context.@this context)
+        => new(other switch
+        {
+            @this type => Equals(type),
+            item.text.@this text => text.AreEqual(Face) || Schema?.Name == null && text.AreEqual(Name),
+            _ => (bool?)null,
+        } switch
+        {
+            true => global::app.data.Comparison.Equal,
+            false => global::app.data.Comparison.NotEqual,
+            null => global::app.data.Comparison.Incomparable,
+        });
 
     // a type's name and its kind's are lowercase from birth
     public override int GetHashCode() => System.HashCode.Combine(Name, kind.Name, Strict);
@@ -672,9 +832,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <c>is item</c> is every value, but <c>is {item, json}</c> asks the kind (a text is an item, not
     /// <c>{item, json}</c>). Composition ("an image is-a path") is NOT answered here — it
     /// lives on the VALUE's type history (a value born from a path carries a "path" entry), asked via
-    /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection.</summary>
+    /// <see cref="item.@this.Is"/>. No CLR-inheritance lattice, no reflection. One with a schema asks for that very
+    /// schema, or one that builds on it, and what a list or a dict is of is asked the same.</summary>
     public bool Is(@this? other)
         => other != null && Is(other.Name)
+           && (!other.IsNested || (other.Schema == null || Schema?.Is(other.Schema) == true)
+                                  && (other.Element == null || Element?.Is(other.Element) == true))
            && (other.kind.IsEmpty || string.Equals(kind.Name, other.kind.Name, System.StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
@@ -825,16 +988,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// type answers its MIME / extension / text without asking an app. A class that declares no such format keeps the
     /// bare by-name kind. It exists for the values born through an operator, with no app's list to be born from.</summary>
     internal @this(string name, System.Type? clrType, string? kind = null, bool strict = false, global::app.type.item.template.kind.@this? template = null)
-        : this(name, clrType, kind, strict, template, known: true)
-    {
-        if (clrType != null && typeof(item.@this).IsAssignableFrom(clrType) && Declared(kind) is { } format)
-            _kind = format;
-    }
+        : this(name, clrType, strict, template) => _word = kind ?? "";
 
     // A type born knowing its C# class — its identity: the class, and its namespace for an item class. The registry's
     // entries are born here; their own format and kinds are the app's, held at enlist.
-    private @this(string name, System.Type? clrType, string? kind, bool strict, global::app.type.item.template.kind.@this? template, bool known)
-        : this(name, kind, strict, template)
+    private @this(string name, System.Type? clrType, bool strict, global::app.type.item.template.kind.@this? template)
+        : this(name, kind: null, strict, template)
     {
         _clrType = clrType;
         if (clrType != null && typeof(item.@this).IsAssignableFrom(clrType))
@@ -844,18 +1003,18 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>A kinded type of <paramref name="family"/> ({text, md}, {choice, operator}): born holding the family
     /// entry, whose facts it reads; its class is the one <paramref name="kind"/> makes of the family's.</summary>
     internal @this(@this family, global::app.type.kind.@this? kind, bool strict, global::app.type.item.template.kind.@this? template)
-        : this(family.Name, kind != null ? kind.Of(family.ClrType) : family.ClrType, kind?.Name, strict, template, known: true)
+        : this(family.Name, kind != null ? kind.Of(family.ClrType) : family.ClrType, strict, template)
     {
         _family = family;
-        _kind = kind ?? new global::app.type.kind.empty.@this(this);
+        _kind = kind;
     }
 
     /// <summary>A type whose own kind is a given <paramref name="ownKind"/> — the seam a nested kind rides
     /// (<c>{list, kind: {list, kind: path}}</c>): a kind, itself a type, is another type's kind. <paramref name="family"/>
-    /// is the fallback entry. A null <paramref name="ownKind"/> leaves the born empty kind.</summary>
+    /// is the fallback entry. A null <paramref name="ownKind"/> leaves the empty kind.</summary>
     internal @this(string name, global::app.type.kind.@this? ownKind, @this? family) : this(name)
     {
-        if (ownKind != null) _kind = ownKind;
+        _kind = ownKind;
         _family = family;
     }
 
@@ -870,7 +1029,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// fact names its property types, so it is read once every type's name is known. Without the list the type is
     /// its identity alone.
     /// </summary>
-    internal @this(string name, System.Type clr, list.@this? types) : this(name, clr, null, false, null, known: true)
+    internal @this(string name, System.Type clr, list.@this? types) : this(name, clr, false, null)
     {
         // The type entity's own wire shape and kinds are taught by the prompt's type reference, not as facts.
         _list = clr == typeof(@this) ? null : types;
@@ -903,9 +1062,12 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>This type's family with the kind named <paramref name="kind"/> ({number} or {number, int} and long →
     /// {number, long}; none, the family itself), marked <paramref name="template"/> when one is given: made once, by the list that made this type, and
     /// kept there — the object that list answers for that identity. A type no list made (its identity alone) makes it
-    /// here, as an operator's birth does.</summary>
+    /// here, as an operator's birth does. A schema's type keeps its schema, and is made for each ask: it is no list's.</summary>
     internal @this Kinded(string? kind, global::app.type.item.template.kind.@this? template = null)
-        => Types?.Made(Family, Name, kind, Strict, template ?? Template) ?? new(Name, ClrType, kind, Strict, template ?? Template);
+    {
+        var type = Types?.Made(Family, Name, kind, Strict, template ?? Template) ?? new(Name, ClrType, kind, Strict, template ?? Template);
+        return Schema == null ? type : new(Family, type.kind.IsEmpty ? null : type.kind, Strict, template ?? Template) { Schema = Schema };
+    }
 
     // The members of the class this type describes — the type list's one list per class, which a value of that class
     // reads its members from too. A class under it that is no kind of its own (an error's subclass) is read by its

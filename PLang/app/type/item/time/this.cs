@@ -92,5 +92,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     public bool Equals(@this? other) => other is not null && Value == other.Value;
     public override bool Equals(object? obj) => Equals(obj as @this);
-    public override int GetHashCode() => Value.GetHashCode();
+    // the hash .NET gives a text, over the time: it has a key, so a sender can't choose many with one hash
+    public override int GetHashCode() => string.GetHashCode(
+        System.Runtime.InteropServices.MemoryMarshal.Cast<long, char>([Value.Ticks]), System.StringComparison.Ordinal);
 }

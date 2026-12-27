@@ -12,7 +12,7 @@ public sealed class Default : IEvaluator
 
     // A property left out is born uninitialized; a written Right=null is initialized, holding null.
     // A condition with no Operator is Left's own truth (Operator.Truth) — the value answers for itself (a
-    // path: does it exist). What doesn't exist is false; a failed Left is its error.
+    // path: does it exist). A Left that failed, or whose variable names nothing, is its error.
 
     public Task<data.@this<global::app.type.item.@bool.@this>> Evaluate(If action) =>
         action.Operator is { IsInitialized: true } op ? EvaluateOperator(op, action.Left, action.Right) : Operator.Truth(action.Left, action.Context);
@@ -45,9 +45,9 @@ public sealed class Default : IEvaluator
         var evaluated = await operatorData.Use(async choice =>
         {
             Operator op = choice!;
-            // The operator answers a plang bool — true, false, or the developer's error. Each operator
-            // reads its operands as it asks: truthiness and equality read a reference to nothing as null,
-            // ordering refuses it (its VariableNotFound is the answer).
+            // The operator answers a plang bool — true, false, or the developer's error. An operand whose
+            // variable names nothing is that error (VariableNotFound), whichever operator asks. A field a
+            // schema has that wasn't sent is null.
             try { return await op.Evaluate(left, right, operatorData.Context); }
             catch (Exception ex) when (ex is ArgumentException or OverflowException or InvalidCastException)
             {

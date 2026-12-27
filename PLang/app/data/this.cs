@@ -152,8 +152,11 @@ public partial class @this
         if (!HasVariable || Error != null || Signature != null) return this;
         @this answer;
         if (!IsVariable) answer = await Rendered();
-        else if (await Follow(Context) is { IsInitialized: true } named) answer = named.Copy(Name, named._context);
-        else answer = await Missed();
+        else
+        {
+            var named = await Follow(Context);
+            answer = named.Copy(Name, named._context);
+        }
         answer.Take(this);
         return answer;
     }
@@ -178,16 +181,6 @@ public partial class @this
         return failed;
     }
 
-    // The miss: no value, as Follow answered it, failed with what the reference's own door says (asked of a copy).
-    private async System.Threading.Tasks.ValueTask<@this> Missed()
-    {
-        var asked = Copy();
-        await asked.Value();
-        var missed = NotFound(Name, _context);
-        missed.Fail(asked.Error!);
-        return missed;
-    }
-
     /// <summary>
     /// True when the value holds a variable — the value's own answer (a template's <c>%…%</c>, a
     /// variable itself). <see cref="IsVariable"/> is "%name%" (the whole value IS a reference);
@@ -200,8 +193,20 @@ public partial class @this
     /// type history.</summary>
     public bool Is(type other) => _item.Is(other);
 
-    /// <summary>Is this value the type or the kind <paramref name="name"/> names — the value's own answer.</summary>
-    public bool Is(string name, global::app.type.list.@this types) => _item.Is(name, types);
+    /// <summary>Is this value what <paramref name="name"/> names, a type, a kind or a schema's file — the value's own
+    /// answer. One that isn't set is no type or kind of plang's; a field that wasn't sent still has its schema's name. One
+    /// not yet read (a file) is read when it isn't, as it stands, and the word names a type or a kind: that asks about its
+    /// content. One that failed, or whose read does, is nothing, and its failure is there to be answered.</summary>
+    public async System.Threading.Tasks.ValueTask<bool> Is(string name, actor.context.@this context)
+    {
+        if (!Success || !IsInitialized && IsPlangs()) return false;
+        if (await _item.Is(name, context)) return true;
+        if (_item.IsFinal || !IsPlangs()) return false;
+        _ = await Value();
+        return Success && await _item.Is(name, context);
+
+        bool IsPlangs() => context.App.type.list.Contains(name) || context.App.type.list.HasKind(name);
+    }
 
     [JsonIgnore]
     public DateTime Created { get; }
@@ -428,13 +433,8 @@ public partial class @this
     {
         if (!IsInitialized) return null;
         var named = await Follow(Context);
-        if (ReferenceEquals(named, this))
-        {
-            if (Success) await Value();
-            return this;
-        }
-        return named.IsInitialized ? named
-            : Context.Error(new global::app.error.@this($"'{Name}' is {Peek()}, a variable that holds nothing", "VariableNotFound", 404));
+        if (ReferenceEquals(named, this) && Success) await Value();
+        return named;
     }
 
     /// <summary>This carrier as the step gave it, read where it is written (<see cref="Settle"/>: a reference the Data
@@ -470,7 +470,7 @@ public partial class @this
         if (!carrier.Success || carrier.Exits) return carrier;
         if (carrier.Peek() is not TAs value)
             return Context.Error(new global::app.error.@this(
-                $"'{Name}' is a {carrier.Type.Name}, not a {(global::app.type.item.@this.NameOf(typeof(TAs)))}", "NotA", 400));
+                $"'{Name}' is {(carrier.Peek().IsNull ? "empty" : $"a {carrier.Type.Name}")}, not a {(global::app.type.item.@this.NameOf(typeof(TAs)))}", "NotA", 400));
         return await then(value);
     }
 
@@ -554,7 +554,16 @@ public partial class @this
     public static @this Null(string name, actor.context.@this context) => new(name, context: context);
     public static @this NotFound(string name, actor.context.@this context)
         => new(name, context: context) { IsInitialized = false };
+    /// <summary>A field a schema has that wasn't sent: nobody gave it (<see cref="IsInitialized"/> is false), and it holds
+    /// a null of <paramref name="type"/>, the field's.</summary>
+    internal static @this NotFound(string name, global::app.type.@this type, actor.context.@this context)
+        => new(name, new global::app.type.item.@null.@this(type), context: context) { IsInitialized = false };
     public static @this Uninitialized(string name, actor.context.@this context) => NotFound(name, context);
+
+    /// <summary>Whether this is a field a schema has that wasn't sent: it reads as empty, where any other name that isn't
+    /// there is the error.</summary>
+    [JsonIgnore]
+    internal bool IsUnsent => !IsInitialized && !Type.IsNull;
 
     /// <summary>
     /// THE typed ask — "I need a T." One branchless line: the door makes the
@@ -676,7 +685,7 @@ public partial class @this
     /// <summary>
     /// What this holds, read, as a question asks it (truthiness, equality): a reference (<see cref="IsVariable"/>)
     /// answers what it names, and a reference to nothing — an unset variable, a property its value hasn't —
-    /// answers the null item, with no error (a question about it has an answer); any other value is opened
+    /// is a failed read (a field a schema has that wasn't sent answers the null item); any other value is opened
     /// through its door (a literal parses, a template renders, a file's content is read). A failure on the
     /// way is this Data's, as a read's is, and the answer is the absent item; a Data that already failed is
     /// not read again (a second read would replace its first error).

@@ -577,6 +577,22 @@ public class ListTests : System.IAsyncDisposable
         await Assert.That(result.Error!.Key).IsEqualTo("IndexOutOfRange");
     }
 
+    [Test]
+    [Arguments(1L)]
+    [Arguments(-1L)]
+    [Arguments(1766577600000L)]
+    public async Task Set_OutOfRange_IsIndexOutOfRange(long at)
+    {
+        var (context, memory) = CreateContext();
+        await memory.Set("myList", new List<object?> { "a" });
+
+        var result = await new Set(context) { ListName = new app.type.item.variable.@this("myList", context.App.type.list),
+            Value = new global::app.data.@this("", "b", context: context), Index = (global::app.type.item.number.@this)at }.Start();
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("IndexOutOfRange");
+    }
+
     // (Sort_ByAFieldThatDidNotResolve dropped: its proof — an unresolved sort key is an error, not a
     //  sort-by-value — does NOT transfer to list.query, whose order by an unresolved %field% is a silent
     //  no-op (returns the list unchanged). list.sort errored; list.query doesn't. Flagged to architect as

@@ -28,10 +28,10 @@ Fix suggestion:
 Helpful links:
     {{ error.HelpfulLinks }}
 {%- endif %}
-{%- if error.Details %}
+{%- if error.Detail %}
 
 Details:
-{%- for detail in error.Details %}
+{%- for detail in error.Detail %}
     {{ detail[0] }}: {{ detail[1] }}
 {%- endfor %}
 {%- endif %}

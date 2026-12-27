@@ -126,7 +126,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// action's to read, and nothing is read or called here. A name of plang's own is asked by its whole path — but one
     /// that calls a method or runs a goal is left to the action, so it happens once — and one that fails to read is the
     /// action's to answer.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound?> Missing(actor.context.@this context)
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
     {
         if (!Code.Root.IsApp && !context.Variable.Contains(Code.Root.Name))
             return new global::app.error.VariableNotFound(Code.Root.Name);
@@ -134,27 +134,72 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             foreach (var variable in hop.Inside)
                 if (await variable.Missing(context) is { } missing) return missing;
         if (!Code.Root.IsApp || await Code.Runs(context)) return null;
-        return await Start(context) is { Success: true, IsInitialized: false } ? await Unreached(context) : null;
+        return await Start(context) is { Success: true, IsInitialized: false, IsUnsent: false } ? await Unreached(context) : null;
     }
 
     /// <summary>Why this variable read to nothing: the hop that answered nothing and how far the ones before it reached,
-    /// or the name itself when the memory has nothing under it. One that calls a method or runs a goal is not walked
-    /// again to say it.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.error.VariableNotFound> Unreached(actor.context.@this context)
+    /// or the name itself when the memory has nothing under it. It is walked again to say it, up to the first hop that
+    /// calls a method or runs a goal. For a write (<paramref name="isWrite"/>) the last hop is the one that isn't there,
+    /// whatever a read of it answers.</summary>
+    internal async System.Threading.Tasks.ValueTask<global::app.error.@this> Unreached(actor.context.@this context, bool isWrite = false)
     {
-        if (await Code.Runs(context)) return new global::app.error.VariableNotFound(Name);
-        var data = await Code.Root.Start(null, context);
-        if (!data.IsInitialized) return new global::app.error.VariableNotFound(Code.Root.Name);
-        var reached = Code.Root.Text;
-        for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
+        global::app.data.@this? data = null;
+        var reached = "";
+        string? says = null;
+        for (code.Hop? hop = Code.Root; hop != null && !await hop.Runs(context); hop = hop.Next)
         {
-            var type = data.Type.Name;
-            data = await hop.Start(data, context);
-            if (!data.IsInitialized)
-                return new global::app.error.VariableNotFound(Name, reached, type, hop.Text.TrimStart('.'));
+            var parent = data;
+            data = isWrite && hop.Next == null ? context.NotFound(hop.Text) : await hop.Start(parent, context);
+            if (!data.Success) return data.Error!;
+            if (!data.IsInitialized && !data.IsUnsent)
+            {
+                if (parent == null) return new global::app.error.VariableNotFound(Code.Root.Name);
+                var item = parent.Peek();
+                var field = item.Type.Schema is { } schema
+                    && (await schema.Open(item, new global::app.type.schema.make.@this(context))).Schema is { Property: { Count: > 0 } property } ? property : null;
+                // null, or a dict or a list with nothing in it; a number 0 and a false hold something, and one whose
+                // fields a schema says lacks this one, sent or not
+                var empty = field == null && (item.IsNull || !item.IsLeaf && !item.IsTruthy());
+                var isDict = await item.Is("dict", context);
+                return new global::app.error.VariableNotFound(this, reached, empty ? null : item.Type.Schema?.Name ?? parent.Type.Name,
+                    hop.Text.TrimStart('.'), new(item.IsNull || isDict, isDict && !item.IsNull, field != null ? says : null, isWrite), field);
+            }
             reached += hop.Text;
+            says = Says(data.Peek().Type, reached, says);
         }
         return new global::app.error.VariableNotFound(Name);
+    }
+
+    // What says the fields of a value of `type`, `reached` on the way: its file, or the one it is in; so is what a list is
+    // of. `says` when it says none.
+    private string? Says(global::app.type.@this type, string reached, string? says)
+    {
+        while (type is { Schema: null, Element: { } element }) type = element;
+        return type.Schema == null ? says : type.Schema.Path?.ToString() ?? says ?? $"what %{reached}% is set as";
+    }
+
+    /// <summary>What the build's walk knows of this variable, by the type it knows its root by (<paramref name="scratch"/>):
+    /// the type it leads to, with no value; or why a step can't read it, or write it (<paramref name="isWrite"/>), whatever
+    /// it holds when the step runs, in the run's own words, since there is no such thing on the way or in a variable written
+    /// inside it. Not there when it isn't known.</summary>
+    internal global::app.data.@this Known(actor.context.@this scratch, bool isWrite = false)
+    {
+        foreach (var inside in Code.Items().SelectMany(hop => hop.Inside))
+            if (inside.Known(scratch) is { Success: false } unknown) return unknown;
+        if (scratch.Variable.Peek(Code.Root.Name)?.Type is not { } type) return global::app.data.@this.NotFound(Text, scratch);
+        var reached = Code.Root.Text;
+        string? says = null;
+        for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
+        {
+            says = Says(type, reached, says);
+            if (hop.Of(type) is not { } next)
+                return scratch.Error(new global::app.error.VariableNotFound(this, reached, type.Schema!.Name ?? type.Name, hop.Text.TrimStart('.'),
+                    new(Takes: true, IsDict: true, says, isWrite), type.Schema.Property));
+            reached += hop.Text;
+            type = next;
+        }
+        return type is { Polymorphic: true, Schema: null } ? global::app.data.@this.NotFound(Text, scratch)
+            : new(Text, new @null.@this(type), type, context: scratch);
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>
@@ -164,13 +209,28 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Writes <paramref name="value"/> where the variable names: every hop but the last
     /// reaches the parent, and the last writes itself.</summary>
     public System.Threading.Tasks.ValueTask<global::app.data.@this> Set(object? value, actor.context.@this context)
-        => Code.Set(value, context);
+        => Written(Code.Set(value, context), context);
 
     /// <summary>What the variable holds — or, when it holds nothing, the value <paramref name="value"/>
     /// gives birth to, written there (its code: a bare name in one step, a path read then written).</summary>
     public System.Threading.Tasks.ValueTask<global::app.data.@this> Ensure(
         System.Func<System.Threading.Tasks.ValueTask<global::app.data.@this>> value, actor.context.@this context)
-        => Code.Ensure(value, context);
+        => Written(Code.Ensure(value, context), context);
+
+    // What a write answered, failed with why when a value on the path has no such field. One that is done costs nothing.
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Written(
+        System.Threading.Tasks.ValueTask<global::app.data.@this> write, actor.context.@this context)
+        => Code.Root.Next == null ? write : write.IsCompletedSuccessfully ? Written(write.Result, context) : Awaited(write, context);
+
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Awaited(
+        System.Threading.Tasks.ValueTask<global::app.data.@this> write, actor.context.@this context)
+        => await Written(await write, context);
+
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Written(global::app.data.@this written, actor.context.@this context)
+        => !written.Success || written.Handled || written.IsInitialized ? new(written) : Refused(context);
+
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Refused(actor.context.@this context)
+        => context.Error(await Unreached(context, isWrite: true));
 
     // What the variable holds, its value touched (lazy content — a json list, a file's content — becomes what
     // it is), so a variable used as a list is its content; a failure or an ask is left as it is.
@@ -186,7 +246,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public async System.Threading.Tasks.Task<global::app.data.@this> Use<TAs>(actor.context.@this context,
         System.Func<TAs, System.Threading.Tasks.Task<global::app.data.@this>> then)
         => await Missing(context) is { } missing ? context.Error(missing)
-            : await (await Content(await Start(context))).Use(then);
+            : await (await Content(await Found(await Start(context), context))).Use(then);
 
     /// <summary>What the variable holds, as a <typeparamref name="TAs"/>, handed to <paramref name="then"/>, which
     /// answers it changed — a new value, written back (<see cref="Replace"/>), so what is bound on the set runs AFTER
@@ -203,7 +263,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             // the root's binding read once and the variable read from it, so what is changed and what the change is
             // written over are of one moment
             var held = await Code.Root.Start(null, context);
-            var data = await Content(await Code.Root.Read(held, context));
+            var data = await Content(await Found(await Code.Root.Read(held, context), context));
             var newer = false;
             var answer = await data.Use<TAs>(async value =>
             {
@@ -211,7 +271,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 global::app.data.@this changed;
                 try { changed = await then(value); }
                 catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
-                if (!changed.Success || changed.Exits) return changed;
+                if (!changed.Success)
+                {
+                    foreach (var hop in Code.Items().Skip(1).Reverse()) changed = await hop.Placed(changed, context);
+                    return changed;
+                }
+                if (changed.Exits) return changed;
                 // the change answers the new value (a program's structure answers itself, changed in place), and the
                 // variable is written to hold it in a binding of its own: the Data read still holds what it held
                 var next = await changed.Value();
@@ -253,7 +318,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         }
         try
         {
-            var resolved = await Start(data.Context);
+            var resolved = await Found(await Start(data.Context), data.Context);
             // a use never writes a failure on the holder: the binding is read through a Data of its own, so a read that
             // fails (a file gone) fails this use and the variable reads again at its next; a read that succeeds is the
             // binding's, what it came with and the value it narrowed to (data.Carry)
@@ -268,7 +333,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 }
                 resolved = use;
             }
-            data.Fail(resolved.IsInitialized ? resolved.Error! : await Unreached(data.Context));
+            if (resolved.IsUnsent && resolved.Success) return resolved.Peek();
+            data.Fail(resolved.Error!);
             return data.Empty;
         }
         finally { resolving.Value--; }
@@ -336,9 +402,21 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>A variable holds itself.</summary>
     public override IReadOnlyList<@this> Variable => [this];
 
-    /// <inheritdoc/>
+    /// <summary>What the variable holds, for a step that uses it. One that isn't there answers no value, failed with why;
+    /// a field that wasn't sent is there, empty. Whether it is there at all is asked with <see cref="Start"/>.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
-        => await Start(ctx);
+        => await Found(await Start(ctx), ctx);
+
+    // `data`, what this variable read to, failed with why when it isn't there. One that is there costs nothing.
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Found(global::app.data.@this data, actor.context.@this context)
+        => !data.Success || data.IsInitialized || data.IsUnsent ? new(data) : Failed(data, context);
+
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Failed(global::app.data.@this data, actor.context.@this context)
+    {
+        var missing = context.NotFound(data.Name);
+        missing.Fail(await Unreached(context));
+        return missing;
+    }
 
     /// <summary>One variable navigated as itself (<c>%!app.variable.user.name%</c>): its members, and its
     /// <c>type</c> — the type of what it holds.</summary>

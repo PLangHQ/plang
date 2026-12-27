@@ -1,0 +1,6 @@
+/ red until the llm's answer is made its schema's type (stage 6)
+/ an llm step with a schema file gives a review, its score a number
+AReviewOfAFilesShape
+- ask llm, system: "Review what the user says about a book", user: "I loved it, the best I read this year", schema: review.schema.json, write to %review%
+- assert %review!type% equals "review"
+- assert %review.score% is greater than 0

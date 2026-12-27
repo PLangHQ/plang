@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "properties": { "pay": { "type": "string" }, "cardNumber": { "type": "string" } },
+  "if":   { "properties": { "pay": { "const": "card" } }, "required": ["pay"] },
+  "then": { "required": ["cardNumber"] }
+}

@@ -1,0 +1,1 @@
+{"status":"fail","summary":"112-114: an anyOf field loses its option name under an asking if; +plang gets past the unsigned-request refusal; a write is refused falsely for a name no part has"}

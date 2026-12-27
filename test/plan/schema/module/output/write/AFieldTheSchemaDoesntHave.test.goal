@@ -1,0 +1,14 @@
+/ writing a misspelled field stops the step, naming it and the schema that doesn't have it
+AFieldTheSchemaDoesntHave
+/ the form is made in a called goal, so the build can't know it and the run is what stops
+- call MakeForm
+- write out %form.phnoe%, on error call Noted
+- assert %message% contains "phnoe"
+- assert %message% contains "createUser"
+
+MakeForm
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+
+Noted
+- set %message% = %!error.message%

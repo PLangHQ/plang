@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "stage 6 C# behaves as ruled; the builder's teaching still says not to write retry 0, and a few small shapes in the new code" }

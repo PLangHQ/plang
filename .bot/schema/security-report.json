@@ -1,0 +1,257 @@
+{
+  "analyst": "security",
+  "branch": "schema",
+  "timestamp": "2026-12-27T05:16:20.361309Z",
+  "phase": "red",
+  "attack_surface": [
+    {
+      "area": "sensitive-values",
+      "exposure": "Every use of a sensitive value that goes through View.Out",
+      "trust_boundary": "An untrusted answer or input checked against a stored hash; a signed value",
+      "mitigations": [
+        "Showing is masked",
+        "Text conversion and == with a text refuse",
+        "Plang's store keeps the characters"
+      ],
+      "gaps": [
+        "No separation between showing a value and using its bytes"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "high",
+      "category": "info-disclosure",
+      "vector": "crypto.hash digests the mask, so every sensitive value has one digest and verify accepts any",
+      "preconditions": "A program hashes a sensitive value and verifies against it",
+      "impact": "Password check bypass",
+      "affected_files": [
+        "PLang/app/type/item/sensitive/this.cs",
+        "PLang/app/type/item/this.cs",
+        "PLang/app/module/crypto/code/Default.cs"
+      ],
+      "exploit_sketch": "ask secretly twice, hash the first, verify the second: true",
+      "proposed_fix": "sensitive pours its characters; a container holding one does too or refuses",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "severity": "high",
+      "category": "deserialization",
+      "vector": "A signature digests in View.Out, where a sensitive value is ****",
+      "preconditions": "A signed value holds a sensitive value",
+      "impact": "The secret part can be replaced without breaking the signature",
+      "affected_files": [
+        "PLang/app/data/this.Output.cs",
+        "PLang/app/module/identity/type/identity.cs"
+      ],
+      "exploit_sketch": "sign two dicts that differ only in a sensitive value: same signed hash",
+      "proposed_fix": "Refuse to sign a value holding a sensitive for anything that crosses",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "==, !=, contains, startswith and list.contains answer wrong on a sensitive value without an error",
+      "preconditions": "A check built on one of them",
+      "impact": "A deny check lets through what it should stop; a password confirmation never matches",
+      "affected_files": [
+        "PLang/app/type/item/sensitive/this.cs"
+      ],
+      "exploit_sketch": "two sensitive values with the same characters: == false, != true",
+      "proposed_fix": "Ordinal constant-time comparison of characters, or an error",
+      "status": "open"
+    },
+    {
+      "id": 4,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "http header, body and query, file.save, list.join and a text template use **** as the value",
+      "preconditions": "A program sends or saves a sensitive value",
+      "impact": "Requests carry **** as the credential; a saved secret is destroyed",
+      "affected_files": [
+        "PLang/app/View.cs"
+      ],
+      "exploit_sketch": "http.request with Header {x-key: %c%} sends x-key ****",
+      "proposed_fix": "Send the characters where the program names a use (Ingi's call), else an error, never the mask",
+      "status": "open"
+    },
+    {
+      "id": 5,
+      "severity": "critical",
+      "category": "code-execution",
+      "vector": "A {type:{name}, value} object in json from outside is read as plang's own row, so the sender names the type: goal, variable, file, url, directory, error",
+      "preconditions": "A program reads outside data and takes an ordinary step with a field: call it, send it, show it in a text",
+      "impact": "The sender's goal runs with the app's rights; the app's variables and files are sent out",
+      "affected_files": [
+        "PLang/app/type/item/serializer/json.cs",
+        "PLang/app/data/reader/this.cs"
+      ],
+      "exploit_sketch": "body {a:{type:{name:'goal'}, value:{name, step:[...]}}}; call %form.a%",
+      "proposed_fix": "Decision 123 (plain json holds no rows), and a closed list of types for a row from another actor: security/v4/result.md",
+      "status": "fixed"
+    },
+    {
+      "id": 6,
+      "severity": "critical",
+      "category": "code-execution",
+      "vector": "A plang answer signed by another app names any type, a goal too",
+      "preconditions": "A program takes a plang answer from another app and calls, sends or shows a field",
+      "impact": "As finding 5, from any signer",
+      "affected_files": [
+        "PLang/app/type/item/wire/kind/plang/this.cs"
+      ],
+      "exploit_sketch": "security/v4/result.md, the signed row inside a dict",
+      "proposed_fix": "A closed list of types for any signer. Ingi said yes; branch from-outside, not this one (132)",
+      "status": "accepted-risk"
+    },
+    {
+      "id": 7,
+      "severity": "high",
+      "category": "info-disclosure",
+      "vector": "A json file nobody opened is kept or sent as plang as a `file` row holding the sender's object, whose path the file then takes",
+      "preconditions": "A program saves as .plang, or sends as application/plang, a sender's json it never looked into",
+      "impact": "An app's own file is shown or sent: this app's after a save, the receiving app's after a send",
+      "affected_files": [
+        "PLang/app/type/item/file/this.cs",
+        "PLang/app/type/item/source.cs"
+      ],
+      "exploit_sketch": "{\"path\": \"private-notes.txt\"}: security/v5/result.md",
+      "proposed_fix": "A content nobody opened is written as its location or its value; a file takes no location from content. Fixed in from-outside (132); back to schema if it isn't on runtime2",
+      "status": "accepted-risk"
+    },
+    {
+      "id": 8,
+      "severity": "high",
+      "category": "resource-exhaustion",
+      "vector": "A schema that asks about itself with `if` (one file, or two naming each other) recurses without end in whole.Asked/Ask: stack overflow",
+      "preconditions": "A program checks data against such a schema",
+      "impact": "Whoever sends the data kills the process; on error cannot catch it",
+      "affected_files": [
+        "PLang/app/type/schema/whole/this.cs"
+      ],
+      "exploit_sketch": "security/v7/result.md, F1",
+      "proposed_fix": "whole's own rule, one type for each set, in Asked too, with the count as a second guard (180)",
+      "status": "fixed"
+    },
+    {
+      "id": 9,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "A contrived recursive schema whose `if`s ask into each other, under the 1000 limit, costs about 55 KB and 3 ms an object",
+      "preconditions": "A program checks data against such a schema",
+      "impact": "80 KB of json peaks near 630 MB and takes 29 s",
+      "affected_files": [
+        "PLang/app/type/schema/whole/this.cs"
+      ],
+      "exploit_sketch": "security/v8/result.md",
+      "proposed_fix": "None asked: everyday schemas with `if` cost at most twice the memory",
+      "status": "open"
+    },
+    {
+      "id": 10,
+      "severity": "medium",
+      "category": "info-disclosure",
+      "vector": "The llm provider sends its request as a composed action, which leaves the raw reply as %!data%",
+      "preconditions": "A schema with a secret; a program reading %!data% in a query's error recovery or in an event after llm.query",
+      "impact": "The secret in the model's answer is shown in clear",
+      "affected_files": [
+        "PLang/app/module/llm/code/Live.cs",
+        "PLang/app/goal/step/action/this.cs"
+      ],
+      "exploit_sketch": "security/v9/result.md",
+      "proposed_fix": "A composed action leaves %!data% as it was",
+      "status": "fixed"
+    },
+    {
+      "id": 11,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "A secret's value written as a `pattern` in a schema file is sent to the model and printed by a refusal",
+      "preconditions": "The author writes the value as a pattern",
+      "impact": "The value reaches the model and the error text",
+      "affected_files": [
+        "PLang/app/type/schema/serializer/Writer.cs",
+        "PLang/app/type/item/text/rule/pattern.cs"
+      ],
+      "exploit_sketch": "security/v9/result.md",
+      "proposed_fix": "Kept (architect, 169): a pattern is the rule, and a refused person or model has to be told it",
+      "status": "accepted-risk"
+    },
+    {
+      "id": 12,
+      "severity": "high",
+      "category": "code-execution",
+      "vector": "The gate takes any ok from the composed permission.check: an event with on.cancel, a replaced os permission event, or an ignored or recovered permission.request answers ok in its place",
+      "preconditions": "Goal text in the app, or one goal file under its system/event/. Older than the schema branch",
+      "impact": "Read, write, delete and execute outside the app, and a sub app in its maker's folder, with no permission",
+      "affected_files": [
+        "PLang/app/type/item/path/this.Authorize.cs",
+        "os/system/event/PermissionDenied.goal"
+      ],
+      "exploit_sketch": "security/v10/result.md",
+      "proposed_fix": "At the gate: after an ok, ask the permission provider again with no events; both must say ok. The architect (204): the first branch after schema",
+      "status": "open"
+    },
+    {
+      "id": 13,
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "vector": "The schema reader recurses once per `$ref` in a chain, with no depth limit",
+      "preconditions": "A schema file of about 1000 chained `$ref`s, in the app or a sub app",
+      "impact": "Stack overflow ends the process, at build and at run; `on error` cannot catch it",
+      "affected_files": [
+        "PLang/app/type/schema/serializer/Reader.cs"
+      ],
+      "exploit_sketch": "security/v11/result.md",
+      "proposed_fix": "Count the reader's depth and refuse the file, as schema/field does",
+      "status": "open"
+    },
+    {
+      "id": 14,
+      "severity": "low",
+      "category": "injection",
+      "vector": "After 222 a *.schema.json name still carries CR/VT/FF, controls and invisible characters into the builder's request",
+      "preconditions": "A file named by someone else inside an app that is then built",
+      "impact": "Text of theirs in the prompt that writes code; whether it steers the model is not tested",
+      "affected_files": [
+        "os/system/builder/llm/templates/properties.template",
+        "os/system/builder/BuildGoal/Properties.goal"
+      ],
+      "exploit_sketch": "security/v12/result.md",
+      "proposed_fix": "An allow list: tell a name only when url_encode leaves it unchanged",
+      "status": "fixed"
+    },
+    {
+      "id": 15,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "A recursive file.list follows links out of the app; the builder sends the names to the model",
+      "preconditions": "A link in the app pointing outside",
+      "impact": "Names of *.schema.json files outside the app reach the model; their content is not read",
+      "affected_files": [
+        "PLang/app/type/item/path/file/filesystem/this.cs"
+      ],
+      "exploit_sketch": "security/v12/result.md",
+      "proposed_fix": "The listing does not follow a link out (older than this branch); two links to itself also hang a build",
+      "status": "open"
+    },
+    {
+      "id": 16,
+      "severity": "medium",
+      "category": "deserialization",
+      "vector": "A value too deep for the stack is taken by a write through a schema with parts",
+      "preconditions": "A schema with 40-odd nested `not` on a field a part also names, and a deep value written to it",
+      "impact": "The value is not checked; a `sensitive` field in it is shown in clear; nothing for on error",
+      "affected_files": [
+        "PLang/app/type/schema/make/this.cs"
+      ],
+      "exploit_sketch": "security/v13/result.md",
+      "proposed_fix": "Throw the error (architect 225)",
+      "status": "fixed"
+    }
+  ],
+  "summary": "197, the field check and build-time reads hold at 476ebbd22. Open: 12 HIGH (permission gate, own branch after schema), 13 medium, 9 low."
+}

@@ -8,7 +8,7 @@ namespace app.module.http.code;
 /// </summary>
 public interface IHttp : ICode, IDisposable
 {
-    Task<data.@this> SendAsync(request action);
-    Task<data.@this> DownloadAsync(download action);
-    Task<data.@this> UploadAsync(upload action);
+    Task<data.@this> Send(request action);
+    Task<data.@this> Download(download action);
+    Task<data.@this> Upload(upload action);
 }

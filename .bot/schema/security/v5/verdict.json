@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "e80ec117d passes: plain json names no type. The unopened-file and signed-plang findings moved to branch from-outside (132); the file one comes back if it isn't on runtime2." }

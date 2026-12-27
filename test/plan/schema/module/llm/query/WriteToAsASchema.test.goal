@@ -1,0 +1,6 @@
+/ red until the llm's answer is made its schema's type (stage 6)
+/ saying the schema where the answer is written means the same
+WriteToAsASchema
+- ask llm, system: "Review what the user says about a book", user: "I loved it, the best I read this year", write to %review% as review.schema.json
+- assert %review!type% equals "review"
+- assert %review.score% is greater than 0

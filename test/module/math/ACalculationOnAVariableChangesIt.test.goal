@@ -1,0 +1,13 @@
+/ a calculation on a variable that names no other place for its answer changes that variable; one that names a place
+/ leaves the variable as it was (236)
+ACalculationOnAVariableChangesIt
+- set %price% = 10
+- multiply %price% by 2
+- assert %price% equals 20
+/ the same, said in Icelandic
+- deildu %price% með 2
+- assert %price% equals 10
+/ the answer has a place of its own
+- multiply %price% by 2, write to %total%
+- assert %total% equals 20
+- assert %price% equals 10

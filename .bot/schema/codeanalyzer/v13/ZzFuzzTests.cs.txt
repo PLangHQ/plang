@@ -1,0 +1,213 @@
+using System.Text.Json.Nodes;
+
+namespace PLang.Tests.App.Modules.schema;
+
+public class ZzFuzzTests : SchemaRuleFixture
+{
+    private System.Random _r = new(1);
+    private bool Chance(int percent) => _r.Next(100) < percent;
+
+    // one shape for every place, so that parts never say two types of it
+    private JsonObject Leaf(string type)
+    {
+        var o = new JsonObject { ["type"] = type };
+        if (type == "string" && Chance(25)) o["maxLength"] = 2;
+        return o;
+    }
+    private static readonly string[] Inner = { "p", "q", "r" };
+    private JsonObject Field(string place)
+    {
+        if (place is "a" or "a.p") return Object(place, Inner);
+        if (place == "b") return new JsonObject { ["type"] = "array", ["items"] = Object("b[]", Inner) };
+        if (place.EndsWith('r')) return Leaf("integer");
+        return Leaf("string");
+    }
+
+    private JsonObject Props(string place, string[] names, int percent)
+    {
+        var props = new JsonObject();
+        foreach (var name in names) if (Chance(percent)) props[name] = Field(place == "" ? name : place + "." + name);
+        return props;
+    }
+
+    private JsonObject Object(string place, string[] names)
+    {
+        var o = new JsonObject { ["type"] = "object" };
+        var props = Props(place, names, 55);
+        if (props.Count > 0) o["properties"] = props;
+        if (Chance(5)) o["required"] = new JsonArray(names[_r.Next(names.Length)]);
+        if (Chance(3)) o["additionalProperties"] = false;
+        if (Chance(15)) Parts(o, place, names);
+        return o;
+    }
+
+    private JsonObject Ask(string[] names)
+    {
+        var name = names[_r.Next(names.Length)];
+        return new JsonObject
+        {
+            ["properties"] = new JsonObject { [name] = new JsonObject { ["const"] = "1" } },
+            ["required"] = new JsonArray(name),
+        };
+    }
+
+    private JsonObject Part(string place, string[] names) => new() { ["properties"] = Props(place, names, 45) };
+
+    private void Parts(JsonObject o, string place, string[] names)
+    {
+        switch (_r.Next(4))
+        {
+            case 0:
+                o["if"] = Ask(names); o["then"] = Part(place, names);
+                if (Chance(30)) o["else"] = Part(place, names);
+                break;
+            case 1: o["anyOf"] = new JsonArray(Part(place, names), Part(place, names)); break;
+            case 2: o["not"] = Ask(names); break;
+            default: o["if"] = Ask(names); o["then"] = Part(place, names); o["anyOf"] = new JsonArray(Part(place, names), Part(place, names)); break;
+        }
+    }
+
+    private JsonNode Value(string place)
+    {
+        if (Chance(4)) return _r.Next(2) == 0 ? (JsonNode)"x" : (JsonNode)7;
+        if (place is "a" or "a.p") return Dict(place, Inner);
+        if (place == "b") return new JsonArray(Enumerable.Range(0, _r.Next(1, 3)).Select(_ => (JsonNode)Dict("b[]", Inner)).ToArray());
+        if (place.EndsWith('r')) return Chance(85) ? (JsonNode)7 : (JsonNode)"7";
+        return Chance(70) ? "1" : Chance(60) ? "x" : "long";
+    }
+
+    private JsonObject Dict(string place, string[] names)
+    {
+        var o = new JsonObject();
+        foreach (var name in names.OrderBy(_ => _r.Next())) if (Chance(55)) o[name] = Value(place == "" ? name : place + "." + name);
+        return o;
+    }
+
+    // names the file says at a place, through every keyword
+    private static void Named(JsonNode? schema, string place, HashSet<string> named)
+    {
+        if (schema is not JsonObject o) return;
+        if (o["properties"] is JsonObject props)
+            foreach (var (name, field) in props) { named.Add(place + "." + name); Named(field, place + "." + name, named); }
+        if (o["items"] is { } items) Named(items, place + "[]", named);
+        foreach (var key in new[] { "if", "then", "else", "not" }) Named(o[key], place, named);
+        if (o["anyOf"] is JsonArray any) foreach (var one in any) Named(one, place, named);
+    }
+
+    private async Task<(bool Ok, string Text, string Why)> Try(params string[] steps)
+    {
+        try
+        {
+            var result = await Run(steps);
+            if (!result.Success) return (false, "", result.Error!.Key + ": " + result.Error.Message);
+            var read = await Read("form");
+            var writer = await read.Value();
+            return (true, writer?.ToString() ?? "null", "");
+        }
+        catch (System.Exception ex) { return (false, "", "THREW " + ex.GetType().Name + ": " + ex.Message); }
+    }
+
+    // the sent paths the file names that the form doesn't have
+    private async Task<List<string>> Lost(JsonNode sent, string at, HashSet<string> named)
+    {
+        var lost = new List<string>();
+        await Walk(new JsonObject { [at] = sent.DeepClone() }, "form", "");
+        return lost;
+        async Task Walk(JsonNode? value, string path, string place)
+        {
+            if (value is JsonObject o)
+                foreach (var (name, v) in o)
+                {
+                    var p = place + "." + name;
+                    if (!named.Contains(p)) continue;
+                    var read = await Read(path + "." + name);
+                    if (!read.Success || !read.IsInitialized) { lost.Add(path + "." + name); continue; }
+                    await Walk(v, path + "." + name, p);
+                }
+            if (value is JsonArray a)
+                for (var i = 0; i < a.Count; i++) await Walk(a[i], path + "[" + i + "]", place + "[]");
+        }
+    }
+
+    [Test]
+    public async Task Fuzz()
+    {
+        var found = new Dictionary<string, (int Count, string Example)>();
+        var stats = new Dictionary<string, int>();
+        void Count(string s) => stats[s] = stats.GetValueOrDefault(s) + 1;
+        void Found(string kind, string example)
+        {
+            found.TryGetValue(kind, out var had);
+            found[kind] = (had.Count + 1, had.Example == null || example.Length < had.Example.Length ? example : had.Example);
+        }
+        var from = int.Parse(System.Environment.GetEnvironmentVariable("ZZ_FROM") ?? "0");
+        var to = from + int.Parse(System.Environment.GetEnvironmentVariable("ZZ_COUNT") ?? "300");
+        for (var n = from; n < to; n++)
+        {
+            _r = new System.Random(n);
+            var names = new[] { "k", "a", "b" };
+            var file = new JsonObject { ["type"] = "object" };
+            var props = Props("", names, 65);
+            if (props.Count > 0) file["properties"] = props;
+            Parts(file, "", names);
+            var name = $"z{n}.schema.json";
+            File(name, file.ToJsonString());
+            var schema = file.ToJsonString();
+            var asks = schema.Contains("\"not\"") || schema.Contains("\"if\"");
+
+            for (var v = 0; v < 6; v++)
+            {
+                var sentValue = Dict("", new[] { "k", "a", "b", "z" });
+                var value = sentValue.ToJsonString();
+                var make = new[] { $"variable.set(Name=%request%, Value={value})", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")" };
+                var first = await Try(make);
+                if (!first.Ok)
+                {
+                    Count(first.Why.Split(':')[0] == "ValidationError" ? "make refused" : "make other");
+                    if (!first.Why.StartsWith("ValidationError")) Found("make: " + first.Why.Split(':')[0], $"{n} {schema} {value} -> {first.Why}");
+                    continue;
+                }
+                Count("made");
+                // made again of what it made
+                var again = await Try("variable.set(Name=%request%, Value=%form%)", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
+                if (!again.Ok) Found("again refused", $"{n} {schema} {value} -> {first.Text} -> {again.Why}");
+                else if (again.Text != first.Text) Found("again differs" + (schema.Contains("\"anyOf\"") ? " (anyOf)" : " (NO anyOf)"), $"{n} {schema} {value} -> {first.Text} -> {again.Text}");
+
+                // a later write
+                var target = _r.Next(3) == 0 ? "b" : "a";
+                var written = Value(target);
+                var made = await Try(make);
+                if (!made.Ok) continue;
+                var after = await Try($"variable.set(Name=%w%, Value={written.ToJsonString()})", $"variable.set(Name=%form.{target}%, Value=%w%)");
+                var named = new HashSet<string>(); Named(file, "", named);
+                var said = $"{n} {schema} made {made.Text} ; {target}={written.ToJsonString()}";
+                if (after.Ok)
+                {
+                    Count("written");
+                    var lost = await Lost(written, target, named);
+                    if (lost.Count > 0)
+                    {
+                        var whole = sentValue.DeepClone().AsObject();
+                        whole[target] = written.DeepClone();
+                        var atOnce = await Try($"variable.set(Name=%request%, Value={whole.ToJsonString()})", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
+                        if (atOnce.Ok && (await Lost(written, target, named)).Count < lost.Count)
+                            Found("write lost what at once keeps" + (schema.Contains("\"anyOf\"") ? " (anyOf)" : " (NO anyOf)"), $"{said} -> {after.Text} lost {string.Join(",", lost)} ; at once {atOnce.Text}");
+                    }
+                }
+                else
+                {
+                    Count("write refused");
+                    if (!after.Why.StartsWith("ValidationError")) Found("write: " + after.Why.Split(':')[0], $"{said} -> {after.Why}");
+                    // the same value made at once
+                    var whole = sentValue.DeepClone().AsObject();
+                    whole[target] = written.DeepClone();
+                    var atOnce = await Try($"variable.set(Name=%request%, Value={whole.ToJsonString()})", $"variable.set(Name=%form%, Value=%request%, Type=\"{name}\")");
+                    if (atOnce.Ok && named.Contains("." + target) &&(await Lost(written, target, named)).Count == 0)
+                        Found("refused, yet made at once keeps all", $"{said} -> {after.Why} ; at once {atOnce.Text}");
+                }
+            }
+        }
+        System.IO.File.AppendAllText("/tmp/claude-0/s/428729234350/scratchpad/fuzz.txt",
+            $"== {from}..{to}: {string.Join(", ", stats.Select(s => $"{s.Key} {s.Value}"))}\n" + string.Concat(found.Select(f => $"-- {f.Key} x{f.Value.Count}: {f.Value.Example}\n")));
+    }
+}

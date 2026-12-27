@@ -261,12 +261,15 @@ public static class @this
     }
 
     /// <summary>
-    /// The build-time variable verdict (<c>IClass.Check</c>): each whole %variable% parameter the
+    /// The build-time variable verdict (<c>IClass.Check</c>): each variable the step reads that surely isn't
+    /// there, by the types the store knows; then each whole %variable% parameter the
     /// store knows opened through its own typed view, a decline collected per parameter.
     /// </summary>
     private static void EmitCheck(StringBuilder sb, ActionClassInfo info)
     {
         var body = new StringBuilder();
+        body.AppendLine("        foreach (var __variable in __action?.Variable(Context) ?? [])");
+        body.AppendLine("            if (__variable.Known(Context).Error is { } __unknown) __declined.Add(__unknown);");
         foreach (var prop in info.Properties)
             prop.EmitCheck(body);
         EmitVerdict(sb, "Check", body);

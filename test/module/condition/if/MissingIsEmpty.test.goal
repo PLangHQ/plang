@@ -1,13 +1,13 @@
-/ Decision 463: "is empty" is "not truthy" — a value that doesn't exist, or is empty, is not truthy, and the value
-/ answers for itself. The os bot's report: %event.guest% on {"mouse": …} said not empty, silently.
+/ "is empty" is "not truthy": a value that is there and empty is not truthy, and the value answers for itself. A
+/ property its value hasn't stops the step: nothing is answered about what isn't there.
 Start
 - variable.set(Name=%event%, Value={"mouse": 1})
-- variable.set(Name=%empty%, Value="no")
-- condition.if(Left=%event.guest%, Operator="isempty") { variable.set(Name=%empty%, Value="yes") }
-- assert.equals(Expected="yes", Actual=%empty%, Message="a property its value hasn't is empty")
-- variable.set(Name=%filled%, Value="no")
-- condition.if(Left=%event.guest%, Operator="isnotempty") { variable.set(Name=%filled%, Value="yes") }
-- assert.equals(Expected="no", Actual=%filled%, Message="a property its value hasn't is not 'not empty'")
+- variable.set(Name=%empty%, Value="not stopped")
+- condition.if(Left=%event.guest%, Operator="isempty") { variable.set(Name=%ran%, Value="yes") }; on.error(Recovery=[variable.set(Name=%empty%, Value=%!error.Key%)])
+- assert.equals(Expected="VariableNotFound", Actual=%empty%, Message="is empty of a property its value hasn't stops")
+- variable.set(Name=%filled%, Value="not stopped")
+- condition.if(Left=%event.guest%, Operator="isnotempty") { variable.set(Name=%ran%, Value="yes") }; on.error(Recovery=[variable.set(Name=%filled%, Value=%!error.Key%)])
+- assert.equals(Expected="VariableNotFound", Actual=%filled%, Message="is not empty of a property its value hasn't stops")
 - variable.set(Name=%nothere%, Value=null)
 - variable.set(Name=%unset%, Value="no")
 - condition.if(Left=%nothere%, Operator="isempty") { variable.set(Name=%unset%, Value="yes") }

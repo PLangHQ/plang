@@ -30,8 +30,16 @@ public class @this
     /// the <c>is</c>-a check — the item asks its own type first, then defers here for the history.</summary>
     public bool Has(global::app.type.@this? other)
     {
-        foreach (var p in _list) if (p.Is(other)) return true;
+        foreach (var p in _list)
+        {
+            // what was kept names only where its schema is: the value read from it has that schema, and answered already
+            if (other?.IsShaped == true && IsKept(p.Type)) continue;
+            if (p.Is(other)) return true;
+        }
         return false;
+
+        bool IsKept(global::app.type.@this type)
+            => type.Schema is { IsAddress: true } || type.Element is { } element && IsKept(element);
     }
 
     /// <summary>A fact of what the item came from, read with <c>!</c> (<c>%cfg!path%</c> on the dict a read file parsed

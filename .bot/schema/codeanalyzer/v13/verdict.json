@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "v12 fixed; a write through a file with no fields of its own drops names, and an if/not inside a part field drops the name it asks about." }

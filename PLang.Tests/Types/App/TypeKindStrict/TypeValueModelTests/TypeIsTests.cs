@@ -44,20 +44,33 @@ public class TypeIsTests
         await Assert.That(app.type.list["path"].Is(app.type.list["image"])).IsFalse();
     }
 
-    [Test] public async Task Set_ImageBoundToPathSlot_KeptAsImage_NotDowngraded()
+    // set %p% = <image> as path
+    private static Task<global::app.data.@this> SetAsPath(global::app.actor.context.@this ctx, image img)
+        => global::PLang.Tests.Shared.Make.Action(ctx, "variable", "set",
+            global::PLang.Tests.Shared.Make.Param(ctx, "Name", "%p%", "variable"),
+            ("value", img),
+            ("type", new global::app.type.@this("path"))).Start(ctx);
+
+    // bytes alone name no place: nothing makes a path of them
+    [Test] public async Task Set_AnImageOfBytesAlone_AsPath_Stops()
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
-        var img = ctx.Image(PngHeader, "image/png");
 
-        // Declared type=path, but the value is already an image (which has-a
-        // path). It must stay an image — not be converted/downgraded to path.
-        var action = global::PLang.Tests.Shared.Make.Action(ctx, "variable", "set",
-            global::PLang.Tests.Shared.Make.Param(ctx, "Name", "%p%", "variable"),
-            ("value", img),
-            ("type", new global::app.type.@this("path")));
-        var result = await action.Start(ctx);
-        await result.IsSuccess();
+        var result = await SetAsPath(ctx, ctx.Image(PngHeader, "image/png"));
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Message).IsEqualTo("cannot make a 'path' from a image value");
+        await Assert.That((await ctx.Variable.Get("p")).IsInitialized).IsFalse();
+    }
+
+    // an image made from a file is that path too: it stays the image it is, never downgraded
+    [Test] public async Task Set_AnImageOfAFile_AsPath_StaysAnImage()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
+        var ctx = app.actor.list.User.Context;
+
+        await (await SetAsPath(ctx, ctx.Image(ctx.File("/test/photo.png"), PngHeader))).IsSuccess();
 
         var stored = await ctx.Variable.Get("p");
         await Assert.That(stored!.Type!.Name).IsEqualTo("image");

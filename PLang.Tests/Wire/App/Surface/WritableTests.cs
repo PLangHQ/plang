@@ -15,7 +15,7 @@ public class WritableTests
     [
         "app.call.action.this.index",
         "app.call.step.this.index",
-        "app.error.this.Details",
+        "app.error.this.Detail",
         "app.error.this.Goal",
         "app.error.this.Params",
         "app.error.this.Step",

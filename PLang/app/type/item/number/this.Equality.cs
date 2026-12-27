@@ -59,7 +59,7 @@ public sealed partial class @this
 
         // No binary float involved (integer/decimal mix) → exact decimal compare.
         if (Cat != Category.BinaryFloat && other.Cat != Category.BinaryFloat)
-            return AsDecimal() == other.AsDecimal();
+            return Exact(other) == 0;
 
         // Binary float involved — compare in double (lossy but never throws).
         return AsDouble() == other.AsDouble();
@@ -81,8 +81,20 @@ public sealed partial class @this
         if (Cat == Category.Integer && other.Cat == Category.Integer)
             return AsBigInteger().CompareTo(other.AsBigInteger());
         if (Cat != Category.BinaryFloat && other.Cat != Category.BinaryFloat)
-            return AsDecimal().CompareTo(other.AsDecimal());
+            return Exact(other);
         return AsDouble().CompareTo(other.AsDouble());
+    }
+
+    // An integer and a decimal, or two decimals: their whole parts, then what is after the point. An integer may be larger
+    // than any decimal.
+    private int Exact(@this other)
+    {
+        if (Cat == Category.Decimal && other.Cat == Category.Decimal) return AsDecimal().CompareTo(other.AsDecimal());
+        if (Cat == Category.Decimal) return -other.Exact(this);
+        var point = other.AsDecimal();
+        var whole = System.Math.Truncate(point);
+        var order = AsBigInteger().CompareTo((BigInteger)whole);
+        return order != 0 ? order : whole.CompareTo(point);
     }
 
     public int CompareTo(object? obj) => obj switch
@@ -103,10 +115,22 @@ public sealed partial class @this
         return _value.Equals(other._value);
     }
 
+    // The hash .NET gives a text, over the number's bytes: it has a key of its own in each process, so one who sends numbers
+    // can't choose many with one hash, which would make a look among them compare each with all. A whole number a long holds
+    // is hashed as one, whatever holds it: 5 is 5.0.
     public override int GetHashCode()
     {
-        if (TryIntegerValue(this, out var iv)) return iv.GetHashCode();
-        return AsDouble().GetHashCode();
+        var whole = _value switch { int number => number, long number => number, _ => (long?)null };
+        System.Span<byte> bytes = stackalloc byte[sizeof(long)];
+        if (whole == null && TryIntegerValue(this, out var iv))
+        {
+            if (iv >= long.MinValue && iv <= long.MaxValue) whole = (long)iv;
+            // a longer one has as many bytes as it needs, a whole number of characters
+            else iv.TryWriteBytes(bytes = new byte[iv.GetByteCount() + 1 & ~1], out _);
+        }
+        else if (whole == null) System.BitConverter.TryWriteBytes(bytes, AsDouble());
+        if (whole is { } held) System.BitConverter.TryWriteBytes(bytes, held);
+        return string.GetHashCode(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(bytes), System.StringComparison.Ordinal);
     }
 
     private static bool TryIntegerValue(@this n, out BigInteger iv)

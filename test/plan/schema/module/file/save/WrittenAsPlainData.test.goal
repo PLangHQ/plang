@@ -1,0 +1,20 @@
+/ written out, put in a text or saved to a file, the value is its plain data, with nothing about its schema
+/ what write out shows a person is asked in C# (SchemaFieldTests, Mine_AFormWrittenOut_IsItsPlainData): a goal on a
+/ channel is handed the value itself. What an http request carries is asked in C# too (SchemaSentTests, S239)
+WrittenAsPlainData
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- assert %form!type% equals "createUser"
+- write out %form%
+/ a variable alone in quotes is the value itself, so words go beside it: then it has to be written as text
+- set %text% = "The form: %form%"
+- assert %text!type% equals "text"
+- assert %text% contains "jon@example.com"
+- assert %text% does not contain "createUser"
+- save %form% to saved.json
+- read saved.json, write to %saved%
+- assert %saved.name% equals "Jon"
+- assert %saved.count% equals 2
+- read saved.json as text, write to %raw%
+- assert %raw% does not contain "createUser"
+- delete file saved.json

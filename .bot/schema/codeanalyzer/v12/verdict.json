@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Stage 4 holds, but variable.exists says true for a misspelt schema field, and a key from data is in the schema error." }

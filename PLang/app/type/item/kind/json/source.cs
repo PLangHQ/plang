@@ -66,9 +66,31 @@ public class source : global::app.type.item.source
         return default;
     }
 
+    // A quoted value is its characters, read as json by whoever asks: that is how characters that are no json, or are nested
+    // deep, are kept unread, and so a json string goes so too, or they would read alike. It is what the characters are that
+    // says which, never where they stand: a value is signed at one depth and written at another, and must be the same.
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
-        writer.Raw(Characters);
+        if (IsPasted()) writer.Raw(Characters);
+        else writer.String(Characters);
         return default;
+    }
+
+    // Half of what plang's readers read: the other half is for what a program puts around it.
+    private const int Pasted = 32;
+
+    // Whether the characters are json, no string, and not nested deep.
+    private bool IsPasted()
+    {
+        var json = new System.Text.Json.Utf8JsonReader(Raw as byte[] ?? System.Text.Encoding.UTF8.GetBytes((string)Raw));
+        try
+        {
+            while (json.Read())
+                if (json.TokenType is System.Text.Json.JsonTokenType.String && json.CurrentDepth == 0
+                    || json.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray && json.CurrentDepth >= Pasted)
+                    return false;
+            return true;
+        }
+        catch (System.Text.Json.JsonException) { return false; }
     }
 }

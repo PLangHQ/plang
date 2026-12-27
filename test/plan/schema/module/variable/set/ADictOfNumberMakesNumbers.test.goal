@@ -1,0 +1,10 @@
+/ a dict of number takes any name, makes each value a number, and a missing name is empty
+ADictOfNumberMakesNumbers
+- set %rates% = {apple: "3", pear: "4"}
+- set %price% = %rates% as dict of number
+- set %isNumber% = false
+- if %price.apple% is number, set %isNumber% = true
+- assert %isNumber% is true
+- assert %price.apple% equals 3
+- set %text% = "<%price.kiwi%>"
+- assert %text% equals "<>"

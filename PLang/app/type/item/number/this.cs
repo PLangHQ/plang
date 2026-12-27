@@ -191,7 +191,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                     $"Cannot convert {raw?.GetType().Name} to number.", "NumberConversionFailed", 400));
                 return null;
             }
-            try { return Retype(kind.Create(value)); }
+            try { return Typed(kind.Create(value)); }
             // a value the kind can't hold (a fraction as an integer kind, NaN) says why under its own key
             catch (global::app.error.AppException e)
             {
@@ -204,7 +204,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 return null;
             }
         }
-        if (Create(raw) is { } n) return ReferenceEquals(n, raw) ? n : Retype(n);
+        if (Create(raw) is { } n) return Typed(n);
         data.Fail(new global::app.error.@this(
             $"Cannot convert {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name} to number.",
             "NumberConversionFailed", 400));
@@ -212,7 +212,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         // gives a number made here the app's {number, <its kind>}, as the binding's asker names the app (a binding with
         // no context, the operator's, keeps the operator's birth)
-        @this Retype(@this number) => data.Context is { } context
+        @this Typed(@this number) => data.Context is { } context
             ? new(context.App.type.list["number"].Kinded(number.Kind.Name), number)
             : number;
     }

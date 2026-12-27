@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Part A (bed37b28b): an image `as text` silently becomes the text \"[12 bytes]\" (before, it stayed the image); two stale doc comments in touched files" }

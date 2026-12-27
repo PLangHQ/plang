@@ -10,15 +10,18 @@ namespace app.module.loop;
 [Action("foreach")]
 public partial class Foreach : IContext, IStep, IScope, ILoop
 {
-    /// <summary>At the build's walk: the item is bound to its collection's element — the empty value
-    /// of the collection's kind — when the store knows the collection and its kind.</summary>
-    public async Task Scope()
+    /// <summary>At the build's walk: the item is known by the type of what its collection is of, not by a value, when the
+    /// store knows the collection and that; else it isn't known, whatever it held.</summary>
+    public async Task<app.error.@this?> Scope()
     {
-        if (!Collection.IsVariable || await Collection.Follow(Context) is not { IsInitialized: true } known
-            || known.Type?.kind is not { IsEmpty: false } kind || !Context.App.type.list.Contains(kind.Name)) return;
-        var element = Context.App.type.list[kind.Name];
-        if (await Item!.Value() is not { } named) return;
-        await named.Set(new data.@this(named.Name, element.Empty(Context), element, context: Context), Context);
+        if (await Item!.Value() is not { } named) return null;
+        var element = Collection.IsVariable && Collection.Peek().Variable[0].Known(Context) is { IsInitialized: true, Success: true, Type: { } type }
+            ? Context.App.type.list.schema.Each(type)
+                ?? (type is { Schema: null, kind.IsEmpty: false } && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)
+            : null;
+        if (element == null) await Context.Variable.Remove(named.Code.Root.Name);
+        else await named.Set(new data.@this(named.Name, new global::app.type.item.@null.@this(element), element, context: Context), Context);
+        return null;
     }
 
     public partial data.@this Collection { get; init; }
@@ -112,21 +115,21 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     private bool Ends(data.@this result) => result.Returned || !result.Success;
 
     /// <summary>Each element of the collection as the names a run of the body binds — %item%, and %key% when one is
-    /// named — or, for an element that fails to read, that failure (and no more). The collection is read here, in the
-    /// loop's step (a template renders, a reference resolves); a value-less one (the null citizen, an absent slot)
-    /// has no elements. Each element is as it is here, as a set reads a value.</summary>
+    /// named — or, for a collection or an element that fails to read, that failure (and no more). The collection is read
+    /// here, in the loop's step (a template renders, a reference resolves); a value-less one (the null citizen, an absent
+    /// slot) has no elements. Each element is as it is here, as a set reads a value.</summary>
     private async System.Collections.Generic.IAsyncEnumerable<(System.Collections.Generic.List<data.@this> Names, data.@this? Failed)> Bound(
         global::app.type.item.variable.@this itemVariable, global::app.type.item.variable.@this? keyVariable)
     {
         var collection = await Collection.Value();
+        if (!Collection.Success) { yield return ([], Collection); yield break; }
         if (collection == null || collection.IsNull || collection.Peek() == null) yield break;
         // Data owns enumeration: dicts yield (dictKey, value), lists yield (index, element)
         foreach (var (key, item) in await Collection.EnumerateItems())
         {
             var settled = await item.Settle();
-            if (settled.IsInitialized && !settled.Success) { yield return ([], settled); yield break; }
-            var names = new List<data.@this>
-                { settled.IsInitialized ? settled.Copy(itemVariable.Name) : Context.NotFound(itemVariable.Name) };
+            if (!settled.Success) { yield return ([], settled); yield break; }
+            var names = new List<data.@this> { settled.Copy(itemVariable.Name) };
             if (keyVariable != null) names.Add(key.Copy(keyVariable.Name));
             yield return (names, null);
         }

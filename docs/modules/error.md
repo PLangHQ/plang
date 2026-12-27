@@ -97,6 +97,20 @@ Outside a handler there is no error, and `%!error%` is empty: a text prints noth
 
 A member of it is empty too (`%!error.message%`), so a mistyped one (`%!error.mesage%`) is found only while there is an error.
 
+### The goal decides whether the error is over
+
+A goal called by `on error` that doesn't throw is taken to have fixed the error, and its answer is the step's. A goal that only logs ends with `throw %!error%`, so the step still fails:
+
+```plang
+LogIt
+- write out "failed: %!error.message%"
+- throw %!error%
+```
+
+### What an error holds besides its message
+
+`%!error.detail%` is a dict of what is particular to the error: for a refused http request, `%!error.detail.body%` is the body the server answered. When data doesn't fit a [schema](../../Documentation/v0.2/schema.md#when-data-doesnt-fit), `%!error.validation.list%` holds every problem, each with its `field`, `rule` and `message`.
+
 ### Retry + goal ordering
 
 When both a retry count and an error goal are supplied, the `Order` parameter says which runs first:

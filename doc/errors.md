@@ -36,6 +36,8 @@ Read the error inside the handler with `%!error%`:
 
 Output: `caught: boom`.
 
+A goal called by `on error` that doesn't throw is taken to have fixed the error. A goal that only logs ends with `throw %!error%`.
+
 ## Retry and ignore
 
 Put each `on error` clause on its own indented line:

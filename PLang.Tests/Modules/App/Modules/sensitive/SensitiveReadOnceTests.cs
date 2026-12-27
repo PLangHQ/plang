@@ -268,7 +268,8 @@ public class SensitiveReadOnceTests : SensitiveFixture
             "http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)")] string step,
         [Matrix("null", "[]", "{}", "missing")] string empty)
     {
-        await Run("variable.set(Name=%lists%, Value={\"a\": 1})");
+        // "missing" is a field a schema has and that wasn't sent: one nobody defines stops the step (below)
+        await ListsOfASchema();
         object? held = empty switch
         {
             "[]" => new global::app.type.item.list.@this(App.type.list[typeof(global::app.type.item.list.@this)]),
@@ -282,6 +283,37 @@ public class SensitiveReadOnceTests : SensitiveFixture
         await Assert.That(await Gone(step.Replace("OPTION", empty == "missing" ? "%lists.nope%" : "%lists.next%"))).IsEqualTo(left);
 
         await Assert.That(counts.Asked).IsEqualTo(empty == "missing" ? 0 : 1);
+    }
+
+    private async Task ListsOfASchema()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "lists.schema.json"),
+            """{ "type": "object", "properties": { "a": { "type": "integer" }, "nope": {} } }""");
+        var made = await Run("variable.set(Name=%lists%, Value={\"a\": 1}, Type=\"lists.schema.json\")");
+        await made.IsSuccess();
+    }
+
+    // one nobody defined stops the step: no program is started and no request is sent
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("terminal.start(App=\"//usr/bin/touch\", Parameter=OPTION)")]
+    [Arguments("terminal.start(App=\"//usr/bin/touch\", Parameter=[\"MARKER\"], Environment=OPTION)")]
+    [Arguments("terminal.start(App=\"//usr/bin/touch\", Parameter=[\"MARKER\"], Keep=OPTION)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header=OPTION, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", DefaultHeaders=OPTION, Unsigned=true)")]
+    public async Task AnOptionNobodyDefined_Stops_WithNothingStartedOrSent(string step)
+    {
+        var marker = System.IO.Path.Combine(Dir, Marker);
+        await Run("variable.set(Name=%lists%, Value={\"a\": 1})");
+        await App.GivePrograms();
+        await Changing("", "", 0);
+
+        var (answer, sent) = await Asked(step.Replace("MARKER", marker).Replace("OPTION", "%lists.nope%"));
+
+        await Assert.That(answer.Success).IsFalse().Because("the step should stop");
+        await Assert.That(answer.Error!.Key).IsEqualTo("VariableNotFound").Because(answer.Error.Message);
+        await Assert.That(answer.Error.Message).Contains("nope");
+        await Assert.That(sent).IsEqualTo("");
+        await Assert.That(System.IO.File.Exists(marker)).IsFalse().Because("the program must not be started");
     }
 
     // a value computed at each read (%Now%) is worked out once for a step

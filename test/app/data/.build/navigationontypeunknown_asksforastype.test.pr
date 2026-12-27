@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = \"{\\\"port\\\":8080}\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -52,9 +53,10 @@
     },
     {
       "index": 1,
-      "text": "set %p% = %x.port%, on error key \"CantNavigateText\", set %navError% = true",
+      "text": "set %p% = %x.port%, on error key \"VariableNotFound\", set %navError% = true",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -119,7 +121,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "CantNavigateText"
+              "value": "VariableNotFound"
             },
             {
               "name": "Recovery",
@@ -186,7 +188,8 @@
       "index": 2,
       "text": "assert %navError% is true",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -216,9 +219,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/data/NavigationOnTypeUnknown_AsksForAsType.test.goal",
-  "prPath": "/app/data/.build/navigationontypeunknown_asksforastype.test.pr",
-  "hash": "b41763e253351703eeb162965127e21b63f2db663040336c5d8b99e1fd6586d4"
+  "file": "NavigationOnTypeUnknown_AsksForAsType.test.goal",
+  "hash": "fe2e1573dcb9a23739746435779589f1d8bead8c7c52cf30acdbb6f0fa62cb58"
 }

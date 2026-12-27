@@ -1,0 +1,95 @@
+/ schema: a schema file is a type. The plan is .bot/schema/architect/plan/. These plang tests are what the plan shows
+/ the developer, in words (test.md, P1 to P33); the edges and the refusals are C# (PLang.Tests, classes Schema*).
+Start
+/ a set with a schema file makes each field its type and leaves out what the file doesn't name
+- call /plan/schema/module/variable/set/TheFieldsAreMade
+/ data that doesn't fit is one error with every problem in it, and nothing is set
+- call /plan/schema/module/variable/set/ARefusedSetIsOneError
+/ a field not sent is not there, and reads as empty
+- call /plan/schema/module/variable/exists/AFieldNotSent
+/ a field the schema doesn't have stops the step and names it
+- call /plan/schema/module/output/write/AFieldTheSchemaDoesntHave
+/ set default writes a field that wasn't sent
+- call /plan/schema/module/variable/set/DefaultWritesAFieldNotSent
+/ a value is its schema's name, and a dict
+- call /plan/schema/module/condition/if/IsItsSchema
+/ its type equals its name
+- call /plan/schema/module/condition/if/ItsTypeEqualsItsName
+/ validate makes the data what the schema says
+- call /plan/schema/module/variable/set/ValidateMakesItASchema
+/ a refused validate calls the error goal
+- call /plan/schema/module/variable/set/ValidateRefusedCallsTheHandler
+/ validate said in other words
+- call /plan/schema/module/variable/set/ValidateSaidInOtherWords
+/ each row of a list of orders is an order
+- call /plan/schema/module/loop/foreach/EachRowIsAnOrder
+/ fields and types written in the step
+- call /plan/schema/module/variable/set/TheShortFormMakesTheFields
+/ a dict of number
+- call /plan/schema/module/variable/set/ADictOfNumberMakesNumbers
+/ an address that wasn't sent
+- call /plan/schema/module/output/write/AnAddressNotSent
+/ a wrong row is told by its place
+- call /plan/schema/module/variable/set/AWrongRowIsToldByItsPlace
+/ saved as plain data
+- call /plan/schema/module/file/save/WrittenAsPlainData
+/ a default fills a field not sent
+- call /plan/schema/module/variable/set/ADefaultFillsAFieldNotSent
+/ a file that takes no other field names the extra one
+- call /plan/schema/module/variable/set/AnExtraFieldStops
+/ a file that takes other fields keeps one it doesn't name
+- call /plan/schema/module/variable/set/AnotherFieldIsKept
+/ a schema named as one of plang's types goes by its file name
+- call /plan/schema/module/condition/if/ASchemaNamedAsATypeGoesByItsFileName
+/ stage 3: a later write of a field is checked
+- call /plan/schema/module/variable/set/ALaterWriteIsChecked
+/ stage 3: a line added is checked
+- call /plan/schema/module/list/add/ALineAddedIsChecked
+/ stage 4: a field that isn't there stops
+- call /plan/schema/module/condition/if/AMissingFieldStops
+/ stage 4: asking whether a misspelt field exists answers no
+- call /plan/schema/module/variable/exists/AMisspeltFieldDoesntExist
+/ stage 4: a default of empty is there, and empty
+- call /plan/schema/module/variable/set/ADefaultOfEmptyThenIsEmpty
+/ stage 6: the llm's answer is made a schema file's type
+- call /plan/schema/module/llm/query/AReviewOfAFilesShape
+/ stage 6: the schema said where the answer is written
+- call /plan/schema/module/llm/query/WriteToAsASchema
+/ stage 6: fields said in the step
+- call /plan/schema/module/llm/query/AShortFormAnswer
+/ stage 6: a schema in free words is as before
+- call /plan/schema/module/llm/query/AShapeSaidInWords
+/ stage 5: a createUser kept and resumed is still one
+- call /plan/schema/module/snapshot/resume/AKeptUserIsStillOne
+/ plain json written to plang's own format and read again is still the data that came in
+- call /plan/schema/module/file/read/ADictReadFromAPlangFile_IsStillADict
+/ a `type` and a `value` in the developer's own data are two fields like any other
+- call /plan/schema/module/file/read/ADictWithATypeAndAValue_StaysADict
+/ a `file` written into somebody's json is data: written out again it is what came in, never the app's own file
+- call /plan/schema/module/file/read/ASentFile_GoesOutAsItCame
+/ a goal written into somebody's json is data: calling it stops, and no step of it runs
+- call /plan/schema/module/file/read/ASentGoal_IsNotRun
+/ stage 8: a goal that never names the schema asks `is createUser` of what its caller made
+- call /plan/schema/module/condition/if/IsItsSchemaInACalledGoal
+/ stage 7: a sensitive field is a secret
+- call /plan/schema/module/output/write/ASensitiveFieldIsASecret
+/ stage 7: a secret too short, nothing of it said
+- call /plan/schema/module/output/write/ASecretTooShort
+/ asking for the shape, said in other words
+- call /plan/schema/module/variable/set/TheShapeSaidInOtherWords
+/ stage 2: an employee made a person
+- call /plan/schema/module/variable/set/AnEmployeeMadeAPerson
+/ stage 2: each broken rule is told by its field and what is allowed
+- call /plan/schema/module/variable/set/ABrokenRuleIsAProblem
+/ stage 2: an employee is a person
+- call /plan/schema/module/condition/if/AnEmployeeIsAPerson
+/ stage 2: a field required when it applies
+- call /plan/schema/module/variable/set/AFieldRequiredWhenItApplies
+/ stage 5: the goal listing's visibility, set and read back (166)
+- call /plan/schema/app/goal/list/SetVisibilityIsReadBack
+/ stage 6: a secret's own value in a schema file is not sent
+- call /plan/schema/module/llm/query/ASecretsAllowedValueIsNotSent
+/ stage 6: a misspelt type is an error, free words are sent
+- call /plan/schema/module/llm/query/ATypeMisspeltIsNotFreeWords
+/ stage 6: an event on dict runs for a review, which is one
+- call /plan/schema/app/type/dict/on/create/AReviewIsADict

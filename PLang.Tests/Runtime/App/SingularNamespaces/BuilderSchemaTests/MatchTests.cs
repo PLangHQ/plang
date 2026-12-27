@@ -374,7 +374,7 @@ public class MatchTests
 
         var result = await Match(goal, "[0] list.query(List=%people%, Query={order: {}})", app.actor.list.System.Context);   // step 1 has no line
 
-        await Assert.That(result.Error!.Details!["steps"]?.ToString()).IsEqualTo("1");
+        await Assert.That(result.Error!.Detail!.Get("steps", app.actor.list.System.Context)?.Peek().ToString()).IsEqualTo("1");
         await Assert.That(goal.Step[0].Code.Own).IsEquivalentTo(new[] { "list.query", "variable.set" });
     }
 
@@ -431,7 +431,7 @@ public class MatchTests
         await Assert.That(confirmed.Error.Message).Contains("step 1 (\"write out \"b\"\") — has no entry");
         await Assert.That(confirmed.Error.Message).DoesNotContain("your answer writes 1");
         await Assert.That(goal.Step[0].Code.Count).IsGreaterThan(0);
-        await Assert.That(confirmed.Error.Details!["steps"]?.ToString()).IsEqualTo("1");
+        await Assert.That(confirmed.Error.Detail!.Get("steps", app.actor.list.System.Context)?.Peek().ToString()).IsEqualTo("1");
     }
 
     // A quoted text carrying \n (BuildGoal/Start's SourceError message): the answer that writes it holds
@@ -497,7 +497,7 @@ public class MatchTests
 
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("StepsRefused");
-        await Assert.That(result.Error.Details!["steps"]?.ToString()).IsEqualTo("0");
+        await Assert.That(result.Error.Detail!.Get("steps", app.actor.list.System.Context)?.Peek().ToString()).IsEqualTo("0");
         await Assert.That(result.Error.Message).Contains("step 0 (");
         await Assert.That(goal.Step[1].Code.Count).IsGreaterThan(0);
         await Assert.That(goal.Step[2].Code.Count).IsGreaterThan(0);
@@ -607,6 +607,29 @@ public class MatchTests
         await Picked(goal, app.actor.list.System.Context, (0, "timer.sleep"));
 
         var result = await Match(goal, $"""[0] timer.sleep(Duration="{duration}")""", app.actor.list.System.Context);
+
+        if (refused == null) await result.IsSuccess();
+        else
+        {
+            await result.IsFailure();
+            await Assert.That(result.Error!.Message).Contains(refused);
+        }
+    }
+
+    // A text made of the step's own pieces isn't invented (schema row 35, 219); a piece the step doesn't write still is,
+    // and is named.
+    [Test]
+    [Arguments("add \" world\" to %note%", "variable.set(Name=%note%, Value=\"%note% world\")", null)]
+    [Arguments("add \" world\" to %note%", "variable.set(Name=%note%, Value=\"%note% friend\")", "%note% friend")]
+    [Arguments("add \" world\" to %note%", "variable.set(Name=%note%, Value=\"%other% world\")", "%other%")]
+    [Arguments("set %name% = %first% + \" \" + %last%", "variable.set(Name=%name%, Value=\"%first% %last%\")", null)]
+    public async Task ATextOfTheStepsOwnPieces_IsNotInvented(string step, string answer, string? refused)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(step));
+        await Picked(goal, app.actor.list.System.Context, (0, "variable.set"));
+
+        var result = await Match(goal, "[0] " + answer, app.actor.list.System.Context);
 
         if (refused == null) await result.IsSuccess();
         else
@@ -1081,7 +1104,23 @@ public class MatchTests
             var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(text));
             await Picked(goal, app.actor.list.System.Context, (0, "goal.call"), (0, "on.error"));
             var result = await Match(goal, answer, app.actor.list.System.Context);
-            await Assert.That(result.Error?.Message ?? "").DoesNotContain("on.error does nothing");
+            await result.IsSuccess();
         }
+    }
+
+    [Test]
+    [Arguments("call Make, on error call Noted", "goal.call(Name=\"Make\"); on.error(Recovery=[goal.call(Name=\"Noted\")])", "goal.call", true)]
+    [Arguments("read a.txt, on error read b.txt", "file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"b.txt\")])", "file.read", true)]
+    [Arguments("read a.txt, on error read a.txt", "file.read(Path=\"a.txt\"); on.error(Recovery=[file.read(Path=\"a.txt\")])", "file.read", false)]
+    public async Task ARecovery_IsRefusedOnlyWhenItIsWrittenAsTheActionItStandsOn(string text, string answer, string action, bool builds)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(text));
+        await Picked(goal, app.actor.list.System.Context, (0, action), (0, "on.error"));
+
+        var result = await Match(goal, "[0] " + answer, app.actor.list.System.Context);
+
+        if (builds) await result.IsSuccess();
+        else await Assert.That(result.Error?.Message ?? "").Contains("the action it is a clause of");
     }
 }

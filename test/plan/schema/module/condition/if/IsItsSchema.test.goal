@@ -1,0 +1,13 @@
+/ a value made by a schema is its name and still a dict, and a plain dict with the same fields is not
+IsItsSchema
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- set %isUser% = false
+- set %isDict% = false
+- set %plainIsUser% = false
+- if %form% is createUser, set %isUser% = true
+- if %form% is dict, set %isDict% = true
+- if %request% is createUser, set %plainIsUser% = true
+- assert %isUser% is true
+- assert %isDict% is true
+- assert %plainIsUser% is false

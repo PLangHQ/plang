@@ -1,0 +1,9 @@
+/ set default writes a field the sender left out, and leaves one that was sent
+DefaultWritesAFieldNotSent
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- set default %form.phone% = "none"
+- set default %form.name% = "other"
+- assert %form.phone% equals "none"
+- assert %form.name% equals "Jon"
+- assert %form!type% equals "createUser"

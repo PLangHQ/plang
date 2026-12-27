@@ -5,7 +5,8 @@ namespace app.goal.step.pick.line;
 /// (<c>action.Prefill</c>), with <c>?</c> where a value is still to fill. On a lone if — no elseif or else on the
 /// step, nothing indented below it — the if opens a body, and the step's other actions go inside its
 /// <c>{ }</c>, as the chain check wants them; a chain stays flat, since the line can't say which branch an
-/// action belongs to. A loop leads; a keep (variable.set) follows the actions that produce the value it keeps.
+/// action belongs to. A loop leads; a keep (variable.set) follows the actions that produce the value it keeps. The code
+/// that is known of a step before the LLM writes it is one too, flat and with nothing left to fill (<c>action.Know</c>).
 /// </summary>
 internal sealed class @this(bool nests)
 {

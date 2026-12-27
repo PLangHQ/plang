@@ -1,0 +1,7 @@
+/ a field given an empty default is there, and is empty
+ADefaultOfEmptyThenIsEmpty
+- set %user% = {name: "Jon"}
+- set default %user.phone% to empty
+- set %isEmpty% = false
+- if %user.phone% is empty, set %isEmpty% = true
+- assert %isEmpty% is true

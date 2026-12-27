@@ -1,0 +1,9 @@
+/ a field the schema has and the data doesn't reads as empty, and is not there
+AFieldNotSent
+- set %request% = {name: "Jon", email: "jon@example.com"}
+- set %form% = %request% as createUser.schema.json
+- write out "Call %form.phone%."
+- set %text% = "Call %form.phone%."
+- assert %text% equals "Call ."
+- check if variable %form.phone% exists, write to %there%
+- assert %there% is false

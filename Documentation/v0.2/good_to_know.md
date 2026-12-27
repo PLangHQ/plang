@@ -17,6 +17,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - [`filesystem-permission.md`](filesystem-permission.md) — the permission gate: access follows the app, the permission on a path's Data, how a refusal asks, where a verb is judged, the stores' folder
 - [`callbacks.md`](callbacks.md) — callbacks, sealing, and a signed value that arrives
 - [`sensitive.md`](sensitive.md) — a secret, the views that decide what comes out, and what a sender must do
+- [`schema.md`](schema.md) — a schema: what a step says, what a missing field answers, the words a file may use
 - [`io-channels.md`](io-channels.md) — channels, their formats and the console
 - [`cli-changes.md`](cli-changes.md) — command-line flags are setting paths
 

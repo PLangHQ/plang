@@ -238,7 +238,7 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
         var read = ctx.Ok(file);
         await read.Value();
         await Assert.That(read.Type.Name).IsNotEqualTo("file");
-        await Assert.That(read.Is("json", _app.type.list)).IsTrue();
+        await Assert.That(await read.Is("json", ctx)).IsTrue();
     }
 
     [Test] public async Task Is_AnArchivesKind()
@@ -254,7 +254,7 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
     [Test] public async Task Is_AWordThatNamesATypeAndAKind_AsksTheType()
     {
         var goalText = new global::app.type.item.text.@this("Start\n- write out 'hi'", new global::app.type.@this("text", typeof(global::app.type.item.text.@this), "goal"));
-        await Assert.That(goalText.Is("goal", _app.type.list)).IsFalse();
+        await Assert.That(await goalText.Is("goal", _app.actor.list.User.Context)).IsFalse();
         await Assert.That(IsFalse(await EvalIf(goalText, "is", "goal"))).IsTrue();
     }
 

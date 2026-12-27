@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Stage 7, 180's fix and the small shapes do what was ruled; no failed rule prints a secret and no check writes in a file's types. Two small shape points; the rebuilt sets are ruled (191)." }

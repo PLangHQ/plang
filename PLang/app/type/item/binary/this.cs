@@ -259,10 +259,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     };
 
     public override bool Equals(object? obj) => AreEqual(obj);
+    // the hash .NET gives a text, over the bytes: it has a key, so a sender can't choose many with one hash. Two bytes are a
+    // character; the last of an odd number is beside them.
     public override int GetHashCode()
-    {
-        var hash = new System.HashCode();
-        hash.AddBytes(Value);
-        return hash.ToHashCode();
-    }
+        => string.GetHashCode(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(Value), System.StringComparison.Ordinal)
+           ^ (Value.Length % 2 == 0 ? 0 : Value[^1]);
 }

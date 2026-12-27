@@ -3,7 +3,7 @@ using Data = global::app.data.@this;
 namespace app.module.llm.type.limit;
 
 /// <summary>
-/// PLang <c>limit</c> value — how far a query may go: <c>{token: 16000, tool: 10, retry: 0}</c>. Each member left out
+/// PLang <c>limit</c> value — how far a query may go: <c>{token: 16000, tool: 10, retry: 1}</c>. Each member left out
 /// keeps its default, which lives here once. The llm module's own.
 /// </summary>
 [global::app.Attributes.PlangType("limit")]
@@ -20,8 +20,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>How many times an answer that fails validation is asked again — <c>%!llm.query.setting.limit.retry%</c>.</summary>
     [Out, Store, LlmBuilder] public global::app.type.item.number.@this Retry { get; }
 
-    /// <summary>The defaults: 16000 tokens, ten tool calls, no retry.</summary>
-    public @this() : this(16000, 10, 0) { }
+    /// <summary>The defaults: 16000 tokens, ten tool calls, one retry.</summary>
+    public @this() : this(16000, 10, 1) { }
 
     /// <summary>A query that says nothing of its limit takes the defaults.</summary>
     public static @this Default => new();

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "A schema that asks about itself with `if` stack-overflows on data two levels deep (two files: one level) and kills the process. The rest of stages 1 to 5 held." }

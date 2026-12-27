@@ -1,0 +1,11 @@
+/ red until a schema file may have the name of one of plang's types (decision 73)
+/ a schema named event goes by its whole file name, and the word alone stays plang's
+ASchemaNamedAsATypeGoesByItsFileName
+- set %request% = {name: "Jon"}
+- set %x% = %request% as event.schema.json
+- set %byFile% = false
+- set %byWord% = false
+- if %x% is event.schema.json, set %byFile% = true
+- if %x% is event, set %byWord% = true
+- assert %byFile% is true
+- assert %byWord% is false

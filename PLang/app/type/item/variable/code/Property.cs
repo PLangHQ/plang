@@ -24,6 +24,9 @@ public sealed class Property : Hop
     /// what holds it.</summary>
     internal override bool IsProgram => !IsBinding;
 
+    /// <summary>The field by its name.</summary>
+    internal override global::app.type.@this? Of(global::app.type.@this type) => IsBinding ? base.Of(type) : Field(type, Name);
+
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)
     {
@@ -72,15 +75,17 @@ public sealed class Property : Hop
     /// binding's Properties.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context)
-        => Set(parent, value, context, binding: false);
+        => Set(parent, value, context, binding: false, Asked.All);
+
+    private protected override System.Threading.Tasks.ValueTask<string> Place(global::app.actor.context.@this context) => new(Name);
 
     /// <summary>A member written on a variable's binding (<paramref name="binding"/>) that its value can't take is kept
     /// in the binding (<c>set %name.lang% = "is"</c>).</summary>
-    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(
-        global::app.data.@this? parent, object? value, global::app.actor.context.@this context, bool binding)
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(global::app.data.@this? parent, object? value,
+        global::app.actor.context.@this context, bool binding, Asked asked)
     {
         if (parent is null) return context.NotFound(Name);
-        if (!IsBinding) return await parent.Set(Name, isIndex: false, value, keeps: binding);
+        if (!IsBinding) return await Put(parent, Name, isIndex: false, value, context, binding, asked);
         if (!parent.IsInitialized)
             return context.Error(new global::app.error.VariableNotFound(parent.Name));
 

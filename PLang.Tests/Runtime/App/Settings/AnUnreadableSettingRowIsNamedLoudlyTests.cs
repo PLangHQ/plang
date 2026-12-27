@@ -82,6 +82,27 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
         await Assert.That(read.Error.list.Single().Message).Contains("'gone'");
     }
 
+    // a dict of what no dict may be of is refused where it is read, and that never stops the settings either
+    [Test]
+    public async Task ARowOfADictOfPaths_NeverStopsTheLoad()
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(_dir, ".data", "setting", "data.sqlite")};Pooling=False"))
+        {
+            connection.Open();
+            var write = connection.CreateCommand();
+            write.CommandText = "UPDATE \"setting.user\" SET data = @data";
+            write.Parameters.AddWithValue("@data", """{"@schema":"data","type":{"name":"dict","kind":{"name":"path"}},"value":{"a":"/etc/passwd"}}""");
+            write.ExecuteNonQuery();
+        }
+        await using var app = global::PLang.Tests.Root.App(_dir);
+
+        await (await app.actor.list.User.Setting.Load()).IsSuccess();
+
+        var read = await Model(app);
+        await Assert.That(read.Error?.Key).IsEqualTo("SettingsUnreadable");
+        await Assert.That(read.Error!.list.Single().Message).Contains("path");
+    }
+
     // whether a refused setting is on answers the refusal too, never its default; C# reads it loud
     [Test] public async Task AnUnreadableSettingRow_ReadThroughAnOption_OrFromCSharp_IsTheRefusal()
     {

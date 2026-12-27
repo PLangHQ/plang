@@ -217,7 +217,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         get
         {
             var cut = Raw.IndexOfAny(['?', '#']);
-            return global::app.Utils.PathHelper.GetExtension(cut < 0 ? Raw : Raw[..cut]);
+            return Text(global::app.Utils.PathHelper.GetExtension(cut < 0 ? Raw : Raw[..cut]));
         }
     }
 

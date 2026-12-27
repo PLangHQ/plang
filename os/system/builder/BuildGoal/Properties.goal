@@ -9,7 +9,7 @@
 / reads it into each step's code.
 Properties
 
-- render template "/system/builder/llm/templates/properties.template", write to %propertiesUserMsg%
+- file.list(Path="/", Pattern="*.schema.json", Recursive=true); variable.set(Name=%schemaFiles%, Value=%!data%); ui.render(Template="/system/builder/llm/templates/properties.template"); variable.set(Name=%propertiesUserMsg%, Value=%!data%)
 - render template "/system/builder/llm/Properties.llm", write to %propertiesSystemMsg%
 - set %messages% = [{"Role":"system", "Content":"%propertiesSystemMsg%"}, {"Role":"user", "Content":"%propertiesUserMsg%"}]
 
