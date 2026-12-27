@@ -69,7 +69,7 @@ public sealed class @this
                 + $"{summary[Status.Timeout]} timeout, {summary[Status.Stale]} stale, "
                 + $"{summary[Status.Skipped]} skipped");
             foreach (var folder in skipped)
-                console.AppendLine($"  [NotLookedIn] {folder} — a link, or a folder that can't be read: no test in it is run");
+                console.AppendLine($"  [NotLookedIn] {folder} — it can't be read, or is a link that leads back to a folder it is in: no test in it is run");
             var version = _tests.App.Version;
             foreach (var test in tests)
             {
@@ -84,7 +84,7 @@ public sealed class @this
             await foreach (var file in context.App.goal.list.Walk(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]).Set("os", false), context))
                 if (!file.IsTest) goals.AddRange([file, .. file.Child.Items()]);
             foreach (var folder in context.App.goal.list.Skipped.Except(skipped))
-                console.AppendLine($"  [NotLookedIn] {folder} — a link, or a folder that can't be read: no goal in it is in the coverage");
+                console.AppendLine($"  [NotLookedIn] {folder} — it can't be read, or is a link that leads back to a folder it is in: no goal in it is in the coverage");
             console.Append(Coverage.Text(context.App.module, goals));
             // the channel ends the line
             await context.Actor.Channel[global::app.channel.list.@this.Output].WriteText(console.ToString().TrimEnd('\r', '\n'));

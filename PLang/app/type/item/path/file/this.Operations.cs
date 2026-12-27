@@ -130,9 +130,11 @@ public partial class @this
     /// <summary>
     /// List directory entries matching <paramref name="pattern"/>. Returns a
     /// list of FilePaths (Data&lt;list&lt;path&gt;&gt;). A file lists as itself when its name matches.
-    /// A recursive listing goes on past a folder it can't read, and never goes through a link to a folder: the
-    /// answer's <c>skipped</c> property (<c>%files!skipped%</c>) names each folder it didn't go into, none when it
-    /// went into them all. This folder itself, when it can't be read, is an error.
+    /// A recursive listing goes through a link to a folder as through any folder, its entries under the link's name, once
+    /// the place it leads to may be read. It goes on past a folder it can't read, a link whose place was refused and one
+    /// that leads back to a folder it is in: the answer's <c>skipped</c> property (<c>%files!skipped%</c>) names each
+    /// folder it didn't go into, none when it went into them all. This folder itself, when it can't be read, is an error,
+    /// and a question that waits is the answer.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> List(global::app.type.item.text.@this pattern, global::app.type.item.@bool.@this recursive, actor.context.@this context, Entry entry = Entry.file)
     {
@@ -154,9 +156,11 @@ public partial class @this
         // folder by folder, so one that can't be read is skipped alone; each folder's entries before those under it. It
         // starts where the OS lands for this folder, so every entry but a link is where it is written
         if (Location(filesystem) is not @this top) return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(Loop);
-        var folders = new Queue<@this>([top]);
-        while (folders.TryDequeue(out var folder))
+        // each folder as it is on the disk, its name from this one, and the folders holding a link it was reached through
+        var folders = new Queue<(@this folder, string name, @this[] linked)>([(top, "", [])]);
+        while (folders.TryDequeue(out var at))
         {
+            var (folder, name, linked) = at;
             List<@this> entries, under;
             try
             {
@@ -167,13 +171,25 @@ public partial class @this
             {
                 if (ReferenceEquals(folder, top))
                     return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-                skipped.Add(Named(folder));
+                skipped.Add(Named(name));
                 continue;
             }
-            found.AddRange(entries.Where(Shows).Select(Named));
+            found.AddRange(entries.Where(Shows).Select(each => Named(Under(each))));
             foreach (var each in under.Where(Shows))
-                if (filesystem.Link(each) != null) skipped.Add(Named(each));
-                else folders.Enqueue(each);
+            {
+                if (filesystem.Link(each) is null) { folders.Enqueue((each, Under(each), linked)); continue; }
+                // a link is gone into as any folder: where it leads is asked for, and one that leads to a folder on the way
+                // to it, or to one that holds it, would never end
+                var place = (@this)each.Location(filesystem)!;
+                @this[] way = [.. linked, folder];
+                if (way.Any(on => on.IsUnder(place).Value)) { skipped.Add(Named(Under(each))); continue; }
+                var refused = await each.Authorize(Verb.read, context);
+                if (refused is { Exits: true }) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(refused);
+                if (refused != null) skipped.Add(Named(Under(each)));
+                else folders.Enqueue((place, Under(each), way));
+            }
+
+            string Under(@this each) => PathHelper.Combine(name, each.Name.ToString());
         }
         return Answer();
 
@@ -181,11 +197,11 @@ public partial class @this
         // leads nowhere
         bool Shows(@this at) => (filesystem.Link(at) is null ? at : at.Location(filesystem)) is { } place && !place.IsStore(filesystem);
 
-        // an entry is this folder combined with its place under it — typed text included; a folder asked for is one, with
+        // an entry is this folder combined with its name from it — typed text included; a folder asked for is one, with
         // a list of its own
-        data.@this Named(@this at)
+        data.@this Named(string name)
         {
-            var path = (@this)Combine(at.Absolute[top.Absolute.Length..]);
+            var path = (@this)Combine(name);
             return new("", entry == Entry.folder ? new folder.@this(path) : path, context: context);
         }
 

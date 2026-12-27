@@ -226,7 +226,7 @@ internal sealed class @this
         }
         if (found.Properties["skipped"] is not item.list.@this<item.path.@this> { CountRaw: > 0 } skipped) return false;
         throw new global::app.error.AppException(new global::app.error.ServiceError(
-            $"Unknown type '{word}': no {file} was found, and these folders were not looked in, each a link or one that can't be read: "
+            $"Unknown type '{word}': no {file} was found, and these folders were not looked in, each one that can't be read, or a link that leads back to a folder it is in: "
                 + string.Join(", ", skipped.Items()), "UnknownType", 400));
     }
 

@@ -22,7 +22,7 @@ public partial class goals : IContext
         if (result.Properties["skipped"] is global::app.type.item.list.@this<global::app.type.item.path.@this> skipped)
             foreach (var folder in skipped.Items())
                 await __action!.Warn(new global::app.error.@this(
-                    $"the goals in {folder} are not built: it is a link, or a folder that can't be read", "FolderSkipped", 403), Context);
+                    $"the goals in {folder} are not built: it can't be read, or is a link that leads back to a folder it is in", "FolderSkipped", 403), Context);
         return data.@this<global::app.type.item.list.@this<Goal>>.From(result);
     }
 }

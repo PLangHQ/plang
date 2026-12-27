@@ -30,7 +30,7 @@ public partial class unreached : IContext
         if (!unreached) return Context.Ok();
         foreach (var folder in Context.App.goal.list.Skipped)
             await __action!.Warn(new global::app.error.@this(
-                $"{folder} is not searched for calls, since it is a link or a folder that can't be read: a goal reached only from there is named unreached",
+                $"{folder} is not searched for calls, since it can't be read, or is a link that leads back to a folder it is in: a goal reached only from there is named unreached",
                 "FolderSkipped", 403), Context);
         return Context.Ok();
     }
