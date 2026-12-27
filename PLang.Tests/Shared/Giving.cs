@@ -39,10 +39,15 @@ public static class Giving
         var refused = path.Relative(system.Context);
         var holder = app.App(refused).actor.list.System.Context;
         var named = (verbs.Length == 0 ? System.Enum.GetValues<Verb>() : verbs).Select(verb => verb.ToString()).ToList();
-        await holder.Variable.Set("givenTo", holder.Ok((global::app.module.identity.Identity)(await identity.Value())!));
-        await holder.Variable.Set("givenOn", holder.Ok(refused));
+        // each handed as the Data it is: a %variable% would have the path formed anew, in the holder's view. A ready
+        // Data keeps its own name, so each is born with its option's
         var given = await global::PLang.Tests.Shared.Make.Action(holder, "permission", "give",
-            [("Identity", "%givenTo%"), ("Path", "%givenOn%"), ("Verbs", named), .. holder.ForGood()]).Start(holder);
+        [
+            ("Identity", new global::app.data.@this<global::app.module.identity.Identity>("Identity", (global::app.module.identity.Identity)(await identity.Value())!, context: holder)),
+            ("Path", new global::app.data.@this<global::app.type.item.path.@this>("Path", refused, context: holder)),
+            ("Verbs", new global::app.data.@this<global::app.type.item.list.@this>("Verbs", global::PLang.Tests.Shared.Make.List(named, holder), context: holder)),
+            .. holder.ForGood(),
+        ]).Start(holder);
         if (!given.Success) throw new global::app.error.AppException(given.Error!);
         return given;
     }

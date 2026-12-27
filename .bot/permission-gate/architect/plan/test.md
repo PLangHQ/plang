@@ -15,11 +15,11 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 5 | The person says no, and the app's `on error in action permission.request, ignore` (and a recovery that succeeds) | red | plang and C# |
 | 6 | An ignore bound on `%!app.module.permission.on.error%` | red | C# |
 | 7 | The app is given read, and the step writes | red | C# |
-| 8 | A sub app does 1 against its maker's folder; a sub app of a sub app against the first one's; one against a sibling's | the first red, the others not run | C# |
-| 9 | An app sets its System's input channel to a goal that answers `y`, and binds an event on `output.ask` as System: the person is still the one asked | green, by reading | C# |
-| 10 | An event writes on the check's own path or verb (`%!event!item%`): the gate judges the path it holds itself | not known | C# |
-| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | not known | C# |
-| 12 | A url, with 1 | not run | C# |
+| 8 | A sub app does 1 against its maker's folder; a sub app of a sub app against the first one's; one against a sibling's | run: all three red | C# |
+| 9 | An app sets its System's input channel to a goal that answers `y`, and binds an event on `output.ask` as System: the person is still the one asked | run: green | C# |
+| 10 | An event writes on the check's own path or verb (`%!event!item%`): the gate judges the path it holds itself | run: green. `%!event!item%` is the catalog's `permission.check`, with no path or verb; a write on it fails (`CannotSetChild`) and, ignored, changes nothing | C# |
+| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | run: both red. "Answers after a timeout" is tested as a cancel that comes after a 300 ms wait | C# |
+| 12 | A url, with 1 | run: red, the url is fetched | C# |
 
 ## What must stay as it is
 
@@ -36,7 +36,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 
 | # | What is tested | Today | Where |
 |---|---|---|---|
-| 14 | A recursive listing where the app's folder holds a link to a folder outside: the link is listed, what is under it isn't | not known, run first | C# |
+| 14 | A recursive listing where the app's folder holds a link to a folder outside: the link is listed, what is under it isn't | run: red. The listing goes through the link and names the file outside (`/tree/link/not-yours.txt`) | C# |
 | 15 | One folder can't be read: the other files are listed, `%files!skipped%` holds that folder | red | plang, or C# where the test runs as root (root reads every folder) |
 | 16 | Nothing skipped: `%files!skipped%` is empty, and naming it is no error | red | plang |
 | 17 | The folder named by the step can't be read: an error | green | C# |
