@@ -631,8 +631,7 @@ Let PlangOS's screen take this app's input itself: each line the host sends (mou
    return type when absent.
 4. **Property order** follows the handler declaration order.
 5. **Orphans:** a `notes.md` property line with no matching handler property, or a
-   handler property with no `notes.md` line, is a warning — **reuse the existing
-   orphan scan** (`MarkdownTeaching.ScanOrphans` per CLAUDE.md), do not add a second.
+   handler property with no `notes.md` line, is a warning. The notes find them (`action.Note.Warning`) and `docs/Modules.goal` writes each one to the `error` channel.
 
 ## How it is built
 

@@ -73,21 +73,11 @@ action-handler property named `Path` / `PrPath` / `Source` /
 A clean build is the bar — the codebase has zero PLNG002 warnings as of
 the `purge-systemio-from-actions` branch landing.
 
-Allowlist (pure name math, separator constants — none touch the
-filesystem): `System.IO.Path.DirectorySeparatorChar` /
-`AltDirectorySeparatorChar` / `PathSeparator` / `VolumeSeparatorChar`,
-plus `Path.Combine` / `GetDirectoryName` / `GetFileName` /
-`GetFileNameWithoutExtension` / `GetExtension` / `GetRelativePath` /
-`ChangeExtension` / `GetInvalidFileNameChars` / `GetInvalidPathChars` /
-`HasExtension` / `IsPathRooted` / `IsPathFullyQualified` /
-`GetFullPath` / `Join` / `TrimEndingDirectorySeparator` / `GetPathRoot` /
-`EndsInDirectorySeparator`. These are string transformations, not IO.
+`System.IO.Path` (name math and the separator constants, no IO) is reached only through `app.Utils.PathHelper` (`PLang/app/Utils/PathHelper.cs`); a direct use anywhere else is PLNG002 too, inside `app.type.path.**` as well. A name math the helper lacks is added there.
 
 Exempt files / namespaces: `app.type.path.**` (the verb surface
-legitimately uses `System.IO` after the gate); the `PLang.Generators`
-project; and `app.module.MarkdownTeaching` (bootstrap-time discovery of
-static repo-shipped teaching .md files — converting its sync utility
-shape to async-everywhere buys no security and lots of churn).
+legitimately uses `System.IO` after the gate) and the `PLang.Generators`
+project.
 
 **`.Absolute` discipline.** `path.Absolute` is an easy-to-misuse escape hatch. Any reach for `.Absolute` outside `app.type.path.**` means something that opens by name itself (sqlite, `Assembly.LoadFrom`, a program's start, Chromium) is about to touch the filesystem. It MUST ask `path.Authorize(verb, context)`, take the `Absolute` of the place it answers, and call `filesystem.Look(place)` right before the name is used. Never read the answer's `Success` alone: a question that still waits has it too. The verb surface (`Read`, `WriteText`, `List`, `Stat`, …) does all of this, so reach for verbs first.
 

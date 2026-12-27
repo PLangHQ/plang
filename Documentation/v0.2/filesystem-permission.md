@@ -7,7 +7,7 @@ The user's side is in `docs/modules/permission.md` and `doc/files-and-permission
 ## The gate
 
 ```
-1. Place: where the verb acts (see "Where a verb is judged"). A place the gate can't tell (its links loop, or run past 40) is LinkLoop (403), at every door.
+1. Place: where the verb acts (see "Where a verb is judged"). A place the gate can't tell (its links loop, or run past 40) is LinkLoop (403) at every door of the gate. An unpack that makes a link whose target loops answers LinkLoop (400).
 2. Standing(verb, place): in the app's folder, every verb; in the os folder, read and execute. Never in an app's stores. → the place
 3. An app's stores → PermissionDenied (StoreDenied), never asked, never given
 4. named && AskedByOs → the place (a step of a goal that ships with plang, naming the path itself)
@@ -23,9 +23,9 @@ The path verbs call the gate; so do the terminal, browser, screen and file-chann
 
 ## The place the gate allowed is the place touched
 
-The gate's yes for a file is a `path.file.place` (`path/file/place/this.cs`): where the path led when it was judged. The disk (`path/file/filesystem/this.cs`) takes a place and nothing else, so nothing is touched that wasn't judged. Two build errors hold this:
+The gate's yes for a file is a `path.file.place` (`path/file/place/this.cs`): where the path led when it was judged. What touches the disk (`path/file/filesystem/this.cs`) takes a place, so nothing is read, written or taken away that wasn't judged. Three questions take any file path and ask by name: is it a file, is it a folder, what does a link say. So do `Add` and `Remove`, which only an overlay answers. Two build errors hold this:
 
-- **PLNG007**: only a path calls a filesystem's methods. They ask no permission. Its folders (`root`, `os`, `folder`) are paths, and anyone's to read.
+- **PLNG007**: only a path calls a filesystem's methods, those that take any file path included. They ask no permission. Its folders (`root`, `os`, `folder`) are paths, and anyone's to read.
 - **PLNG008**: only the gate makes a place, and a place makes the ones for what is under it.
 
 A link can be moved after the answer, so the disk looks as it acts. What is opened is asked where it is once it is open, before anything is read or emptied. What the OS does by name (a delete, a rename, a new file, folder or link, a listing, a stat) is done in the folder held open. A file replaced while it is open is still the judged one; one renamed away, as a log being rotated is, is opened again, a few times at most. Anything else answers `PlaceMoved` (403). A program, a library, the database and Chromium open by name themselves, so their door calls `filesystem.Look(place)` right before.
