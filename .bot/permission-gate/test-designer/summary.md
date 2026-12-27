@@ -8,7 +8,7 @@ read, makes a permission last for the run unless the step says longer, asks an o
 (stage 5) lets only the path reach the disk.
 
 ## What was done
-Tests for rows 1 to 48 and 50 to 60, but for 36 (dropped), 38 and 49 (the coder's) and 39 (not mine). The "Today" column of
+Tests for rows 1 to 48, 50 to 60, 62 and 63, but for 36 (dropped), 38 and 49 (the coder's) and 39 (not mine). The "Today" column of
 `architect/plan/test.md` says what each run showed. Nothing under `PLang/` or `os/` was touched.
 
 | Rows | File (`PLang.Tests/Modules/App/Modules/permission/`) |
@@ -19,6 +19,7 @@ Tests for rows 1 to 48 and 50 to 60, but for 36 (dropped), 38 and 49 (the coder'
 | 35, 40-46 | `GateDiskTests`; the compile test of 44 is `PLang.Tests/Generator/Generator/Diagnostics/FilesystemBanTests.cs` |
 | 47, 48, 50-52, 58, 60 | `GateArchiveTests` |
 | 53-57, 59 | `GateStreamTests` |
+| 62, 63 | `GateCompressedTests` | |
 
 Plang tests: `test/plan/permission-gate/` (index `start.goal`). Rows 28, 30, 40 and 52 are not built yet. Two of their
 fixtures hold a `.data/identity.key` committed with `git add -f`. Until stage 4 is in, row 28's test deletes its one:
