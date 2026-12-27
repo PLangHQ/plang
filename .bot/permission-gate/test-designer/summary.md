@@ -19,7 +19,7 @@ or `os/` was touched.
 Row 28's plang test needs a store on disk: `module/file/move/stores/A/B/.data/identity.key` is committed with
 `git add -f`. Until stage 4 is in, that test fails by deleting it: restore with `git checkout` after a run.
 
-Red on c237d2cd5 (`GateSweepTests` + `GateListingTests`, 29 tests, 14 red): rows 28, 28b, 29, 31, 31b, 32 and 34.
+Red on c237d2cd5 (`GateSweepTests` + `GateListingTests`, 29 tests, 14 red): rows 28, 28b, 29, 31, 31b, 32 and 34. Row 34 is green since 27c390af6.
 The full sweep was last run on c7948d280 (before stage 2): 22 red = the 16 new and listing reds then, 5 give rows,
 and `ATeachingFileThatCantBeRead…` (tests run as root).
 
