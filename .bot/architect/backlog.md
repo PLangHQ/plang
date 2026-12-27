@@ -518,6 +518,8 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 ## To discuss with Ingi
 
+- **A developer can put their own filesystem in place of plang's** (Ingi, 2026-12-27: "In theory I should be able to overwrite the default filesystem and do whatever I like"). Http, llm, crypto, permission and the others are each a provider that can be replaced; the filesystem isn't, it's made by hand at one place when an app is born. It goes with the permission check moving into the filesystem (`permission-gate` 17): the default one checks, and another does what its developer says. No branch yet; he said "in theory".
+
 - **Several branches at once: one lead with sub agents** (talked through 2026-12-24; Ingi: "write this down, we will look into this in few days"). Nothing is decided or set up.
   - **What Ingi wants:** more than one thing worked on at a time, as the list is long and modules and actions come soon, "each independent"; planning the next item as soon as the test designer has the last one; no messages from other sessions while planning, "but would like to be notified if my input is needed".
   - **His idea:** one lead Claude in a container, which launches sub agents, each with its specialty. He isn't in the bots' chats any more. Context built up over time is valuable, for the coder as well as the reviewers, so an agent shouldn't start again empty. Docs tells the lead when a branch is ready, and the lead merges. The coder is C# only and the builder plang only.
