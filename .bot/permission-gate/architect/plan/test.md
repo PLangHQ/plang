@@ -53,7 +53,6 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 16 | Nothing skipped: `%files!skipped%` is empty, and naming it is no error | red | plang |
 | 17 | The folder named by the step can't be read: an error | green | C# |
 | 18 | A copy, a move and a recursive delete stop at a folder they can't read, and nothing is touched | green | C# |
-
 | 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | the coder's run was red; before stage 2 mine too: `../*` lists the maker's files as `/er.txt`, `/ret.txt`; asking for folders throws `ArgumentException` (empty child); `/tmp/*` throws a raw `ArgumentException`. `in/*.txt` green. With stage 2 (c237d2cd5): all green | C# |
 | 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | run before stage 2: both red, the whole walk fails with `IOError` on the locked folder. Read from: the `builder` channel (`build.goals`' warnings), the report on `output`. With stage 2: both went on and said nothing (red); with 27c390af6: green | C# |
 | 35 | The build's filesystem answers its own folders: `list files` recursive in a build finds a file in a folder made there, and none in one deleted there; the rest are the disk's. A link to a folder is in `skipped` on both | run before the code: green, disk and build (6/9 of the listing is in) | C# |
