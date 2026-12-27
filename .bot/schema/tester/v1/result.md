@@ -85,10 +85,49 @@ time limit that stands on the machine, to look at in the gate.
 They hold. One note, not a finding: at 2,000 deep, where a walk that isn't stopped would end the process, `S834` now
 tries 3 ways of the chain (1 at build) instead of all; every way is still refused just past the limit.
 
+## The gate, on 16d6702a6
+
+`./dev.sh full`: every C# project 10,537 cases, 10,502 pass, 1 fail, 34 skipped. The one is
+`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red when run as root, older than the branch.
+`plang --test`: 395, 394 pass, 0 fail, 0 stale, 1 skipped. The tree was clean after it.
+The schema C# tests in Release: 2514, 0 fail, 2 skipped.
+
+No `coder/baseline-failures.txt` on the branch (a process gap); the one red name was judged by its age.
+
+## 6 to 9 again, each with its fault put back (all reverted)
+
+| Finding | Fault | Debug | Release |
+|---|---|---|---|
+| 6 `S219a` | a long hashed by its own `GetHashCode` | red 2 of 2 | red 2 of 2 |
+| 7 `S219b_Dates` | chosen dates given one hash | red 2 of 2 | red 2 of 2 |
+| 8 `S59` read | one object per field read | 784 against 772, red 3 of 3 | not asked |
+| 8 `S59` write | one object per field written | 4056 against 4044, red 3 of 3 | not asked |
+| 8 `S59` row | one object per field read from json | 3531 against 3507, red 3 of 3 | not asked |
+| 9 `S838` | out of stack answers no problem | red 2 of 2 | red 2 of 2 |
+
+All are mended. With its limit raised to 60 s the faulted dates case took 23.5 s end to end in Release (load about 8),
+against a limit of 6 s. `S59`'s limits are Debug's numbers, where the sweep runs; in Release they are far above what
+is allocated and tell nothing, as finding 8 measured.
+
+The random sweeps cut to 60 files: the dropped-field cut (`Lost`) is still 13 red, `S308o` and `S308p` among them.
+The plan's index: 46 steps, each calls the goal its text names.
+
+## Coverage
+
+`coverage.json`: 93.4% of the lines (11,230 of 12,018) of the changed `PLang` files, the six C# projects together,
+`plang --test` not counted. No changed file with lines is left unrun; 3 have no lines in the report.
+
+## Left, minor
+
+10. `IsSecret`'s `schema.IsAddress ||` is held by no test. It stays (the architect's answer).
+11. Three cases still wait 10 or 20 s: `SchemaPartEdgeTests.cs:429`, `SchemaChoiceEdgeTests.cs:184`,
+    `SchemaChoiceTests.cs:149`. The other limits of this kind are 60 s now; these could go red under load.
+
 ## Not run
 
-- The gate: every C# project and `plang --test` whole, on the tip.
-- 6 to 9 again after the test designer's push.
-- Coverage: no file was made; the cuts above are what stands for it.
-- Idle-machine timings.
+- Timings on an idle machine.
 - A later write beyond the one cut above.
+
+## Verdict
+
+Pass.

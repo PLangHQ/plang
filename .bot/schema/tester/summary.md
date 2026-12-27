@@ -1,18 +1,17 @@
 # schema — tester
 
-**Version:** v1. **State:** in progress: findings are in, the gate and the verdict are not.
+**Version:** v1. **State:** done, verdict pass.
 
 ## What this is
 A schema file is a plang type: `set %form% = %request% as createUser.schema.json` checks the data and makes it one.
 The tester's job here: do the tests hold what they claim, and the gate.
 
 ## Done
-`v1/result.md`: what was run, what was turned off, what went red, findings 1 to 10, what was not run.
-Findings 1 to 4 are mended. 5 to 9 are with the test designer. 10 is minor and new.
+`v1/result.md`: runs, cuts, findings 1 to 11, the gate on 16d6702a6, coverage. Findings 1 to 9 are mended;
+10 and 11 are minor. Also `v1/verdict.json`, `v1/coverage.json`, `../test-report.json`.
 
 ## Next
-When the test designer's and the coder's pushes are in: 6 to 9 once more in both builds, a look at each new cut, every
-C# project, `plang --test` whole, then `verdict.json` and `test-report.json`.
+Security, then what the auditor left before the merge.
 
 ## Code example
 The test that stayed green with the feature off, and what mends it:

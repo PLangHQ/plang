@@ -2241,7 +2241,7 @@
       "id": "39ee6001-a9df-4f59-9240-afd57d386473",
       "bot": "tester",
       "timestamp_start": "2026-12-27T05:20:00Z",
-      "timestamp_end": "2026-12-27T11:45:56Z",
+      "timestamp_end": "2026-12-27T12:39:22Z",
       "intent": "Test quality and gate for the schema branch",
       "before": {
         "assumptions": "All 8 stages passed codeanalyzer and security",
@@ -2257,11 +2257,23 @@
           "category": "test",
           "confidence": "high",
           "context": "findings 1-10; temporary source edits all reverted"
+        },
+        {
+          "paths": [
+            ".bot/schema/tester/v1/result.md",
+            ".bot/schema/tester/v1/verdict.json",
+            ".bot/schema/tester/v1/coverage.json",
+            ".bot/schema/test-report.json"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "gate on 16d6702a6, findings 6-9 rechecked with faults, coverage"
         }
       ],
       "after": {
-        "status": "in progress",
-        "notes": "gate and verdict wait for two pushes"
+        "status": "PASS",
+        "notes": "two minor notes; no baseline-failures.txt on the branch"
       }
     },
     {

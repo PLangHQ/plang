@@ -1,0 +1,520 @@
+{
+ "how": "line coverage of the PLang .cs files the branch changed since a9fe0e380, union of the six C# test projects (Debug). plang --test is not counted.",
+ "changed_files": 129,
+ "files_with_lines": 126,
+ "lines": 12018,
+ "covered": 11230,
+ "percent": 93.4,
+ "not_run_at_all": [],
+ "no_lines_in_report": [
+  "PLang/app/module/IScope.cs",
+  "PLang/app/module/http/code/IHttp.cs",
+  "PLang/app/type/format/IReader.cs"
+ ],
+ "files": {
+  "PLang/app/View.cs": {
+   "lines": 449,
+   "covered": 421
+  },
+  "PLang/app/channel/type/goal/this.cs": {
+   "lines": 98,
+   "covered": 84
+  },
+  "PLang/app/data/Operator.cs": {
+   "lines": 134,
+   "covered": 133
+  },
+  "PLang/app/data/this.cs": {
+   "lines": 310,
+   "covered": 289
+  },
+  "PLang/app/error/ValidationError.cs": {
+   "lines": 9,
+   "covered": 8
+  },
+  "PLang/app/error/VariableNotFound.cs": {
+   "lines": 17,
+   "covered": 17
+  },
+  "PLang/app/error/this.cs": {
+   "lines": 93,
+   "covered": 90
+  },
+  "PLang/app/error/validation/list/this.cs": {
+   "lines": 14,
+   "covered": 14
+  },
+  "PLang/app/error/validation/this.cs": {
+   "lines": 9,
+   "covered": 8
+  },
+  "PLang/app/goal/step/action/clause/this.cs": {
+   "lines": 23,
+   "covered": 23
+  },
+  "PLang/app/goal/step/action/composed/this.cs": {
+   "lines": 5,
+   "covered": 5
+  },
+  "PLang/app/goal/step/action/keep/this.cs": {
+   "lines": 19,
+   "covered": 19
+  },
+  "PLang/app/goal/step/action/list/this.cs": {
+   "lines": 124,
+   "covered": 120
+  },
+  "PLang/app/goal/step/action/loop/this.cs": {
+   "lines": 8,
+   "covered": 8
+  },
+  "PLang/app/goal/step/action/serializer/Reader.cs": {
+   "lines": 120,
+   "covered": 115
+  },
+  "PLang/app/goal/step/action/this.Build.cs": {
+   "lines": 88,
+   "covered": 84
+  },
+  "PLang/app/goal/step/action/this.Callee.cs": {
+   "lines": 28,
+   "covered": 28
+  },
+  "PLang/app/goal/step/action/this.Schema.cs": {
+   "lines": 38,
+   "covered": 37
+  },
+  "PLang/app/goal/step/action/this.Scope.cs": {
+   "lines": 25,
+   "covered": 25
+  },
+  "PLang/app/goal/step/action/this.cs": {
+   "lines": 167,
+   "covered": 157
+  },
+  "PLang/app/goal/step/body/this.cs": {
+   "lines": 17,
+   "covered": 17
+  },
+  "PLang/app/goal/step/list/this.cs": {
+   "lines": 160,
+   "covered": 152
+  },
+  "PLang/app/goal/step/pick/line/this.cs": {
+   "lines": 49,
+   "covered": 49
+  },
+  "PLang/app/goal/step/pick/list/this.cs": {
+   "lines": 424,
+   "covered": 411
+  },
+  "PLang/app/goal/step/this.Scope.cs": {
+   "lines": 32,
+   "covered": 32
+  },
+  "PLang/app/goal/step/this.Validate.cs": {
+   "lines": 146,
+   "covered": 146
+  },
+  "PLang/app/module/condition/code/Default.cs": {
+   "lines": 39,
+   "covered": 25
+  },
+  "PLang/app/module/goal/call.cs": {
+   "lines": 55,
+   "covered": 55
+  },
+  "PLang/app/module/http/code/Default.cs": {
+   "lines": 609,
+   "covered": 571
+  },
+  "PLang/app/module/http/download.cs": {
+   "lines": 1,
+   "covered": 1
+  },
+  "PLang/app/module/http/request.cs": {
+   "lines": 7,
+   "covered": 7
+  },
+  "PLang/app/module/http/upload.cs": {
+   "lines": 7,
+   "covered": 3
+  },
+  "PLang/app/module/llm/code/OpenAi.cs": {
+   "lines": 644,
+   "covered": 605
+  },
+  "PLang/app/module/llm/code/TypeSafe.cs": {
+   "lines": 14,
+   "covered": 14
+  },
+  "PLang/app/module/llm/decider.exchange.cs": {
+   "lines": 47,
+   "covered": 47
+  },
+  "PLang/app/module/llm/query.cs": {
+   "lines": 72,
+   "covered": 70
+  },
+  "PLang/app/module/llm/type/limit/this.cs": {
+   "lines": 37,
+   "covered": 31
+  },
+  "PLang/app/module/loop/foreach.cs": {
+   "lines": 107,
+   "covered": 106
+  },
+  "PLang/app/module/on/event.cs": {
+   "lines": 31,
+   "covered": 31
+  },
+  "PLang/app/module/output/ask.cs": {
+   "lines": 24,
+   "covered": 24
+  },
+  "PLang/app/module/terminal/type/program/this.cs": {
+   "lines": 120,
+   "covered": 109
+  },
+  "PLang/app/module/variable/exists.cs": {
+   "lines": 5,
+   "covered": 5
+  },
+  "PLang/app/module/variable/get.cs": {
+   "lines": 3,
+   "covered": 3
+  },
+  "PLang/app/module/variable/set.cs": {
+   "lines": 182,
+   "covered": 176
+  },
+  "PLang/app/module/window/call.cs": {
+   "lines": 4,
+   "covered": 4
+  },
+  "PLang/app/module/window/type/window/this.cs": {
+   "lines": 110,
+   "covered": 33
+  },
+  "PLang/app/type/item/base64/this.cs": {
+   "lines": 108,
+   "covered": 67
+  },
+  "PLang/app/type/item/binary/this.cs": {
+   "lines": 73,
+   "covered": 66
+  },
+  "PLang/app/type/item/bool/this.cs": {
+   "lines": 55,
+   "covered": 42
+  },
+  "PLang/app/type/item/datetime/this.cs": {
+   "lines": 62,
+   "covered": 57
+  },
+  "PLang/app/type/item/dict/kind/element/this.cs": {
+   "lines": 7,
+   "covered": 7
+  },
+  "PLang/app/type/item/dict/kind/this.cs": {
+   "lines": 13,
+   "covered": 13
+  },
+  "PLang/app/type/item/dict/rule/additionalProperties.cs": {
+   "lines": 8,
+   "covered": 8
+  },
+  "PLang/app/type/item/dict/rule/dependentRequired.cs": {
+   "lines": 11,
+   "covered": 11
+  },
+  "PLang/app/type/item/dict/rule/properties.cs": {
+   "lines": 10,
+   "covered": 10
+  },
+  "PLang/app/type/item/dict/rule/required.cs": {
+   "lines": 10,
+   "covered": 10
+  },
+  "PLang/app/type/item/dict/serializer/Reader.cs": {
+   "lines": 14,
+   "covered": 14
+  },
+  "PLang/app/type/item/dict/this.cs": {
+   "lines": 256,
+   "covered": 236
+  },
+  "PLang/app/type/item/duration/this.cs": {
+   "lines": 77,
+   "covered": 64
+  },
+  "PLang/app/type/item/guid/this.cs": {
+   "lines": 54,
+   "covered": 28
+  },
+  "PLang/app/type/item/history/this.cs": {
+   "lines": 23,
+   "covered": 23
+  },
+  "PLang/app/type/item/image/rule/format.cs": {
+   "lines": 15,
+   "covered": 15
+  },
+  "PLang/app/type/item/kind/json/source.cs": {
+   "lines": 37,
+   "covered": 32
+  },
+  "PLang/app/type/item/kind/json/writer.cs": {
+   "lines": 76,
+   "covered": 53
+  },
+  "PLang/app/type/item/list/kind/element/this.cs": {
+   "lines": 15,
+   "covered": 14
+  },
+  "PLang/app/type/item/list/kind/this.cs": {
+   "lines": 7,
+   "covered": 7
+  },
+  "PLang/app/type/item/list/rule/items.cs": {
+   "lines": 16,
+   "covered": 16
+  },
+  "PLang/app/type/item/list/serializer/Reader.cs": {
+   "lines": 35,
+   "covered": 35
+  },
+  "PLang/app/type/item/list/this.Generic.cs": {
+   "lines": 62,
+   "covered": 60
+  },
+  "PLang/app/type/item/list/this.cs": {
+   "lines": 531,
+   "covered": 498
+  },
+  "PLang/app/type/item/null/this.cs": {
+   "lines": 18,
+   "covered": 17
+  },
+  "PLang/app/type/item/number/rule/bound.cs": {
+   "lines": 20,
+   "covered": 20
+  },
+  "PLang/app/type/item/number/rule/multipleOf.cs": {
+   "lines": 26,
+   "covered": 22
+  },
+  "PLang/app/type/item/number/this.Arithmetic.cs": {
+   "lines": 125,
+   "covered": 107
+  },
+  "PLang/app/type/item/number/this.Equality.cs": {
+   "lines": 89,
+   "covered": 79
+  },
+  "PLang/app/type/item/number/this.cs": {
+   "lines": 193,
+   "covered": 168
+  },
+  "PLang/app/type/item/path/http/this.cs": {
+   "lines": 236,
+   "covered": 209
+  },
+  "PLang/app/type/item/path/this.Operations.cs": {
+   "lines": 41,
+   "covered": 32
+  },
+  "PLang/app/type/item/path/this.cs": {
+   "lines": 101,
+   "covered": 98
+  },
+  "PLang/app/type/item/rule/both.cs": {
+   "lines": 3,
+   "covered": 3
+  },
+  "PLang/app/type/item/rule/choice.cs": {
+   "lines": 41,
+   "covered": 41
+  },
+  "PLang/app/type/item/rule/enum.cs": {
+   "lines": 10,
+   "covered": 10
+  },
+  "PLang/app/type/item/rule/outside.cs": {
+   "lines": 9,
+   "covered": 9
+  },
+  "PLang/app/type/item/serializer/json.cs": {
+   "lines": 118,
+   "covered": 104
+  },
+  "PLang/app/type/item/source.cs": {
+   "lines": 168,
+   "covered": 151
+  },
+  "PLang/app/type/item/text/rule/format.cs": {
+   "lines": 14,
+   "covered": 13
+  },
+  "PLang/app/type/item/text/rule/length.cs": {
+   "lines": 8,
+   "covered": 8
+  },
+  "PLang/app/type/item/text/rule/pattern.cs": {
+   "lines": 36,
+   "covered": 36
+  },
+  "PLang/app/type/item/text/rule/this.cs": {
+   "lines": 4,
+   "covered": 4
+  },
+  "PLang/app/type/item/text/this.cs": {
+   "lines": 188,
+   "covered": 180
+  },
+  "PLang/app/type/item/text/writer.cs": {
+   "lines": 86,
+   "covered": 61
+  },
+  "PLang/app/type/item/this.cs": {
+   "lines": 321,
+   "covered": 299
+  },
+  "PLang/app/type/item/time/this.cs": {
+   "lines": 51,
+   "covered": 39
+  },
+  "PLang/app/type/item/variable/code/Hop.cs": {
+   "lines": 82,
+   "covered": 79
+  },
+  "PLang/app/type/item/variable/code/Index.cs": {
+   "lines": 52,
+   "covered": 51
+  },
+  "PLang/app/type/item/variable/code/Method.cs": {
+   "lines": 68,
+   "covered": 64
+  },
+  "PLang/app/type/item/variable/code/Property.cs": {
+   "lines": 42,
+   "covered": 38
+  },
+  "PLang/app/type/item/variable/code/Variable.cs": {
+   "lines": 56,
+   "covered": 56
+  },
+  "PLang/app/type/item/variable/code/this.cs": {
+   "lines": 81,
+   "covered": 81
+  },
+  "PLang/app/type/item/variable/list/this.cs": {
+   "lines": 184,
+   "covered": 182
+  },
+  "PLang/app/type/item/variable/this.cs": {
+   "lines": 213,
+   "covered": 209
+  },
+  "PLang/app/type/item/wire/text.cs": {
+   "lines": 10,
+   "covered": 9
+  },
+  "PLang/app/type/item/wire/this.cs": {
+   "lines": 46,
+   "covered": 45
+  },
+  "PLang/app/type/kind/empty/this.cs": {
+   "lines": 96,
+   "covered": 96
+  },
+  "PLang/app/type/kind/this.cs": {
+   "lines": 105,
+   "covered": 91
+  },
+  "PLang/app/type/list/Registry.cs": {
+   "lines": 233,
+   "covered": 217
+  },
+  "PLang/app/type/list/this.cs": {
+   "lines": 222,
+   "covered": 220
+  },
+  "PLang/app/type/rule/same.cs": {
+   "lines": 26,
+   "covered": 25
+  },
+  "PLang/app/type/rule/this.cs": {
+   "lines": 11,
+   "covered": 10
+  },
+  "PLang/app/type/schema/address/this.cs": {
+   "lines": 5,
+   "covered": 5
+  },
+  "PLang/app/type/schema/address/value/entry/this.cs": {
+   "lines": 7,
+   "covered": 7
+  },
+  "PLang/app/type/schema/address/value/this.cs": {
+   "lines": 12,
+   "covered": 12
+  },
+  "PLang/app/type/schema/field/this.cs": {
+   "lines": 87,
+   "covered": 86
+  },
+  "PLang/app/type/schema/file/place/this.cs": {
+   "lines": 44,
+   "covered": 42
+  },
+  "PLang/app/type/schema/file/this.cs": {
+   "lines": 50,
+   "covered": 50
+  },
+  "PLang/app/type/schema/list/this.cs": {
+   "lines": 140,
+   "covered": 132
+  },
+  "PLang/app/type/schema/make/this.cs": {
+   "lines": 511,
+   "covered": 507
+  },
+  "PLang/app/type/schema/serializer/Reader.cs": {
+   "lines": 315,
+   "covered": 315
+  },
+  "PLang/app/type/schema/serializer/Writer.cs": {
+   "lines": 79,
+   "covered": 79
+  },
+  "PLang/app/type/schema/this.cs": {
+   "lines": 124,
+   "covered": 121
+  },
+  "PLang/app/type/schema/value/field/this.cs": {
+   "lines": 7,
+   "covered": 6
+  },
+  "PLang/app/type/schema/value/this.cs": {
+   "lines": 6,
+   "covered": 6
+  },
+  "PLang/app/type/schema/whole/this.cs": {
+   "lines": 356,
+   "covered": 354
+  },
+  "PLang/app/type/schema/written/this.cs": {
+   "lines": 25,
+   "covered": 25
+  },
+  "PLang/app/type/serializer/Reader.cs": {
+   "lines": 94,
+   "covered": 92
+  },
+  "PLang/app/type/this.cs": {
+   "lines": 424,
+   "covered": 410
+  }
+ }
+}
