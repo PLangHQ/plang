@@ -1,7 +1,7 @@
 namespace PLang.Tests.App.Modules.schema;
 
 /// <summary>schema test.md row 37 (221): a schema that names itself through a field, with many parts in each other at
-/// each level, and a deep value: each is inside its limit, together they end the process. The value is refused.</summary>
+/// each level, and a deep value: each is inside its limit, together they could end the process. It never does (223).</summary>
 public class SchemaSelfTests : SchemaFixture
 {
     private const string Set = "variable.set(Name=%form%, Value=%request%, Type=\"node.schema.json\")";
@@ -26,10 +26,10 @@ public class SchemaSelfTests : SchemaFixture
     private static string Value(int deep, string bottom = "{}")
         => string.Concat(Enumerable.Repeat("{\"next\":", deep)) + bottom + new string('}', deep);
 
-    // ── 55 at each level, a value 58 deep: refused, and `on error` catches it ──
+    // ── many at each level, a value 58 deep: the process never ends ──
 
     [Test, Explicit]
-    public async Task S837_Refused_Inside()
+    public async Task S837_Deep_Inside()
     {
         var part = System.Environment.GetEnvironmentVariable(Case)!;
         // `anyOf` and `allOf` are two json levels each, and a file nested much over 60 isn't read at all
@@ -39,7 +39,12 @@ public class SchemaSelfTests : SchemaFixture
         var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
 
         await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
-        await Assert.That(await Held("caught")).Contains("deep");
+        var caught = await Held("caught");
+        // many `allOf` are one schema once read: the value is taken. For the others it is checked (and it fits), or
+        // refused as nested too deep, by how much stack the machine has
+        if (part == "allOf" || caught is null) await Assert.That(await IsSet("form")).IsTrue().Because($"caught: {caught}");
+        else await Assert.That(caught).Contains("deep");
+        if (part == "allOf") await Assert.That(caught).IsNull();
     }
 
     [Test]
@@ -47,8 +52,8 @@ public class SchemaSelfTests : SchemaFixture
     [Arguments("if")]
     [Arguments("anyOf")]
     [Arguments("allOf")]
-    public Task S837_ASchemaAndAValueDeepTogether_IsRefused_AndCaught(string part)
-        => Alone<SchemaSelfTests>(nameof(S837_Refused_Inside), memory: 1L << 31, which: part);
+    public Task S837_ASchemaAndAValueDeepTogether_NeverEndsTheProcess(string part)
+        => Alone<SchemaSelfTests>(nameof(S837_Deep_Inside), memory: 1L << 31, which: part);
 
     // ── beside it, 5 at each level and a value 20 deep: checked as any other ──
 
