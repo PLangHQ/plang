@@ -20,8 +20,10 @@ Then every listed action ONCE (goal.call too when a listed action holds actions)
 first line of its description, its notes (their headings one level down), its examples (each a step and its formal).
 
 Its shape is pinned by PickListTests (PLang.Tests/Wire/App/Decider/pick_golden.json, the `user` field).
-Needs: goal (its steps' Pick taken), modules (%!app.module.list%).
-{% endcomment %}Goal, as written:
+Needs: goal (its steps' Pick taken), modules (%!app.module.list%), schemaFiles (the app's *.schema.json files; none
+of them, no line).
+{% endcomment %}{% if schemaFiles.size > 0 %}This app's schemas: {{ schemaFiles | map: "Name" | join: "|" | remove: ".schema.json" | split: "|" | uniq | sort | join: ", " }}
+{% endif %}Goal, as written:
   {{ goal.Name }}
 {%- assign shown = "|" -%}
 {%- for s in goal.Step -%}

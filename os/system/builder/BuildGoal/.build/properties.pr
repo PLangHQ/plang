@@ -4,12 +4,89 @@
   "step": [
     {
       "index": 0,
-      "text": "render template \"/system/builder/llm/templates/properties.template\", write to %propertiesUserMsg%",
+      "text": "file.list(Path=\"/\", Pattern=\"*.schema.json\", Recursive=true); variable.set(Name=%schemaFiles%, Value=%!data%); ui.render(Template=\"/system/builder/llm/templates/properties.template\"); variable.set(Name=%propertiesUserMsg%, Value=%!data%)",
       "line": {
         "number": 12,
         "indent": 0
       },
       "code": [
+        {
+          "module": "file",
+          "name": "list",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/"
+            },
+            {
+              "name": "Pattern",
+              "type": {
+                "name": "text"
+              },
+              "value": "*.schema.json"
+            },
+            {
+              "name": "Recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%schemaFiles%",
+              "variable": [
+                {
+                  "text": "%schemaFiles%",
+                  "code": [
+                    {
+                      "variable": "schemaFiles"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
         {
           "module": "ui",
           "name": "render",
@@ -393,5 +470,5 @@
   ],
   "visibility": "Public",
   "file": "Properties.goal",
-  "hash": "25043e1339ee7579e8ca64233df9e12c131a3969e3a6ffb3be6db890feb81690"
+  "hash": "9eae98c6c34f4e2e39be34dbf4d799d947acfc4b0a96a4bd9428bc2585d13ac3"
 }
