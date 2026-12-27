@@ -176,6 +176,48 @@ public class GateArchiveTests : GateFixture
         await Assert.That(System.IO.Directory.GetFileSystemEntries(empty[0])).IsEmpty();
     }
 
+    // ── 58: a pack and a copy take a link as the link ──
+
+    // app/tree holds a.txt and a link to outside/, which the app may not read
+    private void TreeWithALinkOut()
+    {
+        Write(At("outside", "not-yours.txt"), Held);
+        Write(At("app", "tree", "a.txt"), "a");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "link"), At("outside"));
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackOfAFolderWithALinkOutside_TakesTheLink_AndNothingUnderIt(string format)
+    {
+        TreeWithALinkOut();
+        var archive = At("app", "out." + format);
+
+        var result = await Does(_root, Make.Action(User(_root), "archive", "pack",
+            ("Value", Place(_root, At("app", "tree"))), ("Format", format), ("To", Place(_root, archive))));
+
+        await result.IsSuccess();
+        var names = Entries(archive, format).Select(name => name.TrimEnd('/')).ToList();
+        await Assert.That(names).Contains("link");
+        await Assert.That(names.Where(name => name.StartsWith("link/")).ToList()).IsEmpty();
+        await Assert.That(Shown).DoesNotContain("Allow an app to");
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ACopyOfAFolderWithALinkOutside_CopiesTheLink_AndNothingUnderIt()
+    {
+        TreeWithALinkOut();
+
+        var result = await Does(_root, Make.Action(User(_root), "file", "copy",
+            ("Source", Place(_root, At("app", "tree"))), ("Destination", Place(_root, At("app", "copied")))));
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
+        await Assert.That(new System.IO.DirectoryInfo(At("app", "copied", "link")).LinkTarget).IsEqualTo(At("outside"));
+        await Assert.That(System.IO.File.Exists(At("app", "copied", "a.txt"))).IsTrue();
+        await Assert.That(Shown).DoesNotContain("Allow an app to");
+    }
+
     // ── 50 ──
 
     // a program named by its path outside the root app: one that is there, and one that isn't
