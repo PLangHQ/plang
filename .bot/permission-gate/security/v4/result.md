@@ -20,3 +20,17 @@ output.write(Data="%r.exists%")                                              / n
 **Severity (low):** a sub app stops itself, and the maker's `app.start` waits with it. A sub app can do that with a loop.
 
 **The race probe:** its `stat` case hangs on this, so the Stat race (decision 70) must use a path outside the maker.
+
+## The cause (the architect's, run): a write holds its stream while the value is read
+
+`channel/type/stream/this.cs:73`. On 4c026bf19:
+
+| probe | result |
+|---|---|
+| maker's handler only throws | answers PermissionDenied, "M refuses" |
+| same path read by `condition.if`, no write around it | the handler is reached and writes; PermissionDenied |
+| one app, `before permission.check` writes, `output.write` of an outside path's `.exists` | hangs, nothing printed |
+| the same with `condition.if` in place of the write | the event writes, the question is asked, it answers |
+
+So it is no matter of permission or sub apps: anything that writes to the same stream while a written value is read
+waits for itself. Older than this branch; the architect puts the fix on the next one.
