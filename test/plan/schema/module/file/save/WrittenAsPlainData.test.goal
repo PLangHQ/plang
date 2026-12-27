@@ -6,7 +6,9 @@ WrittenAsPlainData
 - set %form% = %request% as createUser.schema.json
 - assert %form!type% equals "createUser"
 - write out %form%
-- set %text% = "%form%"
+/ a variable alone in quotes is the value itself, so words go beside it: then it has to be written as text
+- set %text% = "The form: %form%"
+- assert %text!type% equals "text"
 - assert %text% contains "jon@example.com"
 - assert %text% does not contain "createUser"
 - save %form% to saved.json
