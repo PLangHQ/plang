@@ -57,7 +57,10 @@ public class SchemaChainTests : SchemaFixture
         var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
 
         await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
-        await Assert.That(await Held("caught")).Contains(".schema.json").And.Contains("deep");
+        // the file's name first, then what is said of it: the name is `deep.schema.json`
+        var caught = await Held("caught");
+        await Assert.That(caught).Contains(".schema.json");
+        await Assert.That(caught!.Replace("deep.schema.json", "")).Contains("deep");
     }
 
     [Test]

@@ -19,7 +19,9 @@ public class SchemaChainBuildTests : RefusedAnswerBuildTests
 
         await Assert.That(built.Success).IsFalse().Because("the build should stop");
         var said = string.Join("\n", Causes(built.Error!).Select(error => error.Message));
-        await Assert.That(said).Contains(".schema.json").And.Contains("deep");
+        // the file's name first, then what is said of it: the name is `deep.schema.json`
+        await Assert.That(said).Contains(".schema.json");
+        await Assert.That(said.Replace("deep.schema.json", "")).Contains("deep");
     }
 
     [Test]
