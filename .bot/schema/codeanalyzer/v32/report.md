@@ -205,3 +205,8 @@ No row of a9fe0e380 existed, so it was measured here. Rows in `Tools/Bench/recor
 - **`plang --test`, both new with the branch:** `EachRowIsAnOrder` fails (`'dict' and 'text' values cannot be compared
   with '=='`): its sub goal's `if %order% is order` is built as `==`, last built before 194's line of schema names.
   `AddATextToAText` is stale (row 35, its `.pr` not built). Both are the builder's.
+
+## 9abfbebed (the audit's two small things): PASS, by reading
+
+`schema.whole`'s private `Element` was `type.Element` (`type/this.cs:208`) word for word; the rest is words, and the doc's
+claims about the operators and `Settle` match the code. Added members in the locked core: none.
