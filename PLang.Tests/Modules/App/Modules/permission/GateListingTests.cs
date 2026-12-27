@@ -134,6 +134,65 @@ public class GateListingTests : GateFixture
         await Waits(ran);
     }
 
+    // ── 64 and 65: a listing asks once about a place (46) ──
+
+    // data/ is outside the app and given for read, as that folder alone; data/link leads to data/other
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkToAnotherFolderUnderTheOneListed_IsCoveredByItsAnswer_AndAsksNobody()
+    {
+        System.IO.Directory.CreateDirectory(At("data", "other"));
+        await System.IO.File.WriteAllTextAsync(At("data", "other", "there.txt"), "x");
+        System.IO.Directory.CreateSymbolicLink(At("data", "link"), At("data", "other"));
+        await _root.Give(Place(_root, At("data")), global::app.type.item.path.verb.read);
+
+        var (result, listed, skipped) = await Listed(Place(_root, At("data")).Raw, User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(Questions).IsEqualTo(0).Because(Shown);
+        await Assert.That(listed).Contains("/data/other/there.txt");
+        await Assert.That(listed).Contains("/data/link/there.txt");
+        await Assert.That(skipped).IsEmpty();
+    }
+
+    // app/tree holds two links to the one outside/
+    private void TwoLinksOut()
+    {
+        LinkOut();
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "again"), At("outside"));
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task TwoLinksToOnePlaceOutside_AnsweredNo_AsksOnce_AndSkipsBoth()
+    {
+        TwoLinksOut();
+        Typed("n", "n", "n");
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(Questions).IsEqualTo(1).Because(Shown);
+        await Assert.That(listed).DoesNotContain("not-yours");
+        await Assert.That(listed).EndsWith("/tree/a.txt");
+        await Assert.That(skipped.Split(';').Length).IsEqualTo(2).Because(skipped);
+        await Assert.That(skipped).Contains("/tree/link");
+        await Assert.That(skipped).Contains("/tree/again");
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task TwoLinksToOnePlaceOutside_AnsweredYes_AsksOnce_AndListsBoth()
+    {
+        TwoLinksOut();
+        Typed("y", "y", "y");
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(Questions).IsEqualTo(1).Because(Shown);
+        await Assert.That(listed).Contains("/tree/link/not-yours.txt");
+        await Assert.That(listed).Contains("/tree/again/not-yours.txt");
+        await Assert.That(skipped).IsEmpty();
+    }
+
     // ── 14b ──
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
