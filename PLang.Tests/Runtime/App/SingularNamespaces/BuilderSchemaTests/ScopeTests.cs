@@ -516,6 +516,43 @@ public class ScopeTests
         await Assert.That(Shown(goal.Step[3])).IsEqualTo("%x% text");
     }
 
+    // row 36 (220): a set from what the build can't follow builds, and the variable isn't known after it. Each was a
+    // text before, so what is left of that would show
+    [Test]
+    [Arguments("row", "%rows[%i%]%", "[1, 2]")]                             // the list is known, the key isn't
+    [Arguments("row", "%rows[%i%]%", null)]                                 // neither is
+    [Arguments("listed", "%!app.actor.current.task[%task.id%]%", null)]
+    [Arguments("x", "%rows[9]%", "[1, 2]")]                                 // past the two rows written above
+    public async Task ASetFromWhatTheBuildCantFollow_Builds_AndLeavesItUnknown(string name, string from, string? rows)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        string[] steps =
+        [
+            $"variable.set(Name=%{name}%, Value=\"abc\")",
+            .. rows is null ? System.Array.Empty<string>() : [$"variable.set(Name=%rows%, Value={rows})"],
+            $"variable.set(Name=%{name}%, Value={from})",
+            $"output.write(Data=%{name}%)",
+        ];
+        var goal = Make.Goal(app.actor.list.User.Context, "Build", [.. steps.Select(step => Make.Step(step))]);
+
+        await (await Match(goal, "", app.actor.list.System.Context)).IsSuccess();
+
+        await Assert.That(Shown(goal.Step[steps.Length - 1])).IsEqualTo("");
+    }
+
+    [Test] // beside them: what is written out is judged
+    public async Task ATextSetAsANumber_StillStops()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        const string step = "variable.set(Name=%n%, Value=\"abc\", Type=\"number\")";
+        var goal = Make.Goal(app.actor.list.User.Context, "Build", Make.Step(step));
+
+        var result = await Match(goal, "", app.actor.list.System.Context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Message).Contains("abc");
+    }
+
     [Test]
     [Arguments("condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\"); list.range(From=1, To=%x%) }")]
     public async Task InABody_WhatItSetIsKnown(string step)
