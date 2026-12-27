@@ -1,0 +1,4 @@
+/ A's own answer to a refusal of a place in its folder: it notes that it was asked, and refuses.
+HandlePermissionDenied
+- write "asked" to file 'workspace/asked.txt'
+- throw error key 'PermissionDenied', status 403, "%verb% %path% was refused"

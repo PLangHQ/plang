@@ -1,0 +1,3 @@
+/ a give that names no period is for the run: nothing is stored, so a new run of the app is asked again
+AGiveWithNoPeriodIsForTheRun
+- run app '/plan/permission-gate/module/permission/give/run/A', goal=Start

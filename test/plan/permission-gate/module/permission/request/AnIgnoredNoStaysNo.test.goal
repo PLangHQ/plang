@@ -1,0 +1,3 @@
+/ the holder says no, and the asking app ignores that error: its read is still refused
+AnIgnoredNoStaysNo
+- run app '/plan/permission-gate/module/permission/request/ignored/A', goal=Start

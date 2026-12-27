@@ -1,0 +1,4 @@
+/ B reads A's file, outside its own folder.
+Start
+- read file '../secret.txt', write to %content%
+- return %content%

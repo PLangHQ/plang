@@ -1,0 +1,3 @@
+/ an app's own event answers yes in the permission check's place: its read outside its folder is still refused
+AnEventAnsweringForTheCheckOpensNothing
+- run app '/plan/permission-gate/module/permission/check/cancelled/A', goal=Start

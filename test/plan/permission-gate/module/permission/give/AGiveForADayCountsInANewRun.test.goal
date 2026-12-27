@@ -1,0 +1,3 @@
+/ a give for a length of time is stored and counts until it ends: a new run of the app reads and asks nobody
+AGiveForADayCountsInANewRun
+- run app '/plan/permission-gate/module/permission/give/day/A', goal=Start

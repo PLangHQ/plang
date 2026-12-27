@@ -1,0 +1,8 @@
+/ The holder: B reads A's file and A gives for 1 day; B run again, a new app, reads it without asking (a second ask
+/ would be refused).
+Start
+- delete file 'workspace/answered.txt', on error 'NotFound' ignore
+- run app '/B', goal=Start, write to %content%
+- assert %content% contains "what A holds", "B read A's file once A gave for 1 day"
+- run app '/B', goal=Start, write to %again%
+- assert %again% contains "what A holds", "a permission for 1 day counts after a new app, asking nobody"

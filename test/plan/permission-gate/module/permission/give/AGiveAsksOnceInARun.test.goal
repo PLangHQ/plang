@@ -1,0 +1,3 @@
+/ one give answers every read of the run: the holder is asked once, and the app reads twice
+AGiveAsksOnceInARun
+- run app '/plan/permission-gate/module/permission/give/once/A', goal=Start
