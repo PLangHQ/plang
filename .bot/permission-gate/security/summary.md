@@ -1,16 +1,18 @@
 # security — permission-gate
 
-**Version:** v1, at cfc2f2c5d. FAIL.
+**Version:** v3, on 313a6ba10. PASS (no critical or high open).
 
-**What this is:** the branch stops an app's own events from turning the permission gate's no into a yes.
+**What this is:** the branch makes the gate judge a `place` and the disk act on that place alone, so an app's own events
+and links can't turn a no into a yes.
 
-**Done:** read the gate, file verbs, disk, permission provider; probes with a maker and a sub app. See `v1/result.md`.
+**Done:** v1 found the high (link swapped between judge and open), v2 read the rule (49), v3 ran the built fix: the high
+is fixed. See `v3/result.md` for the table of what a parallel goal can still win.
 
-**Open:** High — a link moved after the gate judged it and before the verb opens it (copy, list, delete run). Fix with the
-coder: the verb acts on the judged place. Next: re-run the swap on the mend, plus write and the program/database doors.
+**Open:** medium — a name differing in case alone is accepted (64); medium — delete/move window; low — empty file made
+before the look. Fixes are in `v3/result.md`. Next: re-run `v3/race.py` (cases case-write, delete, move, create) on a fix.
 
 **The pattern:**
 ```
-before permission.check starts, call Swap    / Swap moves the app's own link
-copy file 'd/way.txt' to 'got.txt'           / judged: open/, copied: private/
+goal.call(Name="Flipper", Parallel=true)   / B swaps its own a/x between a folder and a link
+file.move(Source="a/x/v.txt", ...)         / judged: B's own, now and then moved: the maker's
 ```

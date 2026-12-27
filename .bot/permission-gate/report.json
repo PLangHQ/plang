@@ -323,6 +323,27 @@
         "health": "gate holds; concurrent rewrite refused",
         "notes": "bench follows"
       }
+    },
+    {
+      "id": "543be831-e740-4bdf-82e6-94e72a694ede",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T21:05:00Z",
+      "timestamp_end": "2026-12-27T21:46:04Z",
+      "intent": "Run the built permission-gate fix and measure the window",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/security/v3/result.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "race probes with a maker and a sub app"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "v1 high fixed; two medium, one low open"
+      }
     }
   ]
 }
