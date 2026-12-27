@@ -147,6 +147,7 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 93 | A delete, a move, a save and a listing the OS refuses (no right to the folder): the error names the path the step wrote, and nothing of `/proc` | run at 4c026bf19: green (no listing the OS refuses root was found) | C# |
 | 94 | A save without `overwrite`, a copy and a move without it, while another program puts its own file at the same new name by a rename: either plang made the file, or it is refused; the other program's file is never replaced | red: 361 of 6,337 (the codeanalyzer's run) | C# |
 | 95 | A plang started held to a folder (`terminal.start` with `Read`, `Write` and `Delete`) moves a file in that folder: it moves | red, by reading (`/proc/self/fdinfo` is refused) | C#, skipped where the kernel can't hold |
+| 96 | The swapping of 89, while a step asks if a file is there and how big it is; the other folder holds one of that name and another size, and one the own folder lacks: every answer is about the folder's own, or refused | red, by reading (security) | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
