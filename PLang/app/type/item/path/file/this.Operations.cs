@@ -589,10 +589,14 @@ public partial class @this
                 else if (filesystem.IsFile(entry)) await filesystem.Copy(entry, into!, overwrite);
                 else filesystem.Create(into!);
         }
-        // a link over what was there, as a copy of a file over one
+        // a link over what was there only with overwrite, as a copy of a file over one
         void Relink(@this at, string target)
         {
-            if (filesystem.Link(at) != null || filesystem.IsFile(at)) filesystem.Delete(at, recursive: false);
+            if (filesystem.Link(at) != null || filesystem.IsFile(at))
+            {
+                if (!overwrite) throw new System.IO.IOException($"The file '{at}' already exists.");
+                filesystem.Delete(at, recursive: false);
+            }
             filesystem.Link(at, target);
         }
         try
