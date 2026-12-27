@@ -1,5 +1,5 @@
 # codeanalyzer on permission-gate
 
-**v4** (`v4/report.md`): decisions 66, 67, FAIL: a no-overwrite write can overwrite; a held plang cannot move. Bench waits for the fix.
+**v5** (`v5/report.md`): 68-70, PASS. Bench follows (`v5/bench.md`); 73 to re-read.
 
-**v3**: 49-62, fixed. **v2**: the listing. **v1**: the unpack. Earlier: `compound-names.md`.
+**v4**: no-overwrite, held plang: fixed. **v3**, **v2**, **v1**: fixed. Earlier: `compound-names.md`.

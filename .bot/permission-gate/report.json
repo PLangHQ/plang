@@ -439,6 +439,29 @@
         "health": "C#: 3 red in the full run: the known one (the container is root), a 2 s expiry under load, and a test of mine that filled /dev/shm, taken out. plang: 406 pass, 1 skipped",
         "notes": "the start time is approximate"
       }
+    },
+    {
+      "id": "415b876c-612b-454a-8c45-3d0ab3771872",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T22:33:00Z",
+      "timestamp_end": "2026-12-27T22:39:15Z",
+      "intent": "Re-read permission-gate 68-70",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v5/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probe deleted; PASS"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "v4 blockers fixed",
+        "notes": "bench follows"
+      }
     }
   ]
 }
