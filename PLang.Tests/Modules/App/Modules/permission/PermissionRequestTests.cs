@@ -38,7 +38,7 @@ public class PermissionRequestTests
         var context = holder.actor.list.System.Context;
         holder.goal.list.Add(Make.Goal(context, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
             Make.Step("give %identity% permission to %path% for this run",
-                Make.Action(context, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true))),
+                Make.Action(context, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. context.ForTheRun()])),
             Make.Step("return it", Make.Action(context, "goal", "return", ("Data", "%!data%")))));
     }
 
@@ -100,7 +100,7 @@ public class PermissionRequestTests
         var context = root.actor.list.System.Context;
         root.goal.list.Add(Make.Goal(context, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
             Make.Step("give %identity% permission to %path% for this run, write to %given%",
-                Make.Action(context, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true)),
+                Make.Action(context, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. context.ForTheRun()]),
                 Make.Action(context, "variable", "set", Make.Param(context, "Name", "%given%", "variable"), ("Value", "%!data%"))),
             Make.Step("set %given!handed% = %identity%",
                 Make.Action(context, "variable", "set", Make.Param(context, "Name", "%given!handed%", "variable"), ("Value", "%identity%"))),

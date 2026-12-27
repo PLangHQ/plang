@@ -43,14 +43,11 @@ public class PermissionCheckTests
     private static async Task<global::app.data.@this> Given(global::app.@this giver, Identity to, Path path, params string[] verbs)
     {
         var context = giver.actor.list.System.Context;
-        var given = new global::app.module.permission.give(context)
-        {
-            Identity = context.Ok(to),
-            Path = context.Ok(path),
-            Verbs = verbs.Length == 0 ? null
-                : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(verbs.ToList(), context), context: context),
-        };
-        return await new global::app.goal.step.action.composed.@this(given, context).Start(context);
+        await context.Variable.Set("givenTo", context.Ok(to));
+        await context.Variable.Set("givenOn", context.Ok<Path>(path));
+        (string name, object? value)[] named = verbs.Length == 0 ? [] : [("Verbs", verbs.ToList())];
+        return await Make.Action(context, "permission", "give",
+            [("Identity", "%givenTo%"), ("Path", "%givenOn%"), .. named, .. context.ForGood()]).Start(context);
     }
 
     // the permissions kept by the app, each its own row, through its permission provider
@@ -139,13 +136,10 @@ public class PermissionCheckTests
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         var context = app.actor.list.System.Context;
         var place = Place(app, outside);
-        var given = new global::app.module.permission.give(context)
-        {
-            Identity = context.Ok(await IdentityOf(app)),
-            Path = context.Ok(place),
-            Run = context.Ok(new global::app.type.item.@bool.@this(run, app.type.list[typeof(global::app.type.item.@bool.@this)])),
-        };
-        var signed = await new global::app.goal.step.action.composed.@this(given, context).Start(context);
+        await context.Variable.Set("givenTo", context.Ok(await IdentityOf(app)));
+        await context.Variable.Set("givenOn", context.Ok<Path>(place));
+        var signed = await Make.Action(context, "permission", "give",
+            [("Identity", "%givenTo%"), ("Path", "%givenOn%"), .. run ? context.ForTheRun() : context.ForGood()]).Start(context);
         await signed.IsSuccess();
         await Assert.That(((Permission)(await signed.Opened("permission"))!).Run).IsEqualTo(run);
 
@@ -158,14 +152,16 @@ public class PermissionCheckTests
     private static async Task<global::app.data.@this> GivenForTheRun(global::app.@this giver, Identity to, Path path, TimeSpan? expires = null)
     {
         var context = giver.actor.list.System.Context;
-        var given = new global::app.module.permission.give(context)
+        await context.Variable.Set("givenTo", context.Ok(to));
+        await context.Variable.Set("givenOn", context.Ok<Path>(path));
+        (string name, object? value)[] until = [];
+        if (expires is { } e)
         {
-            Identity = context.Ok(to),
-            Path = context.Ok(path),
-            Run = context.Ok(new global::app.type.item.@bool.@this(true, giver.type.list[typeof(global::app.type.item.@bool.@this)])),
-            Expires = expires is { } e ? context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)e) : null,
-        };
-        return await new global::app.goal.step.action.composed.@this(given, context).Start(context);
+            await context.Variable.Set("givenFor", context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)e));
+            until = [("Expires", "%givenFor%")];
+        }
+        return await Make.Action(context, "permission", "give",
+            [("Identity", "%givenTo%"), ("Path", "%givenOn%"), .. until, .. context.ForTheRun()]).Start(context);
     }
 
     // A permission for the run, kept in one execution, counts for the rest of it and in the executions it starts (a

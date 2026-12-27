@@ -43,7 +43,7 @@ public class StoreDeniedTests
         holder.goal.list.Add(Make.Goal(context, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
             Make.Step("mark the ask", Make.Action(context, "file", "save", ("Path", "/asked.txt"), ("Value", "asked"))),
             Make.Step("give %identity% permission to %path% for this run",
-                Make.Action(context, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true))),
+                Make.Action(context, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. context.ForTheRun()])),
             Make.Step("return it", Make.Action(context, "goal", "return", ("Data", "%!data%")))));
     }
 

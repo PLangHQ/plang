@@ -10,6 +10,18 @@ namespace PLang.Tests;
 /// </summary>
 public static class Giving
 {
+    // permission-gate stage 3 turns `give` round: named with no period it is for the run, and `Always` takes `Run`'s
+    // place. A test says which it means, written as the catalog of the day takes it, so what it asserts holds on both
+    // sides of the change.
+
+    /// <summary>The options that make a <c>give</c> last for good.</summary>
+    public static (string name, object? value)[] ForGood(this global::app.actor.context.@this context)
+        => context.App.Module("permission")["give"]!.Property["Always"] != null ? [("Always", true)] : [];
+
+    /// <summary>The options that make a <c>give</c> last for the run alone.</summary>
+    public static (string name, object? value)[] ForTheRun(this global::app.actor.context.@this context)
+        => context.App.Module("permission")["give"]!.Property["Run"] != null ? [("Run", true)] : [];
+
     /// <summary>Gives <paramref name="app"/> permission on <paramref name="path"/> for <paramref name="verbs"/> (none:
     /// every verb), and keeps it among the app's permissions.</summary>
     public static async Task Give(this global::app.@this app, global::app.type.item.path.@this path, params Verb[] verbs)
@@ -27,12 +39,10 @@ public static class Giving
         var refused = path.Relative(system.Context);
         var holder = app.App(refused).actor.list.System.Context;
         var named = (verbs.Length == 0 ? System.Enum.GetValues<Verb>() : verbs).Select(verb => verb.ToString()).ToList();
-        var given = await new global::app.goal.step.action.composed.@this(new global::app.module.permission.give(holder)
-        {
-            Identity = holder.Ok((global::app.module.identity.Identity)(await identity.Value())!),
-            Path = holder.Ok(refused),
-            Verbs = new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(named, holder), context: holder),
-        }, holder).Start(holder);
+        await holder.Variable.Set("givenTo", holder.Ok((global::app.module.identity.Identity)(await identity.Value())!));
+        await holder.Variable.Set("givenOn", holder.Ok(refused));
+        var given = await global::PLang.Tests.Shared.Make.Action(holder, "permission", "give",
+            [("Identity", "%givenTo%"), ("Path", "%givenOn%"), ("Verbs", named), .. holder.ForGood()]).Start(holder);
         if (!given.Success) throw new global::app.error.AppException(given.Error!);
         return given;
     }

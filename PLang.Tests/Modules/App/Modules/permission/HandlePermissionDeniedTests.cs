@@ -309,7 +309,7 @@ public class HandlePermissionDeniedTests
         var system = root.actor.list.System.Context;
         await system.Variable.Set("sub", await sub.actor.list.System.Identity(run));
         await system.Variable.Set("place", system.Ok<Path>(place));
-        await sub.Keep(await Make.Action(system, "permission", "give", ("Identity", "%sub%"), ("Path", "%place%")).Start(system));
+        await sub.Keep(await Make.Action(system, "permission", "give", [("Identity", "%sub%"), ("Path", "%place%"), .. system.ForGood()]).Start(system));
         await (await place.Authorize(Verb.read, run)).IsSuccess();
     }
 
