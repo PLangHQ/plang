@@ -138,6 +138,22 @@ public abstract class GateFixture
                 Make.Recovery(user.Context, Make.Action(user.Context, "output", "ask", ("Question", "may I?"))))));
     }
 
+    // action after the step that makes a refused check ask; the goal is to wait at it
+    protected async Task<(global::app.data.@this result, bool after)> Waiting(global::app.goal.step.action.@this action)
+    {
+        var waits = await AsksLater();
+        var goal = await Load(_root, "Work", waits, Make.Step("do it", action),
+            Make.Step("set %after% = true", Set(_root, "after", true)));
+        var result = await goal.Start(User(_root));
+        return (result, (await User(_root).Variable.Get("after")).IsInitialized);
+    }
+
+    protected static async Task Waits((global::app.data.@this result, bool after) ran)
+    {
+        await Assert.That(ran.result.Exits).IsTrue().Because(ran.result.Error?.Message ?? "it went on");
+        await Assert.That(ran.after).IsFalse();
+    }
+
     // refused, and the file's content never reached the app
     protected static async Task NotRead((global::app.data.@this result, string? content) read)
     {

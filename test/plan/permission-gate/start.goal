@@ -19,3 +19,5 @@ Start
 - call /plan/permission-gate/module/file/move/AMoveOverASubAppsStoresIsRefused
 / a folder moved over another of the app's own, with overwrite, replaces it
 - call /plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough
+/ a step reads the app's folders, and each one's own, its stores' folder not among them
+- call /plan/permission-gate/app/filesystem/folder/TheAppsFoldersAreRead

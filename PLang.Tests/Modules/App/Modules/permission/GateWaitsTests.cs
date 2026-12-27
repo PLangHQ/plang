@@ -9,24 +9,9 @@ public class GateWaitsTests : GateFixture
     // outside the root app, whose folder is app/
     private string Outside => At("outside.txt");
 
-    private async Task<(global::app.data.@this result, bool after)> Waiting(global::app.goal.step.action.@this action)
-    {
-        var waits = await AsksLater();
-        var goal = await Load(_root, "Work", waits, Make.Step("do it", action),
-            Make.Step("set %after% = true", Set(_root, "after", true)));
-        var result = await goal.Start(User(_root));
-        return (result, (await User(_root).Variable.Get("after")).IsInitialized);
-    }
-
     private global::app.goal.step.action.@this Transfer(string verb, string source, string destination, params (string, object?)[] more)
         => Make.Action(User(_root), "file", verb,
             [("Source", Place(_root, source)), ("Destination", Place(_root, destination)), .. more]);
-
-    private static async Task Waits((global::app.data.@this result, bool after) ran)
-    {
-        await Assert.That(ran.result.Exits).IsTrue().Because(ran.result.Error?.Message ?? "it went on");
-        await Assert.That(ran.after).IsFalse();
-    }
 
     // ── 24, 25 ──
 

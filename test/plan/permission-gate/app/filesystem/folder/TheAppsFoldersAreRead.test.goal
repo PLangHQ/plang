@@ -1,0 +1,3 @@
+/ a step reads the app's folders, and each one's own, its stores' folder not among them
+TheAppsFoldersAreRead
+- run app '/plan/permission-gate/app/filesystem/folder/app', goal=Start
