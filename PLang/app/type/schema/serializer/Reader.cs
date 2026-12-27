@@ -26,8 +26,9 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
     // Every file this read has met, kept ones too: one is opened once, and two may name each other.
     private readonly System.Collections.Generic.Dictionary<item.path.@this, file.@this> _met = [];
 
-    // What one schema says a value is: its type, whether a null is taken too (null when it doesn't say), its default.
-    private readonly record struct Said(global::app.type.@this Type, bool? Nullable, item.@this? Default = null);
+    // What one schema says a value is: its type, whether a null is taken too (null when it doesn't say), its default, and
+    // how many schemas deep it is, itself one.
+    private readonly record struct Said(global::app.type.@this Type, bool? Nullable, item.@this? Default = null, int Deep = 0);
 
     // A type may have itself in it, so its fields are read once it is made: what is left to read.
     private readonly System.Collections.Generic.Queue<System.Func<System.Threading.Tasks.Task>> _unread = new();
@@ -84,8 +85,12 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
     private async System.Threading.Tasks.Task<Said?> Named(file.@this file, string name, file.place.@this asker = default)
     {
         if (file.Says.TryGetValue(name, out var says))
-            return says.Type is { } type ? new Said(type, says.Nullable)
-                : throw asker.Refused($"`$ref` names {(name.Length == 0 ? file.Path.Raw : $"#/$defs/{name}")}, which is itself made of this");
+        {
+            if (says.Type is not { } type)
+                throw asker.Refused($"`$ref` names {(name.Length == 0 ? file.Path.Raw : $"#/$defs/{name}")}, which is itself made of this");
+            Reach(says.Deep, asker);
+            return new Said(type, says.Nullable);
+        }
         item.@this written;
         if (name.Length == 0) written = _opened[file].Root;
         else if ((await Defs(file))?.Get(name, context) is { } def) written = await def.Value();
@@ -95,7 +100,7 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         if (name.Length > 0) place = place.Named(name);
         var said = await Schema(written, place, isNamed: true);
         if (said.Default != null) throw place.Refused("`default` is for a field");
-        file.Set(name, said.Type, said.Nullable);
+        file.Set(name, said.Type, said.Nullable, said.Deep);
         return said;
     }
 
@@ -116,10 +121,38 @@ internal sealed class Reader(list.@this schemas, global::app.type.list.@this typ
         return (await Named(file, "", place))!.Value;
     }
 
+    // How many schemas the read stands in, whichever file each is in. A field's is read later, so it stands in none.
+    private int _deep;
+
     // What the schema `written` says. Its fields are read later, into the type it answers. One in an `allOf` is part of
     // another, whose fields, `of`, its `required` may name.
     private async System.Threading.Tasks.Task<Said> Schema(item.@this written, file.place.@this place, property.list.@this? of = null,
         bool isNamed = false)
+    {
+        // one that is only another's name is that one, and stands no deeper than it does
+        if (!isNamed && written is item.dict.@this { CountRaw: 1 } only && only.KeyNames.First() == "$ref")
+            return await Written(written, place, of, isNamed);
+        var beside = _deepest;
+        Reach(1, place);
+        _deepest = ++_deep;
+        var said = await Written(written, place, of, isNamed);
+        said = said with { Deep = _deepest - --_deep };
+        _deepest = System.Math.Max(beside, _deepest);
+        return said;
+    }
+
+    // The deepest that what stands in the schema being read has come.
+    private int _deepest;
+
+    // What is asked for at `place` is `deep` schemas deep. Whatever walks a type calls itself for each, so past the deepest
+    // the file is refused, in whichever order its schemas are written.
+    private void Reach(int deep, file.place.@this place)
+    {
+        if (_deep + deep > schema.field.@this.Deepest) throw place.Refused($"a schema is nested deeper than {schema.field.@this.Deepest}");
+        _deepest = System.Math.Max(_deepest, _deep + deep);
+    }
+
+    private async System.Threading.Tasks.Task<Said> Written(item.@this written, file.place.@this place, property.list.@this? of, bool isNamed)
     {
         if (written is not item.dict.@this dict) throw place.Refused("a schema is an object");
 

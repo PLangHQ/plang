@@ -36,14 +36,16 @@ internal sealed class @this(item.path.@this path, item.path.@this.StatInfo? stat
         return null;
     }
 
-    private readonly System.Collections.Generic.Dictionary<string, (global::app.type.@this? Type, bool? Nullable)> _says = [];
+    private readonly System.Collections.Generic.Dictionary<string, (global::app.type.@this? Type, bool? Nullable, int Deep)> _says = [];
 
-    /// <summary>The types it says, each with whether a null is taken too (null when it doesn't say): the file's own under
-    /// the empty name, the others under theirs in <c>$defs</c>. One with no type yet is being read.</summary>
-    internal System.Collections.Generic.IReadOnlyDictionary<string, (global::app.type.@this? Type, bool? Nullable)> Says => _says;
+    /// <summary>The types it says, each with whether a null is taken too (null when it doesn't say) and how many schemas
+    /// deep it is: the file's own under the empty name, the others under theirs in <c>$defs</c>. One with no type yet is
+    /// being read.</summary>
+    internal System.Collections.Generic.IReadOnlyDictionary<string, (global::app.type.@this? Type, bool? Nullable, int Deep)> Says => _says;
 
-    /// <summary>It says <paramref name="type"/> by <paramref name="name"/>; null while that is read.</summary>
-    internal void Set(string name, global::app.type.@this? type, bool? nullable = null) => _says[name] = (type, nullable);
+    /// <summary>It says <paramref name="type"/> by <paramref name="name"/>, <paramref name="deep"/> schemas deep; null while
+    /// that is read.</summary>
+    internal void Set(string name, global::app.type.@this? type, bool? nullable = null, int deep = 0) => _says[name] = (type, nullable, deep);
 
     private readonly System.Collections.Generic.List<@this> _names = [];
 

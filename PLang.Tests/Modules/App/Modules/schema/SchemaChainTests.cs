@@ -68,6 +68,26 @@ public class SchemaChainTests : SchemaFixture
     public Task S834_AChain2000Deep_IsRefused_AndCaught(string which)
         => Alone<SchemaChainTests>(nameof(S834_Refused_Inside), memory: 1L << 31, which: which);
 
+    // ── the same, written from the last to the first, so each is read before the one that names it ──
+
+    [Test]
+    [MethodDataSource(nameof(OneFile))]
+    public async Task S834_AChainWrittenLastFirst_IsRefused(string way)
+    {
+        const int deep = 100;
+        var defs = Enumerable.Range(0, deep).Select(at => $"\"a{at}\":" + Ways[way]($$"""{"$ref":"#/$defs/a{{at + 1}}"}"""))
+            .Append($"\"a{deep}\":" + """{"type":"string"}""").Reverse();
+        File("deep.schema.json", "{\"$defs\":{" + string.Join(",", defs) + "},\"type\":\"object\",\"properties\":{\"p\":{\"$ref\":\"#/$defs/a0\"}}}");
+        await Ctx.Variable.Set("request", """{"p":"x"}""");
+
+        var result = await Run(Set);
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(Why(result)).Contains("deep.schema.json").And.Contains("nested deeper than");
+    }
+
+    public static IEnumerable<string> OneFile() => Ways.Keys.Where(way => way != "properties");
+
     // ── beside them: 20 deep reads ──
 
     [Test]
