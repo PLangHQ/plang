@@ -68,6 +68,18 @@ The llm cuts ran 229 llm and schema cases; 229 passed unchanged.
     `Raw` (which opens its type first) and by `enum`'s message. I have not found a program that reaches it, so it may
     be dead or untested.
 
+## Added after the restart, at c1885a839
+
+| Cut | Where | Red |
+|---|---|---|
+| a bare word from anywhere is looked for on the disk (`isStep` gone) | `type/schema/list/this.cs`, `Has` | 3 of 2514 |
+| a write that would lose a sent field is taken | `type/schema/make/this.cs`, `Lost` | 13 of 2514 |
+
+The architect's answer on finding 10: it stays, no test is owed.
+
+The coder saw `FortyDeep_AsJsonsText_AnswersAtOnce` pass its 10 s limit under load (green alone, 22 of 22): another
+time limit that stands on the machine, to look at in the gate.
+
 ## The first cuts for speed (read, one checked by running)
 
 They hold. One note, not a finding: at 2,000 deep, where a walk that isn't stopped would end the process, `S834` now
@@ -79,4 +91,4 @@ tries 3 ways of the chain (1 at build) instead of all; every way is still refuse
 - 6 to 9 again after the test designer's push.
 - Coverage: no file was made; the cuts above are what stands for it.
 - Idle-machine timings.
-- A later write: see the addition below, if any.
+- A later write beyond the one cut above.
