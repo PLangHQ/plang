@@ -24,6 +24,8 @@ public class Default : IArchive
         if (!packing.Success) return packing;
         var to = action.To == null || !action.To.IsInitialized ? null : await action.To.Value();
         if (action.To != null && action.To.IsInitialized && !action.To.Success) return action.To;
+        if (to != null && to is not File)
+            return context.Error(new global::app.error.ServiceError($"{to} is no file on this machine: an archive is packed to a file", "PackNeedsFile", 400));
         var setting = await context.Setting.Get<global::app.module.archive.setting.@this>();
         var level = action.Level == null || !action.Level.IsInitialized ? setting.Level.Value : (await action.Level.Value())!.Value;
 
