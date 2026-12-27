@@ -1,23 +1,27 @@
 # auditor: schema
 
 ## Version
-v1, at 586520cdc against runtime2 a9fe0e380.
+v2 (the last word), at a93207460 against runtime2 a9fe0e380.
 
 ## What this is
 `schema`: a json schema file, or fields written in the step, is a plang type. Data made of it is checked then and at
-every later write, keeps the type, and is sent as plain data. This audit read the whole branch against its plan.
+every later write, keeps the type, and is sent as plain data.
 
 ## What was done
-FAIL on two things to settle before the merge, neither a wrong behaviour: additions to the locked core with no recorded
-yes from Ingi, and no list of what the docs must say. The findings are in `v1/report.md`. The plan's 46 plang tests and
-the surface tests pass. No production code changed; the probe test was removed.
+- **v1: FAIL** on two things to settle (core additions with no yes, no docs list). No wrong behaviour.
+- **v2: FAIL on one docs line**, by reading only. All v1 findings are settled.
+  `Documentation/v0.2/schema.md:154` says data from somebody else never says its own type; an `application/plang`
+  answer to a signed request does (backlog, `from-outside`). No code change.
 
-What is left: the architect takes the additions to Ingi and gathers the docs notes. Then the auditor confirms, with no
-new audit unless code changed.
+What is left: the docs bot rewords that line, then the branch can merge. No new audit unless code changes.
 
 ## Code example
-What the golden doesn't see, and so was never counted (`type/item/variable/code/Hop.cs:126`):
+`PLang/app/module/http/code/Default.cs:492`: only an unsigned request is refused a plang answer.
 
 ```csharp
-private protected virtual System.Threading.Tasks.ValueTask<string> Place(global::app.actor.context.@this context) => new(Text);
+return unsigned && IsPlang(format) ? new("Unsigned request received a plang response — this is not allowed", "UnsignedPlang", 403) : null;
 ```
+
+## After review
+v1's answers: decisions 243 and 245 (Ingi's yes to the five additions), `plan/docs.md`, backlog "From the audit of
+schema", 9abfbebed.

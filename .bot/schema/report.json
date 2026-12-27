@@ -2300,6 +2300,35 @@
         "status": "waiting",
         "notes": "Point 16 waits for the coder"
       }
+    },
+    {
+      "id": "15f8cb9a-7a57-4543-a0b0-c082c618e577",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-27T12:25:00Z",
+      "timestamp_end": "2026-12-27T12:42:00Z",
+      "intent": "Last word on schema: v1 findings, the docs page, anything unread",
+      "before": {
+        "assumptions": "reading only; the machine is in use",
+        "risk": "claims not run"
+      },
+      "plan": ".bot/schema/auditor/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/auditor/v2/report.md",
+            ".bot/schema/auditor/v2/verdict.json",
+            ".bot/schema/auditor/summary.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "v1 settled; schema.md:154 overstates what a signed answer can't do"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "one docs line, no code change"
+      }
     }
   ]
 }

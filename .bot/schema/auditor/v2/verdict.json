@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "summary": "v1 settled, code unchanged in substance. One pre-merge line: schema.md:154 says data from somebody else never says its own type, and a signed application/plang answer does.",
+  "next_bot": "docs",
+  "next_scope": "Reword Documentation/v0.2/schema.md:154. Nothing else blocks; no code change."
+}
