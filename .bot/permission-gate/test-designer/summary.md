@@ -8,12 +8,12 @@ read, turns `permission.give`'s `Run` into `Always`, and (stage 4) asks an overw
 waiting question back whole.
 
 ## What was done
-Tests for rows 1 to 34 and 36 (row 35 waits for `filesystem.folder` to compile; run 36 again then); the "Today" column of `architect/plan/test.md` says what each run showed. Nothing under `PLang/`
+Tests for rows 1 to 34 and 37 (rows 35 and 36 are on hold until the shape of `folder.list` is settled); the "Today" column of `architect/plan/test.md` says what each run showed. Nothing under `PLang/`
 or `os/` was touched.
 
 - Rows 1 to 27: `GateEventTests`, `GateStaysTests`, `GateListingTests`, `GateWaitsTests`, `GiveBuildTests`,
   `GiveOptionTests`. The tests that call `Authorize` read its one answer (null for yes).
-- Rows 28 to 33: `GateSweepTests`. Row 34: the end of `GateListingTests`.
+- Rows 28 to 33: `GateSweepTests`. Row 34: the end of `GateListingTests`. Row 37: `GateWaitsTests`.
 - Plang tests: `test/plan/permission-gate/` (index `start.goal`). Rows 28 and 30 are new and not built yet.
 
 Row 28's plang test needs a store on disk: `module/file/move/stores/A/B/.data/identity.key` is committed with
