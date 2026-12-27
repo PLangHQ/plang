@@ -675,3 +675,7 @@ of one goal are 5 rows.
 | 2026-12-27 | schema | 6a375c59d+ | variants (not committed): +multiply/subtract examples; one more sentence; examples only; math examples only | 4480 | ? | 7 | ? | with set's example: sums 100 of 100, the text step " world" alone 10 to 15 of 20. Without it: text step right (1 of 20) but bættu lost 19 of 20. Cause: the check refused "%note% world" (219) |
 | 2026-12-27 | schema | 4b50409ec+ | the builder's Properties goal with the schema files listed (194, 210) | 6 | 0 | 0 | 0 | formal and cached steps; row 22's three cases pass |
 | 2026-12-27 | schema | efa1d2ff0 | the five tests of 212 (IsItsSchemaInACalledGoal for the first time) | 33 | 0 | 0 | 0 | first answers; all pass. ? `set %is% = false` got Type="bool" unasked, harmless |
+| 2026-12-27 | schema | c1e24cfa6 | row 23 (8 comparisons, EN+IS) with the names line, before the if rule, 20 builds | 160 | 20 | 0 | 40 | silent: the text `%status% is order` became a type check 20 of 20 (and its Icelandic twin), 17 of 20 == without the line. First answers |
+| 2026-12-27 | schema | c1e24cfa6 | row 23 with the if rule (223), 20 builds | 160 | 0 | 0 | 0 | first answers |
+| 2026-12-27 | schema | c1e24cfa6 | 223's two beside it: nothing known of %row%, %form% set as a schema, 20 builds | 100 | 0 | 0 | 0 | first answers |
+| 2026-12-27 | schema | c1e24cfa6 | row 14: `dict of invoice.schema.json`, 20 builds | 20 | 0 | 0 | 0 | dict with the file as kind 20 of 20 (was lost 4 to 7) |
