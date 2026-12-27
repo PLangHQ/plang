@@ -83,6 +83,8 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 - **Where.** `path.List` for files (`PLang/app/type/item/path/file/this.Operations.cs:135`). It walks folder by folder, as `Tree` beside it does, so each folder's failure is its own. `filesystem.List` is public in a locked place and keeps its shape.
 - **A link to a folder isn't walked through,** as a copy and a delete already treat it, and `%files!skipped%` names it: the property says every folder the listing didn't go into. The link isn't in the list of files, since a folder isn't one. Today the listing goes through (run, test 14): a link in the app's folder shows the names of files outside it, and nobody is asked.
 - A copy, a move and a recursive delete still stop at a folder they can't read, before anything is touched.
+- **A pattern that names a folder** (`../*`, `in/*.txt`) lists that folder, asked by its own gate (14).
+- **`plang build`, `plang --test` and the walk of all goals find their goals through this listing,** so they say which folders they left out: the build as a warning, the test run in its report (15).
 
 ## Stage 3: a permission lasts for the run, unless the step says longer
 

@@ -54,6 +54,9 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 17 | The folder named by the step can't be read: an error | green | C# |
 | 18 | A copy, a move and a recursive delete stop at a folder they can't read, and nothing is touched | green | C# |
 
+| 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | red before stage 2 (the coder ran it) | C# |
+| 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | red | C# |
+
 ## How long a permission lasts
 
 | # | What is tested | Today | Where |

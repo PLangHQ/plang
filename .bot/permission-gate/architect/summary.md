@@ -8,8 +8,8 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 
 | Stage | Status |
 |---|---|
-| 1, the gate | pending |
-| 2, the listing | pending |
+| 1, the gate | built, 7d593e80c and c7948d280, read by the architect; the review comes with the coder's report |
+| 2, the listing | written, in its gate run |
 | 3, how long a permission lasts | pending |
 | 4, what the sweep found on the gate | pending |
 
@@ -30,6 +30,9 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | 11 | **A permission question the root asks over a channel that answers later refuses, and stays so in this branch** ("a snapshot is saved from the run's own context, not from inside a task"). It refuses, so it opens nothing. Backlog, beside "ask user, stateful and stateless" | the test designer's run, 2026-12-27; the architect |
 | 12 | **Three finds of the name sweep are fixed in this branch, as stage 4,** since they are the gate's and the stores' own: a move with overwrite deletes the folder it replaces, a `.data` with its keys too, and asks nobody (run); callers of the path verbs read a waiting question as a yes, one step above `Authorize` (read); a copy or a move from a url replaces a file that's there though the step didn't say overwrite (read). **What an overwrite takes away is a delete, and is asked as one.** The other eleven get a small branch of their own, `two-answers`, after the `%!data%` one (Ingi, 2026-12-27: "Yes") | the codeanalyzer's sweep (5fd3aae8b), from Ingi's idea; the architect, 2026-12-27 |
 | 13 | **The teaching for `assert file X exists` stays as the builder made it** (b487edb36: `file.exists` first, then the assert). Four other wordings still build wrong and nothing stops them. That isn't this branch's: backlog, with the two checks that would catch three of them | the builder's run; the architect, 2026-12-27 |
+| 14 | **A listing's pattern that names a folder lists that folder, asked by its own gate.** `list files in / matching '../*'` listed the names outside the app and asked nobody, with the names cut wrong (run by the coder in a sub app). Now `../*` asks as any place outside does, `in/*.txt` lists as before, and `/tmp/*` is under the folder listed instead of a raw .NET error | the coder's find and fix, 2026-12-27; the architect |
+| 15 | **What a build, a test run or the walk of all goals doesn't go into is said, never silent:** the build as a warning, the test run as a line in its report. All three find their goals through the listing. Before, a folder that can't be read stopped them, and a goal in a folder reached by a link was built and run; after stage 2 both are left out, and a build that leaves goals out in silence looks like a good build. In stage 2 | the coder's find, 2026-12-27; the architect |
+| 16 | **May the filesystem get one internal member, the folders in a folder?** The walk has to know which entries are folders, and asks the disk about each: on the whole repo, `.git` and `bin` with it, 0.3 to 0.9 s became 2.1 to 2.7 s, 2 s of it for that; on `test/` 60 to 90 ms became 90 to 120 (load 30). The disk lists folders alone in 0.25 to 0.45 s there. `internal virtual`, so that the build's overlay answers its own. **Waits for Ingi's yes** (locked); the coder commits without it | the coder's measure, 2026-12-27 |
 
 ### Replaced decisions
 
