@@ -8,7 +8,7 @@ read, turns `permission.give`'s `Run` into `Always`, and (stage 4) asks an overw
 waiting question back whole.
 
 ## What was done
-Tests for rows 1 to 34; the "Today" column of `architect/plan/test.md` says what each run showed. Nothing under `PLang/`
+Tests for rows 1 to 34 and 36 (row 35 waits for `filesystem.folder` to compile; run 36 again then); the "Today" column of `architect/plan/test.md` says what each run showed. Nothing under `PLang/`
 or `os/` was touched.
 
 - Rows 1 to 27: `GateEventTests`, `GateStaysTests`, `GateListingTests`, `GateWaitsTests`, `GiveBuildTests`,

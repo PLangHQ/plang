@@ -177,6 +177,38 @@ public class GateListingTests : GateFixture
         await Assert.That(System.IO.Directory.Exists(At("app", "copied"))).IsFalse();
     }
 
+    // ── 36: folder.list asks no permission, so no step reaches it ──
+
+    // a step that uses the name; root and os are the filesystem's plang names, the control that the node is reached
+    private async Task<global::app.data.@this> Used(string name)
+    {
+        var goal = await Load(_root, "Reaching", Make.Step($"set %reached% = {name}", Set(_root, "reached", name)));
+        return await goal.Start(User(_root));
+    }
+
+    [Test]
+    [Arguments("%!app.filesystem.root%")]
+    [Arguments("%!app.filesystem.os%")]
+    public async Task AStep_ReachesTheFilesystemsOwnPlangNames(string name)
+    {
+        var result = await Used(name);
+
+        await result.IsSuccess();
+    }
+
+    [Test]
+    [Arguments("%!app.filesystem.folder%")]
+    [Arguments("%!app.filesystem.Folder%")]
+    [Arguments("%!app.filesystem.folder.list%")]
+    [Arguments("%!app.filesystem.folder[\"/\"].list%")]
+    public async Task AStep_CantReachTheFilesystemsFolders(string name)
+    {
+        var result = await Used(name);
+
+        await Assert.That(result.Success).IsFalse().Because($"{name} was reached: {await Text(User(_root), "reached")}");
+        await Assert.That(result.Error!.Key).IsEqualTo("VariableNotFound").Because(result.Error.Message);
+    }
+
     // ── 34 ──
 
     // a goal of the app's own, one in a folder that can't be read, and one behind a link to a folder of goals
