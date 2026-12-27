@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "Code 68-73 passes. Bench: root request +100 KB and root birth +35 KB outside their bands, blocking until the decisions give a reason." }
+{ "status": "pass", "summary": "74's cuts read and benched: root request below runtime2 in bytes; root birth +43 KB has its reason (74)." }

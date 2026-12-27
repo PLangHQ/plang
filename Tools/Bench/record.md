@@ -66,6 +66,9 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-27 | permission-gate | 115db7de7 (cut3) | 3.08 | - | - | 1.05 ms, 206 KB | 23.89 ms, 3606 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | permission-gate | 115db7de7 (cut2) | 1.89 | 0.12 ms, 39 KB | 15.03 ms, 2178 KB | 1.03 ms, 206 KB | 27.11 ms, 3592 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | permission-gate | 115db7de7 (cut1) | 3.50 | 0.11 ms, 39 KB | 15.22 ms, 2172 KB | 1.03 ms, 206 KB | 23.51 ms, 3596 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-27 | runtime2 | 3911f1222 (base-ab2) | 1.38 | 0.12 ms, 41 KB | 13.81 ms, 2134 KB | 0.96 ms, 209 KB | 22.11 ms, 3614 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-27 | runtime2 | 3911f1222 (base-ab1) | 3.79 | 0.18 ms, 41 KB | 17.00 ms, 2129 KB | 1.23 ms, 211 KB | 22.36 ms, 3614 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-27 | runtime2 | 3911f1222 (gate-base) | 3.70 | 0.12 ms, 41 KB | 13.05 ms, 2130 KB | 1.00 ms, 211 KB | 22.67 ms, 3613 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.1 s (381 pass, 0 fail) | - | - | - |
