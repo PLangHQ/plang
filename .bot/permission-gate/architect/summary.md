@@ -9,10 +9,10 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | Stage | Status |
 |---|---|
 | 1, the gate | built, 7d593e80c and c7948d280, read by the architect; the review comes with the coder's report |
-| 2, the listing | built, c237d2cd5 and 27c390af6 (15), 27c390af6 read by the architect; `folder.list` (16) left |
+| 2, the listing | built, c237d2cd5 and 27c390af6 (15), 27c390af6 read by the architect; `folder.list` built, f747b55e8; the relisting goes (31) |
 | 3, how long a permission lasts | built, 744bda5b8, read by the architect; its goals built, 29485774b: 30 of 30 wordings right, and no step without a period got `Always` |
-| 4, what the sweep found on the gate | the waiting questions built, f44dd48d9, read by the architect; the link c91657530, the url and the move c8681f235, read by the architect |
-| 5, only the path reaches the disk | `Clear` and the oci layer built (c8681f235, ca77dae69), read by the architect; archive and terminal in their gate run |
+| 4, what the sweep found on the gate | the waiting questions built, f44dd48d9, read by the architect; the link c91657530, the url and the move c8681f235, read by the architect; a stream's write (30) and a template's file (32) left |
+| 5, only the path reaches the disk | `Clear` and the oci layer built (c8681f235, ca77dae69), fb84f4ef8, f747b55e8, read by the architect; in review |
 
 ## Decisions
 
@@ -47,6 +47,9 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | 27 | **`pack` holds every folder, the empty ones too,** each as an entry of its own, as tar and zip do. Today an empty folder is lost and the pack says success (run). No new member: the path's listing is asked for folders as well | the coder's question; the architect, 2026-12-27 |
 | 28 | **A folder moved over one that holds it, or that it holds, is refused with `MoveOverItself`,** whatever is in there. No walk to see first whether a store is under it: the move is refused either way, and nothing is touched. Row 28b then expects a refusal, not `StoreDenied` | the architect's reading of c8681f235, 2026-12-27 |
 | 29 | **Finding where an unpacked entry lands is judged as a write in the folder,** not a read: it reads only what the links there say, and an unpack given only write is asked for nothing else (row 48) | the coder; the architect, 2026-12-27 |
+| 30 | **What is written as a stream is there whole, or what was there stays.** Two finds, by reading. A `pack` over an archive that is there empties it before what is packed has been asked about, so a refused pack loses the old one, and then asks to delete what is left. A download writes beside its path and moves in, through the gate, so outside the app it asks about a `.part` the step never named: write, read and delete of it, then write of the path. Both go into the path's own write of a stream: judged once, as a write of the place the step names; written beside it, put in place when the stream has ended, and gone when it fails. Pack and download lose their own ways of doing it, and a hash that doesn't match makes the body fail at its end, before anything is put in place. No new member | the coder saw the pack; the architect read the download, 2026-12-27 |
+| 31 | **The goal list lists the disk once.** It lists again after a goal is added, a rule from the time the listing was of built files. Now it is of goal files, and a goal that was added is held, and a walk takes the held ones first. So the relisting finds nothing, costs a run a second listing, and is why a flag had to come in fb84f4ef8. The relisting and the flag go, unless a test shows what needs them | the architect's reading of fb84f4ef8, 2026-12-27 |
+| 32 | **Where a question that waits can't be handed back, it waits for `two-answers`.** A template's own file can hand it back, and does so here, by its one read with no look first. An include, an image's bytes, and the opening and decoding of a file's content can answer an error only. Nothing outside is read there, but the step goes on with an empty image or the file's path as text. They need the shape the cause needs (backlog) | the coder saw two, the architect two more, by reading, 2026-12-27 |
 
 ### Replaced decisions
 
