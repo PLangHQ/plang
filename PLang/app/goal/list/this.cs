@@ -19,13 +19,15 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// </summary>
     public setup.@this Setup { get; }
 
-    // The .goal files every goal comes from, in plang form, the app's before the system's — listed once,
-    // again after a goal is added (a build writes a .pr, then adds its goal).
-    private IReadOnlyList<global::app.type.item.path.@this>? _app, _system;
+    // The .goal files every goal comes from, the app's and the system's, each as its folder's listing answered it — listed
+    // once, again after a goal is added (a build writes a .pr, then adds its goal).
+    private data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? _app, _system;
+    private bool _listed;
 
     /// <summary>The folders of the app its last listing didn't go into (a link, one that can't be read): a goal in one
     /// is in no walk, so an answer made from a walk names them.</summary>
-    internal IReadOnlyList<global::app.type.item.path.@this> Skipped { get; private set; } = [];
+    internal IEnumerable<global::app.type.item.path.@this> Skipped
+        => Goals(_app?.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>);
 
     /// <summary>The goals of <paramref name="app"/> — the list is born knowing the App it loads for.</summary>
     public @this(app.@this app) : base(new List<object?>(), app.type.list[typeof(@this)])
@@ -179,7 +181,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
             // the goal held from the same .pr gives way, in its place (Fit)
             base.Add((global::app.type.item.@this)goal);
             _stamp.AddOrUpdate(goal, stamp);
-            _app = _system = null;
+            _listed = false;
             _found = null;
         }
     }
@@ -347,11 +349,18 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
         // the .goal files are the app's own: listed once, as the system
         var system = App.actor.list.System.Context!;
-        if (_app is null) (_app, Skipped) = await Listed(global::app.type.item.path.@this.Resolve("/", system));
-        if (_system is null) (_system, _) = await Listed(App.filesystem.os.Combine("system"));
+        if (!_listed)
+        {
+            _app = await global::app.type.item.path.@this.Resolve("/", system).List("*.goal", recursive: true, system);
+            _system = await App.filesystem.os.Combine("system").List("*.goal", recursive: true, system);
+            _listed = true;
+        }
+        // a folder that isn't there lists no goals
+        var sources = Goals(await _app!.Value());
+        if (wants.Os.Value) sources = sources.Concat(Goals(await _system!.Value()));
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var source in wants.Os.Value ? _app.Concat(_system) : _app)
+        foreach (var source in sources)
         {
             if (!seen.Add(source.Raw) || goals.Any(g => source.Equals(g.Path))) continue;
             var loaded = await Load(source);
@@ -365,22 +374,9 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
-    // The .goal files under `root`, in plang form, and the folders the listing didn't go into — none in a dot-folder
-    // (.build, .bot, .data, .git, …): those are never an app's goals.
-    private async Task<(IReadOnlyList<global::app.type.item.path.@this> Files, IReadOnlyList<global::app.type.item.path.@this> Skipped)>
-        Listed(global::app.type.item.path.@this root)
-    {
-        var context = App.actor.list.System.Context!;
-        var exists = await root.Exists(context);
-        if (!exists.Success || !await exists.ToBooleanAsync()) return ([], []);
-        var listed = await root.List("*.goal", recursive: true, context);
-        if (!listed.Success || await listed.Value() is not { } files) return ([], []);
-        return (Goals(files), Goals(listed.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>));
-
-        static List<global::app.type.item.path.@this> Goals(global::app.type.item.list.@this<global::app.type.item.path.@this>? paths)
-            => paths?.Items().Where(p => p.ToString() is { } plang
-                && !plang.Replace('\\', '/').Contains("/.", StringComparison.Ordinal)).ToList() ?? [];
-    }
+    // What a listing holds that may be an app's goals: nothing in a dot-folder (.build, .bot, .data, .git, …).
+    private IEnumerable<global::app.type.item.path.@this> Goals(global::app.type.item.list.@this<global::app.type.item.path.@this>? paths)
+        => paths?.Items().Where(path => !path.ToString().Replace('\\', '/').Contains("/.", StringComparison.Ordinal)) ?? [];
 
     /// <summary>The goal read from <paramref name="pr"/>, when it is held; null when it isn't. Found in one look: the
     /// list's index of its rows, which no edit leaves behind.</summary>
