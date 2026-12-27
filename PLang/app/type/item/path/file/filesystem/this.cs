@@ -125,11 +125,14 @@ public class @this
 
     public virtual Task<byte[]> Read(file.@this p) => System.IO.File.ReadAllBytesAsync(p.Absolute);
 
-    /// <summary>Writes the file whole, making its folder when there is none.</summary>
-    public virtual async Task Write(file.@this p, byte[] content)
+    /// <summary>Writes the file whole, making its folder when there is none — over the one that is there when
+    /// <paramref name="overwrite"/>; without it the write itself refuses, so none can come in between.</summary>
+    public virtual async Task Write(file.@this p, byte[] content, bool overwrite)
     {
         Parent(p);
-        await System.IO.File.WriteAllBytesAsync(p.Absolute, content);
+        await using var file = new System.IO.FileStream(p.Absolute, overwrite ? System.IO.FileMode.Create : System.IO.FileMode.CreateNew,
+            System.IO.FileAccess.Write, System.IO.FileShare.Read);
+        await file.WriteAsync(content);
     }
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read, never held whole, making its folder when
@@ -185,17 +188,13 @@ public class @this
                 recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly)
             .Select(entry => new file.@this(entry, folder.Type));
 
-    /// <summary>Moves the file, or the folder whole — over what is at <paramref name="to"/> when
-    /// <paramref name="overwrite"/>.</summary>
+    /// <summary>Moves the file — over the one at <paramref name="to"/> when <paramref name="overwrite"/> — or the folder
+    /// whole, to where nothing is: what was there is the path's to take away.</summary>
     public virtual Task Move(file.@this from, file.@this to, bool overwrite)
     {
         Parent(to);
         if (IsFile(from)) System.IO.File.Move(from.Absolute, to.Absolute, overwrite);
-        else
-        {
-            if (overwrite && IsFolder(to)) System.IO.Directory.Delete(to.Absolute, recursive: true);
-            System.IO.Directory.Move(from.Absolute, to.Absolute);
-        }
+        else System.IO.Directory.Move(from.Absolute, to.Absolute);
         return Task.CompletedTask;
     }
 

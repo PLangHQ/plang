@@ -92,7 +92,9 @@ public abstract partial class @this
 
     // Writes return the path itself wrapped — caller can chain or read .Exists.
     public abstract Task<data.@this<@this>> WriteText(string content, actor.context.@this context);
-    public abstract Task<data.@this<@this>> WriteBytes(byte[] content, actor.context.@this context);
+    /// <summary>Writes <paramref name="content"/> here whole. Without <paramref name="overwrite"/> a file that is there
+    /// refuses it, in the write itself; a scheme whose place is its server's to replace (a url) writes either way.</summary>
+    public abstract Task<data.@this<@this>> WriteBytes(byte[] content, global::app.type.item.@bool.@this overwrite, actor.context.@this context);
 
     /// <summary>Writes <paramref name="content"/> here as it is read, never held whole — gated as a write. Only a file
     /// location has a place to write a stream; any other refuses.</summary>
@@ -135,9 +137,9 @@ public abstract partial class @this
 
     /// <summary>
     /// Cross-scheme copy default: the bytes from this, WriteBytes to destination.
-    /// <paramref name="overwrite"/> / <paramref name="subfolder"/> are
-    /// filesystem-only — a byte-stream copy has no folder tree and no in-place
-    /// target, so they are no-ops here. Authorization is performed by the
+    /// <paramref name="overwrite"/> goes on to the write, which is the
+    /// destination's; <paramref name="subfolder"/> is filesystem-only — a
+    /// byte-stream copy has no folder tree. Authorization is performed by the
     /// underlying verb impls. Subclasses (e.g. FilePath) override for
     /// same-scheme fast paths that honour the options.
     /// </summary>
@@ -148,7 +150,7 @@ public abstract partial class @this
         byte[]? copyBytes = (await read.Value())?.Value;
         if (copyBytes == null)
             return context.Error<@this>(new error.@this("CopyTo: the source's bytes did not come back as bytes.", "CopyToReadShape", 500));
-        return await destination.WriteBytes(copyBytes, context);
+        return await destination.WriteBytes(copyBytes, overwrite, context);
     }
 
     /// <summary>

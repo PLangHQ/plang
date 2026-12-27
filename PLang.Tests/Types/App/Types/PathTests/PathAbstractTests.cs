@@ -23,7 +23,7 @@ public class PathAbstractTests
         (nameof(PLangPath.Read), new[] { Ctx, typeof(global::app.type.item.template.kind.@this) }),
         (nameof(PLangPath.Expect), new[] { Ctx }),
         (nameof(PLangPath.WriteText), new[] { typeof(string), Ctx }),
-        (nameof(PLangPath.WriteBytes), new[] { typeof(byte[]), Ctx }),
+        (nameof(PLangPath.WriteBytes), new[] { typeof(byte[]), typeof(global::app.type.item.@bool.@this), Ctx }),
         (nameof(PLangPath.Append), new[] { typeof(string), Ctx }),
         (nameof(PLangPath.Exists), new[] { Ctx }),
         (nameof(PLangPath.Stat), new[] { Ctx }),

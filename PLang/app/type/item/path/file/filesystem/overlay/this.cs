@@ -95,8 +95,9 @@ public sealed class @this : filesystem.@this
         return _under.Read(p);
     }
 
-    public override Task Write(file.@this p, byte[] content)
+    public override Task Write(file.@this p, byte[] content, bool overwrite)
     {
+        if (!overwrite && IsFile(p)) throw new System.IO.IOException($"The file '{p}' already exists.");
         lock (_lock) _files[p.Absolute] = content;
         return Task.CompletedTask;
     }
@@ -106,7 +107,7 @@ public sealed class @this : filesystem.@this
     {
         using var stream = new System.IO.MemoryStream();
         await content.CopyToAsync(stream, ct);
-        await Write(p, stream.ToArray());
+        await Write(p, stream.ToArray(), overwrite: true);
     }
 
     public override async Task<System.IO.Stream> Open(file.@this p) => new System.IO.MemoryStream(await Read(p), writable: false);
@@ -160,7 +161,6 @@ public sealed class @this : filesystem.@this
     {
         if (IsFolder(from))
         {
-            if (overwrite && IsFolder(to)) Delete(to, recursive: true);
             Create(to);
             foreach (var entry in List(from, "*", recursive: true).Where(IsFile).ToList())
                 await Copy(entry, new file.@this(to.Absolute + entry.Absolute[from.Absolute.Length..], to.Type), overwrite);

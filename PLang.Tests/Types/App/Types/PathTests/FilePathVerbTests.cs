@@ -37,7 +37,7 @@ public class FilePathVerbTests
         var (app, root) = MakeApp();
         var p = At(app, root, "rt.bin");
         var bytes = new byte[] { 1, 2, 3, 9, 8, 7 };
-        await p.WriteBytes(bytes, app.actor.list.User.Context);
+        await p.WriteBytes(bytes, true, app.actor.list.User.Context);
         var r = await p.Bytes(app.actor.list.User.Context);
         await r.IsSuccess();
         await Assert.That(((global::app.type.item.binary.@this)(await r.Value())!).Value).IsEquivalentTo(bytes);

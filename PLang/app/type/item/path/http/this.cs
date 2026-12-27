@@ -308,7 +308,8 @@ public sealed partial class @this : global::app.type.item.path.@this
     public override Task<data.@this<global::app.type.item.path.@this>> WriteText(string content, actor.context.@this context)
         => Post(new StringContent(content, Encoding.UTF8), context);
 
-    public override Task<data.@this<global::app.type.item.path.@this>> WriteBytes(byte[] content, actor.context.@this context)
+    /// <summary>A post, whatever <paramref name="overwrite"/> says: what it replaces is its server's to say.</summary>
+    public override Task<data.@this<global::app.type.item.path.@this>> WriteBytes(byte[] content, global::app.type.item.@bool.@this overwrite, actor.context.@this context)
         => Post(new ByteArrayContent(content), context);
 
     /// <summary>HTTP append maps onto a second POST — servers that support
@@ -353,7 +354,7 @@ public sealed partial class @this : global::app.type.item.path.@this
         catch (global::app.error.AppException ex) { return data.@this<global::app.type.item.path.@this>.From(context.Error(ex.Error)); }
         var item = await value.Value();
         if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
-        if (item.Plain is { } plain) return await WriteBytes(plain, context);
+        if (item.Plain is { } plain) return await WriteBytes(plain, overwrite: true, context);
         using var text = new System.IO.MemoryStream();
         var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
         if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);

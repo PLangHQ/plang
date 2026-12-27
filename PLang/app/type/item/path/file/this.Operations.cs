@@ -206,7 +206,7 @@ public partial class @this
     public override async Task<data.@this<global::app.type.item.path.@this>> WriteText(string content, actor.context.@this context)
     {
         if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
-        await context.Filesystem.Write(this, Encoding.UTF8.GetBytes(content));
+        await context.Filesystem.Write(this, Encoding.UTF8.GetBytes(content), overwrite: true);
         return context.Ok<global::app.type.item.path.@this>(this);
     }
 
@@ -225,11 +225,18 @@ public partial class @this
             : data.@this<global::app.type.item.path.@this>.From(answer);
     }
 
-    public override async Task<data.@this<global::app.type.item.path.@this>> WriteBytes(byte[] content, actor.context.@this context)
+    public override async Task<data.@this<global::app.type.item.path.@this>> WriteBytes(byte[] content, global::app.type.item.@bool.@this overwrite, actor.context.@this context)
     {
         if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
-        await context.Filesystem.Write(this, content);
-        return context.Ok<global::app.type.item.path.@this>(this);
+        try
+        {
+            await context.Filesystem.Write(this, content, overwrite.Value);
+            return context.Ok<global::app.type.item.path.@this>(this);
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        {
+            return context.Error<global::app.type.item.path.@this>(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+        }
     }
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read — never held whole (a download's body) —
@@ -281,14 +288,37 @@ public partial class @this
     }
 
     /// <summary>Makes this a link leading to <paramref name="target"/>, as it is written — what is here is replaced
-    /// (a link itself, never what it leads to). Gated as a write.</summary>
+    /// (<see cref="Clear"/>: a link itself, never what it leads to). Gated as a write.</summary>
     internal async Task<data.@this<global::app.type.item.path.@this>> Link(string target, actor.context.@this context)
     {
-        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
-        var filesystem = context.Filesystem;
-        if (filesystem.Link(this) != null || filesystem.IsFile(this) || filesystem.IsFolder(this)) filesystem.Delete(this, recursive: true);
-        filesystem.Link(this, target);
+        if (await Clear(context) is { } kept) return data.@this<global::app.type.item.path.@this>.From(kept);
+        context.Filesystem.Link(this, target);
         return context.Ok<global::app.type.item.path.@this>(this);
+    }
+
+    /// <summary>Makes room here for what is written next: a file, a link (never what it leads to) or a folder with all it
+    /// holds is gone; nothing here is nothing to do. Judged as the write that follows, on the entry itself; a folder goes
+    /// as a delete does, every entry asked of the gate before any is touched. Null when it is clear; else the answer to
+    /// hand back whole, a refusal, a failure or a question that waits, and what is here stays.</summary>
+    internal async Task<data.@this?> Clear(actor.context.@this context)
+    {
+        var filesystem = context.Filesystem;
+        if (await Authorize(Verb.write, Spot(filesystem), context) is { } unwritten) return unwritten;
+        if (filesystem.Link(this) == null && !filesystem.IsFile(this))
+        {
+            if (!filesystem.IsFolder(this)) return null;
+            var deleted = await Delete((global::app.type.item.@bool.@this)true, context);
+            return deleted.Success && !deleted.Exits ? null : deleted;
+        }
+        try
+        {
+            filesystem.Delete(this, recursive: false);
+            return null;
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        {
+            return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+        }
     }
 
     /// <summary>Makes <paramref name="at"/>, inside this folder, a link leading where <paramref name="target"/> leads as
@@ -330,12 +360,12 @@ public partial class @this
     /// Where <paramref name="relative"/> lands, taking this folder as the root: each link on the way is followed as the
     /// folder's own (an absolute one from this folder, never the host's root), and <c>..</c> never climbs above it — so
     /// nothing named under this folder is ever outside it. The last part is followed only when <paramref name="last"/>
-    /// (a folder entries go into), never when it is what is written. Gated as a read of this folder; or why it can't be
-    /// (not allowed, a link loop).
+    /// (a folder entries go into), never when it is what is written. Gated as a write in this folder, which is what it is
+    /// asked for: it reads only what links say; or why it can't be (not allowed, a link loop).
     /// </summary>
     internal async Task<(@this? at, data.@this? refused)> Follow(string relative, bool last, actor.context.@this context)
     {
-        if (await Authorize(Verb.read, context) is { } early) return (null, early);
+        if (await Authorize(Verb.write, context) is { } early) return (null, early);
         return Reach(relative, last, context.Filesystem) is { } at ? (at, null)
             : (null, context.Error(new global::app.error.ServiceError($"too many links resolving {relative} in {Raw}", "LinkLoop", 400)));
     }
@@ -523,6 +553,15 @@ public partial class @this
         if (await Refusal(tree, Verb.read, Verb.write, source, target, place, context) is { } refused)
             return data.@this<global::app.type.item.path.@this>.From(refused);
 
+        // a folder moved over one that holds it, or that it holds, would go with what is taken away: nothing is touched
+        if (isMove && overwrite && filesystem.IsFolder(this) && filesystem.IsFolder(destination)
+            && (source.IsUnder(target).Value || target.IsUnder(source).Value))
+            return await destination.Refusal(destination.Tree(null, subfolder: true, filesystem), Verb.delete, Verb.delete, target, null,
+                    entry => entry.Spot(filesystem), context) is { } store
+                ? data.@this<global::app.type.item.path.@this>.From(store)
+                : context.Error<global::app.type.item.path.@this>(new global::app.error.ServiceError(
+                    $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
+
         return await PerformTransfer(destination, isMove, overwrite, tree, context);
     }
 
@@ -581,23 +620,29 @@ public partial class @this
         var filesystem = context.Filesystem;
         // A folder copied whole: the entries its walk holds (its files, and its folders' when subfolder), each where it
         // lands — the entries the gate checked. A link is made again with its target as written, never read through.
-        async Task Copy()
+        // Null when it is copied; else the answer that stopped it.
+        async Task<data.@this?> Copy()
         {
             filesystem.Create(destination);
             foreach (var (entry, into) in tree)
-                if (filesystem.Link(entry) is { } target) Relink(into!, target);
+                if (filesystem.Link(entry) is { } target)
+                {
+                    if (await Relink(into!, target) is { } kept) return kept;
+                }
                 else if (filesystem.IsFile(entry)) await filesystem.Copy(entry, into!, overwrite);
                 else filesystem.Create(into!);
+            return null;
         }
-        // a link over what was there only with overwrite, as a copy of a file over one
-        void Relink(@this at, string target)
+        // a link over a file or a link only with overwrite, and over a folder never, as a copy of a file
+        async Task<data.@this?> Relink(@this at, string target)
         {
             if (filesystem.Link(at) != null || filesystem.IsFile(at))
             {
                 if (!overwrite) throw new System.IO.IOException($"The file '{at}' already exists.");
-                filesystem.Delete(at, recursive: false);
+                if (await at.Clear(context) is { } kept) return kept;
             }
             filesystem.Link(at, target);
+            return null;
         }
         try
         {
@@ -607,8 +652,11 @@ public partial class @this
             // Directory transfer ------------------------------------------------
             if (filesystem.IsFolder(this))
             {
+                // what a move takes away is asked as a delete, every entry, before anything is touched
+                var kept = !isMove ? await Copy()
+                    : overwrite && filesystem.IsFolder(destination) ? await destination.Clear(context) : null;
+                if (kept != null) return data.@this<global::app.type.item.path.@this>.From(kept);
                 if (isMove) await filesystem.Move(this, destination, overwrite);
-                else await Copy();
                 return context.Ok<global::app.type.item.path.@this>(new @this(destination.Absolute, destination.Type) { Raw = destination.Raw });
             }
 

@@ -37,12 +37,12 @@ public sealed class @this : global::app.channel.@this
             if (opened != null) return context.Error(opened);
             // plain bytes land as they are, whatever the file's name says; a typed value goes through its format
             if (data.Peek().Plain is { } plain)
-                return await Path.WriteBytes(plain, context);
+                return await Path.WriteBytes(plain, overwrite: true, context);
 
             using var encoded = new MemoryStream();
             var result = await format.Encode(encoded, data, context, view, ct: ct);
             if (!result.Success) return result;
-            return await Path.WriteBytes(encoded.ToArray(), context);
+            return await Path.WriteBytes(encoded.ToArray(), overwrite: true, context);
         }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

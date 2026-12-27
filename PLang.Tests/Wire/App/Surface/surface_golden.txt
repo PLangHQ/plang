@@ -2279,7 +2279,7 @@ class app.type.item.path.file.filesystem.overlay.this : app.type.item.path.file.
   override Read(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.Byte[]>
   override Remove(app.type.item.path.file.this p) : System.Void
   override Stat(app.type.item.path.file.this p, app.actor.context.this context) : app.type.item.path.this+StatInfo
-  override Write(app.type.item.path.file.this p, System.Byte[] content) : System.Threading.Tasks.Task
+  override Write(app.type.item.path.file.this p, System.Byte[] content, System.Boolean overwrite) : System.Threading.Tasks.Task
   override Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
 
 class app.type.item.path.file.filesystem.this
@@ -2303,7 +2303,7 @@ class app.type.item.path.file.filesystem.this
   virtual Read(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.Byte[]>
   virtual Remove(app.type.item.path.file.this p) : System.Void
   virtual Stat(app.type.item.path.file.this p, app.actor.context.this context) : app.type.item.path.this+StatInfo
-  virtual Write(app.type.item.path.file.this p, System.Byte[] content) : System.Threading.Tasks.Task
+  virtual Write(app.type.item.path.file.this p, System.Byte[] content, System.Boolean overwrite) : System.Threading.Tasks.Task
   virtual Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
 
 class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
@@ -2334,7 +2334,7 @@ class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   override WithExtension(System.String extension) : app.type.item.path.this
   override WithName(System.String name) : app.type.item.path.this
   override Write(System.IO.Stream content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
-  override WriteBytes(System.Byte[] content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
+  override WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   static Resolve(System.String rawPath, app.actor.context.this context) : app.type.item.path.file.this
   static ValidatePath(System.String path, app.this app) : System.String
@@ -2362,7 +2362,7 @@ class app.type.item.path.http.this : app.type.item.path.this, app.type.item.ICre
   override Stat(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this+StatInfo>>
   override WithExtension(System.String extension) : app.type.item.path.this
   override WithName(System.String name) : app.type.item.path.this
-  override WriteBytes(System.Byte[] content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
+  override WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   static Create(System.Object value) : app.type.item.path.http.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.path.http.this
@@ -2413,7 +2413,7 @@ abstract class app.type.item.path.this : app.type.item.this, app.type.item.ICrea
   abstract Stat(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this+StatInfo>>
   abstract WithExtension(System.String extension) : app.type.item.path.this
   abstract WithName(System.String name) : app.type.item.path.this
-  abstract WriteBytes(System.Byte[] content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
+  abstract WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   abstract WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   ctor(System.String path, app.type.this type)
   override Equals(System.Object obj) : System.Boolean

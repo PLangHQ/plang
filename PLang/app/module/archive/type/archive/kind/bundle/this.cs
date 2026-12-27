@@ -149,12 +149,12 @@ public abstract class @this : kind.@this
         switch (entry.Kind)
         {
             case Kind.Folder:
-                if (context.Filesystem.Link(at) != null && await Clear(at, context) is { } linked) return linked;
+                if (context.Filesystem.Link(at) != null && await at.Clear(context) is { } linked) return linked;
                 var folder = await at.Mkdir(context);
                 return folder.Success && !folder.Exits ? await at.Mode(entry.Mode, context) : folder;
             case Kind.File:
-                if (await Clear(at, context) is { } kept) return kept;
-                var file = entry.Content == null ? await at.WriteBytes([], context) : await at.Write(cap.Over(entry.Content), context);
+                if (await at.Clear(context) is { } kept) return kept;
+                var file = entry.Content == null ? await at.WriteBytes([], overwrite: true, context) : await at.Write(cap.Over(entry.Content), context);
                 return file.Success && !file.Exits ? await at.Mode(entry.Mode, context) : file;
             case Kind.Link:
                 // written as the folder reads it, so the OS reads it inside for every step after the unpack
@@ -163,7 +163,7 @@ public abstract class @this : kind.@this
                 // a copy of the file it names inside the folder — a hard link needs link(2); a copy is the same bytes
                 var (target, unfollowed) = await into.Follow(entry.Target ?? "", last: true, context);
                 if (target == null) return unfollowed!;
-                if (await Clear(at, context) is { } stays) return stays;
+                if (await at.Clear(context) is { } stays) return stays;
                 if (!context.Filesystem.IsFile(target)) return context.Ok();
                 return await target.CopyTo(at, (global::app.type.item.@bool.@this)true, (global::app.type.item.@bool.@this)false, context);
             default:
