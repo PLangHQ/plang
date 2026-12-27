@@ -401,6 +401,35 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         else await Assert.That(said).DoesNotContain(" more");
     }
 
+    // ── 29: a field an `anyOf` option says more of (212): the build isn't sure, the name no option has included ──
+
+    [Test]
+    [MethodDataSource(typeof(global::PLang.Tests.App.Modules.schema.SchemaOptionShapes), nameof(global::PLang.Tests.App.Modules.schema.SchemaOptionShapes.Names))]
+    public async Task S829_AFieldAnOptionSaysMoreOf_Builds(string name)
+    {
+        var shape = global::PLang.Tests.App.Modules.schema.SchemaOptionShapes.All[name];
+        File("base.schema.json", global::PLang.Tests.App.Modules.schema.SchemaOptionShapes.Base);
+        File("option.schema.json", shape.File);
+
+        await Builds(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")",
+            $"output.write(Data={shape.Added})", $"variable.set(Name={shape.Added}, Value=\"5500\")",
+            $"output.write(Data={shape.Nothing})"));
+    }
+
+    [Test] // the controls: an option that says nothing of the field, or of the name, makes the build no less sure
+    [Arguments("%form.pay.stret%", "stret")]
+    [Arguments("%form.phnoe%", "phnoe")]
+    public async Task S829_WhatNoOptionSaysAnythingOf_StillStops(string path, string word)
+    {
+        File("option.schema.json", """
+            {"type":"object","properties":{"pay":{"type":"object","properties":{"kind":{"type":"string"}}}},
+             "anyOf":[{"properties":{"note":{"type":"string"}}},{"properties":{"other":{"type":"string"}}}]}
+            """);
+
+        await Stops(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")",
+            $"output.write(Data={path})"), word);
+    }
+
     // ── 11: a goal that hasn't changed isn't built again, whatever its schema's file says now (3) ──
 
     [Test]
