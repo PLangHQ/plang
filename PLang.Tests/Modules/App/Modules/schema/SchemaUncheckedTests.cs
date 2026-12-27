@@ -177,6 +177,37 @@ public class SchemaUncheckedTests : SchemaFixture
     public Task S838_OutOfStack_IsAnswersNo()
         => Alone<SchemaUncheckedTests>(nameof(S838_OutOfStackIs_Inside), memory: 1L << 31);
 
+    // ── security's very shape (230): the `then` names `f` as the same node again, 44 `not`, and wrong at the bottom ──
+
+    [Test, Explicit]
+    public async Task S838_SecuritysShape_Inside()
+    {
+        var deep = int.Parse(System.Environment.GetEnvironmentVariable(Case)!);
+        Schemas(File, 44);
+        File("parted.schema.json", """
+            {"type":"object","properties":{"k":{"type":"string"},"f":{"$ref":"node.schema.json"}},
+             "if":{"properties":{"k":{"const":"a"}},"required":["k"]},"then":{"properties":{"f":{"$ref":"node.schema.json"}}}}
+            """);
+        await Ctx.Variable.Set("b", Sends("{\"f\":" + Wrong(deep) + "}"));
+        await App.type.list.schema.Load("parted.schema.json", Ctx);
+        await App.type.list.schema.Load("node.schema.json", Ctx);
+        Listen();
+        await Succeeds("variable.set(Name=%x%, Value={k: \"a\"}, Type=\"parted.schema.json\")", "output.write(Data=%x%)");
+        var before = Output;
+        await Goal("Try", "variable.set(Name=%x.f%, Value=%b.f%)");
+
+        var result = await OnASmallStack(() => Run(Recovering(Said, Shown)));
+
+        await Untouched(result, new Way("", "", "x.f"), before);
+        await Assert.That(await base.Held("message")).Contains("deep");
+    }
+
+    [Test]
+    [Arguments("45")]
+    [Arguments("58")]
+    public Task S838_SecuritysShape_Stops(string deep)
+        => Alone<SchemaUncheckedTests>(nameof(S838_SecuritysShape_Inside), memory: 1L << 31, which: deep);
+
     // ── wrong at the bottom: that is never taken, whichever error it stops with ──
 
     // the bottom node's `next` is a number, which no node is; an even count of `not` carries that up to the top

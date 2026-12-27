@@ -539,6 +539,73 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Builds(Goal(Named, $"output.write(Data={path})"));
     }
 
+    // ── 40: what the build knows of a field (230) ──
+
+    // `card` is named only by the `if`; `next` is the file itself, not read where it is named
+    private void Knows()
+    {
+        File("knows.schema.json", """
+            {"type":"object","properties":{"kind":{"type":"string"},
+              "rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}},
+             "if":{"properties":{"card":{"const":"visa"}},"required":["card"]},"then":{"required":["kind"]}}
+            """);
+        // `next` is of another file, which nothing has read where the path goes through it
+        File("node.schema.json", """
+            {"type":"object","properties":{"next":{"$ref":"next.schema.json"}}}
+            """);
+        File("next.schema.json", """
+            {"type":"object","properties":{"next":{"$ref":"next.schema.json"},"s":{"type":"string"}}}
+            """);
+    }
+
+    private static string Of(string name, string file) => $"variable.set(Name=%{name}%, Value=%request%, Type=\"{file}\")";
+
+    [Test] // (a)
+    public async Task S840_AFieldOnlyAnIfNames_Builds()
+    {
+        Knows();
+
+        await Builds(Goal(Of("form", "knows.schema.json"), "output.write(Data=%form.card%)"));
+    }
+
+    [Test] // (b)
+    public async Task S840_AWrongNameInsideBrackets_Stops()
+    {
+        Knows();
+
+        await Stops(Goal(Of("form", "knows.schema.json"), "variable.set(Name=%orders%, Value=[\"a\"])",
+            "output.write(Data=%orders[%form.phnoe%]%)"), "phnoe", "form");
+    }
+
+    [Test] // (c)
+    [Arguments("%node.next.next.s%")]
+    [Arguments("%node.next.next.other%")]
+    [Arguments("%node.next.next.other.under%")]
+    public async Task S840_UnderAFieldWhoseFileIsntReadYet_Builds(string path)
+    {
+        Knows();
+
+        await Builds(Goal(Of("node", "node.schema.json"), $"output.write(Data={path})"));
+    }
+
+    [Test] // (d)
+    [Arguments("%form.rows.first%")]
+    [Arguments("%form.rows[\"0\"]%")]
+    public async Task S840_AListAskedByAName_Builds(string path)
+    {
+        Knows();
+
+        await Builds(Goal(Of("form", "knows.schema.json"), $"output.write(Data={path})"));
+    }
+
+    [Test] // (e)
+    public async Task S840_AWrongFieldOfARowByNumber_Stops()
+    {
+        Knows();
+
+        await Stops(Goal(Of("form", "knows.schema.json"), "output.write(Data=%form.rows[0].nme%)"), "nme", "name");
+    }
+
     // ── 33: an empty text in the build's store isn't the real one (217) ──
 
     [Test]
