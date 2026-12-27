@@ -2,7 +2,7 @@
 
 An app can't open the permission gate for itself. A small branch, cut from runtime2 3911f1222.
 
-**Status, 2026-12-27:** started on Ingi's go, all three stages. The test designer is first.
+**Status, 2026-12-27:** stages 1 to 5 are built. Stage 6 is built but for 66 and 67, which the coder has now. Then the reviews, docs and the merge, which has Ingi's go (48).
 
 ## Why
 
@@ -32,6 +32,9 @@ The file opens, and nobody was asked. Security ran this and five more ways (`.bo
 | The root's own `HandlePermissionDenied` gives without asking | any path opens, nobody asked | any path opens, nobody asked, as today |
 | The app reads in its own folder | never asked | never asked, as today |
 | `list files in //data recursive`, one folder in it can't be read | the step fails | the other files are listed, and `%files!skipped%` names the folder |
+| `list files in 'shared' recursive`, where `shared` is a link to a folder outside the app | the link is one entry, not gone into | the folder it leads to is listed, asked about once |
+| A link is moved to another folder after the person said yes | the other folder is read, written or deleted | `PlaceMoved`, 403 (Linux) |
+| `move 'tmp' to '/B', overwrite` | what was in `/B` is deleted, nobody asked | asked as a delete, before anything is touched |
 | `give %identity% permission to read %path%` | for good, stored | for this run only, never stored |
 | `give %identity% permission to read %path% for good` | the words weren't needed | for good, stored |
 | `give %identity% permission to read %path% for 1 day` | 1 day, stored | 1 day, stored, as today |
@@ -65,7 +68,7 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 
 **No new member** on a locked type. This is a behaviour fix inside `Authorize`.
 
-**Who reads the gate's answer (decision 10, Ingi's yes).** `path.AuthGate` (`this.Operations.cs:48`, `:58`) wraps `Authorize`: it looks at `Exits` and `Success`, and answers null for a yes. Seven callers ask `Authorize` directly and look at `Success` alone, so a question that waits for its answer reads as a yes: `path/file/this.Operations.cs:470`, `:472`, `:474`, `:528`, `:531`, `module/screen/type/screen/display/this.cs:51`, `store/sqlite/this.cs:111`. `AuthGate` goes, and `Authorize` answers null when the app may, else the answer to hand back, so there is one way to read it. The store can't wait for an answer, so there a waiting question is a refusal with an error that says why. Tests 24 to 27.
+**Who reads the gate's answer (decision 10, Ingi's yes).** `path.AuthGate` (`this.Operations.cs:48`, `:58`) wraps `Authorize`: it looks at `Exits` and `Success`, and answers null for a yes. Seven callers ask `Authorize` directly and look at `Success` alone, so a question that waits for its answer reads as a yes: `path/file/this.Operations.cs:470`, `:472`, `:474`, `:528`, `:531`, `module/screen/type/screen/display/this.cs:51`, `store/sqlite/this.cs:111`. `AuthGate` goes, and there is one way to read `Authorize`: it answers the place it said yes to (stage 6), else the answer to hand back. The store can't wait for an answer, so there a waiting question is a refusal with an error that says why. Tests 24 to 27.
 
 ### Why this is enough, read in the code
 
@@ -112,9 +115,21 @@ Ingi, 2026-12-27 (20). The path does the permission check. That holds only if no
 - **`%!app.filesystem.folder.list%`** (21). `filesystem.folder` is the app's own folder, `filesystem.folder[path]` another, and `folder.list` the folders in it, each a `folder` too. A `folder` is a path: a step sees a `path`, and no new type is named. Its `list` is the path's own listing, asked for folders, so the check, the stores left out and a waiting question handed back come with it.
 - **The disk's methods are `protected internal`,** on the filesystem and on the build's: read, write, open, append, delete, link, mode, create, list, move, copy, stat, is it a file, is it a folder, add, remove. `root`, `os` and `folder` stay public, since they are paths. Another filesystem overrides the methods and never has to check, because only the path calls it.
 - **The build fails when anything but the path calls them** in plang's own code, as it does for `System.IO` today (PLNG002).
-- **Archive and terminal ask the path** (24, 25). Three internal members on the file path come for it: `Link(context)` reads what a link says, as it's written, empty when it's no link; `Clear(context)` makes room here before something is written; `IsProgram(filesystem)` says whether a file is here with no permission asked, for the terminal alone. A program named by its path is asked about (`execute`) before anyone looks for it. A bare name is looked for on PATH first.
+- **Archive and terminal ask the path** (24, 25). Two internal members on the file path come for it: `Clear(context)` makes room here before something is written; `IsProgram(filesystem)` says whether a file is here with no permission asked, for the terminal alone. `pack` walks the folder it was given as a copy does, asked once, and leaves an app's stores out (61, 62). A program named by its path is asked about (`execute`) before anyone looks for it. A bare name is looked for on PATH first.
 - **`Clear` is the one way to make room.** It's judged as the write that follows, and nothing there is nothing to do. A file or a link goes with the write; a folder with what it holds is asked as a delete, entry by entry, the stores refused. Unpack, the move with overwrite and the making of a link all go through it.
 - **The move with overwrite** (stage 4's first find) is fixed here, by `Clear`. A target that holds the source is refused before anything is touched.
+
+## Stage 6: the place the gate allowed is the place touched
+
+Security ran it: the gate judged where a link led, and the verb then opened the link again. A link moved in between, by an app's own event or a parallel goal, led to a folder nobody gave.
+
+- **The gate answers a place** (52, 54). `path.file.place` is where the path led when it was judged. Only the gate makes one, and an entry under a judged folder gets its own from the folder's; anything else that makes one fails the build (PLNG008). The disk's methods take a place and nothing else, so there is no way to touch what wasn't judged.
+- **What is opened is asked where it is, once it's open** (50, 64). Linux says where an open file is. Another place: nothing was read or emptied, and the verb answers `PlaceMoved`, 403. A file that was replaced while it was open is still the one judged. One renamed away, as a log is, is opened again, a few times at most (66).
+- **What the disk does by name is done from the folder, held open** (67): a delete, a rename, a new file, folder or link, a listing. A new file is made as new, never through a link.
+- **A program, a DLL, the database and Chromium open by name themselves.** The place is looked at right before.
+- **Linux only** (57, Ingi). On Windows and macOS a link moved after the answer isn't seen. In the backlog.
+- **The filesystem can still be replaced** (55, Ingi): its methods stay open to be overridden, and `Look` is there for one written outside plang.
+- **A yes to a folder is a yes to what it holds,** for a step that takes the folder whole: a copy, a move, a delete, a `pack`, a recursive listing (62). A step that names one file in it asks.
 
 ## Left out
 
@@ -122,7 +137,7 @@ Ingi, 2026-12-27 (20). The path does the permission check. That holds only if no
 
 ## Tests
 
-`test.md` beside this file. 1 to 7 are red today, by security's run; they are the proof of the hole.
+`test.md` beside this file. 1 to 7 were red before stage 1, and 66 to 73 before stage 6, both by security's run.
 
 ## The line
 
