@@ -4473,7 +4473,7 @@ action permission.give
   Path : path required
   Verbs : list
   Expires : duration
-  Run : bool
+  Always : bool
 
 action permission.request
   Error : error required

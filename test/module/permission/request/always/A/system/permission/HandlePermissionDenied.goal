@@ -1,9 +1,9 @@
-/ A's own answer to a refusal of a place in its folder: the first ask is given with no end, without asking anyone; it
+/ A's own answer to a refusal of a place in its folder: the first ask is given for good, without asking anyone; it
 / leaves a mark, and a second ask is refused.
 HandlePermissionDenied
 - if file '/workspace/answered.txt' exists, call AskedAgain
 - write "answered" to file '/workspace/answered.txt'
-- give %identity% permission to %verb% %path%, return it
+- give %identity% permission to %verb% %path% for good, return it
 
 / The second ask: refused.
 AskedAgain

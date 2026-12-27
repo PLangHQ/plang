@@ -22,7 +22,7 @@ Step 5 goes through the composed action, so `permission.check` is an ordinary ac
 
 `permission` is `{identity, verbs, run?}` (`module/permission/type/permission/this.cs`): who it is for, by public key, and what it allows. It is a property on the path's Data (`%x!permission%`), the path's value saying where, the Data's signature saying who gave it and until when. There is one `path.verb` choice: `read`, `write`, `delete`, `execute`.
 
-`permission.give` builds that Data and signs it with the giving app's System identity. Nothing stops an app signing for a place outside it; such a permission just counts for nothing (the signer must be the app the place is in). No permission is made or kept for an app's stores.
+`permission.give` builds that Data and signs it with the giving app's System identity. It sets `run` when the step names no period: neither `Always` (for good) nor `Expires` (a length of time). A step that names both is refused (`AlwaysAndExpires`), at build, or when it runs if a variable holds `Always`. Nothing stops an app signing for a place outside it; such a permission just counts for nothing (the signer must be the app the place is in). No permission is made or kept for an app's stores.
 
 ## Where permissions live
 
