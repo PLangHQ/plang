@@ -1,1 +1,1 @@
-{ "status": "pass", "summary": "68-70 read and probed: no-overwrite fixed, exists holds under churn; 73 to re-read, bench to follow." }
+{ "status": "fail", "summary": "Code 68-73 passes. Bench: root request +100 KB and root birth +35 KB outside their bands, blocking until the decisions give a reason." }
