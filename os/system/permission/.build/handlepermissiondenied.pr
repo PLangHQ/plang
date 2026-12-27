@@ -220,7 +220,7 @@
     },
     {
       "index": 2,
-      "text": "if %answer% is 'y', give %identity% permission to %verb% %path% for this run only, return it",
+      "text": "if %answer% is 'y', give %identity% permission to %verb% %path%, return it",
       "line": {
         "number": 7,
         "indent": 0
@@ -267,7 +267,7 @@
           "child": [
             {
               "index": 0,
-              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%], Run=true); goal.return(Data=%!data%)",
+              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%]); goal.return(Data=%!data%)",
               "line": {
                 "number": 7,
                 "indent": 0
@@ -330,13 +330,15 @@
                           ]
                         }
                       ]
-                    },
+                    }
+                  ],
+                  "default": [
                     {
-                      "name": "Run",
+                      "name": "always",
                       "type": {
                         "name": "bool"
                       },
-                      "value": true
+                      "value": false
                     }
                   ]
                 },
@@ -381,7 +383,7 @@
     },
     {
       "index": 3,
-      "text": "if %answer% is 'a', give %identity% permission to %verb% %path%, return it",
+      "text": "if %answer% is 'a', give %identity% permission to %verb% %path% for good, return it",
       "line": {
         "number": 8,
         "indent": 0
@@ -428,7 +430,7 @@
           "child": [
             {
               "index": 0,
-              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%]); goal.return(Data=%!data%)",
+              "text": "permission.give(Identity=%identity%, Path=%path%, Verbs=[%verb%], Always=true); goal.return(Data=%!data%)",
               "line": {
                 "number": 8,
                 "indent": 0
@@ -491,15 +493,13 @@
                           ]
                         }
                       ]
-                    }
-                  ],
-                  "default": [
+                    },
                     {
-                      "name": "run",
+                      "name": "Always",
                       "type": {
                         "name": "bool"
                       },
-                      "value": false
+                      "value": true
                     }
                   ]
                 },
@@ -590,7 +590,7 @@
               "value": {
                 "token": 16000,
                 "tool": 10,
-                "retry": 0
+                "retry": 1
               }
             },
             {
@@ -853,12 +853,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 6 uses variable.set, which the decider was not sure of (0.89)"
-        }
       ]
     },
     {
@@ -1055,7 +1049,7 @@
           ],
           "default": [
             {
-              "name": "run",
+              "name": "always",
               "type": {
                 "name": "bool"
               },
@@ -1161,5 +1155,5 @@
   ],
   "visibility": "Public",
   "file": "HandlePermissionDenied.goal",
-  "hash": "bd011dc3f7b6a7f6e2a2b97d85c513e3d7d4761e6764f4dbbeac61b543f7aa96"
+  "hash": "48bbe7dd2797dfa95c1a200ebd65f6b6118beb8ff858afdbe4da7cfd9b955859"
 }

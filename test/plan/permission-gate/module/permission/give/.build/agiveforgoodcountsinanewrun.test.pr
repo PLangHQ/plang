@@ -1,0 +1,39 @@
+{
+  "name": "AGiveForGoodCountsInANewRun",
+  "comment": "a give for good is stored: a new run of the app reads and asks nobody",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/module/permission/give/good/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/module/permission/give/good/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AGiveForGoodCountsInANewRun.test.goal",
+  "hash": "bea493da3b40c373b12f6859282ea7651103916e85b5ea11bd92cc821d09a171"
+}

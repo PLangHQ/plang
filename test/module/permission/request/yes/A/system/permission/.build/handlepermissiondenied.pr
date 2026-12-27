@@ -76,7 +76,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses condition.if, which the decider was not sure of (0.86)"
+          "message": "step 0 uses condition.if, which the decider was not sure of (0.87)"
         }
       ]
     },
@@ -112,7 +112,7 @@
     },
     {
       "index": 2,
-      "text": "give %identity% permission to %verb% %path% for this run only, return it",
+      "text": "give %identity% permission to %verb% %path%, return it",
       "line": {
         "number": 6,
         "indent": 0
@@ -164,7 +164,7 @@
                 "name": "list",
                 "template": "plang"
               },
-              "value": "%verb%",
+              "value": ["%verb%"],
               "variable": [
                 {
                   "text": "%verb%",
@@ -175,13 +175,15 @@
                   ]
                 }
               ]
-            },
+            }
+          ],
+          "default": [
             {
-              "name": "Run",
+              "name": "always",
               "type": {
                 "name": "bool"
               },
-              "value": true
+              "value": false
             }
           ]
         },
@@ -217,12 +219,6 @@
               "value": 1
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 2 uses goal.return, which the decider was not sure of (0.83)"
         }
       ]
     }
@@ -275,7 +271,7 @@
                   "type": {
                     "name": "status"
                   },
-                  "value": {"code":403,"text":"Forbidden"}
+                  "value": 403
                 },
                 {
                   "name": "Key",
@@ -295,5 +291,5 @@
   ],
   "visibility": "Public",
   "file": "HandlePermissionDenied.goal",
-  "hash": "73fbde9f076e150f3d12a33e882a98190f887fc3abfa168766495f1fcf750fe0"
+  "hash": "fd10eb3980a12ec4aff6ba3c085ec1d55a37dce6ea8a716644121516bc64c096"
 }
