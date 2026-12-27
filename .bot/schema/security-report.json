@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-27T03:11:08.808859Z",
+  "timestamp": "2026-12-27T05:16:20.361309Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -222,7 +222,7 @@
       ],
       "exploit_sketch": "security/v12/result.md",
       "proposed_fix": "An allow list: tell a name only when url_encode leaves it unchanged",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 15,

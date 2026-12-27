@@ -2140,6 +2140,35 @@
         "status": "FAIL on tests only",
         "notes": "behaviour and cost hold; security case untested"
       }
+    },
+    {
+      "id": "a92b9e5b-ca8d-4365-807b-643a9b21691b",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T05:16:20.361309Z",
+      "timestamp_end": "2026-12-27T05:16:20.361309Z",
+      "intent": "Check the schema names allow list",
+      "before": {
+        "assumptions": "url_encode reading is sound",
+        "risk": "A character passes unencoded"
+      },
+      "plan": ".bot/schema/security/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v15/result.md",
+            ".bot/schema/security/v15/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "The template lines run over 815 names"
+        }
+      ],
+      "after": {
+        "status": "226 holds",
+        "health": "stage 8 security done; gate finding 12 open for its own branch",
+        "notes": ""
+      }
     }
   ]
 }
