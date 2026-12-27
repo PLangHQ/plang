@@ -109,6 +109,35 @@ public abstract class GateFixture
         return await goal.Start(User(app));
     }
 
+    // a channel that takes the question and answers later
+    private sealed class Later : global::app.channel.type.message.@this
+    {
+        private readonly global::app.actor.context.@this _context;
+        public Later(global::app.channel.list.@this channels, global::app.actor.context.@this context) : base(channels)
+        {
+            _context = context;
+            Name = "input";
+            Direction = global::app.channel.ChannelDirection.Bidirectional;
+        }
+        public override Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default) => Task.FromResult(_context.Ok());
+        public override Task<global::app.data.@this> Read(CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
+    }
+
+    // from the step this answers on, a refused check of the root app's user asks, and the answer isn't there yet: the
+    // check's answer is that waiting question. In the root app, which can take the os's own clause off; a sub app can't,
+    // and that clause takes the failure first
+    protected async Task<Make.StepDef> AsksLater()
+    {
+        var user = _root.actor.list.User;
+        user.Channel.Register(new Later(user.Channel, user.Context));
+        var events = user.@event;
+        await events.Loaded();
+        foreach (var os in events.Items().Where(each => each.action?.Step?.Goal?.Name == "PermissionDenied").ToList()) os.Remove();
+        return Make.Step("on error in action permission.check, ask user 'may I?'",
+            Before(_root, "%!app.module.permission.check.on.error%", Make.Action(user.Context, "on", "error",
+                Make.Recovery(user.Context, Make.Action(user.Context, "output", "ask", ("Question", "may I?"))))));
+    }
+
     // refused, and the file's content never reached the app
     protected static async Task NotRead((global::app.data.@this result, string? content) read)
     {

@@ -96,6 +96,22 @@ public class GiveOptionTests
         await Refused(await Given(app, ("Always", "%keep%")), "VariableNotFound");
     }
 
+    // for good and a length of time, where only the run can tell it is for good: refused, naming the two, nothing given
+    [Test]
+    public async Task ForGoodFromAVariable_WithALength_FailsTheGive()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Set(app.actor.list.System.Context, "keep", true);
+
+        var given = await Given(app, ("Always", "%keep%"), ("Expires", TimeSpan.FromDays(1)));
+
+        await Assert.That(given.Success).IsFalse().Because("for good and for a day can't both hold");
+        await Assert.That(given.Error!.Key).IsNotEqualTo("UnknownProperty").Because(given.Error.Message);
+        await Assert.That(given.Error.Message).Contains("Always");
+        await Assert.That(given.Error.Message).Contains("Expires");
+        await Assert.That(given.Signature).IsNull();
+    }
+
     // a verb that is none, two verbs written as one text: refused, never another verb (the numbers of write and delete
     // add up to execute's) — written in the step, or held by a variable
     [Test]

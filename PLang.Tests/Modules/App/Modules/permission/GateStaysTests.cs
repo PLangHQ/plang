@@ -138,37 +138,15 @@ public class GateStaysTests : GateFixture
 
     // ── 13e ──
 
-    // a channel that takes the question and answers later
-    private sealed class Later : global::app.channel.type.message.@this
-    {
-        private readonly global::app.actor.context.@this _context;
-        public Later(global::app.channel.list.@this channels, global::app.actor.context.@this context) : base(channels)
-        {
-            _context = context;
-            Name = "input";
-            Direction = global::app.channel.ChannelDirection.Bidirectional;
-        }
-        public override Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default) => Task.FromResult(_context.Ok());
-        public override Task<global::app.data.@this> Read(CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
-    }
-
-    // the check's own answer is that question: the app's recovery on the refused check asks, and the answer isn't there
-    // yet. The gate hands it on whole, never a yes and never a refusal. In the root app, which can take the os's own
-    // clause off; a sub app can't, and that clause takes the failure first
+    // the check's own answer is that question, and the gate hands it on whole, never a yes and never a refusal
     [Test]
     public async Task AQuestionThatWaitsForItsAnswer_StillSuspendsTheGoal()
     {
         var file = At("outside.txt");
         await System.IO.File.WriteAllTextAsync(file, Held);
         var user = _root.actor.list.User;
-        user.Channel.Register(new Later(user.Channel, user.Context));
-        var events = user.@event;
-        await events.Loaded();
-        foreach (var os in events.Items().Where(each => each.action?.Step?.Goal?.Name == "PermissionDenied").ToList()) os.Remove();
-        var goal = await Load(_root, "Work",
-            Make.Step("on error in action permission.check, ask user 'may I?'",
-                Before(_root, "%!app.module.permission.check.on.error%", Make.Action(user.Context, "on", "error",
-                    Make.Recovery(user.Context, Make.Action(user.Context, "output", "ask", ("Question", "may I?")))))),
+        var waits = await AsksLater();
+        var goal = await Load(_root, "Work", waits,
             Make.Step("read the file, write to %content%", Read(_root, file), Set(_root, "content", "%!data%")),
             Make.Step("set %after% = true", Set(_root, "after", true)));
 

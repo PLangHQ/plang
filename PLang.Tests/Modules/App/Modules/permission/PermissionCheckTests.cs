@@ -146,13 +146,11 @@ public class PermissionCheckTests
     }
 
     // `give permission … for this run only`, signed by the giver's System
-    private static async Task<global::app.data.@this> GivenForTheRun(global::app.@this giver, Identity to, Path path, TimeSpan? expires = null)
+    private static async Task<global::app.data.@this> GivenForTheRun(global::app.@this giver, Identity to, Path path)
     {
         var context = giver.actor.list.System.Context;
-        (string name, object? value)[] until = expires is { } e
-            ? [("Expires", new global::app.data.@this<global::app.type.item.duration.@this>("Expires", (global::app.type.item.duration.@this)e, context: context))] : [];
         return await Make.Action(context, "permission", "give",
-            [Whom(context, to), On(context, path), .. until, .. context.ForTheRun()]).Start(context);
+            [Whom(context, to), On(context, path), .. context.ForTheRun()]).Start(context);
     }
 
     // a ready Data keeps its own name, so each option's is born with it
@@ -672,7 +670,15 @@ public class PermissionCheckTests
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
         var place = Place(app, outside);
         using var run = new global::app.actor.context.@this(app, app.actor.list.User);
-        var given = await GivenForTheRun(app, await IdentityOf(app), place, TimeSpan.FromSeconds(3));
+        // signed directly: no step gives for the run and for a length of time at once
+        var context = app.actor.list.System.Context;
+        var unsigned = context.Ok<Path>(place);
+        unsigned.Properties["permission"] = new Permission(await IdentityOf(app), new HashSet<Verb> { Verb.read }, true,
+            app.type.list[typeof(Permission)]);
+        var me = (Identity)(await (await app.actor.list.System.Identity(context)).Value())!;
+        var given = await me.Sign(unsigned, global::app.View.Store,
+            context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(3)), null, context);
+        await given.IsSuccess();
         var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
         await (await provider!.Keep(given.As<Path>(), run)).IsSuccess();
         await (await Checked(app, place, Verb.read, run)).IsSuccess();

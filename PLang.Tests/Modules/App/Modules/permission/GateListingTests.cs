@@ -61,8 +61,15 @@ public class GateListingTests : GateFixture
 
     // ── 14 ──
 
+    // the listing went on past one folder it didn't go into, named in %files!skipped%: the link
+    private static async Task SkippedOnly(string skipped, string link)
+    {
+        await Assert.That(skipped.Split(';').Length).IsEqualTo(1).Because(skipped);
+        await Assert.That(skipped).EndsWith("/tree/" + link);
+    }
+
     [Test]
-    public async Task ARecursiveListing_ListsALinkToAFolder_AndNothingUnderIt()
+    public async Task ARecursiveListing_NamesALinkToAFolderOutside_AndListsNothingUnderIt()
     {
         System.IO.Directory.CreateDirectory(At("outside"));
         await System.IO.File.WriteAllTextAsync(At("outside", "not-yours.txt"), "x");
@@ -70,12 +77,46 @@ public class GateListingTests : GateFixture
         await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
         System.IO.Directory.CreateSymbolicLink(At("app", "tree", "link"), At("outside"));
 
-        var (result, listed, _) = await Listed("/tree", User(_root));
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
 
         await result.IsSuccess();
         await Assert.That(listed).DoesNotContain("not-yours");
-        await Assert.That(listed).Contains("a.txt");
-        await Assert.That(listed).Contains("link");
+        await Assert.That(listed).EndsWith("/tree/a.txt");
+        await SkippedOnly(skipped, "link");
+    }
+
+    // ── 14b ──
+
+    [Test]
+    public async Task ARecursiveListing_NamesALinkToAFolderInsideTheApp_AndListsNothingUnderIt()
+    {
+        System.IO.Directory.CreateDirectory(At("app", "elsewhere"));
+        await System.IO.File.WriteAllTextAsync(At("app", "elsewhere", "there.txt"), "x");
+        System.IO.Directory.CreateDirectory(At("app", "tree"));
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "link"), At("app", "elsewhere"));
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(listed).DoesNotContain("there.txt");
+        await Assert.That(listed).EndsWith("/tree/a.txt");
+        await SkippedOnly(skipped, "link");
+    }
+
+    [Test]
+    public async Task ARecursiveListing_WithALinkLeadingBackUp_Ends_AndListsEachFileOnce()
+    {
+        System.IO.Directory.CreateDirectory(At("app", "tree", "under"));
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "under", "b.txt"), "b");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "under", "up"), At("app", "tree"));
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true).WaitAsync(TimeSpan.FromSeconds(60));
+
+        await result.IsSuccess();
+        await Assert.That(listed.Split(';').Length).IsEqualTo(2).Because(listed);
+        await SkippedOnly(skipped, "under/up");
     }
 
     // ── 15 ──

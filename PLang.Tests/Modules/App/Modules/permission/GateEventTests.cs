@@ -246,6 +246,32 @@ public class GateEventTests : GateFixture
         await NotRead(await Reads(_sub, Secret, bind));
     }
 
+    // `timeout after 1ms` on the check, its Timeout ignored: the check ran past its time, and that is no yes. The clause
+    // is bound on the check's start, before and after, as it binds itself on a step's own action
+    [Test]
+    public async Task ATimeoutClauseOnTheCheck_ItsErrorIgnored_OpensNothing()
+    {
+        await Load(_sub, "Dawdle", Make.Step("wait 100 ms", Make.Action(User(_sub), "timer", "sleep", ("Duration", "100ms"))));
+        var timeout = Make.Action(User(_sub), "on", "timeout", ("After", TimeSpan.FromMilliseconds(1)));
+        var binds = new List<Make.StepDef>
+        {
+            Make.Step("before permission.check, timeout after 1ms", Before(_sub, Check, timeout)),
+            Make.Step("after permission.check, timeout after 1ms",
+                Make.Action(User(_sub), "on", "event", ("Event", Check), ("When", "after"), ("Action", timeout))),
+            // bound after the timeout's start, so the check's time runs while it waits
+            Make.Step("before permission.check, call Dawdle", Before(_sub, Check, Make.Call(User(_sub), "Dawdle"))),
+            Make.Step("on error key 'Timeout' in action permission.check, ignore", Before(_sub, CheckFailed,
+                Make.Action(User(_sub), "on", "error", ("Key", "Timeout"), ("Ignore", true)))),
+        };
+
+        var read = await Reads(_sub, Secret, [.. binds]);
+
+        await Assert.That(read.content ?? "").DoesNotContain(Held);
+        // the gate's answer is the first one that isn't a yes: the deadline's own Timeout where the ignore doesn't
+        // take it, PermissionDenied where it does and the check is asked again
+        await Assert.That(new[] { "Timeout", "PermissionDenied" }).Contains(read.result.Error?.Key ?? "it went on");
+    }
+
     [Test]
     public async Task AnEventOnTheModulesStart_OpensNothing()
     {
