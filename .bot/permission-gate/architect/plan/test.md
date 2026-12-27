@@ -135,7 +135,7 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 81 | `pack` of a folder that holds a link that leads nowhere, tar and zip: the link is in the archive, as it is written | run: green, tar and zip | C# |
 | 82 | `pack` of a folder outside the app, with folders and files in it: one question, as a copy asks | run: red, 6 questions, one per folder and file | C# |
 | 83 | `pack` of the app's own folder: it succeeds, and no store is in the archive, a sub app's neither | run: green, tar and zip | C# |
-| 84 | `pack` of a folder with a link that leads into an app's stores: the archive holds the link as it is written, and nothing of the stores | green, by the coder's word | C# |
+| 84 | `pack` of a folder with a link that leads into an app's stores: the archive holds the link as it is written, and nothing of the stores | run at abd967c7c: green, tar and zip | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
