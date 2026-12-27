@@ -54,15 +54,24 @@ public class SchemaUncheckedTests : SchemaFixture
             "variable.set(Name=%x%, Value=%deep%, Type=\"node.schema.json\")", "x.next"),
     };
 
-    public static IEnumerable<string> Names() => Ways.Keys;
+    // what `is` asks is the type the value has, and it checks nothing: those cases are apart. So is the file, whose
+    // reading goes on on another thread, with a stack of its own
+    public static IEnumerable<string> Checked() => Ways.Keys.Where(way => way is not ("is" or "a file read"));
 
-    // `deep` deep, under a schema of `nots`, checked by `check` (which runs the step's goal)
-    private async Task Stopped(string name, int deep, int nots, Func<Func<Task<global::app.data.@this>>, Task<global::app.data.@this>> check)
+    private const string Said = "variable.set(Name=%message%, Value=%!error.message%)";
+    private const string Shown = "variable.set(Name=%shown%, Value=\"%!error%\")";
+
+    private static string Recovering(params string[] steps) => $"goal.call(Name=\"Try\"); on.error(Recovery=[{string.Join(", ", steps)}])";
+
+    // the step in `Try`, run by `check`: the value `deep` deep (wrong at the bottom when `bottom` says so) under a
+    // schema of `nots`. What was written of `%x%` before it is answered
+    private async Task<(global::app.data.@this Result, Way Way, string Before)> Tried(string name, string value, int nots,
+        Func<Func<Task<global::app.data.@this>>, Task<global::app.data.@this>> check, string recovery)
     {
         var way = Ways[name];
         Schemas(File, nots);
-        if (name == "a file read") File("deep.json", Node(deep));
-        else await Ctx.Variable.Set("deep", Sends(Node(deep)));
+        if (name == "a file read") File("deep.json", value);
+        else await Ctx.Variable.Set("deep", Sends(value));
         await App.type.list.schema.Load("holder.schema.json", Ctx);
         await App.type.list.schema.Load("node.schema.json", Ctx);
         Listen();
@@ -71,23 +80,72 @@ public class SchemaUncheckedTests : SchemaFixture
         var before = Output;
         await Goal("Try", way.Step);
 
-        var result = await check(() => Run("goal.call(Name=\"Try\")" + Caught));
+        return (await check(() => Run(recovery)), way, before);
+    }
 
+    // the step stopped and was caught, `%x%` is as it was, and the secret is nowhere in what was said
+    private async Task Untouched(global::app.data.@this result, Way way, string before)
+    {
         await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
         await Assert.That(await IsSet("message")).IsTrue().Because("the step should stop");
-        await Assert.That(await base.Held("message")).Contains("deep");
         await Assert.That(await IsSet(way.Set)).IsFalse();
         await Succeeds("output.write(Data=%x%)");
         await Assert.That(Output[before.Length..]).IsEqualTo(before);
-        await Succeeds("output.write(Data=%shown%)", "output.write(Data=%message%)", "output.write(Data=%problems%)");
+        foreach (var said in new[] { "shown", "message", "problems" })
+            if (await IsSet(said)) await Succeeds($"output.write(Data=%{said}%)");
+        await Assert.That(Output).DoesNotContain(Secret);
+    }
+
+    private async Task Stopped(string name, int deep, int nots, Func<Func<Task<global::app.data.@this>>, Task<global::app.data.@this>> check)
+    {
+        var (result, way, before) = await Tried(name, Node(deep), nots, check,
+            Recovering(Said, Shown, "variable.set(Name=%problems%, Value=%!error.validation.list%)"));
+
+        await Untouched(result, way, before);
+        await Assert.That(await base.Held("message")).Contains("deep");
+    }
+
+    private async Task AnswersNo(int deep, int nots, Func<Func<Task<global::app.data.@this>>, Task<global::app.data.@this>> check)
+    {
+        var (result, way, before) = await Tried("is", Node(deep), nots, check, Recovering(Said));
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await IsSet("message")).IsFalse().Because("`is` checks nothing, so there is nothing to stop it");
+        await Assert.That(await IsSet(way.Set)).IsFalse();
+        await Succeeds("output.write(Data=%x%)");
+        await Assert.That(Output[before.Length..]).IsEqualTo(before);
         await Assert.That(Output).DoesNotContain(Secret);
     }
 
     // ── past 64 ──
 
     [Test]
-    [MethodDataSource(nameof(Names))]
+    [MethodDataSource(nameof(Checked))]
     public async Task S838_Past64_Stops(string way) => await Stopped(way, deep: 70, nots: 2, run => run());
+
+    [Test]
+    public async Task S838_Past64_IsAnswersNo() => await AnswersNo(deep: 70, nots: 2, run => run());
+
+    // the file can't be read, so nothing is checked and its own error stands. It has no validation list to read
+    [Test]
+    public async Task S838_Past64_AFileRead_Stops_WithItsOwnError()
+    {
+        var (result, way, before) = await Tried("a file read", Node(70), nots: 2, run => run(), Recovering(Said, Shown));
+
+        await Untouched(result, way, before);
+        await Assert.That(await base.Held("message")).Contains("depth");
+    }
+
+    [Test]
+    [Arguments("message", Said)]
+    [Arguments("shown", Shown)]
+    public async Task S838_Past64_AFileRead_EachOfTheErrorsReadsAlone(string name, string recovery)
+    {
+        var (result, _, _) = await Tried("a file read", Node(70), nots: 2, run => run(), Recovering(recovery));
+
+        await Assert.That(result.Success).IsTrue().Because($"the recovery's own error: {Why(result)}");
+        await Assert.That(await base.Held(name)).Contains("depth");
+    }
 
     // ── out of stack: under 64, on a thread whose stack can't hold the walk. Each in a process of its own, since a
     // stack that runs over ends one ──
@@ -108,7 +166,45 @@ public class SchemaUncheckedTests : SchemaFixture
         => await Stopped(System.Environment.GetEnvironmentVariable(Case)!, deep: 50, nots: 20, OnASmallStack);
 
     [Test]
-    [MethodDataSource(nameof(Names))]
+    [MethodDataSource(nameof(Checked))]
     public Task S838_OutOfStack_Stops(string way)
         => Alone<SchemaUncheckedTests>(nameof(S838_OutOfStack_Inside), memory: 1L << 31, which: way);
+
+    [Test, Explicit]
+    public async Task S838_OutOfStackIs_Inside() => await AnswersNo(deep: 50, nots: 20, OnASmallStack);
+
+    [Test]
+    public Task S838_OutOfStack_IsAnswersNo()
+        => Alone<SchemaUncheckedTests>(nameof(S838_OutOfStackIs_Inside), memory: 1L << 31);
+
+    // ── wrong at the bottom: that is never taken, whichever error it stops with ──
+
+    // the bottom node's `next` is a number, which no node is; an even count of `not` carries that up to the top
+    private static string Wrong(int deep)
+        => Node(deep).Replace($$"""{"s":"{{Secret}}"}""", $$"""{"s":"{{Secret}}","next":5}""");
+
+    public static IEnumerable<string> WithAWrongOne() => ["a field, its part applying", "a field, its part not", "a file read"];
+
+    [Test] // what makes it wrong, where it can be checked to the bottom
+    [MethodDataSource(nameof(WithAWrongOne))]
+    public async Task S838_WrongAtTheBottom_AndShallow_Stops(string name)
+    {
+        var (result, way, before) = await Tried(name, Wrong(5), nots: 2, run => run(), Recovering(Said, Shown));
+
+        await Untouched(result, way, before);
+    }
+
+    [Test, Explicit]
+    public async Task S838_WrongAndDeep_Inside()
+    {
+        var (result, way, before) = await Tried(System.Environment.GetEnvironmentVariable(Case)!, Wrong(50), nots: 20,
+            OnASmallStack, Recovering(Said, Shown));
+
+        await Untouched(result, way, before);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(WithAWrongOne))]
+    public Task S838_WrongAtTheBottom_AndDeep_Stops(string way)
+        => Alone<SchemaUncheckedTests>(nameof(S838_WrongAndDeep_Inside), memory: 1L << 31, which: way);
 }
