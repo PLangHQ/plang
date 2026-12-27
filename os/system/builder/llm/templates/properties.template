@@ -22,7 +22,19 @@ first line of its description, its notes (their headings one level down), its ex
 Its shape is pinned by PickListTests (PLang.Tests/Wire/App/Decider/pick_golden.json, the `user` field).
 Needs: goal (its steps' Pick taken), modules (%!app.module.list%), schemaFiles (the app's *.schema.json files; none
 of them, no line).
-{% endcomment %}{% if schemaFiles.size > 0 %}This app's schemas: {{ schemaFiles | map: "Name" | join: "|" | remove: ".schema.json" | split: "|" | uniq | sort | join: ", " }}
+{% endcomment -%}
+{%- comment %} only a name a step can write as a word: a file's name may be someone else's, and a line break in it
+would give it a line of the request. A `/` is in no file name, so it separates them {% endcomment -%}
+{%- assign schemas = "" -%}
+{%- for f in schemaFiles -%}
+{%- assign at = f.relative | prepend: "/" -%}
+{%- if at contains "/." -%}{%- continue -%}{%- endif -%}
+{%- assign name = f.Name | remove: ".schema.json" -%}
+{%- assign word = name | strip_newlines | replace: " ", "" | replace: "\t", "" | replace: "\u00a0", "" | replace: "\u0085", "" | replace: "\u2028", "" | replace: "\u2029", "" -%}
+{%- if word != name or name.size > 64 or name == "" -%}{%- continue -%}{%- endif -%}
+{%- assign schemas = schemas | append: name | append: "/" -%}
+{%- endfor -%}
+{%- if schemas != "" %}This app's schemas: {{ schemas | split: "/" | uniq | sort | join: ", " }}
 {% endif %}Goal, as written:
   {{ goal.Name }}
 {%- assign shown = "|" -%}
