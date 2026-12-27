@@ -1,6 +1,12 @@
 Step text: `set %x% = 5`
 Formal: `variable.set(Name=%x%, Value=5)` — no `Type`; the value is plainly a number.
 
+Step text: `add 5 to %total%`
+Formal: `math.add(A=%total%, B=5); variable.set(Name=%total%, Value=%!data%)` — `%total%` holds a number (`=> types`), so adding to it is arithmetic, and the set keeps the sum.
+
+Step text: `add " world" to %note%`
+Formal: `variable.set(Name=%note%, Value="%note% world")` — `%note%` holds a text (`=> types`), so adding to it is the text it held followed by what is added; no math.
+
 Step text: `clear %cart%`
 Formal: `variable.set(Name=%cart%, Value=null)` — one variable made to hold nothing, whatever it held (clearing it and emptying it are the same); the variable stays.
 

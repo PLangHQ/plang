@@ -679,3 +679,5 @@ of one goal are 5 rows.
 | 2026-12-27 | schema | c1e24cfa6 | row 23 with the if rule (223), 20 builds | 160 | 0 | 0 | 0 | first answers |
 | 2026-12-27 | schema | c1e24cfa6 | 223's two beside it: nothing known of %row%, %form% set as a schema, 20 builds | 100 | 0 | 0 | 0 | first answers |
 | 2026-12-27 | schema | c1e24cfa6 | row 14: `dict of invoice.schema.json`, 20 builds | 20 | 0 | 0 | 0 | dict with the file as kind 20 of 20 (was lost 4 to 7) |
+| 2026-12-27 | schema | 6ae6db388+ | lost sum, both forms side by side in set's examples (+ math examples), 20 builds of the 40-step goal and the must-not goal | 1140 | 30 | 0 | 30 | sums 100 of 100, subtract 40 of 40, `add " world" to %note%` "%note% world" 20 of 20, list adds no set. Silent: multiply with no write-to (20 of 20 and 10 of 20), saved after a retry |
+| 2026-12-27 | schema | 6ae6db388+ | the same plus a multiply example in set's examples (not committed) | 1140 | 4 | 2 | 2 | multiply 40 of 40 kept, but `add 1 to %count%` 2 broken and 2 saved `set %count% = 1` |
