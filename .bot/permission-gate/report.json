@@ -383,6 +383,29 @@
         "health": "C#: 2 red: the known one (the container is root), and S537, a flake under load, green 5 of 5 alone. plang: 406 pass, 1 skipped",
         "notes": "the start time is approximate"
       }
+    },
+    {
+      "id": "075dc56b-6d6b-4c6a-a106-31d54eaef41d",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T22:03:00Z",
+      "timestamp_end": "2026-12-27T22:10:44Z",
+      "intent": "Review permission-gate decisions 66 and 67",
+      "plan": ".bot/permission-gate/codeanalyzer/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v4/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes deleted; FAIL on two"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two blockers in the held-folder code",
+        "notes": "bench after the fix"
+      }
     }
   ]
 }

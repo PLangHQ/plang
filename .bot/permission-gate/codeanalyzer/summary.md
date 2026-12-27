@@ -1,5 +1,5 @@
 # codeanalyzer on permission-gate
 
-**v3** (`v3/report.md`): decisions 49-62, FAIL: a rewritten file is refused as PlaceMoved. Listing fixed. Bench follows.
+**v4** (`v4/report.md`): decisions 66, 67, FAIL: a no-overwrite write can overwrite; a held plang cannot move. Bench waits for the fix.
 
-**v2**: the listing did not end (fixed by abd967c7c). **v1**: the unpack (fixed). Earlier: `compound-names.md`.
+**v3**: 49-62, fixed. **v2**: the listing. **v1**: the unpack. Earlier: `compound-names.md`.

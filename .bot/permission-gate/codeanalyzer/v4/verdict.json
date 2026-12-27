@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "A write without overwrite can overwrite another program's file; a held plang cannot move (reads /proc/self/fdinfo). Two small ones, not blocking." }
