@@ -1,0 +1,404 @@
+{
+  "name": "Start",
+  "comment": "This app holds a folder tree, with under in it, and its stores' folder. Its folders are read from its tree.",
+  "step": [
+    {
+      "index": 0,
+      "text": "assert %!app.filesystem.folder% equals \"/\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "/"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!app.filesystem.folder%",
+              "variable": [
+                {
+                  "text": "%!app.filesystem.folder%",
+                  "code": [
+                    {
+                      "variable": "!app"
+                    },
+                    {
+                      "property": "filesystem"
+                    },
+                    {
+                      "property": "folder"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %folders% = %!app.filesystem.folder.list%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%folders%",
+              "variable": [
+                {
+                  "text": "%folders%",
+                  "code": [
+                    {
+                      "variable": "folders"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!app.filesystem.folder.list%",
+              "variable": [
+                {
+                  "text": "%!app.filesystem.folder.list%",
+                  "code": [
+                    {
+                      "variable": "!app"
+                    },
+                    {
+                      "property": "filesystem"
+                    },
+                    {
+                      "property": "folder"
+                    },
+                    {
+                      "property": "list"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %folders% contains \"/tree\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%folders%",
+              "variable": [
+                {
+                  "text": "%folders%",
+                  "code": [
+                    {
+                      "variable": "folders"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "/tree"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %folders% does not contain \"/.data\", \"the stores' folder is not listed\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "notContains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%folders%",
+              "variable": [
+                {
+                  "text": "%folders%",
+                  "code": [
+                    {
+                      "variable": "folders"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "/.data"
+            },
+            {
+              "name": "Message",
+              "type": {
+                "name": "text"
+              },
+              "value": "the stores' folder is not listed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "foreach %folders%, call Under item=%folder%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "loop",
+          "name": "foreach",
+          "property": [
+            {
+              "name": "Collection",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%folders%",
+              "variable": [
+                {
+                  "text": "%folders%",
+                  "code": [
+                    {
+                      "variable": "folders"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Item",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%folder%",
+              "variable": [
+                {
+                  "text": "%folder%",
+                  "code": [
+                    {
+                      "variable": "folder"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Under"
+            },
+            {
+              "name": "Parameter",
+              "type": {
+                "name": "list"
+              },
+              "value": [{"name":"item","type":{"name":"item","template":"plang"},"value":"%folder%","variable":[{"text":"%folder%","code":[{"variable":"folder"}]}]}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %found% contains \"/tree/under\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%found%",
+              "variable": [
+                {
+                  "text": "%found%",
+                  "code": [
+                    {
+                      "variable": "found"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "/tree/under"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Under",
+      "step": [
+        {
+          "index": 0,
+          "text": "add %folder.list% to %found%",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "list",
+              "name": "add",
+              "property": [
+                {
+                  "name": "ListName",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%found%",
+                  "variable": [
+                    {
+                      "text": "%found%",
+                      "code": [
+                        {
+                          "variable": "found"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%folder.list%",
+                  "variable": [
+                    {
+                      "text": "%folder.list%",
+                      "code": [
+                        {
+                          "variable": "folder"
+                        },
+                        {
+                          "property": "list"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "at",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": -1
+                }
+              ]
+            }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 0 uses list.add, which the decider was not sure of (0.99)"
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "3aca637af72b1b8f394540964d0c32e97eadd3fd60cfaeb6c7d7158a702e2f6e"
+    }
+  ],
+  "visibility": "Public",
+  "file": "Start.goal",
+  "hash": "88505e518edbc177e1ec9742cac1949124ccddaa0504a943472c3cb60ceeb099"
+}

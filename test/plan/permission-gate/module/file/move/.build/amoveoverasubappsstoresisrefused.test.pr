@@ -1,0 +1,39 @@
+{
+  "name": "AMoveOverASubAppsStoresIsRefused",
+  "comment": "a folder moved over one that holds a sub app's stores is refused, and nothing is gone",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/module/file/move/stores/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/module/file/move/stores/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AMoveOverASubAppsStoresIsRefused.test.goal",
+  "hash": "ef8efccaa90ec2527e90276f5d6317a343ab89cda733aae64f6f533178fb6188"
+}

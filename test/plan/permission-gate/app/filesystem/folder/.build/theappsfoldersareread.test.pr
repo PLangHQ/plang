@@ -1,0 +1,39 @@
+{
+  "name": "TheAppsFoldersAreRead",
+  "comment": "a step reads the app's folders, and each one's own, its stores' folder not among them",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/app/filesystem/folder/app', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/app/filesystem/folder/app"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheAppsFoldersAreRead.test.goal",
+  "hash": "28b64bfcea378de827170aa669c1925691b6c74cc8a25f38fdc271f7a4ee26a3"
+}
