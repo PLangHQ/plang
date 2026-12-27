@@ -139,7 +139,7 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 85 | Four writers replacing one file while four read it: every read gets one version whole, and none is refused | run: red, 43 to 65 of 16000 refused as `PlaceMoved` over three runs, writes among them | C# |
 | 86 | A link moved to a file beside it whose name is the judged one's with ` (deleted)` after it: refused | run: green, read and write | C# |
 | 87 | A place that moved before a delete, a read, a stream's write, a listing, a copy: the verb answers `PlaceMoved` as its error, and throws nothing | run: red, all five throw an `AppException` | C# |
-| 88 | A file renamed away and a new one put in its place, over and over, while four read it and one appends to it: none is refused as `PlaceMoved`; a read may find no file in between | red: 860 of 119,375 reads (the codeanalyzer's run) | C# |
+| 88 | A file renamed away and a new one put in its place, over and over, while four read it and one appends to it: none is refused as `PlaceMoved`; a read may find no file in between | run: red. Refused as `PlaceMoved` over three runs: 33 to 75 of 16000 reads, 149 to 292 of 4000 appends | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 

@@ -62,6 +62,61 @@ public class GatePlaceAnswerTests : GateFixture
         await Assert.That(summary).IsEqualTo("");
     }
 
+    // ── 88 ──
+
+    // as a log is rotated: another program renames the file away and puts a new one there, for as long as the app works.
+    // In between there is no file, so a read may find none
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task AFileRenamedAwayAndPutBack_WhileFourReadAndOneAppends_IsNeverAMovedPlace()
+    {
+        const int Times = 4000;
+        var shared = At("app", "shared.log");
+        System.IO.File.WriteAllText(shared, "a line\n");
+        var refused = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var working = true;
+
+        async Task Attempt(string what, Func<Task<global::app.data.@this?>> run)
+        {
+            try
+            {
+                if (await run() is not { Success: false, Error: { } no }) return;
+                var none = no.Key == "NotFound" || no.Message.Contains("Could not find", StringComparison.Ordinal);
+                if (!none) refused.Add($"{what}: {no.Key}");
+            }
+            catch (global::app.error.AppException thrown) { refused.Add($"{what}: threw {thrown.Error.Key}"); }
+            catch (System.IO.FileNotFoundException) { }
+        }
+
+        var rotating = Task.Run(() =>
+        {
+            while (Volatile.Read(ref working))
+            {
+                if (System.IO.File.Exists(shared)) System.IO.File.Move(shared, shared + ".1", overwrite: true);
+                System.IO.File.WriteAllText(shared + ".new", "a line\n");
+                System.IO.File.Move(shared + ".new", shared, overwrite: true);
+            }
+        });
+        var readers = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        {
+            using var context = On(_root.filesystem);
+            for (var i = 0; i < Times; i++)
+                await Attempt("read", async () => await File("shared.log").Pour(new MemoryStream(), context));
+        }));
+        var appender = Task.Run(async () =>
+        {
+            using var context = On(_root.filesystem);
+            for (var i = 0; i < Times; i++)
+                await Attempt("append", async () => await File("shared.log").Append("more\n", context));
+        });
+
+        try { await Task.WhenAll(readers.Append(appender)); }
+        finally { Volatile.Write(ref working, false); }
+        await rotating;
+
+        var summary = string.Join("; ", refused.GroupBy(each => each).Select(group => $"{group.Count()} × {group.Key}"));
+        await Assert.That(summary).IsEqualTo("");
+    }
+
     // ── 86 ──
 
     // in/a.txt was judged; then it is a link to "a.txt (deleted)" beside it, the name the OS gives a replaced file
