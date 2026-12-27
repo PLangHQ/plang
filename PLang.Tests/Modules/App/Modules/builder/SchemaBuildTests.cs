@@ -541,15 +541,18 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
 
     // ── 40: what the build knows of a field (230) ──
 
-    // `card` is named only by the `if`; `next` is the file itself, not read where it is named
+    // `card` is named only by the `if`; `next` is of another file, which is read with the one that names it (233)
     private void Knows()
     {
         File("knows.schema.json", """
             {"type":"object","properties":{"kind":{"type":"string"},
               "rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}},
-             "if":{"properties":{"card":{"const":"visa"}},"required":["card"]},"then":{"required":["kind"]}}
+             "if":{"properties":{"card":{}},"required":["card"]},"then":{"required":["kind"]}}
             """);
-        // `next` is of another file, which nothing has read where the path goes through it
+        // `gift` is named by an option alone, which is the one shape only the parts' names answer
+        File("option.schema.json", """
+            {"type":"object","properties":{"kind":{"type":"string"}},"anyOf":[{"properties":{"gift":{}}},{}]}
+            """);
         File("node.schema.json", """
             {"type":"object","properties":{"next":{"$ref":"next.schema.json"}}}
             """);
@@ -561,11 +564,13 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     private static string Of(string name, string file) => $"variable.set(Name=%{name}%, Value=%request%, Type=\"{file}\")";
 
     [Test] // (a)
-    public async Task S840_AFieldOnlyAnIfNames_Builds()
+    [Arguments("knows.schema.json", "%form.card%")]
+    [Arguments("option.schema.json", "%form.gift%")]
+    public async Task S840_AFieldOnlyAPartNames_Builds(string file, string path)
     {
         Knows();
 
-        await Builds(Goal(Of("form", "knows.schema.json"), "output.write(Data=%form.card%)"));
+        await Builds(Goal(Of("form", file), $"output.write(Data={path})"));
     }
 
     [Test] // (b)
@@ -577,20 +582,28 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
             "output.write(Data=%orders[%form.phnoe%]%)"), "phnoe", "form");
     }
 
-    [Test] // (c)
-    [Arguments("%node.next.next.s%")]
-    [Arguments("%node.next.next.other%")]
-    [Arguments("%node.next.next.other.under%")]
-    public async Task S840_UnderAFieldWhoseFileIsntReadYet_Builds(string path)
+    [Test] // (c): a file that a schema names is read with it, so its fields are known however far in (233)
+    public async Task S840_AFieldOfAFileNamedByTheSchema_Builds()
     {
         Knows();
 
-        await Builds(Goal(Of("node", "node.schema.json"), $"output.write(Data={path})"));
+        await Builds(Goal(Of("node", "node.schema.json"), "output.write(Data=%node.next.next.s%)"));
     }
 
-    [Test] // (d)
+    [Test]
+    [Arguments("%node.next.next.other%")]
+    [Arguments("%node.next.next.other.under%")]
+    public async Task S840_AWrongNameInAFileNamedByTheSchema_Stops(string path)
+    {
+        Knows();
+
+        await Stops(Goal(Of("node", "node.schema.json"), $"output.write(Data={path})"), "other");
+    }
+
+    [Test] // (d): a name the list has none of says nothing of what stands under it
     [Arguments("%form.rows.first%")]
     [Arguments("%form.rows[\"0\"]%")]
+    [Arguments("%form.rows.zzz.other%")]
     public async Task S840_AListAskedByAName_Builds(string path)
     {
         Knows();
