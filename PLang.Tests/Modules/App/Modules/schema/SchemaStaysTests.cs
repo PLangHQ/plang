@@ -40,7 +40,7 @@ public class SchemaStaysTests : SchemaFixture
         throw new System.InvalidOperationException("never ended on the thread it began on: the bytes can't be counted");
     }
 
-    [Test] // 59: today's bytes, with room for less than one object (24 bytes) per field
+    [Test] // 59
     public async Task S59_ReadingAndWritingAField_CostsNoExtraObjectPerField()
     {
         await Succeeds("variable.set(Name=%d%, Value={\"name\": \"a\", \"age\": 1})");
@@ -51,8 +51,8 @@ public class SchemaStaysTests : SchemaFixture
         var reading = await Bytes(async () => { for (var i = 0; i < Rows; i++) await read.Start(Ctx); });
         var writing = await Bytes(async () => { for (var i = 0; i < Rows; i++) await read.Set(one, Ctx); });
 
-        await Assert.That(reading).IsLessThan(ReadBytes + 24);
-        await Assert.That(writing).IsLessThan(WriteBytes + 24);
+        await Assert.That(reading).IsLessThan(ReadBytes);
+        await Assert.That(writing).IsLessThan(WriteBytes);
     }
 
     [Test] // 59
@@ -68,11 +68,13 @@ public class SchemaStaysTests : SchemaFixture
         await Made();
         var bytes = await Bytes(Made);
 
-        await Assert.That(bytes).IsLessThan(RowBytes + 24);
+        await Assert.That(bytes).IsLessThan(RowBytes);
     }
 
-    // per op, measured on runtime2's code with sensitive in it
-    private const long ReadBytes = 872, WriteBytes = 4024, RowBytes = 3887;
+    // The limits an op must stay under. Each stands between the two states it tells apart, measured in Debug, where the
+    // sweep runs: as it is, and with one object (24 bytes) made for each field (242). Today: a read 760, a write 4032, a
+    // row of two fields 3483; with the objects 784, 4056 and 3531
+    private const long ReadBytes = 772, WriteBytes = 4044, RowBytes = 3507;
 
     [Test] // 60
     public async Task S60_SettingFromAFileNotRead_DoesntReadIt()
