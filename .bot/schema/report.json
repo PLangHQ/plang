@@ -1937,6 +1937,35 @@
         "status": "FAIL",
         "notes": "anyOf under a declared field (212); walk owed after the mend"
       }
+    },
+    {
+      "id": "ba7d76d9-e0e6-4a74-a798-880b66245e43",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T00:45:42.891432Z",
+      "timestamp_end": "2026-12-27T00:45:42.891432Z",
+      "intent": "Review schema stage 8 and run 197 again",
+      "before": {
+        "assumptions": "codeanalyzer v32 passed stage 8",
+        "risk": "A build message shows a secret; a schema file breaks the build"
+      },
+      "plan": ".bot/schema/security/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v11/result.md",
+            ".bot/schema/security/v11/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Diffs read, small runs in plang"
+        }
+      ],
+      "after": {
+        "status": "fail on the older gate finding only",
+        "health": "one new medium",
+        "notes": "213, 216 and the builder line still to come"
+      }
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-26T23:16:17.105510Z",
+  "timestamp": "2026-12-27T00:45:42.891432Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -163,7 +163,7 @@
       ],
       "exploit_sketch": "security/v9/result.md",
       "proposed_fix": "A composed action leaves %!data% as it was",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 11,
@@ -194,7 +194,21 @@
       "exploit_sketch": "security/v10/result.md",
       "proposed_fix": "At the gate: after an ok, ask the permission provider again with no events; both must say ok. The architect (204): the first branch after schema",
       "status": "open"
+    },
+    {
+      "id": 13,
+      "severity": "medium",
+      "category": "resource-exhaustion",
+      "vector": "The schema reader recurses once per `$ref` in a chain, with no depth limit",
+      "preconditions": "A schema file of about 1000 chained `$ref`s, in the app or a sub app",
+      "impact": "Stack overflow ends the process, at build and at run; `on error` cannot catch it",
+      "affected_files": [
+        "PLang/app/type/schema/serializer/Reader.cs"
+      ],
+      "exploit_sketch": "security/v11/result.md",
+      "proposed_fix": "Count the reader's depth and refuse the file, as schema/field does",
+      "status": "open"
     }
   ],
-  "summary": "Stages 1 to 7 pass at 316063c7a. Open: 12 HIGH (the permission gate, older than this branch), 10 medium (mended by 197, not yet run again), 9 low."
+  "summary": "197, the field check and build-time reads hold at 476ebbd22. Open: 12 HIGH (permission gate, own branch after schema), 13 medium, 9 low."
 }
