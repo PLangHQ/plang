@@ -1,0 +1,14 @@
+{
+  "branch": "permission-gate",
+  "sessions": [
+    {
+      "id": "7b0c4f0e-6a57-4e0e-9a0b-2f4f1c9d5e31",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-27T13:00:00Z",
+      "intent": "Tests for the permission-gate plan, rows 1 to 23",
+      "before": { "assumptions": "The gate takes what comes back through the events", "risk": "a test red for the wrong reason" },
+      "plan": ".bot/permission-gate/test-designer/v1/plan.md",
+      "actions": []
+    }
+  ]
+}
