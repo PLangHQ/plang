@@ -65,6 +65,7 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | 45 | **`pack` lists folder by folder,** so a link stays a link with 35 and no new member comes. Outside the app each subfolder is asked about beside each file, where a copy of the same folder asks once. That was so for the files before; one question goes into `two-answers` | the coder; the architect, 2026-12-27 |
 | 46 | **A listing asks once about a place.** A link that leads to somewhere under the folder listed is covered by that folder's answer, as in a copy; today it asks when the folder is outside the app. Two links to one place outside, and a no: the second is skipped without asking again | the architect's reading of eaa107d01, 2026-12-27 |
 | 47 | **`LoadAssemblyAsync` keeps its name here.** It is a public member on a locked type, so its rename goes with the other names in cleanup (5), asked of Ingi together | the coder's question; the architect, 2026-12-27 |
+| 48 | **The merge into runtime2 goes ahead when docs is done,** and the `%!data%` branch starts after it. Left until then: 46, the last review, the tester (S537 and S626 many times under load, the llm tests live), security, the auditor, docs. A blocking find goes back to Ingi only if it changes something he decided | Ingi, 2026-12-27: "You can merge when docs is done and move on to next branch" |
 
 ### Replaced decisions
 
