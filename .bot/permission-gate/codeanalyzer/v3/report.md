@@ -46,6 +46,24 @@ the archive kinds, terminal, browser, display, sqlite, channel, `give` and PLNG0
 - **Pack's stat then gate, and a link into a store packed as its text:** no finding (**read**).
 - The database's later connections open by name: in the coder's known limits.
 
+## Re-read of the fix (313a6ba10): the blocker is gone
+
+Read: the changed lines of `filesystem/this.cs` and `this.Authorize.cs` (`Touch`). 2 (the device folders), 4 and 5 are
+done as said.
+
+- **run**, one file, 4 readers, 7 s: replaced by rename 14,768 times, **0 of 127,360** reads refused.
+- **run**, a website url through `Readable` then `Use`: runs on.
+
+Not blocking:
+
+6. **A file renamed away as it is opened is refused.** Its handle names the new name, and the one retry is gone.
+   **run**: `busy.txt` moved to `busy.1` and made again, 2,870 times in 7 s: **860 of 119,375** reads `PlaceMoved`, no
+   link anywhere. That rate takes a rotation in a loop, so it is small in real use, but the message ("a link on the way
+   there was changed") is then wrong. One more open when the handle names something else would cover it.
+7. A real file named `<place> (deleted)`: it is taken for the gone one if it is renamed away between `File.Exists` and the
+   second read of the name, and back. **read**; it needs a yes for one file alone and a sibling made by another, and the
+   window is two calls wide.
+
 ## Bench
 
-After this report.
+To follow, with a listing of the repo and a copy of it.
