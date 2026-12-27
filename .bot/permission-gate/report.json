@@ -190,6 +190,35 @@
         "health": "gate holds; unpack finding with the coder",
         "notes": "bench row pending; List link handling to be reviewed from the decision 35 commit"
       }
+    },
+    {
+      "id": "fa6896e0-ce57-4728-8023-21419afbb813",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T19:58:40.388245Z",
+      "timestamp_end": "2026-12-27T19:58:40.388245Z",
+      "intent": "Break the permission gate",
+      "before": {
+        "assumptions": "The second ask holds",
+        "risk": "Judged place and opened place differ"
+      },
+      "plan": ".bot/permission-gate/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/security/v1/result.md",
+            ".bot/permission-gate/security/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Link swap run on built goals"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one high",
+        "notes": "re-run on the mend"
+      }
     }
   ]
 }

@@ -1,0 +1,38 @@
+{
+  "analyst": "security",
+  "branch": "permission-gate",
+  "timestamp": "2026-12-27T19:58:40.388245Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "path gate",
+      "exposure": "Every file verb of a sub app",
+      "trust_boundary": "An app's own events and links",
+      "mitigations": [
+        "second ask with no events",
+        "stores refused"
+      ],
+      "gaps": [
+        "the judged place is not the opened one"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "high",
+      "category": "path-traversal",
+      "vector": "A link moved between the gate's judgement and the verb's open",
+      "preconditions": "One permission outside, two links in the app's folder",
+      "impact": "Read, list, delete in places never given, the maker's stores included",
+      "affected_files": [
+        "PLang/app/type/item/path/this.Authorize.cs",
+        "PLang/app/type/item/path/file/this.Operations.cs"
+      ],
+      "exploit_sketch": "security/v1/result.md",
+      "proposed_fix": "The verb acts on the place the gate judged",
+      "status": "open"
+    }
+  ],
+  "summary": "The event tricks are closed; a link swap gets past the gate."
+}
