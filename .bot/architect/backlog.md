@@ -457,6 +457,7 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 ### Tests, tooling, runs
 
+- **Three schema tests wait only 10 or 20 seconds** and could go red under load (the tester's 11, `schema`, 2026-12-27): `SchemaPartEdgeTests` line 429, `SchemaChoiceEdgeTests` line 184, `SchemaChoiceTests` line 149. The others of the kind have 60.
 - **Nobody sees a `.pr` that is stale or has no goal, unless it's a test's own** (the tester and plang-builder on `schema` 239, 2026-12-27, by reading). `plang --test` checks the hash of `*.test.goal` files alone. `test/plan/schema/start.goal` called three tests its `.pr` didn't have, and a `.pr` was left in the tree after its goal was split; nothing said so. A C# test beside the walk over all built goals (`BuiltGoalWalkTests`) could fail on both, over `test/` and `os/`. Count first how many are stale today: the rule is that a goal is rebuilt when it's touched, so the check may have to begin with the ones that have no goal.
 - **The decision guard** (doc2): `scripts/verify-decisions.sh` fails `variable-ref-binds-instance` (it greps a moved file); `core.hooksPath` is unset so `.githooks/pre-commit` never runs. The architect's.
 - **The Windows runs** (item-doors 8, bugs, windows): LinkSpotTests, StoresFolderTests, RealPathGateReCheckProbeTests, the sub app containment probes on a case-blind disk, APatchBeforeTheFirstFrame, a stores probe for a case variant (`.DATA\setting`). No full Windows sweep was run at windows' final tip.
