@@ -5,10 +5,17 @@
       "id": "7b0c4f0e-6a57-4e0e-9a0b-2f4f1c9d5e31",
       "bot": "test-designer",
       "timestamp_start": "2026-12-27T13:00:00Z",
+      "timestamp_end": "2026-12-27T16:20:00Z",
       "intent": "Tests for the permission-gate plan, rows 1 to 23",
       "before": { "assumptions": "The gate takes what comes back through the events", "risk": "a test red for the wrong reason" },
       "plan": ".bot/permission-gate/test-designer/v1/plan.md",
-      "actions": []
+      "actions": [
+        { "paths": ["PLang.Tests/Modules/App/Modules/permission/GateFixture.cs", "PLang.Tests/Modules/App/Modules/permission/GateEventTests.cs", "PLang.Tests/Modules/App/Modules/permission/GateStaysTests.cs", "PLang.Tests/Modules/App/Modules/permission/GateListingTests.cs", "PLang.Tests/Modules/App/Modules/permission/GiveBuildTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "rows 2 to 18 and 22" },
+        { "paths": ["PLang.Tests/Shared/Giving.cs", "PLang.Tests/Modules/App/Modules/permission/GiveOptionTests.cs", "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs"], "type": "modify", "category": "test", "confidence": "high", "context": "row 23 and stage 3's named changes; assertions unchanged" },
+        { "paths": ["test/plan/permission-gate/start.goal"], "type": "create", "category": "test", "confidence": "medium", "context": "rows 1, 5, 13, 16, 19, 20, 21 in words; not built yet" },
+        { "paths": [".bot/permission-gate/architect/plan/test.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "Today column for rows 8, 10, 11, 12, 14, as the architect asked" }
+      ],
+      "after": { "status": "tests written; plang tests await the builder", "health": "C# sweep: 27 expected reds, 1 failure from running as root", "notes": "row 13e finding reported to the architect" }
     }
   ]
 }
