@@ -10,7 +10,8 @@ namespace app.type.item.path;
 /// OS lands for it (its <see cref="Location"/>: each link on the way followed), against the filesystem's folders, each
 /// landed once and kept: in the app's own folder (its stores' folder excepted) it may, every verb; in the os folder it may
 /// read and run; anywhere else the permission module answers — a permission this app was given by the app the path is in,
-/// or PermissionDenied. Whatever the actor: nobody is asked.
+/// or PermissionDenied. Whatever the actor. An event of the app's may see the check, ask for a permission, have the check
+/// tried again, and refuse; it never turns a no into a yes.
 /// </summary>
 public partial class @this
 {
@@ -42,13 +43,24 @@ public partial class @this
         // What ships with plang is trusted for what it names itself
         if (named && AskedByOs(context)) return null;
 
-        // the permission module answers: a permission this app was given by the app the path is in, or PermissionDenied
-        var answer = await new global::app.goal.step.action.composed.@this(new global::app.module.permission.check(context)
+        // the check is an action, so the app's events run around it: they may ask for a permission and have the check tried
+        // again, and what they leave it answering can only refuse
+        var answer = await new global::app.goal.step.action.composed.@this(Check(), context).Start(context);
+        if (!answer.Success || answer.Exits) return answer;
+
+        // what opens the place is the permission module's own answer, asked here with no action started, so no event
+        // stands in for it: a permission this app was given by the app the path is in, the one just asked for included
+        var (permission, missing) = context.App.Code.Get<global::app.module.permission.code.IPermission>();
+        if (permission is null) return context.Error(missing!);
+        var given = await permission.Check(Check());
+        return given.Success && !given.Exits ? null : given;
+
+        // the question, on the place and the verb the gate itself holds; each ask its own
+        global::app.module.permission.check Check() => new(context)
         {
             Path = context.Ok(place),
             Verb = context.Ok(new global::app.type.item.choice.@this<Verb>(verb, context.App.type.list[typeof(global::app.type.item.choice.@this<Verb>)])),
-        }, context).Start(context);
-        return answer.Success && !answer.Exits ? null : answer;
+        };
     }
 
     /// <summary>Whether the app may <paramref name="verb"/> this place with no permission asked, whatever the actor: never
