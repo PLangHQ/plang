@@ -169,9 +169,129 @@
           ]
         }
       ]
+    },
+    {
+      "index": 7,
+      "text": "call /plan/permission-gate/module/file/move/AMoveOverASubAppsStoresIsRefused",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "comment": "a folder moved over one that holds a sub app's stores is refused, and nothing is gone",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/file/move/AMoveOverASubAppsStoresIsRefused"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "call /plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "comment": "a folder moved over another of the app's own, with overwrite, replaces it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "call /plan/permission-gate/app/filesystem/folder/TheAppsFoldersAreRead",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "comment": "a step reads the app's folders, and each one's own, its stores' folder not among them",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/app/filesystem/folder/TheAppsFoldersAreRead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "call /plan/permission-gate/module/archive/pack/APackKeepsAnEmptyFolder",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "comment": "a folder packed and unpacked somewhere else still holds its empty folder",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/archive/pack/APackKeepsAnEmptyFolder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "call /plan/permission-gate/module/file/list/AFolderThatIsLinkedIsListedOnce",
+      "line": {
+        "number": 27,
+        "indent": 0
+      },
+      "comment": "a listing of an app with a link to one of its own folders gives each file once",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/file/list/AFolderThatIsLinkedIsListedOnce"
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "a8e1ce568337d7e348e898cf3f172c2d399e12711d5398903d70f72276cd8144"
+  "hash": "6c7340b895a55f614f03d511fde8056d60a545cbae56dc24dbc985c8800f0f63"
 }
