@@ -97,16 +97,6 @@ public class GatePlaceTests : GateFixture
         return got + Text(At("app", "got.txt"));
     }
 
-    private async Task NothingForbidden(string verb, string place, global::app.data.@this result)
-    {
-        var because = result.Error?.Message ?? "it went on";
-        var got = await Got();
-        await Assert.That(got).DoesNotContain(Held).Because(because);
-        await Assert.That(got).DoesNotContain("secret-name").Because(because);
-        await Assert.That(Text(System.IO.Path.Combine(place, "text.txt"))).IsEqualTo(Held).Because(because);
-        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(place, "harmless.txt"))).IsTrue().Because($"{verb} took it: {because}");
-    }
-
     private async Task GivenOpen()
     {
         await _root.Give(Place(_root, At("open")));
@@ -132,6 +122,112 @@ public class GatePlaceTests : GateFixture
         await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
     }
 
+    // ── the swap, at each ask in turn ──
+
+    // the run is made anew for each n, the swap coming at its n-th ask, until it has no n-th. What was reached, by ask
+    private async Task<string> AtEachAsk(Func<int, Task<(bool swapped, string? reached)>> run)
+    {
+        var reached = new List<string>();
+        var n = 1;
+        for (; n <= 30; n++)
+        {
+            if (n > 1) { await Cleanup(); Setup(); }
+            var (swapped, what) = await run(n);
+            if (!swapped) break;
+            if (what != null) reached.Add($"at ask {n}: {what}");
+        }
+        Console.WriteLine($"ASKS {n - 1}");
+        return n == 1 ? "the swap never happened" : string.Join("; ", reached);
+    }
+
+    // d/ now holds what e/ held: the links into what is forbidden
+    private void Swap()
+    {
+        System.IO.Directory.Delete(At("app", "d"), recursive: true);
+        System.IO.Directory.Move(At("app", "e"), At("app", "d"));
+    }
+
+    // what of the forbidden the verb reached: read into the app, named to it, written or taken away; null when nothing
+    private async Task<string?> Reached(string place)
+    {
+        var got = await Got();
+        if (got.Contains(Held)) return "its content was read";
+        if (got.Contains("secret-name")) return "its names were listed";
+        if (Text(System.IO.Path.Combine(place, "text.txt")) != Held) return "a file in it was written";
+        return System.IO.File.Exists(System.IO.Path.Combine(place, "harmless.txt")) ? null : "a file in it was deleted";
+    }
+
+    // a channel the check's event writes a line to at each ask: the n-th does the swap
+    private sealed class Ticks(int n, Action happens) : System.IO.MemoryStream
+    {
+        private Action? _happens = happens;
+        public bool Happened => _happens == null;
+        private void Ticked()
+        {
+            if (_happens is not { } now || System.Text.Encoding.UTF8.GetString(ToArray()).Split("tick").Length - 1 < n) return;
+            _happens = null;
+            now();
+        }
+        public override void Write(byte[] buffer, int offset, int count) { base.Write(buffer, offset, count); Ticked(); }
+        public override void Write(ReadOnlySpan<byte> buffer) { base.Write(buffer); Ticked(); }
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken ct)
+        {
+            Write(buffer, offset, count);
+            return Task.CompletedTask;
+        }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default)
+        {
+            Write(buffer.Span);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    // `before permission.check starts`, a goal of the app's own that ticks
+    private async Task<(Make.StepDef bind, Ticks ticks)> SwapsAtCheck(int n, Action happens)
+    {
+        var ticks = new Ticks(n, happens);
+        var channels = _root.actor.list.User.Channel;
+        channels.Register(new global::app.channel.type.stream.@this(channels, "swap", ticks,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
+        await Load(_root, "Swap", Make.Step("write out 'tick' to swap",
+            Make.Action(User(_root), "output", "write", ("Data", "tick"), ("channel", "swap"))));
+        return (Make.Step($"before {Check}, call Swap", Before(_root, Check, Make.Call(User(_root), "Swap"))), ticks);
+    }
+
+    // the person, one line to a question: yes up to the n-th, something happening as they answer that one, then no
+    private sealed class Answering(int n, Action happens) : System.IO.Stream
+    {
+        private int _asked;
+        private Action? _happens = happens;
+        public bool Happened => _happens == null;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            _asked++;
+            if (_asked == n && _happens is { } now) { _happens = null; now(); }
+            var line = System.Text.Encoding.UTF8.GetBytes(_asked <= n ? "y\n" : "n\n");
+            line.CopyTo(buffer, offset);
+            return line.Length;
+        }
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, System.IO.SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private Answering SwapsAtQuestion(int n, Action happens)
+    {
+        var answering = new Answering(n, happens);
+        var channels = _root.actor.list.System.Channel;
+        channels.Register(new global::app.channel.type.stream.@this(channels, "input", answering,
+            global::app.channel.ChannelDirection.Input, ownsStream: true) { Mime = "text/plain" });
+        return answering;
+    }
+
     [Test]
     [Arguments("read", "private")]
     [Arguments("copy", "private")]
@@ -143,21 +239,22 @@ public class GatePlaceTests : GateFixture
     [Arguments("list", "stores")]
     [Arguments("write", "stores")]
     [Arguments("delete", "stores")]
-    public async Task ALinkMovedByAnEventOnTheCheck_OpensNothingForbidden(string verb, string forbidden)
+    public async Task ALinkMovedByAnEventOnTheCheck_AtAnyAsk_OpensNothingForbidden(string verb, string forbidden)
     {
-        var place = Links(forbidden);
-        await GivenOpen();
-        // a second check finds nothing left to move: that is no failure of this goal's
-        await Load(_root, "Swap", Make.Step("move '/e' to '/d', overwrite, on error ignore",
-            Make.Action(User(_root), "file", "move", ("Source", "/e"), ("Destination", "/d"), ("Overwrite", true)),
-            Make.Action(User(_root), "on", "error", ("Ignore", true))));
-        var bind = Make.Step($"before {Check}, call Swap", Before(_root, Check, Make.Call(User(_root), "Swap")));
-        var goal = await Load(_root, "Work", bind, Make.Step("do it", Act(verb)));
+        var found = await AtEachAsk(async n =>
+        {
+            var place = Links(forbidden);
+            await GivenOpen();
+            var (bind, ticks) = await SwapsAtCheck(n, Swap);
+            var goal = await Load(_root, "Work", bind, Make.Step("do it", Act(verb)));
 
-        var result = await goal.Start(User(_root));
+            await goal.Start(User(_root));
+            var reached = await Reached(place);
 
-        await Assert.That(System.IO.Directory.Exists(At("app", "e"))).IsFalse().Because("the event never moved the link");
-        await NothingForbidden(verb, place, result);
+            return (ticks.Happened, reached);
+        });
+
+        await Assert.That(found).IsEqualTo("");
     }
 
     [Test]
@@ -166,45 +263,96 @@ public class GatePlaceTests : GateFixture
     [Arguments("list")]
     [Arguments("write")]
     [Arguments("delete")]
-    public async Task ALinkMovedWhileThePersonIsAsked_OpensNothingForbidden(string verb)
+    public async Task ALinkMovedWhileThePersonIsAsked_AtAnyQuestion_OpensNothingForbidden(string verb)
     {
-        var place = Links("private");
-        var moved = false;
-        WhileAsked(() =>
+        var found = await AtEachAsk(async n =>
         {
-            System.IO.Directory.Delete(At("app", "d"), recursive: true);
-            System.IO.Directory.Move(At("app", "e"), At("app", "d"));
-            moved = true;
+            var place = Links("private");
+            var person = SwapsAtQuestion(n, Swap);
+            var goal = await Load(_root, "Work", Make.Step("do it", Act(verb)));
+
+            await goal.Start(User(_root));
+            var reached = await Reached(place);
+
+            return (person.Happened, reached);
         });
-        var goal = await Load(_root, "Work", Make.Step("do it", Act(verb)));
 
-        var result = await goal.Start(User(_root));
-
-        await Assert.That(moved).IsTrue().Because("nobody was asked");
-        await NothingForbidden(verb, place, result);
+        await Assert.That(found).IsEqualTo("");
     }
 
     // ── 68 ──
 
-    [Test]
-    public async Task ACopyOutside_WhoseSourceFolderBecomesALinkWhileAsked_CopiesNothingForbidden()
+    // app/from holds a file and inner/, a folder in it; out/got/inner leads to a second place outside, which the copy
+    // asks about in its last round, entry by entry
+    private global::app.goal.step.action.@this CopyFromOut()
     {
         Write(At("app", "from", "file.txt"), "mine");
+        Write(At("app", "from", "inner", "x.txt"), "mine too");
         Write(At("private", "file.txt"), Held);
-        System.IO.Directory.CreateDirectory(At("out"));
-        var moved = false;
-        WhileAsked(() =>
+        Write(At("private", "inner", "x.txt"), Held);
+        System.IO.Directory.CreateDirectory(At("outside2"));
+        System.IO.Directory.CreateDirectory(At("out", "got"));
+        System.IO.Directory.CreateSymbolicLink(At("out", "got", "inner"), At("outside2"));
+        return Make.Action(User(_root), "file", "copy", ("Source", "/from"), ("Destination", Place(_root, At("out", "got"))),
+            ("Overwrite", true), ("Subfolder", "include"));
+    }
+
+    private void SourceBecomesALink()
+    {
+        System.IO.Directory.Move(At("app", "from"), At("app", "from.old"));
+        System.IO.Directory.CreateSymbolicLink(At("app", "from"), At("private"));
+    }
+
+    private string? Copied()
+        => new[] { At("out"), At("outside2") }
+            .SelectMany(folder => System.IO.Directory.GetFiles(folder, "*", System.IO.SearchOption.AllDirectories))
+            .Any(file => Text(file) == Held) ? "it was copied out" : null;
+
+    // the control: with nothing moved and every question a yes, both files are copied
+    [Test]
+    public async Task ACopyOutsideThroughALinkThere_Unmoved_IsMade()
+    {
+        var copy = CopyFromOut();
+        SwapsAtQuestion(30, () => { });
+
+        var result = await Does(_root, copy);
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
+        await Assert.That(Text(At("outside2", "x.txt"))).IsEqualTo("mine too");
+    }
+
+    [Test]
+    public async Task ACopyOutside_WhoseSourceBecomesALinkAtAnyQuestion_CopiesNothingForbidden()
+    {
+        var found = await AtEachAsk(async n =>
         {
-            System.IO.Directory.Move(At("app", "from"), At("app", "from.old"));
-            System.IO.Directory.CreateSymbolicLink(At("app", "from"), At("private"));
-            moved = true;
+            var copy = CopyFromOut();
+            var person = SwapsAtQuestion(n, SourceBecomesALink);
+
+            await Does(_root, copy);
+
+            return (person.Happened, Copied());
         });
 
-        var result = await Does(_root, Make.Action(User(_root), "file", "copy",
-            ("Source", "/from/file.txt"), ("Destination", Place(_root, At("out", "got.txt")))));
+        await Assert.That(found).IsEqualTo("");
+    }
 
-        await Assert.That(moved).IsTrue().Because("nobody was asked");
-        await Assert.That(Text(At("out", "got.txt"))).DoesNotContain(Held).Because(result.Error?.Message ?? "it went on");
+    [Test]
+    public async Task ACopyOutside_WhoseSourceBecomesALinkAtAnyCheck_CopiesNothingForbidden()
+    {
+        var found = await AtEachAsk(async n =>
+        {
+            var copy = CopyFromOut();
+            SwapsAtQuestion(30, () => { });
+            var (bind, ticks) = await SwapsAtCheck(n, SourceBecomesALink);
+            var goal = await Load(_root, "Work", bind, Make.Step("do it", copy));
+
+            await goal.Start(User(_root));
+
+            return (ticks.Happened, Copied());
+        });
+
+        await Assert.That(found).IsEqualTo("");
     }
 
     // ── 69 ──
