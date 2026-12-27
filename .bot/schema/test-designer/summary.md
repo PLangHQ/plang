@@ -108,3 +108,26 @@ a small stack doesn't reach its check. Row 22's escape, U+200B and tag names wai
   `SchemaUncheckedTests.S838_Sweep_Inside` (nine shapes, none taken); the small-stack cases show the process lives.
 - Row 40: not seen red with any part off: (e), and `Index.Of`'s list check (no path found where it changes the answer).
   `Hop.Field`'s `IsAddress` has no case: the build's walk is a new context holding only what the steps set.
+
+**The cuts and mends (241, 242), at 16d6702a6.** Before, after, seen red with what.
+
+| What | Before | After | Red with |
+|---|---|---|---|
+| S525a depths | ~25 s a case, ~591 s of test time | 12 depths, one app each, ~6 s wall | `Pasted` 64 and 1000 in `kind/json/source.cs` (24/24, before and after). The writer's `Nesting` reds nothing, even at all 70 depths |
+| S834 | 39 s alone, 30 child processes | 16 s, 4 processes; all ways at 100, a few at 2,000 | `Reach` guard off in `serializer/Reader.cs` (39 cases) |
+| S822 | 11 + 2 cases | one test, one app | the template's hidden+size filter off; the character filter off |
+| S529 | 10,000 kept orders | 1,000 | address `_opened ??=` made `_opened =` |
+| S239 | | http body carries `%form!type%` | |
+| S308o, S308p | 150 files | 60 | with S531, S212aa, S544: "not looked at again with parts" (5 fail, the same after); S308p: "a write takes the first answer" |
+| S531 options, S531 read back | 150 files, 60 files | 60, and 25 plus numbers 50 and 54 | the same two |
+| S219a whole numbers | least 0.25, timed out under load | least 2.5 | the long's own hash in `number/this.Equality.cs` |
+| S219b dates | one hash, ~11,000 | two hashes' worth, ~22,000 each | `HashCode.Combine` in `datetime/this.cs` |
+| S59 | +24 on measured bytes | 772, 4044, 3507 (Debug), between the two states | one object a field: read 784, write 4056, rows 3530 |
+| S838 sweep | 34/44/54 `not` by 30/45/58 | 40..55 by 45/58, and the refusal says too deep or names the bottom | 221's answer back in `Fit`: 3 of 3 in Debug and Release, at (40, 45), which says `f.next is what it may not be` |
+| Time limits that never finish | 5 to 20 s | 60 s | not re-run red: only the room changed |
+
+S212z, S212aa, S546, S544, S531_EachTypeAValueHas stay at 150: fewer files lost a mutation (S212aa's first is at 119).
+The four kept-and-sent tests are in `test/plan/schema/start.goal`; the builder built it, 46/46 (91442c27c).
+
+**Open:** the schema tests alone are to take 45 to 50 s. Measured 126 s and 123 s with the tester's gate on the
+machine (load up to 42), so not yet measured fairly.
