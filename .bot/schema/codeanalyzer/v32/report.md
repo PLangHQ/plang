@@ -180,3 +180,28 @@ of these shapes in one test, so it doesn't hang on one frame size.
 - **The walk** is clean. **Suites:** Modules 5979 with 1 red (`ATeachingFileThatCantBeRead`, older), Wire 698 and Runtime
   1582 green. `plang --test` and the bench not run this round.
 - a1781427d: a write too deep names the whole; its rows are green.
+
+## Bench at the branch's end (330361317 against a9fe0e380, same machine and sitting, load 7–8, 300 s rests)
+
+No row of a9fe0e380 existed, so it was measured here. Rows in `Tools/Bench/record.md` (`end-*`, `again-*`).
+
+| Number | a9fe0e380 | tip | |
+|---|---|---|---|
+| Sub birth | 0.16 ms, 53 KB | 0.11 ms, 41 KB | better |
+| Root birth | 13.4 ms, 2206 KB | 14.7 ms, 2134 KB | time inside the band (±1.5), bytes better |
+| Sub request | 1.13 ms, 240 KB | 1.03 ms, 209 KB | better |
+| Root request | 31.1 ms, 4038 KB | 24.8 ms, 3613 KB | better; 16 KB over the lowest on record (615f8a5b2, not traced) |
+| Held, sub and root | flat 2.2 / 2.1 MB | flat 2.1 / 2.1 MB | same, after the rest too; no growth |
+| `plang --test` | 4.3, 3.9 s (338 pass) | 4.9, 4.2 s (379 pass, 1 fail, 1 stale) | second round inside the band |
+| Build, incremental | 10.5, 12.7 s | 17.2, 11.9 s | second round inside the band |
+| **Build, clean** | 53.6, 34.2 s | 70.7, 49.9 s | **+16 s, both rounds** |
+| **C# sweep** | 63.8 s | 189.0 s | **3×** |
+
+- **Clean build and sweep have no decision; they are the branch's size.** 5,660 lines added in `PLang/*.cs` and 19,497 in
+  `PLang.Tests/*.cs`. Modules without the schema tests: 3,574 tests in 46 s (runtime2: 3,143 in 53 s). The 2,405 schema
+  tests take 135 s by themselves, some on purpose (deep walks in child processes). Wire and Runtime alone are as before;
+  in the sweep they are slower only beside the longer Modules.
+- **Sweep red:** `ATeachingFileThatCantBeRead`, red on a9fe0e380 too.
+- **`plang --test`, both new with the branch:** `EachRowIsAnOrder` fails (`'dict' and 'text' values cannot be compared
+  with '=='`): its sub goal's `if %order% is order` is built as `==`, last built before 194's line of schema names.
+  `AddATextToAText` is stale (row 35, its `.pr` not built). Both are the builder's.

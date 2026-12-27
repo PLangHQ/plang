@@ -66,6 +66,10 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-27 | runtime2 | a9fe0e380 (again-base) | 7.61 | - | - | - | - | - | - | 3.9 s (338 pass, 0 fail) | - | 34.2 s | 12.7 s |
+| 2026-12-27 | runtime2 | a9fe0e380 (end-base) | 7.74 | 0.16 ms, 53 KB | 13.38 ms, 2206 KB | 1.13 ms, 240 KB | 31.10 ms, 4038 KB | 1.6 → 2.2 → 2.2 → 2.2 → 2.0 | 0.1 → 2.1 → 2.1 → 2.1 → 1.1 | 4.3 s (338 pass, 0 fail) | 63.8 s (red: Modules) | 53.6 s | 10.5 s |
+| 2026-12-27 | schema | 330361317 (again-plang) | 7.17 | - | - | - | - | - | - | 4.2 s (379 pass, 1 fail) | - | 49.9 s | 11.9 s |
+| 2026-12-27 | schema | 330361317 (end-tip) | 7.28 | 0.11 ms, 41 KB | 14.72 ms, 2134 KB | 1.03 ms, 209 KB | 24.82 ms, 3613 KB | 1.5 → 2.1 → 2.1 → 2.1 → 2.0 | 0.1 → 2.1 → 2.1 → 2.1 → 1.1 | 4.9 s (379 pass, 1 fail) | 189.0 s (red: Modules) | 70.7 s | 17.2 s |
 | 2026-12-27 | schema | 964838f7b (stage8) | 42.70 | 0.29 ms, 41 KB | 39.02 ms, 2128 KB | 3.56 ms, 211 KB | 66.40 ms, 3612 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 7.0 s (374 pass, 1 fail) | 298.3 s (red: Modules,Wire) | - | - |
 | 2026-12-26 | schema | 316063c7a (stage7) | 33.17 | - | - | - | - | - | - | 5.3 s (377 pass, 1 fail) | 243.9 s (red: Modules) | - | - |
 | 2026-12-26 | schema | e1eff7661 (stage5-again-2) | 1.90 | 0.15 ms, 41 KB | 16.80 ms, 2127 KB | 1.10 ms, 209 KB | 24.37 ms, 3606 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.0 → 2.0 | - | - | - | - |
