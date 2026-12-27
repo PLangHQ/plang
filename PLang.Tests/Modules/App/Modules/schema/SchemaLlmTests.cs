@@ -1095,6 +1095,46 @@ public class SchemaLlmTests : SchemaFixture
         await Assert.That((await result.Opened("Truncated"))).IsEqualTo(true);
     }
 
+    // ── stage 8, row 38 (225): an answer too deep to check is never taken for a checked one. It comes from outside ──
+
+    private async Task TooDeep(int deep, int nots, bool onASmallStack)
+    {
+        SchemaUncheckedTests.Schemas(File, nots);
+        Answers(SchemaUncheckedTests.Node(deep));
+        await App.type.list.schema.Load("node.schema.json", Ctx);
+        Listen();
+        await Goal("Try", Review("\"node.schema.json\"", ", Limit={retry: 0}"));
+        const string caught = "goal.call(Name=\"Try\"); on.error(Recovery=[variable.set(Name=%message%, Value=%!error.message%), "
+            + "variable.set(Name=%shown%, Value=\"%!error%\"), variable.set(Name=%problems%, Value=%!error.validation.list%)])";
+
+        var result = onASmallStack ? await SchemaUncheckedTests.OnASmallStack(() => Run(caught)) : await Run(caught);
+
+        await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
+        await Assert.That(await IsSet("message")).IsTrue().Because("the step should stop");
+        // said by the error itself or by what it lists
+        await Assert.That(await Held("message") + await Held("problems")).Contains("deep");
+        await Assert.That(await IsSet("review")).IsFalse();
+        await Succeeds("output.write(Data=%shown%)", "output.write(Data=%message%)", "output.write(Data=%problems%)");
+        await Assert.That(Output).DoesNotContain(SchemaUncheckedTests.Secret);
+    }
+
+    [Test]
+    public async Task S838_AnAnswerPast64_Stops() => await TooDeep(deep: 70, nots: 2, onASmallStack: false);
+
+    [Test, Explicit]
+    public async Task S838_AnAnswerOutOfStack_Inside() => await TooDeep(deep: 50, nots: 20, onASmallStack: true);
+
+    [Test] // security's size, which runs out whichever thread the answer is checked on
+    public async Task S838_AnAnswerOfSecuritysSize_Stops()
+        => await Alone<SchemaLlmTests>(nameof(S838_AnAnswerOfSecuritysSize_Inside), memory: 1L << 31);
+
+    [Test, Explicit]
+    public async Task S838_AnAnswerOfSecuritysSize_Inside() => await TooDeep(deep: 58, nots: 54, onASmallStack: false);
+
+    [Test]
+    public Task S838_AnAnswerOutOfStack_Stops()
+        => Alone<SchemaLlmTests>(nameof(S838_AnAnswerOutOfStack_Inside), memory: 1L << 31);
+
     // ── 25: the answer says which schema it was asked with (168) ──
 
     [Test]

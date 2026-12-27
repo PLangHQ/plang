@@ -80,6 +80,11 @@ public class SchemaNamesTests : RefusedAnswerBuildTests
     [Arguments("two words.schema.json")]
     [Arguments("two\nlines.schema.json")]
     [Arguments("aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggggggggghhhhhhhhhhiiiiiiiiiijjjjjjjjjj.schema.json")]
+    // (226) a carriage return, an escape, a zero width space, a tag character
+    [Arguments("two\rreturns.schema.json")]
+    [Arguments("esc\u001bape.schema.json")]
+    [Arguments("zero\u200bwidth.schema.json")]
+    [Arguments("tag\U000E0041ged.schema.json")]
     public async Task S822_WhatAStepCantWriteAsAWord_IsNotTold(string name)
     {
         File("createUser.schema.json");
@@ -91,6 +96,19 @@ public class SchemaNamesTests : RefusedAnswerBuildTests
         await Assert.That(string.Join("\n", Lines(beside))).IsEqualTo(Line + " createUser");
         // and it adds no line of its own
         await Assert.That(beside.Split('\n').Length).IsEqualTo(alone.Split('\n').Length);
+    }
+
+    // letters of any language, a hyphen, an underscore and digits are a word (226)
+    [Test]
+    [Arguments("pöntun")]
+    [Arguments("my-order_2")]
+    public async Task S822_AWordAStepCanWrite_IsTold(string name)
+    {
+        File(name + ".schema.json");
+
+        var lines = Lines(await Asked("a"));
+
+        await Assert.That(string.Join("\n", lines)).IsEqualTo(Line + " " + name);
     }
 
     [Test]
