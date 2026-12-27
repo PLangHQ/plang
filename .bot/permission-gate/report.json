@@ -97,14 +97,14 @@
     {
       "id": "698604ca-a5fb-44f7-8644-1428f60517a2",
       "bot": "coder",
-      "timestamp_start": "2026-12-27T12:00:00Z",
+      "timestamp_start": "2026-12-27T16:37:05+00:00",
       "timestamp_end": "2026-12-27T18:29:58Z",
       "intent": "Build the five stages of the permission-gate plan",
       "before": {
         "assumptions": "What comes back through the events is taken as the answer",
         "risk": "A caller that reads a waiting question as a yes"
       },
-      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "plan": ".bot/permission-gate/coder/v1/plan.md",
       "actions": [
         {
           "paths": [
