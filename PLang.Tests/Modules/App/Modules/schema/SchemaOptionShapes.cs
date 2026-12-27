@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Modules.schema;
 /// stands there, and a path beside it that no option has.</summary>
 public static class SchemaOptionShapes
 {
-    public sealed record Shape(string File, string Data, string Added, string Value, string Nothing);
+    public sealed record Shape(string File, string Data, string Added, string Value, string Nothing, string? Beside = null);
 
     /// <summary>The file one shape builds on.</summary>
     public const string Base = """{"type":"object","properties":{"street":{"type":"string"},"geo":{"type":"object","properties":{"lat":{"type":"string"}}}}}""";
@@ -63,7 +63,7 @@ public static class SchemaOptionShapes
         ["12 a then says more of additionalProperties"] = new("""
             {"type":"object","additionalProperties":{"type":"object","properties":{"b":{"type":"string"}}},
              "if":{"minProperties":1},"then":{"additionalProperties":{"properties":{"c":{"type":"string"}}}}}
-            """, """{"zz":{"b":"b","c":"c"}}""", "%form.zz.b%", "b", "%form.zz.nope%"),
+            """, """{"zz":{"b":"b","c":"c"}}""", "%form.zz.c%", "c", "%form.zz.nope%", Beside: "%form.zz.b%"),
     };
 
     /// <summary>A list, with an option that says more of each row.</summary>

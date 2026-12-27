@@ -411,9 +411,10 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         File("base.schema.json", global::PLang.Tests.App.Modules.schema.SchemaOptionShapes.Base);
         File("option.schema.json", shape.File);
 
-        await Builds(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")",
+        string[] beside = shape.Beside is { } path ? [$"output.write(Data={path})"] : [];
+        await Builds(Goal(["variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")",
             $"output.write(Data={shape.Added})", $"variable.set(Name={shape.Added}, Value=\"5500\")",
-            $"output.write(Data={shape.Nothing})"));
+            $"output.write(Data={shape.Nothing})", .. beside]));
     }
 
     [Test] // a loop's item is a row, of which an option may say more
@@ -459,6 +460,99 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Stops(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")",
             $"output.write(Data={path})"), word);
     }
+
+    // ── 31: a field handed on is still of its schema (216) ──
+
+    // `order` with rows and an address; with `options`, an `anyOf` option says more of each, with a name only it has
+    private void Handed(bool options)
+        => File("handed.schema.json", """
+            {"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}},
+             "address":{"type":"object","properties":{"street":{"type":"string"}}}}
+            """ + (options ? """
+            ,"anyOf":[{"properties":{"items":{"items":{"properties":{"extra":{"type":"string"}}}},
+             "address":{"properties":{"zip":{"type":"string"}}}}}]
+            """ : "") + "}");
+
+    private const string Order = "variable.set(Name=%order%, Value=%request%, Type=\"handed.schema.json\")";
+    private static string Loop(string name) => $"loop.foreach(Collection=%order.items%); output.write(Data=%item.{name}%)";
+    private const string Address = "variable.set(Name=%address%, Value=%order.address%)";
+
+    [Test]
+    public async Task S831_ARowOfAFieldHandedToALoop_IsOfItsSchema()
+    {
+        Handed(options: false);
+
+        await Stops(Goal(Order, Loop("nme")), "nme", "name");
+    }
+
+    [Test]
+    public async Task S831_AFieldSetToAVariable_IsOfItsSchema()
+    {
+        Handed(options: false);
+
+        await Stops(Goal(Order, Address, "output.write(Data=%address.stret%)"), "stret", "street");
+    }
+
+    [Test]
+    [Arguments(false, "name", "street")]
+    [Arguments(true, "name", "street")]
+    [Arguments(true, "extra", "zip")]
+    public async Task S831_AFieldHandedOn_TheRightNamesBuild(bool options, string row, string address)
+    {
+        Handed(options);
+
+        await Builds(Goal(Order, Loop(row), Address, $"output.write(Data=%address.{address}%)"));
+    }
+
+    // ── 32: a name in brackets (216) ──
+
+    private void Bracketed(string rest)
+        => File("bracket.schema.json", """
+            {"type":"object","properties":{"a":{"type":"object","properties":{"b":{"type":"string"}}},
+             "items":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}}
+            """ + rest + "}");
+
+    private const string Named = "variable.set(Name=%form%, Value=%request%, Type=\"bracket.schema.json\")";
+    private const string Others = ",\"additionalProperties\":{\"type\":\"object\",\"properties\":{\"c\":{\"type\":\"string\"}}}";
+
+    [Test]
+    [Arguments("", "%form[\"a\"].phnoe%", "phnoe")]
+    [Arguments(Others, "%form[\"a\"].phnoe%", "phnoe")]
+    [Arguments(",\"additionalProperties\":false", "%form[\"nope\"]%", "nope")]
+    [Arguments("", "%form.items[\"0\"].phnoe%", "phnoe")]   // the run reads "0" as the first row, and stops the name
+    public async Task S832_AWrongNameInBrackets_Stops(string rest, string path, string word)
+    {
+        Bracketed(rest);
+
+        await Stops(Goal(Named, $"output.write(Data={path})"), word);
+    }
+
+    [Test]
+    [Arguments("", "%form[\"a\"].b%")]
+    [Arguments(Others, "%form[\"a\"].b%")]
+    [Arguments("", "%form[%key%].phnoe%")]                  // the key isn't known
+    [Arguments("", "%form.items[\"0\"].name%")]
+    public async Task S832_ARightOrUnknownNameInBrackets_Builds(string rest, string path)
+    {
+        Bracketed(rest);
+
+        await Builds(Goal(Named, $"output.write(Data={path})"));
+    }
+
+    // ── 33: an empty text in the build's store isn't the real one (217) ──
+
+    [Test]
+    [Arguments("variable.set(Name=%x%, Value=%y%, Type={name: \"list\", kind: \"text\"})",
+        "loop.foreach(Collection=%x%); list.range(From=1, To=%item%)")]
+    [Arguments("variable.set(Name=%digits%, Value=[\"1\", \"2\"])",
+        "list.join(ListName=%digits%, Separator=\"\"); variable.set(Name=%n%, Value=%!data%)", "list.range(From=1, To=%n%)")]
+    [Arguments("terminal.start(App=\"nproc\"); variable.set(Name=%n%, Value=%!data%)", "list.range(From=1, To=%n%)")]
+    public async Task S833_ATextTheBuildHasOnlyEmpty_Builds(params string[] steps)
+        => await Builds(Goal(steps));
+
+    [Test]
+    public async Task S833_AListHandedToANumber_StillStops()
+        => await Stops(Goal("variable.set(Name=%x%, Value=[1, 2])", "list.range(From=1, To=%x%)"), "To", "%x%");
 
     // ── 11: a goal that hasn't changed isn't built again, whatever its schema's file says now (3) ──
 
