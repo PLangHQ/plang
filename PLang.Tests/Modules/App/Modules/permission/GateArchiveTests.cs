@@ -115,6 +115,67 @@ public class GateArchiveTests : GateFixture
         await Assert.That(System.IO.Directory.Exists(At("app", "theirs", "B"))).IsFalse();
     }
 
+    // ── 51 ──
+
+    // the folder alone is given: it lists, and the read of the file in it asks
+    [Test]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackWhereAFilesQuestionWaits_AnswersTheQuestion_AndLeavesNoArchive(string format)
+    {
+        Write(At("outside", "a.txt"), Held);
+        await _root.Give(Place(_root, At("outside")), Verb.read);
+
+        var ran = await Waiting(Make.Action(User(_root), "archive", "pack",
+            ("Value", Place(_root, At("outside"))), ("Format", format), ("To", Place(_root, At("app", "out." + format)))));
+
+        await Waits(ran);
+        await Assert.That(System.IO.File.Exists(At("app", "out." + format))).IsFalse();
+    }
+
+    // ── 52 ──
+
+    // the entries the archive holds, by name as written
+    private static List<string> Entries(string archive, string format)
+    {
+        var names = new List<string>();
+        using var stream = System.IO.File.OpenRead(archive);
+        if (format == "zip")
+        {
+            using var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read);
+            names.AddRange(zip.Entries.Select(entry => entry.FullName));
+        }
+        else
+        {
+            using var tar = new TarReader(stream);
+            while (tar.GetNextEntry() is { } entry) names.Add(entry.Name);
+        }
+        return names;
+    }
+
+    [Test]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APack_KeepsAnEmptyFolder_AndWritesEachFolderOnce(string format)
+    {
+        System.IO.Directory.CreateDirectory(At("app", "photos", "empty"));
+        Write(At("app", "photos", "full", "a.txt"), "a");
+        var archive = At("app", "out." + format);
+
+        var packed = await Does(_root, Make.Action(User(_root), "archive", "pack",
+            ("Value", Place(_root, At("app", "photos"))), ("Format", format), ("To", Place(_root, archive))));
+        await packed.IsSuccess();
+        var unpacked = await Does(_root, Unpack(_root, archive, At("app", "elsewhere")));
+        await unpacked.IsSuccess();
+
+        var names = Entries(archive, format).Select(name => name.TrimEnd('/')).ToList();
+        await Assert.That(names.Count).IsEqualTo(names.Distinct().Count()).Because(string.Join(", ", names));
+        await Assert.That(System.IO.Directory.GetFiles(At("app", "elsewhere"), "a.txt", SearchOption.AllDirectories).Length).IsEqualTo(1);
+        var empty = System.IO.Directory.GetDirectories(At("app", "elsewhere"), "empty", SearchOption.AllDirectories);
+        await Assert.That(empty.Length).IsEqualTo(1).Because(string.Join(", ", names));
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(empty[0])).IsEmpty();
+    }
+
     // ── 50 ──
 
     // a program named by its path outside the root app: one that is there, and one that isn't

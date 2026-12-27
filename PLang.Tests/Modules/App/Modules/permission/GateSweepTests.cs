@@ -52,18 +52,24 @@ public class GateSweepTests : GateFixture
 
     // ── 28b ──
 
+    // the folder holds what is moved, so the move is refused for that, whatever else is in there
     [Test]
-    public async Task AMoveOverTheAppsOwnFolder_IsRefused_AndNothingIsGone()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AMoveOverTheAppsOwnFolder_IsRefused_AndNothingIsGone(bool build)
     {
         Write(At("app", "tmp", "new.txt"), "new");
         Write(At("app", ".data", "kept.key"), "the key");
+        using var building = new global::app.actor.context.@this(_root, _root.actor.list.User, parent: User(_root),
+            filesystem: new Overlay(_root.filesystem));
+        var goal = await Load(_root, "Work", Make.Step("do it", Move(_root, At("app", "tmp"), At("app"))));
 
-        var result = await Does(_root, Move(_root, At("app", "tmp"), At("app")));
+        var result = await goal.Start(build ? building : User(_root));
 
         await Assert.That(System.IO.File.Exists(At("app", ".data", "kept.key"))).IsTrue().Because(result.Error?.Message ?? "it went on");
         await Assert.That(System.IO.File.Exists(At("app", "secret.txt"))).IsTrue();
         await Assert.That(System.IO.File.Exists(At("app", "tmp", "new.txt"))).IsTrue();
-        await Assert.That(result.Error is global::app.error.StoreDenied).IsTrue().Because(result.Error?.Message ?? "it went on");
+        await Assert.That(result.Error?.Key).IsEqualTo("MoveOverItself").Because(result.Error?.Message ?? "it went on");
     }
 
     // a build's filesystem deletes the same way, in memory

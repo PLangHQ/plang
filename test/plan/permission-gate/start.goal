@@ -21,3 +21,5 @@ Start
 - call /plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough
 / a step reads the app's folders, and each one's own, its stores' folder not among them
 - call /plan/permission-gate/app/filesystem/folder/TheAppsFoldersAreRead
+/ a folder packed and unpacked somewhere else still holds its empty folder
+- call /plan/permission-gate/module/archive/pack/APackKeepsAnEmptyFolder
