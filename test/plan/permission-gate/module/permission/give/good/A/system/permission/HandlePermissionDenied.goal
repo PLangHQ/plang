@@ -1,7 +1,7 @@
 / A's own answer to a refusal of a place in its folder: the first ask is given for good; a second is refused.
 HandlePermissionDenied
-- if file 'workspace/answered.txt' exists, call AskedAgain
-- write "answered" to file 'workspace/answered.txt'
+- if file '/workspace/answered.txt' exists, call AskedAgain
+- write "answered" to file '/workspace/answered.txt'
 - give %identity% permission to %verb% %path% for good, return it
 
 AskedAgain

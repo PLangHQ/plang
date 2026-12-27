@@ -1,5 +1,5 @@
 / The holder: B reads A's file twice in one run; A gives at the first ask, and would refuse a second.
 Start
-- delete file 'workspace/answered.txt', on error 'NotFound' ignore
+- delete file '/workspace/answered.txt', on error 'NotFound' ignore
 - run app '/B', goal=Start, write to %content%
 - assert %content% contains "what A holds", "B read A's file twice, A asked once"
