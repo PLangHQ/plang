@@ -10,7 +10,7 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 |---|---|
 | 1, the gate | built, 7d593e80c and c7948d280, read by the architect; the review comes with the coder's report |
 | 2, the listing | built, c237d2cd5 and 27c390af6 (15), 27c390af6 read by the architect; `folder.list` (16) left |
-| 3, how long a permission lasts | pending |
+| 3, how long a permission lasts | built, 744bda5b8, read by the architect; its goals are with the builder |
 | 4, what the sweep found on the gate | pending |
 
 ## Decisions
