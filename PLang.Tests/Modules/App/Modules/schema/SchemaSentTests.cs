@@ -271,12 +271,17 @@ public class SchemaSentTests : SchemaFixture
         from way in Ways
         select (shape, stands, way);
 
+    // the depths that can answer differently: the smallest; 32 and 33, where json stops being pasted and is quoted; and
+    // those where one pasted too deep would pass what plang's readers read (64), which with what stands around it is from
+    // 54 up, the way it is kept and where it stands deciding which (241)
+    private static readonly int[] Differing = [1, 2, 32, 33, 54, 55, 61, 62, 63, 64, 65, 70];
+
     [Test]
     [MethodDataSource(nameof(Depths))]
     public async Task S525a_UnreadJson_AtEveryDepth_ReadsBackAsItCame_OrWithTheErrorItGave(string shape, string stands, string way)
     {
         var wrong = new List<string>();
-        for (var depth = 1; depth <= 70 && wrong.Count < 5; depth++)
+        foreach (var depth in Differing)
         {
             // an app of its own for each depth: a snapshot takes every variable, and none is left of the depth before
             Another();
@@ -299,7 +304,7 @@ public class SchemaSentTests : SchemaFixture
             catch (Exception broke) { wrong.Add($"{depth}: {Short(broke.Message)}"); }
         }
 
-        await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
+        await Assert.That(string.Join("\n", wrong.Take(5))).IsEqualTo("");
 
         static string Short(string said) => said.Length > 200 ? said[..200] : said;
     }
