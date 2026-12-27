@@ -104,7 +104,7 @@ The `if` stops with `VariableNotFound`, and the error says the ways out:
 - give it a value: `set default %user.phone% to empty`
 - say what the data may hold, with a [schema](../Documentation/v0.2/schema.md): a field the schema has and the data doesn't is empty, and one neither has stops the step. In a dict `as dict of number`, any missing name is empty.
 
-A field that is there and holds null is empty. A filter on rows (`where phone is empty`) names no variable, so a row without the field is matched as before. (From `test/plan/schema/`.)
+A field that is there with nothing in it is empty, and stops nothing. A filter on rows (`where phone is empty`) names no variable, so a row without the field is matched as before. (From `test/plan/schema/`.)
 
 ### What a called goal is given
 

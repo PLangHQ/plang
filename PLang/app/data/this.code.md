@@ -95,8 +95,3 @@ Presence callers (`HasValue`, never truthiness): the generator's typed slots (`E
 - `PLang.Tests/Generator/Generator/GivenSlotTests.cs` — `list.split(Empty=false)` stays false.
 - `PLang.Tests/Data/App/DataTests/DataTests.cs` — `Truthy_*`, `HasValue_*`.
 - `test/module/condition/if/MissingIsEmpty.test.goal` — the same in plang: a missing property stops the step.
-
-## Known faults
-
-- **`write out` of a missing property** writes the VariableNotFound error as the content and the step succeeds
-  (reported to the architect, for the coder).

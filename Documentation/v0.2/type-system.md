@@ -221,6 +221,10 @@ consequences:
   `ReferenceEquals`; a future coder pass will tighten this. Today, the
   only correct way to get the sentinel is `type.@this.Null`.
 
+## A type's schema
+
+A type carries `{Name, Kind, Strict, Template, Schema}`. A schema says which fields a value has and what each may hold, beside the kind: `{name: dict, schema: createUser}` is a dict. A dict can be of one type as a list can (`dict<number>`). `app/type/schema/` holds a schema, its reader and the app's list of them; `app/type/rule/` is what every rule is, with each rule under the type it is about (`type/item/<type>/rule/`). Whether a value is a `<word>` is the value's to answer (`item.Is(name, context)`). For the step writer: [schema](schema.md).
+
 ## `dict.@this` and `list.@this` — native PLang collection types
 
 `dict.@this` (`PLang/app/type/dict/this.cs`) and `list.@this`

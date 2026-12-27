@@ -6,7 +6,9 @@ Work with lists (arrays) and collections. Lists are ordered, zero-indexed, and c
 
 ### add
 
-Add an item to a list. Creates the list if the variable was never set or holds null.
+Add an item to a list. Creates the list if the variable was never set or is empty. An empty text is a text, so adding to it is refused.
+
+An item added to a list of a [schema](../../Documentation/v0.2/schema.md#later-writes) is checked first: one that doesn't fit stops the step, and the list is as it was.
 
 ```plang
 / Build a list

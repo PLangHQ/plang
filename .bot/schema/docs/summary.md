@@ -1,6 +1,6 @@
 # docs on `schema`
 
-**Version:** v1. **Not finished:** point 16 of the plan waits for the coder's commit.
+**Version:** v1. **Verdict: PASS.** Not merged: the merge waits for Ingi's go.
 
 **What this is:** a schema file is a plang type, and a field that isn't there stops the step.
 

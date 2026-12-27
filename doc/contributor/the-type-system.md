@@ -12,9 +12,13 @@ Ordering and equality belong to the value: every value compares through `Compare
 
 ## A type is a value too
 
-A type is `app.type.@this` (`PLang/app/type/this.cs:32`). It carries `{Name, Kind, Strict}` and the facts of the type (`:9-19`). `Name` is the family ("text", "number", "image"). `Kind` is the optional refinement ("md", "gif", "int"). `Strict` turns the kind into a requirement. A program reaches a type as `%!app.type["text"]%` (`type/this.cs:21-23`).
+A type is `app.type.@this` (`PLang/app/type/this.cs:32`). It carries `{Name, Kind, Strict, Template, Schema}` and the facts of the type. `Name` is the family ("text", "number", "image"). `Kind` is the optional refinement ("md", "gif", "int"). `Strict` turns the kind into a requirement. `Schema` says which fields a value has and what each may hold, so a createUser is a dict with a schema ([schema](../../Documentation/v0.2/schema.md)). A dict can be of one type as a list can (`dict<number>`). A program reaches a type as `%!app.type["text"]%` (`type/this.cs:21-23`).
 
-A type is itself an `item` (`type/this.cs:27-31`): it can be held in a variable and written in a `.goal`. It writes its identity as `{name, kind?, strict?, template?}` (`:38-51`).
+A type is itself an `item` (`type/this.cs:27-31`): it can be held in a variable and written in a `.goal`. It writes its identity as `{name, kind?, strict?, template?}`, and in Store its `schema` too.
+
+Whether a value is a `<word>` is the value's own to answer (`item.Is(name, context)`), so a createUser answers yes to `createUser` and to `dict`.
+
+`PLang/app/type/schema/` holds a schema, its reader and the app's list of them. `PLang/app/type/rule/` is what every rule is; each rule is a class under the type it is about (`type/item/text/rule/`, `number/rule/`, `list/rule/`, `dict/rule/`).
 
 The app's types are in `app.type.list`, a layer over what the app is made from, so `text` is one object in every app made from the same code (`Documentation/v0.2/apps.md`, "An app is made from an origin").
 

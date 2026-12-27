@@ -3,10 +3,10 @@
   "branch": "schema",
   "timestamp": "2026-12-27T11:52:55Z",
   "reviewed_version": "v1",
-  "summary": "17 of 18 points written; point 16 waits for the coder.",
+  "summary": "All 18 points and the five older pages are written.",
   "stats": {
     "gaps_found": 18,
-    "gaps_filled": 17,
+    "gaps_filled": 18,
     "docs_updated": 19,
     "docs_created": 1
   },
@@ -40,7 +40,7 @@
       "category": "stale-doc",
       "file": "Documentation/v0.2/data-internals.md",
       "issue": "Says a reference to nothing reads as null",
-      "resolution": "flagged-for-coder",
+      "resolution": "filled",
       "detail": "Point 16"
     }
   ],

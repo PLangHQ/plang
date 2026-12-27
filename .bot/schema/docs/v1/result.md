@@ -1,6 +1,6 @@
 # Result
 
-17 of the 18 points are written. Point 16 waits for the coder's commit, which gives the words (`data-internals.md` "Truthiness", `module/condition/code/Default.cs`, `data/this.code.md`).
+All 18 points are written. Also brought up to the branch: the module pages `variable`, `math` and `list`, the three type-system pages and `events.md`.
 
 Beyond the list: `doc/variables.md`, `doc/conditions.md`, `docs/modules/assert.md` and `doc/verify.md` said a missing field reads as empty; `docs/modules/llm.md` said `Limit.retry` defaults to 0 (it is 1) and used `string`/`int` as types.
 

@@ -186,6 +186,8 @@ Full rule + tests:
 `TypeFoldRead_OnPrimitiveEntity_DoesNotThrow_EvenWithoutContext`,
 `ClrType_OnUnstampedDomainType_ReturnsNull`).
 
+A type carries `{Name, Kind, Strict, Template, Schema}`. `Schema` is null for a type whose values have no stated fields; `app/type/schema/` holds it and `app/type/rule/` is what its rules are. A dict can be of one type as a list can, and `is <word>` is the value's to answer (`item.Is(name, context)`). See [schema](schema.md).
+
 ## CallStack — the execution spine
 
 `app/callstack/`. Every `app.Run(action, ctx)` pushes a `Call` frame whose

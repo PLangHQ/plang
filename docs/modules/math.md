@@ -4,6 +4,21 @@ Arithmetic operations and number functions. All operations preserve the input nu
 
 `int`, `long`, `decimal`, and `double` are *kinds* of one PLang type — `number`. Math actions return `number`; the kind is preserved when it can be and promoted when an operation needs more range. Behaviour is configurable (Lenient default; Strict throws on overflow) — see **Number Policy** below.
 
+## A calculation on a variable
+
+A calculation on a variable that names no other place for its answer changes that variable. One that names a place leaves it as it was.
+
+```plang
+- set %price% = 10
+- multiply %price% by 2
+- assert %price% equals 20
+- multiply %price% by 2, write to %total%
+- assert %total% equals 40
+- assert %price% equals 20
+```
+
+(`test/module/math/ACalculationOnAVariableChangesIt.test.goal`)
+
 ## Actions
 
 ### add

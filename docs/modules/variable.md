@@ -22,12 +22,24 @@ Store a value in a variable.
 / Arrays
 - set %colors% = ["red", "green", "blue"]
 
-/ With explicit type
-- set %count% = '42', type 'int'
-
 / Set only when unset — useful for goal parameters with a fallback default
 - set default %path% = '.'
 ```
+
+#### `as`: a type or a schema
+
+`as` makes the value that type, or stops the step and leaves the variable as it was.
+
+```plang
+- set %count% = "42" as number
+- set %form% = %request% as createUser.schema.json
+- set %contact% = %request% as {name: text, phone: text}
+- set %orders% = %rows% as list of order.schema.json
+- set %price% = %rates% as dict of number
+- validate %data% as createUser.schema.json
+```
+
+`validate %data% as …` is the same as `set %data% = %data% as …`. A later write is checked too: with `%form%` a createUser whose schema asks for an age of at least 18, `set %form.age% = 12` stops and `%form%` is as it was. What a schema is: [schema](../../Documentation/v0.2/schema.md).
 
 **Parameters:**
 
