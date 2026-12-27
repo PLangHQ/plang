@@ -32,11 +32,13 @@ public sealed class @this : tar.@this
         if (folder == null) return refused!;
         if (entry.Leaf == Opaque)
         {
-            if (!context.Filesystem.IsFolder(folder)) return context.Ok();
+            var stat = await folder.Stat(context);
+            if (!stat.Success || stat.Exits) return stat;
+            if ((await stat.Value())!.IsFile != false) return context.Ok();
             // all it holds: its files, its folders and its links
-            foreach (var held in new[] { global::app.type.item.path.Entry.file, global::app.type.item.path.Entry.folder })
+            foreach (var kind in new[] { global::app.type.item.path.Entry.file, global::app.type.item.path.Entry.folder })
             {
-                var listed = await folder.List("*", false, context, held);
+                var listed = await folder.List("*", false, context, kind);
                 if (!listed.Success || listed.Exits) return listed;
                 foreach (var child in (await listed.Value())!.Items())
                     if (child is File gone && await gone.Clear(context) is { } kept) return kept;

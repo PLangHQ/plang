@@ -309,9 +309,9 @@ public class ArchiveActionTests : IDisposable
     private sealed class Closed(global::app.type.item.path.file.filesystem.@this disk, string closed)
         : global::app.type.item.path.file.filesystem.@this(disk)
     {
-        public override IEnumerable<global::app.type.item.path.file.@this> List(global::app.type.item.path.file.@this at, string pattern, bool recursive)
+        protected internal override IEnumerable<global::app.type.item.path.file.@this> List(global::app.type.item.path.file.@this at, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
             => at.Absolute == closed ? throw new UnauthorizedAccessException($"Access to the path '{closed}' is denied.")
-                : base.List(at, pattern, recursive);
+                : base.List(at, pattern, recursive, entry);
     }
 
     [Test]

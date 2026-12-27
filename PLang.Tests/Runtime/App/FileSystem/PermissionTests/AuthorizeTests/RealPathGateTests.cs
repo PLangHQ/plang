@@ -96,7 +96,7 @@ public class RealPathGateTests : System.IAsyncDisposable
     private sealed class Counting(global::app.type.item.path.file.filesystem.@this disk) : global::app.type.item.path.file.filesystem.@this(disk)
     {
         public int Links { get; set; }
-        public override string? Link(global::app.type.item.path.file.@this p) { Links++; return base.Link(p); }
+        protected internal override string? Link(global::app.type.item.path.file.@this p) { Links++; return base.Link(p); }
     }
 
     // one gate call reads where the OS lands for the path once: each part of it asked about once (the app's folders

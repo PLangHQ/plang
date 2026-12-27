@@ -64,6 +64,18 @@ public class FilesystemBanTests
         await Assert.That(Refused(Handler("disk.IsFile(\"x\")"), Path)).IsFalse();
     }
 
+    // the build looks only at a use of a name it knows, so a method the filesystem gets has to be one of them
+    [Test]
+    public async Task EveryMethodOfTheFilesystem_IsLookedAt()
+    {
+        var disk = typeof(global::app.type.item.path.file.filesystem.@this);
+        var methods = disk.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+            .Where(method => method.IsVirtual && !method.IsSpecialName).Select(method => method.Name);
+
+        await Assert.That(string.Join(", ", methods.Except(PLang.Generators.Diagnostics.Plng007.Names))).IsEqualTo("");
+    }
+
     [Test]
     public async Task AModuleThatReadsAFolderOfTheFilesystem_Builds()
     {

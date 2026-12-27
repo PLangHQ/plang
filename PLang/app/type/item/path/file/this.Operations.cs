@@ -160,9 +160,8 @@ public partial class @this
             List<@this> entries, under;
             try
             {
-                entries = filesystem.List(folder, pattern.ToString(), recursive: false)
-                    .Where(entry == Entry.folder ? filesystem.IsFolder : filesystem.IsFile).ToList();
-                under = recursive.Value ? filesystem.List(folder, "*", recursive: false).Where(filesystem.IsFolder).ToList() : [];
+                entries = filesystem.List(folder, pattern.ToString(), recursive: false, entry).ToList();
+                under = recursive.Value ? filesystem.List(folder, "*", recursive: false, Entry.folder).ToList() : [];
             }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
             {
@@ -182,8 +181,10 @@ public partial class @this
         // leads nowhere
         bool Shows(@this at) => (filesystem.Link(at) is null ? at : at.Location(filesystem)) is { } place && !place.IsStore(filesystem);
 
-        // an entry is this folder combined with its place under it — typed text included
-        data.@this Named(@this at) => new("", Combine(at.Absolute[top.Absolute.Length..]), context: context);
+        // an entry is this folder combined with its place under it — typed text included; a folder asked for is one, with
+        // a list of its own
+        data.@this Named(@this at) => new("", Combine(at.Absolute[top.Absolute.Length..]) is var path && entry == Entry.folder
+            ? new folder.@this((@this)path) : path, context: context);
 
         data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>> Answer()
         {
@@ -203,12 +204,8 @@ public partial class @this
 
     // --- Writes --------------------------------------------------------------
 
-    public override async Task<data.@this<global::app.type.item.path.@this>> WriteText(string content, actor.context.@this context)
-    {
-        if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);
-        await context.Filesystem.Write(this, Encoding.UTF8.GetBytes(content), overwrite: true);
-        return context.Ok<global::app.type.item.path.@this>(this);
-    }
+    public override Task<data.@this<global::app.type.item.path.@this>> WriteText(string content, actor.context.@this context)
+        => WriteBytes(Encoding.UTF8.GetBytes(content), overwrite: true, context);
 
     /// <summary>
     /// The write door, the file reference's value door mirrored: the file's extension is a format, and the format
@@ -286,6 +283,17 @@ public partial class @this
             return (null, context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404)));
         return (await context.Filesystem.Open(this), null);
     }
+
+    /// <summary>What the link here says, as it is written; empty when this is no link. Judged as a read of the entry
+    /// itself, never of what it leads to.</summary>
+    internal async Task<data.@this<global::app.type.item.text.@this>> Link(actor.context.@this context)
+        => await Authorize(Verb.read, Spot(context.Filesystem), context) is { } early
+            ? data.@this<global::app.type.item.text.@this>.From(early)
+            : context.Ok<global::app.type.item.text.@this>(context.Filesystem.Link(this) ?? "");
+
+    /// <summary>Whether a file is here to run. No permission is asked, so only the terminal asks it: of a name it looks
+    /// for on the machine's PATH, and of a program its step was let run.</summary>
+    internal bool IsProgram(global::app.type.item.path.file.filesystem.@this filesystem) => filesystem.IsFile(this);
 
     /// <summary>Makes this a link leading to <paramref name="target"/>, as it is written — what is here is replaced
     /// (<see cref="Clear"/>: a link itself, never what it leads to). Gated as a write.</summary>
@@ -556,11 +564,8 @@ public partial class @this
         // a folder moved over one that holds it, or that it holds, would go with what is taken away: nothing is touched
         if (isMove && overwrite && filesystem.IsFolder(this) && filesystem.IsFolder(destination)
             && (source.IsUnder(target).Value || target.IsUnder(source).Value))
-            return await destination.Refusal(destination.Tree(null, subfolder: true, filesystem), Verb.delete, Verb.delete, target, null,
-                    entry => entry.Spot(filesystem), context) is { } store
-                ? data.@this<global::app.type.item.path.@this>.From(store)
-                : context.Error<global::app.type.item.path.@this>(new global::app.error.ServiceError(
-                    $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
+            return context.Error<global::app.type.item.path.@this>(new global::app.error.ServiceError(
+                $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
 
         return await PerformTransfer(destination, isMove, overwrite, tree, context);
     }

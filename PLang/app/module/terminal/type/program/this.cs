@@ -104,12 +104,11 @@ public sealed partial class @this(IProgram asked)
 
         var name = (await app.Value())!.Clr<string>()!;
         // a name with a folder in it is a plang path; a bare name is the terminal's to find, on this machine's PATH
-        var program = name.Contains('/') || name.Contains('\\')
-            ? FilePath.Resolve(name, context) is var given && context.Filesystem.IsFile(given) ? given : null
-            : asked.Terminal.Find(name, context);
-        if (program == null)
+        var program = name.Contains('/') || name.Contains('\\') ? FilePath.Resolve(name, context) : asked.Terminal.Find(name, context);
+        // may it run comes before is it there: a refusal never says which files are outside
+        if (program != null && await program.Authorize(Verb.execute, context, named) is { } refused) return refused;
+        if (program == null || !program.IsProgram(context.Filesystem))
             return context.Error(new ActionError($"Program not found: {name}. Not a path, and not on PATH.", "ProgramNotFound", 404));
-        if (await program.Authorize(Verb.execute, context, named) is { } refused) return refused;
         if (folder != null && await folder.Authorize(Verb.read, context) is { } unread) return unread;
 
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };

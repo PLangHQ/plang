@@ -36,47 +36,55 @@ public abstract class @this : kind.@this
         global::app.type.item.@this value, System.IO.Stream into, global::app.module.archive.setting.Level level,
         global::app.actor.context.@this context)
     {
-        var folder = await self.As<global::app.type.item.path.@this>().Value() as File;
-        if (folder == null || !context.Filesystem.IsFolder(folder))
-            return (context.Error(new global::app.error.ServiceError(
-                $"a {Name} packs a folder, and %{self.Name}% is none", "PackNeedsFolder", 400)), null);
-        var listed = await folder.List((global::app.type.item.text.@this)"*", (global::app.type.item.@bool.@this)true, context);
-        if (!listed.Success || listed.Exits) return (listed, null);
+        var none = new global::app.error.ServiceError($"a {Name} packs a folder, and %{self.Name}% is none", "PackNeedsFolder", 400);
+        if (await self.As<global::app.type.item.path.@this>().Value() is not File folder) return (context.Error(none), null);
+        var stat = await folder.Stat(context);
+        if (!stat.Success || stat.Exits) return (stat, null);
+        if ((await stat.Value())!.IsFile != false) return (context.Error(none), null);
+        var files = await folder.List("*", true, context);
+        if (!files.Success || files.Exits) return (files, null);
+        var folders = await folder.List("*", true, context, global::app.type.item.path.Entry.folder);
+        if (!folders.Success || folders.Exits) return (folders, null);
+        var under = (await folders.Value())!.Items().ToHashSet();
         // the folders the listing didn't go into: a link is packed as the link; one that can't be read stops the pack
-        var skipped = (listed.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>)?.Items().ToList() ?? [];
-        if (skipped.Find(at => at is File closed && context.Filesystem.Link(closed) == null) is { } unread)
-            return (context.Error(new global::app.error.ServiceError($"{unread} can't be read, so {folder} isn't packed", "IOError", 500)), null);
-        try
-        {
-            await Write(into, Walk(folder, (await listed.Value())!.Items().Concat(skipped), context), level, context.CancellationToken);
-            return (context.Ok(), new held.@this(context.App.type.list[typeof(held.@this)], "folder", folder.Name.ToString()));
-        }
-        catch (global::app.error.AppException refused)
-        {
-            return (context.Error(refused.Error), null);
-        }
-    }
+        var skipped = (folders.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>)?.Items().ToHashSet() ?? [];
+        var listed = (await files.Value())!.Items();
 
-    // What a folder holds, as entries named from it: a link as its target, a folder, a file with its content opened
-    // through its gate as it is reached.
-    private async IAsyncEnumerable<entry.@this> Walk(File folder, IEnumerable<global::app.type.item.path.@this> children,
-        global::app.actor.context.@this context)
-    {
-        foreach (var child in children)
+        // why the walk ended before all was written: what the pack answers
+        global::app.data.@this? stopped = null;
+        await Write(into, Walk(), level, context.CancellationToken);
+        return stopped != null ? (stopped, null)
+            : (context.Ok(), new held.@this(context.App.type.list[typeof(held.@this)], "folder", folder.Name.ToString()));
+
+        // What the folder holds, as entries named from it: each folder, a link as what it says, a file with its content.
+        // Each link and file is asked of its gate once, as it is reached.
+        async IAsyncEnumerable<entry.@this> Walk()
         {
-            if (child is not File at || !at.IsUnder(folder).Value) continue;
-            // its name from the folder, / between its parts, as a bundle writes it
-            var name = global::app.Utils.PathHelper.GetRelativePath(folder.Absolute, at.Absolute).Replace('\\', '/');
-            if (context.Filesystem.Link(at) is { } target)
-                yield return new entry.@this(name, Kind.Link, File_, target);
-            else if (context.Filesystem.IsFolder(at))
-                yield return new entry.@this(name, Kind.Folder, Folder);
-            else
+            foreach (var at in under.Concat(listed).OfType<File>())
             {
-                var (content, refused) = await at.Open(context);
-                if (content == null) throw new global::app.error.AppException(refused!.Error!);
-                await using (content)
-                    yield return new entry.@this(name, Kind.File, File_, content: content);
+                // its name from the folder, / between its parts, as a bundle writes it
+                var name = global::app.Utils.PathHelper.GetRelativePath(folder.Absolute, at.Absolute).Replace('\\', '/');
+                // a link lands elsewhere than its own entry
+                if (!Equals(at.Location(context.Filesystem), at.Spot(context.Filesystem)))
+                {
+                    var link = await at.Link(context);
+                    if (!link.Success || link.Exits) { stopped = link; yield break; }
+                    yield return new entry.@this(name, Kind.Link, File_, (await link.Value())!.ToString());
+                }
+                else if (skipped.Contains(at))
+                {
+                    stopped = context.Error(new global::app.error.ServiceError($"{at} can't be read, so {folder} isn't packed", "IOError", 500));
+                    yield break;
+                }
+                else if (under.Contains(at))
+                    yield return new entry.@this(name, Kind.Folder, Folder);
+                else
+                {
+                    var (content, refused) = await at.Open(context);
+                    if (content == null) { stopped = refused; yield break; }
+                    await using (content)
+                        yield return new entry.@this(name, Kind.File, File_, content: content);
+                }
             }
         }
     }
@@ -126,8 +134,8 @@ public abstract class @this : kind.@this
         foreach (var name in names.Distinct())
         {
             var (at, _) = await Under(into, name, context);
-            if (at == null || filesystem.Link(at) == null) continue;
-            // a loop leads nowhere: the OS refuses it too
+            if (at == null) continue;
+            // what is no link lands where it is, inside; a loop leads nowhere: the OS refuses it too
             if (at.Landing(filesystem, last: true) is not { } lands || lands.IsUnder(inside).Value)
                 continue;
             // a delete refused, failed or waiting for its answer is the answer: the link is still there
@@ -149,7 +157,8 @@ public abstract class @this : kind.@this
         switch (entry.Kind)
         {
             case Kind.Folder:
-                if (context.Filesystem.Link(at) != null && await at.Clear(context) is { } linked) return linked;
+                // a link there, which lands elsewhere than its own entry, makes room for the folder
+                if (!Equals(at.Location(context.Filesystem), at.Spot(context.Filesystem)) && await at.Clear(context) is { } linked) return linked;
                 var folder = await at.Mkdir(context);
                 return folder.Success && !folder.Exits ? await at.Mode(entry.Mode, context) : folder;
             case Kind.File:
@@ -164,7 +173,9 @@ public abstract class @this : kind.@this
                 var (target, unfollowed) = await into.Follow(entry.Target ?? "", last: true, context);
                 if (target == null) return unfollowed!;
                 if (await at.Clear(context) is { } stays) return stays;
-                if (!context.Filesystem.IsFile(target)) return context.Ok();
+                var stat = await target.Stat(context);
+                if (!stat.Success || stat.Exits) return stat;
+                if ((await stat.Value())!.IsFile != true) return context.Ok();
                 return await target.CopyTo(at, (global::app.type.item.@bool.@this)true, (global::app.type.item.@bool.@this)false, context);
             default:
                 // devices, fifos and the rest: never made by someone unpacking as themselves

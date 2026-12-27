@@ -13,13 +13,13 @@ public class GateListingTests : GateFixture
     {
         private readonly string _closed;
         public Refusing(Disk disk, string closed) : base(disk) => _closed = closed;
-        public override IEnumerable<FilePath> List(FilePath folder, string pattern, bool recursive)
+        protected internal override IEnumerable<FilePath> List(FilePath folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
         {
             var at = folder.Absolute.TrimEnd('/');
             // as the OS refuses it: the folder itself, and a walk that would go into it
             if (at == _closed || recursive && _closed.StartsWith(at + "/", StringComparison.Ordinal))
                 throw new UnauthorizedAccessException($"Access to the path '{_closed}' is denied.");
-            return base.List(folder, pattern, recursive);
+            return base.List(folder, pattern, recursive, entry);
         }
     }
 

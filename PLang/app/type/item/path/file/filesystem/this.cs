@@ -74,6 +74,11 @@ public class @this
     [global::app.LlmBuilder]
     public global::app.type.item.path.file.@this os => _os.Value;
 
+    /// <summary>The app's folder to look in, <c>/</c>: <c>%!app.filesystem.folder.list%</c> is the folders in it,
+    /// <c>%!app.filesystem.folder["/x"]%</c> another folder.</summary>
+    [global::app.LlmBuilder]
+    public global::app.type.item.path.file.@this folder => new file.folder.@this(Relative(root));
+
     /// <summary>Whether the app's folder is the top of a drive (<c>/</c>, <c>C:\</c>): that is the machine, where others
     /// may write, so a folder there of a name plang reads by itself (<c>system</c>, <c>shortcut</c>) is none of the
     /// app's.</summary>
@@ -119,15 +124,15 @@ public class @this
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathNameW(string shortPath, char[] longPath, uint size);
 
-    public virtual bool IsFile(file.@this p) => System.IO.File.Exists(p.Absolute);
+    protected internal virtual bool IsFile(file.@this p) => System.IO.File.Exists(p.Absolute);
 
-    public virtual bool IsFolder(file.@this p) => System.IO.Directory.Exists(p.Absolute);
+    protected internal virtual bool IsFolder(file.@this p) => System.IO.Directory.Exists(p.Absolute);
 
-    public virtual Task<byte[]> Read(file.@this p) => System.IO.File.ReadAllBytesAsync(p.Absolute);
+    protected internal virtual Task<byte[]> Read(file.@this p) => System.IO.File.ReadAllBytesAsync(p.Absolute);
 
     /// <summary>Writes the file whole, making its folder when there is none — over the one that is there when
     /// <paramref name="overwrite"/>; without it the write itself refuses, so none can come in between.</summary>
-    public virtual async Task Write(file.@this p, byte[] content, bool overwrite)
+    protected internal virtual async Task Write(file.@this p, byte[] content, bool overwrite)
     {
         Parent(p);
         await using var file = new System.IO.FileStream(p.Absolute, overwrite ? System.IO.FileMode.Create : System.IO.FileMode.CreateNew,
@@ -137,7 +142,7 @@ public class @this
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read, never held whole, making its folder when
     /// there is none.</summary>
-    public virtual async Task Write(file.@this p, System.IO.Stream content, CancellationToken ct = default)
+    protected internal virtual async Task Write(file.@this p, System.IO.Stream content, CancellationToken ct = default)
     {
         Parent(p);
         await using var file = System.IO.File.Create(p.Absolute);
@@ -145,9 +150,9 @@ public class @this
     }
 
     /// <summary>The file, to be read as it streams.</summary>
-    public virtual Task<System.IO.Stream> Open(file.@this p) => Task.FromResult<System.IO.Stream>(System.IO.File.OpenRead(p.Absolute));
+    protected internal virtual Task<System.IO.Stream> Open(file.@this p) => Task.FromResult<System.IO.Stream>(System.IO.File.OpenRead(p.Absolute));
 
-    public virtual async Task Append(file.@this p, string text)
+    protected internal virtual async Task Append(file.@this p, string text)
     {
         Parent(p);
         await System.IO.File.AppendAllTextAsync(p.Absolute, text);
@@ -155,7 +160,7 @@ public class @this
 
     /// <summary>Removes the file, or the folder — with what it holds when <paramref name="recursive"/>. A link is
     /// removed itself, never what it leads to.</summary>
-    public virtual void Delete(file.@this p, bool recursive)
+    protected internal virtual void Delete(file.@this p, bool recursive)
     {
         // a link to a folder (a junction too) is removed as a folder is, alone: a file's delete refuses it on Windows
         if (Link(p) != null) { if (IsFolder(p)) System.IO.Directory.Delete(p.Absolute, recursive: false); else System.IO.File.Delete(p.Absolute); }
@@ -165,32 +170,40 @@ public class @this
 
     /// <summary>What the link at <paramref name="p"/> leads to, as it is written — the link itself read, never followed;
     /// null when <paramref name="p"/> is no link.</summary>
-    public virtual string? Link(file.@this p) => new System.IO.FileInfo(p.Absolute).LinkTarget;
+    protected internal virtual string? Link(file.@this p) => new System.IO.FileInfo(p.Absolute).LinkTarget;
 
     /// <summary>Makes a link at <paramref name="p"/> leading to <paramref name="target"/>, as it is written, making its
     /// folder when there is none.</summary>
-    public virtual void Link(file.@this p, string target)
+    protected internal virtual void Link(file.@this p, string target)
     {
         Parent(p);
         System.IO.File.CreateSymbolicLink(p.Absolute, target);
     }
 
     /// <summary>Sets who may read, write and run what is at <paramref name="p"/>.</summary>
-    public virtual void Mode(file.@this p, System.IO.UnixFileMode mode) => System.IO.File.SetUnixFileMode(p.Absolute, mode);
+    protected internal virtual void Mode(file.@this p, System.IO.UnixFileMode mode) => System.IO.File.SetUnixFileMode(p.Absolute, mode);
 
     /// <summary>Makes the folder, and the folders above it.</summary>
-    public virtual void Create(file.@this p) => System.IO.Directory.CreateDirectory(p.Absolute);
+    protected internal virtual void Create(file.@this p) => System.IO.Directory.CreateDirectory(p.Absolute);
 
-    /// <summary>The files and folders in <paramref name="folder"/> whose name matches <paramref name="pattern"/>;
-    /// those under its folders too when <paramref name="recursive"/>. Each holds the folder's type.</summary>
-    public virtual IEnumerable<file.@this> List(file.@this folder, string pattern, bool recursive)
-        => System.IO.Directory.EnumerateFileSystemEntries(folder.Absolute, pattern,
-                recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly)
-            .Select(entry => new file.@this(entry, folder.Type));
+    /// <summary>The files in <paramref name="folder"/>, or the folders, as <paramref name="entry"/> says (none: both),
+    /// whose name matches <paramref name="pattern"/>; those under its folders too when <paramref name="recursive"/>. A
+    /// link is what it leads to. Each holds the folder's type.</summary>
+    protected internal virtual IEnumerable<file.@this> List(file.@this folder, string pattern, bool recursive, Entry? entry = null)
+    {
+        var under = recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly;
+        var found = entry switch
+        {
+            Entry.file => System.IO.Directory.EnumerateFiles(folder.Absolute, pattern, under),
+            Entry.folder => System.IO.Directory.EnumerateDirectories(folder.Absolute, pattern, under),
+            _ => System.IO.Directory.EnumerateFileSystemEntries(folder.Absolute, pattern, under),
+        };
+        return found.Select(at => new file.@this(at, folder.Type));
+    }
 
     /// <summary>Moves the file — over the one at <paramref name="to"/> when <paramref name="overwrite"/> — or the folder
     /// whole, to where nothing is: what was there is the path's to take away.</summary>
-    public virtual Task Move(file.@this from, file.@this to, bool overwrite)
+    protected internal virtual Task Move(file.@this from, file.@this to, bool overwrite)
     {
         Parent(to);
         if (IsFile(from)) System.IO.File.Move(from.Absolute, to.Absolute, overwrite);
@@ -199,7 +212,7 @@ public class @this
     }
 
     /// <summary>Copies the file.</summary>
-    public virtual Task Copy(file.@this from, file.@this to, bool overwrite)
+    protected internal virtual Task Copy(file.@this from, file.@this to, bool overwrite)
     {
         Parent(to);
         System.IO.File.Copy(from.Absolute, to.Absolute, overwrite);
@@ -208,15 +221,15 @@ public class @this
 
     /// <summary>A file said to be at <paramref name="p"/> — with <paramref name="content"/>, or empty when what it
     /// holds is not known yet. The disk holds only what is written: nothing changes here. An overlay holds it.</summary>
-    public virtual void Add(file.@this p, byte[]? content = null) { }
+    protected internal virtual void Add(file.@this p, byte[]? content = null) { }
 
     /// <summary>A file or folder said to be gone from <paramref name="p"/>. The disk loses only what is deleted:
     /// nothing changes here. An overlay hides it.</summary>
-    public virtual void Remove(file.@this p) { }
+    protected internal virtual void Remove(file.@this p) { }
 
     /// <summary>What is at the path: a file with its size (in <paramref name="context"/>'s standard), a folder, or
     /// nothing.</summary>
-    public virtual StatInfo Stat(file.@this p, actor.context.@this context)
+    protected internal virtual StatInfo Stat(file.@this p, actor.context.@this context)
     {
         if (IsFile(p))
         {

@@ -48,6 +48,8 @@ public class NavigableFactsTests
         "app.type.item.path.file.this.Exists",
         "app.type.item.path.http.this.Exists",
         "app.type.item.path.file.this.Size",
+        // the path's own listing, asked for folders
+        "app.type.item.path.file.folder.this.list",
         // a datetime's parts and a duration's units: made per ask by the asker's types, the value untouched
         "app.type.item.datetime.this.Year",
         "app.type.item.datetime.this.Month",

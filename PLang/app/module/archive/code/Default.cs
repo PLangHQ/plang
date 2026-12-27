@@ -37,9 +37,8 @@ public class Default : IArchive
         {
             using var packed = new MemoryStream();
             var (result, held) = await format.Pack(packing, value!, packed, level, context);
-            return result.Success
-                ? context.Ok(new Archive(packed.ToArray(), held!, context.App.type.list["archive"].Kinded(format.Name)))
-                : result;
+            if (!result.Success || result.Exits) return result;
+            return context.Ok(new Archive(packed.ToArray(), held!, context.App.type.list["archive"].Kinded(format.Name)));
         }
 
         // written to the path as it is packed, never held whole; a pack that fails leaves nothing there
@@ -51,9 +50,10 @@ public class Default : IArchive
         var file = await writing;
         // a question that waits is the answer: nothing was written
         if (file.Exits) return file;
-        if (answer.result.Success && file.Success) return context.Ok<global::app.type.item.path.@this>(to);
+        var packs = answer.result.Success && !answer.result.Exits;
+        if (packs && file.Success) return context.Ok<global::app.type.item.path.@this>(to);
         await to.Delete(context);
-        return answer.result.Success ? file : answer.result;
+        return packs ? file : answer.result;
     }
 
     // the pipe's bytes written to the path as they come; once the path has them all — or refused them — the pipe's

@@ -2264,47 +2264,48 @@ class app.type.item.path.PathSchemeAttribute : System.Attribute
 
 class app.type.item.path.file.filesystem.overlay.this : app.type.item.path.file.filesystem.this
   ctor(app.type.item.path.file.filesystem.this under)
-  override Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
-  override Append(app.type.item.path.file.this p, System.String text) : System.Threading.Tasks.Task
-  override Copy(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
-  override Create(app.type.item.path.file.this p) : System.Void
-  override Delete(app.type.item.path.file.this p, System.Boolean recursive) : System.Void
-  override IsFile(app.type.item.path.file.this p) : System.Boolean
-  override IsFolder(app.type.item.path.file.this p) : System.Boolean
-  override Link(app.type.item.path.file.this p) : System.String
-  override Link(app.type.item.path.file.this p, System.String target) : System.Void
-  override List(app.type.item.path.file.this folder, System.String pattern, System.Boolean recursive) : System.Collections.Generic.IEnumerable<app.type.item.path.file.this>
-  override Move(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
-  override Open(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.IO.Stream>
-  override Read(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.Byte[]>
-  override Remove(app.type.item.path.file.this p) : System.Void
-  override Stat(app.type.item.path.file.this p, app.actor.context.this context) : app.type.item.path.this+StatInfo
-  override Write(app.type.item.path.file.this p, System.Byte[] content, System.Boolean overwrite) : System.Threading.Tasks.Task
-  override Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
+  protected override Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
+  protected override Append(app.type.item.path.file.this p, System.String text) : System.Threading.Tasks.Task
+  protected override Copy(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
+  protected override Create(app.type.item.path.file.this p) : System.Void
+  protected override Delete(app.type.item.path.file.this p, System.Boolean recursive) : System.Void
+  protected override IsFile(app.type.item.path.file.this p) : System.Boolean
+  protected override IsFolder(app.type.item.path.file.this p) : System.Boolean
+  protected override Link(app.type.item.path.file.this p) : System.String
+  protected override Link(app.type.item.path.file.this p, System.String target) : System.Void
+  protected override List(app.type.item.path.file.this folder, System.String pattern, System.Boolean recursive, System.Nullable<app.type.item.path.Entry> entry = …) : System.Collections.Generic.IEnumerable<app.type.item.path.file.this>
+  protected override Move(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
+  protected override Open(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.IO.Stream>
+  protected override Read(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.Byte[]>
+  protected override Remove(app.type.item.path.file.this p) : System.Void
+  protected override Stat(app.type.item.path.file.this p, app.actor.context.this context) : app.type.item.path.this+StatInfo
+  protected override Write(app.type.item.path.file.this p, System.Byte[] content, System.Boolean overwrite) : System.Threading.Tasks.Task
+  protected override Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
 
 class app.type.item.path.file.filesystem.this
   ctor(app.type.item.path.file.filesystem.this under)
   ctor(app.type.item.path.file.this folder, app.type.item.path.file.this parent)
+  folder : app.type.item.path.file.this { get; } [LlmBuilder]
   os : app.type.item.path.file.this { get; } [LlmBuilder]
+  protected virtual Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
+  protected virtual Append(app.type.item.path.file.this p, System.String text) : System.Threading.Tasks.Task
+  protected virtual Copy(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
+  protected virtual Create(app.type.item.path.file.this p) : System.Void
+  protected virtual Delete(app.type.item.path.file.this p, System.Boolean recursive) : System.Void
+  protected virtual IsFile(app.type.item.path.file.this p) : System.Boolean
+  protected virtual IsFolder(app.type.item.path.file.this p) : System.Boolean
+  protected virtual Link(app.type.item.path.file.this p) : System.String
+  protected virtual Link(app.type.item.path.file.this p, System.String target) : System.Void
+  protected virtual List(app.type.item.path.file.this folder, System.String pattern, System.Boolean recursive, System.Nullable<app.type.item.path.Entry> entry = …) : System.Collections.Generic.IEnumerable<app.type.item.path.file.this>
+  protected virtual Mode(app.type.item.path.file.this p, System.IO.UnixFileMode mode) : System.Void
+  protected virtual Move(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
+  protected virtual Open(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.IO.Stream>
+  protected virtual Read(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.Byte[]>
+  protected virtual Remove(app.type.item.path.file.this p) : System.Void
+  protected virtual Stat(app.type.item.path.file.this p, app.actor.context.this context) : app.type.item.path.this+StatInfo
+  protected virtual Write(app.type.item.path.file.this p, System.Byte[] content, System.Boolean overwrite) : System.Threading.Tasks.Task
+  protected virtual Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
   root : app.type.item.path.file.this { get; } [LlmBuilder]
-  virtual Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
-  virtual Append(app.type.item.path.file.this p, System.String text) : System.Threading.Tasks.Task
-  virtual Copy(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
-  virtual Create(app.type.item.path.file.this p) : System.Void
-  virtual Delete(app.type.item.path.file.this p, System.Boolean recursive) : System.Void
-  virtual IsFile(app.type.item.path.file.this p) : System.Boolean
-  virtual IsFolder(app.type.item.path.file.this p) : System.Boolean
-  virtual Link(app.type.item.path.file.this p) : System.String
-  virtual Link(app.type.item.path.file.this p, System.String target) : System.Void
-  virtual List(app.type.item.path.file.this folder, System.String pattern, System.Boolean recursive) : System.Collections.Generic.IEnumerable<app.type.item.path.file.this>
-  virtual Mode(app.type.item.path.file.this p, System.IO.UnixFileMode mode) : System.Void
-  virtual Move(app.type.item.path.file.this from, app.type.item.path.file.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
-  virtual Open(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.IO.Stream>
-  virtual Read(app.type.item.path.file.this p) : System.Threading.Tasks.Task<System.Byte[]>
-  virtual Remove(app.type.item.path.file.this p) : System.Void
-  virtual Stat(app.type.item.path.file.this p, app.actor.context.this context) : app.type.item.path.this+StatInfo
-  virtual Write(app.type.item.path.file.this p, System.Byte[] content, System.Boolean overwrite) : System.Threading.Tasks.Task
-  virtual Write(app.type.item.path.file.this p, System.IO.Stream content, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task
 
 class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   Size(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.size.this>> [LlmBuilder]
