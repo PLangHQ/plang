@@ -20,9 +20,8 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     public setup.@this Setup { get; }
 
     // The .goal files every goal comes from, the app's and the system's, each as its folder's listing answered it — listed
-    // once, again after a goal is added (a build writes a .pr, then adds its goal).
+    // once: a goal added since is held, and a walk takes the held ones first.
     private data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? _app, _system;
-    private bool _listed;
 
     /// <summary>The folders of the app its last listing didn't go into (a link, one that can't be read): a goal in one
     /// is in no walk, so an answer made from a walk names them.</summary>
@@ -181,7 +180,6 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
             // the goal held from the same .pr gives way, in its place (Fit)
             base.Add((global::app.type.item.@this)goal);
             _stamp.AddOrUpdate(goal, stamp);
-            _listed = false;
             _found = null;
         }
     }
@@ -349,15 +347,14 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
         // the .goal files are the app's own: listed once, as the system
         var system = App.actor.list.System.Context!;
-        if (!_listed)
-        {
-            _app = await global::app.type.item.path.@this.Resolve("/", system).List("*.goal", recursive: true, system);
-            _system = await App.filesystem.os.Combine("system").List("*.goal", recursive: true, system);
-            _listed = true;
-        }
+        _app ??= await global::app.type.item.path.@this.Resolve("/", system).List("*.goal", recursive: true, system);
         // a folder that isn't there lists no goals
-        var sources = Goals(await _app!.Value());
-        if (wants.Os.Value) sources = sources.Concat(Goals(await _system!.Value()));
+        var sources = Goals(await _app.Value());
+        if (wants.Os.Value)
+        {
+            _system ??= await App.filesystem.os.Combine("system").List("*.goal", recursive: true, system);
+            sources = sources.Concat(Goals(await _system.Value()));
+        }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources)

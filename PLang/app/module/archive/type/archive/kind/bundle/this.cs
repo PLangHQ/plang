@@ -64,8 +64,7 @@ public abstract class @this : kind.@this
             {
                 // its name from the folder, / between its parts, as a bundle writes it
                 var name = global::app.Utils.PathHelper.GetRelativePath(folder.Absolute, at.Absolute).Replace('\\', '/');
-                // a link lands elsewhere than its own entry
-                if (!Equals(at.Location(context.Filesystem), at.Spot(context.Filesystem)))
+                if (IsLink(at, context))
                 {
                     var link = await at.Link(context);
                     if (!link.Success || link.Exits) { stopped = link; yield break; }
@@ -147,6 +146,10 @@ public abstract class @this : kind.@this
         return null;
     }
 
+    // Whether a link is here: it lands elsewhere than its own entry. Nothing is read, so nothing is asked.
+    private bool IsLink(File at, global::app.actor.context.@this context)
+        => !Equals(at.Location(context.Filesystem), at.Spot(context.Filesystem));
+
     /// <summary>One entry, landed where it belongs inside <paramref name="into"/>. A format whose entries mean more
     /// (a layer's whiteouts) answers them first.</summary>
     protected virtual async Task<global::app.data.@this> Land(entry.@this entry, File into, cap.@this cap,
@@ -157,8 +160,8 @@ public abstract class @this : kind.@this
         switch (entry.Kind)
         {
             case Kind.Folder:
-                // a link there, which lands elsewhere than its own entry, makes room for the folder
-                if (!Equals(at.Location(context.Filesystem), at.Spot(context.Filesystem)) && await at.Clear(context) is { } linked) return linked;
+                // a link there makes room for the folder
+                if (IsLink(at, context) && await at.Clear(context) is { } linked) return linked;
                 var folder = await at.Mkdir(context);
                 return folder.Success && !folder.Exits ? await at.Mode(entry.Mode, context) : folder;
             case Kind.File:

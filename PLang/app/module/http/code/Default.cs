@@ -159,10 +159,9 @@ public sealed class Default : IHttp
         if (expected != null && expected.Algorithm == null)
             return action.Context.Error(new global::app.error.@this(
                 "a download's Hash names its algorithm: sha256:<hex>", "HashInvalid", 400));
-        using var digest = expected?.Algorithm!.Digest();
 
         using var responseStream = await response.Content.ReadAsStreamAsync(cts.Token);
-        await using var body = new body(responseStream, totalBytes, maxDownloadSize, sent: false, report, digest, action.Context);
+        await using var body = new body(responseStream, totalBytes, maxDownloadSize, sent: false, report, expected, action.Context);
 
         var path = action.Path == null || !action.Path.IsInitialized ? null : await action.Path.Value();
         if (action.Path != null && action.Path.IsInitialized && !action.Path.Success) return action.Path;
@@ -170,34 +169,17 @@ public sealed class Default : IHttp
         {
             using var buffer = new MemoryStream();
             await body.CopyToAsync(buffer, cts.Token);
-            var refused = expected?.Mismatch(digest!.Hash);
-            await body.Done(refused);
-            return refused != null ? action.Context.Error(refused) : action.Context.Ok(buffer.ToArray());
+            await body.Done();
+            return action.Context.Ok(buffer.ToArray());
         }
 
-        // the body goes beside the path under a temporary name, and moves in only when it is whole and matches: a
-        // failed or mismatched download leaves nothing at the path
-        var part = global::app.type.item.path.@this.Resolve(path.Raw + ".part", action.Context);
-        data.@this written;
-        try { written = await part.Write(body, action.Context); }
-        catch (System.Exception)
-        {
-            // a body cut short (over its cap, too slow, cancelled) leaves no part behind; the failure is still the answer
-            await part.Delete(action.Context);
-            throw;
-        }
+        // a body that fails (over its cap, cut short, another hash) leaves the path as it was: the write puts it there
+        // whole or not at all
+        data.@this written = await path.Write(body, action.Context);
         // a question that waits is the answer: nothing was written
         if (written.Exits) return written;
-        var mismatch = written.Success ? expected?.Mismatch(digest!.Hash) : written.Error;
-        await body.Done(mismatch);
-        if (!written.Success) return written;
-        if (mismatch != null)
-        {
-            await part.Delete(action.Context);
-            return action.Context.Error(mismatch);
-        }
-        var moved = await part.MoveTo(path, (global::app.type.item.@bool.@this)true, action.Context);
-        return moved.Success && !moved.Exits ? action.Context.Ok<global::app.type.item.path.@this>(path) : moved;
+        await body.Done(written.Error);
+        return written;
     });
 
     public Task<data.@this> Upload(upload action) => Exchange(action, async url =>
@@ -251,6 +233,7 @@ public sealed class Default : IHttp
             if (!target.url.Success) return target.url;
             return await operation(((await target.url.Value())!, shown));
         }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (HttpRequestException ex) when (ex.StatusCode == null && shown != null)
         {
             return context.Error(new failure(ex, shown));

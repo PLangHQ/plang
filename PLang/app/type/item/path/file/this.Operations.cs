@@ -183,8 +183,11 @@ public partial class @this
 
         // an entry is this folder combined with its place under it — typed text included; a folder asked for is one, with
         // a list of its own
-        data.@this Named(@this at) => new("", Combine(at.Absolute[top.Absolute.Length..]) is var path && entry == Entry.folder
-            ? new folder.@this((@this)path) : path, context: context);
+        data.@this Named(@this at)
+        {
+            var path = (@this)Combine(at.Absolute[top.Absolute.Length..]);
+            return new("", entry == Entry.folder ? new folder.@this(path) : path, context: context);
+        }
 
         data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>> Answer()
         {
@@ -237,7 +240,8 @@ public partial class @this
     }
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read — never held whole (a download's body) —
-    /// gated as a write.</summary>
+    /// gated as a write of this place. The file is there whole, or what was there stays: a content that fails is the
+    /// writer's to answer, and its failure goes on as it is.</summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Write(System.IO.Stream content, actor.context.@this context)
     {
         if (await Authorize(Verb.write, context) is { } early) return data.@this<global::app.type.item.path.@this>.From(early);

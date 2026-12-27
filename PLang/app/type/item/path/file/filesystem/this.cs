@@ -141,13 +141,64 @@ public class @this
     }
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read, never held whole, making its folder when
-    /// there is none.</summary>
+    /// there is none. It is written beside its place and put there when the content has ended: a content that fails leaves
+    /// what was there as it was. A link is written where it leads, and a file that was there keeps who may read it. What is
+    /// no ordinary file (a device, a pipe) is written to as it is.</summary>
     protected internal virtual async Task Write(file.@this p, System.IO.Stream content, CancellationToken ct = default)
     {
         Parent(p);
-        await using var file = System.IO.File.Create(p.Absolute);
-        await content.CopyToAsync(file, ct);
+        var at = p.Landing(this, last: true)?.Absolute ?? throw new System.IO.IOException($"too many links at '{p.Absolute}'.");
+        if (System.IO.Directory.Exists(at)) throw new System.IO.IOException($"'{at}' is a folder.");
+        // opened by the name it was given: what the OS shows as its link (/dev/stdout) may lead to no name at all
+        if (Machine.Any(folder => p.Absolute.StartsWith(folder, StringComparison.Ordinal) || at.StartsWith(folder, StringComparison.Ordinal)))
+        {
+            await using var machine = System.IO.File.Create(p.Absolute);
+            await content.CopyToAsync(machine, ct);
+            return;
+        }
+        var isThere = System.IO.File.Exists(at);
+        System.IO.UnixFileMode? mode = null;
+        if (isThere)
+        {
+            // opened to write, so one that may not be written refuses here, before any content is read
+            await using var there = new System.IO.FileStream(at, System.IO.FileMode.Open, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite);
+            if (!there.CanSeek)
+            {
+                await content.CopyToAsync(there, ct);
+                return;
+            }
+            // who may read, write and run it; never that it runs as its owner
+            if (!OperatingSystem.IsWindows()) mode = System.IO.File.GetUnixFileMode(at) & (System.IO.UnixFileMode)0b111_111_111;
+        }
+
+        var beside = PathHelper.Combine(PathHelper.GetDirectoryName(at) ?? "", $".{Guid.NewGuid():N}.part");
+        try
+        {
+            // closed to others from its first byte when the file it replaces is
+            var options = new System.IO.FileStreamOptions { Mode = System.IO.FileMode.CreateNew, Access = System.IO.FileAccess.Write };
+            if (mode != null) options.UnixCreateMode = mode;
+            System.IO.FileStream file;
+            try { file = new System.IO.FileStream(beside, options); }
+            catch (System.UnauthorizedAccessException)
+            {
+                throw new System.UnauthorizedAccessException(
+                    $"The folder '{PathHelper.GetDirectoryName(at)}' can't be written, so '{at}' in it can't be either: it is written beside its place first.");
+            }
+            await using (file) await content.CopyToAsync(file, ct);
+            if (mode is { } kept && !OperatingSystem.IsWindows()) System.IO.File.SetUnixFileMode(beside, kept);
+            // a replace on Windows keeps who may read the file that was there
+            if (isThere && OperatingSystem.IsWindows()) System.IO.File.Replace(beside, at, null);
+            else System.IO.File.Move(beside, at, overwrite: true);
+        }
+        catch
+        {
+            System.IO.File.Delete(beside);
+            throw;
+        }
     }
+
+    // the folders where the OS keeps what looks like a file and is its own: written to, never replaced
+    private string[] Machine => OperatingSystem.IsWindows() ? [] : ["/dev/", "/proc/", "/sys/"];
 
     /// <summary>The file, to be read as it streams.</summary>
     protected internal virtual Task<System.IO.Stream> Open(file.@this p) => Task.FromResult<System.IO.Stream>(System.IO.File.OpenRead(p.Absolute));

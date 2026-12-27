@@ -198,15 +198,11 @@ public class Fluid : ITemplate
         if (isFile)
         {
             var path = global::app.type.item.path.@this.Resolve(templateContent, action.Context);
-            if (!await path.AsBooleanAsync(action.Context))
-                return action.Context.Error(new ServiceError(
-                    $"Template file not found: {templateContent}", "NotFound", 404));
-
-            sourceFile = path.Relative(action.Context).Raw;
-            format = path.Kind(action.Context) is { kind.IsEmpty: false } formatted ? formatted : null;
             // a template file is UTF-8 text, whatever its extension
             var bytes = await path.Bytes(action.Context);
-            if (!bytes.Success) return action.Context.Error(bytes.Error!);
+            if (!bytes.Success || bytes.Exits) return bytes;
+            sourceFile = path.Relative(action.Context).Raw;
+            format = path.Kind(action.Context) is { kind.IsEmpty: false } formatted ? formatted : null;
             templateContent = System.Text.Encoding.UTF8.GetString((await bytes.Value())?.Value ?? []);
         }
 

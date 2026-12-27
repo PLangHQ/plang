@@ -41,19 +41,25 @@ public class Default : IArchive
             return context.Ok(new Archive(packed.ToArray(), held!, context.App.type.list["archive"].Kinded(format.Name)));
         }
 
-        // written to the path as it is packed, never held whole; a pack that fails leaves nothing there
+        // written to the path as it is packed, never held whole; a pack that stops ends the pipe with a failure, so the
+        // write puts nothing at the path and what was there stays
         var pipe = new System.IO.Pipelines.Pipe();
         var writing = Write(to, pipe, context);
-        (data.@this result, global::app.module.archive.type.archive.held.@this? held) answer;
-        await using (var into = pipe.Writer.AsStream())
-            answer = await format.Pack(packing, value!, into, level, context);
-        var file = await writing;
-        // a question that waits is the answer: nothing was written
-        if (file.Exits) return file;
-        var packs = answer.result.Success && !answer.result.Exits;
-        if (packs && file.Success) return context.Ok<global::app.type.item.path.@this>(to);
-        await to.Delete(context);
-        return packs ? file : answer.result;
+        data.@this answer;
+        try { (answer, _) = await format.Pack(packing, value!, pipe.Writer.AsStream(leaveOpen: true), level, context); }
+        catch (Exception ex)
+        {
+            await pipe.Writer.CompleteAsync(ex);
+            await writing;
+            throw;
+        }
+        var stopped = answer.Success && !answer.Exits ? null : new OperationCanceledException("the pack stopped");
+        await pipe.Writer.CompleteAsync(stopped);
+        data.@this file;
+        try { file = await writing; }
+        catch (OperationCanceledException) when (stopped != null) { return answer; }
+        // the path's own refusal or question came first
+        return file.Success && !file.Exits ? context.Ok<global::app.type.item.path.@this>(to) : file;
     }
 
     // the pipe's bytes written to the path as they come; once the path has them all — or refused them — the pipe's
