@@ -110,6 +110,7 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 56 | A template rendered from a file outside the app, where the question waits: the question is the answer. Today: not found | run: red, with and without `is file`: the goal goes on. The control, the file given, renders | C# |
 | 57 | A goal added while the app runs is found by the next walk, and the app's folder is listed once however many goals are added | run: found by the next walk (green); listed again (red: a goal file put on disk after the first walk is found once a goal is added) | C# |
 | 58 | `pack` and a copy of a folder that holds a link to a folder outside: the link goes as the link, nothing under it goes along, and nobody is asked about where it leads | run: green, tar, zip and copy | C# |
+| 59 | `pack` of a folder outside the app to a file outside, nothing given: the first question is about the file it writes, and the next comes only after its answer. A no to the first: nobody is asked about the folder, and nothing in it is read | red, by reading: both are asked at once | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
