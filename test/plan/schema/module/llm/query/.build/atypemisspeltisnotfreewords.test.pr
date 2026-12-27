@@ -53,9 +53,59 @@
     },
     {
       "index": 1,
-      "text": "ask llm, system: \"Judge the sentiment\", user: \"I loved it\", schema: {name: \"dict\", kind: \"nmber\"}, write to %answer%, on error call Noted",
+      "text": "set %shape% = {name: \"dict\", kind: \"nmber\"}",
       "line": {
-        "number": 4,
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "the misspelled schema is in a variable, so the build can't judge it and the run is what stops",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%shape%",
+              "variable": [
+                {
+                  "text": "%shape%",
+                  "code": [
+                    {
+                      "variable": "shape"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"dict","kind":"nmber"}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "ask llm, system: \"Judge the sentiment\", user: \"I loved it\", schema: %shape%, write to %answer%, on error call Noted",
+      "line": {
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -74,9 +124,20 @@
             {
               "name": "Schema",
               "type": {
-                "name": "dict"
+                "name": "item",
+                "template": "plang"
               },
-              "value": {"name":"dict","kind":"nmber"}
+              "value": "%shape%",
+              "variable": [
+                {
+                  "text": "%shape%",
+                  "code": [
+                    {
+                      "variable": "shape"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "default": [
@@ -198,10 +259,10 @@
       ]
     },
     {
-      "index": 2,
+      "index": 3,
       "text": "assert %message% contains \"nmber\"",
       "line": {
-        "number": 5,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -239,10 +300,10 @@
       ]
     },
     {
-      "index": 3,
+      "index": 4,
       "text": "ask llm, system: \"Describe a person\", user: \"a girl of seven called Eva\", schema: {name: \"the person's name\", kind: \"adult or child\"}, write to %person%",
       "line": {
-        "number": 6,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -348,10 +409,10 @@
       ]
     },
     {
-      "index": 4,
+      "index": 5,
       "text": "assert %person.name% contains \"Eva\"",
       "line": {
-        "number": 7,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -400,7 +461,7 @@
           "index": 0,
           "text": "set %message% = %!error.message%",
           "line": {
-            "number": 10,
+            "number": 12,
             "indent": 0
           },
           "code": [
@@ -466,5 +527,5 @@
   ],
   "visibility": "Public",
   "file": "ATypeMisspeltIsNotFreeWords.test.goal",
-  "hash": "ea116c37b830977f6557de5a7785d5f87c23f51c890a4143f3fbd92d4c5ec1ef"
+  "hash": "b5f463d9cedcfde3fa8b9f1c37313000aa75697029c446064a2706636d051f2e"
 }

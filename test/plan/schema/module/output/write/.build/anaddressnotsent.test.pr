@@ -4,48 +4,23 @@
   "step": [
     {
       "index": 0,
-      "text": "set %request% = {name: \"Jon\"}",
+      "text": "call MakeOrder",
       "line": {
-        "number": 3,
+        "number": 4,
         "indent": 0
       },
+      "comment": "the order is made in a called goal, so the build can't know it and the run is what stops",
       "code": [
         {
-          "module": "variable",
-          "name": "set",
+          "module": "goal",
+          "name": "call",
           "property": [
             {
               "name": "Name",
               "type": {
-                "name": "variable"
+                "name": "goal"
               },
-              "value": "%request%",
-              "variable": [
-                {
-                  "text": "%request%",
-                  "code": [
-                    {
-                      "variable": "request"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "dict"
-              },
-              "value": {"name":"Jon"}
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
+              "value": "MakeOrder"
             }
           ]
         }
@@ -53,73 +28,6 @@
     },
     {
       "index": 1,
-      "text": "set %order% = %request% as shipping.schema.json",
-      "line": {
-        "number": 4,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%order%",
-              "variable": [
-                {
-                  "text": "%order%",
-                  "code": [
-                    {
-                      "variable": "order"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%request%",
-              "variable": [
-                {
-                  "text": "%request%",
-                  "code": [
-                    {
-                      "variable": "request"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "shipping.schema.json"
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 2,
       "text": "write out %order.address.street%",
       "line": {
         "number": 5,
@@ -159,7 +67,7 @@
       ]
     },
     {
-      "index": 3,
+      "index": 2,
       "text": "set %text% = \"<%order.address.street%>\"",
       "line": {
         "number": 6,
@@ -225,7 +133,7 @@
       ]
     },
     {
-      "index": 4,
+      "index": 3,
       "text": "assert %text% equals \"<>\"",
       "line": {
         "number": 7,
@@ -266,7 +174,7 @@
       ]
     },
     {
-      "index": 5,
+      "index": 4,
       "text": "write out %order.address.stret%, on error call Noted",
       "line": {
         "number": 8,
@@ -343,7 +251,7 @@
       ]
     },
     {
-      "index": 6,
+      "index": 5,
       "text": "assert %message% contains \"stret\"",
       "line": {
         "number": 9,
@@ -386,11 +294,11 @@
   ],
   "child": [
     {
-      "name": "Noted",
+      "name": "MakeOrder",
       "step": [
         {
           "index": 0,
-          "text": "set %message% = %!error.message%",
+          "text": "set %request% = {name: \"Jon\"}",
           "line": {
             "number": 12,
             "indent": 0
@@ -405,18 +313,124 @@
                   "type": {
                     "name": "variable"
                   },
-                  "value": "%message%",
+                  "value": "%request%",
                   "variable": [
                     {
-                      "text": "%message%",
+                      "text": "%request%",
                       "code": [
                         {
-                          "variable": "message"
+                          "variable": "request"
                         }
                       ]
                     }
                   ]
                 },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "dict"
+                  },
+                  "value": {"name":"Jon"}
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %order% = %request% as shipping.schema.json",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%order%",
+                  "variable": [
+                    {
+                      "text": "%order%",
+                      "code": [
+                        {
+                          "variable": "order"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%request%",
+                  "variable": [
+                    {
+                      "text": "%request%",
+                      "code": [
+                        {
+                          "variable": "request"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Type",
+                  "type": {
+                    "name": "type"
+                  },
+                  "value": "shipping.schema.json"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "84f69bb4688e2ab7a228204b17ded9499b98865b68b59d55094aea1fa132300b"
+    },
+    {
+      "name": "Noted",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %message% = %!error.message%",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
                 {
                   "name": "Value",
                   "type": {
@@ -433,6 +447,23 @@
                         },
                         {
                           "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
                         }
                       ]
                     }
@@ -458,5 +489,5 @@
   ],
   "visibility": "Public",
   "file": "AnAddressNotSent.test.goal",
-  "hash": "434c11dc5b856ec8346944c2925539669440b6c4120fc188fc009811d89a4eb5"
+  "hash": "4320633999675c91abd8eff46887821a484667991b2cc5af45a09dc15be2e00d"
 }

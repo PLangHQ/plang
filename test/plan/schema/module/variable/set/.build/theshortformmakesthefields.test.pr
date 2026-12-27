@@ -4,48 +4,23 @@
   "step": [
     {
       "index": 0,
-      "text": "set %request% = {name: \"Jon\"}",
+      "text": "call MakeContact",
       "line": {
-        "number": 3,
+        "number": 4,
         "indent": 0
       },
+      "comment": "the contact is made in a called goal, so the build can't know it and the run is what stops",
       "code": [
         {
-          "module": "variable",
-          "name": "set",
+          "module": "goal",
+          "name": "call",
           "property": [
             {
               "name": "Name",
               "type": {
-                "name": "variable"
+                "name": "goal"
               },
-              "value": "%request%",
-              "variable": [
-                {
-                  "text": "%request%",
-                  "code": [
-                    {
-                      "variable": "request"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "dict"
-              },
-              "value": {"name":"Jon"}
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
+              "value": "MakeContact"
             }
           ]
         }
@@ -53,73 +28,6 @@
     },
     {
       "index": 1,
-      "text": "set %contact% = %request% as {name: text, phone: text}",
-      "line": {
-        "number": 4,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%contact%",
-              "variable": [
-                {
-                  "text": "%contact%",
-                  "code": [
-                    {
-                      "variable": "contact"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%request%",
-              "variable": [
-                {
-                  "text": "%request%",
-                  "code": [
-                    {
-                      "variable": "request"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": {"name":"dict","schema":{"name":"text","phone":"text"}}
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 2,
       "text": "assert %contact.name% equals \"Jon\"",
       "line": {
         "number": 5,
@@ -163,7 +71,7 @@
       ]
     },
     {
-      "index": 3,
+      "index": 2,
       "text": "set %text% = \"<%contact.phone%>\"",
       "line": {
         "number": 6,
@@ -174,23 +82,6 @@
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%text%",
-              "variable": [
-                {
-                  "text": "%text%",
-                  "code": [
-                    {
-                      "variable": "text"
-                    }
-                  ]
-                }
-              ]
-            },
             {
               "name": "Value",
               "type": {
@@ -211,6 +102,23 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%text%",
+              "variable": [
+                {
+                  "text": "%text%",
+                  "code": [
+                    {
+                      "variable": "text"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "default": [
@@ -226,7 +134,7 @@
       ]
     },
     {
-      "index": 4,
+      "index": 3,
       "text": "assert %text% equals \"<>\"",
       "line": {
         "number": 7,
@@ -267,7 +175,7 @@
       ]
     },
     {
-      "index": 5,
+      "index": 4,
       "text": "write out %contact.phnoe%, on error call Noted",
       "line": {
         "number": 8,
@@ -341,7 +249,7 @@
       ]
     },
     {
-      "index": 6,
+      "index": 5,
       "text": "assert %message% contains \"phnoe\"",
       "line": {
         "number": 9,
@@ -384,13 +292,136 @@
   ],
   "child": [
     {
+      "name": "MakeContact",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %request% = {name: \"Jon\"}",
+          "line": {
+            "number": 12,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%request%",
+                  "variable": [
+                    {
+                      "text": "%request%",
+                      "code": [
+                        {
+                          "variable": "request"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "dict"
+                  },
+                  "value": {"name":"Jon"}
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %contact% = %request% as {name: text, phone: text}",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%contact%",
+                  "variable": [
+                    {
+                      "text": "%contact%",
+                      "code": [
+                        {
+                          "variable": "contact"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%request%",
+                  "variable": [
+                    {
+                      "text": "%request%",
+                      "code": [
+                        {
+                          "variable": "request"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Type",
+                  "type": {
+                    "name": "type"
+                  },
+                  "value": {"name":"dict","schema":{"name":"text","phone":"text"}}
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "07c63e48b8dde1a34c65fd919d6a70c1159b3f192a3a0131efb4d6bd102bf4bd"
+    },
+    {
       "name": "Noted",
       "step": [
         {
           "index": 0,
           "text": "set %message% = %!error.message%",
           "line": {
-            "number": 12,
+            "number": 16,
             "indent": 0
           },
           "code": [
@@ -456,5 +487,5 @@
   ],
   "visibility": "Public",
   "file": "TheShortFormMakesTheFields.test.goal",
-  "hash": "21ea587347c0d5db4783bdad62305ce07e7bcce67450c74095cea0486b698c4d"
+  "hash": "955081f1b9938549440f80728d85fd8b6ef097713e01d3893a06288e00b2a1d1"
 }

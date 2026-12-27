@@ -4,48 +4,23 @@
   "step": [
     {
       "index": 0,
-      "text": "set %request% = {name: \"Jon\", email: \"jon@example.com\"}",
+      "text": "call MakeForm",
       "line": {
-        "number": 3,
+        "number": 4,
         "indent": 0
       },
+      "comment": "the form is made in a called goal, so the build can't know it and the run is what stops",
       "code": [
         {
-          "module": "variable",
-          "name": "set",
+          "module": "goal",
+          "name": "call",
           "property": [
             {
               "name": "Name",
               "type": {
-                "name": "variable"
+                "name": "goal"
               },
-              "value": "%request%",
-              "variable": [
-                {
-                  "text": "%request%",
-                  "code": [
-                    {
-                      "variable": "request"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "dict"
-              },
-              "value": {"name":"Jon","email":"jon@example.com"}
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
+              "value": "MakeForm"
             }
           ]
         }
@@ -53,73 +28,6 @@
     },
     {
       "index": 1,
-      "text": "set %form% = %request% as createUser.schema.json",
-      "line": {
-        "number": 4,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%form%",
-              "variable": [
-                {
-                  "text": "%form%",
-                  "code": [
-                    {
-                      "variable": "form"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%request%",
-              "variable": [
-                {
-                  "text": "%request%",
-                  "code": [
-                    {
-                      "variable": "request"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "createUser.schema.json"
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 2,
       "text": "write out %form.phnoe%, on error call Noted",
       "line": {
         "number": 5,
@@ -193,7 +101,7 @@
       ]
     },
     {
-      "index": 3,
+      "index": 2,
       "text": "assert %message% contains \"phnoe\"",
       "line": {
         "number": 6,
@@ -236,13 +144,136 @@
   ],
   "child": [
     {
+      "name": "MakeForm",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %request% = {name: \"Jon\", email: \"jon@example.com\"}",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%request%",
+                  "variable": [
+                    {
+                      "text": "%request%",
+                      "code": [
+                        {
+                          "variable": "request"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "dict"
+                  },
+                  "value": {"name":"Jon","email":"jon@example.com"}
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %form% = %request% as createUser.schema.json",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%form%",
+                  "variable": [
+                    {
+                      "text": "%form%",
+                      "code": [
+                        {
+                          "variable": "form"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%request%",
+                  "variable": [
+                    {
+                      "text": "%request%",
+                      "code": [
+                        {
+                          "variable": "request"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Type",
+                  "type": {
+                    "name": "type"
+                  },
+                  "value": "createUser.schema.json"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "9751a72d1a5da1bdaefda0ad174c8fb8b51f4df068acdf3aa25435eea064ef7c"
+    },
+    {
       "name": "Noted",
       "step": [
         {
           "index": 0,
           "text": "set %message% = %!error.message%",
           "line": {
-            "number": 9,
+            "number": 13,
             "indent": 0
           },
           "code": [
@@ -308,5 +339,5 @@
   ],
   "visibility": "Public",
   "file": "AFieldTheSchemaDoesntHave.test.goal",
-  "hash": "636d628e7f9c737f4a0517223e622810237e981f4862ca26a22d724e1e669811"
+  "hash": "e7d42abc515a7373e6cff38e13fd7602d05f3ffc48db953413dcf73d60bcf51a"
 }
