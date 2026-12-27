@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-27:** all eight stages are built and have passed the codeanalyzer and security; the bench, the tester and the auditor are at the branch's end (238 to 243). Every decision is in `../summary.md`, the tests of all eight stages are in `test.md`, and what the docs must say is in `docs.md`. The additions to the locked core are at the bottom; five of them wait for Ingi's yes (243). Nothing is added to `View` (26).
+**Status, 2026-12-27:** all eight stages are built and have passed the codeanalyzer and security; the bench, the tester and the auditor are at the branch's end (238 to 243). Every decision is in `../summary.md`, the tests of all eight stages are in `test.md`, and what the docs must say is in `docs.md`. The additions to the locked core are at the bottom, all with Ingi's yes (the last five: 245). Nothing is added to `View` (26).
 
 ## Why
 
@@ -242,7 +242,7 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `Hop.Of(type)`, internal, on the variable's step (193, Ingi's yes 2026-12-26) | the build asks each part of `%form.address.street%` which type it leads to, and reads nothing |
 | `IScope.Scope()` answers an error or null, where it answered nothing (193, Ingi's yes 2026-12-26) | a schema's file that is missing or broken stops the build at its step |
 
-**Five more, found by the auditor, that nobody asked Ingi about (243). They wait for his yes:**
+**Five more, found by the auditor after they were built (243). Ingi's yes, 2026-12-27 (245):**
 
 | New | What for |
 |---|---|
@@ -252,4 +252,4 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `Hop.Field`, `Hop.Put`, seen by a variable's own steps only | `%form.email%` and `%form["email"]%` ask for, and write, the same field in one place |
 | `Hop.Place`, virtual, seen by a variable's own steps only | an error says where: `address.street`, or `[2].street` in a list |
 
-The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110, 115, 157 or 193. Anything more on a locked surface comes to the architect first.
+The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110, 115, 157, 193 or 245. Anything more on a locked surface comes to the architect first.
