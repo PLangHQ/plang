@@ -65,7 +65,7 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 
 **No new member** on a locked type. This is a behaviour fix inside `Authorize`.
 
-**Who reads the gate's answer (decision 10, waits for Ingi's yes).** `path.AuthGate` (`this.Operations.cs:48`, `:58`) wraps `Authorize`: it looks at `Exits` and `Success`, and answers null for a yes. Seven callers ask `Authorize` directly and look at `Success` alone, so a question that waits for its answer reads as a yes: `path/file/this.Operations.cs:470`, `:472`, `:474`, `:528`, `:531`, `module/screen/type/screen/display/this.cs:51`, `store/sqlite/this.cs:111`. Proposed: `AuthGate` goes, and `Authorize` answers null when the app may, else the answer to hand back, so there is one way to read it. The store can't wait for an answer, so there a waiting question is a refusal with an error that says why. Tests 24 to 27.
+**Who reads the gate's answer (decision 10, Ingi's yes).** `path.AuthGate` (`this.Operations.cs:48`, `:58`) wraps `Authorize`: it looks at `Exits` and `Success`, and answers null for a yes. Seven callers ask `Authorize` directly and look at `Success` alone, so a question that waits for its answer reads as a yes: `path/file/this.Operations.cs:470`, `:472`, `:474`, `:528`, `:531`, `module/screen/type/screen/display/this.cs:51`, `store/sqlite/this.cs:111`. `AuthGate` goes, and `Authorize` answers null when the app may, else the answer to hand back, so there is one way to read it. The store can't wait for an answer, so there a waiting question is a refusal with an error that says why. Tests 24 to 27.
 
 ### Why this is enough, read in the code
 
