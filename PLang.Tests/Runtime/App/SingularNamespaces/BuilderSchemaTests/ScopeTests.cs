@@ -101,15 +101,39 @@ public class ScopeTests
         await Assert.That(Shown(goal.Step[3])).IsEqualTo(shown);
     }
 
-    // A literal is known as the type the step declares, as the run makes it.
+    // What %x% holds is the run's to know: only its type is known, so no option that may take a value of it stops the step.
+    [Test]
+    [Arguments("number", "list.range(From=1, To=%x%)")]
+    [Arguments("path", "file.read(Path=%x%)")]
+    [Arguments("duration", "http.request(Url=\"http://a.is\", Timeout=%x%)")]
+    [Arguments("text", "list.split(Value=\"a,b\", Separator=\",\", Empty=%x%)")]
+    [Arguments("text", "list.range(From=1, To=%x%)")]
+    [Arguments("text", "http.request(Url=\"http://a.is\", Timeout=%x%)")]
+    [Arguments("text", "file.read(Path=%x%)")]
+    [Arguments("number", "output.write(Data=\"a\", Channel=%x%)")]
+    [Arguments("list", "loop.foreach(Collection=%x%); output.write(Data=%item%)")]
+    public async Task AVariableSetAsAType_StopsNoOptionThatMayTakeIt(string type, string use)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "Build",
+            Make.Step($"variable.set(Name=%x%, Value=%y%, Type=\"{type}\")"), Make.Step(use));
+
+        await (await Match(goal, "", app.actor.list.System.Context)).IsSuccess();
+
+        await Assert.That(goal.Step[1].Typed.Select(known => known.Type.Name)).Contains(type);
+    }
+
+    // What is set as a type is known as it: a literal as the run makes it, any other as the type the step declares.
     [Test]
     [Arguments("Value=\"data.txt\", Type=\"path\"", "%x% path<file>")]
     [Arguments("Value=\"PT5M\", Type=\"duration\"", "%x% duration<iso>")]
     [Arguments("Value=\"5\", Type=\"number\"", "%x% number<long>")]
     [Arguments("Value=\"data.txt\"", "%x% text")]
     [Arguments("Value=\"data.txt\", Type=%type%", "")]     // which type isn't known
-    [Arguments("Value=%y%, Type=\"path\"", "")]
-    public async Task ALiteralSetAsAType_IsKnownAsThatType(string set, string shown)
+    [Arguments("Value=%y%, Type=\"path\"", "%x% path")]
+    [Arguments("Value=\"%y%.txt\", Type=\"path\"", "%x% path")]
+    [Arguments("Value=%y%, Type=%type%", "")]
+    public async Task WhatIsSetAsAType_IsKnownAsThatType(string set, string shown)
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
         var goal = Make.Goal(app.actor.list.User.Context, "Build",

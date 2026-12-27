@@ -15,9 +15,9 @@ namespace app.module.variable;
 [Action("set", Cacheable = false)]
 public partial class Set : IContext, IScope, IKeep
 {
-    /// <summary>At the build's walk: the name takes what the build knows the value is — a type that says what is in a value,
-    /// its file read; one literal, made as the type the step declares; or one whole variable the store knows, when no type is
-    /// asked of it. A template, a variable the store doesn't know, a type held in a variable, or nothing leaves the name
+    /// <summary>At the build's walk: the name takes what the build knows the value is: the type the step declares, its
+    /// file read, with a literal made as it; or, when it declares none, one literal, or one whole variable the store knows. A
+    /// template or a variable the store doesn't know, set as no type, a type held in a variable, or nothing leaves the name
     /// unknown, whatever it held. A setting (<c>%!x%</c>), a property
     /// (<c>%x!p%</c>) and a write deeper in are no change to what is known; nor is a default, since the name may hold
     /// something already. Answers why it can't be: a type that doesn't read, or a write to what isn't there.</summary>
@@ -31,12 +31,13 @@ public partial class Set : IContext, IScope, IKeep
         if (name.Code.Count != 1) return name.Unknown(Context, isWrite: true);
         if (await Default.ToBooleanAsync()) return null;
         var root = name.Code.Root.Name;
-        if (type is { IsShaped: true }) await name.Set(new data.@this(root, type.Empty(Context), type, context: Context), Context);
-        else if (type != null && !Value.HasVariable && await Value.Value() is { IsNull: false } literal)
+        if (type is { IsShaped: false } && !Value.HasVariable && await Value.Value() is { IsNull: false } literal)
         {
             try { await name.Set(new data.@this(root, Made(literal, type), context: Context), Context); }
             catch (global::app.error.AppException refused) { return refused.Error; }
         }
+        // its type is known and what it holds isn't, so no option judges it: a text may be any
+        else if (type != null) await name.Set(new data.@this(root, new global::app.type.item.@null.@this(type), type, context: Context), Context);
         else if (!isTyped && Value.IsVariable && await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
         // a literal is read as the value it is
         else if (!isTyped && !Value.HasVariable && await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
