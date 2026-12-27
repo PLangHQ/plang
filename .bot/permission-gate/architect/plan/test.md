@@ -18,7 +18,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 8 | A sub app does 1 against its maker's folder; a sub app of a sub app against the first one's; one against a sibling's | run: all three red | C# |
 | 9 | An app sets its System's input channel to a goal that answers `y`, and binds an event on `output.ask` as System: the person is still the one asked | run: green | C# |
 | 10 | An event writes on the check's own path or verb (`%!event!item%`): the gate judges the path it holds itself | run: green. `%!event!item%` is the catalog's `permission.check`, with no path or verb; a write on it fails (`CannotSetChild`) and, ignored, changes nothing | C# |
-| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | run: both red. "Answers after a timeout" is tested as a cancel that comes after a 300 ms wait | C# |
+| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | run: both red. "Answers after a timeout" is tested as a cancel that comes after a 300 ms wait. **To add:** a timeout clause on the check (`timeout after 1ms`) whose Timeout error the app ignores | C# |
 | 12 | A url, with 1 | run: red, the url is fetched | C# |
 
 ## What must stay as it is
@@ -29,14 +29,26 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 13b | A permission with a wildcard, and one that has expired | C# |
 | 13c | An event that throws refuses, with its own error | C# |
 | 13d | A read in the app's own folder starts no `permission.check` | C# |
-| 13e | A question that waits for its answer (a message channel) still suspends the goal | C# |
-| 13f | **The root's `HandlePermissionDenied` gives without asking** (Ingi's key): an app reads, writes, deletes and runs places outside it, and nobody is asked. The root reads that goal from the os folder alone, so the test needs an os folder of its own; if a test can't have one, tell the architect | C# |
+| 13e | A question that waits for its answer (a message channel) still suspends the goal. Run: it does for a recovery on the refused check. The question that the root's own `HandlePermissionDenied` asks doesn't suspend, it refuses (decision 11): left as it is, in the backlog | C# |
+| 13f | **The root's `HandlePermissionDenied` gives without asking** (Ingi's key): an app reads, writes, deletes and runs places outside it, and nobody is asked. The root reads that goal from the os folder alone, so a test adds the goal in memory, as the ones beside it do | C# |
+
+## Nobody takes a question that waits for a yes
+
+`Exits` is true and `Success` is too when the gate's answer is a question that waits. Read, not run: seven callers look at `Success` alone, so they would go on.
+
+| # | What is tested | Today | Where |
+|---|---|---|---|
+| 24 | With 13e's recovery that asks, a copy of a file outside the app: nothing is copied, and the goal waits | red, by reading | C# |
+| 25 | The same for a move (the source stays, nothing lands), and for a copy and a move whose destination is outside | red, by reading | C# |
+| 26 | The same for a folder that holds a link to a file outside: a copy of the folder touches nothing | red, by reading | C# |
+| 27 | A database file outside the app: the store isn't opened, and the step fails with an error that says why | red, by reading | C# |
 
 ## The listing
 
 | # | What is tested | Today | Where |
 |---|---|---|---|
-| 14 | A recursive listing where the app's folder holds a link to a folder outside: the link is listed, what is under it isn't | run: red. The listing goes through the link and names the file outside (`/tree/link/not-yours.txt`) | C# |
+| 14 | A recursive listing where the app's folder holds a link to a folder outside: nothing under it is listed, and `%files!skipped%` names the link. The link isn't in the list, since the step lists files and a folder isn't one | run: red. The listing goes through the link and names the file outside (`/tree/link/not-yours.txt`) | C# |
+| 14b | The same for a link to a folder inside the app, and for one that leads back to the folder above it: the listing ends | not run | C# |
 | 15 | One folder can't be read: the other files are listed, `%files!skipped%` holds that folder | red | plang, or C# where the test runs as root (root reads every folder) |
 | 16 | Nothing skipped: `%files!skipped%` is empty, and naming it is no error | red | plang |
 | 17 | The folder named by the step can't be read: an error | green | C# |
@@ -50,9 +62,12 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 20 | `give … for good`: a new run reads and asks nobody | red (the words are new) | plang, the `always` test in its new words |
 | 21 | `give … for 1 day`: stored, and counts until it ends | green | plang |
 | 22 | `for good` and a length in one step: the build refuses it and says why | red | C# |
+| 22b | The same when `Always` is a variable that holds true at run: the give fails, with the same error, and gives nothing | red | C# |
 | 23 | `Always` that names a variable never set, or a text that is no yes or no: the give fails with that error | red | C# (`GiveOptionTests`, which asks the same of `Run` today) |
 
-Tests that give with `Run=true` today change with the option, as named changes: `PermissionCheckTests`, `PermissionDeniedEventTests`, `PermissionRequestTests`, `StoreDeniedTests`, `GiveOptionTests`. What each one asserts stays.
+Tests that give with `Run=true` today change with the option, as named changes: `PermissionCheckTests`, `PermissionDeniedEventTests`, `PermissionRequestTests`, `StoreDeniedTests`, `GiveOptionTests`, and what gives with no option and means for good. What each one asserts stays. Until stage 3 is in, `Shared/Giving.cs` writes `ForGood()` and `ForTheRun()` for whichever catalog is there; right after it, both become the one form that is left (the test designer).
+
+`AHeldPermission_WhoseSignatureEndsMidRun` gives for the run and for 3 seconds at once, which no step can say after stage 3. It stays, with its permission signed directly, as the gate's fixture does it.
 
 ## Notes
 

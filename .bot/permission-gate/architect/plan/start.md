@@ -65,6 +65,8 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 
 **No new member** on a locked type. This is a behaviour fix inside `Authorize`.
 
+**Who reads the gate's answer (decision 10, waits for Ingi's yes).** `path.AuthGate` (`this.Operations.cs:48`, `:58`) wraps `Authorize`: it looks at `Exits` and `Success`, and answers null for a yes. Seven callers ask `Authorize` directly and look at `Success` alone, so a question that waits for its answer reads as a yes: `path/file/this.Operations.cs:470`, `:472`, `:474`, `:528`, `:531`, `module/screen/type/screen/display/this.cs:51`, `store/sqlite/this.cs:111`. Proposed: `AuthGate` goes, and `Authorize` answers null when the app may, else the answer to hand back, so there is one way to read it. The store can't wait for an answer, so there a waiting question is a refusal with an error that says why. Tests 24 to 27.
+
 ### Why this is enough, read in the code
 
 - **The check's own work runs no event.** Signatures are checked by the read that brings them, in C# (`type/item/signature/this.cs`, `Verify`), and identities come from the identity provider (`actor/role/system.cs`). Neither is an action.
@@ -79,14 +81,14 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 - The folder is skipped, and the answer says so: `%files!skipped%` is the list of folders that couldn't be read, empty when there are none. It is a property on the answer, as a request's `%answer!duration%` is.
 - The folder the step names itself can't be read: an error, as today.
 - **Where.** `path.List` for files (`PLang/app/type/item/path/file/this.Operations.cs:135`). It walks folder by folder, as `Tree` beside it does, so each folder's failure is its own. `filesystem.List` is public in a locked place and keeps its shape.
-- **A link to a folder is listed and not walked through,** as a copy and a delete already treat it. Whether a listing goes through one today isn't run: test 14 says. If it does, a link in the app's folder shows the names of files outside it with nobody asked, and that ends here.
+- **A link to a folder isn't walked through,** as a copy and a delete already treat it, and `%files!skipped%` names it: the property says every folder the listing didn't go into. The link isn't in the list of files, since a folder isn't one. Today the listing goes through (run, test 14): a link in the app's folder shows the names of files outside it, and nobody is asked.
 - A copy, a move and a recursive delete still stop at a folder they can't read, before anything is touched.
 
 ## Stage 3: a permission lasts for the run, unless the step says longer
 
 Ingi, 2026-12-27: "I don't think you need to define 'this run only', that would be default, otherwise you would defined some period." A forgotten word then gives less access, not more. It turns round `identity` 64 and 135, where a `give` that names no period lasts for good.
 
-- **`permission.give`** (`PLang/app/module/permission/give.cs`): `Run` goes, and `Always` comes in its place, false by default (`for good`, `always`). With neither `Always` nor `Expires`, the permission is for the run. `Always` and `Expires` together is a mistake the build refuses. The option belongs to the module, so the locked core isn't touched.
+- **`permission.give`** (`PLang/app/module/permission/give.cs`): `Run` goes, and `Always` comes in its place, false by default (`for good`, `always`). With neither `Always` nor `Expires`, the permission is for the run. `Always` and `Expires` together is a mistake the build refuses, and the run too when `Always` is a variable. The option belongs to the module, so the locked core isn't touched.
 - **The permission itself keeps its `Run`** (`type/permission/this.cs`): it's the fact that's signed and that the check and `Keep` read. `give` works it out from its two options, and nothing else changes behind it.
 - **The shipped `HandlePermissionDenied.goal`:** `y` loses its `for this run only`, `a` gets `for good`. The length of time stays. The builder rebuilds it and the two test goals that give (`test/module/permission/request/always`, `yes`).
 - **The teaching:** `give.examples.md`, `give.notes.md` and `docs/modules/permission.md`, the line on `Run` gone.
