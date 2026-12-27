@@ -131,7 +131,7 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 77 | Eight folders in the app, each with a link to every other: the listing answers at once, each file in it once | run: red, the disk of the test stops it after 200 folder reads (a right listing needs under 20) | C# |
 | 78 | A link to a place outside and one to a folder under that place, in either order of their names: each file once | run: red in both orders, y.txt comes twice | C# |
 | 79 | A link to a file that is listed anyway: both names are listed | run: green | C# |
-| 80 | `list files in / recursive` where a folder in the app is a link to another in the app, in words: each file once | written, waits for the builder | plang |
+| 80 | `list files in / recursive` where a folder in the app is a link to another in the app, in words: each file once | built (f9c953bfa): red, `%files%` holds both /shortcut/a.txt and /real/a.txt | plang |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
