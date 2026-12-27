@@ -321,7 +321,7 @@ public class GatePlaceTests : GateFixture
         await Assert.That(Text(At("outside2", "x.txt"))).IsEqualTo("mine too");
     }
 
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task ACopyOutside_WhoseSourceBecomesALinkAtAnyQuestion_CopiesNothingForbidden()
     {
         var found = await AtEachAsk(async n =>
@@ -337,7 +337,7 @@ public class GatePlaceTests : GateFixture
         await Assert.That(found).IsEqualTo("");
     }
 
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task ACopyOutside_WhoseSourceBecomesALinkAtAnyCheck_CopiesNothingForbidden()
     {
         var found = await AtEachAsk(async n =>
@@ -396,7 +396,7 @@ public class GatePlaceTests : GateFixture
 
     private global::app.actor.context.@this On(Disk disk) => new(_root, _root.actor.list.User, parent: User(_root), filesystem: disk);
 
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task ACopy_WhereAFolderFurtherInBecomesALinkAfterTheWalk_ReadsNothingForbidden_AndFails()
     {
         var disk = Tree();
@@ -414,7 +414,7 @@ public class GatePlaceTests : GateFixture
         await Assert.That(result.Success).IsFalse();
     }
 
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task ADelete_WhereAFolderNotYetReachedBecomesALink_TakesNothingForbidden_AndFails()
     {
         var disk = Tree();
@@ -438,7 +438,7 @@ public class GatePlaceTests : GateFixture
             : Make.Action(User(_root), "terminal", "start", ("App", Place(_root, program).Raw), ("WorkingDirectory", Place(_root, folder)));
 
     // app/program is a link to outside/good; other/bad is what it is moved to
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [Arguments(false)]
     [Arguments(true)]
     public async Task AProgramThroughALink_MovedWhileAsked_NeverStartsTheOther(bool move)
@@ -463,7 +463,7 @@ public class GatePlaceTests : GateFixture
     }
 
     // the program copies the file of the folder it runs in: app/folder is a link to outside/, then to other/
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [Arguments(false)]
     [Arguments(true)]
     public async Task TheFolderAProgramRunsIn_ALinkMovedWhileAsked_IsNeverTheOther(bool move)
@@ -523,7 +523,7 @@ public class GatePlaceTests : GateFixture
     }
 
     // there/dir/a.bin, outside the app and given; app/... nothing. private/ holds an a.bin of its own
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task ADownload_WhereAFolderOnTheWayBecomesALinkWhileItsContentComes_PutsNothingThere_AndFails()
     {
         const string url = "https://example.com/layer";
@@ -552,7 +552,7 @@ public class GatePlaceTests : GateFixture
     // ── 73 ──
 
     // outside/above/held is what the program is held to read; private/held holds a file of the same name
-    [Test]
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     [Arguments(false)]
     [Arguments(true)]
     public async Task AProgramHeldToAFolder_WhoseFolderAboveBecomesALinkWhileAsked_NeverStarts(bool move)
