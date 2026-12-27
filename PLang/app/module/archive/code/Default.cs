@@ -41,6 +41,8 @@ public class Default : IArchive
             return context.Ok(new Archive(packed.ToArray(), held!, context.App.type.list["archive"].Kinded(format.Name)));
         }
 
+        // where it is written is asked first: only then is anything read, so one question is asked at a time
+        if (await to.Authorize(global::app.type.item.path.verb.write, context) is { } early) return early;
         // written to the path as it is packed, never held whole; a pack that stops ends the pipe with a failure, so the
         // write puts nothing at the path and what was there stays
         var pipe = new System.IO.Pipelines.Pipe();

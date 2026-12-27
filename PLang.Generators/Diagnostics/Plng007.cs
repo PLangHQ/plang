@@ -37,7 +37,7 @@ public static class Plng007
     {
         if (string.IsNullOrEmpty(filePath)) return false;
         var path = filePath!.Replace('\\', '/');
-        return path.Contains("/PLang/") &&!path.Contains("/PLang/app/type/item/path/")
+        return path.Contains("/PLang/") && !path.Contains("/PLang/app/type/item/path/")
             && !path.Contains("/obj/") && !path.EndsWith(".g.cs");
     }
 
