@@ -31,7 +31,8 @@ All five stages of `architect/plan/start.md`; decisions in `architect/summary.md
 | a file replaced while it's open is the one judged; a moved place is answered, never thrown (`Touch`, one member for every verb of the file path); a name in another case; `Use` in http, browser and window (63, 64) | 313a6ba10 |
 | a file renamed away as it is opened is opened again (66) | 7d621841d |
 | what the disk does by name is done in the folder held open; a new file is made as new; a name is compared exactly (67) | 4c026bf19 |
-| the folder held open is a class of its own; a new file is written through the handle that made it; the rename says when it is another disk; what is there is asked in the held folder (68 to 70) | the commit this line came with |
+| the folder held open is a class of its own; a new file is written through the handle that made it; the rename says when it is another disk; what is there is asked in the held folder (68 to 70) | a9c694df2 |
+| a move on a libc without `renameat2` (73) | the commit this line came with |
 
 **The place (49 to 57).** `Authorize` answers a `path.file.place`, which only the gate makes (PLNG008 fails the build on
 another). The filesystem's touching methods take a place, never a path. What is opened is looked at once it is open. A
@@ -41,8 +42,8 @@ gives `PlaceMoved` (403).
 
 **Known limits.** The look is on Linux only (57). A read asks again when its file is opened. Between the look and the
 touch a small window is left only where something else opens by name: a loaded assembly, a started program, the database, a
-socket, Chromium (67). A move is `renameat2`, so without `overwrite` it refuses in one step; a disk that can't do that gets a
-copy and a delete, and a libc without it (an old musl) can't move a file: by reading. A disk that takes a name in any case refuses a file it holds in another case (67). A move of a file
+socket, Chromium (67). A move without `overwrite` is `renameat2`, which refuses in one step; a disk or a libc that
+can't gets a copy and a delete (73: run with the call taken away, not on Alpine). A disk that takes a name in any case refuses a file it holds in another case (67). A move of a file
 or a link to another disk is a copy and a delete, so a stop between them leaves both; a folder isn't moved to another disk,
 as before. `/dev/shm` is an ordinary disk, no device.
 
@@ -74,7 +75,7 @@ if ((await stat.Value())!.IsFile != false) return …;
 
 ## What is left
 
-- The codeanalyzer's and security's reading of 66 to 70, then the bench, tester, auditor and docs.
+- The codeanalyzer's and security's reading of 66 to 73, then the bench, tester, auditor and docs.
 - `give`'s text says a path with no wildcard is that path alone; for a step that takes a folder whole, its yes covers what
   it holds (62): the builder and docs.
 - **For the tester: no test runs the error of 34.** A file in a folder that can't be written is refused for a stream, with

@@ -278,13 +278,15 @@ public class @this
 
         /// <summary>Renames <paramref name="from"/> in this folder to <paramref name="to"/> in <paramref name="into"/>, in
         /// one step: without <paramref name="overwrite"/> what is there refuses it. False when the OS can't rename there:
-        /// it is another disk, or one that can't refuse. Linux only.</summary>
+        /// it is another disk, or neither it nor the libc can refuse in one step. Linux only.</summary>
         public bool Move(global::app.type.item.path.@this from, Folder into, global::app.type.item.path.@this to, bool overwrite)
         {
             if (from.Absolute == to.Absolute) return true;
             const int working = -100, keep = 1;   // AT_FDCWD, which a rooted path makes no use of; RENAME_NOREPLACE
             var (at, lands) = (this[from], into[to]);
-            if (renameat2(working, at, working, lands, overwrite ? 0u : keep) == 0) return true;
+            // renameat2 is missing in an older libc (musl's); rename is in every one
+            try { if ((overwrite ? rename(at, lands) : renameat2(working, at, working, lands, keep)) == 0) return true; }
+            catch (System.EntryPointNotFoundException) { return false; }
             var error = System.Runtime.InteropServices.Marshal.GetLastPInvokeError();
             if (error == 18 || !overwrite && error is 22 or 38) return false;   // EXDEV; EINVAL, ENOSYS: no RENAME_NOREPLACE
             throw Refused(error, error is 17 or 21 ? lands : at);
@@ -332,6 +334,12 @@ public class @this
         // The OS boundary's own call (libc): a folder opened to be held. Linux only.
         [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
         private static extern int open([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string path, int flags);
+
+        // The OS boundary's own call (libc): a rename over what is there. Linux only.
+        [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+        private static extern int rename(
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string from,
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string to);
 
         // The OS boundary's own call (libc): a rename that can refuse what is there. Linux only.
         [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
