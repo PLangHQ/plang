@@ -217,6 +217,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **`Conversation={continue: %f%}` with `%f%` false is taken,** where a written `true` is refused (codeanalyzer, schema v10).
 - **A `path` in a signed value passes only as `/a.txt`,** not as `a.txt` (security, schema v4). With `signing`.
 - **In a C# test, catching the output channel makes a sub app read nothing back from the store,** with a plain dict too. It may be the test's own set-up; look before believing it.
+- **Two small ones from the reviews of `schema`:** `keep.Know` puts a kept set in its place when nothing gives a value, where it was written last, and by reading only a typed hint can differ (codeanalyzer, v32); and the schema's own `Put` and `By` are names by role (v22).
 
 ### Events
 
