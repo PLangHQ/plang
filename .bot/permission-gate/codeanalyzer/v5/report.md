@@ -13,6 +13,11 @@ Read: `type/item/path/file/filesystem/this.cs` from line 126. **run** = a throwa
 - Nit, not worth a round: `Stat`'s local `Said` (makes the answer) shares its name with `Folder.Said` (rewrites an
   error).
 
+## 73 (148dd7f7a)
+
+`Folder.Move` only, **read**: with overwrite plain `rename`; without, `renameat2`, and a libc lacking it takes the copy
+road, which refuses to overwrite. No finding.
+
 ## Bench
 
-In `bench.md`, when it has run.
+`bench.md`. Root request +100 KB and root birth +35 KB are outside their bands with no reason in the decisions.

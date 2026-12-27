@@ -66,6 +66,13 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-27 | runtime2 | 3911f1222 (base-ab2) | 1.38 | 0.12 ms, 41 KB | 13.81 ms, 2134 KB | 0.96 ms, 209 KB | 22.11 ms, 3614 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | runtime2 | 3911f1222 (base-ab1) | 3.79 | 0.18 ms, 41 KB | 17.00 ms, 2129 KB | 1.23 ms, 211 KB | 22.36 ms, 3614 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | runtime2 | 3911f1222 (gate-base) | 3.70 | 0.12 ms, 41 KB | 13.05 ms, 2130 KB | 1.00 ms, 211 KB | 22.67 ms, 3613 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.1 s (381 pass, 0 fail) | - | - | - |
+| 2026-12-27 | permission-gate | 4c026bf19 (at67) | 3.67 | 0.12 ms, 41 KB | 13.86 ms, 2165 KB | 1.01 ms, 211 KB | 23.66 ms, 3705 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | permission-gate | 1728577e8 (tip-ab2) | 1.29 | 0.12 ms, 41 KB | 14.13 ms, 2165 KB | 1.03 ms, 211 KB | 23.24 ms, 3721 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | permission-gate | 1728577e8 (tip-ab1) | 1.93 | 0.12 ms, 41 KB | 13.35 ms, 2177 KB | 1.03 ms, 213 KB | 22.93 ms, 3704 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-27 | permission-gate | 1728577e8 (gate-tip) | 3.74 | 0.15 ms, 41 KB | 18.76 ms, 2161 KB | 1.12 ms, 211 KB | 23.37 ms, 3714 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.2 s (393 pass, 0 fail) | - | - | - |
 | 2026-12-27 | schema | 126a1111f (after-cuts) | 4.95 | - | - | - | - | - | - | - | 152.6 s (red: Modules) | - | - |
 | 2026-12-27 | runtime2 | a9fe0e380 (again-base) | 7.61 | - | - | - | - | - | - | 3.9 s (338 pass, 0 fail) | - | 34.2 s | 12.7 s |
 | 2026-12-27 | runtime2 | a9fe0e380 (end-base) | 7.74 | 0.16 ms, 53 KB | 13.38 ms, 2206 KB | 1.13 ms, 240 KB | 31.10 ms, 4038 KB | 1.6 → 2.2 → 2.2 → 2.2 → 2.0 | 0.1 → 2.1 → 2.1 → 2.1 → 1.1 | 4.3 s (338 pass, 0 fail) | 63.8 s (red: Modules) | 53.6 s | 10.5 s |

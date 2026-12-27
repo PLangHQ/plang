@@ -1,5 +1,5 @@
 # codeanalyzer on permission-gate
 
-**v5** (`v5/report.md`): 68-70, PASS. Bench follows (`v5/bench.md`); 73 to re-read.
+**v5** (`v5/report.md`, `v5/bench.md`): code 68-73 passes. FAIL only on the bench: root request +100 KB and root birth +35 KB with no reason in the decisions yet.
 
-**v4**: no-overwrite, held plang: fixed. **v3**, **v2**, **v1**: fixed. Earlier: `compound-names.md`.
+**v4**, **v3**, **v2**, **v1**: fixed. Earlier: `compound-names.md`.

@@ -462,6 +462,30 @@
         "health": "v4 blockers fixed",
         "notes": "bench follows"
       }
+    },
+    {
+      "id": "2d3053b0-3ca7-4bf4-a9bf-d12426d6b600",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T22:44:00Z",
+      "timestamp_end": "2026-12-27T23:06:41Z",
+      "intent": "Bench permission-gate against runtime2; read 73",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Tools/Bench/record.md",
+            ".bot/permission-gate/codeanalyzer/v5/bench.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "context": "probes deleted; parent worktree removed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "code passes; bytes per request grew",
+        "notes": "needs a decision row or a cut"
+      }
     }
   ]
 }
