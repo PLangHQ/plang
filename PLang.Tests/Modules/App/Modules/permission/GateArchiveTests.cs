@@ -237,6 +237,27 @@ public class GateArchiveTests : GateFixture
             .IsEquivalentTo(new[] { "a.txt" });
     }
 
+    // a gzip header over bytes that aren't deflate; what it holds is named unpacked, a file that is there
+    [Test]
+    public async Task ABadGzipUnpackedOverAFile_LeavesTheFileAsItWas()
+    {
+        Write(At("app", "out", "unpacked"), "the old file");
+        var context = User(_root);
+        var bad = new MemoryStream([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+        var held = new global::app.module.archive.type.archive.held.@this(
+            _root.type.list[typeof(global::app.module.archive.type.archive.held.@this)], "file", "unpacked");
+        var gzip = (global::app.module.archive.type.archive.kind.@this)_root.type.list[typeof(global::app.module.archive.type.archive.@this)].kind["gzip"]!;
+
+        var result = await gzip.Unpack(bad, held, (global::app.type.item.path.file.@this)Place(_root, At("app", "out")),
+            global::app.type.item.size.@this.Create(1000000, context), context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("UnpackFailed").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(System.IO.File.Exists(At("app", "out", "unpacked"))).IsTrue().Because("the file is gone");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "out", "unpacked"))).IsEqualTo("the old file");
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(At("app", "out")).Select(System.IO.Path.GetFileName))
+            .IsEquivalentTo(new[] { "unpacked" });
+    }
+
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
     public async Task ALinkUnpackedOverAFile_ReplacesTheFile()
     {

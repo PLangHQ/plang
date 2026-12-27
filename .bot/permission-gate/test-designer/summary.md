@@ -17,7 +17,7 @@ Tests for rows 1 to 48 and 50 to 60, but for 36 (dropped), 38 and 49 (the coder'
 | 28-33 | `GateSweepTests` |
 | 34, 37 | `GateListingTests`, `GateWaitsTests` |
 | 35, 40-46 | `GateDiskTests`; the compile test of 44 is `PLang.Tests/Generator/Generator/Diagnostics/FilesystemBanTests.cs` |
-| 47, 48, 50-52, 58, 60 (the tar half) | `GateArchiveTests` |
+| 47, 48, 50-52, 58, 60 | `GateArchiveTests` |
 | 53-57, 59 | `GateStreamTests` |
 
 Plang tests: `test/plan/permission-gate/` (index `start.goal`). Rows 28, 30, 40 and 52 are not built yet. Two of their
