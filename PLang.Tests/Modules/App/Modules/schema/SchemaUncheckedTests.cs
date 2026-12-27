@@ -180,6 +180,40 @@ public class SchemaUncheckedTests : SchemaFixture
     public Task S838_OutOfStack_IsAnswersNo()
         => Alone<SchemaUncheckedTests>(nameof(S838_OutOfStackIs_Inside), memory: 1L << 31);
 
+    // ── what guards the parted write (231): nine shapes on the ordinary thread, each wrong at the bottom, none taken.
+    // True whatever the stack is. Whether one runs out of it hangs on the frames of the build, so the small-stack cases
+    // above only show that the process lives ──
+
+    [Test, Explicit]
+    public async Task S838_Sweep_Inside()
+    {
+        var taken = new List<string>();
+        var at = 0;
+        foreach (var nots in new[] { 34, 44, 54 })
+            foreach (var deep in new[] { 30, 45, 58 })
+            {
+                var node = $$"""{"$ref":"n{{at}}.schema.json"}""";
+                var next = node;
+                for (var i = 0; i < nots; i++) next = "{\"not\":" + next + "}";
+                File($"n{at}.schema.json", "{\"type\":\"object\",\"properties\":{\"next\":" + next
+                    + ",\"s\":{\"type\":\"string\",\"format\":\"sensitive\"}}}");
+                File($"p{at}.schema.json", "{\"type\":\"object\",\"properties\":{\"k\":{\"type\":\"string\"},\"f\":" + node
+                    + "},\"if\":{\"properties\":{\"k\":{\"const\":\"a\"}},\"required\":[\"k\"]},\"then\":{\"properties\":{\"f\":" + node + "}}}");
+                await Ctx.Variable.Set("b", Sends("{\"f\":" + Wrong(deep) + "}"));
+                await Succeeds($"variable.set(Name=%x%, Value={{k: \"a\"}}, Type=\"p{at}.schema.json\")");
+
+                var result = await Run("variable.set(Name=%x.f%, Value=%b.f%)");
+
+                if (result.Success) taken.Add($"`not` {nots}, {deep} deep");
+                else await Assert.That(result.Error!.Message).DoesNotContain(Secret);
+                at++;
+            }
+        await Assert.That(string.Join("; ", taken)).IsEqualTo("");
+    }
+
+    [Test]
+    public Task S838_AWrongValue_IsTakenByNoShape() => Alone<SchemaUncheckedTests>(nameof(S838_Sweep_Inside), memory: 1L << 31);
+
     // ── security's very shape (230): the `then` names `f` as the same node again, 44 `not`, and wrong at the bottom ──
 
     [Test, Explicit]
