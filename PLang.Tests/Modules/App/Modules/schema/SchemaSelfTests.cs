@@ -64,15 +64,16 @@ public class SchemaSelfTests : SchemaFixture
         Node("not", 45);
         await Ctx.Variable.Set("request", Value(58));
 
-        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var bytes = System.GC.GetTotalAllocatedBytes(true);
         var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
-        clock.Stop();
+        var allocated = System.GC.GetTotalAllocatedBytes(true) - bytes;
 
         await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
         await Assert.That(await IsSet("caught")).IsTrue().Because("out of stack, so it is refused");
         await Assert.That(await Held("caught")).Contains("deep");
-        // 0.4 s when the trace starts over, 57 s when it doesn't
-        await Assert.That(clock.Elapsed).IsLessThan(TimeSpan.FromSeconds(20));
+        // the step allocates 25 MB when the trace starts over, 8,600 MB when it is copied at each method: bytes, which
+        // don't move with the load as the time does (1 to 5 s against 25 to 45 s)
+        await Assert.That(allocated).IsLessThan(500_000_000L);
     }
 
     [Test]
