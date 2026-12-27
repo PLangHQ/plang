@@ -181,31 +181,37 @@ public class @this
     // there. Never emptied by the opening: that is for after the look.
     private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options)
     {
-        var file = new System.IO.FileStream(Named(p).Absolute, options);
-        if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p)) return file;
-        file.Dispose();
-        throw new global::app.error.AppException(p.Moved);
+        // a file renamed away as it is opened (a log being rotated) is elsewhere by the look, and another is in its place:
+        // that one is opened, and looked at as the first was. Never for a file the open itself was to make: it is made
+        const int most = 10;
+        for (var opens = 1; ; opens++)
+        {
+            var file = new System.IO.FileStream(Named(p).Absolute, options);
+            if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p)) return file;
+            file.Dispose();
+            if (opens == most || options.Mode == System.IO.FileMode.CreateNew) throw new global::app.error.AppException(p.Moved);
+        }
     }
 
     // whether the open file is the one at a path, by where the OS says the one its handle holds is (Linux only, as Look)
     private bool IsAt(nint handle, global::app.type.item.path.file.@this at)
     {
         if (!OperatingSystem.IsLinux()) return true;
-        if (Opened(handle) is not { } name) return false;
+        if (Name(handle) is not { } name) return false;
         // what has no place of its own (a pipe) is named without one, by the last part of where its link leads
         if (!name.StartsWith('/')) return name == PathHelper.GetFileName(at.Absolute);
         // a file replaced or taken away since it was opened is named by where it was, marked as gone: it was there. One whose
         // name ends so by itself is there under it, or by another name when it was moved between the two asks
         const string gone = " (deleted)";
-        if (name == at.Absolute + gone && !System.IO.File.Exists(name) && Opened(handle) == name) return true;
+        if (name == at.Absolute + gone && !System.IO.File.Exists(name) && Name(handle) == name) return true;
         // a disk that takes a name in any case may hold it in another than it was asked by: the walk says whether a link is
         // on the way
         return name == at.Absolute
             || string.Equals(name, at.Absolute, StringComparison.OrdinalIgnoreCase) && Land(at, last: true)?.Absolute == at.Absolute;
     }
 
-    // where the OS says the file a handle holds open is
-    private string? Opened(nint handle) => new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
+    // the name the OS gives the file a handle holds open: where it is
+    private string? Name(nint handle) => new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
 
     protected internal virtual async Task<byte[]> Read(Place p)
     {
