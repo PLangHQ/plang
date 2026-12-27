@@ -113,11 +113,26 @@ public sealed partial class @this
             if (await Meant(m.Value, context) is { } s) literals.Add(s);
         foreach (System.Text.RegularExpressions.Match m in Literal.Matches(Text))
             if (m.Groups[2].Success) literals.Add(m.Groups[2].Value);
-        foreach (var t in (await Texts(Code.Items(), context)).Distinct())
-            if (t.Length > 0 && !Text.Contains(t, System.StringComparison.OrdinalIgnoreCase)
-                && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase)))
-                problems.Add($"step {Index}: your answer writes \"{t}\", which the step doesn't — leave out what the step doesn't give");
+        // A text with variables in it is judged by what stands between them, since they are checked above.
+        foreach (var text in (await Texts(Code.Items(), context)).Distinct())
+            foreach (var t in Between(text).Distinct())
+                if (t.Length > 0 && !Text.Contains(t, System.StringComparison.OrdinalIgnoreCase)
+                    && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase)))
+                    problems.Add($"step {Index}: your answer writes \"{t}\"{(t == text ? "" : $" in \"{text}\"")}, which the step doesn't — leave out what the step doesn't give");
         return problems;
+
+        // the pieces of `text` before, between and after its variables; all of it when it has none
+        IEnumerable<string> Between(string text)
+        {
+            var from = 0;
+            foreach (var v in new global::app.type.item.variable.parser.@this(text, context.App.type.list).Variable)
+            {
+                var at = text.IndexOf(v.Text, from, System.StringComparison.Ordinal);
+                yield return text[from..at];
+                from = at + v.Text.Length;
+            }
+            yield return text[from..];
+        }
 
         async System.Threading.Tasks.Task<bool> Held(string quoted)
         {

@@ -29,7 +29,7 @@ After the step is judged, the list checks its variables against the settings sto
 | a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","`, and a `dict` holds a name and its value in one text: `{Authorization: "Bearer %key%"}` holds `"Authorization: Bearer %key%"`, `{TOKEN: %key%}` holds `"TOKEN=%key%"` (the entry's exact name, `:` or `=`, then what its value holds) |
 | a bare path (`/photos`, `./x`) | the same: held by one of the answer's values |
 | a number written as digits | it stands in the answer on its own, or a value holds it (`value.Holds(number)`): a `duration` written `1s` holds the step's `1000` from `1000 ms` |
-| — | a `text` the answer writes that the step's words don't contain is invented; a choice option, a number and a dict's keys are not texts |
+| — | a `text` the answer writes that the step's words don't contain is invented; one with variables in it is judged by its pieces, each text before, between and after them (`"%note% world"` for `add " world" to %note%` is the step's own); a choice option, a number and a dict's keys are not texts |
 
 A literal whose backslashes the answer **doubled** (`\\n` for the step's `\n`) is told so by name, so the retry writes the escape as the step does. Cover runs after the code dropped the defaults it didn't need to write, so a default left out never counts as missing.
 
