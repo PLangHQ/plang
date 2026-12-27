@@ -93,3 +93,17 @@ with it is the one still owed.
   `AnAddressNotSent`, `AFieldTheSchemaDoesntHave`, `ATypeMisspeltIsNotFreeWords`, `TheShortFormMakesTheFields` (changed,
   not rebuilt).
 - **Suites:** Runtime green; `Wire` 3 (the pins); `Modules` 4 (`S822` ×3, the older one).
+
+## The tidy commit (73f3ac8ae) and 217 (b48ded94e): FAIL, mended by one line (220)
+
+- **73f3ac8ae stops right goals**, though it says nothing built changes. `variable.set`'s `Given` answers whatever the
+  follow gave; a follow the walk can't do is a failed Data, and `Scope` returns its error (`!known.Success`, meant for
+  `Made`). Seen on `set %a% = %rows[%i%]%` and `test/module/goal/call/tasklistedwhilerunning`; with `set.cs` as it was,
+  neither. Mend tried: `is { IsInitialized: true, Success: true }`. Pattern: a choice belongs on the element (one branch
+  reads two different answers' `Success`).
+- Known code: `keep.Know` places a kept set in its place when nothing produces a value, where it was written last. By
+  reading only a typed hint can differ.
+- **217 is enough:** every answer type the catalog has, handed to every option of every action (7,896 pairs): none is
+  refused only for its empty value. Older: a list or dict handed to a `browser`, `screen` or `task` option throws out of
+  the walk instead of refusing.
+- The walk is now a test: `v32/BuiltGoalWalkTests.cs`.
