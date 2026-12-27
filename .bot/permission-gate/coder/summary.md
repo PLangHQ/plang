@@ -28,16 +28,21 @@ All five stages of `architect/plan/start.md`; decisions in `architect/summary.md
 | a listing asks once about a place (46) | cfc2f2c5d |
 | `give` opens `Expires` and `Always` once (59) | the commit before this line's |
 | the place the gate answers is the place touched; a folder listed once; `pack` walks a folder as a copy (49 to 62) | abd967c7c |
-| a file replaced while it's open is the one judged; a moved place is answered, never thrown (`Touch`, one member for every verb of the file path); a name in another case; `Use` in http, browser and window (63, 64) | the commit this line came with |
+| a file replaced while it's open is the one judged; a moved place is answered, never thrown (`Touch`, one member for every verb of the file path); a name in another case; `Use` in http, browser and window (63, 64) | 313a6ba10 |
+| a file renamed away as it is opened is opened again (66) | 7d621841d |
+| what the disk does by name is done in the folder held open; a new file is made as new; a name is compared exactly (67) | the commit this line came with |
 
 **The place (49 to 57).** `Authorize` answers a `path.file.place`, which only the gate makes (PLNG008 fails the build on
-another). The filesystem's touching methods take a place, never a path. What is opened is looked at once it is open; a
-delete, a rename, a program's start, a socket and the database right before. A link moved on the way since the answer
+another). The filesystem's touching methods take a place, never a path. What is opened is looked at once it is open. A
+delete, a rename, a new file, folder or link and a listing are done in the folder, held open and asked where it is (`Hold`,
+`In`: the OS is handed `/proc/self/fd/N/<name>`). A program's start, a socket and the database are looked at right before. A link moved on the way since the answer
 gives `PlaceMoved` (403).
 
 **Known limits.** The look is on Linux only (57). A read asks again when its file is opened. Between the look and the
-touch a small window is left where nothing is held open: a delete, a rename, a listing, a loaded assembly, a started
-program, the database, a socket, Chromium. A new write stopped by the look may leave an empty file, never content (51).
+touch a small window is left only where something else opens by name: a loaded assembly, a started program, the database, a
+socket, Chromium (67). A disk that takes a name in any case refuses a file it holds in another case (67). A move of a file
+or a link to another disk is a copy and a delete, so a stop between them leaves both; a folder isn't moved to another disk,
+as before. `/dev/shm` is an ordinary disk, no device.
 
 **Tests changed, for the test designer.**
 Only the signature, or how the gate's answer is read: `DataAssertions` (`IsYes`), `SameRootSubAppProbeTests`,
@@ -46,7 +51,7 @@ Only the signature, or how the gate's answer is read: `DataAssertions` (`IsYes`)
 What they expect (62): `GateArchiveTests.APackWhoseFoldersQuestionWaits…` (was `APackWhereAFilesQuestionWaits…`) gives
 nothing on the folder; `GateStreamTests.APackWhoseQuestionWaits…` the same; `GateStreamTests.APackStoppedHalfWay…` (was
 `ARefusedPack…`) is stopped by a disk that can't open the second file; `GateListingOnceTests` lists the folder once, under
-its own name. New: `PlaceTests`, `PlaceBanTests`. Mutations seen red in `PlaceTests`: no look, and an opened file always
+its own name. New: `PlaceTests`, `PlaceBanTests`, `MoveToAnotherDiskTests`. Mutations seen red in `PlaceTests`: no look, and an opened file always
 taken as the place.
 
 The shape of stage 5: the filesystem's methods are `protected internal`, and PLNG007 (`PLang.Generators/Diagnostics/Plng007.cs`)
@@ -67,8 +72,7 @@ if ((await stat.Value())!.IsFile != false) return …;
 
 ## What is left
 
-- **Not run:** a disk that takes a name in any case, on Linux (63a): the container can mount none. By reading only.
-- The codeanalyzer's reading of 63 and 64, then the bench, tester, security, auditor and docs.
+- The codeanalyzer's and security's reading of 66 and 67, then the bench, tester, auditor and docs.
 - `give`'s text says a path with no wildcard is that path alone; for a step that takes a folder whole, its yes covers what
   it holds (62): the builder and docs.
 - **For the tester: no test runs the error of 34.** A file in a folder that can't be written is refused for a stream, with

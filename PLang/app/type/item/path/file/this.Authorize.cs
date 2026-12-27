@@ -20,7 +20,8 @@ public partial class @this
             : Authorize(top.Verb, at, context);
 
     // What touch answers at the place in allowed, the gate's answer; a refusal, or a question that waits, as it is. What the
-    // disk says there is an answer too: that the place moved since it was allowed, or why the OS didn't do it.
+    // disk says there is an answer too: that the place moved since it was allowed, or why the OS didn't do it, which names
+    // where it was done, so the path as it is written goes before it.
     private Task<data.@this> Touch(data.@this allowed, Func<Place, Task<data.@this>> touch, actor.context.@this context)
         => allowed.Use<Place>(async place =>
         {
@@ -28,7 +29,7 @@ public partial class @this
             catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
             {
-                return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+                return context.Error(new global::app.error.ServiceError($"{Raw}: {ex.Message}", "IOError", 500));
             }
         });
 }

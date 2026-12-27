@@ -191,8 +191,7 @@ public partial class @this
             }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
             {
-                if (ReferenceEquals(folder, top))
-                    return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+                if (ReferenceEquals(folder, top)) throw;
                 skipped.Add(Named(name));
                 continue;
             }
@@ -567,7 +566,15 @@ public partial class @this
                 var taken = isMove ? await source.Authorize(Verb.delete, source, context) : context.Ok<global::app.type.item.path.@this>(source);
                 return await taken.Use<Place>(async _ =>
                     await (await destination.Authorize(Verb.write, isMove && !intoFolder ? destination.Spot(filesystem) : destination.Location(filesystem), context))
-                        .Use<Place>(target => Transfer(source, target, destination, intoFolder, isMove, overwrite, subfolder, context)));
+                        .Use<Place>(async target =>
+                        {
+                            try { return await Transfer(source, target, destination, intoFolder, isMove, overwrite, subfolder, context); }
+                            // either end may be what the OS refused, so both are named as they are written
+                            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+                            {
+                                throw new System.IO.IOException($"to {destination.Raw}: {ex.Message}", ex);
+                            }
+                        }));
             }, context));
     }
 

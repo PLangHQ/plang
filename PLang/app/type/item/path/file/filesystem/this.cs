@@ -132,10 +132,10 @@ public class @this
     protected internal virtual bool IsFolder(file.@this p) => System.IO.Directory.Exists(p.Absolute);
 
     /// <summary>Stops when <paramref name="p"/> is no longer where the gate judged it: a link put on the way there since
-    /// would lead the OS elsewhere. Asked right before the OS is told to act on what isn't opened here (a delete, a
-    /// rename, a program's start), and after a listing is read. <paramref name="last"/>: what is there is opened, so it is
-    /// no link itself; without it the entry itself is acted on, and may be one. Looked at on Linux only: on Windows and
-    /// macOS a link moved after the gate's answer is not seen.</summary>
+    /// would lead the OS elsewhere. Asked right before something else opens it by its name (a program, a library, the
+    /// database, Chromium). <paramref name="last"/>: what is there is opened, so it is no link itself; without it the entry
+    /// itself is acted on, and may be one. Looked at on Linux only: on Windows and macOS a link moved after the gate's
+    /// answer is not seen.</summary>
     protected internal void Look(Place p, bool last = true)
     {
         if (!OperatingSystem.IsLinux()) return;
@@ -151,7 +151,7 @@ public class @this
     /// the OS's own call.</summary>
     protected internal void Look(Place p, nint handle)
     {
-        if (!IsAt(handle, p)) throw new global::app.error.AppException(p.Moved);
+        if (!IsAt(handle, p.Absolute)) throw new global::app.error.AppException(p.Moved);
     }
 
     // where the OS lands for a path that is there, each link followed; null when it isn't there
@@ -170,48 +170,125 @@ public class @this
     // may read it), and so does what the OS keeps in its own folders (what /dev/stdout leads to may be no name at all)
     private global::app.type.item.path.file.@this Named(Place p) => p.Verb == Verb.execute || IsDevice(p) ? p.Written : p;
 
-    // in the folders where the OS keeps what looks like a file and is its own: written to, never replaced
+    // in the folders where the OS keeps what looks like a file and is its own: written to, never replaced. What is in
+    // /dev/shm is an ordinary file, held in memory
     private bool IsDevice(Place p)
-        => !OperatingSystem.IsWindows() && _devices.Any(folder =>
-            p.Written.Absolute.StartsWith(folder, StringComparison.Ordinal) || p.Absolute.StartsWith(folder, StringComparison.Ordinal));
+        => !OperatingSystem.IsWindows() && new[] { p.Written.Absolute, p.Absolute }.Any(at =>
+            !at.StartsWith("/dev/shm/", StringComparison.Ordinal) && _devices.Any(folder => at.StartsWith(folder, StringComparison.Ordinal)));
 
     private readonly string[] _devices = ["/dev/", "/proc/", "/sys/"];
 
     // The file at p, open: looked at once it is, so what is read and written is what was judged, whatever is put on the way
-    // there. Never emptied by the opening: that is for after the look.
+    // there. Never emptied by the opening: that is for after the look. On Linux it opens only what is there: one that isn't
+    // is made first, in its folder (New), so the opening makes nothing where a link leads by now.
     private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options)
     {
-        // a file renamed away as it is opened (a log being rotated) is elsewhere by the look, and another is in its place:
-        // that one is opened, and looked at as the first was. Never for a file the open itself was to make: it is made
+        var at = Named(p).Absolute;
+        if (!OperatingSystem.IsLinux()) return new System.IO.FileStream(at, options);
+        var (mode, permissions) = (options.Mode, options.UnixCreateMode);
+        if (mode == System.IO.FileMode.CreateNew) New(p, permissions);
+        (options.Mode, options.UnixCreateMode) = (System.IO.FileMode.Open, null);
+        // a file renamed away as it is opened (a log being rotated) is elsewhere by the look, or not there, and another is
+        // in its place: that one is opened, and looked at as the first was
         const int most = 10;
         for (var opens = 1; ; opens++)
         {
-            var file = new System.IO.FileStream(Named(p).Absolute, options);
-            if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p)) return file;
-            file.Dispose();
-            if (opens == most || options.Mode == System.IO.FileMode.CreateNew) throw new global::app.error.AppException(p.Moved);
+            try
+            {
+                if (mode is System.IO.FileMode.OpenOrCreate or System.IO.FileMode.Append && !System.IO.File.Exists(at) && !System.IO.Directory.Exists(at)) New(p, permissions);
+                var file = new System.IO.FileStream(at, options);
+                if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p.Absolute))
+                {
+                    if (mode == System.IO.FileMode.Append && file.CanSeek) file.Seek(0, System.IO.SeekOrigin.End);
+                    return file;
+                }
+                file.Dispose();
+            }
+            // gone since it was made or seen, or made by another since it wasn't there
+            catch (System.IO.IOException ex) when (opens < most && mode is System.IO.FileMode.OpenOrCreate or System.IO.FileMode.Append
+                && (ex is System.IO.FileNotFoundException || ex.HResult == 17)) { continue; }   // 17: EEXIST
+            if (opens == most) throw new global::app.error.AppException(p.Moved);
         }
     }
 
-    // whether the open file is the one at a path, by where the OS says the one its handle holds is (Linux only, as Look)
-    private bool IsAt(nint handle, global::app.type.item.path.file.@this at)
+    // A new, empty file at p, made in its folder and never through a link; refused when anything is there.
+    private void New(Place p, System.IO.UnixFileMode? permissions) => In(p, at =>
+        new System.IO.FileStream(at, new System.IO.FileStreamOptions
+        {
+            Mode = System.IO.FileMode.CreateNew, Access = System.IO.FileAccess.Write, UnixCreateMode = permissions
+        }).Dispose());
+
+    // whether the open file is the one at absolute, by where the OS says the one its handle holds is (Linux only, as Look)
+    private bool IsAt(nint handle, string absolute)
     {
         if (!OperatingSystem.IsLinux()) return true;
         if (Name(handle) is not { } name) return false;
         // what has no place of its own (a pipe) is named without one, by the last part of where its link leads
-        if (!name.StartsWith('/')) return name == PathHelper.GetFileName(at.Absolute);
+        if (!name.StartsWith('/')) return name == PathHelper.GetFileName(absolute);
         // a file replaced or taken away since it was opened is named by where it was, marked as gone: it was there. One whose
         // name ends so by itself is there under it, or by another name when it was moved between the two asks
         const string gone = " (deleted)";
-        if (name == at.Absolute + gone && !System.IO.File.Exists(name) && Name(handle) == name) return true;
-        // a disk that takes a name in any case may hold it in another than it was asked by: the walk says whether a link is
-        // on the way
-        return name == at.Absolute
-            || string.Equals(name, at.Absolute, StringComparison.OrdinalIgnoreCase) && Land(at, last: true)?.Absolute == at.Absolute;
+        return name == absolute || name == absolute + gone && !System.IO.File.Exists(name) && Name(handle) == name;
     }
 
-    // the name the OS gives the file a handle holds open: where it is
+    // the name the OS gives what a handle holds open: where it is
     private string? Name(nint handle) => new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
+
+    // What the OS does by name is done in the folder, held open: a link put on the way there after that leads nowhere. Held
+    // only when it is the one at absolute, on the way to p. On Linux only: null elsewhere, and the name alone is used (At).
+    private Microsoft.Win32.SafeHandles.SafeFileHandle? Hold(string absolute, Place p)
+    {
+        if (!OperatingSystem.IsLinux()) return null;
+        const int path = 0x200000, closed = 0x80000;   // O_PATH: held, not read; O_CLOEXEC: no program started has it
+        var handle = open(absolute, path | closed);
+        if (handle < 0)
+            throw System.Runtime.InteropServices.Marshal.GetLastPInvokeError() switch
+            {
+                2 or 20 => new System.IO.DirectoryNotFoundException($"Could not find a part of the path '{absolute}'."),   // ENOENT, ENOTDIR
+                1 or 13 => new System.UnauthorizedAccessException($"Access to the path '{absolute}' is denied."),   // EPERM, EACCES
+                var error => new System.IO.IOException($"{System.Runtime.InteropServices.Marshal.GetPInvokeErrorMessage(error)} : '{absolute}'"),
+            };
+        var held = new Microsoft.Win32.SafeHandles.SafeFileHandle(handle, ownsHandle: true);
+        if (Name(handle) == absolute) return held;
+        held.Dispose();
+        throw new global::app.error.AppException(p.Moved);
+    }
+
+    // The OS boundary's own call (libc): a folder opened to be held. Linux only.
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    private static extern int open([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string path, int flags);
+
+    // what the OS is handed for name in a folder: through held, the folder held open, when it is
+    private string At(Microsoft.Win32.SafeHandles.SafeFileHandle? held, string folder, string name = "")
+        => PathHelper.Combine(held == null ? folder : $"/proc/self/fd/{held.DangerousGetHandle()}", name);
+
+    // the folder p is in; the top of a drive is its own
+    private string Folder(Place p) => PathHelper.GetDirectoryName(p.Absolute) is { Length: > 0 } folder ? folder : p.Absolute;
+
+    // What act does by name at p, in its folder held open.
+    private void In(Place p, Action<string> act)
+    {
+        var folder = Folder(p);
+        using var held = Hold(folder, p);
+        try { act(At(held, folder, PathHelper.GetFileName(p.Absolute))); }
+        catch (System.Exception ex) when (Said(ex, held, folder) is { } said) { throw said; }
+    }
+
+    // What the OS said of a name in the folder held, said of the folder where it is; null when it names nothing there.
+    private System.Exception? Said(System.Exception ex, Microsoft.Win32.SafeHandles.SafeFileHandle? held, string folder)
+    {
+        if (held == null || ex is not (System.IO.IOException or System.UnauthorizedAccessException)) return null;
+        var at = At(held, folder);
+        if (!ex.Message.Contains(at + "/") && !ex.Message.Contains($"'{at}'")) return null;
+        var message = ex.Message.Replace(at + "/", folder.TrimEnd('/') + "/").Replace($"'{at}'", $"'{folder}'");
+        return ex switch
+        {
+            System.IO.FileNotFoundException => new System.IO.FileNotFoundException(message),
+            System.IO.DirectoryNotFoundException => new System.IO.DirectoryNotFoundException(message),
+            System.UnauthorizedAccessException => new System.UnauthorizedAccessException(message),
+            _ => new System.IO.IOException(message, ex.HResult),
+        };
+    }
 
     protected internal virtual async Task<byte[]> Read(Place p)
     {
@@ -280,7 +357,9 @@ public class @this
             if (!OperatingSystem.IsWindows()) mode = System.IO.File.GetUnixFileMode(there.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
         }
 
-        var beside = PathHelper.Combine(PathHelper.GetDirectoryName(at) ?? "", $".{Guid.NewGuid():N}.part");
+        var folder = Folder(p);
+        using var held = Hold(folder, p);
+        var beside = At(held, folder, $".{Guid.NewGuid():N}.part");
         try
         {
             // closed to others from its first byte when the file it replaces is
@@ -291,24 +370,23 @@ public class @this
             catch (System.UnauthorizedAccessException)
             {
                 throw new System.UnauthorizedAccessException(
-                    $"The folder '{PathHelper.GetDirectoryName(at)}' can't be written, so '{at}' in it can't be either: it is written beside its place first.");
+                    $"The folder '{folder}' can't be written, so '{at}' in it can't be either: it is written beside its place first.");
             }
             await using (file)
             {
-                // beside the place itself, before any content is in it
-                if (!IsAt(file.SafeFileHandle.DangerousGetHandle(), p.At(beside))) throw new global::app.error.AppException(p.Moved);
                 await content.CopyToAsync(file, ct);
                 if (mode is { } kept && !OperatingSystem.IsWindows()) System.IO.File.SetUnixFileMode(file.SafeFileHandle, kept);
             }
-            // the content may have been long in coming
-            Look(p, last: false);
+            // the content may have been long in coming, and the folder moved since
+            if (held != null && Name(held.DangerousGetHandle()) != folder) throw new global::app.error.AppException(p.Moved);
             // a replace on Windows keeps who may read the file that was there
             if (isThere && OperatingSystem.IsWindows()) System.IO.File.Replace(beside, at, null);
-            else System.IO.File.Move(beside, at, overwrite: true);
+            else System.IO.File.Move(beside, At(held, folder, PathHelper.GetFileName(at)), overwrite: true);
         }
-        catch
+        catch (System.Exception ex)
         {
             System.IO.File.Delete(beside);
+            if (Said(ex, held, folder) is { } said) throw said;
             throw;
         }
     }
@@ -325,60 +403,77 @@ public class @this
 
     /// <summary>Removes the file, or the folder — with what it holds when <paramref name="recursive"/>. A link is
     /// removed itself, never what it leads to.</summary>
-    protected internal virtual void Delete(Place p, bool recursive)
+    protected internal virtual void Delete(Place p, bool recursive) => In(p, at =>
     {
-        Look(p, last: false);
         // a link to a folder (a junction too) is removed as a folder is, alone: a file's delete refuses it on Windows
-        if (Link(p) != null) { if (IsFolder(p)) System.IO.Directory.Delete(p.Absolute, recursive: false); else System.IO.File.Delete(p.Absolute); }
-        else if (IsFile(p)) System.IO.File.Delete(p.Absolute);
-        else System.IO.Directory.Delete(p.Absolute, recursive);
-    }
+        if (LinkAt(at) != null) { if (System.IO.Directory.Exists(at)) System.IO.Directory.Delete(at, recursive: false); else System.IO.File.Delete(at); }
+        else if (System.IO.File.Exists(at)) System.IO.File.Delete(at);
+        else System.IO.Directory.Delete(at, recursive);
+    });
 
     /// <summary>What the link at <paramref name="p"/> leads to, as it is written — the link itself read, never followed;
     /// null when <paramref name="p"/> is no link.</summary>
-    protected internal virtual string? Link(file.@this p) => new System.IO.FileInfo(p.Absolute).LinkTarget;
+    protected internal virtual string? Link(file.@this p) => LinkAt(p.Absolute);
+
+    // what the link the OS finds at a name says; null when it is none
+    private string? LinkAt(string at) => new System.IO.FileInfo(at).LinkTarget;
 
     /// <summary>Makes a link at <paramref name="p"/> leading to <paramref name="target"/>, as it is written, making its
     /// folder when there is none. A file that is there gives way to it; a link or a folder doesn't.</summary>
     protected internal virtual void Link(Place p, string target)
     {
         Parent(p);
-        Look(p, last: false);
-        if (Link(p) != null || !IsFile(p))
+        In(p, at =>
         {
-            System.IO.File.CreateSymbolicLink(p.Absolute, target);
-            return;
-        }
-        // made beside the file and put in its place, so a link that can't be made leaves the file as it was
-        var beside = PathHelper.Combine(PathHelper.GetDirectoryName(p.Absolute) ?? "", $".{Guid.NewGuid():N}.part");
-        System.IO.File.CreateSymbolicLink(beside, target);
-        var isFolder = System.IO.Directory.Exists(beside);
-        try
-        {
-            // a link to a folder is moved as a folder is, over nothing
-            if (isFolder) System.IO.File.Delete(p.Absolute);
-            if (isFolder) System.IO.Directory.Move(beside, p.Absolute);
-            else System.IO.File.Move(beside, p.Absolute, overwrite: true);
-        }
-        catch
-        {
-            if (isFolder) System.IO.Directory.Delete(beside); else System.IO.File.Delete(beside);
-            throw;
-        }
+            if (LinkAt(at) != null || !System.IO.File.Exists(at))
+            {
+                System.IO.File.CreateSymbolicLink(at, target);
+                return;
+            }
+            // made beside the file and put in its place, so a link that can't be made leaves the file as it was
+            var beside = PathHelper.Combine(PathHelper.GetDirectoryName(at)!, $".{Guid.NewGuid():N}.part");
+            System.IO.File.CreateSymbolicLink(beside, target);
+            var isFolder = System.IO.Directory.Exists(beside);
+            try
+            {
+                // a link to a folder is moved as a folder is, over nothing
+                if (isFolder) System.IO.File.Delete(at);
+                if (isFolder) System.IO.Directory.Move(beside, at);
+                else System.IO.File.Move(beside, at, overwrite: true);
+            }
+            catch
+            {
+                if (isFolder) System.IO.Directory.Delete(beside); else System.IO.File.Delete(beside);
+                throw;
+            }
+        });
     }
 
     /// <summary>Sets who may read, write and run what is at <paramref name="p"/>.</summary>
     protected internal virtual void Mode(Place p, System.IO.UnixFileMode mode)
     {
-        Look(p);
-        System.IO.File.SetUnixFileMode(Named(p).Absolute, mode);
+        // what is there is held itself, so it is no link by now
+        using var held = Hold(p.Absolute, p);
+        try { System.IO.File.SetUnixFileMode(At(held, p.Absolute), mode); }
+        catch (System.Exception ex) when (Said(ex, held, p.Absolute) is { } said) { throw said; }
     }
 
     /// <summary>Makes the folder, and the folders above it.</summary>
     protected internal virtual void Create(Place p)
     {
-        Look(p);
-        System.IO.Directory.CreateDirectory(p.Absolute);
+        Make(p.Absolute, p);
+        // one that was there is where it was judged
+        Hold(p.Absolute, p)?.Dispose();
+    }
+
+    // The folder at absolute, on the way to p, made when there is none: each in the one above it, held.
+    private void Make(string absolute, Place p)
+    {
+        if (System.IO.Directory.Exists(absolute) || PathHelper.GetDirectoryName(absolute) is not { Length: > 0 } folder) return;
+        Make(folder, p);
+        using var held = Hold(folder, p);
+        try { System.IO.Directory.CreateDirectory(At(held, folder, PathHelper.GetFileName(absolute))); }
+        catch (System.Exception ex) when (Said(ex, held, folder) is { } said) { throw said; }
     }
 
     /// <summary>The files in <paramref name="folder"/>, or the folders, as <paramref name="entry"/> says (none: both),
@@ -387,30 +482,56 @@ public class @this
     protected internal virtual IEnumerable<file.@this> List(Place folder, string pattern, bool recursive, Entry? entry = null)
     {
         var under = recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly;
-        var found = entry switch
+        // the folder itself is held, and read whole while it is; what it holds is named from the place
+        using var held = Hold(folder.Absolute, folder);
+        var at = At(held, folder.Absolute);
+        try
         {
-            Entry.file => System.IO.Directory.EnumerateFiles(folder.Absolute, pattern, under),
-            Entry.folder => System.IO.Directory.EnumerateDirectories(folder.Absolute, pattern, under),
-            _ => System.IO.Directory.EnumerateFileSystemEntries(folder.Absolute, pattern, under),
-        };
-        // read whole, then looked at: what was read is what was judged, or none of it is answered
-        var entries = found.Select(at => new file.@this(at, folder.Type)).ToList();
-        Look(folder);
-        return entries;
+            var found = entry switch
+            {
+                Entry.file => System.IO.Directory.EnumerateFiles(at, pattern, under),
+                Entry.folder => System.IO.Directory.EnumerateDirectories(at, pattern, under),
+                _ => System.IO.Directory.EnumerateFileSystemEntries(at, pattern, under),
+            };
+            return found.Select(each => new file.@this(held == null ? each : PathHelper.Combine(folder.Absolute, each[(at.Length + 1)..]), folder.Type)).ToList();
+        }
+        catch (System.Exception ex) when (Said(ex, held, folder.Absolute) is { } said) { throw said; }
     }
 
     /// <summary>Moves the file — over the one at <paramref name="to"/> when <paramref name="overwrite"/> — or the folder
-    /// whole, to where nothing is: what was there is the path's to take away.</summary>
-    protected internal virtual Task Move(Place from, Place to, bool overwrite)
+    /// whole, to where nothing is: what was there is the path's to take away. A link is moved as the link, to another disk
+    /// too, never what it leads to.</summary>
+    protected internal virtual async Task Move(Place from, Place to, bool overwrite)
     {
         Parent(to);
-        var isFile = IsFile(from);
-        Look(from, last: false);
-        Look(to, last: false);
-        if (isFile) System.IO.File.Move(from.Absolute, to.Absolute, overwrite);
-        else System.IO.Directory.Move(from.Absolute, to.Absolute);
-        return Task.CompletedTask;
+        var (folder, target) = (Folder(from), Folder(to));
+        using var held = Hold(folder, from);
+        using var into = Hold(target, to);
+        var at = At(held, folder, PathHelper.GetFileName(from.Absolute));
+        var lands = At(into, target, PathHelper.GetFileName(to.Absolute));
+        try
+        {
+            // the OS renames on one disk alone, and .NET's own copy to another opens by name, through a link
+            var isOne = held == null || into == null || Mount(held) == Mount(into);
+            var link = isOne ? null : LinkAt(at);
+            if (link == null && !System.IO.File.Exists(at)) System.IO.Directory.Move(at, lands);
+            else if (isOne) System.IO.File.Move(at, lands, overwrite);
+            else
+            {
+                var isLink = LinkAt(lands) != null;
+                if (!overwrite && (isLink || System.IO.File.Exists(lands))) throw new System.IO.IOException($"The file '{to.Absolute}' already exists.");
+                if (isLink) System.IO.File.Delete(lands);
+                if (link != null) Link(to, link); else await Copy(from, to, overwrite);
+                System.IO.File.Delete(at);
+            }
+        }
+        catch (System.Exception ex) when (Said(ex, held, folder) is { } said) { throw Said(said, into, target) ?? said; }
+        catch (System.Exception ex) when (Said(ex, into, target) is { } said) { throw said; }
     }
+
+    // the mounted disk a folder held open is on, as the OS numbers it
+    private string? Mount(Microsoft.Win32.SafeHandles.SafeFileHandle held)
+        => System.IO.File.ReadLines($"/proc/self/fdinfo/{held.DangerousGetHandle()}").FirstOrDefault(line => line.StartsWith("mnt_id:", StringComparison.Ordinal));
 
     /// <summary>Copies the file, with who may read, write and run it and when it was written.</summary>
     protected internal virtual async Task Copy(Place from, Place to, bool overwrite)
@@ -427,7 +548,9 @@ public class @this
         await using var target = Opened(to, new()
         {
             Mode = overwrite ? System.IO.FileMode.OpenOrCreate : System.IO.FileMode.CreateNew,
-            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None, BufferSize = 0, UnixCreateMode = mode
+            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None, BufferSize = 0,
+            // its owner may write it until it is written
+            UnixCreateMode = mode | System.IO.UnixFileMode.UserWrite
         });
         Empty(target);
         await source.CopyToAsync(target);
@@ -471,10 +594,7 @@ public class @this
     // The folder a file lands in, made when there is none.
     private void Parent(Place p)
     {
-        if (PathHelper.GetDirectoryName(p.Absolute) is not { Length: > 0 } folder || System.IO.Directory.Exists(folder)) return;
         // a pipe's place is in no folder that could be made
-        if (IsDevice(p)) return;
-        Look(p, last: false);
-        System.IO.Directory.CreateDirectory(folder);
+        if (!IsDevice(p)) Make(Folder(p), p);
     }
 }

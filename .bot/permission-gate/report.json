@@ -344,6 +344,45 @@
         "status": "pass",
         "health": "v1 high fixed; two medium, one low open"
       }
+    },
+    {
+      "id": "c3b4a693-6f38-455e-9e90-439a47ffe3f0",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T21:15:00Z",
+      "timestamp_end": "2026-12-27T22:03:14Z",
+      "intent": "Build decisions 66 and 67: a file renamed away is opened again; what the disk does by name is done in the folder held open",
+      "before": {
+        "assumptions": ".NET calls work on /proc/self/fd/N/<name>",
+        "risk": "errors naming /proc, a move between two disks"
+      },
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs",
+            "PLang/app/type/item/path/file/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.Operations.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "private members only, the surface is unchanged"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/MoveToAnotherDiskTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "a move to another disk"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 2 red: the known one (the container is root), and S537, a flake under load, green 5 of 5 alone. plang: 406 pass, 1 skipped",
+        "notes": "the start time is approximate"
+      }
     }
   ]
 }
