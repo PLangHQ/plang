@@ -102,3 +102,9 @@ process's memory: pin that the thing is let go, with a weak reference.
 stack, take a deep value and a wrong deep one) and the llm's three in `SchemaLlmTests` (green, not seen red). "Out of
 stack" is made certain with a 512 KB thread, each case in its own process. Reading a file goes on on another thread, so
 a small stack doesn't reach its check. Row 22's escape, U+200B and tag names wait for the builder's filter.
+
+**Rows 40, 38's sweep, S219 (230-233), at 8253ee6b8.** All green.
+- A test on running out of stack hangs on the frames of the build (Debug or Release). What guards the parted write is
+  `SchemaUncheckedTests.S838_Sweep_Inside` (nine shapes, none taken); the small-stack cases show the process lives.
+- Row 40: not seen red with any part off: (e), and `Index.Of`'s list check (no path found where it changes the answer).
+  `Hop.Field`'s `IsAddress` has no case: the build's walk is a new context holding only what the steps set.
