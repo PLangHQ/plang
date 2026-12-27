@@ -73,7 +73,7 @@ It writes `email is required` and `age must be at least 18`.
 
 ## A missing field
 
-A field the schema has and the data doesn't is **empty**. A field neither has is an **error**, in every step. The same holds for data with no schema: see [variables](../../doc/variables.md#a-field-that-is-not-there).
+A field the schema has and the data doesn't is **empty**. A field neither has is an **error**, `VariableNotFound`, in every step. The same holds for data with no schema: see [variables](../../doc/variables.md#a-field-that-is-not-there).
 
 `default` in the file fills a field that wasn't sent. The field is then there like any other: it exists, it is written out, and `required` is satisfied. Inside an address that wasn't sent, nothing is filled: `%order.address.street%` is empty and `%order.address.stret%` is an error.
 
@@ -151,11 +151,11 @@ When the builder builds, its model is told the names of the app's schema files (
 
 ## Kept and sent
 
-`write out`, a file and an http request get the plain data. Plang's own store and a snapshot write the type with its schema's file, so a createUser resumed is still one. Reading it back checks nothing and doesn't open the file until something is asked that only the file can answer, such as a field that isn't there. It opens a file it has read before, or one the app may read without asking; otherwise the step stops with `SchemaUnread`. Data from somebody else never says its own type: json that looks like plang's form is plain data.
+`write out`, a file and an http request get the plain data. Plang's own store and a snapshot write the type with its schema's file, so a createUser resumed is still one. Reading it back checks nothing and doesn't open the file until something is asked that only the file can answer, such as a field that isn't there. It opens a file it has read before, or one the app may read without asking; otherwise the step stops with `SchemaUnread`. Data from somebody else never brings a schema, and json that looks like plang's form is plain data. An answer in plang's own format (`application/plang`) does bring the types of its values; it is only taken when the request was signed.
 
 ## The file, and the build
 
-The name ends in `.schema.json`. The file is read with the program's own permission. A file that is missing, or is no schema plang can use (`SchemaInvalid`), stops the build at its step, and at run time it is the step's error. The error names the word and the place, and nothing else of what is in the file.
+The name ends in `.schema.json`. The file is read with the program's own permission. A file that a step names, as in `as createUser.schema.json`, and that is missing (`NotFound`) or is no schema plang can use (`SchemaInvalid`), stops the build at its step, and at run time it is the step's error. The error names the word and the place, and nothing else of what is in the file.
 
 The build also stops on a field the schema doesn't have, where it can follow the variable through the goal. It is left to the run for data with no schema, a goal handed the variable, the steps after a `call`, and a field only some options of an `anyOf` have.
 
