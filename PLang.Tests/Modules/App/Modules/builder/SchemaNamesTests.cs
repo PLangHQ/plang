@@ -86,7 +86,7 @@ public class SchemaNamesTests : RefusedAnswerBuildTests
         var alone = await Asked("a");
 
         File(name);
-        var beside = await Asked("a");
+        var beside = await Asked("b"); // another step, or the second build keeps the saved one and asks nothing
 
         await Assert.That(string.Join("\n", Lines(beside))).IsEqualTo(Line + " createUser");
         // and it adds no line of its own
