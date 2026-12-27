@@ -200,7 +200,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **A value's failed birth says its own why** (F3.1): six types each write "Cannot parse '…' as T"; the source should answer.
 - **The build trace holds no llm exchange** (issue 7), and **a running goal can't start a build** (issue 8), so a measure of the builder can't be a plang goal.
 - **cdp listens from its constructor:** an event that comes before a listener is there is dropped (`browser/type/cdp/this.cs:26`).
-- **PlangOS:** `Screen.goal` rewritten to the window's own events, and `%!data.window%` is the word "closed" and not the window (660). What only `plang-os-redirect` held (686: WebM and VP9, `Player`) isn't in the tree, and the branch isn't on origin any more: ask Ingi or the os bot before it is counted on.
+- **PlangOS:** `Screen.goal` rewritten to the window's own events, and `%!data.window%` is the word "closed" and not the window (660). What only `plang-os-redirect` held (686: WebM and VP9, `Player`) isn't in the tree; it is kept on origin as the tag `archive/plang-os-redirect`, and Ingi decides what comes back.
 - **The page runtime and the `call` plan** (63): call against window, the JavaScript in a page built like plang. A discussion with Ingi, not settled.
 - **Modules not made for v0.2:** ai, install, plang. Ingi's.
 - **bool's true and false live on its kind** (782; locked).
