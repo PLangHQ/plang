@@ -35,9 +35,11 @@ A right goal is stopped in one shape (finding 1, ruled 212, being mended). The r
 
 **Tests**
 
-6. **A condition's `IsGate` has no test.** `IsGate => false` leaves Runtime (1,555), Wire (698) and `SchemaBuildTests` green.
-   Inline bodies have braces (`action.Scope` makes its own `body`), so it is only the flat form: a step's certain picks,
-   before the LLM. A row in `ScopeTests` would hold it.
+6. **A condition's `IsGate` is held only by three decider pins, which are red with it.** They are the three the coder left
+   for a decision (`d23203af7`): `%vat%`'s type after an `if`/`else` that both set it. With `IsGate => false`, all 8
+   `PickListTests` pass; with it on, 3 are red. No row asks for the forgetting on purpose (`SchemaBuildTests`, Runtime stay
+   green without it). Once the pins are re-pinned, a row in `ScopeTests` for the flat form would say what is meant. (My
+   first word to the architect didn't have this.)
 7. Four built test goals now stop, rightly, but each tests the run's refusal, so none can be rebuilt:
    `AFieldTheSchemaDoesntHave`, `AnAddressNotSent`, `TheShortFormMakesTheFields`, `ATypeMisspeltIsNotFreeWords`. To the test
    designer (212).
@@ -48,7 +50,7 @@ A right goal is stopped in one shape (finding 1, ruled 212, being mended). The r
   one were: 592 `.pr`, 810 goals, 2,884 steps, before stage 8 and after. Before: no stop. After: the four of finding 7,
   nothing under `os/`. No `.pr` failed to read. To be run again when 211 and 212 are in.
 - **Rows 16 and 17's field cases, the rule off:** with `body.Leave` doing nothing, all six "may not have run" rows of `S816`
-  are red, the four field cases too. (`IsGate` alone turns none: finding 6.)
+  are red, the four field cases too. (`IsGate` alone turns none of them: finding 6.)
 - **`Hop.Of`:** every public member name a value class has, on eleven places of a schema'd value (3,548 asks): the build and
   the run agree. `then`, `else`, `allOf`, `$ref` with more beside it, `additionalProperties`, a field named `count`/`type`,
   indexes: agree. `anyOf` under a declared field: finding 1. `is empty` of a field neither has stops the run too (`S27`).
@@ -58,3 +60,16 @@ A right goal is stopped in one shape (finding 1, ruled 212, being mended). The r
   permission ask, an event's goal) still runs a goal whose own actions leave their answers. After success the outer answer
   overwrites them; after a failure an `on error` sees them. Events are 199; the permission ask is not in its words.
 - **`Code`:** finding 2.
+
+## Suites and bench (at 11a5eec46)
+
+- `Wire` 3 red: the three pins of finding 6.
+- `Modules` 13 red: `S829` ×9 (212, not yet in), `S822` ×3 (194's names line, the builder's), `ATeachingFileThatCantBeRead`
+  (older).
+- Bench at 964838f7b (row `stage8`; sweep, plang test, birth, request): bytes no higher than any recent row on the branch,
+  held memory 2.1 MB flat over 3,000 requests. Load 43, so times aren't compared. `plang --test` 374 pass, 1 fail.
+
+## 211 (11a5eec46)
+
+Read: a declared type is now what the build knows, and only a literal's value with it. No finding by reading; the walk
+with it is the one still owed.

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "The build stops a right goal when an anyOf option says more of a declared field (212, being mended). Nothing under os/ stops; the other findings are small." }

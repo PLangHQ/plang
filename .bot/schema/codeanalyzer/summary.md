@@ -142,3 +142,7 @@ reads itself (IDecode), a code.load dll included.
 - Next: the small commit for 191 (a set found by schemas with name and kind; what an asker asks gathered once). Run the count
   again with scratchpad `ZzPerTests.cs` (counters in a throwaway worktree): 249 of 249, ordinary file no dearer.
 - Open small: `whole/this.cs:71-78` naming, `make.IsDeeper` second read.
+
+## v32: stage 8 — FAIL (`v32/report.md`)
+- Owed: the goal walk again (scratchpad `ZzWalkTests.cs`, base bc405b30a) once 212 is in, with 211; `S829` green then.
+- Scratchpad `ZzHopTests.cs` compares build and run per hop (`ZZ_MORE=1` for the anyOf shapes).

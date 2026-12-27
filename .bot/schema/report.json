@@ -1909,6 +1909,34 @@
         "health": "one high open, older than the branch",
         "notes": "Stage 8 and 197 still to review"
       }
+    },
+    {
+      "id": "c583ec15-c941-4247-95d0-1cfd8a7ac38c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-26T23:35:20+00:00",
+      "timestamp_end": "2026-12-27T00:16:57Z",
+      "intent": "Review stage 8: is a right goal ever stopped",
+      "before": {
+        "assumptions": "Coder-built, gate with known reds",
+        "risk": "The build refuses a goal that runs"
+      },
+      "plan": ".bot/schema/codeanalyzer/v32/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v32/report.md",
+            ".bot/schema/codeanalyzer/v32/anyof-shapes.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "doc",
+          "context": "Walk of all built goals, hop probe, mutations in a throwaway worktree, nothing committed"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "anyOf under a declared field (212); walk owed after the mend"
+      }
     }
   ]
 }
