@@ -158,6 +158,8 @@ public partial class @this
         if (Location(filesystem) is not @this top) return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(Loop);
         // each folder as it is on the disk, its name from this one, and the folders holding a link it was reached through
         var folders = new Queue<(@this folder, string name, @this[] linked)>([(top, "", [])]);
+        // a place is asked about once: what is under one that was opened is listed with it, and one refused stays refused
+        List<@this> opened = [top], refused = [];
         while (folders.TryDequeue(out var at))
         {
             var (folder, name, linked) = at;
@@ -183,10 +185,15 @@ public partial class @this
                 var place = (@this)each.Location(filesystem)!;
                 @this[] way = [.. linked, folder];
                 if (way.Any(on => on.IsUnder(place).Value)) { skipped.Add(Named(Under(each))); continue; }
-                var refused = await each.Authorize(Verb.read, context);
-                if (refused is { Exits: true }) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(refused);
-                if (refused != null) skipped.Add(Named(Under(each)));
-                else folders.Enqueue((place, Under(each), way));
+                if (refused.Contains(place)) { skipped.Add(Named(Under(each))); continue; }
+                if (!opened.Any(on => place.IsUnder(on).Value))
+                {
+                    var answer = await each.Authorize(Verb.read, context);
+                    if (answer is { Exits: true }) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(answer);
+                    if (answer != null) { refused.Add(place); skipped.Add(Named(Under(each))); continue; }
+                    opened.Add(place);
+                }
+                folders.Enqueue((place, Under(each), way));
             }
 
             string Under(@this each) => PathHelper.Combine(name, each.Name.ToString());

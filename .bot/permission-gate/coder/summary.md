@@ -25,6 +25,7 @@ All five stages of `architect/plan/start.md`; decisions in `architect/summary.md
 | after the review: an unpack leaves the old file (37, 39, 42, 43), `pack` asks its file first and refuses a url unasked (36, 44) | 15fb78bb6, afd7c9558, dfff764b1, e36485bfe |
 | a listing goes through links (35, 45) | eaa107d01 |
 | the review's 11, 15, 16 and older smells; its 17 is in eaa107d01 | f0d79a32f |
+| a listing asks once about a place (46) | the commit this line came with |
 
 The shape of stage 5: the filesystem's methods are `protected internal`, and PLNG007 (`PLang.Generators/Diagnostics/Plng007.cs`)
 fails the build on a use of one outside `PLang/app/type/item/path/`. `%!app.filesystem.folder%` is a path
@@ -44,9 +45,11 @@ if ((await stat.Value())!.IsFile != false) return …;
 
 ## What is left
 
-- The codeanalyzer's reading of the commits after 6356cfa29; rows for what no test catches (61, the test designer).
-- `LoadAssemblyAsync` on path keeps its `Async`: a locked surface, asked of the architect.
-- Docs: `file.list`'s teaching with `%files!skipped%` (the builder), `filesystem-permission.md`,
+- The codeanalyzer's reading of the commits after 6356cfa29.
+- **For the tester: no test runs the error of 34.** A file in a folder that can't be written is refused for a stream, with
+  the folder named (`filesystem/this.cs`, `Write(stream)`), but the tests run as root, which may write in every folder.
+- `LoadAssemblyAsync` on path keeps its `Async` (47): its rename goes to Ingi with the other names.
+- Docs: `filesystem-permission.md`,
   `docs/modules/permission.md`, PLNG007 in `Documentation/v0.2/bans.md`, and what a whole write loses (34, 38).
 
 For `two-answers`: the places that take a waiting question for a yes (40), and `pack` asking about each subfolder
