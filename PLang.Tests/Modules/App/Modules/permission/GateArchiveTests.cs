@@ -287,6 +287,67 @@ public class GateArchiveTests : GateFixture
         await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "other.txt"))).IsEqualTo("other");
     }
 
+    // ── 81 to 83: a pack walks a folder as a copy does (61) ──
+
+    private async Task<(global::app.data.@this result, List<string> names)> Packed(string folder, string archive, string format)
+    {
+        var result = await Does(_root, Make.Action(User(_root), "archive", "pack",
+            ("Value", Place(_root, folder)), ("Format", format), ("To", Place(_root, archive))));
+        return (result, System.IO.File.Exists(archive) ? Entries(archive, format).Select(name => name.TrimEnd('/')).ToList() : []);
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackOfAFolderHoldingALinkThatLeadsNowhere_TakesTheLink(string format)
+    {
+        Write(At("app", "tree", "a.txt"), "a");
+        System.IO.File.CreateSymbolicLink(At("app", "tree", "nowhere"), "not-there");
+
+        var (result, names) = await Packed(At("app", "tree"), At("app", "out." + format), format);
+
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        await Assert.That(names).Contains("nowhere");
+        await Assert.That(names).Contains("a.txt");
+    }
+
+    [Test]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackOfAFolderOutside_AsksOnceAboutIt(string format)
+    {
+        Write(At("outside", "a.txt"), "a");
+        Write(At("outside", "one", "b.txt"), "b");
+        Write(At("outside", "one", "two", "c.txt"), "c");
+        Typed("y", "y", "y", "y", "y", "y", "y", "y");
+
+        var (result, names) = await Packed(At("outside"), At("app", "out." + format), format);
+
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        await Assert.That(names).Contains("one/two/c.txt");
+        await Assert.That(Shown.Split("Allow an app to").Length - 1).IsEqualTo(1).Because(Shown);
+    }
+
+    // the app's own folder, with its stores and a sub app's, packed to a place outside it
+    [Test]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackOfTheAppsOwnFolder_HoldsNoStore(string format)
+    {
+        Write(At("app", ".data", "key.txt"), "the app's key");
+        Write(At("app", "sub", ".data", "key.txt"), "the sub app's key");
+        Write(At("app", "sub", "kept.txt"), "kept");
+        System.IO.Directory.CreateDirectory(At("there"));
+        await _root.Give(Place(_root, At("there", "app." + format)), Verb.write);
+
+        var (result, names) = await Packed(At("app"), At("there", "app." + format), format);
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
+        await Assert.That(names).Contains("secret.txt");
+        await Assert.That(names).Contains("sub/kept.txt");
+        await Assert.That(names.Where(name => name.Split('/').Contains(".data")).ToList()).IsEmpty();
+    }
+
     // ── 76: a link that can't be made takes nothing with it ──
 
     // a link entry over a file, its target longer than the OS takes for a link
