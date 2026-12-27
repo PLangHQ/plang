@@ -24,9 +24,8 @@ public sealed class Property : Hop
     /// what holds it.</summary>
     internal override bool IsProgram => !IsBinding;
 
-    /// <summary>The field by its name. A list has none: what it is of is each row's.</summary>
-    internal override global::app.type.@this? Of(global::app.type.@this type)
-        => IsBinding || type.kind is global::app.type.item.list.kind.element.@this ? base.Of(type) : Field(type, Name);
+    /// <summary>The field by its name.</summary>
+    internal override global::app.type.@this? Of(global::app.type.@this type) => IsBinding ? base.Of(type) : Field(type, Name);
 
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)

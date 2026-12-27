@@ -40,10 +40,9 @@ public sealed class Index : Hop
     }
 
     /// <summary>What a list or a dict of one type is of; whether a list has so many rows isn't its type's to say. A text is a
-    /// field's name (<c>["a"]</c> is <c>.a</c>), but on a list a row.</summary>
+    /// field's name: <c>["a"]</c> is <c>.a</c>.</summary>
     internal override global::app.type.@this? Of(global::app.type.@this type)
-        => Key is global::app.type.item.text.@this name && type.kind is not global::app.type.item.list.kind.element.@this
-            ? Field(type, name.ToString()) : Type.Types!.schema.Each(type) ?? base.Of(type);
+        => Key is global::app.type.item.text.@this name ? Field(type, name.ToString()) : Type.Types!.schema.Each(type) ?? base.Of(type);
 
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)
