@@ -2,6 +2,7 @@
 / asking whether a misspelt field exists answers no, of a schema's value and of a text
 AMisspeltFieldDoesntExist
 - set %form% = {name: "Jon", email: "jon@example.com"} as createUser.schema.json
+- assert %form!type% equals "createUser"
 - set %phnoe% = false
 - if variable %form.phnoe% exists, set %phnoe% = true
 - assert %phnoe% is false

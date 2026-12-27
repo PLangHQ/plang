@@ -1,9 +1,14 @@
-/ saved to a file, the value is its plain data, with nothing about its schema
-/ what write out shows is held in C# (SchemaFieldTests, Mine_AFormWrittenOut_IsItsPlainData): a goal on a channel
-/ is handed the value itself, not what a person would see
+/ written out, put in a text or saved to a file, the value is its plain data, with nothing about its schema
+/ what write out shows a person is asked in C# (SchemaFieldTests, Mine_AFormWrittenOut_IsItsPlainData): a goal on a
+/ channel is handed the value itself. What an http request carries is asked in C# too (SchemaSentTests, S239)
 WrittenAsPlainData
 - set %request% = {name: "Jon", email: "jon@example.com"}
 - set %form% = %request% as createUser.schema.json
+- assert %form!type% equals "createUser"
+- write out %form%
+- set %text% = "%form%"
+- assert %text% contains "jon@example.com"
+- assert %text% does not contain "createUser"
 - save %form% to saved.json
 - read saved.json, write to %saved%
 - assert %saved.name% equals "Jon"

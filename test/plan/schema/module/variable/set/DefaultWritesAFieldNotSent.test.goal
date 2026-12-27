@@ -6,3 +6,4 @@ DefaultWritesAFieldNotSent
 - set default %form.name% = "other"
 - assert %form.phone% equals "none"
 - assert %form.name% equals "Jon"
+- assert %form!type% equals "createUser"

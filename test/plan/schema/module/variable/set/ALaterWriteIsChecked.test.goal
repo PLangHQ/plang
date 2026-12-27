@@ -5,6 +5,7 @@ ALaterWriteIsChecked
 - set %form% = %request% as createUser.schema.json
 - set %form.age% = 12, on error call Noted
 - assert %message% contains "age"
+- assert %message% contains "must be at least 18"
 - assert %form.age% equals 20
 - set %form.age% = 42
 - assert %form.age% equals 42

@@ -5,6 +5,8 @@ AShortFormAnswer
 - assert %answer.score!type% equals "number"
 - call ReadMisspelt, on error call Noted
 - assert %message% contains "sentimnet"
+/ the fields the step said are listed; a plain dict's never are
+- assert %message% contains "sentiment, score"
 
 ReadMisspelt
 - write out %answer.sentimnet%

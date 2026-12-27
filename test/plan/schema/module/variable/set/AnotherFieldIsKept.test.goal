@@ -3,5 +3,6 @@
 AnotherFieldIsKept
 - set %request% = {name: "Jon", nickname: "jj"}
 - set %user% = %request% as openUser.schema.json
+- assert %user!type% equals "openUser"
 - assert %user.nickname% equals "jj"
 - assert %user.count% equals 2
