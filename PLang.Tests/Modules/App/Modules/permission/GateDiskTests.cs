@@ -40,8 +40,9 @@ public class GateDiskTests : GateFixture
     {
         Write(At("app", "tree", "stays", "kept.txt"), "kept");
         Write(At("app", "tree", "gone", "deleted.txt"), "deleted");
-        System.IO.Directory.CreateDirectory(At("outside"));
-        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "link"), At("outside"));
+        // a link to a folder is gone into as any folder (35)
+        Write(At("app", "elsewhere", "there.txt"), "there");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "link"), At("app", "elsewhere"));
         using var building = Building();
         var context = build ? building : User(_root);
         var goal = await Load(_root, "Work",
@@ -58,7 +59,8 @@ public class GateDiskTests : GateFixture
         await Assert.That(files).Contains("/tree/made/new.txt");
         await Assert.That(files).Contains("/tree/stays/kept.txt");
         await Assert.That(files).DoesNotContain("deleted.txt");
-        await Assert.That(await Text(context, "skipped")).EndsWith("/tree/link");
+        await Assert.That(files).Contains("/tree/link/there.txt");
+        await Assert.That(await Text(context, "skipped")).IsEmpty();
         await Assert.That(System.IO.Directory.Exists(At("app", "tree", "made"))).IsEqualTo(!build);
     }
 

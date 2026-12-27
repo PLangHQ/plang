@@ -8,5 +8,6 @@ Start
 - assert file '/workspace/tmp/new.txt' exists, "nothing was moved"
 
 Refused
-- assert %!error.Key% equals "StoreDenied"
+- assert %!error.Key% equals "PermissionDenied"
+- assert %!error.Message% contains "stores"
 - set %refused% = true

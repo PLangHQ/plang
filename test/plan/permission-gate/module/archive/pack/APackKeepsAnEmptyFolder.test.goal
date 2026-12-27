@@ -6,7 +6,7 @@ APackKeepsAnEmptyFolder
 - delete 'workspace/photos/empty/gone.txt'
 - pack 'workspace/photos' to 'workspace/photos.tar.gz'
 - unpack 'workspace/photos.tar.gz' into 'workspace/elsewhere'
-- check file 'workspace/elsewhere/photos/empty' exists, write to %kept%
+- check file 'workspace/elsewhere/empty' exists, write to %kept%
 - assert %kept% is true, "the empty folder is there"
-- check file 'workspace/elsewhere/photos/full/a.txt' exists, write to %file%
+- check file 'workspace/elsewhere/full/a.txt' exists, write to %file%
 - assert %file% is true

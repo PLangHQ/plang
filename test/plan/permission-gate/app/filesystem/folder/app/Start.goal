@@ -1,11 +1,15 @@
 / This app holds a folder tree, with under in it, and its stores' folder. Its folders are read from its tree.
 Start
-- assert %!app.filesystem.folder% equals "/"
-- set %folders% = %!app.filesystem.folder.list%
-- assert %folders% contains "/tree"
-- assert %folders% does not contain "/.data", "the stores' folder is not listed"
-- foreach %folders%, call Under item=%folder%
-- assert %found% contains "/tree/under"
+- set %here% = "%!app.filesystem.folder%"
+- assert %here% equals "/"
+- foreach %!app.filesystem.folder.list%, call Folder item=%folder%
+- assert %names% contains "tree"
+- assert %names% does not contain ".data", "the stores' folder is not listed"
+- assert %under% contains "under"
 
-Under
-- add %folder.list% to %found%
+Folder
+- add %folder.name% to %names%
+- foreach %folder.list%, call Inside item=%inside%
+
+Inside
+- add %inside.name% to %under%
