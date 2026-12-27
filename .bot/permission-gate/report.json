@@ -154,6 +154,29 @@
         "health": "one old red (ATeachingFileThatCantBeRead); the stale plang tests of this plan wait for the builder",
         "notes": "the last full gate was one test-list row and one pulled test before the pushed head; both classes run after"
       }
+    },
+    {
+      "id": "63fee4ed-2792-48df-af48-f36591b55756",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T18:33:00Z",
+      "timestamp_end": "2026-12-27T19:19:15Z",
+      "intent": "Review permission-gate 3911f1222..6356cfa29",
+      "plan": ".bot/permission-gate/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes and mutations reverted; FAIL on the unpack clearing before the write"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "gate holds; unpack finding with the coder",
+        "notes": "bench row pending; List link handling to be reviewed from the decision 35 commit"
+      }
     }
   ]
 }
