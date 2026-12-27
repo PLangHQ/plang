@@ -7,15 +7,81 @@
       "timestamp_start": "2026-12-27T13:00:00Z",
       "timestamp_end": "2026-12-27T16:20:00Z",
       "intent": "Tests for the permission-gate plan, rows 1 to 23",
-      "before": { "assumptions": "The gate takes what comes back through the events", "risk": "a test red for the wrong reason" },
+      "before": {
+        "assumptions": "The gate takes what comes back through the events",
+        "risk": "a test red for the wrong reason"
+      },
       "plan": ".bot/permission-gate/test-designer/v1/plan.md",
       "actions": [
-        { "paths": ["PLang.Tests/Modules/App/Modules/permission/GateFixture.cs", "PLang.Tests/Modules/App/Modules/permission/GateEventTests.cs", "PLang.Tests/Modules/App/Modules/permission/GateStaysTests.cs", "PLang.Tests/Modules/App/Modules/permission/GateListingTests.cs", "PLang.Tests/Modules/App/Modules/permission/GiveBuildTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "rows 2 to 18 and 22" },
-        { "paths": ["PLang.Tests/Shared/Giving.cs", "PLang.Tests/Modules/App/Modules/permission/GiveOptionTests.cs", "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs"], "type": "modify", "category": "test", "confidence": "high", "context": "row 23 and stage 3's named changes; assertions unchanged" },
-        { "paths": ["test/plan/permission-gate/start.goal"], "type": "create", "category": "test", "confidence": "medium", "context": "rows 1, 5, 13, 16, 19, 20, 21 in words; not built yet" },
-        { "paths": [".bot/permission-gate/architect/plan/test.md"], "type": "modify", "category": "doc", "confidence": "high", "context": "Today column for rows 8, 10, 11, 12, 14, as the architect asked" }
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/GateFixture.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateEventTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateStaysTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateListingTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GiveBuildTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 2 to 18 and 22"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Shared/Giving.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GiveOptionTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "row 23 and stage 3's named changes; assertions unchanged"
+        },
+        {
+          "paths": [
+            "test/plan/permission-gate/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "rows 1, 5, 13, 16, 19, 20, 21 in words; not built yet"
+        },
+        {
+          "paths": [
+            ".bot/permission-gate/architect/plan/test.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Today column for rows 8, 10, 11, 12, 14, as the architect asked"
+        }
       ],
-      "after": { "status": "tests written; plang tests await the builder", "health": "C# sweep: 27 expected reds, 1 failure from running as root", "notes": "row 13e finding reported to the architect" }
+      "after": {
+        "status": "tests written; plang tests await the builder",
+        "health": "C# sweep: 27 expected reds, 1 failure from running as root",
+        "notes": "row 13e finding reported to the architect"
+      }
+    },
+    {
+      "id": "686874cd-80fb-45fa-89b2-64452f76f077",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T16:37:00Z",
+      "timestamp_end": "2026-12-27T16:47:46Z",
+      "intent": "Sweep compound method names for what each hides (reading only)",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/compound-names.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "467 declarations judged in four slices; bugs marked run were reproduced with throwaway probe tests, deleted"
+        }
+      ],
+      "after": {
+        "status": "reported",
+        "notes": "14 bugs ranked; folder move with overwrite deletes a store unasked (run)"
+      }
     }
   ]
 }
