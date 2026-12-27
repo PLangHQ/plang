@@ -236,15 +236,39 @@
       },
       "code": [
         {
+          "module": "file",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/workspace/asked.txt"
+            }
+          ]
+        },
+        {
           "module": "assert",
           "name": "isTrue",
           "property": [
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "item",
+                "template": "plang"
               },
-              "value": "/workspace/asked.txt"
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "name": "Message",
@@ -254,6 +278,16 @@
               "value": "A was asked, and said no"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses assert.isTrue, which the decider was not sure of (0.98)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 3 uses file.exists, which the decider was not sure of (0.97)"
         }
       ]
     },

@@ -297,10 +297,11 @@ Trace: %!trace.id%
 `%name%` is filled; `%!trace.id%` is left exactly as written.
 
 ## exists
-Check whether a file or directory exists at Path — what "if '<file>' exists" or "when the file is there" asks — returning the path, whose truthiness is its existence, to feed a condition
+Check whether a file or directory exists at Path — what "if '<file>' exists", "when the file is there" or an assert that a file is there asks — returning the path, whose truthiness is its existence, to feed a condition or an assert
 
 - check if file.txt exists, write to %fileInfo%
 - if 'list.json' exists, write out "there"
+- assert the file 'summary.csv' is there
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
