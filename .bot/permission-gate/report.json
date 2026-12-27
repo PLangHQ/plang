@@ -538,6 +538,42 @@
       "after": {
         "status": "docs done, merge waits for the auditor"
       }
+    },
+    {
+      "id": "01a8a2dc-2b19-4c57-9901-cdce0dd757f9",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T23:36:22Z",
+      "timestamp_end": "2026-12-27T23:36:22Z",
+      "intent": "Build decisions 73 and 74: a move on a libc without renameat2; what an ask of the gate costs is cut",
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs",
+            "PLang/app/type/item/path/file/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.cs",
+            "PLang/app/type/item/path/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "private or bodies only, the surface is unchanged"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/PlaceTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "what is not there is said not to be, a name too long for the disk too"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 1 red, known (the container is root). plang: 406 pass, 1 skipped",
+        "notes": "the start time was not kept"
+      }
     }
   ]
 }

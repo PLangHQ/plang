@@ -32,7 +32,8 @@ All five stages of `architect/plan/start.md`; decisions in `architect/summary.md
 | a file renamed away as it is opened is opened again (66) | 7d621841d |
 | what the disk does by name is done in the folder held open; a new file is made as new; a name is compared exactly (67) | 4c026bf19 |
 | the folder held open is a class of its own; a new file is written through the handle that made it; the rename says when it is another disk; what is there is asked in the held folder (68 to 70) | a9c694df2 |
-| a move on a libc without `renameat2` (73) | the commit this line came with |
+| a move on a libc without `renameat2` (73) | 148dd7f7a |
+| what an ask of the gate costs, cut (74): `exists` 8,864 B to 6,360, a read 9,968 to 7,177 | the commit this line came with |
 
 **The place (49 to 57).** `Authorize` answers a `path.file.place`, which only the gate makes (PLNG008 fails the build on
 another). The filesystem's touching methods take a place, never a path. What is opened is looked at once it is open. A

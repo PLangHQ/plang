@@ -124,6 +124,24 @@ public class PlaceTests
         await (await User.File("//dev/null").WriteText("gone", User)).IsSuccess();
     }
 
+    [Test]
+    [Arguments("in/none")]
+    [Arguments("none/none")]
+    [Arguments("file/none")]
+    [Arguments("in/long")]
+    public async Task WhatIsntThere_IsSaidNotToBe(string at)
+    {
+        System.IO.Directory.CreateDirectory(At("in"));
+        System.IO.File.WriteAllText(At("file"), "x");
+        // no disk takes a name this long
+        var file = User.File(At(at.Replace("long", new string('x', 300)).Split('/')));
+
+        var exists = await file.Exists(User);
+
+        await exists.IsSuccess();
+        await Assert.That((await exists.Value())!.Value).IsFalse();
+    }
+
     // whichever came first, another program's file put there whole is what is there after: ours was refused, or replaced
     [Test]
     [Arguments("write")]

@@ -227,10 +227,9 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     {
         var folder = Absolute;
         if (string.IsNullOrEmpty(folder)) return false;
-        var under = folder.EndsWith(PathHelper.DirectorySeparatorChar) || folder.EndsWith(PathHelper.AltDirectorySeparatorChar)
-            ? folder
-            : folder + PathHelper.DirectorySeparatorChar;
-        return location.StartsWith(under, comparison) || string.Equals(location, folder, comparison);
+        return location.StartsWith(folder, comparison)
+            && (location.Length == folder.Length || location[folder.Length] == PathHelper.DirectorySeparatorChar
+                || folder.EndsWith(PathHelper.DirectorySeparatorChar) || folder.EndsWith(PathHelper.AltDirectorySeparatorChar));
     }
 
     /// <summary>

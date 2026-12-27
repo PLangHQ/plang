@@ -19,6 +19,8 @@ public class @this
     // whether its root is the top of a drive: the folder never changes
     private readonly Lazy<bool> _top;
 
+    private readonly Lazy<IReadOnlyList<global::app.type.item.path.file.@this>> _system;
+
     /// <summary>The disk of the app whose folder is <paramref name="folder"/>: what <c>/</c> is, beside the runtime's os
     /// folder and the app's stores' folder, the <c>.data</c> in <paramref name="parent"/>, where its maker says it keeps
     /// them.</summary>
@@ -29,6 +31,7 @@ public class @this
         _root = new(() => Landed(folder));
         _top = new(() => PathHelper.GetDirectoryName(root.Absolute) is null);
         _os = new(() => Landed(new global::app.type.item.path.file.@this(AppContext.BaseDirectory, folder.Type).Combine("os")));
+        _system = new(() => IsTop ? [os.Combine("system")] : [root.Combine("system"), os.Combine("system")]);
         // the stores' folder is the stores' own kind of path, so what plang's stores open under it stays theirs. It is
         // where it is written, in its landed parent, never where a link there leads: that is another folder, maybe
         // another app's stores
@@ -53,20 +56,22 @@ public class @this
     {
         var absolute = path.Absolute;
         var folder = root.Absolute;
-        var under = folder.EndsWith(PathHelper.DirectorySeparatorChar) || folder.EndsWith(PathHelper.AltDirectorySeparatorChar)
-            ? folder : folder + PathHelper.DirectorySeparatorChar;
-        var system = os.Combine("system").Absolute;
+        // the os's own is the last of them
+        var shipped = system[^1];
         var comparison = global::app.type.item.path.@this.RootComparison;
-        var raw = (absolute + PathHelper.DirectorySeparatorChar).StartsWith(system + PathHelper.DirectorySeparatorChar, comparison)
-                ? "/system" + absolute[system.Length..].Replace('\\', '/')
-            : absolute.StartsWith(under, comparison) && !IsMachine(absolute) ? "/" + absolute[under.Length..].Replace('\\', '/')
-            : string.Equals(absolute, folder, comparison) ? "/"
-            : null;
-        return raw is null ? path.Full : path.At(absolute, raw);
+        if (shipped.Holds(absolute, comparison))
+            return path.At(absolute, "/system" + absolute[shipped.Absolute.Length..].Replace('\\', '/'));
+        if (!root.Holds(absolute, comparison)) return path.Full;
+        if (absolute.Length == folder.Length) return path.At(absolute, "/");
+        if (IsMachine(absolute)) return path.Full;
+        // from the separator the folder ends with or is followed by
+        var isSeparated = folder.EndsWith(PathHelper.DirectorySeparatorChar) || folder.EndsWith(PathHelper.AltDirectorySeparatorChar);
+        return path.At(absolute, absolute[(isSeparated ? folder.Length - 1 : folder.Length)..].Replace('\\', '/'));
     }
 
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>
-    protected @this(@this under) => (_root, _top, _os, _store) = (under._root, under._top, under._os, under._store);
+    protected @this(@this under)
+        => (_root, _top, _os, _system, _store) = (under._root, under._top, under._os, under._system, under._store);
 
     /// <summary>The app's folder — what <c>/</c> is — where the OS lands for it: <c>%!app.filesystem.root%</c>.</summary>
     [global::app.LlmBuilder]
@@ -94,8 +99,7 @@ public class @this
 
     /// <summary>The folders <c>/system/</c> is, in the order they are asked: the app's own, then the os's; the os's alone
     /// at the top of a drive.</summary>
-    internal IReadOnlyList<global::app.type.item.path.file.@this> system
-        => IsTop ? [os.Combine("system")] : [root.Combine("system"), os.Combine("system")];
+    internal IReadOnlyList<global::app.type.item.path.file.@this> system => _system.Value;
 
     /// <summary>The app's stores' folder, there yet or not: the <c>.data</c> in the folder its maker says it keeps them
     /// in (a sub app's own, the root's in the user's app data folder), that folder where the OS lands for it. A link at
@@ -214,7 +218,7 @@ public class @this
     // A new, empty file at p, open: made in its folder and never through a link; refused when anything is there.
     private System.IO.FileStream New(Place p, System.IO.FileStreamOptions options)
     {
-        using var folder = new Folder(p.Parent, p);
+        using var folder = new Folder(this,p.Parent, p);
         System.IO.FileStream? file = null;
         folder.Do(() =>
         {
@@ -232,17 +236,29 @@ public class @this
     private bool IsAt(nint handle, string absolute)
     {
         if (!OperatingSystem.IsLinux()) return true;
-        if (Name(handle) is not { } name) return false;
+        var link = $"/proc/self/fd/{handle}";
+        if (Leads(link, absolute)) return true;
+        if (LinkAt(link) is not { } name) return false;
         // what has no place of its own (a pipe) is named without one, by the last part of where its link leads
         if (!name.StartsWith('/')) return name == PathHelper.GetFileName(absolute);
         // a file replaced or taken away since it was opened is named by where it was, marked as gone: it was there. One whose
         // name ends so by itself is there under it, or by another name when it was moved between the two asks
         const string gone = " (deleted)";
-        return name == absolute || name == absolute + gone && !System.IO.File.Exists(name) && Name(handle) == name;
+        return name == absolute + gone && !System.IO.File.Exists(name) && LinkAt(link) == name;
     }
 
-    // the name the OS gives what a handle holds open: where it is
-    private string? Name(nint handle) => new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
+    // whether the link at a name says absolute, compared as the OS holds it, with no text made of it. Linux only.
+    private bool Leads(string link, string absolute)
+    {
+        Span<byte> says = stackalloc byte[4096], asked = stackalloc byte[4096];   // PATH_MAX, the most either is
+        var length = readlink(link, ref System.Runtime.InteropServices.MemoryMarshal.GetReference(says), says.Length);
+        return length >= 0 && System.Text.Encoding.UTF8.TryGetBytes(absolute, asked, out var written)
+            && says[..(int)length].SequenceEqual(asked[..written]);
+    }
+
+    // The OS boundary's own call (libc): what a link says. Linux only.
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    private static extern nint readlink([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string path, ref byte says, nint size);
 
     /// <summary>
     /// A folder held open, on the way to a place: what the OS does by name is done in it, so a link put on the way there
@@ -250,11 +266,13 @@ public class @this
     /// </summary>
     private sealed class Folder : IDisposable
     {
+        private readonly filesystem.@this _filesystem;
         private readonly string _absolute;
         private readonly Microsoft.Win32.SafeHandles.SafeFileHandle? _handle;
 
-        public Folder(global::app.type.item.path.@this folder, Place p)
+        public Folder(filesystem.@this filesystem, global::app.type.item.path.@this folder, Place p)
         {
+            _filesystem = filesystem;
             At = _absolute = folder.Absolute;
             if (!OperatingSystem.IsLinux()) return;
             const int path = 0x200000, closed = 0x80000;   // O_PATH: held, not read; O_CLOEXEC: no program started has it
@@ -274,7 +292,7 @@ public class @this
         public string this[global::app.type.item.path.@this entry] => PathHelper.Combine(At, PathHelper.GetFileName(entry.Absolute));
 
         /// <summary>Whether it is still where it was.</summary>
-        public bool IsThere => _handle == null || new System.IO.FileInfo(At).LinkTarget == _absolute;
+        public bool IsThere => _handle == null || _filesystem.Leads(At, _absolute);
 
         /// <summary>Renames <paramref name="from"/> in this folder to <paramref name="to"/> in <paramref name="into"/>, in
         /// one step: without <paramref name="overwrite"/> what is there refuses it. False when the OS can't rename there:
@@ -415,7 +433,7 @@ public class @this
             if (!OperatingSystem.IsWindows()) mode = System.IO.File.GetUnixFileMode(there.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
         }
 
-        using var folder = new Folder(p.Parent, p);
+        using var folder = new Folder(this,p.Parent, p);
         var beside = folder[Beside(p)];
         await folder.Do(async () =>
         {
@@ -467,7 +485,7 @@ public class @this
     /// removed itself, never what it leads to.</summary>
     protected internal virtual void Delete(Place p, bool recursive)
     {
-        using var folder = new Folder(p.Parent, p);
+        using var folder = new Folder(this,p.Parent, p);
         folder.Do(() =>
         {
             var at = folder[p];
@@ -490,7 +508,7 @@ public class @this
     protected internal virtual void Link(Place p, string target)
     {
         Parent(p);
-        using var folder = new Folder(p.Parent, p);
+        using var folder = new Folder(this,p.Parent, p);
         folder.Do(() =>
         {
             var at = folder[p];
@@ -522,7 +540,7 @@ public class @this
     protected internal virtual void Mode(Place p, System.IO.UnixFileMode mode)
     {
         // what is there is held itself, a file as a folder is, so it is no link by now
-        using var held = new Folder(p, p);
+        using var held = new Folder(this,p, p);
         held.Do(() => System.IO.File.SetUnixFileMode(held.At, mode));
     }
 
@@ -531,7 +549,7 @@ public class @this
     {
         Make(p, p);
         // one that was there is where it was judged
-        new Folder(p, p).Dispose();
+        new Folder(this,p, p).Dispose();
     }
 
     // The folder at, on the way to p, made when there is none: each in the one above it, held.
@@ -542,7 +560,7 @@ public class @this
         // the top of a drive is in no folder
         if (ReferenceEquals(parent, at)) return;
         Make(parent, p);
-        using var folder = new Folder(parent, p);
+        using var folder = new Folder(this,parent, p);
         folder.Do(() => System.IO.Directory.CreateDirectory(folder[at]));
     }
 
@@ -553,7 +571,7 @@ public class @this
     {
         var under = recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly;
         // the folder itself is held, and read whole while it is; what it holds is named from the place
-        using var held = new Folder(folder, folder);
+        using var held = new Folder(this,folder, folder);
         List<file.@this> entries = [];
         held.Do(() =>
         {
@@ -575,8 +593,8 @@ public class @this
     protected internal virtual async Task Move(Place from, Place to, bool overwrite)
     {
         Parent(to);
-        using var folder = new Folder(from.Parent, from);
-        using var into = new Folder(to.Parent, to);
+        using var folder = new Folder(this,from.Parent, from);
+        using var into = new Folder(this,to.Parent, to);
         var (at, lands) = (folder[from], into[to]);
         // what the OS says may name either folder
         await folder.Do(() => into.Do(async () =>
@@ -644,8 +662,8 @@ public class @this
         if (!OperatingSystem.IsLinux() || !ReferenceEquals(named, p) || ReferenceEquals(parent, p))
         {
             StatInfo stat = new(Exists: false);
-            if (IsFile(named)) stat = Said(new System.IO.FileInfo(named.Absolute));
-            else if (IsFolder(named)) stat = Said(new System.IO.DirectoryInfo(named.Absolute));
+            if (IsFile(named)) stat = Said(new(named.Absolute), isFile: true, context);
+            else if (IsFolder(named)) stat = Said(new(named.Absolute), isFile: false, context);
             // what was read is what was judged, or it isn't answered
             Look(p);
             return stat;
@@ -659,23 +677,26 @@ public class @this
             while (!ReferenceEquals(above, entry) && !System.IO.Directory.Exists(above.Absolute)) (entry, above) = (above, above.Parent);
             try
             {
-                using var folder = new Folder(above, p);
-                var at = folder[entry];
-                System.IO.FileSystemInfo info = new System.IO.FileInfo(at);
-                if (!info.Exists) info = new System.IO.DirectoryInfo(at);
-                if (!info.Exists) return new(Exists: false);
+                using var folder = new Folder(this,above, p);
+                var info = new System.IO.FileInfo(folder[entry]);
+                System.IO.FileAttributes attributes;
+                try { attributes = info.Attributes; }
+                // what the OS can't look at (a name too long for the disk, a folder that may not be looked in) isn't there
+                catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException) { return new(Exists: false); }
+                if (attributes == (System.IO.FileAttributes)(-1)) return new(Exists: false);
                 // a link by now, itself asked and never what it leads to
-                if ((info.Attributes & System.IO.FileAttributes.ReparsePoint) != 0) continue;
-                if (ReferenceEquals(entry, p)) return Said(info);
+                if ((attributes & System.IO.FileAttributes.ReparsePoint) != 0) continue;
+                var isFile = (attributes & System.IO.FileAttributes.Directory) == 0;
+                if (ReferenceEquals(entry, p)) return Said(info, isFile, context);
                 // nothing is in a file; a folder was made since
-                if (info is System.IO.FileInfo) return new(Exists: false);
+                if (isFile) return new(Exists: false);
             }
             catch (System.Exception ex) when (ex is System.IO.DirectoryNotFoundException or global::app.error.AppException) { }
         }
         throw new global::app.error.AppException(p.Moved);
 
-        StatInfo Said(System.IO.FileSystemInfo info) => info is System.IO.FileInfo file
-            ? new(Exists: true, IsFile: true, Size: global::app.type.item.size.@this.Create(file.Length, context), Modified: file.LastWriteTimeUtc)
+        static StatInfo Said(System.IO.FileInfo info, bool isFile, actor.context.@this context) => isFile
+            ? new(Exists: true, IsFile: true, Size: global::app.type.item.size.@this.Create(info.Length, context), Modified: info.LastWriteTimeUtc)
             : new(Exists: true, IsFile: false, Modified: info.LastWriteTimeUtc);
     }
 
