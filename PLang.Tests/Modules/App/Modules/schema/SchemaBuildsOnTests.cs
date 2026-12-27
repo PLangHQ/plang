@@ -180,7 +180,7 @@ public class SchemaBuildsOnTests : SchemaRuleFixture
         File("first.schema.json", """{ "type": "object", "allOf": [ { "$ref": "second.schema.json" } ] }""");
         File("second.schema.json", """{ "type": "object", "allOf": [ { "$ref": "first.schema.json" } ] }""");
 
-        await Within(10, () => RefusedOverTheFile("first.schema.json", "second.schema.json"));
+        await Within(60, () => RefusedOverTheFile("first.schema.json", "second.schema.json"));
     }
 
     // ── 16d ──

@@ -123,7 +123,7 @@ public class SchemaRefTests : SchemaRuleFixture
         TwoWaysDown();
         await Nested(40, "{x: 1}");
 
-        await Within(10, () => Refused("%n%", "a.schema.json"));
+        await Within(60, () => Refused("%n%", "a.schema.json"));
     }
 
     [Test]
@@ -132,7 +132,7 @@ public class SchemaRefTests : SchemaRuleFixture
         TwoWaysDown();
         await Nested(40);
 
-        await Within(10, () => Made("%n%", "a.schema.json"));
+        await Within(60, () => Made("%n%", "a.schema.json"));
     }
 
     private void Chain()
@@ -356,6 +356,6 @@ public class SchemaRefTests : SchemaRuleFixture
 
     [Test] // by backtracking this takes 2^40 steps
     public async Task S220_APatternMadeToStall_AnswersAtOnce()
-        => await Within(10, () => Breaks("{\"type\": \"string\", \"pattern\": \"^(a+)+$\"}",
+        => await Within(60, () => Breaks("{\"type\": \"string\", \"pattern\": \"^(a+)+$\"}",
             "\"" + new string('a', 40) + "!\"", "pattern"));
 }

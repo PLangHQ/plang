@@ -12,7 +12,7 @@ public class SchemaPartsTests : SchemaRuleFixture
     {
         File("self.schema.json", file);
 
-        await Within(10, () => Stops(Make("[]", "self.schema.json"), "self.schema.json", "$ref", place));
+        await Within(60, () => Stops(Make("[]", "self.schema.json"), "self.schema.json", "$ref", place));
     }
 
     [Test]

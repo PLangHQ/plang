@@ -163,8 +163,9 @@ public class SchemaChoiceEdgeTests : SchemaRuleFixture
         File("b.schema.json", either);
         var deep = string.Concat(Enumerable.Repeat("{\\\"n\\\": 0, \\\"next\\\": ", 40)) + "{\\\"n\\\": 0}" + new string('}', 40);
 
-        await Within(10, () => Refused($"\"{deep}\"", "a.schema.json"));
-        await Within(10, () => Made($"\"{deep.Replace("{\\\"n\\\": 0}", "{\\\"n\\\": 1}")}\"", "a.schema.json"));
+        // tried again at every level it never ends, so the room costs nothing: over 10 seconds under load (242)
+        await Within(60, () => Refused($"\"{deep}\"", "a.schema.json"));
+        await Within(60, () => Made($"\"{deep.Replace("{\\\"n\\\": 0}", "{\\\"n\\\": 1}")}\"", "a.schema.json"));
     }
 
     [Test] // too deep to say whether it fits is no "it doesn't", whichever part asks

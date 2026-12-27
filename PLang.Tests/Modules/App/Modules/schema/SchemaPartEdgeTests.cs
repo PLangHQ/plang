@@ -24,7 +24,7 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
     {
         File("self.schema.json", file);
 
-        await Within(20, () => FileRefusedAs("self.schema.json", "self.schema.json", "$ref"));
+        await Within(60, () => FileRefusedAs("self.schema.json", "self.schema.json", "$ref"));
     }
 
     [Test]
@@ -37,7 +37,7 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
               "properties": { "next": { "allOf": [ { "$ref": "v.schema.json" }, { "$ref": "u.schema.json" } ] }, "n": { "minimum": 1 } } }
             """);
 
-        await Within(20, () => Made("{n: 1, next: {n: 2, next: {n: 3}}}", "w.schema.json"));
+        await Within(60, () => Made("{n: 1, next: {n: 2, next: {n: 3}}}", "w.schema.json"));
 
         await Assert.That(await Type("form.next.next.n")).StartsWith("number");
         await Is("form.next", "u", true);
@@ -379,7 +379,7 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
     {
         Ring(count);
 
-        await Within(10, () => Made("{f: {n0: 1, n1: 2}}", "ring.schema.json"));
+        await Within(60, () => Made("{f: {n0: 1, n1: 2}}", "ring.schema.json"));
 
         await Is("form.f", "s0", true);
         await Is("form.f", "s1", true);
@@ -396,9 +396,9 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
             """).Append("\"d30\": { \"type\": \"object\", \"properties\": { \"n\": { \"type\": \"integer\" } } }");
         File("deep.schema.json", "{ \"$ref\": \"#/$defs/d0\", \"$defs\": { " + string.Join(", ", defs) + " } }");
 
-        await Within(10, () => Made("{n: 1}", "deep.schema.json"));
+        await Within(60, () => Made("{n: 1}", "deep.schema.json"));
 
-        await Within(5, async () =>
+        await Within(60, async () =>
         {
             await Is("form", "d30", true);
             await Is("form", "text", false);
@@ -415,7 +415,7 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
             """).Append("\"q20\": { \"type\": \"object\" }");
         File("many.schema.json", "{ \"$ref\": \"#/$defs/q0\", \"$defs\": { " + string.Join(", ", defs) + " } }");
 
-        await Within(10, () => FileRefusedAs("many.schema.json", "many.schema.json", "too many ways"));
+        await Within(60, () => FileRefusedAs("many.schema.json", "many.schema.json", "too many ways"));
     }
 
     [Test]

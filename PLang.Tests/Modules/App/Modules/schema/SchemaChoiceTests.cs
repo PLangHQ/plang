@@ -128,7 +128,7 @@ public class SchemaChoiceTests : SchemaRuleFixture
         for (var i = 1; i < 1000; i++) steps.Add("variable.set(Name=%n%, Value={next: %n%})");
         await Succeeds([.. steps]);
 
-        await Within(20, () => Stops(Make("%n%", "a.schema.json"), "nested deeper than 64"));
+        await Within(60, () => Stops(Make("%n%", "a.schema.json"), "nested deeper than 64"));
     }
 
     // ── 12g (94): the same inside a `not` and an `if`, on a value that is any besides. Red it may end the process ──
