@@ -15,7 +15,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     public async Task<app.error.@this?> Scope()
     {
         if (await Item!.Value() is not { } named) return null;
-        var element = Collection.IsVariable && await Collection.Follow(Context) is { IsInitialized: true, Type: { } type }
+        var element = Collection.IsVariable && await Collection.Follow(Context) is { IsInitialized: true, Success: true, Type: { } type }
             ? Context.App.type.list.schema.Each(type)
                 ?? (type is { Schema: null, kind.IsEmpty: false } && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)
             : null;

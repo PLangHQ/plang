@@ -48,10 +48,10 @@ public partial class Set : IContext, IScope, IKeep
     }
 
     // What the build knows of a value the step declares no type of: a literal is the value it is, a whole variable what
-    // the store knows it by. Null for anything else.
+    // the store knows it by. Null for anything else, one with a key that isn't known yet among them.
     private async Task<data.@this?> Given(global::app.type.item.variable.@this name)
     {
-        if (Value.IsVariable) return await Value.Follow(Context) is { IsInitialized: true } known ? known : null;
+        if (Value.IsVariable) return await Value.Follow(Context) is { IsInitialized: true, Success: true } known ? known : null;
         return !Value.HasVariable && await Value.Value() is { IsNull: false } ? Binding(name, Value) : null;
     }
 
