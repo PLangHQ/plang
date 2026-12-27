@@ -1,0 +1,39 @@
+{
+  "name": "AGiveAsksOnceInARun",
+  "comment": "one give answers every read of the run: the holder is asked once, and the app reads twice",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/module/permission/give/once/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/module/permission/give/once/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AGiveAsksOnceInARun.test.goal",
+  "hash": "0c5b83d3fa18d99951695b79620df0b64a7a03405bd156adec613f0db18b9bcc"
+}

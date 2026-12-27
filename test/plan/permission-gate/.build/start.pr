@@ -1,0 +1,177 @@
+{
+  "name": "Start",
+  "comment": "permission-gate: an app can't open the permission gate for itself. This goal is the plan's index: each comment a\nbehaviour, the step under it runs its test. The plan is .bot/permission-gate/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/permission-gate/module/permission/check/AnEventAnsweringForTheCheckOpensNothing",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "an app's own event answers yes in the permission check's place: its read outside its folder is still refused",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/permission/check/AnEventAnsweringForTheCheckOpensNothing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/permission-gate/module/permission/request/AnIgnoredNoStaysNo",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "the holder says no, and the asking app ignores that error: its read is still refused",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/permission/request/AnIgnoredNoStaysNo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/permission-gate/module/permission/give/AGiveAsksOnceInARun",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "one give answers every read of the run: the holder is asked once",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/permission/give/AGiveAsksOnceInARun"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/permission-gate/module/permission/give/AGiveWithNoPeriodIsForTheRun",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "a give that names no period is for the run: a new run is asked again",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/permission/give/AGiveWithNoPeriodIsForTheRun"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/permission-gate/module/permission/give/AGiveForGoodCountsInANewRun",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "a give for good counts in a new run, asking nobody",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/permission/give/AGiveForGoodCountsInANewRun"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/permission-gate/module/permission/give/AGiveForADayCountsInANewRun",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "comment": "a give for 1 day counts in a new run until it ends",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/permission/give/AGiveForADayCountsInANewRun"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call /plan/permission-gate/module/file/list/AListingWithNothingSkippedSaysSo",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "comment": "a listing that could read every folder says nothing was skipped",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/permission-gate/module/file/list/AListingWithNothingSkippedSaysSo"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "a8e1ce568337d7e348e898cf3f172c2d399e12711d5398903d70f72276cd8144"
+}

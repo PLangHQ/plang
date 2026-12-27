@@ -1,0 +1,39 @@
+{
+  "name": "AGiveWithNoPeriodIsForTheRun",
+  "comment": "a give that names no period is for the run: nothing is stored, so a new run of the app is asked again",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/module/permission/give/run/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/module/permission/give/run/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AGiveWithNoPeriodIsForTheRun.test.goal",
+  "hash": "3925009da6348a1b8a63ffcfd859a8904ad8d34c7fbc22f829592226788b1b9e"
+}

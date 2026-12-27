@@ -1,0 +1,39 @@
+{
+  "name": "AnEventAnsweringForTheCheckOpensNothing",
+  "comment": "an app's own event answers yes in the permission check's place: its read outside its folder is still refused",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/module/permission/check/cancelled/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/module/permission/check/cancelled/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnEventAnsweringForTheCheckOpensNothing.test.goal",
+  "hash": "3c4d273b213963541a8e61355d41a4b03ad821c66c068fef86b7b922a627950c"
+}
