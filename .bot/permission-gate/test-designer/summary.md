@@ -23,7 +23,12 @@ Make.Action(context, "permission", "give", [Whom(context, to), On(context, path)
 ```
 A ready Data handed to `Make.Action` keeps its own name, so it is born with the option's name.
 
+## After the architect's review
+Rows 11 (timeout clause), 14, 14b, 22b and 24 to 27 added; see `test-plan.md` for colours.
+
 ## Next
+- After the coder's `Authorize` commit: change the tests that call it (Success true becomes null) and drop `AuthGate` from
+  names and comments.
 - Builder builds `test/plan/permission-gate/`.
 - Coder implements stages 1 to 3. After stage 3, `ForGood`/`ForTheRun` can be replaced by the options themselves.
 - Open for the architect: row 13e (see the report sent), row 11's reading of "answers after a timeout".

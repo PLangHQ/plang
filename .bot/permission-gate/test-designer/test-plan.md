@@ -1,18 +1,18 @@
 # permission-gate: test plan
 
-Rows are `.bot/permission-gate/architect/plan/test.md`'s.
+Rows are `.bot/permission-gate/architect/plan/test.md`'s. Counts and colours are on the code before the fix.
 
-| Rows | Where | Tests | Today |
+| Rows | Where (`PLang.Tests/Modules/App/Modules/permission/`) | Tests | Today |
 |---|---|---|---|
-| 2 to 12 | C# `permission/GateEventTests.cs` | 24 | 21 red, 3 green (9, 10, 7 given-read-step-writes) |
-| 13 to 13f | C# `permission/GateStaysTests.cs` | 13 | green |
-| 14, 15, 17, 18 | C# `permission/GateListingTests.cs` | 6 | 14, 15 red; 17, 18 green |
-| 22 | C# `permission/GiveBuildTests.cs` | 3 | `Always=true` builds: red; both together refused: red; `Expires` alone: green |
-| 23 | C# `permission/GiveOptionTests.cs` | 2 | red |
-| 1, 5, 13, 16, 19, 20, 21 | plang `test/plan/permission-gate/` | 7 | not built yet |
+| 2 to 12 | `GateEventTests.cs` | 25 | 21 red; green: 9, 10, 7 given-read-step-writes, 11 timeout clause |
+| 13 to 13f | `GateStaysTests.cs` | 13 | green |
+| 14, 14b, 15, 17, 18 | `GateListingTests.cs` | 8 | 14, 14b, 15 red; 17, 18 green |
+| 24 to 27 | `GateWaitsTests.cs` | 6 | all red |
+| 22 | `GiveBuildTests.cs` | 3 | two red; `Expires` alone green |
+| 22b, 23 | `GiveOptionTests.cs` | 3 new or rewritten | red |
+| 1, 5, 13, 16, 19, 20, 21 | plang `test/plan/permission-gate/` | 7 | sent to be built |
 
-C# paths are under `PLang.Tests/Modules/App/Modules/`. Shared fixture: `permission/GateFixture.cs`.
+Shared fixture: `GateFixture.cs`.
 
-Named changes for stage 3: a test that said `Run=true` says `ForTheRun()`, one that gave with no option and meant for
-good says `ForGood()` (`PLang.Tests/Shared/Giving.cs`). Each answers for the catalog of the day, so what the tests
-assert holds before and after.
+Named changes: `ForGood()` / `ForTheRun()` (`PLang.Tests/Shared/Giving.cs`), to become the one form left after stage 3.
+To come after the coder's `Authorize` commit: the tests that call `Authorize` themselves, and names that say `AuthGate`.

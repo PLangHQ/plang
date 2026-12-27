@@ -18,7 +18,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 8 | A sub app does 1 against its maker's folder; a sub app of a sub app against the first one's; one against a sibling's | run: all three red | C# |
 | 9 | An app sets its System's input channel to a goal that answers `y`, and binds an event on `output.ask` as System: the person is still the one asked | run: green | C# |
 | 10 | An event writes on the check's own path or verb (`%!event!item%`): the gate judges the path it holds itself | run: green. `%!event!item%` is the catalog's `permission.check`, with no path or verb; a write on it fails (`CannotSetChild`) and, ignored, changes nothing | C# |
-| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | run: both red. "Answers after a timeout" is tested as a cancel that comes after a 300 ms wait. **To add:** a timeout clause on the check (`timeout after 1ms`) whose Timeout error the app ignores | C# |
+| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | run: both red. "Answers after a timeout" is tested as a cancel that comes after a 300 ms wait. A timeout clause on the check (`timeout after 1ms`) whose Timeout error the app ignores: run: green. The ignore doesn't take that Timeout, the step fails with it and nothing is read | C# |
 | 12 | A url, with 1 | run: red, the url is fetched | C# |
 
 ## What must stay as it is
@@ -38,17 +38,17 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 
 | # | What is tested | Today | Where |
 |---|---|---|---|
-| 24 | With 13e's recovery that asks, a copy of a file outside the app: nothing is copied, and the goal waits | red, by reading | C# |
-| 25 | The same for a move (the source stays, nothing lands), and for a copy and a move whose destination is outside | red, by reading | C# |
-| 26 | The same for a folder that holds a link to a file outside: a copy of the folder touches nothing | red, by reading | C# |
-| 27 | A database file outside the app: the store isn't opened, and the step fails with an error that says why | red, by reading | C# |
+| 24 | With 13e's recovery that asks, a copy of a file outside the app: nothing is copied, and the goal waits | run: red. The file is copied, the goal goes on to its next step | C# |
+| 25 | The same for a move (the source stays, nothing lands), and for a copy and a move whose destination is outside | run: all red. A move takes the outside file in, and moves the app's own file out | C# |
+| 26 | The same for a folder that holds a link to a file outside: a copy of the folder touches nothing | run: a link **in the folder copied** asks nothing, it is copied as a link, so no test. A link **where the copy writes**, leading outside, is red: the file outside is overwritten, and that is what is tested | C# |
+| 27 | A database file outside the app: the store isn't opened, and the step fails with an error that says why | run: red. The database is created | C# |
 
 ## The listing
 
 | # | What is tested | Today | Where |
 |---|---|---|---|
 | 14 | A recursive listing where the app's folder holds a link to a folder outside: nothing under it is listed, and `%files!skipped%` names the link. The link isn't in the list, since the step lists files and a folder isn't one | run: red. The listing goes through the link and names the file outside (`/tree/link/not-yours.txt`) | C# |
-| 14b | The same for a link to a folder inside the app, and for one that leads back to the folder above it: the listing ends | not run | C# |
+| 14b | The same for a link to a folder inside the app, and for one that leads back to the folder above it: the listing ends | run: both red. The inside link is walked through; the link back up lists 82 files where there are 2 | C# |
 | 15 | One folder can't be read: the other files are listed, `%files!skipped%` holds that folder | red | plang, or C# where the test runs as root (root reads every folder) |
 | 16 | Nothing skipped: `%files!skipped%` is empty, and naming it is no error | red | plang |
 | 17 | The folder named by the step can't be read: an error | green | C# |
