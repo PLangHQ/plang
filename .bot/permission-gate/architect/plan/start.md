@@ -84,7 +84,7 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 - **A link to a folder isn't walked through,** as a copy and a delete already treat it, and `%files!skipped%` names it: the property says every folder the listing didn't go into. The link isn't in the list of files, since a folder isn't one. Today the listing goes through (run, test 14): a link in the app's folder shows the names of files outside it, and nobody is asked.
 - A copy, a move and a recursive delete still stop at a folder they can't read, before anything is touched.
 - **A pattern that names a folder** (`../*`, `in/*.txt`) lists that folder, asked by its own gate (14).
-- **The walk goes by `folder.list`** (16, Ingi's shape and his yes). A `folder` is one folder on the filesystem, and `folder.list` is the folders in it, each a `folder` too. `filesystem.folder` alone is the current one, the app's own folder; `filesystem.folder[path]` is another. The disk answers it in one ask, instead of one for each file ("are you a folder?"), and the build's filesystem answers its own. It is read when it's asked and never kept, since a disk changes. A step reaches it, and it does its own permission check (17); the shape of that is being settled with Ingi, so it isn't built yet.
+- **The walk asks the disk, once a folder, which of its entries are folders** (21), instead of asking about each file ("are you a folder?"). The disk's one listing takes that choice, files or folders, as the path's listing already does. The build's filesystem answers its own. What a step reaches as `folder.list` is in stage 5.
 - **`plang build`, `plang --test` and the walk of all goals find their goals through this listing,** so they say which folders they left out: the build as a warning, the test run in its report (15).
 
 ## Stage 3: a permission lasts for the run, unless the step says longer
@@ -103,6 +103,17 @@ The codeanalyzer read every method with a compound name, after `AuthGate` (Ingi'
 - **What an overwrite takes away is a delete, and is asked as one.** `move 'tmp' to '/B', overwrite` deletes all of `/B` first, a sub app's `.data` and its keys included, and asks nobody, while `delete '/B' recursive` is refused. The transfer walks what it brings, never what it removes (`path/file/this.Operations.cs`, `Transfer`; the delete itself is `filesystem/this.cs:196`, and the build's `overlay/this.cs:163`). Every entry that goes away is asked about before anything is touched, as `Delete` does it: a store refuses the move whole, and a folder outside the app needs delete, not only write.
 - **A waiting question, one step above `Authorize`.** A path's verb hands the question back whole, and these look at `Success` alone: a download (`module/http/code/Default.cs`), a DLL's load (`module/code/this.Load.cs`), the screen's folder, an upload's content, an image in an llm message (`module/llm/code/OpenAi.cs`). `Use` already hands back a failure and a question both.
 - **`Overwrite` left out holds for a url too.** `copy 'https://…' to 'a.json'` replaces an `a.json` that's there, and a move then deletes the source (`path/this.Operations.cs`, `CopyTo`). A copy between files refuses. The same goes for a link copied over a file (`Relink`).
+
+## Stage 5: only the path reaches the disk
+
+Ingi, 2026-12-27 (20). The path does the permission check. That holds only if nobody else can call the filesystem, and today anybody can: its methods are public, and archive and terminal call them in 10 places.
+
+- **The tree stays open.** What the app's tree gives is a path, and a path checks itself, so no code has to keep a step away from anything.
+- **`%!app.filesystem.folder.list%`** (21). `filesystem.folder` is the app's own folder, `filesystem.folder[path]` another, and `folder.list` the folders in it, each a `folder` too. A `folder` is a path: a step sees a `path`, and no new type is named. Its `list` is the path's own listing, asked for folders, so the check, the stores left out and a waiting question handed back come with it.
+- **The disk's methods are `protected internal`,** on the filesystem and on the build's: read, write, open, append, delete, link, mode, create, list, move, copy, stat, is it a file, is it a folder, add, remove. `root`, `os` and `folder` stay public, since they are paths. Another filesystem overrides the methods and never has to check, because only the path calls it.
+- **The build fails when anything but the path calls them** in plang's own code, as it does for `System.IO` today (PLNG002).
+- **Archive and terminal ask the path.** They hold paths already, but ask the filesystem about them. What the path has no answer for yet, the coder lists before building it: a new member on `path` is Ingi's. Finding a program on the machine's PATH is asked of Ingi by itself: it has to look before it can ask.
+- **The move with overwrite** (stage 4's first find) is fixed here, in the path: what it takes away is asked as a delete. A target that holds the source is refused before anything is touched.
 
 ## Left out
 

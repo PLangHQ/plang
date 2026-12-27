@@ -519,6 +519,7 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 ## To discuss with Ingi
 
+- **A module that reads the disk by itself,** past plang, with .NET's own `System.IO` (Ingi, 2026-12-27: "we will prevent system. Io.file in another way"). Which way isn't chosen. `permission-gate` 20 closes plang's own filesystem to modules; nothing inside one process stops a dll from calling .NET. What there is to stand on: the terminal's fence on Linux (Landlock), below, and the permission to load a dll.
 - **A developer can put their own filesystem in place of plang's** (Ingi, 2026-12-27: "In theory I should be able to overwrite the default filesystem and do whatever I like"). Http, llm, crypto, permission and the others are each a provider that can be replaced; the filesystem isn't, it's made by hand at one place when an app is born. It goes with the permission check moving into the filesystem (`permission-gate` 17): the default one checks, and another does what its developer says. No branch yet; he said "in theory".
 
 - **Several branches at once: one lead with sub agents** (talked through 2026-12-24; Ingi: "write this down, we will look into this in few days"). Nothing is decided or set up.

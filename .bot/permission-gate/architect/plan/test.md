@@ -56,11 +56,10 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 
 | 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | the coder's run was red; before stage 2 mine too: `../*` lists the maker's files as `/er.txt`, `/ret.txt`; asking for folders throws `ArgumentException` (empty child); `/tmp/*` throws a raw `ArgumentException`. `in/*.txt` green. With stage 2 (c237d2cd5): all green | C# |
 | 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | run before stage 2: both red, the whole walk fails with `IOError` on the locked folder. Read from: the `builder` channel (`build.goals`' warnings), the report on `output`. With stage 2: both went on and said nothing (red); with 27c390af6: green | C# |
-| 35 | `folder.list` in the build's filesystem: a folder made there is in it, one deleted there isn't, and the rest are the disk's. A link to a folder is in it on both, so that `skipped` can name it | new | C# |
-| 36 | (On hold, 17: a step does reach `%!app.filesystem.folder.list%`, and it does its own permission check; the row is written again when the shape is settled) | new | C# |
+| 35 | The build's filesystem answers its own folders: `list files` recursive in a build finds a file in a folder made there, and none in one deleted there; the rest are the disk's. A link to a folder is in `skipped` on both | new | C# |
 | 37 | A build of a folder outside the app, and a test run over one, where the question for permission waits: the question is the answer. It never reads as a folder with no goals or tests in it, and no report says that all passed | run: green with 27c390af6; red with that commit's six source files back at c237d2cd5 (the test run reports `0 total`; the build goes on). A control, the same run given the folder, reports `1 total` | C# |
 | 38 | `pack` of a folder that holds one it can't read: it stops and names the folder, and no archive is left that looks whole. A folder that holds a link: the link is in the archive as a link, tar and zip, and what it leads to isn't | red with c237d2cd5 (the coder ran it); the coder's tests, `ArchiveActionTests` | C# |
-| 39 | A step that names a schema (`line`) whose file is in a folder that can't be read, or behind a link: the refusal says which folders weren't looked in. With nothing left out, it reads as today | red with c237d2cd5, by reading; waits for 19 | C# |
+| 39 | A step that names a schema (`line`) whose file is in a folder that can't be read, or behind a link: the refusal says which folders weren't looked in. With nothing left out, it reads as today | red with c237d2cd5, by reading | C# |
 
 ## How long a permission lasts
 
@@ -88,6 +87,18 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 31 | A copy and a move from a url to a file that's there, without `overwrite`: refused, as from a file; the file is as it was, and the url gets no delete. With `overwrite`: replaced | run: copy and move without `overwrite` red (the file is replaced); with it green | C# |
 | 31b | A copy of a folder that holds a link, where a file is at the link's place, without `overwrite`: refused, the file is as it was | run: red, the file is replaced by the link | C# |
 | 32 | 13e's waiting question, one step above `Authorize`: a download to a place outside (with and without its hash), a DLL loaded from outside, an upload of a file outside, an image outside in an llm message: the goal waits, and nothing is written, sent or loaded | run: all five red. Download: says success, question lost (hashed: a mismatch of an unread body takes its place). DLL: InvalidCast. Upload: "Cannot convert ask to binary", nothing sent. Image: the request IS sent, with the path's text as the image data, not the file | C# |
+
+## Only the path reaches the disk (stage 5)
+
+| # | What is tested | Today | Where |
+|---|---|---|---|
+| 40 | `write out %!app.filesystem.folder.list%`: the folders in the app's own folder, none of them `.data`; `%!app.filesystem.folder%` is `/`. `foreach` over it, and each one's own `list` gives the folders in it | new | plang |
+| 41 | `%!app.filesystem.folder["//elsewhere"].list%`, outside the app: `PermissionDenied`, and no name of anything there in the answer or the error. With permission given: its folders. Where the question waits: the question is the answer | new | C# |
+| 42 | A `folder` is a `path` to a step: `%!app.filesystem.folder!type%` says so, and no new type is in the type list | new | C# |
+| 43 | A recursive listing of `//data` with permission for `//data` alone still finds what is in its folders, and asks once | green | C# |
+| 44 | Every method on the filesystem that touches the disk is reachable only from the path: none is public, on the disk's or the build's, and the build fails on a call from any other file (a compile test, as PLNG002 has). `root`, `os` and `folder` are public | red | C# |
+| 45 | `pack` of a folder outside the app, and of a name outside where nothing is: the same `PermissionDenied`, so the answer doesn't tell whether it's there | red, by reading (`PackNeedsFolder` for the one that isn't a folder) | C# |
+| 46 | A move with overwrite where the target holds the source (`move 'tmp' to '/'`): refused before anything is touched, on the disk and in a build | red (28b) | C# |
 
 ## Notes
 
