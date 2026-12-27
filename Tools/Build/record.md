@@ -670,3 +670,6 @@ of one goal are 5 rows.
 | 2026-12-26 | schema | 386baf137 | 189 base: 8 steps with nothing between, 20 builds | 160 | 2 | 0 | 2 | the same lone math.add |
 | 2026-12-26 | schema | d23203af7 | 189 after: the 40 steps, 20 builds | 800 | 49 | 0 | 49 | lone math.add 49 of 100; it rose as much on steps whose type line did not change. Every other read's action unchanged |
 | 2026-12-26 | schema | d23203af7 | 189 after: the 8 steps, 20 builds | 160 | 0 | 0 | 0 | |
+| 2026-12-27 | schema | 6a375c59d | lost sum, base: the 40-step goal (100 add steps in 20 builds) and a must-not-set goal (noset), 20 builds each | 1120 | 88 | 0 | 88 | silent: 28 of 100 sums lost, and subtract/multiply with no write-to 60 of 60. ? multiply %price% by 2 counted apart (20) |
+| 2026-12-27 | schema | 6a375c59d+ | whole-step examples in math add and in set, two set notes (not committed) | 1120 | ? | 2 | ? | 100 of 100 sums kept; subtract kept 57 of 60; `add " world" to %note%` saved " world" alone 18 of 20 (silent) |
+| 2026-12-27 | schema | 6a375c59d+ | variants (not committed): +multiply/subtract examples; one more sentence; examples only; math examples only | 4480 | ? | 7 | ? | with set's example: sums 100 of 100, the text step " world" alone 10 to 15 of 20. Without it: text step right (1 of 20) but bættu lost 19 of 20. Cause: the check refused "%note% world" (219) |
