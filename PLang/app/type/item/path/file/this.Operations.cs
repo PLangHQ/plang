@@ -130,36 +130,68 @@ public partial class @this
     /// <summary>
     /// List directory entries matching <paramref name="pattern"/>. Returns a
     /// list of FilePaths (Data&lt;list&lt;path&gt;&gt;). A file lists as itself when its name matches.
+    /// A recursive listing goes on past a folder it can't read, and never goes through a link to a folder: the
+    /// answer's <c>skipped</c> property (<c>%files!skipped%</c>) names each folder it didn't go into, none when it
+    /// went into them all. This folder itself, when it can't be read, is an error.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> List(global::app.type.item.text.@this pattern, global::app.type.item.@bool.@this recursive, actor.context.@this context, Entry entry = Entry.file)
     {
+        // a pattern that names a folder (sub/*.txt, ../*) lists that folder, which its own gate judges
+        if (PathHelper.GetDirectoryName(pattern.ToString()) is { Length: > 0 } inner)
+            return await (inner.Trim(Separators).Length > 0 ? Combine(inner) : this).List(PathHelper.GetFileName(pattern.ToString()), recursive, context, entry);
         if (await Authorize(Verb.read, context) is { } early) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
-        var listType = context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.path.@this>)];
-        if (entry == Entry.file && context.Filesystem.IsFile(this))
-            return context.Ok<global::app.type.item.list.@this<global::app.type.item.path.@this>>(
-                new global::app.type.item.list.@this<global::app.type.item.path.@this>(
-                    System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern.ToString(), Name.ToString())
-                        ? [new data.@this("", this, context: context)] : [], listType));
-        if (!context.Filesystem.IsFolder(this))
-            return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError($"Directory not found: {Raw}", "NotFound", 404));
-        try
+        var filesystem = context.Filesystem;
+        List<data.@this> found = [], skipped = [];
+        if (entry == Entry.file && filesystem.IsFile(this))
         {
-            // Each entry is this folder combined with its place under it — typed text included. Any app's stores' folder,
-            // and all under it, is left out (plang's, never a step's); any other entry is listed, as named.
-            var files = new List<data.@this>();
-            foreach (var f in context.Filesystem.List(this, pattern.ToString(), recursive.Value)
-                         .Where(entry == Entry.folder ? context.Filesystem.IsFolder : context.Filesystem.IsFile).ToList())
-            {
-                if (f.Location(context.Filesystem) is not { } place || place.IsStore(context.Filesystem)) continue;
-                files.Add(new data.@this("", Combine(f.Absolute[Absolute.Length..].TrimStart(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)),
-                    context: context));
-            }
-            return context.Ok<global::app.type.item.list.@this<global::app.type.item.path.@this>>(
-                new global::app.type.item.list.@this<global::app.type.item.path.@this>(files, listType));
+            if (System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern.ToString(), Name.ToString()))
+                found.Add(new data.@this("", this, context: context));
+            return Answer();
         }
-        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        if (!filesystem.IsFolder(this))
+            return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError($"Directory not found: {Raw}", "NotFound", 404));
+
+        // folder by folder, so one that can't be read is skipped alone; each folder's entries before those under it. It
+        // starts where the OS lands for this folder, so every entry but a link is where it is written
+        if (Location(filesystem) is not @this top) return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(Loop);
+        var folders = new Queue<@this>([top]);
+        while (folders.TryDequeue(out var folder))
         {
-            return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+            List<@this> entries, under;
+            try
+            {
+                entries = filesystem.List(folder, pattern.ToString(), recursive: false)
+                    .Where(entry == Entry.folder ? filesystem.IsFolder : filesystem.IsFile).ToList();
+                under = recursive.Value ? filesystem.List(folder, "*", recursive: false).Where(filesystem.IsFolder).ToList() : [];
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+            {
+                if (ReferenceEquals(folder, top))
+                    return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+                skipped.Add(Named(folder));
+                continue;
+            }
+            found.AddRange(entries.Where(Shows).Select(Named));
+            foreach (var each in under.Where(Shows))
+                if (filesystem.Link(each) != null) skipped.Add(Named(each));
+                else folders.Enqueue(each);
+        }
+        return Answer();
+
+        // any app's stores' folder, and all under it, is left out (plang's, never a step's), unnamed; so is a link that
+        // leads nowhere
+        bool Shows(@this at) => (filesystem.Link(at) is null ? at : at.Location(filesystem)) is { } place && !place.IsStore(filesystem);
+
+        // an entry is this folder combined with its place under it — typed text included
+        data.@this Named(@this at) => new("", Combine(at.Absolute[top.Absolute.Length..]), context: context);
+
+        data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>> Answer()
+        {
+            var type = context.App.type.list[typeof(global::app.type.item.list.@this<global::app.type.item.path.@this>)];
+            var answer = context.Ok<global::app.type.item.list.@this<global::app.type.item.path.@this>>(
+                new global::app.type.item.list.@this<global::app.type.item.path.@this>(found, type));
+            answer.Properties["skipped"] = new global::app.type.item.list.@this<global::app.type.item.path.@this>(skipped, type);
+            return answer;
         }
     }
 
