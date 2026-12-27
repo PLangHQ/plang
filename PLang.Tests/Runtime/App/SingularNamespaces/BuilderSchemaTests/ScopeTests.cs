@@ -493,6 +493,29 @@ public class ScopeTests
         await Assert.That(result.Error!.Message).Contains("property 'To' is %x%");
     }
 
+    // row 30 (213): `if %country% is "IS", set %vat% = 0.24, else set %vat% = 0.25` on one line, walked from the
+    // decider's picks, as before the writer has answered: the line's actions stand one after another. Whether a side
+    // ran isn't known, so %vat% isn't; %x%, which the line doesn't set, still is
+    [Test]
+    public async Task AfterAnIfAndElseOnOneLine_WhatTheySetIsNotKnown_AndTheRestIs()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var context = app.actor.list.User.Context;
+        const string vat = "variable.set(Name=%vat%, Value=\"keep\")";
+        const string x = "variable.set(Name=%x%, Value=\"abc\")";
+        var goal = Make.Goal(context, "Build",
+            Make.Step(vat, await context.Action(vat)),
+            Make.Step(x, await context.Action(x)),
+            Make.Step("if %country% is \"IS\", set %vat% = 0.24, else set %vat% = 0.25"),
+            Make.Step("write out %vat% and %x%"));
+        await Picked(goal, app.actor.list.System.Context, [(2, "variable.set.Name", "%vat%")],
+            (2, "condition.if"), (2, "variable.set"), (2, "condition.else"), (3, "output.write"));
+
+        await goal.Step.Scope(app.actor.list.System.Context);
+
+        await Assert.That(Shown(goal.Step[3])).IsEqualTo("%x% text");
+    }
+
     [Test]
     [Arguments("condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\"); list.range(From=1, To=%x%) }")]
     public async Task InABody_WhatItSetIsKnown(string step)
