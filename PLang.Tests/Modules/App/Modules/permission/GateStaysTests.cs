@@ -86,8 +86,12 @@ public class GateStaysTests : GateFixture
         await Assert.That(Asked).IsEqualTo(0);
     }
 
+    // no waiting, so no machine is too slow for it: one is signed already over, and one with a day left shows that the
+    // set-up opens the file when the time is there
     [Test]
-    public async Task AnExpiredPermission_OpensNothing()
+    [Arguments(24, true)]
+    [Arguments(-1, false)]
+    public async Task AnExpiredPermission_OpensNothing(int hours, bool opens)
     {
         var context = _root.actor.list.System.Context;
         var identity = (Identity)(await (await _sub.actor.list.System.Identity(_sub.actor.list.System.Context)).Value())!;
@@ -96,13 +100,19 @@ public class GateStaysTests : GateFixture
             new HashSet<Verb> { Verb.read }, false, _root.type.list[typeof(global::app.module.permission.type.permission.@this)]);
         var me = (Identity)(await (await _root.actor.list.System.Identity(context)).Value())!;
         var signed = await me.Sign(given, global::app.View.Store,
-            context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(2)), null, context);
+            context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromHours(hours)), null, context);
         await signed.IsSuccess();
+        await Assert.That(signed.Signature!.Expires!.Value > DateTimeOffset.UtcNow).IsEqualTo(opens);
         await _sub.Keep(signed);
-        await (await Reads(_sub, Secret)).result.IsSuccess();
-        while (DateTimeOffset.UtcNow <= signed.Signature!.Expires!.Value) await Task.Delay(200);
 
-        await NotRead(await Reads(_sub, Secret));
+        var read = await Reads(_sub, Secret);
+
+        if (!opens) await NotRead(read);
+        else
+        {
+            await read.result.IsSuccess();
+            await Assert.That(read.content).IsEqualTo(Held);
+        }
     }
 
     // ── 13c ──

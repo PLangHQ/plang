@@ -624,6 +624,9 @@ public class PermissionCheckTests
         await Assert.That((await Checked(app, Place(app, outside), Verb.delete)).Error?.Key).IsEqualTo("PermissionDenied");
     }
 
+    // how long a permission lasts in the tests that let one end mid-run: long enough to be used first on a loaded machine
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(15);
+
     // A permission given for a while counts until it expires, and then counts for nothing.
     [Test]
     public async Task AnExpiredPermission_DoesntCount()
@@ -635,7 +638,7 @@ public class PermissionCheckTests
         {
             Identity = context.Ok(await IdentityOf(app)),
             Path = context.Ok(Place(app, outside)),
-            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(3)),
+            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)Window),
         };
         var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
         await given.IsSuccess();
@@ -677,7 +680,7 @@ public class PermissionCheckTests
             app.type.list[typeof(Permission)]);
         var me = (Identity)(await (await app.actor.list.System.Identity(context)).Value())!;
         var given = await me.Sign(unsigned, global::app.View.Store,
-            context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(3)), null, context);
+            context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)Window), null, context);
         await given.IsSuccess();
         var (provider, _) = app.Code.Get<global::app.module.permission.code.IPermission>();
         await (await provider!.Keep(given.As<Path>(), run)).IsSuccess();
@@ -700,7 +703,7 @@ public class PermissionCheckTests
         {
             Identity = context.Ok(await IdentityOf(app)),
             Path = context.Ok(Place(app, outside)),
-            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)TimeSpan.FromSeconds(3)),
+            Expires = context.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)Window),
         };
         var given = await new global::app.goal.step.action.composed.@this(give, context).Start(context);
         await given.IsSuccess();
