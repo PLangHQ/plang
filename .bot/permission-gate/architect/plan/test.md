@@ -30,6 +30,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 13c | An event that throws refuses, with its own error | C# |
 | 13d | A read in the app's own folder starts no `permission.check` | C# |
 | 13e | A question that waits for its answer (a message channel) still suspends the goal | C# |
+| 13f | **The root's `HandlePermissionDenied` gives without asking** (Ingi's key): an app reads, writes, deletes and runs places outside it, and nobody is asked. The root reads that goal from the os folder alone, so the test needs an os folder of its own; if a test can't have one, tell the architect | C# |
 
 ## The listing
 

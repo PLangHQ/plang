@@ -29,6 +29,7 @@ The file opens, and nobody was asked. Security ran this and five more ways (`.bo
 | The app is given read, and writes | the write goes through | `PermissionDenied` |
 | An event before the check throws | refused | refused, as today |
 | The app has no permission, the person says `y` or `a` | the file opens | the file opens, asked once, as today |
+| The root's own `HandlePermissionDenied` gives without asking | any path opens, nobody asked | any path opens, nobody asked, as today |
 | The app reads in its own folder | never asked | never asked, as today |
 | `list files in //data recursive`, one folder in it can't be read | the step fails | the other files are listed, and `%files!skipped%` names the folder |
 
@@ -37,6 +38,15 @@ The file opens, and nobody was asked. Security ran this and five more ways (`.bo
 **An event may see the question, ask for a permission, have the check tried again, and refuse. It never turns a no into a yes** (the architect and security, `schema` 204).
 
 What opens a place is the permission module's own answer, for the path and the verb the gate itself holds, asked with no event around it. What comes back through the events can only refuse.
+
+**The app that answers for a place may give it without asking anyone** (Ingi, 2026-12-27: "key is I want to give access to any path without asking if I program that into the root system"). This works today and has to keep working. In the root's `system/permission/HandlePermissionDenied.goal`:
+
+```
+HandlePermissionDenied
+- give %identity% permission to %verb% %path%, return it
+```
+
+It is a permission like any other, signed by the root, so the gate's second ask finds it.
 
 ## Stage 1: the gate
 
