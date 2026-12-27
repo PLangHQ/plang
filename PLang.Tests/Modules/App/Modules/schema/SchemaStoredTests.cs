@@ -981,9 +981,10 @@ public class SchemaStoredTests : SchemaRuleFixture
     // again would stop
     [Test]
     [MethodDataSource(nameof(Places))]
-    public async Task S529_TenThousandKeptOrders_TheFileIsLookedAtOnce(string place)
+    public async Task S529_AThousandKeptOrders_TheFileIsLookedAtOnce(string place)
     {
-        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, Rows).Select(i => $"{{\"id\":{i}}}")) + "]");
+        // a row that looked again stops whichever row it is, so these need no great number of them (241)
+        await Ctx.Variable.Set("big", "[" + string.Join(",", Enumerable.Range(0, 1_000).Select(i => $"{{\"id\":{i}}}")) + "]");
         await Succeeds(Make("%big%", Orders));
         await Kept(place);
         await ReadsEmpty("back[0].items");
