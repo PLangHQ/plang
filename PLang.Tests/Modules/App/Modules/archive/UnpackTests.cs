@@ -131,6 +131,16 @@ public class UnpackTests : IDisposable
         await Assert.That(System.IO.File.Exists(Path.Combine(_root, "root/.wh.a.txt"))).IsFalse();
     }
 
+    // what an opaque folder held goes whatever it is: a folder with what it holds, a link to a folder, a link to nothing
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task AsALayer_AnOpaqueFolder_EmptiesOfItsFoldersAndLinks()
+    {
+        await (await Into(Tar(File_("d/in/old.txt", "o"), File_("keep/k.txt", "k"), Link("d/tofolder", "../keep"), Link("d/tonothing", "gone")), "root", layer: true)).IsSuccess();
+        await (await Into(Tar(File_("d/.wh..wh..opq", ""), File_("d/new.txt", "n")), "root", layer: true)).IsSuccess();
+        await Assert.That(string.Join(", ", new DirectoryInfo(Path.Combine(_root, "root/d")).GetFileSystemInfos().Select(left => left.Name).Order())).IsEqualTo("new.txt");
+        await Assert.That(System.IO.File.Exists(Path.Combine(_root, "root/keep/k.txt"))).IsTrue();
+    }
+
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task AGzippedLayer_IsRead_AsItsTar()
     {

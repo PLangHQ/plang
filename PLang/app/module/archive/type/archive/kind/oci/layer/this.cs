@@ -33,10 +33,14 @@ public sealed class @this : tar.@this
         if (entry.Leaf == Opaque)
         {
             if (!context.Filesystem.IsFolder(folder)) return context.Ok();
-            var listed = await folder.List(context);
-            if (!listed.Success || listed.Exits) return listed;
-            foreach (var child in (await listed.Value())!.Items())
-                if (child is File gone && await gone.Clear(context) is { } kept) return kept;
+            // all it holds: its files, its folders and its links
+            foreach (var held in new[] { global::app.type.item.path.Entry.file, global::app.type.item.path.Entry.folder })
+            {
+                var listed = await folder.List("*", false, context, held);
+                if (!listed.Success || listed.Exits) return listed;
+                foreach (var child in (await listed.Value())!.Items())
+                    if (child is File gone && await gone.Clear(context) is { } kept) return kept;
+            }
             return context.Ok();
         }
         var (removed, unfollowed) = await Under(folder, entry.Leaf[Whiteout.Length..], context);
