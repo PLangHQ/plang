@@ -15,7 +15,7 @@ internal sealed class @this(global::app.actor.context.@this context)
     // Where the walk stands, from the root: a field's name, or a row's number. Written out only when a problem is told.
     private readonly System.Collections.Generic.List<(string? Name, int At)> _place = [];
 
-    // The first type the check asked, whose name an error that stops it says.
+    // What an error that stops the check says the value isn't: what is written into, else the first type asked.
     private global::app.type.@this? _type;
 
     /// <summary>Who asks: what a rule reads the values with.</summary>
@@ -204,6 +204,7 @@ internal sealed class @this(global::app.actor.context.@this context)
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(item.list.@this list, int at, global::app.data.@this value)
     {
         var type = await Open(list);
+        _type = type;
         return await Row(type, value, at) is { } row ? context.Ok(list.SetAt(at, row).Retype(type)) : Refused(type);
     }
 
@@ -212,6 +213,7 @@ internal sealed class @this(global::app.actor.context.@this context)
     internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Add(item.list.@this list, global::app.data.@this value, int at)
     {
         var type = await Open(list);
+        _type = type;
         var item = await Read(value);
         var whole = list;
         foreach (var row in item.Enroll(new item.list.@this(context.App.type.list["list"]), value, -1, context).Items(context))
@@ -235,6 +237,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         global::app.data.@this value, bool isEmpty)
     {
         var type = dict.Type;
+        _type = type;
         var item = await Read(value);
         // by what the file says, never by which parts applied when the whole was made: this write may change that
         var said = type.Schema is { } schema && !ReferenceEquals(schema, schema.Said) ? Typed(type, schema.Said) : type;

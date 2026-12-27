@@ -103,6 +103,9 @@ public class SchemaUncheckedTests : SchemaFixture
 
         await Untouched(result, way, before);
         await Assert.That(await base.Held("message")).Contains("deep");
+        // as every other refusal, it names the whole that was to be made or written into
+        await Assert.That(await base.Held("message")).Contains(
+            name.StartsWith("a row") ? "isn't a list<node" : name == "as" ? "isn't a node" : "isn't a holder");
     }
 
     private async Task AnswersNo(int deep, int nots, Func<Func<Task<global::app.data.@this>>, Task<global::app.data.@this>> check)
