@@ -228,6 +228,7 @@ Don't delete the whole `data.sqlite` — it contains other data.
 miss and then a hit.
 
 - A request in the file is answered from it; nothing is sent, and no key is needed.
+- The request and the reply are kept as they came, in a committed file: a test whose input is a secret uses a made-up one.
 - A request not in it is asked of the LLM once and added. The request is the body as the API takes it, compared
   whole, so a changed prompt is a new question and its old answer is never served. No header is kept, so the key
   never lands in the file.

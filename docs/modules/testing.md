@@ -147,7 +147,7 @@ The snapshot excludes infrastructure variables (`!`-prefixed), always-fresh dyna
 
 **Sensitive values are masked.** Any property marked `[Sensitive]` on a serialized type renders as `******` in both `results.json` and `junit.xml` (via the diagnostic JSON path used by `AssertionError.FormatValue`). Non-string sensitive properties still keep their key visible — only the value is replaced. If a Sensitive-typed variable flows through an assertion, the masking applies to that too.
 
-A [secret](../../doc/secrets.md) (a `sensitive` value) is masked too, and a test's saved llm answers hold `****` for it. Ordinary variables are *not* automatically masked. A variable holding an API token, a bearer string, or a response body with PII will appear verbatim in a failed test's diagnostics. Treat the report artefact as sensitive when publishing it downstream, or mark the carrier types with `[Sensitive]`.
+A [secret](../../doc/secrets.md) (a `sensitive` value) is masked too, and in a test's saved llm requests it is `****`. The saved reply is kept as it came, so a test of a [schema](../../Documentation/v0.2/schema.md#an-llm-step) with a sensitive field uses made-up input. Ordinary variables are *not* automatically masked. A variable holding an API token, a bearer string, or a response body with PII will appear verbatim in a failed test's diagnostics. Treat the report artefact as sensitive when publishing it downstream, or mark the carrier types with `[Sensitive]`.
 
 ## Report artefacts
 

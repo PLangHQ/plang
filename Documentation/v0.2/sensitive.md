@@ -43,6 +43,8 @@ Code that works with a value's text asks the value's letters (`item.Letters`), n
 
 A secret's characters are `Characters`, internal. A hidden secret (its characters hold `****`) stops with `SecretHidden` when its characters are needed.
 
+A stored hash made of `****` rather than of a secret's characters doesn't verify, and is made again.
+
 ## Unread bytes
 
 Bytes nobody has read are pasted into a write only when the view takes them as they stand (`View.Pastes`): a write for others pastes them only when no secret is in them, else reads them so the value shows the mask.

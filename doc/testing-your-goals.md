@@ -104,6 +104,8 @@ Ask
 
 Commit the file with the test. It is how a test runs with no key and no network.
 
+The reply is kept as it came. A test of a [schema](../Documentation/v0.2/schema.md#an-llm-step) with a sensitive field uses made-up input, since the file is committed.
+
 ## Where tests live in the plang repository
 
 The repository keeps its tests in a folder `test/`, at the path of what they test (`test/module/loop/foreach/`). This page's examples are not from there; the folder is the repository's, not a rule of the tool. `plang --test` runs the tests under the folder you start it in, so start it in `test/` to leave other folders out.

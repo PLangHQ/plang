@@ -51,6 +51,8 @@ The same rule holds for:
 
 The first is taken and the second stops.
 
+A field a [schema](../Documentation/v0.2/schema.md#a-sensitive-field) marks `"format": "sensitive"` is a secret too.
+
 ## Where no secret goes
 
 Three places stop at every secret, named or not, because the secret would be plain text there: `archive.pack`, a message or a call's arguments to a window's page, and the link between an app and the app it started (a call and its answer, both ways). One way stays open: what the outer app's own goal sends to the program it started with `terminal.send` is a program's input, so a secret that step names goes.
