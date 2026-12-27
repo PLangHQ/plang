@@ -180,8 +180,8 @@ public class SchemaUncheckedTests : SchemaFixture
     public Task S838_OutOfStack_IsAnswersNo()
         => Alone<SchemaUncheckedTests>(nameof(S838_OutOfStackIs_Inside), memory: 1L << 31);
 
-    // ── what guards the parted write (231): nine shapes on the ordinary thread, each wrong at the bottom, none taken.
-    // True whatever the stack is. Whether one runs out of it hangs on the frames of the build, so the small-stack cases
+    // ── what guards the parted write (231): many shapes on the ordinary thread, each wrong at the bottom, none taken,
+    // and each refusal says which of the two it is (242: nine shapes were too few). True whatever the stack is. Whether one runs out of it hangs on the frames of the build, so the small-stack cases
     // above only show that the process lives ──
 
     [Test, Explicit]
@@ -189,8 +189,8 @@ public class SchemaUncheckedTests : SchemaFixture
     {
         var taken = new List<string>();
         var at = 0;
-        foreach (var nots in new[] { 34, 44, 54 })
-            foreach (var deep in new[] { 30, 45, 58 })
+        foreach (var nots in Enumerable.Range(40, 16))
+            foreach (var deep in new[] { 45, 58 })
             {
                 var node = $$"""{"$ref":"n{{at}}.schema.json"}""";
                 var next = node;
@@ -205,7 +205,14 @@ public class SchemaUncheckedTests : SchemaFixture
                 var result = await Run("variable.set(Name=%x.f%, Value=%b.f%)");
 
                 if (result.Success) taken.Add($"`not` {nots}, {deep} deep");
-                else await Assert.That(result.Error!.Message).DoesNotContain(Secret);
+                else
+                {
+                    var said = result.Error!.Message;
+                    await Assert.That(said).DoesNotContain(Secret);
+                    // any other failure is no answer: it is too deep to check, or what is wrong at the bottom
+                    await Assert.That(said.Contains("nested too deep") || said.Contains(string.Join(".", Enumerable.Repeat("next", deep))))
+                        .IsTrue().Because($"`not` {nots}, {deep} deep: {said[..Math.Min(said.Length, 600)]}");
+                }
                 at++;
             }
         await Assert.That(string.Join("; ", taken)).IsEqualTo("");
