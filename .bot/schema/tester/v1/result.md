@@ -1,0 +1,82 @@
+# tester v1 — schema
+
+Parent: runtime2 (merge-base a9fe0e380). Runs were made between 330361317 and aaa2598ed, as said at each.
+
+All sessions were restarted after these runs. The run logs and the first `plan.md` were not committed and are gone;
+every number below is as it was read from the run at the time. The gate is not run yet.
+
+## What was run
+
+| What | At | Outcome |
+|---|---|---|
+| 46 plang test goals against their built files (reading) | 330361317 | one built wrong (`EachRowIsAnOrder`, known) |
+| the two weak goals as at ab16e5dc5, `as` binding the value as it was | 4ee1e9ad6 | both stayed green (findings 3, 4) |
+| C# schema tests, Debug | 4ee1e9ad6 | 2510: 2507 pass, 1 fail, 2 skipped |
+| C# schema tests, Release | 4ee1e9ad6 | 2510: 2508 pass, 0 fail, 2 skipped |
+| `test/plan/schema`, unchanged | fbd27a6fa | 46 of 46 |
+| the same, `as` binding the value as it was | fbd27a6fa | 33 red, 13 green |
+| llm plang tests, the answer not made its type | fbd27a6fa | 7: 4 pass, 3 fail |
+
+Machine load was 27 to 38 during the C# runs.
+
+## What was turned off (each temporary, each reverted)
+
+| Cut | Where | Red |
+|---|---|---|
+| a shaped type makes nothing | `module/variable/set.cs` | see above |
+| the llm's answer not made its type | `module/llm/code/OpenAi.cs` | `AShortFormAnswer`, `AReviewOfAFilesShape`, `WriteToAsASchema` |
+| dates hash alike | `type/rule/same.cs` | `S219b_Dates`, see finding 7 |
+| out of stack answers no problem (before 225) | `type/schema/make/this.cs` | row 38: 10 (Debug), 11 (Release), see finding 9 |
+| the validator is handed the text | `OpenAi.cs` | 1 (`S614`) |
+| a kept answer restored without its type | `OpenAi.cs` | 3 |
+| a continued query doesn't take the schema | `OpenAi.cs` | 3 |
+| `RawResponse` not masked | `OpenAi.cs` | 9 |
+| the schema left out of the cache key | `OpenAi.cs` | 0, rightly: its text is in the messages, which are keyed |
+| unread json pasted to depth 58, not 32 | `type/item/kind/json/source.cs` | 6 `S525a` cases |
+| a kept value's file is read whether or not it may be | `type/schema/list/this.cs` (`At`) | 1 (`S521`) |
+| `is` looks on the disk for a word from anywhere | the same (`Has`, a file's name) | 5 (`S45w` and one `Mine_`) |
+| an unopened type no longer counts as maybe secret | the same (`IsSecret`, `schema.IsAddress`) | **0 of 2514** (finding 10) |
+
+The llm cuts ran 229 llm and schema cases; 229 passed unchanged.
+
+## Findings
+
+1. `test/plan/schema/.build/start.pr` was stale: three calls of `start.goal` missing. Fixed since (fbd27a6fa).
+2. A built file with no goal (`adefaultfillsandanextrafieldstops.test.pr`). Removed since.
+3. `AFieldTheSchemaDoesntHave` stayed green with `as` doing nothing. Proven. Mended since.
+4. `WrittenAsPlainData` the same. Proven. Mended since.
+5. `write out %form%` and http as plain data had no plang test; the rows for `phnoe` and for a later `age` asserted
+   only the field's name. With the test designer; `S239` covers http in C#.
+6. `S219a_WholeNumbersThatLandTogether` failed once in Debug (`TimeoutException`) in the full schema run. Alone, the
+   uniqueness cases pass and the slow ones take 0.5 to 1.2 s. A false red under load.
+7. `S219b_Dates` has little room the other way. With one hash for the chosen dates it is red 10 of 10, but the fault
+   takes 9.1 to 22.3 s in Release (28 to 53 s Debug) against a floor of 6 s, at load 15 to 25. A machine about twice
+   as fast would pass it in Release. Not measured idle.
+8. `S59`'s byte limits no longer tell one object per field. Measured, 3 runs each:
+
+   | | Debug | Release | limit |
+   |---|---|---|---|
+   | read | 760 | 0 | 896 |
+   | write | 4032 | 1272 | 4048 |
+   | row | 3482 | 2142 | 3911 |
+
+   Only the Debug write limit still holds.
+9. `S838_AWrongValue_IsTakenByNoShape`, the sweep of 231, is green in Debug with the old answer (2 of 2), red in
+   Release (3 shapes). Row 38 as a whole is red in both. By reading: it counts any failed step as "not taken" and
+   never asks the error's key.
+10. Minor. `type/schema/list/this.cs`, `IsSecret`: no test holds `schema.IsAddress ||`. It is asked by the llm's
+    `Raw` (which opens its type first) and by `enum`'s message. I have not found a program that reaches it, so it may
+    be dead or untested.
+
+## The first cuts for speed (read, one checked by running)
+
+They hold. One note, not a finding: at 2,000 deep, where a walk that isn't stopped would end the process, `S834` now
+tries 3 ways of the chain (1 at build) instead of all; every way is still refused just past the limit.
+
+## Not run
+
+- The gate: every C# project and `plang --test` whole, on the tip.
+- 6 to 9 again after the test designer's push.
+- Coverage: no file was made; the cuts above are what stands for it.
+- Idle-machine timings.
+- A later write: see the addition below, if any.

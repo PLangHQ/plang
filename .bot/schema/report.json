@@ -2205,14 +2205,64 @@
       "bot": "auditor",
       "timestamp_start": "2026-12-27T06:51:16Z",
       "intent": "Audit the whole schema branch against its plan, the locked core and the reviews",
-      "before": { "assumptions": "Each stage was reviewed; nobody has read the whole", "risk": "Locked-core additions nobody counted, findings that fell between reviews" },
+      "before": {
+        "assumptions": "Each stage was reviewed; nobody has read the whole",
+        "risk": "Locked-core additions nobody counted, findings that fell between reviews"
+      },
       "plan": ".bot/schema/auditor/v1/plan.md",
       "actions": [
-        { "paths": [".bot/schema/architect/summary.md", "PLang.Tests/Wire/App/Surface/surface_golden.txt"], "type": "review", "category": "code", "confidence": "high", "context": "locked core, plan behaviours, goes-away; two helpers for leftovers and review findings" },
-        { "paths": [".bot/schema/auditor/v1/report.md", ".bot/schema/auditor/v1/verdict.json", ".bot/schema/auditor/summary.md"], "type": "create", "category": "doc" }
+        {
+          "paths": [
+            ".bot/schema/architect/summary.md",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "locked core, plan behaviours, goes-away; two helpers for leftovers and review findings"
+        },
+        {
+          "paths": [
+            ".bot/schema/auditor/v1/report.md",
+            ".bot/schema/auditor/v1/verdict.json",
+            ".bot/schema/auditor/summary.md"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
       ],
       "timestamp_end": "2026-12-27T07:09:32Z",
-      "after": { "status": "FAIL", "notes": "No wrong behaviour; locked-core additions without a yes and no docs list, both before the merge" }
+      "after": {
+        "status": "FAIL",
+        "notes": "No wrong behaviour; locked-core additions without a yes and no docs list, both before the merge"
+      }
+    },
+    {
+      "id": "39ee6001-a9df-4f59-9240-afd57d386473",
+      "bot": "tester",
+      "timestamp_start": "2026-12-27T05:20:00Z",
+      "timestamp_end": "2026-12-27T11:45:56Z",
+      "intent": "Test quality and gate for the schema branch",
+      "before": {
+        "assumptions": "All 8 stages passed codeanalyzer and security",
+        "risk": "tests green by luck or by the machine"
+      },
+      "plan": ".bot/schema/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "findings 1-10; temporary source edits all reverted"
+        }
+      ],
+      "after": {
+        "status": "in progress",
+        "notes": "gate and verdict wait for two pushes"
+      }
     }
   ]
 }
