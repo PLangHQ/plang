@@ -400,6 +400,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
   - 11, read: `exists` on a url that redirects says no, while `read` follows it.
   - 12, read: a stream's callback that fails tells only the System's error channel.
   - 13, read: `Exits` and `ShouldExit` disagree about an ask that came from another plang.
+  - **The cause behind 13 and 14 fixes in `permission-gate`:** a question that waits for its answer has `Success` true, so whoever asks `Success` alone goes on as if it were a yes. It had to be found place by place (seven in its decision 10, five in stage 4, two in 23). 37 places ask both `Success` and `Exits`, and about 250 ask `Success` alone, some of them rightly. One member on `data` should answer "may I go on?", and a waiting question should never say success. `data` is locked: a shape to Ingi first.
   - 14, read: a date or a number inside a value is written in the machine's language and read back in English form (1,5 becomes 15).
   - The report's "Smaller" list.
 - **With cleanup branch (5):** the methods that do another object's job, the dead members, and the plain renames, each marked in the report where the surface is locked (Ingi's yes).
