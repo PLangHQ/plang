@@ -71,44 +71,26 @@ public class SchemaNamesTests : RefusedAnswerBuildTests
         await Assert.That(string.Join("\n", lines)).IsEqualTo(untold);
     }
 
-    // a hidden file, one in a hidden folder, and a name that is no word a step can write aren't told (222)
+    // a hidden file, one in a hidden folder, and a name that is no word a step can write aren't told (222, 226); letters
+    // of any language, a hyphen, an underscore and digits are. All in one app, and the line is asserted whole (241)
     [Test]
-    [Arguments(".build/inbuild.schema.json")]
-    [Arguments(".hidden/inhidden.schema.json")]
-    [Arguments("shop/.build/deeper.schema.json")]
-    [Arguments(".dotfile.schema.json")]
-    [Arguments("two words.schema.json")]
-    [Arguments("two\nlines.schema.json")]
-    [Arguments("aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggggggggghhhhhhhhhhiiiiiiiiiijjjjjjjjjj.schema.json")]
-    // (226) a carriage return, an escape, a zero width space, a tag character
-    [Arguments("two\rreturns.schema.json")]
-    [Arguments("esc\u001bape.schema.json")]
-    [Arguments("zero\u200bwidth.schema.json")]
-    [Arguments("tag\U000E0041ged.schema.json")]
-    public async Task S822_WhatAStepCantWriteAsAWord_IsNotTold(string name)
+    public async Task S822_WhatAStepCanWriteAsAWord_IsTold_AndNothingElse()
     {
-        File("createUser.schema.json");
+        foreach (var name in new[] { "createUser", "pöntun", "my-order_2" }) File(name + ".schema.json");
         var alone = await Asked("a");
 
-        File(name);
+        foreach (var name in new[]
+        {
+            ".build/inbuild", ".hidden/inhidden", "shop/.build/deeper", ".dotfile", "two words", "two\nlines",
+            "aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggggggggghhhhhhhhhhiiiiiiiiiijjjjjjjjjj",
+            // (226) a carriage return, an escape, a zero width space, a tag character
+            "two\rreturns", "esc\u001bape", "zero\u200bwidth", "tag\U000E0041ged",
+        }) File(name + ".schema.json");
         var beside = await Asked("b"); // another step, or the second build keeps the saved one and asks nothing
 
-        await Assert.That(string.Join("\n", Lines(beside))).IsEqualTo(Line + " createUser");
-        // and it adds no line of its own
+        await Assert.That(string.Join("\n", Lines(beside))).IsEqualTo(Line + " createUser, my-order_2, pöntun");
+        // and none of them adds a line of its own
         await Assert.That(beside.Split('\n').Length).IsEqualTo(alone.Split('\n').Length);
-    }
-
-    // letters of any language, a hyphen, an underscore and digits are a word (226)
-    [Test]
-    [Arguments("pöntun")]
-    [Arguments("my-order_2")]
-    public async Task S822_AWordAStepCanWrite_IsTold(string name)
-    {
-        File(name + ".schema.json");
-
-        var lines = Lines(await Asked("a"));
-
-        await Assert.That(string.Join("\n", lines)).IsEqualTo(Line + " " + name);
     }
 
     [Test]
