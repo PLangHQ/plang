@@ -3,32 +3,36 @@
 **Version:** v1
 
 ## What this is
-Tests for the plan that stops an app opening the permission gate for itself (an event or its own goal turning a refusal
-into a yes), lets a recursive listing skip what it can't read, and turns `permission.give`'s `Run` into `Always`.
+Tests for the plan that stops an app opening the permission gate for itself, lets a recursive listing skip what it can't
+read, turns `permission.give`'s `Run` into `Always`, and (stage 4) asks an overwrite's deletes as deletes and hands a
+waiting question back whole.
 
 ## What was done
-Tests for every row; see `test-plan.md`. Nothing under `PLang/` or `os/` was touched.
+Tests for rows 1 to 34; the "Today" column of `architect/plan/test.md` says what each run showed. Nothing under `PLang/`
+or `os/` was touched.
 
-C# sweep: 28 failures. 27 are the expected reds (21 gate, 2 listing, 4 `Always`). The other is
-`ModulePageTests.ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`: tests here run as root, so a file with
-no mode bits is still read. Types, Wire, Data, Generator, Runtime are green.
+- Rows 1 to 27: `GateEventTests`, `GateStaysTests`, `GateListingTests`, `GateWaitsTests`, `GiveBuildTests`,
+  `GiveOptionTests`. The tests that call `Authorize` read its one answer (null for yes).
+- Rows 28 to 33: `GateSweepTests`. Row 34: the end of `GateListingTests`.
+- Plang tests: `test/plan/permission-gate/` (index `start.goal`). Rows 28 and 30 are new and not built yet.
+
+Row 28's plang test needs a store on disk: `module/file/move/stores/A/B/.data/identity.key` is committed with
+`git add -f`. Until stage 4 is in, that test fails by deleting it: restore with `git checkout` after a run.
+
+Red on c237d2cd5 (`GateSweepTests` + `GateListingTests`, 29 tests, 14 red): rows 28, 28b, 29, 31, 31b, 32 and 34.
+The full sweep was last run on c7948d280 (before stage 2): 22 red = the 16 new and listing reds then, 5 give rows,
+and `ATeachingFileThatCantBeRead…` (tests run as root).
 
 ## Code example
-A refusal is checked on what happened, not only on the error: the secret's content is never held, the file on disk is
-unchanged, the url's server got no request.
-
-A test that gives says which it means, not which option spells it:
+A refusal is checked on what happened, not only on the error:
 ```csharp
-Make.Action(context, "permission", "give", [Whom(context, to), On(context, path), .. context.ForGood()])
+await Assert.That(System.IO.File.Exists(At("app", "B", ".data", "identity.key"))).IsTrue();
+await Assert.That(result.Error is global::app.error.StoreDenied).IsTrue();
 ```
-A ready Data handed to `Make.Action` keeps its own name, so it is born with the option's name.
-
-## After the architect's review
-Rows 11 (timeout clause), 14, 14b, 22b and 24 to 27 added; see `test-plan.md` for colours.
+A question that waits is checked on the goal and on the outside world: `ran.result.Exits`, the next step not run, the
+url's server with no request, nothing sent to the llm.
 
 ## Next
-- After the coder's `Authorize` commit: change the tests that call it (Success true becomes null) and drop `AuthGate` from
-  names and comments.
-- Builder builds `test/plan/permission-gate/`.
-- Coder implements stages 1 to 3. After stage 3, `ForGood`/`ForTheRun` can be replaced by the options themselves.
-- Open for the architect: row 13e (see the report sent), row 11's reading of "answers after a timeout".
+- Builder builds `test/plan/permission-gate/` (give-for-good, and rows 28 and 30).
+- Coder implements the rest of stage 2 (row 34), stage 3 and stage 4.
+- After stage 3, replace `ForGood()`/`ForTheRun()` (`PLang.Tests/Shared/Giving.cs`) with the one form left.

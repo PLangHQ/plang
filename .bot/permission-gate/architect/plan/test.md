@@ -47,15 +47,15 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 
 | # | What is tested | Today | Where |
 |---|---|---|---|
-| 14 | A recursive listing where the app's folder holds a link to a folder outside: nothing under it is listed, and `%files!skipped%` names the link. The link isn't in the list, since the step lists files and a folder isn't one | run: red. The listing goes through the link and names the file outside (`/tree/link/not-yours.txt`) | C# |
-| 14b | The same for a link to a folder inside the app, and for one that leads back to the folder above it: the listing ends | run: both red. The inside link is walked through; the link back up lists 82 files where there are 2 | C# |
+| 14 | A recursive listing where the app's folder holds a link to a folder outside: nothing under it is listed, and `%files!skipped%` names the link. The link isn't in the list, since the step lists files and a folder isn't one | run: red. The listing goes through the link and names the file outside (`/tree/link/not-yours.txt`). With stage 2: green | C# |
+| 14b | The same for a link to a folder inside the app, and for one that leads back to the folder above it: the listing ends | run: both red. The inside link is walked through; the link back up lists 82 files where there are 2. With stage 2: green | C# |
 | 15 | One folder can't be read: the other files are listed, `%files!skipped%` holds that folder | red | plang, or C# where the test runs as root (root reads every folder) |
 | 16 | Nothing skipped: `%files!skipped%` is empty, and naming it is no error | red | plang |
 | 17 | The folder named by the step can't be read: an error | green | C# |
 | 18 | A copy, a move and a recursive delete stop at a folder they can't read, and nothing is touched | green | C# |
 
-| 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | run before stage 2: red. `../*` lists the maker's files as `/er.txt`, `/ret.txt`; asking for folders throws `ArgumentException` (empty child); `/tmp/*` throws a raw `ArgumentException`. `in/*.txt` green | C# |
-| 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | run before stage 2: both red, the whole walk fails with `IOError` on the locked folder. Read from: the `builder` channel (`build.goals`' warnings), the report on `output` | C# |
+| 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | the coder's run was red; before stage 2 mine too: `../*` lists the maker's files as `/er.txt`, `/ret.txt`; asking for folders throws `ArgumentException` (empty child); `/tmp/*` throws a raw `ArgumentException`. `in/*.txt` green. With stage 2 (c237d2cd5): all green | C# |
+| 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | run before stage 2: both red, the whole walk fails with `IOError` on the locked folder. Read from: the `builder` channel (`build.goals`' warnings), the report on `output`. With stage 2: both go on, and both still say nothing (red) | C# |
 
 ## How long a permission lasts
 
