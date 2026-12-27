@@ -684,3 +684,4 @@ of one goal are 5 rows.
 | 2026-12-27 | schema | c08dce157 | calculations no teaching names, after an add and its write out, 20 builds (no rule) | 180 | 24 | 0 | 24 | divide lost 4, deildu 18, round 2; alone, the same verbs keep the set 20 of 20 (round 19) |
 | 2026-12-27 | schema | c08dce157+ | the rule in set's description, v1 (not committed): verbs in context, must-not, long goal, must-not goal | 1600 | ? | 3 | ? | verbs 18 to 20 of 20; `add 1 to %count%` 7 silent `set %count% = 1`, 3 broken |
 | 2026-12-27 | schema | c08dce157+ | the same, v2 "set calculates nothing" (not committed, stashed) | 1620 | ? | 1 | ? | verbs deildu 17, round 18, others 20; count 1 broken 1 silent. Broken 5 are inline `%price% * 2`, there before the rule. All first answers or one retry |
+| 2026-12-27 | schema | 3b7599a9d | ACalculationOnAVariableChangesIt (236) | 8 | 0 | 0 | 0 | first answer; passes |
