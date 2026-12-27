@@ -44,7 +44,6 @@ public sealed class Default : IHttp
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
-        // T? convention — plang-null pass converts these !/Clr reads (value-door-plang-null branch)
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var content = (await action.Content.Value())!;
@@ -128,7 +127,6 @@ public sealed class Default : IHttp
     public Task<data.@this> Download(download action) => Exchange(action, async url =>
     {
         var app = action.Context.App;
-        // T? convention — plang-null pass converts these (value-door-plang-null branch)
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var redirect = (await action.Redirect.Value())!;
@@ -186,7 +184,6 @@ public sealed class Default : IHttp
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
-        // T? convention — plang-null pass converts these (value-door-plang-null branch)
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var encoding = (await action.Encoding.Value())!.Clr<string>()!;

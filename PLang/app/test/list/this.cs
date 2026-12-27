@@ -241,15 +241,13 @@ public sealed class @this : global::app.type.item.list.structure<global::app.tes
     private async Task Run(global::app.test.@this test, actor.context.@this context)
     {
         foreach (var goal in test.Reach) Report.Coverage.Add(goal);
-        if (test.Status == Status.Ready)
-        {
-            await using var app = new global::app.@this(_app.filesystem.root, context.Actor!);
-            var testing = (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);
-            app.test = testing;
-            await testing.list.Open(test);
-            await test.Start(app, context);
-            Report.Coverage.Merge(testing.list.Report.Coverage);
-        }
+        if (test.Status != Status.Ready) return;
+        await using var app = new global::app.@this(_app.filesystem.root, context.Actor!);
+        var testing = (global::app.test.node.@this)app.type.list[typeof(global::app.test.node.@this)].Empty(app.actor.list.System.Context);
+        app.test = testing;
+        await testing.list.Open(test);
+        await test.Start(app, context);
+        Report.Coverage.Merge(testing.list.Report.Coverage);
     }
 
 }

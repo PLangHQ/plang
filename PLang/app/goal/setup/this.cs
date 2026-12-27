@@ -33,7 +33,7 @@ public sealed class @this
     /// 2. /Setup/Setup.goal (a dedicated Setup/ folder)
     /// Does NOT scan all .pr files — there could be thousands.
     /// </summary>
-    private async Task<data.@this> DiscoverAsync(app.@this app, CancellationToken ct = default)
+    private async Task<data.@this> Discover(app.@this app, CancellationToken ct = default)
     {
         var context = app.actor.list.System.Context!;
         var candidates = new global::app.type.item.path.@this[]
@@ -69,7 +69,7 @@ public sealed class @this
     /// </summary>
     public async Task<data.@this> Start(app.@this app, actor.context.@this context, CancellationToken ct = default)
     {
-        var discoverResult = await DiscoverAsync(app, ct);
+        var discoverResult = await Discover(app, ct);
         if (!discoverResult.Success) return discoverResult;
 
         if (!Goals.Any()) return context.Ok();
@@ -103,7 +103,7 @@ public sealed class @this
 
     /// <summary>
     /// Checks if a step error is automatically tolerable during setup.
-    /// Matches runtime1 behavior: "already exists" (table/index) and "duplicate column name"
+    /// "already exists" (table/index) and "duplicate column name"
     /// are expected in idempotent setup re-runs and should not abort.
     /// </summary>
     public bool IsTolerableError(data.@this result)

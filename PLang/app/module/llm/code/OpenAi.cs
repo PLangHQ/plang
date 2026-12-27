@@ -223,9 +223,7 @@ public sealed class OpenAi : ILlm
             // is the async Get door; no Value<dict>, no reflection.
             var response = httpResult;
 
-            // Usage / cost. (Token counters + cost math stay CLR/decimal here for now
-            // — the class-wide native-plang-types migration is a tracked follow-up;
-            // see .bot/compare-redesign/coder/native-plang-types-migration.md.)
+            // Usage / cost, summed over the loop's requests.
             if (await Nav<item>(response, "usage") != null)
             {
                 number callPrompt     = await Nav<number>(response, "usage.prompt_tokens") ?? 0;

@@ -29,34 +29,39 @@ public partial class give : IContext
     [Default(false)]
     public partial data.@this<global::app.type.item.@bool.@this> Always { get; init; }
 
-    // for good and for a length of time can't both hold
-    private global::app.error.@this Both => new(
-        "a permission is given for good (Always) or for a length of time (Expires), never both", "AlwaysAndExpires", 400);
+    // whether it has an end: one left out, or written null, is none
+    private async Task<bool> HasEnd() => Expires is { IsInitialized: true } && !(await Expires.Held()).IsNull;
 
-    /// <summary>For good and for a length of time in one step is refused; an <see cref="Always"/> a variable holds is
-    /// known only when the step runs.</summary>
+    // for good and for a length of time can't both hold: the error that says so, null when one or neither is given
+    private async Task<global::app.error.@this?> Contradiction() => await Always.ToBooleanAsync() && await HasEnd()
+        ? new("a permission is given for good (Always) or for a length of time (Expires), never both", "AlwaysAndExpires", 400)
+        : null;
+
+    /// <summary>For good and for a length of time in one step is refused; what a variable holds is known only when the
+    /// step runs.</summary>
     public async Task<global::app.error.@this?> Validate()
-        => !Always.HasVariable && await Always.ToBooleanAsync() && Expires is { IsInitialized: true } && !Expires.Peek().IsNull
-            ? Both : null;
+        => Always.HasVariable || Expires is { HasVariable: true } ? null : await Contradiction();
 
     /// <summary>The path, its permission on it, signed: the Data's signature holds who gave it and until when.</summary>
     public async Task<data.@this> Start()
     {
-        // an end that doesn't read fails the give with its own error, never read as none; one written null is none
-        var ends = Expires is { IsInitialized: true } && !(await Expires.Held()).IsNull;
+        // an end that doesn't read fails the give with its own error, never read as none
+        await HasEnd();
         if (Expires is { Success: false } or { Exits: true }) return Expires;
         // the identity, the path, the always and the verbs named are opened where the permission is born, each one given
         // that doesn't read failing the give with its own error; Expires rides on whole to the signer
-        return await Identity.Use(identity => Path.Use(path => Always.Use(always =>
-            always.Value && ends ? Task.FromResult<data.@this>(Context.Error(Both))
-            : Verbs is { IsInitialized: true } ? Verbs.Use(named => Give(identity, path, named, run: !always.Value && !ends))
-            : Give(identity, path, null, run: !always.Value && !ends))));
+        return await Identity.Use(identity => Path.Use(path => Always.Use(async _ =>
+            await Contradiction() is { } error ? Context.Error(error)
+            : Verbs is { IsInitialized: true } ? await Verbs.Use(named => Give(identity, path, named))
+            : await Give(identity, path, null))));
     }
 
-    // the permission for identity on path, for the verbs named (none: read), for the run alone when run, signed
+    // the permission for identity on path, for the verbs named (none: read), signed; for the run alone when it is neither
+    // for good nor for a length of time
     private async Task<data.@this> Give(global::app.module.identity.Identity identity, global::app.type.item.path.@this path,
-        global::app.type.item.list.@this? named, bool run)
+        global::app.type.item.list.@this? named)
     {
+        var run = !await Always.ToBooleanAsync() && !await HasEnd();
         var verbs = new HashSet<Verb>();
         foreach (var entry in named?.Items(Context) ?? [])
         {

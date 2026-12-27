@@ -41,7 +41,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// the client follow 3xx silently lets a consented host trade us into
     /// reading something else — IMDS at <c>169.254.169.254</c>, loopback
     /// services, private-IP ranges — with the user only ever consenting to
-    /// the original URL. Redirects are now handled in <see cref="SendWithHops"/>:
+    /// the original URL. Redirects are handled in <see cref="SendWithHops"/>:
     /// each hop builds a fresh <see cref="@this"/>, calls <see cref="@this.Authorize"/>
     /// on it (separate consent prompt for the new host), and signs the new
     /// destination's URL fresh — the prior hop's <c>X-Signature</c> never
@@ -74,7 +74,7 @@ public sealed partial class @this : global::app.type.item.path.@this
             || uri.HostNameType == UriHostNameType.IPv6 && uri.IdnHost.Contains('%'))
             throw new ArgumentException($"Not a valid http(s) URL: '{raw}'", nameof(raw));
 
-        // Strip embedded userinfo at construction (security v2 S4.b).
+        // Strip embedded userinfo at construction.
         // Otherwise the consent prompt (which renders Absolute) hides the
         // userinfo while _uri still carries it on the wire — and the
         // userinfo-stripped Absolute persists as the grant key, so an

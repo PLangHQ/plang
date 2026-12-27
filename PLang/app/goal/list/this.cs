@@ -21,12 +21,20 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
     // The .goal files every goal comes from, the app's and the system's, each as its folder's listing answered it — listed
     // once: a goal added since is held, and a walk takes the held ones first.
-    private data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? _app, _system;
+    private (data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? app,
+        data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? system) _listing;
 
-    /// <summary>The folders of the app its last listing didn't go into (a link, one that can't be read): a goal in one
-    /// is in no walk, so an answer made from a walk names them.</summary>
+    // The .goal files under folder: the listing held, while it is an answer; one that was refused, or whose question
+    // waits, is asked again.
+    private async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> Listing(
+        data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>? listing,
+        global::app.type.item.path.@this folder, actor.context.@this context)
+        => listing is { Success: true, Exits: false } ? listing : await folder.List("*.goal", recursive: true, context);
+
+    /// <summary>The folders of the app its last listing didn't go into (one that can't be read, a link that leads back to
+    /// a folder it is in): a goal in one is in no walk, so an answer made from a walk names them.</summary>
     internal IEnumerable<global::app.type.item.path.@this> Skipped
-        => Goals(_app?.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>);
+        => Goals(_listing.app?.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>);
 
     /// <summary>The goals of <paramref name="app"/> — the list is born knowing the App it loads for.</summary>
     public @this(app.@this app) : base(new List<object?>(), app.type.list[typeof(@this)])
@@ -347,13 +355,13 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
         // the .goal files are the app's own: listed once, as the system
         var system = App.actor.list.System.Context!;
-        _app ??= await global::app.type.item.path.@this.Resolve("/", system).List("*.goal", recursive: true, system);
+        _listing.app = await Listing(_listing.app, global::app.type.item.path.@this.Resolve("/", system), system);
         // a folder that isn't there lists no goals
-        var sources = Goals(await _app.Value());
+        var sources = Goals(await _listing.app.Value());
         if (wants.Os.Value)
         {
-            _system ??= await App.filesystem.os.Combine("system").List("*.goal", recursive: true, system);
-            sources = sources.Concat(Goals(await _system.Value()));
+            _listing.system = await Listing(_listing.system, App.filesystem.os.Combine("system"), system);
+            sources = sources.Concat(Goals(await _listing.system.Value()));
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
