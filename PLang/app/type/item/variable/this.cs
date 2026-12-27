@@ -178,26 +178,28 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return type.Schema == null ? says : type.Schema.Path?.ToString() ?? says ?? $"what %{reached}% is set as";
     }
 
-    /// <summary>Why a step can't read this variable, or write it (<paramref name="isWrite"/>), whatever it holds when the
-    /// step runs: the type the build's walk knows its root by (<paramref name="scratch"/>) says there is no such thing, on
-    /// the way or in a variable written inside it. Null when there may be. In the run's own words.</summary>
-    internal global::app.error.@this? Unknown(actor.context.@this scratch, bool isWrite = false)
+    /// <summary>What the build's walk knows of this variable, by the type it knows its root by (<paramref name="scratch"/>):
+    /// the type it leads to, with no value; or why a step can't read it, or write it (<paramref name="isWrite"/>), whatever
+    /// it holds when the step runs, in the run's own words, since there is no such thing on the way or in a variable written
+    /// inside it. Not there when it isn't known.</summary>
+    internal global::app.data.@this Known(actor.context.@this scratch, bool isWrite = false)
     {
         foreach (var inside in Code.Items().SelectMany(hop => hop.Inside))
-            if (inside.Unknown(scratch) is { } unknown) return unknown;
-        if (scratch.Variable.Peek(Code.Root.Name)?.Type is not { } type) return null;
+            if (inside.Known(scratch) is { Success: false } unknown) return unknown;
+        if (scratch.Variable.Peek(Code.Root.Name)?.Type is not { } type) return global::app.data.@this.NotFound(Text, scratch);
         var reached = Code.Root.Text;
         string? says = null;
         for (var hop = Code.Root.Next; hop != null; hop = hop.Next)
         {
             says = Says(type, reached, says);
             if (hop.Of(type) is not { } next)
-                return new global::app.error.VariableNotFound(this, reached, type.Schema!.Name ?? type.Name, hop.Text.TrimStart('.'),
-                    new(Takes: true, IsDict: true, says, isWrite), type.Schema.Property);
+                return scratch.Error(new global::app.error.VariableNotFound(this, reached, type.Schema!.Name ?? type.Name, hop.Text.TrimStart('.'),
+                    new(Takes: true, IsDict: true, says, isWrite), type.Schema.Property));
             reached += hop.Text;
             type = next;
         }
-        return null;
+        return type is { Polymorphic: true, Schema: null } ? global::app.data.@this.NotFound(Text, scratch)
+            : new(Text, new @null.@this(type), type, context: scratch);
     }
 
     /// <summary>Runs the code: what the variable holds.</summary>

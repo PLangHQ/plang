@@ -55,6 +55,22 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     /// may be anything, null when a value of it surely has no such thing. Nothing is read.</summary>
     internal virtual global::app.type.@this? Of(global::app.type.@this type) => Type.Types!["item"];
 
+    /// <summary>What a value of <paramref name="type"/>, no list, has by <paramref name="name"/>: the field a schema says,
+    /// else the value's own member (<c>count</c>), else what a dict of one type is of. Null when a schema names the fields
+    /// and this is none of them, nor one that a part of it may have. One whose file isn't read says nothing, and a field that
+    /// an option may say more of is <c>item</c>.</summary>
+    private protected global::app.type.@this? Field(global::app.type.@this type, string name)
+    {
+        var any = Type.Types!["item"];
+        var schema = type.Schema;
+        if (schema != null && (schema.IsAddress || schema.IsOpen(name))) return any;
+        // one that only a part names is, in a dict of one type, of that type too
+        if (schema?.Of(name) is { } field) return type.Element == null || schema.Property[name] != null ? field : any;
+        if (type.Property?[name] != null) return any;
+        if (type.Element is { } element) return element;
+        return schema is { IsAny: false } && schema.Naming(name, isField: false).Count == 0 ? null : any;
+    }
+
     /// <summary>Its one step on <paramref name="previous"/> — the root has none.</summary>
     public abstract System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context);

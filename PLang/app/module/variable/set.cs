@@ -27,7 +27,7 @@ public partial class Set : IContext, IScope, IKeep
         if (Type is { HasVariable: false }) await Type.Value();
         if (Type is { Success: false }) return Type.Error;
         if (name == null || name.Code.Root.Name.StartsWith('!')) return null;
-        if (name.Code.Count != 1) return name.Unknown(Context, isWrite: true);
+        if (name.Code.Count != 1) return name.Known(Context, isWrite: true).Error;
         if (await Default.ToBooleanAsync()) return null;
 
         var known = Type?.Peek() is { IsNull: false } ? await Declared(name) : await Given(name);
@@ -48,11 +48,13 @@ public partial class Set : IContext, IScope, IKeep
     }
 
     // What the build knows of a value the step declares no type of: a literal is the value it is, a whole variable what
-    // the store knows it by. Null for anything else, one with a key that isn't known yet among them.
+    // the store holds for it, else the type it leads to. Null for anything else, one with a key that isn't known yet among
+    // them.
     private async Task<data.@this?> Given(global::app.type.item.variable.@this name)
     {
-        if (Value.IsVariable) return await Value.Follow(Context) is { IsInitialized: true, Success: true } known ? known : null;
-        return !Value.HasVariable && await Value.Value() is { IsNull: false } ? Binding(name, Value) : null;
+        if (!Value.IsVariable) return !Value.HasVariable && await Value.Value() is { IsNull: false } ? Binding(name, Value) : null;
+        if (await Value.Follow(Context) is { IsInitialized: true, Success: true } held) return held;
+        return Value.Peek().Variable[0].Known(Context) is { IsInitialized: true, Success: true } known ? known : null;
     }
 
     // The literal the step holds, made as the type it declares; one that doesn't make it is the type's own reason.

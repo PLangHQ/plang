@@ -269,7 +269,7 @@ public static class @this
     {
         var body = new StringBuilder();
         body.AppendLine("        foreach (var __variable in __action?.Variable(Context) ?? [])");
-        body.AppendLine("            if (__variable.Unknown(Context) is { } __unknown) __declined.Add(__unknown);");
+        body.AppendLine("            if (__variable.Known(Context).Error is { } __unknown) __declined.Add(__unknown);");
         foreach (var prop in info.Properties)
             prop.EmitCheck(body);
         EmitVerdict(sb, "Check", body);

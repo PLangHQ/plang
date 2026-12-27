@@ -24,21 +24,9 @@ public sealed class Property : Hop
     /// what holds it.</summary>
     internal override bool IsProgram => !IsBinding;
 
-    /// <summary>The field a schema says, else the value's own member (<c>count</c>), else what a dict of one type is of. Null
-    /// when a schema names the fields and this is none of them, nor one that a part of it may have. One whose file isn't
-    /// read says nothing, and a field that an option may say more of is <c>item</c>.</summary>
+    /// <summary>The field by its name. A list has none: what it is of is each row's.</summary>
     internal override global::app.type.@this? Of(global::app.type.@this type)
-    {
-        // a list has no field by a name: what it is of is each row's
-        if (IsBinding || type.kind is global::app.type.item.list.kind.element.@this) return base.Of(type);
-        var schema = type.Schema;
-        if (schema != null && (schema.IsAddress || schema.IsOpen(Name))) return base.Of(type);
-        // one that only a part names is, in a dict of one type, of that type too
-        if (schema?.Of(Name) is { } field) return type.Element == null || schema.Property[Name] != null ? field : base.Of(type);
-        if (type.Property?[Name] != null) return base.Of(type);
-        if (type.Element is { } element) return element;
-        return schema is { IsAny: false } && schema.Naming(Name, isField: false).Count == 0 ? null : base.Of(type);
-    }
+        => IsBinding || type.kind is global::app.type.item.list.kind.element.@this ? base.Of(type) : Field(type, Name);
 
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)
