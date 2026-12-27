@@ -2050,6 +2050,35 @@
         "status": "rows 31, 32, 37 and 22's names red for the coder and builder",
         "health": "walk green"
       }
+    },
+    {
+      "id": "18adbbe2-44c7-42d0-a499-57cd6023f79e",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T02:22:40.868802Z",
+      "timestamp_end": "2026-12-27T02:22:40.868802Z",
+      "intent": "Depth round after 218/221, and the name filter 222",
+      "before": {
+        "assumptions": "The mends hold",
+        "risk": "A part answer taken without looking at the top"
+      },
+      "plan": ".bot/schema/security/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v13/result.md",
+            ".bot/schema/security/v13/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes run on built goals; kept-value addresses not run"
+        }
+      ],
+      "after": {
+        "status": "one medium, one low",
+        "health": "mend 225 pending",
+        "notes": "Re-run gen34/35 after 225"
+      }
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-27T01:38:42.449374Z",
+  "timestamp": "2026-12-27T02:22:40.868802Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -213,7 +213,7 @@
       "id": 14,
       "severity": "low",
       "category": "injection",
-      "vector": "A *.schema.json file name goes raw, newlines included, into the builder's request",
+      "vector": "After 222 a *.schema.json name still carries CR/VT/FF, controls and invisible characters into the builder's request",
       "preconditions": "A file named by someone else inside an app that is then built",
       "impact": "Text of theirs in the prompt that writes code; whether it steers the model is not tested",
       "affected_files": [
@@ -221,7 +221,7 @@
         "os/system/builder/BuildGoal/Properties.goal"
       ],
       "exploit_sketch": "security/v12/result.md",
-      "proposed_fix": "Tell only plain names of a sane length",
+      "proposed_fix": "An allow list: tell a name only when url_encode leaves it unchanged",
       "status": "open"
     },
     {
@@ -236,6 +236,20 @@
       ],
       "exploit_sketch": "security/v12/result.md",
       "proposed_fix": "The listing does not follow a link out (older than this branch); two links to itself also hang a build",
+      "status": "open"
+    },
+    {
+      "id": 16,
+      "severity": "medium",
+      "category": "deserialization",
+      "vector": "A value too deep for the stack is taken by a write through a schema with parts",
+      "preconditions": "A schema with 40-odd nested `not` on a field a part also names, and a deep value written to it",
+      "impact": "The value is not checked; a `sensitive` field in it is shown in clear; nothing for on error",
+      "affected_files": [
+        "PLang/app/type/schema/make/this.cs"
+      ],
+      "exploit_sketch": "security/v13/result.md",
+      "proposed_fix": "Throw the error (architect 225)",
       "status": "open"
     }
   ],
