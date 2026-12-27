@@ -8,7 +8,7 @@ read, makes a permission last for the run unless the step says longer, asks an o
 (stage 5) lets only the path reach the disk.
 
 ## What was done
-Tests for rows 1 to 48 and 50 to 88, but for 36 (dropped), 38 and 49 (the coder's) and 39 (not mine). The "Today" column of
+Tests for rows 1 to 48 and 50 to 93, but for 36 (dropped), 38 and 49 (the coder's) and 39 (not mine). The "Today" column of
 `architect/plan/test.md` says what each run showed. Nothing under `PLang/` or `os/` was touched.
 
 | Rows | File (`PLang.Tests/Modules/App/Modules/permission/`) |
@@ -22,6 +22,7 @@ Tests for rows 1 to 48 and 50 to 88, but for 36 (dropped), 38 and 49 (the coder'
 | 62, 63 | `GateCompressedTests` | |
 | 66-73 | `GatePlaceTests` | |
 | 85-88 | `GatePlaceAnswerTests` | |
+| 89-93 | `GateHeldFolderTests` | |
 | 61 | `GateClearTests` (the coder's file; its row-60 doubles taken out) | |
 
 Plang tests: `test/plan/permission-gate/` (index `start.goal`). Rows 28, 30, 40 and 52 are not built yet. Two of their
