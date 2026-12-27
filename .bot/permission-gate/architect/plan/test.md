@@ -60,6 +60,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 36 | (On hold, 17: a step does reach `%!app.filesystem.folder.list%`, and it does its own permission check; the row is written again when the shape is settled) | new | C# |
 | 37 | A build of a folder outside the app, and a test run over one, where the question for permission waits: the question is the answer. It never reads as a folder with no goals or tests in it, and no report says that all passed | run: green with 27c390af6; red with that commit's six source files back at c237d2cd5 (the test run reports `0 total`; the build goes on). A control, the same run given the folder, reports `1 total` | C# |
 | 38 | `pack` of a folder that holds one it can't read: it stops and names the folder, and no archive is left that looks whole. A folder that holds a link: the link is in the archive as a link, tar and zip, and what it leads to isn't | red with c237d2cd5 (the coder ran it); the coder's tests, `ArchiveActionTests` | C# |
+| 39 | A step that names a schema (`line`) whose file is in a folder that can't be read, or behind a link: the refusal says which folders weren't looked in. With nothing left out, it reads as today | red with c237d2cd5, by reading; waits for 19 | C# |
 
 ## How long a permission lasts
 
