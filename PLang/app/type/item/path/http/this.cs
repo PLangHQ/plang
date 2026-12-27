@@ -226,25 +226,22 @@ public sealed partial class @this : global::app.type.item.path.@this
         => Task.FromResult<data.@this>(context.Ok(Reference("url", context)));
 
     internal override async Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context)
-    {
-        var verb = Verb.read;
-        if (await Authorize(verb, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.binary.@this>.From(early);
-        return data.@this<global::app.type.item.binary.@this>.From(await Send(HttpMethod.Get, content: null, readBody: true, verb, context));
-    }
+        => data.@this<global::app.type.item.binary.@this>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(_ =>
+            Send(HttpMethod.Get, content: null, readBody: true, Verb.read, context)));
 
     public override async Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context)
-    {
-        if (await Authorize(Verb.read, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.@bool.@this>.From(early);
-        var (head, error) = await Head(context);
-        if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
-        using var resp = head!;
-        // Exists answers a question — 2xx → true, 4xx → false, both Success.
-        if ((int)resp.StatusCode >= 200 && (int)resp.StatusCode < 300)
-            return context.Ok<global::app.type.item.@bool.@this>(true);
-        if ((int)resp.StatusCode >= 400 && (int)resp.StatusCode < 500)
-            return context.Ok<global::app.type.item.@bool.@this>(false);
-        return context.Error<global::app.type.item.@bool.@this>(MapStatus(resp.StatusCode));
-    }
+        => data.@this<global::app.type.item.@bool.@this>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(async _ =>
+        {
+            var (head, error) = await Head(context);
+            if (error != null) return context.Error(error);
+            using var resp = head!;
+            // Exists answers a question — 2xx → true, 4xx → false, both Success.
+            if ((int)resp.StatusCode >= 200 && (int)resp.StatusCode < 300)
+                return context.Ok<global::app.type.item.@bool.@this>(true);
+            if ((int)resp.StatusCode >= 400 && (int)resp.StatusCode < 500)
+                return context.Ok<global::app.type.item.@bool.@this>(false);
+            return context.Error(MapStatus(resp.StatusCode));
+        }));
 
     // The resource's head, signed and sent; or why it couldn't be asked (unsigned, or the network failed).
     private async Task<(HttpResponseMessage? Response, Error? Error)> Head(actor.context.@this context)
@@ -268,11 +265,8 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// surface is consistent with every other HttpPath verb.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>> List(global::app.type.item.text.@this pattern, global::app.type.item.@bool.@this recursive, actor.context.@this context, Entry entry = Entry.file)
-    {
-        if (await Authorize(Verb.read, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(early);
-        return context.Error<global::app.type.item.list.@this<global::app.type.item.path.@this>>(new Error(
-            "HTTP scheme does not support directory listing.", "NotSupported", 400));
-    }
+        => data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(_ =>
+            Task.FromResult(context.Error(new Error("HTTP scheme does not support directory listing.", "NotSupported", 400)))));
 
     /// <summary>
     /// Truthiness of an http path is "does the resource exist" — an HTTP HEAD.
@@ -285,23 +279,20 @@ public sealed partial class @this : global::app.type.item.path.@this
     }
 
     public override async Task<data.@this<global::app.type.item.path.@this.StatInfo>> Stat(actor.context.@this context)
-    {
-        if (await Authorize(Verb.read, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this.StatInfo>.From(early);
-        var (head, error) = await Head(context);
-        if (error != null) return context.Error<global::app.type.item.path.@this.StatInfo>(error);
-        using var resp = head!;
-        if (!resp.IsSuccessStatusCode)
+        => data.@this<global::app.type.item.path.@this.StatInfo>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(async _ =>
         {
+            var (head, error) = await Head(context);
+            if (error != null) return context.Error(error);
+            using var resp = head!;
             if ((int)resp.StatusCode == 404)
                 return context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(Exists: false));
-            return context.Error<global::app.type.item.path.@this.StatInfo>(MapStatus(resp.StatusCode));
-        }
-        return context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(
-            Exists: true,
-            IsFile: true,
-            Size: resp.Content.Headers.ContentLength is { } length ? global::app.type.item.size.@this.Create(length, context) : null,
-            Modified: resp.Content.Headers.LastModified?.UtcDateTime));
-    }
+            if (!resp.IsSuccessStatusCode) return context.Error(MapStatus(resp.StatusCode));
+            return context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(
+                Exists: true,
+                IsFile: true,
+                Size: resp.Content.Headers.ContentLength is { } length ? global::app.type.item.size.@this.Create(length, context) : null,
+                Modified: resp.Content.Headers.LastModified?.UtcDateTime));
+        }));
 
     // --- Writes --------------------------------------------------------------
 
@@ -321,23 +312,19 @@ public sealed partial class @this : global::app.type.item.path.@this
     // a secret goes to no other origin.
     private async Task<data.@this<global::app.type.item.path.@this>> Post(HttpContent content, actor.context.@this context,
         bool holdsSecret = false)
-    {
-        var verb = Verb.write;
-        if (await Authorize(verb, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this>.From(early);
-        var sent = await Send(HttpMethod.Post, content, readBody: false, verb, context, holdsSecret ? this : null);
-        return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
-    }
+        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.write, context)).Use<global::app.type.item.path.@this>(async _ =>
+        {
+            var sent = await Send(HttpMethod.Post, content, readBody: false, Verb.write, context, holdsSecret ? this : null);
+            return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : sent;
+        }));
 
     /// <summary>
     /// HTTP has no mkdir — Fail, routed through <see cref="@this.Authorize"/>
     /// first for verb-surface consistency.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
-    {
-        if (await Authorize(Verb.write, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this>.From(early);
-        return context.Error<global::app.type.item.path.@this>(new Error(
-            "HTTP scheme does not support directory creation.", "NotSupported", 400));
-    }
+        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.write, context)).Use<global::app.type.item.path.@this>(_ =>
+            Task.FromResult(context.Error(new Error("HTTP scheme does not support directory creation.", "NotSupported", 400)))));
 
     /// <summary>
     /// Write the value to the resource: plain bytes POST as they are,
@@ -368,12 +355,11 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// missing resource is its 404.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Delete(global::app.type.item.@bool.@this recursive, actor.context.@this context)
-    {
-        var verb = Verb.delete;
-        if (await Authorize(verb, context) is var early && (!early.Success || early.Exits)) return data.@this<global::app.type.item.path.@this>.From(early);
-        var sent = await Send(HttpMethod.Delete, content: null, readBody: false, verb, context);
-        return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : data.@this<global::app.type.item.path.@this>.From(sent);
-    }
+        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.delete, context)).Use<global::app.type.item.path.@this>(async _ =>
+        {
+            var sent = await Send(HttpMethod.Delete, content: null, readBody: false, Verb.delete, context);
+            return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : sent;
+        }));
 
     // --- HTTP plumbing -------------------------------------------------------
 
@@ -480,11 +466,12 @@ public sealed partial class @this : global::app.type.item.path.@this
         // The consent prompt for the new host.
         // Whoever is asked is asked about the whole address; the refusal of a write that held a secret names only its origin,
         // and leaves its cause out, which names it whole.
-        if (await nextPath.Authorize(verb, context) is var denial && (!denial.Success || denial.Exits))
-            return step == null || denial.Exits || denial.Error is not { } refused ? denial
-                : context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
+        var allowed = await nextPath.Authorize(verb, context);
+        if (step != null && allowed is { Exits: false, Error: { } refused })
+            return context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
 
-        return await nextPath.SendWithHops(nextMethod, nextContent, readBody, verb, hopsLeft - 1, context, step);
+        return await allowed.Use<global::app.type.item.path.@this>(_ =>
+            nextPath.SendWithHops(nextMethod, nextContent, readBody, verb, hopsLeft - 1, context, step));
     }
 
     /// <summary>

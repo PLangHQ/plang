@@ -26,7 +26,7 @@ public partial class @this
     /// </summary>
     public override async Task<data.@this> LoadAssemblyAsync(actor.context.@this context)
     {
-        return await (await Authorize(Verb.execute, context)).Use<Place>(place => Task.FromResult(Load(place)));
+        return await Touch(await Authorize(Verb.execute, context), place => Task.FromResult(Load(place)), context);
 
         data.@this Load(Place place)
         {
@@ -99,23 +99,15 @@ public partial class @this
     private bool Known(actor.context.@this context) => Kind(context).kind.Extension.Count > 0;
 
     internal override async Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context)
-        => data.@this<global::app.type.item.binary.@this>.From(await (await Authorize(Verb.read, context)).Use<Place>(async place =>
-        {
-            if (context.Filesystem.Stat(place, context).IsFile != true)
-                return context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
-            try
-            {
-                return context.Ok<global::app.type.item.binary.@this>(new global::app.type.item.binary.@this(await context.Filesystem.Read(place), context.App.type.list[typeof(global::app.type.item.binary.@this)]));
-            }
-            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-            {
-                return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-            }
-        }));
+        => data.@this<global::app.type.item.binary.@this>.From(await Touch(await Authorize(Verb.read, context), async place =>
+            context.Filesystem.Stat(place, context).IsFile != true
+                ? context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404))
+                : context.Ok<global::app.type.item.binary.@this>(new global::app.type.item.binary.@this(await context.Filesystem.Read(place), context.App.type.list[typeof(global::app.type.item.binary.@this)])),
+            context));
 
     public override async Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context)
-        => data.@this<global::app.type.item.@bool.@this>.From(await (await Authorize(Verb.read, context)).Use<Place>(place =>
-            Task.FromResult<data.@this>(context.Ok<global::app.type.item.@bool.@this>(context.Filesystem.Stat(place, context).Exists))));
+        => data.@this<global::app.type.item.@bool.@this>.From(await Touch(await Authorize(Verb.read, context), place =>
+            Task.FromResult<data.@this>(context.Ok<global::app.type.item.@bool.@this>(context.Filesystem.Stat(place, context).Exists)), context));
 
     /// <summary>
     /// Truthiness of a file path is "does it exist". Routes through the gated
@@ -146,7 +138,7 @@ public partial class @this
         if (PathHelper.GetDirectoryName(pattern.ToString()) is { Length: > 0 } inner)
             return await (inner.Trim(Separators).Length > 0 ? Combine(inner) : this).List(PathHelper.GetFileName(pattern.ToString()), recursive, context, entry);
         return data.@this<global::app.type.item.list.@this<global::app.type.item.path.@this>>.From(
-            await (await Authorize(Verb.read, context)).Use<Place>(place => List(place, pattern.ToString(), recursive.Value, entry, context)));
+            await Touch(await Authorize(Verb.read, context), place => List(place, pattern.ToString(), recursive.Value, entry, context), context));
     }
 
     // The listing of top, the place the gate judged for this folder.
@@ -239,8 +231,8 @@ public partial class @this
     }
 
     public override async Task<data.@this<global::app.type.item.path.@this.StatInfo>> Stat(actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this.StatInfo>.From(await (await Authorize(Verb.read, context)).Use<Place>(place =>
-            Task.FromResult<data.@this>(context.Ok<global::app.type.item.path.@this.StatInfo>(context.Filesystem.Stat(place, context)))));
+        => data.@this<global::app.type.item.path.@this.StatInfo>.From(await Touch(await Authorize(Verb.read, context), place =>
+            Task.FromResult<data.@this>(context.Ok<global::app.type.item.path.@this.StatInfo>(context.Filesystem.Stat(place, context))), context));
 
     // --- Writes --------------------------------------------------------------
 
@@ -268,18 +260,12 @@ public partial class @this
 
     /// <summary>Writes <paramref name="content"/> at <paramref name="place"/>, which the gate answered for this path: a
     /// writer that asked before it had the content asks once.</summary>
-    internal async Task<data.@this> Write(Place place, byte[] content, bool overwrite, actor.context.@this context)
-    {
-        try
+    internal Task<data.@this> Write(Place place, byte[] content, bool overwrite, actor.context.@this context)
+        => Touch(context.Ok<global::app.type.item.path.@this>(place), async at =>
         {
-            await context.Filesystem.Write(place, content, overwrite);
+            await context.Filesystem.Write(at, content, overwrite);
             return context.Ok<global::app.type.item.path.@this>(this);
-        }
-        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-        {
-            return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-        }
-    }
+        }, context);
 
     /// <summary>Writes the file from <paramref name="content"/> as it is read — never held whole (a download's body) —
     /// gated as a write of this place. The file is there whole, or what was there stays: a content that fails is the
@@ -289,30 +275,27 @@ public partial class @this
             Write(place, content, context)));
 
     /// <summary>Writes <paramref name="content"/> as it is read at <paramref name="place"/>, which the gate answered for
-    /// this path.</summary>
+    /// this path. An IO failure goes on as it is: it may be the content's.</summary>
     internal async Task<data.@this> Write(Place place, System.IO.Stream content, actor.context.@this context)
     {
-        await context.Filesystem.Write(place, content, context.CancellationToken);
-        return context.Ok<global::app.type.item.path.@this>(this);
+        try
+        {
+            await context.Filesystem.Write(place, content, context.CancellationToken);
+            return context.Ok<global::app.type.item.path.@this>(this);
+        }
+        catch (AppException ex) { return context.Error(ex.Error); }
     }
 
     /// <summary>A file's bytes are its contents — read as they stream, gated as a read, never held whole.</summary>
     public override async Task<data.@this> Pour(System.IO.Stream into, actor.context.@this context)
-        => await (await Authorize(Verb.read, context)).Use<Place>(async place =>
+        => await Touch(await Authorize(Verb.read, context), async place =>
         {
             if (context.Filesystem.Stat(place, context).IsFile != true)
                 return context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
-            try
-            {
-                await using var file = await context.Filesystem.Open(place);
-                await file.CopyToAsync(into, context.CancellationToken);
-                return context.Ok();
-            }
-            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-            {
-                return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-            }
-        });
+            await using var file = await context.Filesystem.Open(place);
+            await file.CopyToAsync(into, context.CancellationToken);
+            return context.Ok();
+        }, context);
 
     /// <summary>A file packs as its contents, read as they stream (gated as a read), holding <c>file</c> with its name; a
     /// folder has no bytes of its own — a bundle packs it.</summary>
@@ -328,25 +311,21 @@ public partial class @this
     /// <summary>The file, to read as it streams — gated as a read; or why it can't be (not allowed, not there). The
     /// caller disposes the stream.</summary>
     internal async Task<(System.IO.Stream? stream, data.@this? refused)> Open(actor.context.@this context)
-    {
-        var allowed = await Authorize(Verb.read, context);
-        return allowed.Success && !allowed.Exits ? await Open((Place)allowed.Peek(), context) : (null, allowed);
-    }
+        => await Open(await Authorize(Verb.read, context), context);
 
-    /// <summary>The file at <paramref name="place"/>, which the gate answered for this path or for the folder it is in, to
-    /// read as it streams.</summary>
-    internal async Task<(System.IO.Stream? stream, data.@this? refused)> Open(Place place, actor.context.@this context)
+    /// <summary>The file at the place in <paramref name="allowed"/>, what the gate answered for this path or for the folder
+    /// it is in, to read as it streams.</summary>
+    internal async Task<(System.IO.Stream? stream, data.@this? refused)> Open(data.@this allowed, actor.context.@this context)
     {
-        if (context.Filesystem.Stat(place, context).IsFile != true)
-            return (null, context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404)));
-        try
+        System.IO.Stream? stream = null;
+        var answer = await Touch(allowed, async place =>
         {
-            return (await context.Filesystem.Open(place), null);
-        }
-        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-        {
-            return (null, context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500)));
-        }
+            if (context.Filesystem.Stat(place, context).IsFile != true)
+                return context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
+            stream = await context.Filesystem.Open(place);
+            return context.Ok();
+        }, context);
+        return stream != null ? (stream, null) : (null, answer);
     }
 
     /// <summary>Whether a file is here to run. No permission is asked, so only the terminal asks it: of a name it looks
@@ -357,12 +336,12 @@ public partial class @this
     /// (<see cref="Clear"/>: a link itself, never what it leads to). Gated as a write.</summary>
     internal async Task<data.@this<global::app.type.item.path.@this>> Link(string target, actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(
-            await (await Authorize(Verb.write, Spot(context.Filesystem), context)).Use<Place>(async place =>
+            await Touch(await Authorize(Verb.write, Spot(context.Filesystem), context), async place =>
             {
                 if (await Clear(place, context) is { } kept) return kept;
                 context.Filesystem.Link(place, target);
                 return context.Ok<global::app.type.item.path.@this>(this);
-            }));
+            }, context));
 
     /// <summary>Makes room here for what is written next, taking away only what a write can't replace: a link (never what
     /// it leads to) or a folder with all it holds is gone; a file stays, for the write to replace whole or not at all.
@@ -371,10 +350,9 @@ public partial class @this
     /// question that waits, and what is here stays.</summary>
     internal async Task<data.@this?> Clear(actor.context.@this context)
     {
-        data.@this? kept = null;
-        var answer = await (await Authorize(Verb.write, Spot(context.Filesystem), context)).Use<Place>(async place =>
-            (kept = await Clear(place, context)) ?? context.Ok());
-        return kept ?? (answer.Success && !answer.Exits ? null : answer);
+        var answer = await Touch(await Authorize(Verb.write, Spot(context.Filesystem), context), async place =>
+            await Clear(place, context) ?? context.Ok(), context);
+        return answer.Success && !answer.Exits ? null : answer;
     }
 
     // The room made at place, the entry itself, once the write that follows may be there.
@@ -387,15 +365,8 @@ public partial class @this
             var deleted = await place.Delete((global::app.type.item.@bool.@this)true, context);
             return deleted.Success && !deleted.Exits ? null : deleted;
         }
-        try
-        {
-            filesystem.Delete(place, recursive: false);
-            return null;
-        }
-        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-        {
-            return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-        }
+        filesystem.Delete(place, recursive: false);
+        return null;
     }
 
     /// <summary>Makes <paramref name="at"/>, inside this folder, a link leading where <paramref name="target"/> leads as
@@ -417,26 +388,14 @@ public partial class @this
     /// bit is dropped, and the owner always keeps read and write (and search on a folder), so it can be changed again.
     /// Gated as a write; nothing on a system with no such modes.</summary>
     internal async Task<data.@this<global::app.type.item.path.@this>> Mode(System.IO.UnixFileMode mode, actor.context.@this context)
-    {
-        return data.@this<global::app.type.item.path.@this>.From(
-            await (await Authorize(Verb.write, context)).Use<Place>(place => Task.FromResult(Set(place))));
-
-        data.@this Set(Place place)
+        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
         {
-            if (OperatingSystem.IsWindows()) return context.Ok<global::app.type.item.path.@this>(this);
             var permissions = mode | System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite
                        | (context.Filesystem.IsFolder(place) ? System.IO.UnixFileMode.UserExecute : 0);
-            try
-            {
+            if (!OperatingSystem.IsWindows())
                 context.Filesystem.Mode(place, permissions & ~(System.IO.UnixFileMode.SetUser | System.IO.UnixFileMode.SetGroup));
-                return context.Ok<global::app.type.item.path.@this>(this);
-            }
-            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-            {
-                return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-            }
-        }
-    }
+            return Task.FromResult<data.@this>(context.Ok<global::app.type.item.path.@this>(this));
+        }, context));
 
     /// <summary>
     /// Where <paramref name="relative"/> lands, taking this folder as the root: each link on the way is followed as the
@@ -507,30 +466,18 @@ public partial class @this
     }
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.write, context)).Use<Place>(async place =>
+        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), async place =>
         {
             await context.Filesystem.Append(place, content);
             return context.Ok<global::app.type.item.path.@this>(this);
-        }));
+        }, context));
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
-    {
-        return data.@this<global::app.type.item.path.@this>.From(
-            await (await Authorize(Verb.write, context)).Use<Place>(place => Task.FromResult(Create(place))));
-
-        data.@this Create(Place place)
+        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
         {
-            try
-            {
-                context.Filesystem.Create(place);
-                return context.Ok<global::app.type.item.path.@this>(this);
-            }
-            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
-            {
-                return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
-            }
-        }
-    }
+            context.Filesystem.Create(place);
+            return Task.FromResult<data.@this>(context.Ok<global::app.type.item.path.@this>(this));
+        }, context));
 
     // --- Destructive ---------------------------------------------------------
 
@@ -543,42 +490,35 @@ public partial class @this
     public override async Task<data.@this<global::app.type.item.path.@this>> Delete(global::app.type.item.@bool.@this recursive, actor.context.@this context)
         // an unlink acts on the entry itself — a link removed, never what it leads to — so it is judged there
         => data.@this<global::app.type.item.path.@this>.From(
-            await (await Authorize(Verb.delete, Spot(context.Filesystem), context)).Use<Place>(async place =>
+            await Touch(await Authorize(Verb.delete, Spot(context.Filesystem), context), async place =>
             {
                 var filesystem = context.Filesystem;
-                try
+                if (filesystem.Link(place) != null || filesystem.IsFile(place))
                 {
-                    if (filesystem.Link(place) != null || filesystem.IsFile(place))
-                    {
-                        filesystem.Delete(place, recursive: false);
-                        return context.Ok<global::app.type.item.path.@this>(this);
-                    }
-                    if (!filesystem.IsFolder(place))
-                        return context.Error(new global::app.error.ServiceError($"Not found: {Raw}", "NotFound", 404));
-                    if (!recursive.Value && filesystem.List(place, "*", recursive: false).Any())
-                        return context.Error(new global::app.error.ServiceError(
-                            $"Directory is not empty: {Raw}. Use recursive=true to delete contents.", "DirectoryNotEmpty", 400));
-                    // all it holds is deleted with it: each entry asked of the gate before any is, then each removed alone,
-                    // children first — a folder is a plain remove, so an entry that appeared since the check fails it
-                    if (recursive.Value)
-                    {
-                        List<Place> entries = [];
-                        foreach (var (entry, _, _) in place.Tree(filesystem).ToList())
-                        {
-                            var answer = await entry.Authorize(place, entry, context);
-                            if (!answer.Success || answer.Exits) return answer;
-                            entries.Add((Place)answer.Peek());
-                        }
-                        foreach (var entry in Enumerable.Reverse(entries)) filesystem.Delete(entry, recursive: false);
-                    }
                     filesystem.Delete(place, recursive: false);
                     return context.Ok<global::app.type.item.path.@this>(this);
                 }
-                catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+                if (!filesystem.IsFolder(place))
+                    return context.Error(new global::app.error.ServiceError($"Not found: {Raw}", "NotFound", 404));
+                if (!recursive.Value && filesystem.List(place, "*", recursive: false).Any())
+                    return context.Error(new global::app.error.ServiceError(
+                        $"Directory is not empty: {Raw}. Use recursive=true to delete contents.", "DirectoryNotEmpty", 400));
+                // all it holds is deleted with it: each entry asked of the gate before any is, then each removed alone,
+                // children first — a folder is a plain remove, so an entry that appeared since the check fails it
+                if (recursive.Value)
                 {
-                    return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+                    List<Place> entries = [];
+                    foreach (var (entry, _, _) in place.Tree(filesystem).ToList())
+                    {
+                        var answer = await entry.Authorize(place, entry, context);
+                        if (!answer.Success || answer.Exits) return answer;
+                        entries.Add((Place)answer.Peek());
+                    }
+                    foreach (var entry in Enumerable.Reverse(entries)) filesystem.Delete(entry, recursive: false);
                 }
-            }));
+                filesystem.Delete(place, recursive: false);
+                return context.Ok<global::app.type.item.path.@this>(this);
+            }, context));
 
     // --- Same-scheme fast paths for Move/Copy --------------------------------
 
@@ -616,7 +556,7 @@ public partial class @this
         // A copy reads its source; a move reads it too (what it holds is reachable where it lands) and deletes it (the
         // name taken away): a read access alone never removes a file by moving it. Either writes its destination.
         return data.@this<global::app.type.item.path.@this>.From(
-            await (await Authorize(Verb.read, isMove ? Spot(filesystem) : Location(filesystem), context)).Use<Place>(async source =>
+            await Touch(await Authorize(Verb.read, isMove ? Spot(filesystem) : Location(filesystem), context), async source =>
             {
                 // a move carries what the folder holds in one rename: a folder that holds the stores' folder's place is
                 // never moved, whether the stores are there yet or not
@@ -628,7 +568,7 @@ public partial class @this
                 return await taken.Use<Place>(async _ =>
                     await (await destination.Authorize(Verb.write, isMove && !intoFolder ? destination.Spot(filesystem) : destination.Location(filesystem), context))
                         .Use<Place>(target => Transfer(source, target, destination, intoFolder, isMove, overwrite, subfolder, context)));
-            }));
+            }, context));
     }
 
     // The transfer from source to target, the places the gate answered: target the folder the file goes into when
@@ -638,71 +578,64 @@ public partial class @this
         bool isMove, bool overwrite, bool subfolder, actor.context.@this context)
     {
         var filesystem = context.Filesystem;
-        try
+        var isFolder = filesystem.IsFolder(source);
+        // a link to a folder is moved as the link, and what it leads to stays; but what is there is reachable under the
+        // new name, so the folder is asked about as a read
+        var isLink = filesystem.Link(source) != null;
+        if (isFolder && isLink)
         {
-            var isFolder = filesystem.IsFolder(source);
-            // a link to a folder is moved as the link, and what it leads to stays; but what is there is reachable under the
-            // new name, so the folder is asked about as a read
-            var isLink = filesystem.Link(source) != null;
-            if (isFolder && isLink)
-            {
-                var led = await source.Authorize(Verb.read, source.Location(filesystem), context);
-                if (!led.Success || led.Exits) return led;
-            }
-            var entries = isFolder && !isLink ? source.Tree(filesystem, subfolder || isMove).ToList() : [];
-            List<(Place From, Place Into, string? Link)> tree = [];
-            foreach (var (entry, link, _) in entries)
-            {
-                // it is where the walk found it, a link too (an entry of its own, made again, never read through): never
-                // where it leads by now
-                var from = await entry.Authorize(source, entry, context);
-                if (!from.Success || from.Exits) return from;
-                var isEntry = isMove || link != null;
-                var under = new @this(PathHelper.Combine(target.Absolute, PathHelper.GetRelativePath(source.Absolute, entry.Absolute)), target.Type);
-                var into = await under.Authorize(target, isEntry ? under.Spot(filesystem) : under.Location(filesystem), context);
-                if (!into.Success || into.Exits) return into;
-                tree.Add(((Place)from.Peek(), (Place)into.Peek(), link));
-            }
-            if (intoFolder)
-            {
-                var under = new @this(PathHelper.Combine(target.Absolute, Name.ToString()), target.Type);
-                var into = await under.Authorize(target, isMove ? under.Spot(filesystem) : under.Location(filesystem), context);
-                if (!into.Success || into.Exits) return into;
-                target = (Place)into.Peek();
-            }
-
-            // a copy opens it, by its name when it is a device; a move takes the entry
-            if (!isFolder && !(isMove ? filesystem.IsFile(source) : filesystem.Stat(source, context).IsFile == true))
-                return context.Error(new global::app.error.ServiceError($"Not found: {Raw}", "NotFound", 404));
-
-            if (!isMove && isFolder)
-            {
-                if (await Copy(tree, target, overwrite, context) is { } stopped) return stopped;
-            }
-            else if (!isMove) await filesystem.Copy(source, target, overwrite);
-            else
-            {
-                if (isFolder && overwrite && filesystem.IsFolder(target))
-                {
-                    // a folder moved over one that holds it, or that it holds, would go with what is taken away: nothing
-                    // is touched
-                    if (source.IsUnder(target).Value || target.IsUnder(source).Value)
-                        return context.Error(new global::app.error.ServiceError(
-                            $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
-                    // what a move takes away is asked as a delete, every entry, before anything is touched
-                    if (await Clear(target, context) is { } kept) return kept;
-                }
-                await filesystem.Move(source, target, overwrite);
-            }
-
-            // The destination as given — or, when it named a folder, the file under it.
-            var at = intoFolder ? destination.Combine(Name.ToString()) : destination;
-            return context.Ok<global::app.type.item.path.@this>(new @this(at.Absolute, at.Type) { Raw = at.Raw });
+            var led = await source.Authorize(Verb.read, source.Location(filesystem), context);
+            if (!led.Success || led.Exits) return led;
         }
-        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        var entries = isFolder && !isLink ? source.Tree(filesystem, subfolder || isMove).ToList() : [];
+        List<(Place From, Place Into, string? Link)> tree = [];
+        foreach (var (entry, link, _) in entries)
         {
-            return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+            // it is where the walk found it, a link too (an entry of its own, made again, never read through): never
+            // where it leads by now
+            var from = await entry.Authorize(source, entry, context);
+            if (!from.Success || from.Exits) return from;
+            var isEntry = isMove || link != null;
+            var under = new @this(PathHelper.Combine(target.Absolute, PathHelper.GetRelativePath(source.Absolute, entry.Absolute)), target.Type);
+            var into = await under.Authorize(target, isEntry ? under.Spot(filesystem) : under.Location(filesystem), context);
+            if (!into.Success || into.Exits) return into;
+            tree.Add(((Place)from.Peek(), (Place)into.Peek(), link));
         }
+        if (intoFolder)
+        {
+            var under = new @this(PathHelper.Combine(target.Absolute, Name.ToString()), target.Type);
+            var into = await under.Authorize(target, isMove ? under.Spot(filesystem) : under.Location(filesystem), context);
+            if (!into.Success || into.Exits) return into;
+            target = (Place)into.Peek();
+        }
+
+        // a copy opens it, by its name when it is a device; a move takes the entry
+        if (!isFolder && !(isMove ? filesystem.IsFile(source) : filesystem.Stat(source, context).IsFile == true))
+            return context.Error(new global::app.error.ServiceError($"Not found: {Raw}", "NotFound", 404));
+
+        if (!isMove && isFolder)
+        {
+            if (await Copy(tree, target, overwrite, context) is { } stopped) return stopped;
+        }
+        else if (!isMove) await filesystem.Copy(source, target, overwrite);
+        else
+        {
+            if (isFolder && overwrite && filesystem.IsFolder(target))
+            {
+                // a folder moved over one that holds it, or that it holds, would go with what is taken away: nothing is
+                // touched
+                if (source.IsUnder(target).Value || target.IsUnder(source).Value)
+                    return context.Error(new global::app.error.ServiceError(
+                        $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
+                // what a move takes away is asked as a delete, every entry, before anything is touched
+                if (await Clear(target, context) is { } kept) return kept;
+            }
+            await filesystem.Move(source, target, overwrite);
+        }
+
+        // The destination as given — or, when it named a folder, the file under it.
+        var at = intoFolder ? destination.Combine(Name.ToString()) : destination;
+        return context.Ok<global::app.type.item.path.@this>(new @this(at.Absolute, at.Type) { Raw = at.Raw });
     }
 
     // A folder copied to target: each entry the gate answered, to its place. A link is made again with its target as

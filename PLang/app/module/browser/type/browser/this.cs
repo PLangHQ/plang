@@ -78,12 +78,12 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
             ? await global::app.type.item.path.file.@this.Resolve(url, context).Authorize(global::app.type.item.path.verb.read, context)
             : context.Ok();
 
-    /// <summary>What Chromium is told to open for <paramref name="url"/>, once <see cref="Readable"/> answered: a file by the
-    /// place the gate judged, looked at now since Chromium opens it itself (so what the page takes from beside it is taken
-    /// from there); a website as it is.</summary>
-    internal static string Address(string url, global::app.data.@this readable, global::app.actor.context.@this context)
+    /// <summary>What Chromium is told to open for <paramref name="url"/>, by <paramref name="page"/>, what
+    /// <see cref="Readable"/> holds: a file by the place the gate judged, looked at now since Chromium opens it itself (so
+    /// what the page takes from beside it is taken from there); a website as it is.</summary>
+    internal static string Address(string url, global::app.type.item.@this page, global::app.actor.context.@this context)
     {
-        if (readable.Peek() is not global::app.type.item.path.file.place.@this place) return url;
+        if (page is not global::app.type.item.path.file.place.@this place) return url;
         context.Filesystem.Look(place);
         if (place.Absolute == place.Written.Absolute) return url;
         var asked = new Uri(url);

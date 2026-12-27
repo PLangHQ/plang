@@ -75,7 +75,7 @@ public abstract class @this : kind.@this
                 else if (isFolder) yield return new entry.@this(name, Kind.Folder, Folder);
                 else
                 {
-                    var (content, refused) = await at.Open(inside, context);
+                    var (content, refused) = await at.Open(context.Ok<global::app.type.item.path.@this>(inside), context);
                     if (content == null) { answer = refused; yield break; }
                     await using (content)
                         yield return new entry.@this(name, Kind.File, File_, content: content);

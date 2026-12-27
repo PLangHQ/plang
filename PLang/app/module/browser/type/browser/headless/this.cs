@@ -34,11 +34,15 @@ public sealed class @this : browser.@this
     /// in <paramref name="format"/> to <paramref name="onFrame"/>.</summary>
     internal static async Task<global::app.data.@this<browser.@this>> Start(string url, int width, int height,
         string format, int quality, global::app.goal.step.action.@this? onFrame, global::app.actor.context.@this context)
+        => global::app.data.@this<browser.@this>.From(await (await Readable(url, context)).Use<global::app.type.item.@this>(readable =>
+            Start(url, readable, width, height, format, quality, onFrame, context)));
+
+    // started on url, which readable, what the caller may read, opens
+    private static async Task<global::app.data.@this> Start(string url, global::app.type.item.@this readable, int width, int height,
+        string format, int quality, global::app.goal.step.action.@this? onFrame, global::app.actor.context.@this context)
     {
-        var readable = await Readable(url, context);
-        if (!readable.Success || readable.Exits) return global::app.data.@this<browser.@this>.From(readable);
         var (program, failed) = await Started("Headless", context);
-        if (program == null) return global::app.data.@this<browser.@this>.From(failed!);
+        if (program == null) return failed!;
         var cdp = new cdp.@this(program.pipe!);
         try
         {
@@ -76,7 +80,7 @@ public sealed class @this : browser.@this
         catch (global::app.error.AppException ex)
         {
             program.Kill();
-            return global::app.data.@this<browser.@this>.From(context.Error(ex.Error));
+            return context.Error(ex.Error);
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or InvalidOperationException)
         {

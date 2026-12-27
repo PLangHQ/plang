@@ -86,11 +86,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal async Task<Data> Navigate(string typed, Context context)
     {
         var url = Where(typed);
-        var readable = await global::app.module.browser.type.browser.@this.Readable(url, context);
-        if (!readable.Success || readable.Exits) return readable;
-        var page = await Page();
-        await page.Navigate(global::app.module.browser.type.browser.@this.Address(url, readable, context));
-        return context.Ok();
+        return await (await global::app.module.browser.type.browser.@this.Readable(url, context)).Use<global::app.type.item.@this>(async readable =>
+        {
+            var page = await Page();
+            await page.Navigate(global::app.module.browser.type.browser.@this.Address(url, readable, context));
+            return context.Ok();
+        });
     }
 
     /// <summary>Gives its page <paramref name="message"/>: a <c>message</c> event, origin <c>"plang"</c>, its data the

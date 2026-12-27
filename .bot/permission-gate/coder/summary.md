@@ -27,7 +27,8 @@ All five stages of `architect/plan/start.md`; decisions in `architect/summary.md
 | the review's 11, 15, 16 and older smells; its 17 is in eaa107d01 | f0d79a32f |
 | a listing asks once about a place (46) | cfc2f2c5d |
 | `give` opens `Expires` and `Always` once (59) | the commit before this line's |
-| the place the gate answers is the place touched; a folder listed once; `pack` walks a folder as a copy (49 to 62) | the commit this line came with |
+| the place the gate answers is the place touched; a folder listed once; `pack` walks a folder as a copy (49 to 62) | abd967c7c |
+| a file replaced while it's open is the one judged; a moved place is answered, never thrown (`Touch`, one member for every verb of the file path); a name in another case; `Use` in http, browser and window (63, 64) | the commit this line came with |
 
 **The place (49 to 57).** `Authorize` answers a `path.file.place`, which only the gate makes (PLNG008 fails the build on
 another). The filesystem's touching methods take a place, never a path. What is opened is looked at once it is open; a
@@ -66,7 +67,8 @@ if ((await stat.Value())!.IsFile != false) return …;
 
 ## What is left
 
-- The codeanalyzer's reading of 49 to 62, then the bench, tester, security, auditor and docs.
+- **Not run:** a disk that takes a name in any case, on Linux (63a): the container can mount none. By reading only.
+- The codeanalyzer's reading of 63 and 64, then the bench, tester, security, auditor and docs.
 - `give`'s text says a path with no wildcard is that path alone; for a step that takes a folder whole, its yes covers what
   it holds (62): the builder and docs.
 - **For the tester: no test runs the error of 34.** A file in a folder that can't be written is refused for a stream, with

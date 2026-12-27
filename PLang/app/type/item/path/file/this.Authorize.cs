@@ -18,4 +18,17 @@ public partial class @this
         => at is @this file && top.Under(file, context.Filesystem) is { } place
             ? Task.FromResult<data.@this>(context.Ok<global::app.type.item.path.@this>(place))
             : Authorize(top.Verb, at, context);
+
+    // What touch answers at the place in allowed, the gate's answer; a refusal, or a question that waits, as it is. What the
+    // disk says there is an answer too: that the place moved since it was allowed, or why the OS didn't do it.
+    private Task<data.@this> Touch(data.@this allowed, Func<Place, Task<data.@this>> touch, actor.context.@this context)
+        => allowed.Use<Place>(async place =>
+        {
+            try { return await touch(place); }
+            catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+            {
+                return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+            }
+        });
 }

@@ -151,7 +151,7 @@ public class @this
     /// the OS's own call.</summary>
     protected internal void Look(Place p, nint handle)
     {
-        if (!IsAt(handle, p.Absolute)) throw new global::app.error.AppException(p.Moved);
+        if (!IsAt(handle, p)) throw new global::app.error.AppException(p.Moved);
     }
 
     // where the OS lands for a path that is there, each link followed; null when it isn't there
@@ -172,36 +172,40 @@ public class @this
 
     // in the folders where the OS keeps what looks like a file and is its own: written to, never replaced
     private bool IsDevice(Place p)
-        => !OperatingSystem.IsWindows() && Devices.Any(folder =>
+        => !OperatingSystem.IsWindows() && _devices.Any(folder =>
             p.Written.Absolute.StartsWith(folder, StringComparison.Ordinal) || p.Absolute.StartsWith(folder, StringComparison.Ordinal));
 
-    private string[] Devices => ["/dev/", "/proc/", "/sys/"];
+    private readonly string[] _devices = ["/dev/", "/proc/", "/sys/"];
 
     // The file at p, open: looked at once it is, so what is read and written is what was judged, whatever is put on the way
     // there. Never emptied by the opening: that is for after the look.
     private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options)
     {
-        var at = Named(p).Absolute;
-        var file = new System.IO.FileStream(at, options);
-        if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p.Absolute)) return file;
-        file.Dispose();
-        // another write may have put its file here between the open and the look, and the one opened has no name then: once
-        // more, never for a new file (the first open made it)
-        if (options.Mode == System.IO.FileMode.CreateNew) throw new global::app.error.AppException(p.Moved);
-        file = new System.IO.FileStream(at, options);
-        if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p.Absolute)) return file;
+        var file = new System.IO.FileStream(Named(p).Absolute, options);
+        if (IsAt(file.SafeFileHandle.DangerousGetHandle(), p)) return file;
         file.Dispose();
         throw new global::app.error.AppException(p.Moved);
     }
 
-    // whether the open file is the one at absolute, by where the OS says the one its handle holds is (Linux only, as Look).
-    // What has no place of its own (a pipe) is named without one, by the last part of where its link leads
-    private bool IsAt(nint handle, string absolute)
+    // whether the open file is the one at a path, by where the OS says the one its handle holds is (Linux only, as Look)
+    private bool IsAt(nint handle, global::app.type.item.path.file.@this at)
     {
         if (!OperatingSystem.IsLinux()) return true;
-        var name = new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
-        return name == absolute || name != null && !name.StartsWith('/') && name == PathHelper.GetFileName(absolute);
+        if (Opened(handle) is not { } name) return false;
+        // what has no place of its own (a pipe) is named without one, by the last part of where its link leads
+        if (!name.StartsWith('/')) return name == PathHelper.GetFileName(at.Absolute);
+        // a file replaced or taken away since it was opened is named by where it was, marked as gone: it was there. One whose
+        // name ends so by itself is there under it, or by another name when it was moved between the two asks
+        const string gone = " (deleted)";
+        if (name == at.Absolute + gone && !System.IO.File.Exists(name) && Opened(handle) == name) return true;
+        // a disk that takes a name in any case may hold it in another than it was asked by: the walk says whether a link is
+        // on the way
+        return name == at.Absolute
+            || string.Equals(name, at.Absolute, StringComparison.OrdinalIgnoreCase) && Land(at, last: true)?.Absolute == at.Absolute;
     }
+
+    // where the OS says the file a handle holds open is
+    private string? Opened(nint handle) => new System.IO.FileInfo($"/proc/self/fd/{handle}").LinkTarget;
 
     protected internal virtual async Task<byte[]> Read(Place p)
     {
@@ -286,7 +290,7 @@ public class @this
             await using (file)
             {
                 // beside the place itself, before any content is in it
-                if (!IsAt(file.SafeFileHandle.DangerousGetHandle(), beside)) throw new global::app.error.AppException(p.Moved);
+                if (!IsAt(file.SafeFileHandle.DangerousGetHandle(), p.At(beside))) throw new global::app.error.AppException(p.Moved);
                 await content.CopyToAsync(file, ct);
                 if (mode is { } kept && !OperatingSystem.IsWindows()) System.IO.File.SetUnixFileMode(file.SafeFileHandle, kept);
             }

@@ -1,6 +1,6 @@
 using app.error;
 using Place = global::app.type.item.path.file.place.@this;
-using Verb =global::app.type.item.path.verb;
+using Verb = global::app.type.item.path.verb;
 
 namespace app.channel.type.file;
 

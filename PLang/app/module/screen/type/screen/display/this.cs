@@ -48,13 +48,22 @@ public sealed class @this : screen.@this
         var socket = FilePath.Resolve("/.run/" + SocketName, context);
         await socket.Delete(recursive: false, context);   // a socket left by an earlier run; none there is NotFound, and fine
 
-        var allowed = await socket.Authorize(Verb.write, context);
-        if (!allowed.Success || allowed.Exits) return global::app.data.@this<screen.@this>.From(allowed);
-        var place = (global::app.type.item.path.file.place.@this)allowed.Peek();
+        return global::app.data.@this<screen.@this>.From(await (await socket.Authorize(Verb.write, context)).Use<global::app.type.item.path.file.place.@this>(place =>
+            Start(title, width, height, toOutput, place, folder, context)));
+    }
 
+    // opened with its socket at place, in folder
+    private static async Task<global::app.data.@this> Start(string title, int width, int height, bool toOutput,
+        global::app.type.item.path.file.place.@this place, FilePath folder, global::app.actor.context.@this context)
+    {
         var output = toOutput ? (context.Actor.Channel[global::app.channel.list.@this.Output] as global::app.channel.type.stream.@this)?.Stream : null;
         var fontFile = FilePath.Resolve(FontPath, context);
         var font = await (await fontFile.Exists(context)).ToBooleanAsync() ? await fontFile.Read(context) : null;
+        var letters = font == null ? null : (await font.Value())?.RawBytes;
+        // the OS makes the socket there by itself, so the place is looked at last of all, and nothing is started yet that a
+        // refusal would leave running
+        try { context.Filesystem.Look(place); }
+        catch (AppException ex) { return context.Error(ex.Error); }
         // the display's notes, written one at a time, in order (it speaks from several threads)
         var notes = System.Threading.Channels.Channel.CreateUnbounded<string>();
         _ = Task.Run(async () =>
@@ -64,12 +73,9 @@ public sealed class @this : screen.@this
                 if (context.App.debug is { } debug) await debug.Write(note, context);
         });
         var display = new Wayland(new code.Size(width, height), "is", place.Absolute, output,
-            font == null ? null : (await font.Value())?.RawBytes, note => notes.Writer.TryWrite(note));
+            letters, note => notes.Writer.TryWrite(note));
         var screen = new @this(title, width, height, display, folder.Absolute);
         screen._closing += () => notes.Writer.TryComplete();
-        // the OS makes the socket there by itself, so the place is looked at last of all
-        try { context.Filesystem.Look(place); }
-        catch (AppException ex) { return global::app.data.@this<screen.@this>.From(context.Error(ex.Error)); }
         screen.Told(context);
         screen.Watched(context);
         display.Start();
