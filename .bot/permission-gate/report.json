@@ -300,6 +300,29 @@
         "health": "C#: 1 red, known (the container is root). plang: 406 pass, 1 skipped",
         "notes": "the start time is approximate"
       }
+    },
+    {
+      "id": "397f98a7-6582-49a3-872b-07a1420b0dac",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T21:13:00Z",
+      "timestamp_end": "2026-12-27T21:22:17Z",
+      "intent": "Review permission-gate decisions 49-62",
+      "plan": ".bot/permission-gate/codeanalyzer/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v3/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes deleted; FAIL on false PlaceMoved"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "gate holds; concurrent rewrite refused",
+        "notes": "bench follows"
+      }
     }
   ]
 }

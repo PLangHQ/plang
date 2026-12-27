@@ -1,5 +1,5 @@
 # codeanalyzer on permission-gate
 
-**v2** (`v2/report.md`): 6356cfa29..cfc2f2c5d, FAIL: a recursive listing with crossed links does not finish. Next: List and the file verbs after decision 49, then the bench.
+**v3** (`v3/report.md`): decisions 49-62, FAIL: a rewritten file is refused as PlaceMoved. Listing fixed. Bench follows.
 
-**v1** (`v1/report.md`): the branch, FAIL on the unpack (37, fixed by 15fb78bb6). Earlier: `compound-names.md`.
+**v2**: the listing did not end (fixed by abd967c7c). **v1**: the unpack (fixed). Earlier: `compound-names.md`.
