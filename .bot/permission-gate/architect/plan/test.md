@@ -54,8 +54,8 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 17 | The folder named by the step can't be read: an error | green | C# |
 | 18 | A copy, a move and a recursive delete stop at a folder they can't read, and nothing is touched | green | C# |
 
-| 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | red before stage 2 (the coder ran it) | C# |
-| 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | red | C# |
+| 33 | `list files in / matching '../*'` in a sub app: refused, no name outside is listed, files and folders alike. `matching 'in/*.txt'` lists as today, and `/tmp/*` lists under the folder named | run before stage 2: red. `../*` lists the maker's files as `/er.txt`, `/ret.txt`; asking for folders throws `ArgumentException` (empty child); `/tmp/*` throws a raw `ArgumentException`. `in/*.txt` green | C# |
+| 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | run before stage 2: both red, the whole walk fails with `IOError` on the locked folder. Read from: the `builder` channel (`build.goals`' warnings), the report on `output` | C# |
 
 ## How long a permission lasts
 
@@ -76,13 +76,13 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 
 | # | What is tested | Today | Where |
 |---|---|---|---|
-| 28 | `move 'tmp' to '/B', overwrite`, where `B` holds a sub app's `.data`: `StoreDenied`, as `delete '/B' recursive` answers; nothing is moved, and the store is there | red (the codeanalyzer ran it) | plang, and C# for the store's file |
-| 28b | The same onto `/`, the app's own folder, and in a build (its filesystem deletes the same way) | red, by reading | C# |
-| 29 | The same onto a folder outside the app, where the app was given write and not delete: refused, nothing touched. With delete given too it goes through | red, by reading | C# |
+| 28 | `move 'tmp' to '/B', overwrite`, where `B` holds a sub app's `.data`: `StoreDenied`, as `delete '/B' recursive` answers; nothing is moved, and the store is there | run (C#): red, the move goes on and the store is gone. Plang not built yet | plang, and C# for the store's file |
+| 28b | The same onto `/`, the app's own folder, and in a build (its filesystem deletes the same way) | run: both red. Onto the app's own folder it deletes **the whole app**, `.data` included, then fails for want of `tmp`. A build answers success (the disk is untouched) | C# |
+| 29 | The same onto a folder outside the app, where the app was given write and not delete: refused, nothing touched. With delete given too it goes through | run: red with write alone (the move goes through); green with delete too | C# |
 | 30 | `move 'tmp' to 'old', overwrite` inside the app: goes through and asks nobody, as today | green | plang |
-| 31 | A copy and a move from a url to a file that's there, without `overwrite`: refused, as from a file; the file is as it was, and the url gets no delete. With `overwrite`: replaced | red, by reading | C# |
-| 31b | A copy of a folder that holds a link, where a file is at the link's place, without `overwrite`: refused, the file is as it was | red, by reading | C# |
-| 32 | 13e's waiting question, one step above `Authorize`: a download to a place outside (with and without its hash), a DLL loaded from outside, an upload of a file outside, an image outside in an llm message: the goal waits, and nothing is written, sent or loaded | red, by reading | C# |
+| 31 | A copy and a move from a url to a file that's there, without `overwrite`: refused, as from a file; the file is as it was, and the url gets no delete. With `overwrite`: replaced | run: copy and move without `overwrite` red (the file is replaced); with it green | C# |
+| 31b | A copy of a folder that holds a link, where a file is at the link's place, without `overwrite`: refused, the file is as it was | run: red, the file is replaced by the link | C# |
+| 32 | 13e's waiting question, one step above `Authorize`: a download to a place outside (with and without its hash), a DLL loaded from outside, an upload of a file outside, an image outside in an llm message: the goal waits, and nothing is written, sent or loaded | run: all five red. Download: says success, question lost (hashed: a mismatch of an unread body takes its place). DLL: InvalidCast. Upload: "Cannot convert ask to binary", nothing sent. Image: the request IS sent, with the path's text as the image data, not the file | C# |
 
 ## Notes
 

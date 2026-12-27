@@ -176,4 +176,68 @@ public class GateListingTests : GateFixture
         await Assert.That(System.IO.File.Exists(At("app", "tree", "locked", "c.txt"))).IsTrue();
         await Assert.That(System.IO.Directory.Exists(At("app", "copied"))).IsFalse();
     }
+
+    // ── 34 ──
+
+    // a goal of the app's own, one in a folder that can't be read, and one behind a link to a folder of goals
+    private void Goals(string suffix)
+    {
+        void Goal(string name, params string[] folder)
+            => System.IO.File.WriteAllText(At([.. folder, name + suffix]), name + "\n- write out 'hi'\n");
+        System.IO.Directory.CreateDirectory(At("app", "lockedfolder"));
+        System.IO.Directory.CreateDirectory(At("outside"));
+        Goal("Mine", "app");
+        Goal("Closed", "app", "lockedfolder");
+        Goal("Behind", "outside");
+        System.IO.Directory.CreateSymbolicLink(At("app", "linkedfolder"), At("outside"));
+    }
+
+    private global::app.actor.context.@this Closed()
+        => new(_root, _root.actor.list.User, parent: User(_root), filesystem: new Refusing(_root.filesystem, At("app", "lockedfolder")));
+
+    private System.IO.MemoryStream Channel(string name)
+    {
+        var written = new System.IO.MemoryStream();
+        var channels = _root.actor.list.User.Channel;
+        channels.Register(new global::app.channel.type.stream.@this(channels, name, written,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain", Framed = true });
+        return written;
+    }
+
+    private static string Written(System.IO.MemoryStream written) => System.Text.Encoding.UTF8.GetString(written.ToArray());
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ABuild_GoesOnPastAFolderItDoesntGoInto_AndSaysWhich()
+    {
+        Goals(".goal");
+        var warnings = Channel("builder");
+        using var context = Closed();
+
+        var result = await Make.Action(User(_root), "build", "goals", ("Path", "/")).Start(context);
+
+        await result.IsSuccess();
+        var built = ((global::app.type.item.list.@this)(await result.Value())!).Items(context).Count();
+        await Assert.That(built).IsEqualTo(1);
+        await Assert.That(Written(warnings)).Contains("lockedfolder");
+        await Assert.That(Written(warnings)).Contains("linkedfolder");
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ATestRun_GoesOnPastAFolderItDoesntGoInto_AndItsReportSaysWhich()
+    {
+        _root.Testing();
+        Goals(".test.goal");
+        var output = Channel(global::app.channel.list.@this.Output);
+        using var context = Closed();
+
+        var found = await Make.Action(User(_root), "test", "discover", ("Path", "/")).Start(context);
+        await found.IsSuccess();
+        var tests = (global::app.type.item.list.@this<global::app.test.@this>)(await found.Value())!;
+        foreach (var test in tests.Items()) _root.test!.list.Add(test);
+        await Make.Action(User(_root), "test", "report").Start(context);
+
+        await Assert.That(tests.Items().Count()).IsEqualTo(1);
+        await Assert.That(Written(output)).Contains("lockedfolder");
+        await Assert.That(Written(output)).Contains("linkedfolder");
+    }
 }

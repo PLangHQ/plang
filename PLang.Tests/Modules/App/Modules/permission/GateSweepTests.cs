@@ -246,4 +246,55 @@ public class GateSweepTests : GateFixture
         await Assert.That(sent).IsEmpty();
         await Waits(ran);
     }
+
+    // ── 33: a listing's pattern that names a folder ──
+
+    // app/ is the maker's: the fixture's two files and a folder; app/sub/ is the sub app's
+    [Test]
+    [Arguments(global::app.type.item.path.Entry.file)]
+    [Arguments(global::app.type.item.path.Entry.folder)]
+    public async Task APatternOutOfTheFolder_IsRefused_AndNamesNothingThere(global::app.type.item.path.Entry entry)
+    {
+        System.IO.Directory.CreateDirectory(At("app", "theirfolder"));
+        var context = User(_sub);
+
+        var result = await Path.Resolve("/", context).List("../*", false, context, entry);
+
+        await Assert.That(result.Success).IsFalse()
+            .Because(result.Success ? "listed " + string.Join(", ", await Names(result, context)) : "");
+        await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied").Because(result.Error.Message);
+    }
+
+    [Test]
+    public async Task APatternIntoAFolderUnderIt_ListsAsToday()
+    {
+        Write(At("app", "sub", "in", "a.txt"), "a");
+        Write(At("app", "sub", "in", "b.md"), "b");
+        var context = User(_sub);
+
+        var result = await Path.Resolve("/", context).List("in/*.txt", false, context);
+
+        await result.IsSuccess();
+        await Assert.That(await Names(result, context)).IsEquivalentTo(["/in/a.txt"]);
+    }
+
+    [Test]
+    public async Task APatternFromTheRoot_ListsUnderTheFolderItNames()
+    {
+        Write(At("app", "sub", "tmp", "a.txt"), "a");
+        var context = User(_sub);
+
+        var result = await Path.Resolve("/", context).List("/tmp/*", false, context);
+
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        await Assert.That(await Names(result, context)).IsEquivalentTo(["/tmp/a.txt"]);
+    }
+
+    private static async Task<List<string>> Names(global::app.data.@this result, global::app.actor.context.@this context)
+    {
+        var names = new List<string>();
+        foreach (var entry in ((global::app.type.item.list.@this)(await result.Value())!).Items(context))
+            names.Add((await entry.Value())!.ToString()!);
+        return names;
+    }
 }
