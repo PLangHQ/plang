@@ -406,6 +406,39 @@
         "health": "two blockers in the held-folder code",
         "notes": "bench after the fix"
       }
+    },
+    {
+      "id": "10e50638-63e4-4a0f-ac92-3b4ddfa8360c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T22:00:00Z",
+      "timestamp_end": "2026-12-27T22:32:41Z",
+      "intent": "Build decisions 68 to 70: the folder held open is a class; a new file is written through its handle; a move is renameat2; a stat is asked in the held folder",
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "private members only, the surface is unchanged"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/PlaceTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "without overwrite a file put there meanwhile is never written over; red before the change"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 3 red in the full run: the known one (the container is root), a 2 s expiry under load, and a test of mine that filled /dev/shm, taken out. plang: 406 pass, 1 skipped",
+        "notes": "the start time is approximate"
+      }
     }
   ]
 }

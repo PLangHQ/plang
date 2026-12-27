@@ -124,6 +124,32 @@ public class PlaceTests
         await (await User.File("//dev/null").WriteText("gone", User)).IsSuccess();
     }
 
+    // whichever came first, another program's file put there whole is what is there after: ours was refused, or replaced
+    [Test]
+    [Arguments("write")]
+    [Arguments("copy")]
+    [Arguments("move")]
+    public async Task WithoutOverwrite_AFilePutThereMeanwhile_IsNeverWrittenOver(string verb)
+    {
+        for (var tried = 0; tried < 1000; tried++)
+        {
+            System.IO.File.WriteAllText(At("theirs"), "theirs");
+            System.IO.File.WriteAllText(At("ours"), "ours");
+            System.IO.File.Delete(At("x"));
+            using var ready = new Barrier(2);
+            var other = Task.Run(() => { ready.SignalAndWait(); Thread.SpinWait(tried % 50 * 200); System.IO.File.Move(At("theirs"), At("x"), overwrite: true); });
+            ready.SignalAndWait();
+            _ = verb switch
+            {
+                "write" => await User.File(At("x")).WriteBytes("ours"u8.ToArray(), (Bool)false, User),
+                "copy" => await User.File(At("ours")).CopyTo(User.File(At("x")), (Bool)false, (Bool)true, User),
+                _ => await User.File(At("ours")).MoveTo(User.File(At("x")), (Bool)false, User),
+            };
+            await other;
+            await Assert.That(System.IO.File.ReadAllText(At("x"))).IsEqualTo("theirs").Because($"try {tried}");
+        }
+    }
+
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task APlaceWhoseFolderBecameALink_IsTouchedByNothing()
     {
