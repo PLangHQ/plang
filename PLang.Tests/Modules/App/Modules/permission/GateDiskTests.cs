@@ -118,13 +118,17 @@ public class GateDiskTests : GateFixture
     [Test]
     public async Task AFolder_IsAPathToAStep()
     {
-        var goal = await Load(_root, "Work", Make.Step("set %type% = %!app.filesystem.folder!type%",
-            Set(_root, "type", "%!app.filesystem.folder!type%")));
+        // root is a file path a step already reaches: a folder says of itself what that one does
+        var goal = await Load(_root, "Work",
+            Make.Step("set %root% = %!app.filesystem.root!type%", Set(_root, "root", "%!app.filesystem.root!type%")),
+            Make.Step("set %type% = %!app.filesystem.folder!type%", Set(_root, "type", "%!app.filesystem.folder!type%")));
 
         var result = await goal.Start(User(_root));
 
         await result.IsSuccess();
-        await Assert.That(await Text(User(_root), "type")).IsEqualTo("path");
+        var path = await Text(User(_root), "root");
+        await Assert.That(path).StartsWith("path");
+        await Assert.That(await Text(User(_root), "type")).IsEqualTo(path);
         await Assert.That(_root.type.list.Contains("folder")).IsFalse();
     }
 
