@@ -114,7 +114,7 @@ public partial class @this
     /// <see cref="Exists"/> — the same shape as <c>HttpPath.AsBooleanAsync</c>:
     /// a denied or errored probe answers false. Keeps the existence check behind
     /// <see cref="@this.Authorize"/> so an out-of-root probe still needs a Read
-    /// grant (in-root is free via IsInRoot).
+    /// grant (in the app's own folder none is needed).
     /// </summary>
     public override async Task<bool> AsBooleanAsync(actor.context.@this context)
     {
@@ -146,13 +146,14 @@ public partial class @this
     {
         var filesystem = context.Filesystem;
         List<data.@this> found = [], skipped = [];
-        if (entry == Entry.file && filesystem.IsFile(top))
+        var stat = filesystem.Stat(top, context);
+        if (entry == Entry.file && stat.IsFile == true)
         {
             if (System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, Name.ToString()))
                 found.Add(new data.@this("", this, context: context));
             return Answer();
         }
-        if (!filesystem.IsFolder(top))
+        if (stat.IsFile != false)
             return context.Error(new global::app.error.ServiceError($"Directory not found: {Raw}", "NotFound", 404));
 
         // folder by folder, so one that can't be read is skipped alone; each folder's entries before those under it. It
@@ -287,25 +288,31 @@ public partial class @this
 
     /// <summary>A file's bytes are its contents — read as they stream, gated as a read, never held whole.</summary>
     public override async Task<data.@this> Pour(System.IO.Stream into, actor.context.@this context)
-        => await Touch(await Authorize(Verb.read, context), async place =>
-        {
-            if (context.Filesystem.Stat(place, context).IsFile != true)
-                return context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
-            await using var file = await context.Filesystem.Open(place);
-            await file.CopyToAsync(into, context.CancellationToken);
-            return context.Ok();
-        }, context);
+        => await Touch(await Authorize(Verb.read, context),
+            place => Pour(place, context.Filesystem.Stat(place, context), into, context), context);
+
+    // The bytes of the file at the place the gate judged, there as stat says.
+    private async Task<data.@this> Pour(Place place, StatInfo stat, System.IO.Stream into, actor.context.@this context)
+    {
+        if (stat.IsFile != true)
+            return context.Error(new global::app.error.ServiceError($"File not found: {Raw}", "NotFound", 404));
+        await using var file = await context.Filesystem.Open(place);
+        await file.CopyToAsync(into, context.CancellationToken);
+        return context.Ok();
+    }
 
     /// <summary>A file packs as its contents, read as they stream (gated as a read), holding <c>file</c> with its name; a
     /// folder has no bytes of its own — a bundle packs it.</summary>
     internal override async Task<(data.@this result, string held, string? name)> Pack(data.@this self, System.IO.Stream into,
         actor.context.@this context)
-    {
-        if (context.Filesystem.IsFolder(this))
-            return (context.Error(new global::app.error.ServiceError(
-                $"{Raw} is a folder, and a folder has no bytes of its own: name a bundle — tar.gz, zip", "PackNeedsBundle", 400)), "file", null);
-        return (await Pour(into, context), "file", Name.ToString());
-    }
+        => (await Touch(await Authorize(Verb.read, context), async place =>
+        {
+            var stat = context.Filesystem.Stat(place, context);
+            if (stat.IsFile == false)
+                return context.Error(new global::app.error.ServiceError(
+                    $"{Raw} is a folder, and a folder has no bytes of its own: name a bundle — tar.gz, zip", "PackNeedsBundle", 400));
+            return await Pour(place, stat, into, context);
+        }, context), "file", Name.ToString());
 
     /// <summary>The file, to read as it streams — gated as a read; or why it can't be (not allowed, not there). The
     /// caller disposes the stream.</summary>

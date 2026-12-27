@@ -44,9 +44,7 @@ public sealed class @this
 
         foreach (var file in candidates)
         {
-            // Exists routes through Authorize(read) — in-root setup probes
-            // fast-pass via IsInRoot. Out-of-root would prompt, but setup paths
-            // are derived from the app's root so this is always in-root.
+            // asked through the gate, which lets an app read in its own folder with no permission; these are in it
             var exists = await file.Exists(context);
             if (!exists.Success) return exists;
             if (!await exists.ToBooleanAsync()) continue;

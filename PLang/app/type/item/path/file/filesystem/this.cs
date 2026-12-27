@@ -218,7 +218,7 @@ public class @this
     // A new, empty file at p, open: made in its folder and never through a link; refused when anything is there.
     private System.IO.FileStream New(Place p, System.IO.FileStreamOptions options)
     {
-        using var folder = new Folder(this,p.Parent, p);
+        using var folder = new Folder(this, p.Parent, p);
         System.IO.FileStream? file = null;
         folder.Do(() =>
         {
@@ -433,7 +433,7 @@ public class @this
             if (!OperatingSystem.IsWindows()) mode = System.IO.File.GetUnixFileMode(there.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
         }
 
-        using var folder = new Folder(this,p.Parent, p);
+        using var folder = new Folder(this, p.Parent, p);
         var beside = folder[Beside(p)];
         await folder.Do(async () =>
         {
@@ -485,7 +485,7 @@ public class @this
     /// removed itself, never what it leads to.</summary>
     protected internal virtual void Delete(Place p, bool recursive)
     {
-        using var folder = new Folder(this,p.Parent, p);
+        using var folder = new Folder(this, p.Parent, p);
         folder.Do(() =>
         {
             var at = folder[p];
@@ -508,7 +508,7 @@ public class @this
     protected internal virtual void Link(Place p, string target)
     {
         Parent(p);
-        using var folder = new Folder(this,p.Parent, p);
+        using var folder = new Folder(this, p.Parent, p);
         folder.Do(() =>
         {
             var at = folder[p];
@@ -540,7 +540,7 @@ public class @this
     protected internal virtual void Mode(Place p, System.IO.UnixFileMode mode)
     {
         // what is there is held itself, a file as a folder is, so it is no link by now
-        using var held = new Folder(this,p, p);
+        using var held = new Folder(this, p, p);
         held.Do(() => System.IO.File.SetUnixFileMode(held.At, mode));
     }
 
@@ -549,7 +549,7 @@ public class @this
     {
         Make(p, p);
         // one that was there is where it was judged
-        new Folder(this,p, p).Dispose();
+        new Folder(this, p, p).Dispose();
     }
 
     // The folder at, on the way to p, made when there is none: each in the one above it, held.
@@ -560,7 +560,7 @@ public class @this
         // the top of a drive is in no folder
         if (ReferenceEquals(parent, at)) return;
         Make(parent, p);
-        using var folder = new Folder(this,parent, p);
+        using var folder = new Folder(this, parent, p);
         folder.Do(() => System.IO.Directory.CreateDirectory(folder[at]));
     }
 
@@ -571,7 +571,7 @@ public class @this
     {
         var under = recursive ? System.IO.SearchOption.AllDirectories : System.IO.SearchOption.TopDirectoryOnly;
         // the folder itself is held, and read whole while it is; what it holds is named from the place
-        using var held = new Folder(this,folder, folder);
+        using var held = new Folder(this, folder, folder);
         List<file.@this> entries = [];
         held.Do(() =>
         {
@@ -593,8 +593,8 @@ public class @this
     protected internal virtual async Task Move(Place from, Place to, bool overwrite)
     {
         Parent(to);
-        using var folder = new Folder(this,from.Parent, from);
-        using var into = new Folder(this,to.Parent, to);
+        using var folder = new Folder(this, from.Parent, from);
+        using var into = new Folder(this, to.Parent, to);
         var (at, lands) = (folder[from], into[to]);
         // what the OS says may name either folder
         await folder.Do(() => into.Do(async () =>
@@ -677,7 +677,7 @@ public class @this
             while (!ReferenceEquals(above, entry) && !System.IO.Directory.Exists(above.Absolute)) (entry, above) = (above, above.Parent);
             try
             {
-                using var folder = new Folder(this,above, p);
+                using var folder = new Folder(this, above, p);
                 var info = new System.IO.FileInfo(folder[entry]);
                 System.IO.FileAttributes attributes;
                 try { attributes = info.Attributes; }

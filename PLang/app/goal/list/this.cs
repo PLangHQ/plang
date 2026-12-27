@@ -31,8 +31,8 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         global::app.type.item.path.@this folder, actor.context.@this context)
         => listing is { Success: true, Exits: false } ? listing : await folder.List("*.goal", recursive: true, context);
 
-    /// <summary>The folders of the app its last listing didn't go into (one that can't be read, a link that leads back to
-    /// a folder it is in): a goal in one is in no walk, so an answer made from a walk names them.</summary>
+    /// <summary>The folders of the app its last listing didn't go into (one that can't be read or isn't allowed, a link that
+    /// leads back to a folder it is in): a goal in one is in no walk, so an answer made from a walk names them.</summary>
     internal IEnumerable<global::app.type.item.path.@this> Skipped
         => Goals(_listing.app?.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>);
 

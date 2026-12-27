@@ -14,7 +14,8 @@ public partial class give : IContext
     [IsNotNull]
     public partial data.@this<global::app.module.identity.Identity> Identity { get; init; }
 
-    /// <summary>Where: a path holding a wildcard (<c>/data/**</c>) gives every path it matches, any other that path alone.</summary>
+    /// <summary>Where: a path holding a wildcard (<c>/data/**</c>) gives every path it matches; any other gives that path,
+    /// and, when it is a folder, what it holds to a step that takes the folder whole.</summary>
     [IsNotNull]
     public partial data.@this<global::app.type.item.path.@this> Path { get; init; }
 

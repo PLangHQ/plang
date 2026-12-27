@@ -82,7 +82,7 @@ public class Default : IBuilder
                 var skipped = (listResult.Properties["skipped"] as global::app.type.item.list.@this<path>)?.Items().ToList() ?? [];
                 return context.Error(new global::app.error.@this(
                     $"no goal matched {string.Join(", ", filters.Select(f => $"'{f.Raw}'"))} under {folder}"
-                        + (skipped.Count == 0 ? "" : $" (not looked in, each one that can't be read, or a link that leads back to a folder it is in: {string.Join(", ", skipped)})"),
+                        + (skipped.Count == 0 ? "" : $" (not looked in, each one that can't be read, isn't allowed, or is a link that leads back to a folder it is in: {string.Join(", ", skipped)})"),
                     "NoGoalMatched", 404));
             }
         }

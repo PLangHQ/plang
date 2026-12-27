@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using Verb = app.type.item.path.verb;
-using FilePath = app.type.item.path.file.@this;
 using PathItem = app.type.item.path.@this;
 using Disk = app.type.item.path.file.filesystem.@this;
 using Place = app.type.item.path.file.place.@this;
