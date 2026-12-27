@@ -136,9 +136,13 @@ public sealed class Reader : global::app.type.reader.ITypeReader
                     if (row.Null()) { type = null; break; }
                     var named = row.View.Reader(context.App.type.list["type"], null, context).Read(ref row, null);
                     // one with a schema answers as it was written, for a step to make; a row's is there when it is read
-                    type = named as global::app.type.@this ?? (named == null ? null : throw new global::app.error.AppException(
-                        $"{(source?.Origin is { } origin ? $"{origin}: " : "")}property '{name}' has the type {named}: a row's type can't be a "
-                        + "schema's file, which only the value of a step names. Rebuild the goal.", "TypeInvalid", 400));
+                    if (named is not (null or global::app.type.@this))
+                    {
+                        var file = source?.Origin is { } origin ? $"{origin}: " : "";
+                        throw new global::app.error.AppException($"{file}property '{name}' has the type {named}: a row's type can't be a "
+                            + "schema's file, which only the value of a step names. Rebuild the goal.", "TypeInvalid", 400);
+                    }
+                    type = (global::app.type.@this?)named;
                     break;
                 case "value":
                     if (type is not { IsNull: false })

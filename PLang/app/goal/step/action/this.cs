@@ -320,8 +320,14 @@ public partial class @this
     internal virtual void Prefill(global::app.goal.step.pick.line.@this line, string call)
         => line.Add(call, opens: Link == 0, produces: Link == null && Return is { } type && type.Name != "item");
 
-    /// <summary>What this catalog action adds to a step's known code: its call.</summary>
-    internal virtual void Know(List<string> line, string call) => line.Add(call);
+    /// <summary>What this catalog action adds to a step's known code, <paramref name="line"/>, by what
+    /// <paramref name="pick"/> knows of the step: its call, whose answer a keep in the step keeps when it runs for
+    /// sure.</summary>
+    internal virtual Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
+    {
+        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate);
+        return Task.CompletedTask;
+    }
 
     /// <summary>Why this action takes no <c>{ }</c> body; null for a condition, whose body it is.</summary>
     internal virtual string? Nest() => IsCondition ? null
@@ -456,7 +462,8 @@ public partial class @this
     internal async System.Threading.Tasks.ValueTask<global::app.error.@this?> Missing(actor.context.@this context)
     {
         // a fact of this loaded action, found once
-        foreach (var variable in _variable ?? System.Threading.Interlocked.CompareExchange(ref _variable, Variable(context).ToArray(), null) ?? _variable)
+        var variables = _variable ??= Variable(context).ToArray();
+        foreach (var variable in variables)
             if (await variable.Missing(context) is { } missing) return missing;
         return null;
     }

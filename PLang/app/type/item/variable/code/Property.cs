@@ -29,7 +29,8 @@ public sealed class Property : Hop
     /// read says nothing, and a field that an option may say more of is <c>item</c>.</summary>
     internal override global::app.type.@this? Of(global::app.type.@this type)
     {
-        if (IsBinding || type.Name == "list") return base.Of(type);
+        // a list has no field by a name: what it is of is each row's
+        if (IsBinding || type.kind is global::app.type.item.list.kind.element.@this) return base.Of(type);
         var schema = type.Schema;
         if (schema != null && (schema.IsAddress || schema.IsOpen(Name))) return base.Of(type);
         // one that only a part names is, in a dict of one type, of that type too

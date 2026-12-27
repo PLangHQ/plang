@@ -16,8 +16,8 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     {
         if (await Item!.Value() is not { } named) return null;
         var element = Collection.IsVariable && await Collection.Follow(Context) is { IsInitialized: true, Type: { } type }
-            ? type.Schema is { } schema ? schema.Each(type)
-                : type.Element ?? (!type.kind.IsEmpty && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)
+            ? Context.App.type.list.schema.Each(type)
+                ?? (type is { Schema: null, kind.IsEmpty: false } && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)
             : null;
         if (element == null) await Context.Variable.Remove(named.Code.Root.Name);
         else await named.Set(new data.@this(named.Name, element.Empty(Context), element, context: Context), Context);

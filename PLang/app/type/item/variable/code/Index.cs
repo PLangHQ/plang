@@ -41,7 +41,7 @@ public sealed class Index : Hop
 
     /// <summary>What a list or a dict of one type is of; whether a list has so many rows isn't its type's to say.</summary>
     internal override global::app.type.@this? Of(global::app.type.@this type)
-        => (type.Schema is { } schema ? schema.Each(type) : type.Element) ?? base.Of(type);
+        => Type.Types!.schema.Each(type) ?? base.Of(type);
 
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Start(
         global::app.data.@this? previous, global::app.actor.context.@this context)

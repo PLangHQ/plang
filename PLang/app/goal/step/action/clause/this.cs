@@ -60,7 +60,8 @@ public class @this : global::app.goal.step.action.@this
     internal override void Prefill(global::app.goal.step.pick.line.@this line, string call) => line.Insert(call);
 
     /// <summary>A clause adds nothing to the known code: it binds nothing and answers no <c>%!data%</c>.</summary>
-    internal override void Know(List<string> line, string call) { }
+    internal override Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
+        => Task.CompletedTask;
 
     /// <summary>A clause's body is the action before it.</summary>
     internal override string? Nest()

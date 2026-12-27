@@ -24,30 +24,43 @@ public partial class Set : IContext, IScope, IKeep
     public async Task<global::app.error.@this?> Scope()
     {
         var name = await Name.Value();
-        var isTyped = Type?.Peek() is { IsNull: false };
-        var type = isTyped && !Type!.HasVariable ? await Type.Value() : null;
+        if (Type is { HasVariable: false }) await Type.Value();
         if (Type is { Success: false }) return Type.Error;
         if (name == null || name.Code.Root.Name.StartsWith('!')) return null;
         if (name.Code.Count != 1) return name.Unknown(Context, isWrite: true);
         if (await Default.ToBooleanAsync()) return null;
-        var root = name.Code.Root.Name;
-        if (type is { IsShaped: false } && !Value.HasVariable && await Value.Value() is { IsNull: false } literal)
-        {
-            try { await name.Set(new data.@this(root, Made(literal, type), context: Context), Context); }
-            catch (global::app.error.AppException refused) { return refused.Error; }
-        }
-        // its type is known and what it holds isn't, so no option judges it: a text may be any
-        else if (type != null) await name.Set(new data.@this(root, new global::app.type.item.@null.@this(type), type, context: Context), Context);
-        else if (!isTyped && Value.IsVariable && await Value.Follow(Context) is { IsInitialized: true } known) await name.Set(known, Context);
-        // a literal is read as the value it is
-        else if (!isTyped && !Value.HasVariable && await Value.Value() is { IsNull: false }) await name.Set(Binding(name, Value), Context);
-        else await Context.Variable.Remove(root);
+
+        var known = Type?.Peek() is { IsNull: false } ? await Declared(name) : await Given(name);
+        if (known == null) await Context.Variable.Remove(name.Code.Root.Name);
+        else if (!known.Success) return known.Error;
+        else await name.Set(known, Context);
         return null;
     }
 
-    // The literal the step holds, made as the type it declares; one that doesn't make it throws the type's own reason.
-    private global::app.type.item.@this Made(global::app.type.item.@this literal, global::app.type.@this type)
-        => Context.App.type.list[type, Context].Make(literal, Context);
+    // What the build knows of a value the step declares a type of; null when a variable says which type.
+    private async Task<data.@this?> Declared(global::app.type.item.variable.@this name)
+    {
+        if (Type!.HasVariable || await Type.Value() is not { } type) return null;
+        if (!type.IsShaped && !Value.HasVariable && await Value.Value() is { IsNull: false } literal)
+            return Made(name.Code.Root.Name, literal, type);
+        // its type is known and what it holds isn't, so no option judges it: a text may be any
+        return new data.@this(name.Code.Root.Name, new global::app.type.item.@null.@this(type), type, context: Context);
+    }
+
+    // What the build knows of a value the step declares no type of: a literal is the value it is, a whole variable what
+    // the store knows it by. Null for anything else.
+    private async Task<data.@this?> Given(global::app.type.item.variable.@this name)
+    {
+        if (Value.IsVariable) return await Value.Follow(Context) is { IsInitialized: true } known ? known : null;
+        return !Value.HasVariable && await Value.Value() is { IsNull: false } ? Binding(name, Value) : null;
+    }
+
+    // The literal the step holds, made as the type it declares; one that doesn't make it is the type's own reason.
+    private data.@this Made(string name, global::app.type.item.@this literal, global::app.type.@this type)
+    {
+        try { return new data.@this(name, Context.App.type.list[type, Context].Make(literal, Context), context: Context); }
+        catch (global::app.error.AppException refused) { return Context.Error(refused.Error); }
+    }
 
     // What the variable binds: a Data of its own over the value, carrying what the given Data carries — a root's under
     // the root's name, a write deeper in under the value's own (the container holds it under its key). Never the given
@@ -89,10 +102,7 @@ public partial class Set : IContext, IScope, IKeep
         // A literal is made as the type the step declares, here at build: one that doesn't make it (`"30s" as iso
         // duration`) is the step's error, with the type's own reason, so the LLM fixes the step. A %var% defers to Run.
         if (Type?.Peek() is global::app.type.@this type && !Value.HasVariable && await Value.Value() is { } literal)
-        {
-            try { Made(literal, type); }
-            catch (global::app.error.AppException refused) { return refused.Error; }
-        }
+            return Made(Value.Name, literal, type).Error;
         return null;
     }
 

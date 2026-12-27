@@ -136,6 +136,16 @@ internal sealed class @this
     internal global::app.type.@this? Row(global::app.type.@this type, global::app.View view)
         => type.Element is { IsShaped: true } row && view.Shows(schema.@this.Member, tagged: true) ? row : null;
 
+    /// <summary>What each row of a list, or each value of a dict, of <paramref name="type"/> surely is. Null when that isn't
+    /// known: a part of its schema may say more of one, its file isn't read, or it is a dict with a schema, whose fields
+    /// differ.</summary>
+    internal global::app.type.@this? Each(global::app.type.@this type)
+    {
+        if (type.Schema is not { } schema) return type.Element;
+        if (schema.IsAddress || type.kind is not item.list.kind.element.@this) return null;
+        return schema.Parts().Exists(part => part.Element != null) ? null : type.Element;
+    }
+
     /// <summary>Whether a value of <paramref name="type"/> is a secret, or may have one in it. One whose address isn't opened
     /// may.</summary>
     internal bool IsSecret(global::app.type.@this type) => IsSecret(type, []);

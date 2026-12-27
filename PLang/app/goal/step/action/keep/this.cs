@@ -42,6 +42,22 @@ public class @this : global::app.goal.step.action.@this
     internal override void Prefill(global::app.goal.step.pick.line.@this line, string call)
         => line.Keep(call, KeptValue.Replace(call, "Value=" + Answer, 1));
 
+    /// <summary>A keep is known by what the step's words set (<c>%x% = 5</c>); else by the variable the decider chose, or the
+    /// words name, which holds what the step's actions answer, or what isn't known when none does. With neither the writer
+    /// fills it from the step. One the decider says is a default says so: it may set nothing.</summary>
+    internal override async Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
+    {
+        var chosen = await pick.Chosen(this, context);
+        var option = chosen.FirstOrDefault(c => c.Property.Name == "Default").Written is { } said ? $", {said}" : "";
+        if (pick.Assigned() is { } set)
+        {
+            line.Add($"{Module.Name}.{Name}(Name={set.Name}, Value={set.Value}{option})", opens: false);
+            return;
+        }
+        var name = chosen.FirstOrDefault(c => c.Property.Name == "Name").Written ?? (pick.Writes() is { } variable ? $"Name={variable}" : null);
+        if (name != null) line.Keep($"{Module.Name}.{Name}({name}{option})", $"{Module.Name}.{Name}({name}, Value={Answer}{option})");
+    }
+
     // the starting line's Value slot — the name alone, before a comma or the closing parenthesis
     private static readonly System.Text.RegularExpressions.Regex KeptValue = new(@"\bValue(?=[,)])");
 }

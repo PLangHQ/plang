@@ -21,6 +21,10 @@ public class @this : global::app.goal.step.action.@this
     /// <summary>A loop leads the pre-filled line: what follows it is what it runs.</summary>
     internal override void Prefill(global::app.goal.step.pick.line.@this line, string call) => line.Lead(call);
 
-    /// <summary>A loop leads the known code.</summary>
-    internal override void Know(List<string> line, string call) => line.Insert(0, call);
+    /// <summary>A loop leads the known code, over the step's first variable; with none it isn't known.</summary>
+    internal override Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
+    {
+        if (pick.First() is { } collection) line.Lead($"{Module.Name}.{Name}(Collection={collection.Text})");
+        return Task.CompletedTask;
+    }
 }
