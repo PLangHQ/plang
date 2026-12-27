@@ -41,10 +41,14 @@ public abstract class @this : kind.@this
             return (context.Error(new global::app.error.ServiceError(
                 $"a {Name} packs a folder, and %{self.Name}% is none", "PackNeedsFolder", 400)), null);
         var listed = await folder.List((global::app.type.item.text.@this)"*", (global::app.type.item.@bool.@this)true, context);
-        if (!listed.Success) return (listed, null);
+        if (!listed.Success || listed.Exits) return (listed, null);
+        // the folders the listing didn't go into: a link is packed as the link; one that can't be read stops the pack
+        var skipped = (listed.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>)?.Items().ToList() ?? [];
+        if (skipped.Find(at => at is File closed && context.Filesystem.Link(closed) == null) is { } unread)
+            return (context.Error(new global::app.error.ServiceError($"{unread} can't be read, so {folder} isn't packed", "IOError", 500)), null);
         try
         {
-            await Write(into, Walk(folder, (await listed.Value())!.Items(), context), level, context.CancellationToken);
+            await Write(into, Walk(folder, (await listed.Value())!.Items().Concat(skipped), context), level, context.CancellationToken);
             return (context.Ok(), new held.@this(context.App.type.list[typeof(held.@this)], "folder", folder.Name.ToString()));
         }
         catch (global::app.error.AppException refused)
