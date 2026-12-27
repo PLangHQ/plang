@@ -6,12 +6,19 @@ namespace PLang.Tests.App.Modules.builder;
 /// each case runs in a process of its own, since today it ends one.</summary>
 public class SchemaChainBuildTests : RefusedAnswerBuildTests
 {
+    [Test] // every way just past the limit; one far past it, below, in a process of its own (241)
+    [MethodDataSource(typeof(Chains), nameof(Chains.Refused))]
+    public Task S834_AChainPastTheLimit_StopsTheBuild(string which) => Stopped(which, 100);
+
     [Test, Explicit]
-    public async Task S834_Build_Inside()
+    public Task S834_Build_Inside()
+        => Stopped(System.Environment.GetEnvironmentVariable(global::PLang.Tests.App.Modules.schema.SchemaFixture.Case)!, 2000);
+
+    private async Task Stopped(string which, int deep)
     {
-        var parts = System.Environment.GetEnvironmentVariable(global::PLang.Tests.App.Modules.schema.SchemaFixture.Case)!.Split('|');
+        var parts = which.Split('|');
         Chains.Chain((name, content) => System.IO.File.WriteAllText(System.IO.Path.Combine(_root, name), content),
-            parts[0], 2000, parts[1] == "files");
+            parts[0], deep, parts[1] == "files");
         _certain = ["s0_variable.set"];
         _answer = [$"[0] {Chains.Set}"];
 
@@ -25,7 +32,7 @@ public class SchemaChainBuildTests : RefusedAnswerBuildTests
     }
 
     [Test]
-    [MethodDataSource(typeof(Chains), nameof(Chains.Refused))]
+    [Arguments("$ref|files")]
     public Task S834_AChain2000Deep_StopsTheBuild(string which)
         => global::PLang.Tests.App.Modules.schema.SchemaFixture.Alone<SchemaChainBuildTests>(nameof(S834_Build_Inside), memory: 1L << 31, which: which);
 }

@@ -45,13 +45,31 @@ public class SchemaChainTests : SchemaFixture
         return (parts[0], parts[1] == "files");
     }
 
-    // ── 2,000 deep: refused in a run, and `on error` catches it ──
+    // ── past the limit: refused in a run, and `on error` catches it. Every way just past it, here; far past it, where
+    // a walk that isn't stopped ends the process, a few ways in a process of their own (241) ──
+
+    [Test]
+    [MethodDataSource(nameof(Refused))]
+    public async Task S834_AChainPastTheLimit_IsRefused_AndCaught(string which)
+    {
+        var parts = which.Split('|');
+        await RefusedAndCaught(parts[0], parts[1] == "files", 100);
+    }
+
+    /// <summary>The ways asked 2,000 deep: a file's own, one through a row and one through a part, across files and in
+    /// one.</summary>
+    public static IEnumerable<string> FarPast() => ["$ref|files", "items|file", "anyOf|files"];
 
     [Test, Explicit]
     public async Task S834_Refused_Inside()
     {
         var (way, across) = Which();
-        Chain(File, way, 2000, across);
+        await RefusedAndCaught(way, across, 2000);
+    }
+
+    private async Task RefusedAndCaught(string way, bool across, int deep)
+    {
+        Chain(File, way, deep, across);
         await Ctx.Variable.Set("request", "{}");
 
         var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
@@ -64,7 +82,7 @@ public class SchemaChainTests : SchemaFixture
     }
 
     [Test]
-    [MethodDataSource(nameof(Refused))]
+    [MethodDataSource(nameof(FarPast))]
     public Task S834_AChain2000Deep_IsRefused_AndCaught(string which)
         => Alone<SchemaChainTests>(nameof(S834_Refused_Inside), memory: 1L << 31, which: which);
 
