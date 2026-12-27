@@ -9,7 +9,7 @@ namespace PLang.Tests.App.Types.PathTests.Http;
 
 /// <summary>
 /// <c>HttpPath</c> handles 3xx manually: each hop builds a fresh
-/// <see cref="HttpPath"/>, runs it through <see cref="@this.AuthGate"/>
+/// <see cref="HttpPath"/>, runs it through <c>path.Authorize</c>
 /// (own consent prompt for the new URL), and signs with the destination's
 /// URL. These tests pin:
 ///   – a 302 to an unauthorized host is gated, not auto-followed;

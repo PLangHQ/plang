@@ -12,7 +12,7 @@ namespace PLang.Tests.App.Types.PathTests.DerivationTests;
 ///
 /// Verbs added to <c>app.type.item.path.@this</c>: <c>Parent</c>, <c>WithName</c>,
 /// <c>WithExtension</c>, <c>Combine</c>, <c>InFolder</c>. Pure derivations —
-/// no IO, no async, no AuthGate. Derived path inherits Context and scheme.
+/// no IO, no async, no gate. Derived path inherits Context and scheme.
 /// </summary>
 public class PathDerivationVerbTests
 {

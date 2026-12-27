@@ -75,6 +75,25 @@ public class GateWaitsTests : GateFixture
         await Waits(ran);
     }
 
+    // ── a program held to folders ──
+
+    // the program may be run; the folder it is to read is outside, and the question for it waits
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task AProgramGivenAFolderOutside_DoesntStart_AndTheGoalWaits()
+    {
+        if (global::app.module.terminal.code.Sandbox.Unavailable() is { } why) Skip.Test(why);
+        System.IO.Directory.CreateDirectory(At("outside"));
+        await _root.GivePrograms();
+        var ran = At("app", "ran.txt");
+
+        var waiting = await Waiting(Make.Action(User(_root), "terminal", "start", ("App", "//bin/sh"),
+            ("Parameter", new List<object?> { "-c", "echo ran > ran.txt" }), ("Read", new List<object?> { "/" + At("outside") }),
+            ("Write", new List<object?> { "/" })));
+
+        await Assert.That(System.IO.File.Exists(ran)).IsFalse();
+        await Waits(waiting);
+    }
+
     // ── 27 ──
 
     // a store's verb has no way to wait: the step it serves fails, saying it may not open the file and that a question

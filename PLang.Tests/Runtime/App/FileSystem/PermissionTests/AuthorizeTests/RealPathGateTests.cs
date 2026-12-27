@@ -106,10 +106,10 @@ public class RealPathGateTests : System.IAsyncDisposable
         var counting = new Counting(app.filesystem);
         var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: counting);
         var file = ctx.File(System.IO.Path.Combine(root, "a.txt"));
-        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsAllowed();
 
         counting.Links = 0;
-        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsAllowed();
         // one link read per part below the OS's root (a drive, on Windows, has none)
         var parts = file.Absolute[System.IO.Path.GetPathRoot(file.Absolute)!.Length..]
             .Split(System.IO.Path.DirectorySeparatorChar, System.StringSplitOptions.RemoveEmptyEntries).Length;

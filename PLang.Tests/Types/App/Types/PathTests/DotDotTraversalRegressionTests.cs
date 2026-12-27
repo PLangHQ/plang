@@ -13,7 +13,7 @@ namespace PLang.Tests.App.Types.PathTests;
 /// root produces a string that <i>lexically</i> starts with root but
 /// <i>OS-resolves</i> outside it. The FilePath ctor canonicalizes
 /// <c>_absolutePath</c>, so <c>IsInRoot</c> sees the truthful absolute
-/// form and correctly returns false for out-of-root targets — AuthGate
+/// form and correctly returns false for out-of-root targets — the gate
 /// prompts or denies instead of silently auto-granting.
 /// </summary>
 public class DotDotTraversalRegressionTests
@@ -79,10 +79,10 @@ public class DotDotTraversalRegressionTests
     }
 
     [Test]
-    public async Task ReadText_RelativeDotDot_OutOfRoot_DeniedByAuthGate()
+    public async Task ReadText_RelativeDotDot_OutOfRoot_DeniedByTheGate()
     {
         var (app, context, root) = MakeApp();
-        // Stage a secret one directory above engine root. If AuthGate were
+        // Stage a secret one directory above engine root. If the gate were
         // bypassed, ReadText would return its content.
         var parent = System.IO.Directory.GetParent(root)!.FullName;
         var secretPath = System.IO.Path.Combine(parent, "traversal-canary-" + System.Guid.NewGuid().ToString("N")[..8] + ".txt");
@@ -90,7 +90,7 @@ public class DotDotTraversalRegressionTests
         System.IO.File.WriteAllText(secretPath, secretContent);
         try
         {
-            // Channel that denies any AuthGate prompt.
+            // Channel that denies any gate prompt.
             app.actor.list.User.Channel.Register(new CannedChannel(app.actor.list.User.Channel, "n", app.actor.list.User.Context));
 
                 await using var inGoal = context.call.Push(new Goal(app.type.list)

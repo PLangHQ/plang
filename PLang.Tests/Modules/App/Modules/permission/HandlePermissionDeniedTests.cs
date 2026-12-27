@@ -310,7 +310,7 @@ public class HandlePermissionDeniedTests
         await system.Variable.Set("sub", await sub.actor.list.System.Identity(run));
         await system.Variable.Set("place", system.Ok<Path>(place));
         await sub.Keep(await Make.Action(system, "permission", "give", [("Identity", "%sub%"), ("Path", "%place%"), .. system.ForGood()]).Start(system));
-        await (await place.Authorize(Verb.read, run)).IsSuccess();
+        await (await place.Authorize(Verb.read, run)).IsAllowed();
     }
 
     // half a surrogate pair is no character to see; no disk is asked for such a name

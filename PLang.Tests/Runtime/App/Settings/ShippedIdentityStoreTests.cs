@@ -16,7 +16,7 @@ public class ShippedIdentityStoreTests
         System.IO.Path.GetTempPath(), "plang-" + tag + "-" + System.Guid.NewGuid().ToString("N")[..8])).FullName;
 
     // whether the gate lets the app read the file
-    private static async Task<global::app.data.@this> Read(global::app.@this app, string file)
+    private static async Task<global::app.data.@this?> Read(global::app.@this app, string file)
         => await app.actor.list.User.Context.File(file).Authorize(Verb.read, app.actor.list.User.Context);
 
     [Test]
@@ -28,7 +28,7 @@ public class ShippedIdentityStoreTests
         await using (var first = global::PLang.Tests.Root.App(root))
             await first.Give(first.actor.list.User.Context.File(secret), Verb.read);
         await using var again = global::PLang.Tests.Root.App(root);
-        await (await Read(again, secret)).IsSuccess();
+        await (await Read(again, secret)).IsAllowed();
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class ShippedIdentityStoreTests
         // the victim clones it (store included) and opens it with no identity of their own
         await using var victim = global::PLang.Tests.Root.App(root);
         var answered = false;
-        try { answered = (await Read(victim, secret)).Success; }
+        try { answered = await Read(victim, secret) == null; }
         catch (global::app.error.AppException) { answered = false; }
         await Assert.That(answered).IsTrue();   // documents the residual: closes only with the design change
     }

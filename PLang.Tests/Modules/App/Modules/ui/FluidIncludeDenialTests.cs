@@ -38,13 +38,13 @@ public class FluidIncludeDenialTests
         return global::PLang.Tests.Parent.App(root).Testing();
     }
 
-    [Test] public async Task FluidInclude_TemplateOutsideRoot_DeniedByAuthGate()
+    [Test] public async Task FluidInclude_TemplateOutsideRoot_DeniedByTheGate()
     {
         var app = NewApp(out var root);
         app.actor.list.User.Channel.Register(new CannedChannel(app.actor.list.User.Channel, "n", app.actor.list.User.Context));
         // Anchor the goal under the App root so GetTemplateBaseDir picks
         // the goal's parent; the include path "../../foreign/secret.liquid"
-        // walks out and AuthGate denies.
+        // walks out and the gate denies.
         var goal = new Goal(app.type.list)
         {
             Name = "Host",

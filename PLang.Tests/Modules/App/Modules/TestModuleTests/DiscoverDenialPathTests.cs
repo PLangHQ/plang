@@ -44,7 +44,7 @@ public class DiscoverDenialPathTests
         await result.IsFailure();
     }
 
-    [Test] public async Task Discover_WithDotDotTraversal_DeniedByAuthGate()
+    [Test] public async Task Discover_WithDotDotTraversal_DeniedByTheGate()
     {
         var app = NewApp(out _);
         app.actor.list.User.Channel.Register(new CannedChannel(app.actor.list.User.Channel, "n", app.actor.list.User.Context));

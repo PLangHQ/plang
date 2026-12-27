@@ -48,7 +48,7 @@ public class StoreDeniedTests
     }
 
     private static async Task<bool> Passes(global::app.actor.context.@this context, Path place, Verb verb)
-        => (await place.Authorize(verb, context)).Success;
+        => await place.Authorize(verb, context) == null;
 
     [Test]
     public async Task AHolderSayingYes_GivesNothingInItsStores()
@@ -105,7 +105,7 @@ public class StoreDeniedTests
         foreach (var verb in new[] { Verb.read, Verb.write, Verb.delete })
         {
             var asked = await Place(app, place).Authorize(verb, app.actor.list.User.Context);
-            await Assert.That(asked.Error is global::app.error.StoreDenied).IsTrue().Because($"{verb} {place}: {asked.Error?.Message}");
+            await Assert.That(asked?.Error is global::app.error.StoreDenied).IsTrue().Because($"{verb} {place}: {asked?.Error?.Message}");
         }
     }
 
@@ -162,7 +162,7 @@ public class StoreDeniedTests
         var place = Place(app, Keys);
 
         bool trusted;
-        global::app.data.@this read;
+        global::app.data.@this? read;
         await using (context.call.Push(goal, await context.call.Setting()))
         {
             trusted = global::app.type.item.path.@this.AskedByOs(context);
@@ -170,7 +170,7 @@ public class StoreDeniedTests
         }
 
         await Assert.That(trusted).IsTrue().Because("the frame is a goal that ships with plang");
-        await Assert.That(read.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(read?.Error?.Key).IsEqualTo("PermissionDenied");
     }
 
     // the os folder is read and run by any app; its stores (a checkout's os/.data) are not
