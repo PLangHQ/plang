@@ -8,7 +8,7 @@ read, makes a permission last for the run unless the step says longer, asks an o
 (stage 5) lets only the path reach the disk.
 
 ## What was done
-Tests for rows 1 to 48 and 50 to 96, but for 36 (dropped), 38 and 49 (the coder's) and 39 (not mine). The "Today" column of
+Tests for rows 1 to 48 and 50 to 98, but for 36 (dropped), 38 and 49 (the coder's) and 39 (not mine). The "Today" column of
 `architect/plan/test.md` says what each run showed. Nothing under `PLang/` or `os/` was touched.
 
 | Rows | File (`PLang.Tests/Modules/App/Modules/permission/`) |
