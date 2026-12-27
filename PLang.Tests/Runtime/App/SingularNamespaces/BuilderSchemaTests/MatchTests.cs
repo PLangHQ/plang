@@ -616,6 +616,29 @@ public class MatchTests
         }
     }
 
+    // A text made of the step's own pieces isn't invented (schema row 35, 219); a piece the step doesn't write still is,
+    // and is named.
+    [Test]
+    [Arguments("add \" world\" to %note%", "variable.set(Name=%note%, Value=\"%note% world\")", null)]
+    [Arguments("add \" world\" to %note%", "variable.set(Name=%note%, Value=\"%note% friend\")", "%note% friend")]
+    [Arguments("add \" world\" to %note%", "variable.set(Name=%note%, Value=\"%other% world\")", "%other%")]
+    [Arguments("set %name% = %first% + \" \" + %last%", "variable.set(Name=%name%, Value=\"%first% %last%\")", null)]
+    public async Task ATextOfTheStepsOwnPieces_IsNotInvented(string step, string answer, string? refused)
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step(step));
+        await Picked(goal, app.actor.list.System.Context, (0, "variable.set"));
+
+        var result = await Match(goal, "[0] " + answer, app.actor.list.System.Context);
+
+        if (refused == null) await result.IsSuccess();
+        else
+        {
+            await result.IsFailure();
+            await Assert.That(result.Error!.Message).Contains(refused);
+        }
+    }
+
     // A number the step writes is one of its markers: an answer that drops it (no Operator, no Right) is refused,
     // never taken silently.
     [Test]
