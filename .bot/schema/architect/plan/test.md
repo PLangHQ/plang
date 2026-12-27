@@ -490,6 +490,7 @@ The build says no only when it is sure. A stop that is wrong is worse than one l
 | 30 | what the walk knows after `if %country% is "IS", set %vat% = 0.24, else set %vat% = 0.25` on one line (189, 200, 213): `%vat%`, and a variable the step didn't set | `%vat%` isn't known, the other is as before |
 | 31 | a field handed on (216), with `%order%` set as a schema's: `foreach %order.items%, write out %item.nme%` on one line; `set %address% = %order.address%`, then `write out %address.stret%`; each beside it with the right name; both again where an `anyOf` option says more of the rows, or of the address, with a name only the option has | the build stops the wrong names, in the words the run has; every other one builds |
 | 32 | a name in brackets (216): `%form["a"].phnoe%` beside `%form["a"].b%`, with `additionalProperties` in the file and without; `%form["nope"]%` where the file closes its fields; `%form[%key%].phnoe%`; `%form.items["0"].name%` | stops, as `%form.a.phnoe%` does; builds; stops; builds, since the key isn't known; what the run does |
+| 33 | an empty text judged as the real one (217): a loop over a list of texts, with `range from 1 to %item%` in it; `join %digits%, write to %n%`, then `range from 1 to %n%`; `run "nproc", write to %n%`, then the same; beside them a list handed to a number | the first three build; the last still stops |
 
 
 ## The plang tests, in words (62)
