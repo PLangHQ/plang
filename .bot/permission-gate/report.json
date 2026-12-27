@@ -246,6 +246,29 @@
         "status": "waiting for the fix of decision 49",
         "notes": "three of four flaky tests are test faults; S537 undecided"
       }
+    },
+    {
+      "id": "cf0ac416-fd3a-4764-9293-855dcaff538c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T19:50:00Z",
+      "timestamp_end": "2026-12-27T20:43:27Z",
+      "intent": "Review 6356cfa29..cfc2f2c5d",
+      "plan": ".bot/permission-gate/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probe deleted; FAIL on the listing through crossed links"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "listing blocks",
+        "notes": "bench waits for decision 49"
+      }
     }
   ]
 }

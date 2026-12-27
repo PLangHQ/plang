@@ -1,3 +1,5 @@
 # codeanalyzer on permission-gate
 
-**v1:** review of 3911f1222..6356cfa29 (`v1/report.md`): FAIL on the unpack clearing a file before writing it (37). Open for me: the bench row, `List` from the 35 commit, the 36/37 commits. Earlier: the compound-names sweep (`compound-names.md`).
+**v2** (`v2/report.md`): 6356cfa29..cfc2f2c5d, FAIL: a recursive listing with crossed links does not finish. Next: List and the file verbs after decision 49, then the bench.
+
+**v1** (`v1/report.md`): the branch, FAIL on the unpack (37, fixed by 15fb78bb6). Earlier: `compound-names.md`.
