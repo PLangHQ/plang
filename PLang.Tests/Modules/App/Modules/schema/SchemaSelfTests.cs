@@ -39,12 +39,12 @@ public class SchemaSelfTests : SchemaFixture
         var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
 
         await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
-        var caught = await Held("caught");
+        var refused = await IsSet("caught");
         // many `allOf` are one schema once read: the value is taken. For the others it is checked (and it fits), or
         // refused as nested too deep, by how much stack the machine has
-        if (part == "allOf" || caught is null) await Assert.That(await IsSet("form")).IsTrue().Because($"caught: {caught}");
-        else await Assert.That(caught).Contains("deep");
-        if (part == "allOf") await Assert.That(caught).IsNull();
+        if (part == "allOf") await Assert.That(refused).IsFalse().Because($"caught: {await Held("caught")}");
+        if (refused) await Assert.That(await Held("caught")).Contains("deep");
+        else await Assert.That(await IsSet("form")).IsTrue();
     }
 
     [Test]
