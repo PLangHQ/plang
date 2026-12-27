@@ -573,9 +573,15 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     /// <summary>What <paramref name="type"/> answers for <paramref name="item"/>, the value the walk stands at. Nothing is
-    /// told.</summary>
+    /// told, unless the value and its schema together are nested deeper than the stack is.</summary>
     internal async System.Threading.Tasks.ValueTask<Answer> Fit(global::app.type.@this type, item.@this item)
     {
+        // a stack that overflows can't be caught, and ends the process
+        if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            Deeper("is nested too deep to check by its schema");
+            return new(null, []);
+        }
         var kept = (_root ?? this)._answer ??= new(new Same());
         var key = (type, item, Place());
         if (kept.TryGetValue(key, out var known)) return known;
@@ -696,19 +702,21 @@ internal sealed class @this(global::app.actor.context.@this context)
     // Where a type says why it refuses a value; one for the walk until a type has.
     private global::app.data.@this? _refusal;
 
+    // The value the walk stands at is too deep to walk. No part can say whether it fits, so the value is refused whichever
+    // part asked.
+    private void Deeper(string message)
+    {
+        Problem.Add(Place(), "type", message);
+        _root?.Problem.Add(Place(), "type", message);
+    }
+
     // The value of the field `name`, or of the row `at`, made a `type`.
     private async System.Threading.Tasks.ValueTask<item.@this?> Inside(global::app.type.@this type, item.@this item, string? name, int at = 0)
     {
         _place.Add((name, at));
         // counted before it is walked: what is sent could be nested deeper than the stack is
         var isDeeper = _place.Count >= field.@this.Deepest && !item.IsLeaf;
-        if (isDeeper)
-        {
-            var deeper = $"is nested deeper than {field.@this.Deepest}";
-            Problem.Add(Place(), "type", deeper);
-            // no part can say whether it fits, so the value is refused whichever part asked
-            _root?.Problem.Add(Place(), "type", deeper);
-        }
+        if (isDeeper) Deeper($"is nested deeper than {field.@this.Deepest}");
         item.@this? made = null;
         if (!isDeeper && (_root == null || item.IsLeaf)) made = await Start(type, item);
         // inside a part, what is there may be asked by each part and at each level: it is answered once
