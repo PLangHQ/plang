@@ -30,9 +30,17 @@ The question names what is asked for first and the asking app last, by the folde
 
 A permission is for one place and one verb (`read`, `write`, `delete`, `execute`). Read never covers execute. With no one to answer, nothing is given and the step fails.
 
+A yes to a folder covers what it holds for a step that takes the folder whole: `copy`, `move`, `delete`, `pack` and a recursive `list`. A step that names one file in the folder asks about that file, unless a permission with a wildcard covers it. A link that leads out of the folder is asked about on its own where a step follows it.
+
 After a yes the step goes on by itself. A step can handle a no with `on error`.
 
 Nobody is asked about a path that holds a wildcard, about a path (or an asking app's folder) holding a `"` or a character that changes how the text around it shows, or about a place in `.data`. Those are refused.
+
+## What an app's events can do
+
+Asking is a step like any other, so an app's events run around it, and an app can replace the goal that handles a refusal. They can see the question, ask for a permission, have the check tried again, and refuse. They can't turn a no into a yes: cancelling the check, ignoring the error or recovering from it leaves the step refused with `PermissionDenied`, because only a permission the holding app gave opens a place.
+
+Two things are trusted further. A DLL the app loads itself can answer anything, as it can do anything else your user can. And the app that answers for a place may give it without asking anyone, the root app too.
 
 ## Changing how an app asks or answers
 

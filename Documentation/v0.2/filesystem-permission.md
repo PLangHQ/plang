@@ -1,6 +1,6 @@
 # Filesystem Permission
 
-The gate between PLang code and the host's files. Every path verb runs `path.Authorize(verb)` before any I/O (`PLang/app/type/item/path/this.Authorize.cs`). Access follows the app, never the actor, and the runtime asks nobody: the gate answers ok or `PermissionDenied`.
+The gate between PLang code and the host's files. Every path verb runs `path.Authorize(verb, context)` before any I/O (`PLang/app/type/item/path/this.Authorize.cs`). Access follows the app, never the actor, and the gate asks nobody itself: it answers the place it judged, or the answer to hand back whole (a refusal, or a question that waits for its answer).
 
 The user's side is in `docs/modules/permission.md` and `doc/files-and-permissions.md`.
 
@@ -8,15 +8,31 @@ The user's side is in `docs/modules/permission.md` and `doc/files-and-permission
 
 ```
 1. Place: where the verb acts (see "Where a verb is judged"). A place the gate can't tell (its links loop, or run past 40) is LinkLoop (403), at every door.
-2. Standing(verb, place): in the app's folder, every verb; in the os folder, read and execute. Never in an app's stores. → Ok
+2. Standing(verb, place): in the app's folder, every verb; in the os folder, read and execute. Never in an app's stores. → the place
 3. An app's stores → PermissionDenied (StoreDenied), never asked, never given
-4. named && AskedByOs → Ok (a step of a goal that ships with plang, naming the path itself)
-5. permission.check → Ok, or PermissionDenied carrying the path and the verb
+4. named && AskedByOs → the place (a step of a goal that ships with plang, naming the path itself)
+5. permission.check, with its events → a refusal, or a waiting question, is the gate's answer
+6. it said ok: the permission module's own check, asked with no event around it → the place, or PermissionDenied
 ```
 
 Step 4 is the trust of what ships with plang, by the asking step's own goal (`this.Authorize.cs`, `AskedByOs`), never a goal further up the call. A path such a goal was handed (a parameter, a variable) is judged as any other; only the running app's anchors (`%!app.filesystem.root%`, `%!app.filesystem.os%`) may stand in what it names.
 
-Step 5 goes through the composed action, so `permission.check` is an ordinary action with its events around it. The path verbs call the gate; so do the terminal, browser, screen and file-channel doors that need a raw path (see `bans.md`, "System.IO").
+Step 5 goes through the composed action, so `permission.check` is an ordinary action with its events around it. **An event may see the question, ask for a permission, have the check tried again, and refuse; it never turns a no into a yes.** A cancel, an ignored error, a recovery or a replaced `system/event/PermissionDenied.goal` can leave step 5 answering ok, so step 6 asks the permission module again, directly, for the same place and verb, and that answer opens the place. A permission given during step 5 is found there, one for this run too, so the person is asked once. A step's own `check permission` answers what its events say and opens nothing. A provider an app loads itself (`code.load`) can answer anything: a loaded DLL is past every gate.
+
+The path verbs call the gate; so do the terminal, browser, screen and file-channel doors that need a raw path (see `bans.md`, "System.IO"). Its answer is read one way, `(await path.Authorize(…)).Use<place>(…)`, never by its `Success` alone, which a waiting question also has.
+
+## The place the gate allowed is the place touched
+
+The gate's yes for a file is a `path.file.place` (`path/file/place/this.cs`): where the path led when it was judged. The disk (`path/file/filesystem/this.cs`) takes a place and nothing else, so nothing is touched that wasn't judged. Two build errors hold this:
+
+- **PLNG007**: only a path calls a filesystem's methods. They ask no permission. Its folders (`root`, `os`, `folder`) are paths, and anyone's to read.
+- **PLNG008**: only the gate makes a place, and a place makes the ones for what is under it.
+
+A link can be moved after the answer, so the disk looks as it acts. What is opened is asked where it is once it is open, before anything is read or emptied. What the OS does by name (a delete, a rename, a new file, folder or link, a listing, a stat) is done in the folder held open. A file replaced while it is open is still the judged one; one renamed away, as a log being rotated is, is opened again, a few times at most. Anything else answers `PlaceMoved` (403). A program, a library, the database and Chromium open by name themselves, so their door calls `filesystem.Look(place)` right before.
+
+These looks are Linux only. On Windows and macOS a link moved after the gate's answer is not seen.
+
+A filesystem can be replaced: its methods are `protected internal` and overridable, and `Look` is there for one written outside plang.
 
 ## The permission
 
@@ -56,7 +72,7 @@ A refusal becomes a question through an event, not inside the gate. `os/system/e
 
 `permission.request` hands the error to its own `Request`. A consent said no to, a store refusal, a path nobody is asked for (a wildcard, or a character that changes how the text around it shows) and an app in a folder that isn't legible all answer themselves. Otherwise the provider finds the app the place is in and runs its `/system/permission/HandlePermissionDenied` as that app's System, handed `%identity%` (the asker's public key alone), `%path%`, `%verb%` and `%folder%`. What it returns is kept in the asking app (`Keep`), and the failed action runs again.
 
-An app replaces either goal with a file of its own. The root reads `/system/` from the os folder only, so no file changes its handler: a top-of-drive `/system/` belongs to whoever can write there, not to an app.
+An app replaces either goal with a file of its own. The app that answers for a place may give it without asking anyone, the root too. The root reads `/system/` from the os folder only, so no file of an app's changes its handler: a top-of-drive `/system/` belongs to whoever can write there, not to an app.
 
 A missing handler is a 404, carried in the retry's `PermissionDenied`.
 
@@ -64,7 +80,7 @@ A missing handler is a 404, carried in the retry's `PermissionDenied`.
 
 `.data/` holds an app's stores, its identities' keys among them. A step's file verbs are refused there, for any app's stores; plang's stores open their files through a kind of path only they hold (`path/file/store/`). A link anywhere from `.data` down is refused with `StoreDenied`, and no app is born in a folder named `.data` (`apps.md`). The name counts as a disk opens it: in any case, cut at a `:`, trailing dots and spaces dropped.
 
-A move never carries a folder that holds a stores' folder, whether the stores are there yet or not.
+A move never carries a folder that holds a stores' folder, whether the stores are there yet or not. A listing and a pack leave stores' folders out.
 
 The folder a store's database is in is its owner's alone: opening the store sets it to 0700 (`store/sqlite/this.cs`). The mode is on the folder, not the file, so it covers the `-wal` and `-shm` files. On Windows nothing is set.
 
@@ -96,8 +112,13 @@ The gate judges a verb where the OS acts for it. The door that does the act name
 - **A trailing separator names no other place.** `dl/` is the entry `dl`.
 - **Deleting a folder link removes the link alone.**
 - **A file is a tree of one.** A file copied or moved into an existing folder is judged as that one entry under the folder's landing.
-- **A link in a tree is an entry of its own.** A copy re-creates it, a delete removes it, a move renames it; nothing reads through it.
-- **Check all, then do.** A copy, a move or a recursive delete asks the gate about every entry it touches, both ends, before anything is touched. One refused entry refuses the whole verb. `list` leaves out the entries the gate refuses.
+- **To a copy, a move, a delete and a pack, a link in a tree is an entry of its own.** A copy re-creates it, a delete removes it, a move renames it, a pack packs it as the link; none reads through it.
+- **A recursive listing goes through a link to a folder.** One that leads outside the app asks about the place it leads to; with a no the folder is skipped. Each folder is gone through once, however many links lead to it, and one that leads to a folder above the one listed is skipped. `%files!skipped%` names each folder left out, those the OS won't open included. The folder the step names itself is an error when it can't be read. A link that leads nowhere isn't listed.
+- **A yes to a folder covers what it holds** for a step that takes the folder whole: a copy, a move, a delete, a pack, a recursive listing. An entry that a link leads out of the folder, or one in an app's stores, goes through the gate itself. A step that names one file in a folder asks about that file.
+- **Check all, then do.** A copy, a move or a recursive delete asks the gate about every entry it touches, both ends, before anything is touched. One refused entry refuses the whole verb.
+- **What an overwrite takes away is a delete.** A folder moved over a folder asks `delete` for every entry that goes, before anything is touched, and neither may hold the other (`MoveOverItself`).
+- **A program named by its path is asked about (`execute`) before anyone looks for it.** A bare name is looked for on the machine's PATH first.
+- **A pattern that names a folder** (`../*`, `in/*.txt`) lists that folder, asked by its own gate.
 - **The anchors are landed once.** `app.filesystem.root`, `.os` and the stores' folder are paths, each landed once and kept for the app. Containment is the path's `IsUnder`: the folder itself, or a location past a separator (`/root2` is not under `/root`).
 - **An unpacked link points inside its folder.** An archive unpack refuses a link whose target leaves the folder it was made in.
 
@@ -110,8 +131,11 @@ They hold for plang's own steps. A program or DLL an app runs or loads from its 
 | What | Where |
 |---|---|
 | The gate | `PLang/app/type/item/path/this.Authorize.cs` |
+| The gate's yes for a file, and what an entry under it gets | `PLang/app/type/item/path/file/this.Authorize.cs`, `path/file/place/this.cs` |
 | Where a file verb acts (`Location`, `Spot`, the transfer walk) | `PLang/app/type/item/path/file/this.Operations.cs` |
+| The disk, the looks, the folder held open | `PLang/app/type/item/path/file/filesystem/this.cs` |
+| A folder, `%!app.filesystem.folder.list%` | `PLang/app/type/item/path/file/folder/this.cs` |
 | `check`, `give`, `request` and the provider | `PLang/app/module/permission/` |
 | The refusals | `PLang/app/error/PermissionDenied.cs`, `StoreDenied.cs` |
 | The shipped goals | `os/system/event/PermissionDenied.goal`, `os/system/permission/HandlePermissionDenied.goal` |
-| Tests | `PLang.Tests/Modules/App/Modules/permission/`, `test/plan/identity/` |
+| Tests | `PLang.Tests/Modules/App/Modules/permission/`, `test/plan/identity/`, `test/plan/permission-gate/` |

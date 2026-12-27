@@ -509,6 +509,35 @@
         "health": "cuts listed",
         "notes": "architect rules"
       }
+    },
+    {
+      "id": "5dcf020c-277d-4ea0-8c6e-a02d80ac0e3f",
+      "bot": "docs",
+      "timestamp_start": "2026-12-27T22:00:00Z",
+      "timestamp_end": "2026-12-27T23:00:00Z",
+      "intent": "Docs for permission-gate",
+      "before": {
+        "assumptions": "Code settled but for cost",
+        "risk": "a page claiming what the code doesn't do"
+      },
+      "plan": ".bot/permission-gate/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2",
+            "docs/modules/permission.md",
+            "doc",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "claims read in the code; save-in-place also run"
+        }
+      ],
+      "after": {
+        "status": "docs done, merge waits for the auditor"
+      }
     }
   ]
 }

@@ -18,7 +18,7 @@ Plain bytes land as they are, whatever the file is called: a file read `as binar
 
 ## The app's stores
 
-`.data/` holds an app's settings, stored permissions and identities, its private key among them. A step's file actions are refused there with `PermissionDenied`, for any app's `.data`, and nobody is asked. An app reaches its own stores through the steps that keep things.
+`.data/` holds an app's settings, stored permissions and identities, its private key among them. A step's file actions are refused there with `PermissionDenied`, for any app's `.data`, and nobody is asked. An app reaches its own stores through the steps that keep things. A listing and a `pack` of a folder leave the stores out.
 
 `.data` can't be a link; to keep an app's data elsewhere, link the whole app folder. No app can sit in a folder named `.data`.
 
@@ -31,6 +31,12 @@ Allow an app to read "//data/photo.jpg"? The app in "//apps/photos" asks for it.
 ```
 
 `y` lasts for the run, `a` is stored, `n` refuses, and a length in words is shown back to you and given only on your `y`. With nobody to answer, nothing is given. A permission is for the one place and verb asked. A stored one is signed with the holding app's key and lives in the asking app's `.data`; no step revokes it.
+
+A yes to a folder covers what it holds for a step that takes the folder whole (a copy, a move, a delete, a `pack`, a recursive listing). A move with `overwrite` onto a folder deletes what was there, so it asks for that as a delete.
+
+An app's own goals and events run around the asking, and can refuse, but none of them can turn a no into a yes ([what an app's events can do](../docs/modules/permission.md)).
+
+On Linux a link that is moved after you said yes doesn't lead the step somewhere else: it stops with `PlaceMoved`. On Windows and macOS this isn't looked for.
 
 ## What plang's file rules do not cover
 

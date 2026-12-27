@@ -1,0 +1,20 @@
+{
+  "reviewer": "docs",
+  "branch": "permission-gate",
+  "timestamp": "2026-12-27T23:00:00Z",
+  "reviewed_version": "v1",
+  "summary": "The gate, the place, listing, grants and writes documented and checked against the code.",
+  "stats": { "gaps_found": 8, "gaps_filled": 8, "docs_updated": 13, "docs_created": 0 },
+  "changes": [
+    { "id": 1, "type": "architecture-doc", "action": "updated", "file": "Documentation/v0.2/filesystem-permission.md", "description": "The gate's two asks, the place, listing through links, folder grants, overwrite as delete" },
+    { "id": 2, "type": "consistency", "action": "updated", "file": "Documentation/v0.2/bans.md", "description": "AuthGate gone; PLNG007, PLNG008; .Absolute through the place and Look" }
+  ],
+  "findings": [
+    { "id": 1, "severity": "minor", "category": "inconsistency", "file": "os/system/modules/file/module.guide.md", "issue": "The brief said a save replaces the file whole; it writes into the file", "resolution": "filled", "detail": "The page says what the code does" }
+  ],
+  "claude_md_proposals": [
+    { "from_bot": "architect", "target": "/CLAUDE.md", "decision": "applied", "reason": "v2; matches the code" },
+    { "from_bot": "architect", "target": "/CLAUDE.md", "decision": "rejected", "reason": "v1; replaced by v2" }
+  ],
+  "character_proposals": []
+}
