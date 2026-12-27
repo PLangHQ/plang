@@ -174,13 +174,14 @@ public class SchemaRefTests : SchemaRuleFixture
 
     /// <summary><paramref name="chosen"/>, of <paramref name="count"/> rows, takes no more than 24 times what
     /// <paramref name="ordinary"/> takes for an eighth of them.</summary>
-    private async Task Grows(System.Func<int, object> ordinary, int count, object chosen, System.Func<Task>? work = null)
+    private async Task Grows(System.Func<int, object> ordinary, int count, object chosen, System.Func<Task>? work = null,
+        double least = 0.25)
     {
         await Seconds(ordinary(1_000), within: 300);
         var small = await Seconds(ordinary(count / 8), within: 300);
         // never less than 6 seconds: a full run slows the quick ones well past what the small run shows of it, and the
         // quickest fault, the dates', takes 12
-        var bound = 24 * System.Math.Max(small, 0.25);
+        var bound = 24 * System.Math.Max(small, least);
 
         var big = await Seconds(chosen, within: (int)System.Math.Ceiling(bound), work);
 
@@ -197,7 +198,9 @@ public class SchemaRefTests : SchemaRuleFixture
     {
         Field(UniqueWholes);
 
-        await Grows(Wholes, 100_000, Wholes(100_000));
+        // never less than 60 s: 0.5 s here, several on a machine at a tenth of its speed; every row compared with every
+        // other takes more than 6 minutes
+        await Grows(Wholes, 100_000, Wholes(100_000), least: 2.5);
     }
 
     [Test]
@@ -210,7 +213,7 @@ public class SchemaRefTests : SchemaRuleFixture
             {
                 await Refused("%big%", Rule);
                 await HasProblem("v", "uniqueItems");
-            });
+            }, least: 2.5);
     }
 
     // ── 19a: different numbers with one hash (56) ──
