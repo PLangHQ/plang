@@ -61,6 +61,14 @@ Start
 - call /plan/schema/module/llm/query/AShapeSaidInWords
 / stage 5: a createUser kept and resumed is still one
 - call /plan/schema/module/snapshot/resume/AKeptUserIsStillOne
+/ plain json written to plang's own format and read again is still the data that came in
+- call /plan/schema/module/file/read/ADictReadFromAPlangFile_IsStillADict
+/ a `type` and a `value` in the developer's own data are two fields like any other
+- call /plan/schema/module/file/read/ADictWithATypeAndAValue_StaysADict
+/ a `file` written into somebody's json is data: written out again it is what came in, never the app's own file
+- call /plan/schema/module/file/read/ASentFile_GoesOutAsItCame
+/ a goal written into somebody's json is data: calling it stops, and no step of it runs
+- call /plan/schema/module/file/read/ASentGoal_IsNotRun
 / stage 8: a goal that never names the schema asks `is createUser` of what its caller made
 - call /plan/schema/module/condition/if/IsItsSchemaInACalledGoal
 / stage 7: a sensitive field is a secret
