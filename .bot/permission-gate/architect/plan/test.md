@@ -136,10 +136,10 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 82 | `pack` of a folder outside the app, with folders and files in it: one question, as a copy asks | run: red, 6 questions, one per folder and file | C# |
 | 83 | `pack` of the app's own folder: it succeeds, and no store is in the archive, a sub app's neither | run: green, tar and zip | C# |
 | 84 | `pack` of a folder with a link that leads into an app's stores: the archive holds the link as it is written, and nothing of the stores | run at abd967c7c: green, tar and zip | C# |
-| 85 | Four writers replacing one file while four read it: every read gets one version whole, and none is refused | run: red, 43 to 65 of 16000 refused as `PlaceMoved` over three runs, writes among them | C# |
-| 86 | A link moved to a file beside it whose name is the judged one's with ` (deleted)` after it: refused | run: green, read and write | C# |
-| 87 | A place that moved before a delete, a read, a stream's write, a listing, a copy: the verb answers `PlaceMoved` as its error, and throws nothing | run: red, all five throw an `AppException` | C# |
-| 88 | A file renamed away and a new one put in its place, over and over, while four read it and one appends to it: none is refused as `PlaceMoved`; a read may find no file in between | run: red. Refused as `PlaceMoved` over three runs: 33 to 75 of 16000 reads, 149 to 292 of 4000 appends | C# |
+| 85 | Four writers replacing one file while four read it: every read gets one version whole, and none is refused | run at 7d621841d: green | C# |
+| 86 | A link moved to a file beside it whose name is the judged one's with ` (deleted)` after it: refused | run at 7d621841d: green, read and write | C# |
+| 87 | A place that moved before a delete, a read, a stream's write, a listing, a copy: the verb answers `PlaceMoved` as its error, and throws nothing | run at 7d621841d: green, all five | C# |
+| 88 | A file renamed away and a new one put in its place, over and over, while four read it and one appends to it: none is refused as `PlaceMoved`; a read may find no file in between | run at 7d621841d: green | C# |
 | 89 | A folder that another loop swaps, over and over, for a link to a folder nobody gave, while a step deletes and moves a file in it: the other folder's files are all there, unchanged, after every try | run: red. Won of 1000, three runs: delete 64 to 99, move 59 to 85 | C# |
 | 90 | The same swapping, while a step saves a new file, makes a folder, makes a link: nothing new is in the other folder, an empty file neither | run: red. Made in the other folder of 1000, three runs: file 107 to 133, folder 90 to 96, link 39 to 51 | C# |
 | 91 | The same swapping, while a step lists the folder: every answer names the folder's own files or is refused, never the other's | run: red. The other folder listed 40 to 69 times of 1000 | C# |
