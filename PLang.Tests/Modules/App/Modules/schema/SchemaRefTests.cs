@@ -220,10 +220,10 @@ public class SchemaRefTests : SchemaRuleFixture
 
     private const string UniqueNumbers = "{\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"uniqueItems\": true}";
 
-    private Task Sent(IEnumerable<string> rows)
+    private Task Sent(IEnumerable<string> rows, double least = 0.25)
     {
         Field(UniqueNumbers);
-        return Grows(Wholes, 100_000, List(rows));
+        return Grows(Wholes, 100_000, List(rows), least: least);
     }
 
     [Test] // .NET's hash of a double is its two halves xor each other: the same halves give 0, whatever they are
@@ -238,19 +238,22 @@ public class SchemaRefTests : SchemaRuleFixture
         await Sent(doubles.Select(number => Invariant(number, "R")));
     }
 
-    [Test] // a long's hash folds the same way, and these are all 0 by it
+    // a long's hash folds the same way, and these are all 0 by it. Never less than 60 s, as its sister: 0.5 to 1.2 s here,
+    // and under a full run it has passed 6; with .NET's own hash of a long, every row is compared with every other (242)
+    [Test]
     public async Task S219a_WholeNumbersThatLandTogether_TakeSeconds()
-        => await Sent(Enumerable.Range(1, 100_000).Select(i => Invariant(((long)i << 32) | (uint)i)));
+        => await Sent(Enumerable.Range(1, 100_000).Select(i => Invariant(((long)i << 32) | (uint)i)), least: 2.5);
 
     // ── 19b: two halves chosen against HashCode.Combine (63) ──
     // Combine's seed only shifts where such values land, never whether they land together.
 
-    private static IEnumerable<ulong> Chosen()
+    // `one` is which hash they land on: each is 131,072 values with a hash of their own
+    private static IEnumerable<ulong> Chosen(uint one = 0)
     {
         for (uint j = 0; j < 131_072; j++)
         {
             var low = unchecked((j << 15) * 2828982549u);
-            var high = unchecked((0u - j * 668265263u) * 2828982549u);
+            var high = unchecked((one - j * 668265263u) * 2828982549u);
             yield return ((ulong)high << 32) | low;
         }
     }
@@ -290,9 +293,10 @@ public class SchemaRefTests : SchemaRuleFixture
     [Test, Explicit]
     public async Task Alone_ChosenDates()
         => await Taken("{\"type\": \"string\", \"format\": \"date-time\"}",
-            Chosen().Where(bits => bits <= (ulong)System.DateTime.MaxValue.Ticks)
+            Chosen().Concat(Chosen(1)).Where(bits => bits <= (ulong)System.DateTime.MaxValue.Ticks)
                 .Select(bits => "\"" + Invariant(new System.DateTime((long)bits, System.DateTimeKind.Utc), "O") + "\""),
-            // 22,424 of them, so fewer comparisons than the others: 12 seconds with one hash, under 1 without
+            // about one in six is a date, so two hashes' worth of them, some 22,000 each: with one hash for each, twice the
+            // 9 to 22 seconds one of them takes in Release, against 6; under 1 without (242)
             i => "\"" + Invariant(System.DateTime.UnixEpoch.AddSeconds(i), "O") + "\"");
 
     [Test]
