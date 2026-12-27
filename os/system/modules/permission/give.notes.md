@@ -1,5 +1,6 @@
 - `Verbs` named none: read.
-- A path holding a wildcard (`*`, `?`) gives every path it matches; any other gives that path alone.
+- A path holding a wildcard (`*`, `?`) gives every path it matches; any other gives that path.
+- A folder given without a wildcard also covers what it holds for a step that takes the folder whole (copy, move, delete, pack, recursive list); a step naming one file in it needs that file or a wildcard.
 - `Path` starting with `//` is a place on the disk; starting with `/` is under the app's folder. A permission counts only when the app the place is in signed it: one this app gives for a place outside its folder counts for nothing.
 - The answer is the path, its permission carried on it (`%x!permission%`), signed. Giving does not keep it anywhere.
 - A step that names no period gives for the asking run only: held in memory, never stored. Nothing is written for it.

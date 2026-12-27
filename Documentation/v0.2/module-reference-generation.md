@@ -332,7 +332,7 @@ List files in a directory matching an optional glob pattern, optionally recursin
 | Pattern | `matching '<glob>'` | text | no | * | which files come back, as a glob |
 | Recursive | `recursive` | bool | no | false | whether sub-folders are searched too |
 
-**Returns:** a list of `path` values. On what a step wrote it to, `%files!skipped%` is the list of folders a recursive listing didn't look in (one that can't be read, one the person said no to, or a link that leads back to a folder it is in), empty when there is none.
+**Returns:** a list of `path` values. On what a step wrote it to, `%files!skipped%` is the list of folders a recursive listing didn't look in (one that can't be read, one the person said no to, or a link that leads to a folder above the one listed), empty when there is none.
 
 ## move
 Move or rename a file from Source to Destination, optionally overwriting the target
