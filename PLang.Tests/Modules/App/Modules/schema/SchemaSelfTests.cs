@@ -55,6 +55,29 @@ public class SchemaSelfTests : SchemaFixture
     public Task S837_ASchemaAndAValueDeepTogether_NeverEndsTheProcess(string part)
         => Alone<SchemaSelfTests>(nameof(S837_Deep_Inside), memory: 1L << 31, which: part);
 
+    // ── stage 8, row 39 (229): the refusal comes soon. The error passes thousands of methods, and takes a minute to
+    // pass them unless its trace is started over on the way ──
+
+    [Test, Explicit]
+    public async Task S839_Soon_Inside()
+    {
+        Node("not", 45);
+        await Ctx.Variable.Set("request", Value(58));
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
+        clock.Stop();
+
+        await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
+        await Assert.That(await IsSet("caught")).IsTrue().Because("out of stack, so it is refused");
+        await Assert.That(await Held("caught")).Contains("deep");
+        // 0.4 s when the trace starts over, 57 s when it doesn't
+        await Assert.That(clock.Elapsed).IsLessThan(TimeSpan.FromSeconds(20));
+    }
+
+    [Test]
+    public Task S839_TheRefusal_ComesSoon() => Alone<SchemaSelfTests>(nameof(S839_Soon_Inside), memory: 1L << 31);
+
     // ── beside it, 5 at each level and a value 20 deep: checked as any other ──
 
     [Test]
