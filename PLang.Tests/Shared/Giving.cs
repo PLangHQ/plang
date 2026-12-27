@@ -10,17 +10,13 @@ namespace PLang.Tests;
 /// </summary>
 public static class Giving
 {
-    // permission-gate stage 3 turns `give` round: named with no period it is for the run, and `Always` takes `Run`'s
-    // place. A test says which it means, written as the catalog of the day takes it, so what it asserts holds on both
-    // sides of the change.
+    // a give that names no period is for the run; a test says which it means
 
     /// <summary>The options that make a <c>give</c> last for good.</summary>
-    public static (string name, object? value)[] ForGood(this global::app.actor.context.@this context)
-        => context.App.Module("permission")["give"]!.Property["Always"] != null ? [("Always", true)] : [];
+    public static (string name, object? value)[] ForGood(this global::app.actor.context.@this context) => [("Always", true)];
 
-    /// <summary>The options that make a <c>give</c> last for the run alone.</summary>
-    public static (string name, object? value)[] ForTheRun(this global::app.actor.context.@this context)
-        => context.App.Module("permission")["give"]!.Property["Run"] != null ? [("Run", true)] : [];
+    /// <summary>The options that make a <c>give</c> last for the run alone: none.</summary>
+    public static (string name, object? value)[] ForTheRun(this global::app.actor.context.@this context) => [];
 
     /// <summary>Gives <paramref name="app"/> permission on <paramref name="path"/> for <paramref name="verbs"/> (none:
     /// every verb), and keeps it among the app's permissions.</summary>

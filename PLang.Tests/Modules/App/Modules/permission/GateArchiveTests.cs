@@ -1,0 +1,156 @@
+using System.Formats.Tar;
+using Make = global::PLang.Tests.Shared.Make;
+using Verb = global::app.type.item.path.verb;
+
+namespace PLang.Tests.App.Modules.permission;
+
+/// <summary>permission-gate test.md rows 47, 48 and 50: what an unpack takes away is asked as a delete, an unpack that
+/// only writes asks for no more than write, and a program outside the app is asked about before anyone looks for it.</summary>
+public class GateArchiveTests : GateFixture
+{
+    private static void Write(string file, string content)
+    {
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+        System.IO.File.WriteAllText(file, content);
+    }
+
+    private static void Tar(string file, params TarEntry[] entries)
+    {
+        using var stream = System.IO.File.Create(file);
+        using var writer = new TarWriter(stream, TarEntryFormat.Pax);
+        foreach (var entry in entries) writer.WriteEntry(entry);
+    }
+
+    private static PaxTarEntry File(string name, string content)
+        => new(TarEntryType.RegularFile, name) { DataStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)) };
+
+    private static PaxTarEntry Link(string name, string target) => new(TarEntryType.SymbolicLink, name) { LinkName = target };
+
+    private global::app.goal.step.action.@this Unpack(global::app.@this app, string archive, string into)
+        => Make.Action(User(app), "archive", "unpack", ("Value", Place(app, archive)), ("Into", Place(app, into)));
+
+    // the entry the archive holds at B: a link, or a file
+    private static PaxTarEntry B(string kind) => kind == "link" ? Link("B", "elsewhere") : File("B", "new");
+
+    // ── 47 ──
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("link")]
+    [Arguments("file")]
+    public async Task AnUnpackOverAFolderHoldingAStore_IsRefused_AndNothingIsDeleted(string kind)
+    {
+        Write(At("app", "B", "kept.txt"), "kept");
+        Write(At("app", "B", ".data", "identity.key"), "the key");
+        Tar(At("app", "a.tar"), B(kind));
+
+        var result = await Does(_root, Unpack(_root, At("app", "a.tar"), At("app")));
+
+        await Assert.That(System.IO.File.Exists(At("app", "B", ".data", "identity.key"))).IsTrue()
+            .Because(result.Error?.Message ?? "it went on");
+        await Assert.That(System.IO.File.Exists(At("app", "B", "kept.txt"))).IsTrue();
+        await Assert.That(result.Error is global::app.error.StoreDenied).IsTrue().Because(result.Error?.Message ?? "it went on");
+    }
+
+    // the sub app unpacks into app/theirs/, which is its maker's and given to it for verbs
+    private async Task<global::app.data.@this> IntoTheMakers(TarEntry[] entries, params Verb[] verbs)
+    {
+        System.IO.Directory.CreateDirectory(At("app", "theirs"));
+        Tar(At("app", "sub", "a.tar"), entries);
+        await Given(_root, _sub, At("app", "theirs"), verbs);
+        await Given(_root, _sub, At("app", "theirs", "**"), verbs);
+        return await Does(_sub, Unpack(_sub, At("app", "sub", "a.tar"), At("app", "theirs")));
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("link")]
+    [Arguments("file")]
+    public async Task AnUnpackOverAFolderOutside_GivenWriteAndNotDelete_IsRefused_AndNothingIsTouched(string kind)
+    {
+        Write(At("app", "theirs", "B", "kept.txt"), "kept");
+
+        // read is given too, so the refusal can only be for the delete: what write alone does is row 48
+        var result = await IntoTheMakers([B(kind)], Verb.read, Verb.write);
+
+        await Assert.That(System.IO.File.Exists(At("app", "theirs", "B", "kept.txt"))).IsTrue()
+            .Because(result.Error?.Message ?? "it went on");
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+    }
+
+    // ── 48 ──
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task AnUnpackIntoAnEmptyFolderOutside_GivenWriteAlone_GoesThrough_AndAsksNobody()
+    {
+        var result = await IntoTheMakers(
+            [new PaxTarEntry(TarEntryType.Directory, "sub/"), File("sub/a.txt", "new"), Link("link", "sub/a.txt")], Verb.write);
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "theirs", "sub", "a.txt"))).IsEqualTo("new");
+        await Assert.That(new System.IO.FileInfo(At("app", "theirs", "link")).LinkTarget).IsEqualTo("sub/a.txt");
+        await Assert.That(Shown).DoesNotContain("Allow an app to");
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task AnUnpackOverAFileOutside_GivenWriteAlone_ReplacesIt_AndAsksNobody()
+    {
+        Write(At("app", "theirs", "a.txt"), "old");
+
+        var result = await IntoTheMakers([File("a.txt", "new")], Verb.write);
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "theirs", "a.txt"))).IsEqualTo("new");
+        await Assert.That(Shown).DoesNotContain("Allow an app to");
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("link")]
+    [Arguments("file")]
+    public async Task AnUnpackOverAFolderOutside_GivenDeleteToo_GoesThrough(string kind)
+    {
+        Write(At("app", "theirs", "B", "kept.txt"), "kept");
+
+        var result = await IntoTheMakers([B(kind)], Verb.write, Verb.delete);
+
+        await Assert.That(result.Success).IsTrue().Because($"{result.Error?.Message}\nshown: {Shown}");
+        await Assert.That(System.IO.Directory.Exists(At("app", "theirs", "B"))).IsFalse();
+    }
+
+    // ── 50 ──
+
+    // a program named by its path outside the root app: one that is there, and one that isn't
+    private string Program(bool there)
+    {
+        if (there) Write(At("outside", "program"), "#!/bin/sh\n");
+        return Place(_root, At("outside", "program")).Raw;
+    }
+
+    private Task<global::app.data.@this> Started(string program)
+        => Does(_root, Make.Action(User(_root), "terminal", "start", ("App", program)));
+
+    private int Asked(string verb) => Shown.Split("Allow an app to " + verb + " ").Length - 1;
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AProgramOutside_WithoutPermission_AnswersTheSame_WhetherItIsThereOrNot(bool there)
+    {
+        var result = await Started(Program(there));
+
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(Asked("execute")).IsEqualTo(1).Because(Shown);
+        await Assert.That(Asked("read")).IsEqualTo(0).Because(Shown);
+    }
+
+    [Test]
+    public async Task AProgramThatIsNotThere_AllowedToRun_IsNotFound_AndReadIsNeverAsked()
+    {
+        var program = Program(there: false);
+        Typed("y", "n");
+
+        var result = await Started(program);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("ProgramNotFound").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(Asked("execute")).IsEqualTo(1).Because(Shown);
+        await Assert.That(Asked("read")).IsEqualTo(0).Because(Shown);
+    }
+}
