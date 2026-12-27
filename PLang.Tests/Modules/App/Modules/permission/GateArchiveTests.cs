@@ -218,6 +218,54 @@ public class GateArchiveTests : GateFixture
         await Assert.That(Shown).DoesNotContain("Allow an app to");
     }
 
+    // ── 60: what an unpack would replace stays when the entry can't be read ──
+
+    [Test]
+    public async Task ATarCutShortInTheEntryThatWouldReplaceAFile_LeavesTheFileAsItWas()
+    {
+        Write(At("app", "into", "a.txt"), "mine");
+        var whole = At("app", "whole.tar");
+        Tar(whole, File("a.txt", new string('x', 8192)));
+        // the entry's header and the first of its content, then nothing
+        System.IO.File.WriteAllBytes(At("app", "cut.tar"), System.IO.File.ReadAllBytes(whole)[..3072]);
+
+        var result = await Does(_root, Unpack(_root, At("app", "cut.tar"), At("app", "into")));
+
+        await result.IsFailure();
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "a.txt"))).IsEqualTo("mine");
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(At("app", "into")).Select(System.IO.Path.GetFileName))
+            .IsEquivalentTo(new[] { "a.txt" });
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkUnpackedOverAFile_ReplacesTheFile()
+    {
+        Write(At("app", "into", "a.txt"), "mine");
+        Write(At("app", "into", "other.txt"), "other");
+        Tar(At("app", "a.tar"), Link("a.txt", "other.txt"));
+
+        var result = await Does(_root, Unpack(_root, At("app", "a.tar"), At("app", "into")));
+
+        await result.IsSuccess();
+        await Assert.That(new System.IO.FileInfo(At("app", "into", "a.txt")).LinkTarget).IsEqualTo("other.txt");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "other.txt"))).IsEqualTo("other");
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task AFileUnpackedOverALink_ReplacesTheLink_AndNeverWritesThroughIt()
+    {
+        Write(At("app", "into", "other.txt"), "other");
+        System.IO.File.CreateSymbolicLink(At("app", "into", "a.txt"), "other.txt");
+        Tar(At("app", "a.tar"), File("a.txt", "new"));
+
+        var result = await Does(_root, Unpack(_root, At("app", "a.tar"), At("app", "into")));
+
+        await result.IsSuccess();
+        await Assert.That(new System.IO.FileInfo(At("app", "into", "a.txt")).LinkTarget).IsNull();
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "a.txt"))).IsEqualTo("new");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "other.txt"))).IsEqualTo("other");
+    }
+
     // ── 50 ──
 
     // a program named by its path outside the root app: one that is there, and one that isn't

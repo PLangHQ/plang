@@ -74,6 +74,45 @@ public class GateStreamTests : GateFixture
         await Waits(ran);
     }
 
+    // ── 59 ──
+
+    // both ends outside the app, nothing given: outside/ to pack, there/out.tar to write
+    private async Task<(global::app.data.@this result, string archive)> PackOutside(params string[] answers)
+    {
+        Write(At("outside", "a.txt"), Held);
+        System.IO.Directory.CreateDirectory(At("there"));
+        var archive = At("there", "out.tar");
+        Typed(answers);
+        return (await Does(_root, Pack(archive, "tar")), archive);
+    }
+
+    // the questions the person was shown, in order, each its verb and its place under the test's folder
+    private List<string> Questions()
+        => System.Text.RegularExpressions.Regex.Matches(Shown, "Allow an app to (\\w+) \"([^\"]*)\"")
+            .Select(asked => asked.Groups[1].Value + " " + asked.Groups[2].Value[Place(_root, _dir).Raw.Length..].TrimStart('/'))
+            .ToList();
+
+    [Test]
+    public async Task APackToAFileOutside_AnsweredNoToTheFile_AsksNothingAboutTheFolder()
+    {
+        var (result, _) = await PackOutside("n", "n", "n", "n");
+
+        await Assert.That(string.Join(", ", Questions())).IsEqualTo("write there/out.tar");
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(In(At("there"))).IsEmpty();
+    }
+
+    [Test]
+    public async Task APackToAFileOutside_AsksAboutTheFileItWrites_Before_TheFolder()
+    {
+        var (result, archive) = await PackOutside("y", "y", "y", "y", "y", "y");
+
+        await Assert.That(string.Join(", ", Questions().Take(2))).IsEqualTo("write there/out.tar, read outside")
+            .Because(string.Join(", ", Questions()));
+        await result.IsSuccess();
+        await Assert.That(System.IO.File.Exists(archive)).IsTrue();
+    }
+
     // ── 54 ──
 
     private static readonly byte[] Body = System.Text.Encoding.UTF8.GetBytes("downloaded");
