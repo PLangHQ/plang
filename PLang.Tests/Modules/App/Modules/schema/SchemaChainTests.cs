@@ -1,0 +1,100 @@
+namespace PLang.Tests.App.Modules.schema;
+
+/// <summary>schema test.md row 34 (218): a schema file whose schemas stand in each other very deep is refused, never
+/// the end of the process. Waiting for 218: each case runs in a process of its own, since today it ends one.</summary>
+public class SchemaChainTests : SchemaFixture
+{
+    internal const string Set = "variable.set(Name=%form%, Value=%request%, Type=\"deep.schema.json\")";
+
+    /// <summary>The ways one schema stands in the next.</summary>
+    internal static readonly IReadOnlyDictionary<string, Func<string, string>> Ways = new Dictionary<string, Func<string, string>>
+    {
+        ["$ref"] = next => next,
+        ["items"] = next => $$"""{"type":"array","items":{{next}}}""",
+        ["additionalProperties"] = next => $$"""{"type":"object","additionalProperties":{{next}}}""",
+        ["allOf"] = next => $$"""{"allOf":[{{next}}]}""",
+        ["anyOf"] = next => $$"""{"anyOf":[{{next}}]}""",
+        ["not"] = next => $$"""{"not":{{next}}}""",
+        ["if"] = next => $$"""{"type":"object","if":{{next}},"then":{} }""",
+        ["properties"] = next => "{\"type\":\"object\",\"properties\":{\"p\":" + next + "}}",
+    };
+
+    /// <summary>`deep.schema.json`, <paramref name="deep"/> schemas one in the next by <paramref name="way"/>: in one
+    /// file through <c>$defs</c>, or <paramref name="across"/> as many files.</summary>
+    internal static void Chain(Action<string, string> write, string way, int deep, bool across)
+    {
+        const string last = """{"type":"string"}""";
+        if (across)
+        {
+            for (var at = 0; at < deep; at++)
+                write(at == 0 ? "deep.schema.json" : $"c{at}.schema.json", Ways[way]($$"""{"$ref":"c{{at + 1}}.schema.json"}"""));
+            write($"c{deep}.schema.json", last);
+            return;
+        }
+        var defs = Enumerable.Range(0, deep).Select(at => $"\"a{at}\":" + Ways[way]($$"""{"$ref":"#/$defs/a{{at + 1}}"}"""))
+            .Append($"\"a{deep}\":{last}");
+        write("deep.schema.json", "{\"$defs\":{" + string.Join(",", defs) + "},\"$ref\":\"#/$defs/a0\"}");
+    }
+
+    public static IEnumerable<string> Refused()
+        => Ways.Keys.Where(way => way != "properties").SelectMany(way => new[] { $"{way}|file", $"{way}|files" });
+
+    private static (string way, bool across) Which()
+    {
+        var parts = System.Environment.GetEnvironmentVariable(Case)!.Split('|');
+        return (parts[0], parts[1] == "files");
+    }
+
+    // ── 2,000 deep: refused in a run, and `on error` catches it ──
+
+    [Test, Explicit]
+    public async Task S834_Refused_Inside()
+    {
+        var (way, across) = Which();
+        Chain(File, way, 2000, across);
+        await Ctx.Variable.Set("request", "{}");
+
+        var result = await Run(Set + "; on.error(Recovery=[variable.set(Name=%caught%, Value=%!error.message%)])");
+
+        await Assert.That(result.Success).IsTrue().Because($"`on error` catches it: {Why(result)}");
+        await Assert.That(await Held("caught")).Contains(".schema.json").And.Contains("deep");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Refused))]
+    public Task S834_AChain2000Deep_IsRefused_AndCaught(string which)
+        => Alone<SchemaChainTests>(nameof(S834_Refused_Inside), memory: 1L << 31, which: which);
+
+    // ── beside them: 20 deep reads ──
+
+    [Test]
+    [MethodDataSource(nameof(Refused))]
+    public async Task S834_AChain20Deep_Reads(string which)
+    {
+        var parts = which.Split('|');
+        Chain(File, parts[0], 20, parts[1] == "files");
+
+        await App.type.list.schema.Load("deep.schema.json", Ctx);
+    }
+
+    // ── and 2,000 deep through `properties`, which is fields and not one schema in the next: it reads ──
+
+    [Test, Explicit]
+    public async Task S834_Fields_Inside()
+    {
+        var (_, across) = Which();
+        Chain(File, "properties", 2000, across);
+        await Ctx.Variable.Set("request", """{"p":{"p":{}}}""");
+        Listen();
+
+        await Succeeds(Set, "output.write(Data=%form%)");
+
+        await Assert.That(Output).Contains("\"p\"");
+    }
+
+    [Test]
+    [Arguments("properties|file")]
+    [Arguments("properties|files")]
+    public Task S834_Properties2000Deep_Read_AndAValueIsMadeAndWritten(string which)
+        => Alone<SchemaChainTests>(nameof(S834_Fields_Inside), memory: 1L << 31, which: which);
+}

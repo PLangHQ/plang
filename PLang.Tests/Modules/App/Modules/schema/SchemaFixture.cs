@@ -55,7 +55,7 @@ public abstract class SchemaFixture : variable.NeverSetFixture
     /// <summary>The test <paramref name="test"/> (an Explicit one) of <typeparamref name="T"/>, run by this test binary
     /// in a process of its own: what ends a process takes no other test with it, and what it measures of the process is
     /// its own. A process that dies, hangs or fails answers no 0.</summary>
-    protected static async Task Alone<T>(string test, long? memory = null)
+    protected internal static async Task Alone<T>(string test, long? memory = null, string? which = null)
     {
         var binary = System.IO.Path.Combine(System.AppContext.BaseDirectory, typeof(T).Assembly.GetName().Name!);
         if (System.OperatingSystem.IsWindows()) binary += ".exe";
@@ -63,6 +63,8 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         { RedirectStandardOutput = true, RedirectStandardError = true };
         // what would take the machine's memory is stopped at this much
         if (memory is { } limit) start.Environment["DOTNET_GCHeapHardLimit"] = "0x" + limit.ToString("X");
+        // which case the test is to run, where one method holds several
+        if (which != null) start.Environment[Case] = which;
         start.ArgumentList.Add("--treenode-filter");
         start.ArgumentList.Add($"/*/*/{typeof(T).Name}/{test}");
 
@@ -76,6 +78,8 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         var said = await output + await error;
         await Assert.That(child.ExitCode).IsEqualTo(0).Because(said.Length > 1500 ? said[^1500..] : said);
     }
+
+    protected internal const string Case = "PLANG_TEST_CASE";
 
     protected const string Store = "store", Snapshot = "snapshot";
 
