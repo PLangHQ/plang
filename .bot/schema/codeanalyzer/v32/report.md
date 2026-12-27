@@ -116,3 +116,38 @@ with it is the one still owed.
   Runtime green.
 - 219 (c1e24cfa6), by reading: right for what it says. A `%!…%` written into a text the step doesn't have (`"%!error% world"`)
   is now taken, as a bare `Value=%!error%` already was; a variable of the program's that the step doesn't name is still refused.
+
+## Stage 8's C#, last look (216, 225), at 5965d72be: FAIL, on tests only
+
+The code does what it should by every run. Two things that would undo it go unseen by the tests.
+
+**Behaviour (pattern 12, one question one answer): holds.**
+- The walk over all built goals is clean. 26 right programs that hand a schema'd field on (`set`, two `set`s, a loop over
+  a field, brackets), where an option says more of it, all build. The build against the run: nothing that reads is refused.
+- 225: the three throws do what they say; `Schema.Unsent`, the one catch beside them, answers the error.
+- A loop over one of the app's own gives its item no type now. The types told to the model are the same for every built
+  goal before and after 216 (602 lines). Not worth a change.
+
+**Findings (tests; the deletion test).**
+1. **Security's case has no test, and the old code passes the suite.** With `Fit` out of stack answering again (as 221
+   did), no schema test goes red, and security's write is **taken** (`not`^44, 45 and 58 deep). With the throw it is
+   refused. The case is `v32/TooDeepPartedWrite.cs`: `if`/`then` names `f` again with the same node, `set %x.f% = %b.f%`,
+   wrong at the bottom. Row 38's parted ways use an even count of `not` and another `then`.
+2. **216: six changes to the field check leave the whole Modules suite as it was** (run together): `IsAddress` dropped
+   from `Field`; `Naming` dropped (a field only an `if` names would be refused: a right goal stopped); the list check
+   dropped in `Index.Of`, and in `Property.Of`; a variable inside brackets no longer checked in `Known`
+   (`%orders[%form.phnoe%]%`); the `Polymorphic` answer in `Known` (maybe no different). Worth a row each for the
+   `if`-named field and the bracket variable first.
+3. Caught by one test or only by the walk: 220's `Success` (the walk alone), `set`'s `Known` fallback, the loop's `Known`.
+4. `make` mutations: `Sent` off and as an answer (S838 / S547), `Inside` off (22 red), `Fit` off (17 red), all caught;
+   the llm's cases go red. `Inside` as an answer survives: it tells the top of the walk too, and I found no door that
+   takes it.
+
+**Cost: none.** 10,000 rows, before 221, before 225 and now, four rounds: bytes identical (12.93 / 15.98 / 14.61 MB),
+time within the noise of one binary (34–57 ms). A refusal at its worst (`anyOf` 30, `not` 54 and 55, 62 deep, 1 to 100
+values): 0.2–0.5 s; each runs out of stack on the first value, so the count doesn't matter.
+
+**Wording.** A write too deep into a field a part speaks of says `it isn't a dict: f.next.next… is nested too deep`; one
+no part names says `it isn't a node.schema.json`. "Isn't a dict" can mislead someone who sent a dict: the true reason is
+at the far end of a long path. Small; "can't be checked" instead of "isn't a X" would do. Other write refusals name the
+whole value rightly.

@@ -1,1 +1,1 @@
-{ "status": "pass", "summary": "212 is mended: the walk stops nothing but four old .pr files of changed goals, and build and run agree. One look left at the tidy commit (213, 214)." }
+{"status":"fail","summary":"stage 8 C#: behaviour and cost hold; FAIL on tests only: security's parted write has none (the pre-225 answer passes the suite), and six field-check changes are seen by no test"}

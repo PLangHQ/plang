@@ -2108,6 +2108,38 @@
         "health": "name filter 226 pending",
         "notes": ""
       }
+    },
+    {
+      "id": "2c83e17e-cc12-4e9c-9a01-b7d0b4b1c920",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T02:05:00Z",
+      "timestamp_end": "2026-12-27T03:48:32Z",
+      "intent": "Last look at stage 8 C#: 216 and 225 by running",
+      "plan": ".bot/schema/codeanalyzer/v32/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/schema/make/this.cs",
+            "PLang/app/type/item/variable/code/Hop.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "walk, build probes, mutations in throwaway worktrees, row cost"
+        },
+        {
+          "paths": [
+            ".bot/schema/codeanalyzer/v32/report.md",
+            ".bot/schema/codeanalyzer/v32/TooDeepPartedWrite.cs"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "FAIL on tests only",
+        "notes": "behaviour and cost hold; security case untested"
+      }
     }
   ]
 }
