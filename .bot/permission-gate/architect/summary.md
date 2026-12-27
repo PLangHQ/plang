@@ -9,9 +9,9 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | Stage | Status |
 |---|---|
 | 1, the gate | built, 7d593e80c and c7948d280, read by the architect; the review comes with the coder's report |
-| 2, the listing | built, c237d2cd5 and 27c390af6 (15), 27c390af6 read by the architect; `folder.list` built, f747b55e8; the relisting goes (31) |
+| 2, the listing | built, c237d2cd5 and 27c390af6 (15), 27c390af6 read by the architect; `folder.list` built, f747b55e8; links gone through, eaa107d01, read by the architect; 46 left |
 | 3, how long a permission lasts | built, 744bda5b8, read by the architect; its goals built, 29485774b: 30 of 30 wordings right, and no step without a period got `Always` |
-| 4, what the sweep found on the gate | the waiting questions built, f44dd48d9, read by the architect; the link c91657530, the url and the move c8681f235, read by the architect; a stream's write (30), a template's file (32) and the goal list (31) built, 6356cfa29, read by the architect; `pack`'s order (36) and links in a listing (35) left |
+| 4, what the sweep found on the gate | the waiting questions built, f44dd48d9, read by the architect; the link c91657530, the url and the move c8681f235, read by the architect; a stream's write (30), a template's file (32) and the goal list (31) built, 6356cfa29, read by the architect; 36, 37, 39, 42 to 44 and the review's findings built, 15fb78bb6 to f0d79a32f, read by the architect |
 | 5, only the path reaches the disk | `Clear` and the oci layer built (c8681f235, ca77dae69), fb84f4ef8, f747b55e8, read by the architect; in review |
 
 ## Decisions
@@ -63,6 +63,8 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. He went o
 | 43 | **An image layer's whiteout is a delete,** and is asked as one outside the app, a file's too. It takes something away on purpose, and nothing is written in its place | the coder; the architect, 2026-12-27 |
 | 44 | **`pack` to a place that takes no stream (a url) is refused before anyone is asked,** as an unpack into one is. Run before 36: it is refused, and the person is asked about the folder and each file first. A question whose yes leads nowhere is never put | the architect, 2026-12-27 |
 | 45 | **`pack` lists folder by folder,** so a link stays a link with 35 and no new member comes. Outside the app each subfolder is asked about beside each file, where a copy of the same folder asks once. That was so for the files before; one question goes into `two-answers` | the coder; the architect, 2026-12-27 |
+| 46 | **A listing asks once about a place.** A link that leads to somewhere under the folder listed is covered by that folder's answer, as in a copy; today it asks when the folder is outside the app. Two links to one place outside, and a no: the second is skipped without asking again | the architect's reading of eaa107d01, 2026-12-27 |
+| 47 | **`LoadAssemblyAsync` keeps its name here.** It is a public member on a locked type, so its rename goes with the other names in cleanup (5), asked of Ingi together | the coder's question; the architect, 2026-12-27 |
 
 ### Replaced decisions
 
