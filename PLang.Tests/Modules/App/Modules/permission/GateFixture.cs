@@ -95,9 +95,11 @@ public abstract class GateFixture
     // a read of absolute, after the steps given: what it answered, and what it read
     protected static async Task<(global::app.data.@this result, string? content)> Reads(global::app.@this app, string absolute, params Make.StepDef[] first)
     {
-        var goal = await Load(app, "Work", [.. first, Make.Step("read the file, write to %content%", Read(app, absolute), Set(app, "content", "%!data%"))]);
+        // a variable of this read's own: one an earlier read of the test left would be judged as this one's
+        var name = "content" + Guid.NewGuid().ToString("N")[..6];
+        var goal = await Load(app, "Work" + name, [.. first, Make.Step($"read the file, write to %{name}%", Read(app, absolute), Set(app, name, "%!data%"))]);
         var result = await goal.Start(User(app));
-        var content = await User(app).Variable.Get("content");
+        var content = await User(app).Variable.Get(name);
         return (result, content.IsInitialized ? (await content.Value())?.ToString() : null);
     }
 
