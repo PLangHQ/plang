@@ -58,6 +58,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 34 | A build and a test run with a folder that can't be read, and with a link to a folder of goals: the other goals are built and run, and both say which folders they left out | run before stage 2: both red, the whole walk fails with `IOError` on the locked folder. Read from: the `builder` channel (`build.goals`' warnings), the report on `output`. With stage 2: both went on and said nothing (red); with 27c390af6: green | C# |
 | 35 | `folder.list` in the build's filesystem: a folder made there is in it, one deleted there isn't, and the rest are the disk's. A link to a folder is in it on both, so that `skipped` can name it | new | C# |
 | 36 | `%!app.filesystem.folder%` and `%!app.filesystem.folder.list%` in a step: refused as a name that doesn't exist. `folder.list` asks no permission, so a step must never reach it | run before `folder.list` exists: green (6 tests), so it proves something only once the coder's commit is in. `root` and `os` are reached, the control | C# |
+| 37 | A build of a folder outside the app, and a test run over one, where the question for permission waits: the question is the answer. It never reads as a folder with no goals or tests in it, and no report says that all passed | green with 27c390af6, by reading; red before it | C# |
 
 ## How long a permission lasts
 
