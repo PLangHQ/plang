@@ -2,7 +2,7 @@
 
 An app can't open the permission gate for itself. A small branch, cut from runtime2 3911f1222.
 
-**Status, 2026-12-27:** the plan is written and waits for Ingi. Nothing is built.
+**Status, 2026-12-27:** Ingi said yes to the plan and to stage 3, and goes over the branch with the architect before it starts. Nothing is built.
 
 ## Why
 
@@ -32,6 +32,9 @@ The file opens, and nobody was asked. Security ran this and five more ways (`.bo
 | The root's own `HandlePermissionDenied` gives without asking | any path opens, nobody asked | any path opens, nobody asked, as today |
 | The app reads in its own folder | never asked | never asked, as today |
 | `list files in //data recursive`, one folder in it can't be read | the step fails | the other files are listed, and `%files!skipped%` names the folder |
+| `give %identity% permission to read %path%` | for good, stored | for this run only, never stored |
+| `give %identity% permission to read %path% for good` | the words weren't needed | for good, stored |
+| `give %identity% permission to read %path% for 1 day` | 1 day, stored | 1 day, stored, as today |
 
 ## The rule
 
@@ -79,6 +82,15 @@ It is a permission like any other, signed by the root, so the gate's second ask 
 - **A link to a folder is listed and not walked through,** as a copy and a delete already treat it. Whether a listing goes through one today isn't run: test 14 says. If it does, a link in the app's folder shows the names of files outside it with nobody asked, and that ends here.
 - A copy, a move and a recursive delete still stop at a folder they can't read, before anything is touched.
 
+## Stage 3: a permission lasts for the run, unless the step says longer
+
+Ingi, 2026-12-27: "I don't think you need to define 'this run only', that would be default, otherwise you would defined some period." A forgotten word then gives less access, not more. It turns round `identity` 64 and 135, where a `give` that names no period lasts for good.
+
+- **`permission.give`** (`PLang/app/module/permission/give.cs`): `Run` goes, and `Always` comes in its place, false by default (`for good`, `always`). With neither `Always` nor `Expires`, the permission is for the run. `Always` and `Expires` together is a mistake the build refuses. The option belongs to the module, so the locked core isn't touched.
+- **The permission itself keeps its `Run`** (`type/permission/this.cs`): it's the fact that's signed and that the check and `Keep` read. `give` works it out from its two options, and nothing else changes behind it.
+- **The shipped `HandlePermissionDenied.goal`:** `y` loses its `for this run only`, `a` gets `for good`. The length of time stays. The builder rebuilds it and the two test goals that give (`test/module/permission/request/always`, `yes`).
+- **The teaching:** `give.examples.md`, `give.notes.md` and `docs/modules/permission.md`, the line on `Run` gone.
+
 ## Left out
 
 **`check permission` on a link outside the app** (backlog, "A step's `check permission` on a link"). I had said it would come along. It asks about the link's own name, and the read asks about where the link leads. The gate hands the check a link's own entry when a link is moved, so the check can't follow every link: it would need a new option, or a new kind of path. It opens nothing, so it isn't worth either. It stays in the backlog.
@@ -96,3 +108,4 @@ Test designer → coder → codeanalyzer (its cost too: a loop that writes outsi
 - `Documentation/v0.2/filesystem-permission.md`: step 5 of "The gate", the paragraph under it, and "list" in "Where a verb is judged".
 - `docs/modules/permission.md`: what an app's events can do around a permission, and what they can't.
 - `file.list`'s teaching: its Returns, with `%files!skipped%`.
+- `docs/modules/permission.md`: the shipped handler as it is after stage 3, and `give`'s table. `filesystem-permission.md`: what `Run` says and who sets it.

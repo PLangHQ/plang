@@ -42,4 +42,18 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 17 | The folder named by the step can't be read: an error | green | C# |
 | 18 | A copy, a move and a recursive delete stop at a folder they can't read, and nothing is touched | green | C# |
 
+## How long a permission lasts
+
+| # | What is tested | Today | Where |
+|---|---|---|---|
+| 19 | A holder's `give` that names no period: the app reads in this run, and a new run asks again. Nothing is stored | red | plang |
+| 20 | `give … for good`: a new run reads and asks nobody | red (the words are new) | plang, the `always` test in its new words |
+| 21 | `give … for 1 day`: stored, and counts until it ends | green | plang |
+| 22 | `for good` and a length in one step: the build refuses it and says why | red | C# |
+| 23 | `Always` that names a variable never set, or a text that is no yes or no: the give fails with that error | red | C# (`GiveOptionTests`, which asks the same of `Run` today) |
+
+Tests that give with `Run=true` today change with the option, as named changes: `PermissionCheckTests`, `PermissionDeniedEventTests`, `PermissionRequestTests`, `StoreDeniedTests`, `GiveOptionTests`. What each one asserts stays.
+
+## Notes
+
 15, 17 and 18 can't make an unreadable folder as root: they need a filesystem of the test's own that refuses it.

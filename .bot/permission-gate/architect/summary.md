@@ -10,6 +10,7 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. The plan 
 |---|---|
 | 1, the gate | pending |
 | 2, the listing | pending |
+| 3, how long a permission lasts | pending |
 
 ## Decisions
 
@@ -20,5 +21,7 @@ Ingi asked which branch is next, and said "Ok" to the permission gate. The plan 
 | 3 | **`check permission` on a link outside the app is left out.** I had told Ingi it would come along. The check can't follow every link, since the gate hands it a link's own entry when a link is moved; it would need a new option or a new kind of path, and it opens nothing | the architect, 2026-12-27; told to Ingi with the plan |
 | 4 | **A listing skips a folder it can't read and names it in `%files!skipped%`,** empty when there is none. The folder the step names itself is an error, as today. The listing walks folder by folder and doesn't go through a link, as a copy and a delete don't | the architect, 2026-12-27; with the plan to Ingi |
 | 5 | **The app that answers for a place may give it without asking anyone, the root too:** its `HandlePermissionDenied` gives, and any path opens. It works today and stays (test 13f). A layer for changing plang's own system files without editing them is in the backlog, not needed now | Ingi, 2026-12-27: "key is I want to give access to any path without asking if I program that into the root system" |
+| 6 | **A permission lasts for the run, unless the step says longer** (`for 1 day`, `for good`). `give`'s `Run` goes, `Always` comes, false by default; the shipped handler's `a` says `for good`. It turns round `identity` 64 and 135, told to Ingi with the table. Stage 3 | Ingi, 2026-12-27: "I don't think you need to define 'this run only', that would be default, otherwise you would defined some period"; then "Yes to both" (this, and starting the branch). The option's name and shape are the architect's |
+| 7 | **The branch starts once Ingi has gone over what it does** | Ingi, 2026-12-27: "Yes to both, let's go over first what you want to do in this branch" |
 
 ### Replaced decisions
