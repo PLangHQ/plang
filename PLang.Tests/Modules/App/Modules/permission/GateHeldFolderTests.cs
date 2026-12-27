@@ -146,6 +146,42 @@ public class GateHeldFolderTests : GateFixture
         await Assert.That(done).IsGreaterThan(0);
     }
 
+    // ── 96 ──
+
+    // the app's own file is 4 long, the other's much longer: an answer about the other's says so
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("there")]
+    [Arguments("size")]
+    public async Task WhileTheFolderIsSwapped_WhatIsToldOfAFile_IsOfTheFoldersOwn(string asked)
+    {
+        Write(At("app", "a", "mine.txt"), "mine");
+        Write(At("outside", "mine.txt"), Held);
+        Write(At("outside", "theirs.txt"), Held);
+        var context = User(_root);
+        var won = 0;
+        // there: a file only the other folder holds is never there. size: the one both hold has the app's own length
+        var name = asked == "there" ? "theirs.txt" : "mine.txt";
+        var own = (await (await File("a", "mine.txt").Size(context)).Value())!.ToString();
+
+        var done = await Swapping(
+            async _ =>
+            {
+                if (asked == "there")
+                {
+                    var there = await File("a", name).Exists(context);
+                    if (there.Success && (await there.Value())!.Value) won++;
+                    return there;
+                }
+                var size = await File("a", name).Size(context);
+                if (size.Success && (await size.Value())!.ToString() is var told && told != own) won++;
+                return size;
+            },
+            _ => { });
+
+        await Assert.That(won).IsEqualTo(0).Because($"won {won} of {Tries}; {done} tries were answered");
+        await Assert.That(done).IsGreaterThan(0);
+    }
+
     // ── 92 ──
 
     // two folders, b and B: the file held open is the one in the other, and no link is anywhere on the way
