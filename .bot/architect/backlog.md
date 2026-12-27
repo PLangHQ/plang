@@ -172,6 +172,41 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **A packed value is good for 5 minutes** (identity 205, the coder ran it on `identity-file`, 2026-12-22; by reading, the same on runtime2): `pack %x%, write to %a%` signs what it packs with no end, and `unpack` reads it as a message, so `unpack %a%` after 5 minutes is `Expired`: in the same run, or read back from a saved `a.plang`. A file packed as a file (`.gz`, `.zip`) has no signature and isn't touched. The rule wanted: what is packed is good as long as what it came in. The archive's Data knows its own arrival, but a packed value inside another value doesn't, and one packed in this run arrived nowhere; security wants one that came in a message to keep the window. Design it before building.
 - **A file read that names an `expiry` drops it** (identity 205, the coder by reading): `Signature={expiry: …}` on a file does nothing, as a file has no window. The teaching and the docs offer only `ignore nonce`. Not refused at run, since the writer sees `expiry: duration = 5m` and may copy the default; a warning at build (`file.read`'s `Build`) fits better.
 
+### Lost when the lists were merged, found 2026-12-27
+
+`.bot/app-systems/architect/next-branch.md` and its later copy, `.bot/kind-is-type/architect/backlog.md` (October 2026), were never merged into this list. Every entry of the first was checked against the code of `schema` by reading: most are done, gone or were here already. These are open. Numbers are app-systems' decisions.
+
+**Ingi said yes, or designed it:**
+
+- **A duration's parts and its total** (699, Ingi: "ok, yes, I like that"; locked, `duration`, with his yes). `%d.minutes%`, `.seconds` and `.hours` are the parts, 1 and 30 for 90 seconds, and `%d.total.minutes%` is the whole in minutes, 1.5. Today each answers the whole (`type/item/duration/this.cs:124-135`). The plang test `DurationPartsAndCompare` is tagged skip until then.
+- **A channel's `Timeout` works** (685, Ingi: "make it work, but lets leave it for later"). It can be set, and nothing reads it (`channel/this.cs:63`). A read or an ask waits at most that long; it is a plang duration with no default, and a step's own `on.timeout` is tighter and wins.
+- **A stream's `End` is a separator** (682, Ingi: "make End a separator"). The `line` kind owns CR LF and a last line with no ending, and `KeepsLast` goes (`channel/type/stream/this.cs:46,50,193`).
+- **A goal written out shows its program as written** (312, 690, Ingi: "as written"). `write out %!goal%` fills the variables in each parameter with what they hold now. Open: which fact the value answers from. The trace is `.bot/app-systems/coder/312-trace.md`.
+- **A question knows who asked** (Ingi's design, 2026-10-14: "Question should know who asked"). The asker writes `- ask user "…"` unchanged; the goal on the input channel gets the question and who asked, and decides where it is shown (that window, or the desktop for the system's own). Today the ask holds only its question. It is core, and the names are open. It belongs with "ask user, stateful and stateless" in this list.
+
+**Notes, nobody has decided:**
+
+- **39 plang tests are switched off by their name,** `*.test.goal2` (ten of signing, six of `on`, three of error, three of variable, two of identity and more; `git ls-files test | grep goal2`). `plang --test` never sees them, and they were in no list. Look at each: does it still say something true, is it covered elsewhere? Then it is built, or removed. With the eight modules that have no plang test, in the cleanup branches.
+- **A file listing stops at the first folder it can't read** (`lost+found`): `path/file/filesystem/this.cs:185`. To be skipped and named. `file.list` is touched by the permission gate's branch.
+- **A dotted field in a query:** `where address.city is "Reykjavik"` reads one key named `address.city` (`type/item/this.cs:620`, `dict/this.cs:486`).
+- **Cover misses a bare file name:** `hash config.json using sha256` drops the name silently, since a bare path needs a `/` (`goal/step/this.Validate.cs:39`). And the builder has no way to say "hash the file x.bin", though `crypto.hash` hashes a path's contents (issue 38, parked for Ingi).
+- **A path reads an unknown scheme as a file name:** `about:blank` has no `://` (`path/scheme/this.cs:29`).
+- **What does a set answer?** (open for Ingi) `true`, but `set default` on a variable that holds something answers that value (`module/variable/set.cs:170`).
+- **Are a pump's reads the channel's reads?** (724) The terminal reads its channel directly, so `on.read` never fires for a program's output.
+- **A timer as a value** (229). `timer.start` and `timer.end` keep named entries in a static, with a `"__last__"`, and `Scope` is stored and never read.
+- **A return's depth rides on the value's Data** (`Returned`, `ReturnDepth`, `Handled`): facts about the run, which could live on the call's frames.
+- **Every module answers the app's whole `.list`** (310; `module/this.cs:129`).
+- **The pick list carries an action as text** (677, 714), split and looked up again; and "is this an action slot?" is asked by the type's name in three files (F8.1).
+- **A value's failed birth says its own why** (F3.1): six types each write "Cannot parse '…' as T"; the source should answer.
+- **The build trace holds no llm exchange** (issue 7), and **a running goal can't start a build** (issue 8), so a measure of the builder can't be a plang goal.
+- **cdp listens from its constructor:** an event that comes before a listener is there is dropped (`browser/type/cdp/this.cs:26`).
+- **PlangOS:** `Screen.goal` rewritten to the window's own events, and `%!data.window%` is the word "closed" and not the window (660). What only `plang-os-redirect` held (686: WebM and VP9, `Player`) isn't in the tree, and the branch isn't on origin any more: ask Ingi or the os bot before it is counted on.
+- **The page runtime and the `call` plan** (63): call against window, the JavaScript in a page built like plang. A discussion with Ingi, not settled.
+- **Modules not made for v0.2:** ai, install, plang. Ingi's.
+- **bool's true and false live on its kind** (782; locked).
+- **The bots' friction list** (`.bot/app-systems/architect/friction.md`): to go over with Ingi.
+- **Builder shapes last measured on another model** (issues 35, 41, 67, 73, 75, TR1): `%s.length%`, `archive identity X, force, on error ignore`, a block-if with an on-error clause, a nested if, `//bin/sh`, `call X in %window%`, `write test report`. Five builds of each on the model of today say which are still wrong.
+
 ### Events
 
 - **An ask inside a loop's item, over a message channel** (the coder, from reading, 2026-12-23, build-checks 27): the item's turn ends and the loop goes on to the next, instead of the goal waiting for the answer. Never worked. Done right, the resume must know which item it was in, or it runs the actions after the loop again without one. Needs a design.
@@ -497,6 +532,8 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 ## Future (Ingi said "future"; never offered as next work)
 
+- **main becomes runtime1, and runtime2 becomes main** (738, Ingi: "we will rename main into runtime1 in the future, when we rename runtime2 into main"). The rename only; main's own commits don't matter (739).
+- **Agents started through plang** (Ingi, 2026-10-13: "wait with that as an idea"): `terminal.open` runs `claude`, and each output event goes to a file that the architect watches.
 - A database module (2026-10-26: "3 future").
 - **System events that run but print nothing** (event-action 15, 2026-10-29: "event.setting.system.output = false … or am I extending to much now and we can just have it future feature?"): with `event.setting.system` on, a second setting keeps the system events' output quiet.
 - **`app.task.list`: every running task, with events and a look inside** (2026-10-29: "I want to add something as future feature, app.task.list, so everytime a goal runs with 'dont wait', the task is added … we should be able to set event on the add, both when it´s added and when done … reach into that task and ask it questions, get what has been written to the channel … maybe the task.list should be per context and app.task.list just groups all the actors together?").
