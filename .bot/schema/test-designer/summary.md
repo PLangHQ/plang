@@ -85,3 +85,15 @@ not fail, a value refused and counted as nothing wrong); a plang bug reported th
 (`Text` asks `Letters` now). See each new row red once, pair a negative assert with a positive one, and see a finding
 at a real output. No test pins the whole
 process's memory: pin that the thing is let go, with a weak reference.
+
+**Stage 8, rows 22 to 37 (to decision 222), at b7e3220e8.**
+- Files: `builder/SchemaBuildTests` (rows 29, 31-33: S829, S831-S833), `builder/SchemaNamesTests` (22),
+  `builder/SchemaChainBuildTests` + `schema/SchemaChainTests` (34), `Runtime .../MatchTests` (35),
+  `Runtime .../ScopeTests` (30, 36), `schema/SchemaSelfTests` (37), `builder/BuiltGoalWalkTests` (the walk, from
+  codeanalyzer v32), plang `test/module/variable/set/AddATextToAText.test.goal` (35).
+- Green: 29, 30, 33-36, the walk. Red: 31 and 32 (5 cases), 37 (not/if/anyOf end the process, allOf takes the
+  value), 22's seven names that aren't to be told (the builder's template).
+- A case that can end the process runs in its own through `SchemaFixture.Alone<T>(..., which:)`; `Case` names it.
+- Row 37: 55 `anyOf`/`allOf` in each other can't be written in a file (two json levels each), so those use 30.
+  A schema names itself by its file name (`"$ref": "#"` is refused).
+- Don't name a test's file for the word the test looks for in the error (`deep.schema.json` / "deep").
