@@ -330,7 +330,7 @@
       "step": [
         {
           "index": 0,
-          "text": "assert %!error.Key% equals \"StoreDenied\"",
+          "text": "assert %!error.Key% equals \"PermissionDenied\"",
           "line": {
             "number": 11,
             "indent": 0
@@ -345,7 +345,7 @@
                   "type": {
                     "name": "text"
                   },
-                  "value": "StoreDenied"
+                  "value": "PermissionDenied"
                 },
                 {
                   "name": "Actual",
@@ -374,9 +374,53 @@
         },
         {
           "index": 1,
-          "text": "set %refused% = true",
+          "text": "assert %!error.Message% contains \"stores\"",
           "line": {
             "number": 12,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "assert",
+              "name": "contains",
+              "property": [
+                {
+                  "name": "Container",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.Message%",
+                  "variable": [
+                    {
+                      "text": "%!error.Message%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "Message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "stores"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "set %refused% = true",
+          "line": {
+            "number": 13,
             "indent": 0
           },
           "code": [
@@ -423,7 +467,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "e52d4d370a21be6c1616e2191dd42474713d927e4d3599bc7dc06ea98e23970a"
+      "hash": "dc226f8f700a68a4d325cef16c5a7a0856c3a45283df7b9bb1f054f67c1d8988"
     }
   ],
   "visibility": "Public",

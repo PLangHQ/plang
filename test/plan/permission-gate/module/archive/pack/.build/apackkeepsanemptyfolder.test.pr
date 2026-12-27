@@ -205,7 +205,7 @@
     },
     {
       "index": 6,
-      "text": "check file 'workspace/elsewhere/photos/empty' exists, write to %kept%",
+      "text": "check file 'workspace/elsewhere/empty' exists, write to %kept%",
       "line": {
         "number": 9,
         "indent": 0
@@ -220,7 +220,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "workspace/elsewhere/photos/empty"
+              "value": "workspace/elsewhere/empty"
             }
           ]
         },
@@ -319,7 +319,7 @@
     },
     {
       "index": 8,
-      "text": "check file 'workspace/elsewhere/photos/full/a.txt' exists, write to %file%",
+      "text": "check file 'workspace/elsewhere/full/a.txt' exists, write to %file%",
       "line": {
         "number": 11,
         "indent": 0
@@ -334,7 +334,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "workspace/elsewhere/photos/full/a.txt"
+              "value": "workspace/elsewhere/full/a.txt"
             }
           ]
         },
@@ -427,5 +427,5 @@
   ],
   "visibility": "Public",
   "file": "APackKeepsAnEmptyFolder.test.goal",
-  "hash": "a00c5ff4e5da0cbf20187c2cb62fcef5fbabfda2c861da7bc30c5a29b4dc9ccc"
+  "hash": "ad1080b5ef14994cfb2091d1fe40dd1a62d480e20bbe7b99f783ce27b37e6c27"
 }
