@@ -546,7 +546,8 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
     {
         File("knows.schema.json", """
             {"type":"object","properties":{"kind":{"type":"string"},
-              "rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}}}},
+              "rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},
+                "address":{"type":"object","properties":{"city":{"type":"string"}}}}}}},
              "if":{"properties":{"card":{}},"required":["card"]},"then":{"required":["kind"]}}
             """);
         // `gift` is named by an option alone, which is the one shape only the parts' names answer
@@ -611,12 +612,26 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
         await Builds(Goal(Of("form", "knows.schema.json"), $"output.write(Data={path})"));
     }
 
-    [Test] // (e)
-    public async Task S840_AWrongFieldOfARowByNumber_Stops()
+    [Test] // (e): a number is a row, as a number or as its text
+    [Arguments("%form.rows[0].nme%")]
+    [Arguments("%form.rows[\"0\"].nme%")]
+    [Arguments("%form.rows.0.nme%")]
+    public async Task S840_AWrongFieldOfARowByNumber_Stops(string path)
     {
         Knows();
 
-        await Stops(Goal(Of("form", "knows.schema.json"), "output.write(Data=%form.rows[0].nme%)"), "nme", "name");
+        await Stops(Goal(Of("form", "knows.schema.json"), $"output.write(Data={path})"), "nme", "name");
+    }
+
+    [Test] // (f) (234): on a list a name is a name, in brackets as in dots: the first row's field, or the list's own
+    [Arguments("%form.rows[\"address\"].city%")]
+    [Arguments("%form.rows.address.city%")]
+    [Arguments("%form.rows[\"count\"]%")]
+    public async Task S840_ANameOnAList_Builds(string path)
+    {
+        Knows();
+
+        await Builds(Goal(Of("form", "knows.schema.json"), $"output.write(Data={path})"));
     }
 
     // ── 33: an empty text in the build's store isn't the real one (217) ──
