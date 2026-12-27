@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "set %here% = \"%!app.filesystem.folder%\"",
+      "text": "set %here% = \"the folder is %!app.filesystem.folder%\"",
       "line": {
         "number": 3,
         "indent": 0
@@ -37,7 +37,7 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "%!app.filesystem.folder%",
+              "value": "the folder is %!app.filesystem.folder%",
               "variable": [
                 {
                   "text": "%!app.filesystem.folder%",
@@ -70,7 +70,7 @@
     },
     {
       "index": 1,
-      "text": "assert %here% equals \"/\"",
+      "text": "assert %here% equals \"the folder is /\"",
       "line": {
         "number": 4,
         "indent": 0
@@ -85,7 +85,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "/"
+              "value": "the folder is /"
             },
             {
               "name": "Actual",
@@ -544,5 +544,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "7ee4d7aeaf09619a4a92e8dd71c68f5d4e4d69734e7ed38f2f42aeb349c8a63c"
+  "hash": "e8e28fcc99130880f92136dccea8aa19794ec1116131376ee0a85c095178987a"
 }
