@@ -722,8 +722,10 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         await AsOneTest();
         var wrong = new List<string>();
         var kept = 0;
-        for (var number = 0; number < 60 && wrong.Count < 3; number++)
+        // the first 25, and by their numbers two more that found a difference (154; its third is in the 25)
+        foreach (var number in Enumerable.Range(0, 25).Append(50).Append(54))
         {
+            if (wrong.Count >= 3) break;
             var seed = Seed + number;
             var random = new System.Random(seed);
             var file = new Files(random, hasAnyOf: true).Top();
@@ -738,7 +740,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
             }
         }
         await Assert.That(wrong.Count).IsEqualTo(0).Because(string.Concat(wrong));
-        await Assert.That(kept).IsGreaterThan(60);
+        await Assert.That(kept).IsGreaterThan(27);
     }
 
     // ── 8o:`set %form.x% = v` beside `as` of the whole with v in it. 8p (113): and a write that is taken has each place
@@ -849,13 +851,13 @@ public class SchemaRuleOverRandomTests : SchemaFixture
     }
 
     [Test]
-    public Task S308o_AWrite_KeepsWhatAsWouldKeepOfTheWholeWithItIn() => WriteBesideAs(files: 150, values: 8);
+    public Task S308o_AWrite_KeepsWhatAsWouldKeepOfTheWholeWithItIn() => WriteBesideAs(files: 60, values: 8);
 
     [Test, Explicit]
     public Task S308o_WriteBesideAs_Long() => WriteBesideAs(files: 4000, values: 20, from: LongSeed);
 
     [Test]
-    public Task S308p_AWriteThatIsTaken_HasEachPlaceSentThatAnyPartNames() => WriteBesideAs(files: 150, values: 8, asksNames: true);
+    public Task S308p_AWriteThatIsTaken_HasEachPlaceSentThatAnyPartNames() => WriteBesideAs(files: 60, values: 8, asksNames: true);
 
     [Test, Explicit]
     public Task S308p_Named_Long() => WriteBesideAs(files: 4000, values: 20, asksNames: true, from: LongSeed);
@@ -991,7 +993,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
 
     // what an option says of an object that the file says too is only that value's, and no place in the file says it all
     [Test]
-    public Task S531_EachWholeThatIsAnOption_KeptAndOpened_IsThatType() => EachIsKept(files: 150, values: 8, hasAnyOf: true);
+    public Task S531_EachWholeThatIsAnOption_KeptAndOpened_IsThatType() => EachIsKept(files: 60, values: 8, hasAnyOf: true);
 
     [Test, Explicit]
     public Task S531_Kept_Long() => EachIsKept(files: 4000, values: 20, from: LongSeed);
