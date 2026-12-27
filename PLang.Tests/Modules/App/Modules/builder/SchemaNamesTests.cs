@@ -71,6 +71,28 @@ public class SchemaNamesTests : RefusedAnswerBuildTests
         await Assert.That(string.Join("\n", lines)).IsEqualTo(untold);
     }
 
+    // a hidden file, one in a hidden folder, and a name that is no word a step can write aren't told (222)
+    [Test]
+    [Arguments(".build/inbuild.schema.json")]
+    [Arguments(".hidden/inhidden.schema.json")]
+    [Arguments("shop/.build/deeper.schema.json")]
+    [Arguments(".dotfile.schema.json")]
+    [Arguments("two words.schema.json")]
+    [Arguments("two\nlines.schema.json")]
+    [Arguments("aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggggggggghhhhhhhhhhiiiiiiiiiijjjjjjjjjj.schema.json")]
+    public async Task S822_WhatAStepCantWriteAsAWord_IsNotTold(string name)
+    {
+        File("createUser.schema.json");
+        var alone = await Asked("a");
+
+        File(name);
+        var beside = await Asked("a");
+
+        await Assert.That(string.Join("\n", Lines(beside))).IsEqualTo(Line + " createUser");
+        // and it adds no line of its own
+        await Assert.That(beside.Split('\n').Length).IsEqualTo(alone.Split('\n').Length);
+    }
+
     [Test]
     public async Task S822_AFileAddedBetweenTwoBuilds_IsNamedAtTheNext()
     {
