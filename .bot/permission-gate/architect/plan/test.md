@@ -69,6 +69,18 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 
 `AHeldPermission_WhoseSignatureEndsMidRun` gives for the run and for 3 seconds at once, which no step can say after stage 3. It stays, with its permission signed directly, as the gate's fixture does it.
 
+## What the sweep found on the gate (stage 4)
+
+| # | What is tested | Today | Where |
+|---|---|---|---|
+| 28 | `move 'tmp' to '/B', overwrite`, where `B` holds a sub app's `.data`: `StoreDenied`, as `delete '/B' recursive` answers; nothing is moved, and the store is there | red (the codeanalyzer ran it) | plang, and C# for the store's file |
+| 28b | The same onto `/`, the app's own folder, and in a build (its filesystem deletes the same way) | red, by reading | C# |
+| 29 | The same onto a folder outside the app, where the app was given write and not delete: refused, nothing touched. With delete given too it goes through | red, by reading | C# |
+| 30 | `move 'tmp' to 'old', overwrite` inside the app: goes through and asks nobody, as today | green | plang |
+| 31 | A copy and a move from a url to a file that's there, without `overwrite`: refused, as from a file; the file is as it was, and the url gets no delete. With `overwrite`: replaced | red, by reading | C# |
+| 31b | A copy of a folder that holds a link, where a file is at the link's place, without `overwrite`: refused, the file is as it was | red, by reading | C# |
+| 32 | 13e's waiting question, one step above `Authorize`: a download to a place outside (with and without its hash), a DLL loaded from outside, an upload of a file outside, an image outside in an llm message: the goal waits, and nothing is written, sent or loaded | red, by reading | C# |
+
 ## Notes
 
 15, 17 and 18 can't make an unreadable folder as root: they need a filesystem of the test's own that refuses it.

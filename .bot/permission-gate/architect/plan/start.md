@@ -93,6 +93,14 @@ Ingi, 2026-12-27: "I don't think you need to define 'this run only', that would 
 - **The shipped `HandlePermissionDenied.goal`:** `y` loses its `for this run only`, `a` gets `for good`. The length of time stays. The builder rebuilds it and the two test goals that give (`test/module/permission/request/always`, `yes`).
 - **The teaching:** `give.examples.md`, `give.notes.md` and `docs/modules/permission.md`, the line on `Run` gone.
 
+## Stage 4: what the sweep found on the gate
+
+The codeanalyzer read every method with a compound name, after `AuthGate` (Ingi's idea). Three of its finds are the gate's own (decision 12):
+
+- **What an overwrite takes away is a delete, and is asked as one.** `move 'tmp' to '/B', overwrite` deletes all of `/B` first, a sub app's `.data` and its keys included, and asks nobody, while `delete '/B' recursive` is refused. The transfer walks what it brings, never what it removes (`path/file/this.Operations.cs`, `Transfer`; the delete itself is `filesystem/this.cs:196`, and the build's `overlay/this.cs:163`). Every entry that goes away is asked about before anything is touched, as `Delete` does it: a store refuses the move whole, and a folder outside the app needs delete, not only write.
+- **A waiting question, one step above `Authorize`.** A path's verb hands the question back whole, and these look at `Success` alone: a download (`module/http/code/Default.cs`), a DLL's load (`module/code/this.Load.cs`), the screen's folder, an upload's content, an image in an llm message (`module/llm/code/OpenAi.cs`). `Use` already hands back a failure and a question both.
+- **`Overwrite` left out holds for a url too.** `copy 'https://…' to 'a.json'` replaces an `a.json` that's there, and a move then deletes the source (`path/this.Operations.cs`, `CopyTo`). A copy between files refuses. The same goes for a link copied over a file (`Relink`).
+
 ## Left out
 
 **`check permission` on a link outside the app** (backlog, "A step's `check permission` on a link"). I had said it would come along. It asks about the link's own name, and the read asks about where the link leads. The gate hands the check a link's own entry when a link is moved, so the check can't follow every link: it would need a new option, or a new kind of path. It opens nothing, so it isn't worth either. It stays in the backlog.
