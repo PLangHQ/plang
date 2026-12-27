@@ -58,6 +58,25 @@ public class GateStreamTests : GateFixture
     [Arguments("tar")]
     [Arguments("zip")]
     public async Task APackStoppedHalfWay_LeavesTheOldArchive_AndAsksNobodyToDelete(string format)
+        => await StoppedHalfWay(format);
+
+    // the folder's own question, answered no: nothing was written yet, and nothing is
+    [Test]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackRefusedItsFolder_LeavesTheOldArchive_AndAsksNobodyToDelete(string format)
+    {
+        var archive = await OldArchive(format);
+        Typed("n", "n", "n", "n");
+
+        var result = await Does(_root, Pack(archive, format));
+
+        await OldStands(archive, format, result);
+        await Assert.That(Asked("delete")).IsEqualTo(0).Because(Shown);
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+    }
+
+    private async Task StoppedHalfWay(string format)
     {
         var archive = await OldArchive(format);
         await _root.Give(Place(_root, At("outside")), Verb.read);

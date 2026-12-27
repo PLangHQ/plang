@@ -347,6 +347,41 @@ public class GateArchiveTests : GateFixture
         await Assert.That(names.Where(name => name.Split('/').Contains(".data")).ToList()).IsEmpty();
     }
 
+    // a link into the stores goes in as the link's text: nothing of what it leads to
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task APackOfAFolderHoldingALinkIntoTheStores_TakesNothingFromThem(string format)
+    {
+        Write(At("app", ".data", "kept", "key.txt"), Held);
+        Write(At("app", "tree", "a.txt"), "a");
+        System.IO.File.CreateSymbolicLink(At("app", "tree", "tofile"), "../.data/kept/key.txt");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "tofolder"), "../.data/kept");
+
+        var (result, names) = await Packed(At("app", "tree"), At("app", "out." + format), format);
+
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        await Assert.That(names.Order().ToList()).IsEquivalentTo(new[] { "a.txt", "tofile", "tofolder" });
+        await Assert.That(LinkIn(At("app", "out." + format), format, "tofile")).IsEqualTo("../.data/kept/key.txt");
+        await Assert.That(LinkIn(At("app", "out." + format), format, "tofolder")).IsEqualTo("../.data/kept");
+    }
+
+    // what the archive itself holds for a link: a tar's link name, a zip entry's content
+    private static string LinkIn(string archive, string format, string name)
+    {
+        using var stream = System.IO.File.OpenRead(archive);
+        if (format == "zip")
+        {
+            using var zip = new System.IO.Compression.ZipArchive(stream);
+            using var reader = new StreamReader(zip.GetEntry(name)!.Open());
+            return reader.ReadToEnd();
+        }
+        using var tar = new TarReader(stream);
+        while (tar.GetNextEntry() is { } entry)
+            if (entry.Name == name) return entry.LinkName;
+        return "";
+    }
+
     // ── 76: a link that can't be made takes nothing with it ──
 
     // a link entry over a file, its target longer than the OS takes for a link
