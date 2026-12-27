@@ -119,7 +119,7 @@ Failed assertions stop the current goal execution — they don't just log a warn
 
 `assert` and `if` never judge a value they couldn't read. If reading one side fails, that error is the step's answer: there is no verdict, and `if` runs neither branch.
 
-A variable that was never set stops the step with `VariableNotFound` before anything is judged. A field the value does not have is judged as null: `assert %user.phone% is null` passes when `%user%` has no `phone`, and null contains nothing, starts with nothing and is in no text.
+A variable that was never set, or a field the value does not have, stops the step with `VariableNotFound` before anything is judged: `assert %user.phone% is null` stops when `%user%` has no `phone`. A field that is there and holds null is judged as null, and null contains nothing, starts with nothing and is in no text.
 
 ## Examples
 

@@ -83,11 +83,28 @@ One write does need the variable there: a property written with `!` (`set %repor
 
 Steps under an `if`, in an `on error` or in a callback are asked when they run. An `if` that is false does not stop on a variable its steps read.
 
-Only the variable itself must be there, not what is inside it. `%user.phone%` needs `%user%`; when `%user%` has no `phone`, a question (`if`, `assert`) takes it as empty, and a quoted text that names it (`"Call %user.phone%"`) stops. A variable written inside a name must be there too: `%items[i]%` needs `%items%` and `%i%`, also in `set %items[i]% = 1`.
+A variable written inside a name must be there too: `%items[i]%` needs `%items%` and `%i%`, also in `set %items[i]% = 1`.
 
 A template file is different: `{{ name }}` prints nothing for a name that is not there.
 
 (From `test/plan/never-set/`.)
+
+## A field that is not there
+
+The same holds for what is inside a variable. A field, a key or a row that is not there stops the step that reads it, whatever kind of step it is: `%user.phone%` when `%user%` has no `phone`, `%price[product]%` with no such key, `%items[5]%` past the end.
+
+```plang
+- set %user% = {name: "Jon"}
+- if %user.phone% is empty, write out "no phone"
+```
+
+The `if` stops with `VariableNotFound`, and the error says the ways out:
+
+- ask: `if variable %user.phone% exists`
+- give it a value: `set default %user.phone% to empty`
+- say what the data may hold, with a [schema](../Documentation/v0.2/schema.md): a field the schema has and the data doesn't is empty, and one neither has stops the step. In a dict `as dict of number`, any missing name is empty.
+
+A field that is there and holds null is empty. A filter on rows (`where phone is empty`) names no variable, so a row without the field is matched as before. (From `test/plan/schema/`.)
 
 ### What a called goal is given
 
@@ -103,9 +120,8 @@ Save
 |---|---|---|---|
 | `call Save` | stops | `none` | false |
 | `call Save phone=empty` | true | stays empty | true |
-| `call Save phone=%user.phone%`, `%user%` has no `phone` | true | `none` | false |
 
-`call Save phone=%phone%` with `%phone%` never set stops in the caller, and `Save` does not run.
+`call Save phone=%phone%` with `%phone%` never set stops in the caller, and `Save` does not run. So does `call Save phone=%user.phone%` when `%user%` has no `phone`.
 
 ### Names that start with `!`
 
