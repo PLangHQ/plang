@@ -123,6 +123,8 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 69 | A folder copied, and one deleted, in the app's own folder, where a folder further in becomes a link into `private/` after the walk and before it is reached. Nothing in `private/` is read or taken away, and the verb fails | red, by reading | C# |
 | 70 | A program given through a link, the link moved to another program before the start: the other never starts. The same for the folder it runs in | red, by reading | C# |
 | 71 | A program that is a link, its name telling it what to be, is started under that name | green before, must stay | C# |
+| 72 | A download to a place outside that was given: while its content comes, a folder on the way becomes a link into `private/`. Nothing lands in `private/`, and the write fails | red, by reading | C# |
+| 73 | A program held to a folder: a folder above that one becomes a link into `private/` while the gate asks. The program never starts, so it reads nothing in `private/` | red, by reading | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
