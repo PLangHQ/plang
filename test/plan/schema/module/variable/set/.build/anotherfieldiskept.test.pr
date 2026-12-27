@@ -120,9 +120,53 @@
     },
     {
       "index": 2,
-      "text": "assert %user.nickname% equals \"jj\"",
+      "text": "assert %user!type% equals \"openUser\"",
       "line": {
         "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "openUser"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%user!type%",
+              "variable": [
+                {
+                  "text": "%user!type%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "!type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %user.nickname% equals \"jj\"",
+      "line": {
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -163,10 +207,10 @@
       ]
     },
     {
-      "index": 3,
+      "index": 4,
       "text": "assert %user.count% equals 2",
       "line": {
-        "number": 7,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -209,5 +253,5 @@
   ],
   "visibility": "Public",
   "file": "AnotherFieldIsKept.test.goal",
-  "hash": "a08d9c141314087356e2280925de70842e90c867d134038c36acb606acdbda7b"
+  "hash": "8926c38884e57d0717e5c1422a56b1845496ee9eae23da00aee5e5c9b3092982"
 }

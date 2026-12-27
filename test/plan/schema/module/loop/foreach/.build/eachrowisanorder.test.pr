@@ -320,7 +320,7 @@
                     "name": "choice",
                     "kind": "operator"
                   },
-                  "value": "=="
+                  "value": "is"
                 },
                 {
                   "name": "Right",
@@ -427,23 +427,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%checked%",
-                  "variable": [
-                    {
-                      "text": "%checked%",
-                      "code": [
-                        {
-                          "variable": "checked"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -460,6 +443,23 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%checked%",
+                  "variable": [
+                    {
+                      "text": "%checked%",
+                      "code": [
+                        {
+                          "variable": "checked"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ],
               "default": [
@@ -471,16 +471,6 @@
                   "value": false
                 }
               ]
-            }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 0 uses math.add, which the decider was not sure of (0.98)"
-            },
-            {
-              "key": "Unsure",
-              "message": "step 0 uses variable.set, which the decider was not sure of (0.75)"
             }
           ]
         }

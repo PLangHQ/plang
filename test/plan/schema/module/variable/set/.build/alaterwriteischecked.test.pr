@@ -156,6 +156,13 @@
                 "name": "number"
               },
               "value": 12
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "number"
             }
           ],
           "default": [
@@ -250,9 +257,50 @@
     },
     {
       "index": 4,
-      "text": "assert %form.age% equals 20",
+      "text": "assert %message% contains \"must be at least 18\"",
       "line": {
         "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "must be at least 18"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %form.age% equals 20",
+      "line": {
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -293,10 +341,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "set %form.age% = 42",
       "line": {
-        "number": 9,
+        "number": 10,
         "indent": 0
       },
       "code": [
@@ -330,6 +378,13 @@
                 "name": "number"
               },
               "value": 42
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "number"
             }
           ],
           "default": [
@@ -345,10 +400,10 @@
       ]
     },
     {
-      "index": 6,
+      "index": 7,
       "text": "assert %form.age% equals 42",
       "line": {
-        "number": 10,
+        "number": 11,
         "indent": 0
       },
       "code": [
@@ -397,7 +452,7 @@
           "index": 0,
           "text": "set %message% = %!error.message%",
           "line": {
-            "number": 13,
+            "number": 14,
             "indent": 0
           },
           "code": [
@@ -463,5 +518,5 @@
   ],
   "visibility": "Public",
   "file": "ALaterWriteIsChecked.test.goal",
-  "hash": "73575e8b14e44d03019930241fa2bee7073e77dbb68a1cc7aa19c51001c9ad53"
+  "hash": "4f914a1c2695e89d9f7506faef1f4063a92e7083837afefde1bc581cd506cefc"
 }

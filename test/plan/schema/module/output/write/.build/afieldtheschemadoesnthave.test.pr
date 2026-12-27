@@ -1,6 +1,6 @@
 {
   "name": "AFieldTheSchemaDoesntHave",
-  "comment": "writing a misspelled field stops the step and names it",
+  "comment": "writing a misspelled field stops the step, naming it and the schema that doesn't have it",
   "step": [
     {
       "index": 0,
@@ -140,6 +140,47 @@
           ]
         }
       ]
+    },
+    {
+      "index": 3,
+      "text": "assert %message% contains \"createUser\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "createUser"
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -150,7 +191,7 @@
           "index": 0,
           "text": "set %request% = {name: \"Jon\", email: \"jon@example.com\"}",
           "line": {
-            "number": 9,
+            "number": 10,
             "indent": 0
           },
           "code": [
@@ -158,6 +199,13 @@
               "module": "variable",
               "name": "set",
               "property": [
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "dict"
+                  },
+                  "value": {"name":"Jon","email":"jon@example.com"}
+                },
                 {
                   "name": "Name",
                   "type": {
@@ -174,13 +222,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "dict"
-                  },
-                  "value": {"name":"Jon","email":"jon@example.com"}
                 }
               ],
               "default": [
@@ -199,7 +240,7 @@
           "index": 1,
           "text": "set %form% = %request% as createUser.schema.json",
           "line": {
-            "number": 10,
+            "number": 11,
             "indent": 0
           },
           "code": [
@@ -207,23 +248,6 @@
               "module": "variable",
               "name": "set",
               "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%form%",
-                  "variable": [
-                    {
-                      "text": "%form%",
-                      "code": [
-                        {
-                          "variable": "form"
-                        }
-                      ]
-                    }
-                  ]
-                },
                 {
                   "name": "Value",
                   "type": {
@@ -237,6 +261,23 @@
                       "code": [
                         {
                           "variable": "request"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%form%",
+                  "variable": [
+                    {
+                      "text": "%form%",
+                      "code": [
+                        {
+                          "variable": "form"
                         }
                       ]
                     }
@@ -273,7 +314,7 @@
           "index": 0,
           "text": "set %message% = %!error.message%",
           "line": {
-            "number": 13,
+            "number": 14,
             "indent": 0
           },
           "code": [
@@ -281,23 +322,6 @@
               "module": "variable",
               "name": "set",
               "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%message%",
-                  "variable": [
-                    {
-                      "text": "%message%",
-                      "code": [
-                        {
-                          "variable": "message"
-                        }
-                      ]
-                    }
-                  ]
-                },
                 {
                   "name": "Value",
                   "type": {
@@ -314,6 +338,23 @@
                         },
                         {
                           "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
                         }
                       ]
                     }
@@ -339,5 +380,5 @@
   ],
   "visibility": "Public",
   "file": "AFieldTheSchemaDoesntHave.test.goal",
-  "hash": "e7d42abc515a7373e6cff38e13fd7602d05f3ffc48db953413dcf73d60bcf51a"
+  "hash": "226fd2e98bcb7e7974d8c74a1b5931ec19b0d532b7b958a8bf7be59a2824823b"
 }

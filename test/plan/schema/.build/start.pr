@@ -144,6 +144,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 5 uses goal.call, which the decider was not sure of (0.95)"
+        }
       ]
     },
     {
@@ -167,6 +173,12 @@
               "value": "/plan/schema/module/condition/if/ItsTypeEqualsItsName"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 6 uses goal.call, which the decider was not sure of (0.96)"
         }
       ]
     },
@@ -360,6 +372,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 14 uses goal.call, which the decider was not sure of (0.96)"
+        }
       ]
     },
     {
@@ -480,6 +498,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 19 uses goal.call, which the decider was not sure of (0.95)"
+        }
       ]
     },
     {
@@ -556,7 +580,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 22 uses goal.call, which the decider was not sure of (0.97)"
+          "message": "step 22 uses goal.call, which the decider was not sure of (0.95)"
         }
       ]
     },
@@ -581,6 +605,12 @@
               "value": "/plan/schema/module/variable/exists/AMisspeltFieldDoesntExist"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 23 uses goal.call, which the decider was not sure of (0.93)"
         }
       ]
     },
@@ -702,6 +732,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 28 uses goal.call, which the decider was not sure of (0.95)"
+        }
       ]
     },
     {
@@ -749,6 +785,12 @@
               "value": "/plan/schema/module/condition/if/IsItsSchemaInACalledGoal"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 30 uses goal.call, which the decider was not sure of (0.95)"
         }
       ]
     },
@@ -821,6 +863,12 @@
               "value": "/plan/schema/module/variable/set/TheShapeSaidInOtherWords"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 33 uses goal.call, which the decider was not sure of (0.94)"
         }
       ]
     },
@@ -898,7 +946,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 36 uses goal.call, which the decider was not sure of (0.96)"
+          "message": "step 36 uses goal.call, which the decider was not sure of (0.95)"
         }
       ]
     },
@@ -923,6 +971,12 @@
               "value": "/plan/schema/module/variable/set/AFieldRequiredWhenItApplies"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 37 uses goal.call, which the decider was not sure of (0.96)"
         }
       ]
     },
@@ -949,9 +1003,81 @@
           ]
         }
       ]
+    },
+    {
+      "index": 39,
+      "text": "call /plan/schema/module/llm/query/ASecretsAllowedValueIsNotSent",
+      "line": {
+        "number": 83,
+        "indent": 0
+      },
+      "comment": "stage 6: a secret's own value in a schema file is not sent",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/llm/query/ASecretsAllowedValueIsNotSent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "text": "call /plan/schema/module/llm/query/ATypeMisspeltIsNotFreeWords",
+      "line": {
+        "number": 85,
+        "indent": 0
+      },
+      "comment": "stage 6: a misspelt type is an error, free words are sent",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/module/llm/query/ATypeMisspeltIsNotFreeWords"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "text": "call /plan/schema/app/type/dict/on/create/AReviewIsADict",
+      "line": {
+        "number": 87,
+        "indent": 0
+      },
+      "comment": "stage 6: an event on dict runs for a review, which is one",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/schema/app/type/dict/on/create/AReviewIsADict"
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "3ff551d847d55dc5ac4b50ff92625afbaf5ef42b2aeaa03a888b37063e8b660f"
+  "hash": "be3f7ed3badb6559bebd8c81bfc509e6a1080d4054e8423fafe758d009b6d399"
 }

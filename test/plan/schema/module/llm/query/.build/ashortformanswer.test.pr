@@ -184,6 +184,14 @@
           "name": "error",
           "property": [
             {
+              "name": "Order",
+              "type": {
+                "name": "choice",
+                "kind": "errororder"
+              },
+              "value": "GoalFirst"
+            },
+            {
               "name": "Recovery",
               "type": {
                 "name": "list",
@@ -258,6 +266,48 @@
           ]
         }
       ]
+    },
+    {
+      "index": 4,
+      "text": "assert %message% contains \"sentiment, score\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "the fields the step said are listed; a plain dict's never are",
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "sentiment, score"
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -268,7 +318,7 @@
           "index": 0,
           "text": "write out %answer.sentimnet%",
           "line": {
-            "number": 10,
+            "number": 12,
             "indent": 0
           },
           "code": [
@@ -312,7 +362,7 @@
           "index": 0,
           "text": "set %message% = %!error.message%",
           "line": {
-            "number": 13,
+            "number": 15,
             "indent": 0
           },
           "code": [
@@ -378,5 +428,5 @@
   ],
   "visibility": "Public",
   "file": "AShortFormAnswer.test.goal",
-  "hash": "08cdb04177757d09e6ea92b9b0b475e271e62afa518bafba75f3d193d465cc5c"
+  "hash": "9d287de9fc77d98972850dd4be87bed5aaa47fe9be3be777c7c963a77965abc2"
 }

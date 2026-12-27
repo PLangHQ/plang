@@ -305,9 +305,53 @@
           ]
         }
       ]
+    },
+    {
+      "index": 6,
+      "text": "assert %form!type% equals \"createUser\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "createUser"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%form!type%",
+              "variable": [
+                {
+                  "text": "%form!type%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    },
+                    {
+                      "property": "!type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "DefaultWritesAFieldNotSent.test.goal",
-  "hash": "5c595e034636f0bb17401160c4eee9204f7025408b94a5a224e9bce598546a12"
+  "hash": "b8e3c7404cb753248e3b6190aca327e7a77fc576b727117ade873c3b52f03fd4"
 }
