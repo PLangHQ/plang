@@ -97,3 +97,8 @@ process's memory: pin that the thing is let go, with a weak reference.
 - Row 37: 55 `anyOf`/`allOf` in each other can't be written in a file (two json levels each), so those use 30.
   A schema names itself by its file name (`"$ref": "#"` is refused).
 - Don't name a test's file for the word the test looks for in the error (`deep.schema.json` / "deep").
+
+**Row 38 (225-227), at 680c1c10a.** `schema/SchemaUncheckedTests` (23, 4 red: the two fields a part names, out of
+stack, take a deep value and a wrong deep one) and the llm's three in `SchemaLlmTests` (green, not seen red). "Out of
+stack" is made certain with a 512 KB thread, each case in its own process. Reading a file goes on on another thread, so
+a small stack doesn't reach its check. Row 22's escape, U+200B and tag names wait for the builder's filter.
