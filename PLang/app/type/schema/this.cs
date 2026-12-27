@@ -245,6 +245,15 @@ public class @this
         => Parts().Select(part => part.Schema).OfType<@this>().Prepend(this).SelectMany(one => one.Rule)
             .Any(rule => Says(rule.Asks, name) || rule.Names && rule.Parts.Any(part => Says(part, name)));
 
+    /// <summary>Whether an option (<c>anyOf</c>) may say more of the field <paramref name="name"/> than <see cref="Of(string)"/>
+    /// does, so what a value has in it isn't known before there is one.</summary>
+    internal bool IsOpen(string name) => Parts().Exists(part => !Side().Contains(part) && Says(part, name));
+
+    /// <summary>What every row of <paramref name="type"/>, a list with this schema, is; null when a part may say more of one,
+    /// and for a dict, whose fields differ.</summary>
+    internal global::app.type.@this? Each(global::app.type.@this type)
+        => IsAddress || type.Name != "list" || Parts().Exists(part => part.Element != null) ? null : type.Element;
+
     // Whether `type` says more of the field `name` than that it is there or not.
     private bool Says(global::app.type.@this? type, string name)
         => type?.Field(name) is { } field && (!field.Type.Polymorphic || field.Type.Schema != null);

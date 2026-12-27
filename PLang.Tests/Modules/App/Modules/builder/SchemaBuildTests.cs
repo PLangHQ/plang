@@ -416,6 +416,36 @@ public class SchemaBuildTests : RefusedAnswerBuildTests
             $"output.write(Data={shape.Nothing})"));
     }
 
+    [Test] // a loop's item is a row, of which an option may say more
+    public async Task S829_ALoopsItem_AnOptionSaysMoreOf_Builds()
+    {
+        File("option.schema.json", global::PLang.Tests.App.Modules.schema.SchemaOptionShapes.Rows);
+
+        await Builds(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")",
+            "loop.foreach(Collection=%form%); output.write(Data=%item.extra%)"));
+    }
+
+    [Test] // a named field isn't of the type the others are, however it is reached
+    public async Task S829_ANamedFieldInBrackets_BesideAdditionalProperties_Builds()
+    {
+        File("option.schema.json", """
+            {"type":"object","properties":{"a":{"type":"object","properties":{"b":{"type":"string"}}}},
+             "additionalProperties":{"type":"object","properties":{"c":{"type":"string"}}}}
+            """);
+
+        await Builds(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")", "output.write(Data=%form[\"a\"].b%)"));
+    }
+
+    [Test] // a rule of the list itself says nothing of a row
+    [Arguments("output.write(Data=%form[0].phnoe%)")]
+    [Arguments("loop.foreach(Collection=%form%); output.write(Data=%item.phnoe%)")]
+    public async Task S829_ARowNoPartSaysMoreOf_StillStops(string step)
+    {
+        File("option.schema.json", """{"type":"array","minItems":1,"items":{"type":"object","properties":{"name":{"type":"string"}}}}""");
+
+        await Stops(Goal("variable.set(Name=%form%, Value=%request%, Type=\"option.schema.json\")", step), "phnoe");
+    }
+
     [Test] // the controls: an option that says nothing of the field, or of the name, makes the build no less sure
     [Arguments("%form.pay.stret%", "stret")]
     [Arguments("%form.phnoe%", "phnoe")]

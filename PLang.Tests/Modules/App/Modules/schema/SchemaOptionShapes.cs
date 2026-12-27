@@ -1,7 +1,7 @@
 namespace PLang.Tests.App.Modules.schema;
 
-/// <summary>schema test.md row 29 (212): a field the file declares, and an <c>anyOf</c> option that says more of it, in
-/// the codeanalyzer's nine shapes (v32). Each with the data the file takes, the path to what the option adds, what
+/// <summary>schema test.md row 29 (212): a field the file declares, and an <c>anyOf</c> option that says more of it, or a part
+/// that says more of each row. Each with the data the file takes, the path to what the option adds, what
 /// stands there, and a path beside it that no option has.</summary>
 public static class SchemaOptionShapes
 {
@@ -54,7 +54,23 @@ public static class SchemaOptionShapes
             {"type":"object","properties":{"a":{"type":"string"}},"additionalProperties":{"type":"object","properties":{"b":{"type":"string"}}},
              "anyOf":[{"additionalProperties":{"properties":{"c":{"type":"string"}}}}]}
             """, """{"a":"a","zz":{"b":"b","c":"c"}}""", "%form.zz.c%", "c", "%form.zz.nope%"),
+        ["10 an option says more of each row of the list it is"] = new(Rows, """[{"name":"n","extra":"e"}]""",
+            "%form[0].extra%", "e", "%form[0].nope%"),
+        ["11 a then says more of each row of the list it is"] = new("""
+            {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}},
+             "if":{"minItems":1},"then":{"items":{"properties":{"extra":{"type":"string"}}}}}
+            """, """[{"name":"n","extra":"e"}]""", "%form[0].extra%", "e", "%form[0].nope%"),
+        ["12 a then says more of additionalProperties"] = new("""
+            {"type":"object","additionalProperties":{"type":"object","properties":{"b":{"type":"string"}}},
+             "if":{"minProperties":1},"then":{"additionalProperties":{"properties":{"c":{"type":"string"}}}}}
+            """, """{"zz":{"b":"b","c":"c"}}""", "%form.zz.b%", "b", "%form.zz.nope%"),
     };
+
+    /// <summary>A list, with an option that says more of each row.</summary>
+    public const string Rows = """
+        {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"}}},
+         "anyOf":[{"items":{"properties":{"extra":{"type":"string"}}}}]}
+        """;
 
     public static IEnumerable<string> Names() => All.Keys;
 }
