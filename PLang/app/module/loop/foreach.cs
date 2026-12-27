@@ -10,8 +10,8 @@ namespace app.module.loop;
 [Action("foreach")]
 public partial class Foreach : IContext, IStep, IScope, ILoop
 {
-    /// <summary>At the build's walk: the item is bound to its collection's element — the empty value of what the collection
-    /// is of — when the store knows the collection and that; else it isn't known, whatever it held.</summary>
+    /// <summary>At the build's walk: the item is known by the type of what its collection is of, not by a value, when the
+    /// store knows the collection and that; else it isn't known, whatever it held.</summary>
     public async Task<app.error.@this?> Scope()
     {
         if (await Item!.Value() is not { } named) return null;
@@ -20,7 +20,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
                 ?? (type is { Schema: null, kind.IsEmpty: false } && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)
             : null;
         if (element == null) await Context.Variable.Remove(named.Code.Root.Name);
-        else await named.Set(new data.@this(named.Name, element.Empty(Context), element, context: Context), Context);
+        else await named.Set(new data.@this(named.Name, new global::app.type.item.@null.@this(element), element, context: Context), Context);
         return null;
     }
 
