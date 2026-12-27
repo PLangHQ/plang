@@ -59,6 +59,7 @@ A test of a refusal asks the disk or the file's content, not only the error: not
 | 35 | `folder.list` in the build's filesystem: a folder made there is in it, one deleted there isn't, and the rest are the disk's. A link to a folder is in it on both, so that `skipped` can name it | new | C# |
 | 36 | (On hold, 17: a step does reach `%!app.filesystem.folder.list%`, and it does its own permission check; the row is written again when the shape is settled) | new | C# |
 | 37 | A build of a folder outside the app, and a test run over one, where the question for permission waits: the question is the answer. It never reads as a folder with no goals or tests in it, and no report says that all passed | green with 27c390af6, by reading; red before it | C# |
+| 38 | `pack` of a folder that holds one it can't read: it stops and names the folder, and no archive is left that looks whole. A folder that holds a link: the link is in the archive as a link, tar and zip, and what it leads to isn't | red with c237d2cd5 (the coder ran it); the coder's tests, `ArchiveActionTests` | C# |
 
 ## How long a permission lasts
 
