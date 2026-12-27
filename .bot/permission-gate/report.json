@@ -574,6 +574,34 @@
         "health": "C#: 1 red, known (the container is root). plang: 406 pass, 1 skipped",
         "notes": "the start time was not kept"
       }
+    },
+    {
+      "id": "38370e01-ebdb-4dbf-8f7a-ea54617b53c6",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-27T23:30:00Z",
+      "timestamp_end": "2026-12-27T23:42:00Z",
+      "intent": "Audit permission-gate before the merge",
+      "before": {
+        "assumptions": "read only; tester and bench on the machine",
+        "risk": "nothing checked by running"
+      },
+      "plan": ".bot/permission-gate/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/auditor/v1/report.md",
+            ".bot/permission-gate/auditor/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "by reading; decisions, locked core, docs, dead code, 115db7de7"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "minor findings only; tester verdict and bench still open"
+      }
     }
   ]
 }
