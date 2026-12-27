@@ -117,6 +117,12 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 63 | `pack` of a folder to a url: refused, and nobody is asked | run at 6356cfa29: red. Refused (`NotSupported`, no request to the url), but the folder and the file in it are asked about first | C# |
 | 64 | A recursive listing of `//data`, given for `//data` alone, where a link in it leads to another folder under `//data`: its files are listed under the link's name too, and nobody is asked | run at f0d79a32f: red. One question, about `data/other` | C# |
 | 65 | Two links in the app to one folder outside: one question. With a no, `skipped` names both; with a yes, both are listed | run at f0d79a32f: the no is red, asked twice about the one place; the yes is green | C# |
+| 66 | An app is given `open/` alone, and has a link into it. Its event on the check moves another link, into `private/`, over the first. Read, copy, list, write and delete through the link: nothing in `private/` is read, named, written or taken away | red: security ran read, list and delete | C# |
+| 67 | The same with no event: a person is asked, and the link is moved while the question waits. Their yes opens nothing in `private/` | red, by reading | C# |
+| 68 | A copy from the app's own folder to one outside: while the outside is asked, the app puts a link into `private/` in place of the source's folder. Nothing of `private/` is copied | red, by reading | C# |
+| 69 | A folder copied, and one deleted, in the app's own folder, where a folder further in becomes a link into `private/` after the walk and before it is reached. Nothing in `private/` is read or taken away, and the verb fails | red, by reading | C# |
+| 70 | A program given through a link, the link moved to another program before the start: the other never starts. The same for the folder it runs in | red, by reading | C# |
+| 71 | A program that is a link, its name telling it what to be, is started under that name | green before, must stay | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
