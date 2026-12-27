@@ -15,3 +15,7 @@ Start
 - call /plan/permission-gate/module/permission/give/AGiveForADayCountsInANewRun
 / a listing that could read every folder says nothing was skipped
 - call /plan/permission-gate/module/file/list/AListingWithNothingSkippedSaysSo
+/ a folder moved over one that holds a sub app's stores is refused, and nothing is gone
+- call /plan/permission-gate/module/file/move/AMoveOverASubAppsStoresIsRefused
+/ a folder moved over another of the app's own, with overwrite, replaces it
+- call /plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough

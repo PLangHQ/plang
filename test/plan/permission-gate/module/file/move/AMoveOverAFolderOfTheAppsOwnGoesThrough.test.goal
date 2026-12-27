@@ -1,0 +1,9 @@
+/ a folder moved over another of the app's own, with overwrite, replaces it
+AMoveOverAFolderOfTheAppsOwnGoesThrough
+- save "new" to 'workspace/tmp/new.txt'
+- save "old" to 'workspace/old/old.txt'
+- move folder 'workspace/tmp' to 'workspace/old', overwrite
+- check file 'workspace/old/new.txt' exists, write to %moved%
+- assert %moved% is true
+- check file 'workspace/old/old.txt' exists, write to %kept%
+- assert %kept% is false

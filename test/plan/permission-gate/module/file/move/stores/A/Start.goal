@@ -1,0 +1,12 @@
+/ B holds a sub app's stores, its keys among them: moving a folder over B is refused, as deleting B is.
+Start
+- save "new" to '/workspace/tmp/new.txt'
+- set %refused% = false
+- move folder '/workspace/tmp' to '/B', overwrite, on error call Refused
+- assert %refused% is true, "a move over a folder that holds stores is refused"
+- assert file '/B/kept.txt' exists, "nothing of B is gone"
+- assert file '/workspace/tmp/new.txt' exists, "nothing was moved"
+
+Refused
+- assert %!error.Key% equals "StoreDenied"
+- set %refused% = true
