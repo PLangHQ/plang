@@ -21,6 +21,10 @@ All five stages of `architect/plan/start.md`; decisions in `architect/summary.md
 | 4 and 5, making room, `WriteBytes(overwrite)` | c8681f235, ca77dae69 |
 | 5, the goal list and the schema's refusal | fb84f4ef8 |
 | 5, only the path reaches the disk | f747b55e8 |
+| a stream's write whole or nothing, the goal list once (30-34) | 6356cfa29 |
+| after the review: an unpack leaves the old file (37, 39, 42, 43), `pack` asks its file first and refuses a url unasked (36, 44) | 15fb78bb6, afd7c9558, dfff764b1, e36485bfe |
+| a listing goes through links (35, 45) | eaa107d01 |
+| the review's 11, 15, 16 and older smells; its 17 is in eaa107d01 | f0d79a32f |
 
 The shape of stage 5: the filesystem's methods are `protected internal`, and PLNG007 (`PLang.Generators/Diagnostics/Plng007.cs`)
 fails the build on a use of one outside `PLang/app/type/item/path/`. `%!app.filesystem.folder%` is a path
@@ -40,13 +44,10 @@ if ((await stat.Value())!.IsFile != false) return …;
 
 ## What is left
 
-- The builder: `.pr` files for the stale plang tests of this plan (row 40's `app/filesystem/folder/`, the moves in
-  `module/file/move/`).
-- The codeanalyzer's review of the whole branch.
-- Docs: `file.list`'s teaching with `%files!skipped%` (a teaching edit: fixtures re-run), `filesystem-permission.md`,
-  `docs/modules/permission.md`, and PLNG007 beside PLNG002 in `Documentation/v0.2/bans.md`.
+- The codeanalyzer's reading of the commits after 6356cfa29; rows for what no test catches (61, the test designer).
+- `LoadAssemblyAsync` on path keeps its `Async`: a locked surface, asked of the architect.
+- Docs: `file.list`'s teaching with `%files!skipped%` (the builder), `filesystem-permission.md`,
+  `docs/modules/permission.md`, PLNG007 in `Documentation/v0.2/bans.md`, and what a whole write loses (34, 38).
 
-Seen and left alone: `ui/code/Fluid.cs` and `item/image/this.cs` read a waiting question as empty content; a path's truth
-reads one by its own truth (backlog); a refused last move of a download leaves its `.part`; a folder moved across devices
-fails after the target was cleared; the build's overlay drops links on a move; a pack to a path that holds an archive
-empties it before what is packed is asked about.
+For `two-answers`: the places that take a waiting question for a yes (40), and `pack` asking about each subfolder
+outside (45).

@@ -98,7 +98,7 @@
       "id": "698604ca-a5fb-44f7-8644-1428f60517a2",
       "bot": "coder",
       "timestamp_start": "2026-12-27T16:37:05+00:00",
-      "timestamp_end": "2026-12-27T18:29:58Z",
+      "timestamp_end": "2026-12-27T19:37:14Z",
       "intent": "Build the five stages of the permission-gate plan",
       "before": {
         "assumptions": "What comes back through the events is taken as the answer",
@@ -147,12 +147,25 @@
           "category": "code",
           "confidence": "high",
           "context": "stages 4 and 5: Clear, WriteBytes with overwrite, folder, and only the path reaches the disk"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file",
+            "PLang/app/module/archive",
+            "PLang/app/module/http/code",
+            "PLang/app/goal/list/this.cs",
+            "PLang/app/module/permission/give.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decisions 30-45: whole stream writes, unpack keeps the old file, listing through links, the review findings"
         }
       ],
       "after": {
-        "status": "built, waiting for review",
-        "health": "one old red (ATeachingFileThatCantBeRead); the stale plang tests of this plan wait for the builder",
-        "notes": "the last full gate was one test-list row and one pulled test before the pushed head; both classes run after"
+        "status": "review findings fixed, waiting for the codeanalyzer",
+        "health": "full gate on the commits before the last rebase: one old red (ATeachingFileThatCantBeRead), plang 405 of 406, 1 skipped",
+        "notes": "GateCompressedTests came in after the gate, run alone: green"
       }
     },
     {

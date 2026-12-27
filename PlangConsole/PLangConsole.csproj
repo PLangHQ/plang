@@ -21,7 +21,7 @@
     <ProjectReference Include="..\PLang\PLang.csproj" />
   </ItemGroup>
 
-  <!-- Compressed content cut short (a gzip, a brotli, an http answer) fails its read; without it .NET ends the content
+  <!-- Compressed content cut short (a gzip, a brotli) fails its read; without it .NET ends the content
        there, and the half reads as the whole. -->
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.IO.Compression.UseStrictValidation" Value="true" />
