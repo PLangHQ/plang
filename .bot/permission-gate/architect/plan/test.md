@@ -125,9 +125,9 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 71 | A program that is a link, its name telling it what to be, is started under that name | run: green | C# |
 | 72 | A download to a place outside that was given: while its content comes, a folder on the way becomes a link into `private/`. Nothing lands in `private/`, and the write fails | run: green. The side file goes with the folder that is moved away, so the rename fails and nothing lands | C# |
 | 73 | A program held to a folder: a folder above that one becomes a link into `private/` while the gate asks. The program never starts, so it reads nothing in `private/` | run: red, the program starts and reads private/held | C# |
-| 74 | A listing where a link leads into an app's stores: the link isn't listed and isn't in `skipped`, for files and for folders | green, but no test in Modules is red when the hiding is taken out (the tester's run) | C# |
-| 75 | A link that leads nowhere isn't listed | red: it is listed (the codeanalyzer's run) | C# |
-| 76 | A link made over a file, where the link can't be made: the file is still there with what it held | red, by reading | C# |
+| 74 | A listing where a link leads into an app's stores: the link isn't listed and isn't in `skipped`, for files and for folders | run: green, files and folders. With the hiding taken out: red here, and none of the 1582 Runtime tests is | C# |
+| 75 | A link that leads nowhere isn't listed | run: red, it is listed | C# |
+| 76 | A link made over a file, where the link can't be made: the file is still there with what it held | run: red, the file is gone (a tar link whose target is too long for a link) | C# |
 | 77 | Eight folders in the app, each with a link to every other: the listing answers at once, each file in it once | red: six took 7.4 s, seven weren't done in 400 s (the codeanalyzer's run) | C# |
 | 78 | A link to a place outside and one to a folder under that place, in either order of their names: each file once | red, by reading | C# |
 | 79 | A link to a file that is listed anyway: both names are listed | green, must stay | C# |
