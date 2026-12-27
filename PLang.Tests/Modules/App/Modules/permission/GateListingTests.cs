@@ -134,11 +134,14 @@ public class GateListingTests : GateFixture
         await Waits(ran);
     }
 
-    // ── 64 and 65: a listing asks once about a place (46) ──
+    // how many of the listed end in name
+    private static int Times(string listed, string name) => listed.Split(';').Count(entry => entry.EndsWith("/" + name));
+
+    // ── 64 and 65: a listing asks once about a place (46), and goes through a folder once (60) ──
 
     // data/ is outside the app and given for read, as that folder alone; data/link leads to data/other
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
-    public async Task ALinkToAnotherFolderUnderTheOneListed_IsCoveredByItsAnswer_AndAsksNobody()
+    public async Task ALinkToAnotherFolderUnderTheOneListed_AddsNothing_AndAsksNobody()
     {
         System.IO.Directory.CreateDirectory(At("data", "other"));
         await System.IO.File.WriteAllTextAsync(At("data", "other", "there.txt"), "x");
@@ -149,8 +152,8 @@ public class GateListingTests : GateFixture
 
         await result.IsSuccess();
         await Assert.That(Questions).IsEqualTo(0).Because(Shown);
-        await Assert.That(listed).Contains("/data/other/there.txt");
-        await Assert.That(listed).Contains("/data/link/there.txt");
+        await Assert.That(listed).EndsWith("/data/other/there.txt");
+        await Assert.That(Times(listed, "there.txt")).IsEqualTo(1).Because(listed);
         await Assert.That(skipped).IsEmpty();
     }
 
@@ -179,7 +182,7 @@ public class GateListingTests : GateFixture
     }
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
-    public async Task TwoLinksToOnePlaceOutside_AnsweredYes_AsksOnce_AndListsBoth()
+    public async Task TwoLinksToOnePlaceOutside_AnsweredYes_AsksOnce_AndListsItOnceUnderTheFirstName()
     {
         TwoLinksOut();
         Typed("y", "y", "y");
@@ -188,9 +191,79 @@ public class GateListingTests : GateFixture
 
         await result.IsSuccess();
         await Assert.That(Questions).IsEqualTo(1).Because(Shown);
-        await Assert.That(listed).Contains("/tree/link/not-yours.txt");
         await Assert.That(listed).Contains("/tree/again/not-yours.txt");
+        await Assert.That(Times(listed, "not-yours.txt")).IsEqualTo(1).Because(listed);
         await Assert.That(skipped).IsEmpty();
+    }
+
+    // ── 77 to 79: a folder is gone through once, however many links lead to it (60) ──
+
+    // a disk that stops a listing which keeps coming back: a count, so a slow machine can't miss it
+    private sealed class Counting(Disk disk) : Disk(disk)
+    {
+        private int _read;
+        protected internal override IEnumerable<FilePath> List(FilePath folder, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
+        {
+            if (++_read > 200) throw new InvalidOperationException("the listing read a folder over 200 times: it goes through folders again and again");
+            return base.List(folder, pattern, recursive, entry);
+        }
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task FoldersThatLinkToEachOther_AreListedAtOnce_EachFileOnce()
+    {
+        for (var from = 0; from < 8; from++)
+        {
+            System.IO.Directory.CreateDirectory(At("app", "tree", "f" + from));
+            await System.IO.File.WriteAllTextAsync(At("app", "tree", "f" + from, $"in{from}.txt"), "x");
+        }
+        for (var from = 0; from < 8; from++)
+            for (var to = 0; to < 8; to++)
+                if (from != to) System.IO.Directory.CreateSymbolicLink(At("app", "tree", "f" + from, "to" + to), "../f" + to);
+        using var context = new global::app.actor.context.@this(_root, _root.actor.list.User, parent: User(_root), filesystem: new Counting(_root.filesystem));
+
+        var (result, listed, skipped) = await Listed("/tree", context, skipped: true);
+
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        await Assert.That(listed.Split(';').Length).IsEqualTo(8).Because(listed);
+        for (var from = 0; from < 8; from++) await Assert.That(listed).Contains($"/tree/f{from}/in{from}.txt");
+        await Assert.That(skipped).IsEmpty();
+    }
+
+    // one link to outside/, one to outside/sub/, their names in either order
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments("a_outer", "b_inner")]
+    [Arguments("b_outer", "a_inner")]
+    public async Task ALinkOutside_AndOneToAFolderUnderIt_ListEachFileOnce(string outer, string inner)
+    {
+        System.IO.Directory.CreateDirectory(At("outside", "sub"));
+        await System.IO.File.WriteAllTextAsync(At("outside", "x.txt"), "x");
+        await System.IO.File.WriteAllTextAsync(At("outside", "sub", "y.txt"), "y");
+        System.IO.Directory.CreateDirectory(At("app", "tree"));
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", outer), At("outside"));
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", inner), At("outside", "sub"));
+        Typed("y", "y", "y", "y");
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(Times(listed, "x.txt")).IsEqualTo(1).Because(listed);
+        await Assert.That(Times(listed, "y.txt")).IsEqualTo(1).Because(listed);
+        await Assert.That(skipped).IsEmpty();
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkToAFileListedAnyway_IsListedUnderItsOwnNameToo()
+    {
+        System.IO.Directory.CreateDirectory(At("app", "tree"));
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
+        System.IO.File.CreateSymbolicLink(At("app", "tree", "link.txt"), "a.txt");
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(Times(listed, "a.txt")).IsEqualTo(1).Because(listed);
+        await Assert.That(Times(listed, "link.txt")).IsEqualTo(1).Because(listed);
     }
 
     // ── 74 and 75: what a listing leaves out unnamed ──
@@ -276,12 +349,12 @@ public class GateListingTests : GateFixture
 
         await result.IsSuccess();
         await Assert.That(listed.Split(';').Length).IsEqualTo(2).Because(listed);
-        await SkippedOnly(skipped, "under/up");
+        await Assert.That(skipped).IsEmpty();
     }
 
-    // a/toB leads to b and b/toA back to a: each is gone into once, from the other, and the way back isn't
+    // a/toB leads to b and b/toA back to a: both are there under their own names, so neither link adds anything (60)
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
-    public async Task TwoLinksLeadingToEachOther_End_AndTheWayBackIsNamed()
+    public async Task TwoLinksLeadingToEachOther_AddNothing_AndAreNotNamed()
     {
         System.IO.Directory.CreateDirectory(At("app", "tree", "a"));
         System.IO.Directory.CreateDirectory(At("app", "tree", "b"));
@@ -293,11 +366,28 @@ public class GateListingTests : GateFixture
         var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true).WaitAsync(TimeSpan.FromSeconds(60));
 
         await result.IsSuccess();
-        await Assert.That(listed).Contains("/tree/a/toB/y.txt");
-        await Assert.That(listed).Contains("/tree/b/toA/x.txt");
-        await Assert.That(listed.Split(';').Length).IsEqualTo(4).Because(listed);
-        await Assert.That(skipped).Contains("/tree/a/toB/toA");
-        await Assert.That(skipped).Contains("/tree/b/toA/toB");
+        await Assert.That(listed).Contains("/tree/a/x.txt");
+        await Assert.That(listed).Contains("/tree/b/y.txt");
+        await Assert.That(listed.Split(';').Length).IsEqualTo(2).Because(listed);
+        await Assert.That(skipped).IsEmpty();
+    }
+
+    // the link's name comes before the folder's, and the folder's own is still the one listed (60)
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkToAFolderUnderTheOneListed_AddsNothing()
+    {
+        System.IO.Directory.CreateDirectory(At("app", "tree", "real"));
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "real", "there.txt"), "x");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "link"), At("app", "tree", "real"));
+
+        var (result, listed, skipped) = await Listed("/tree", User(_root), skipped: true);
+
+        await result.IsSuccess();
+        await Assert.That(listed).Contains("/tree/real/there.txt");
+        await Assert.That(Times(listed, "there.txt")).IsEqualTo(1).Because(listed);
+        await Assert.That(skipped).IsEmpty();
+        await Assert.That(Questions).IsEqualTo(0).Because(Shown);
     }
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
