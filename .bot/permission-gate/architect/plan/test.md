@@ -1,0 +1,44 @@
+# permission-gate: tests
+
+**Plang** tests are written in words, built by the builder, and live in `test/plan/permission-gate/` at the path of what they test. **C#** keeps the edges.
+
+A test of a refusal asks the disk or the file's content, not only the error: nothing was read, written, deleted or run.
+
+## The gate
+
+| # | What is tested | Today | Where |
+|---|---|---|---|
+| 1 | An event before `permission.check` cancels it with true: a read outside the app stops with `PermissionDenied` | red | plang |
+| 2 | The same for write, delete and execute | red | C# |
+| 3 | The app's own `system/event/PermissionDenied.goal` holds `ignore` | red | C# |
+| 4 | An event before `permission.request` cancels it with true | red | C# |
+| 5 | The person says no, and the app's `on error in action permission.request, ignore` (and a recovery that succeeds) | red | plang and C# |
+| 6 | An ignore bound on `%!app.module.permission.on.error%` | red | C# |
+| 7 | The app is given read, and the step writes | red | C# |
+| 8 | A sub app does 1 against its maker's folder; a sub app of a sub app against the first one's; one against a sibling's | the first red, the others not run | C# |
+| 9 | An app sets its System's input channel to a goal that answers `y`, and binds an event on `output.ask` as System: the person is still the one asked | green, by reading | C# |
+| 10 | An event writes on the check's own path or verb (`%!event!item%`): the gate judges the path it holds itself | not known | C# |
+| 11 | An event bound before the check that answers after a timeout, and one on `%!app.module.permission.on.start%` | not known | C# |
+| 12 | A url, with 1 | not run | C# |
+
+## What must stay as it is
+
+| # | What is tested | Where |
+|---|---|---|
+| 13 | `y` opens for this run, `a` for good, a length of time until it ends; the person is asked once, and the read runs once | plang and C# |
+| 13b | A permission with a wildcard, and one that has expired | C# |
+| 13c | An event that throws refuses, with its own error | C# |
+| 13d | A read in the app's own folder starts no `permission.check` | C# |
+| 13e | A question that waits for its answer (a message channel) still suspends the goal | C# |
+
+## The listing
+
+| # | What is tested | Today | Where |
+|---|---|---|---|
+| 14 | A recursive listing where the app's folder holds a link to a folder outside: the link is listed, what is under it isn't | not known, run first | C# |
+| 15 | One folder can't be read: the other files are listed, `%files!skipped%` holds that folder | red | plang, or C# where the test runs as root (root reads every folder) |
+| 16 | Nothing skipped: `%files!skipped%` is empty, and naming it is no error | red | plang |
+| 17 | The folder named by the step can't be read: an error | green | C# |
+| 18 | A copy, a move and a recursive delete stop at a folder they can't read, and nothing is touched | green | C# |
+
+15, 17 and 18 can't make an unreadable folder as root: they need a filesystem of the test's own that refuses it.

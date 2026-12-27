@@ -1,0 +1,88 @@
+# permission-gate
+
+An app can't open the permission gate for itself. A small branch, cut from runtime2 3911f1222.
+
+**Status, 2026-12-27:** the plan is written and waits for Ingi. Nothing is built.
+
+## Why
+
+An app may read and write in its own folder. Anywhere else it needs a permission, given by the app the place is in, or by the person when no app holds the place. The gate asks `permission.check`, and that is an ordinary action, so the app's own events run around it. The gate takes whatever ok comes back:
+
+```
+Start
+- before permission.check starts, call SayYes
+- read //etc/hostname, write to %name%
+
+SayYes
+- cancel it, value = true
+```
+
+The file opens, and nobody was asked. Security ran this and five more ways (`.bot/schema/security/v10/result.md`): read, write, delete and execute alike. In two of them the person is asked, says no, and the file opens anyway. It is older than `schema`.
+
+## What changes for the developer
+
+| | Today | After |
+|---|---|---|
+| An event before the check cancels it with `true` | the file opens, nobody asked | `PermissionDenied` |
+| The app's own `system/event/PermissionDenied.goal` says `ignore` | the file opens, nobody asked | `PermissionDenied` |
+| The person says no, and the app ignores that error | the file opens | `PermissionDenied` |
+| The app is given read, and writes | the write goes through | `PermissionDenied` |
+| An event before the check throws | refused | refused, as today |
+| The app has no permission, the person says `y` or `a` | the file opens | the file opens, asked once, as today |
+| The app reads in its own folder | never asked | never asked, as today |
+| `list files in //data recursive`, one folder in it can't be read | the step fails | the other files are listed, and `%files!skipped%` names the folder |
+
+## The rule
+
+**An event may see the question, ask for a permission, have the check tried again, and refuse. It never turns a no into a yes** (the architect and security, `schema` 204).
+
+What opens a place is the permission module's own answer, for the path and the verb the gate itself holds, asked with no event around it. What comes back through the events can only refuse.
+
+## Stage 1: the gate
+
+**Where.** `path.Authorize` (`PLang/app/type/item/path/this.Authorize.cs:33`), its last step. Every path verb passes there, and so do the terminal, browser, screen, file channel and store doors that ask it directly. One place, because there are four ways in already (cancel, ignore, recovery, a replaced os event) and the next one would be missed.
+
+**How it goes:**
+1. The check runs as today, with its events. A refusal, or an answer that ends the goal (a question that waits for its answer), is the gate's answer, whole.
+2. It said ok: the gate asks the permission module once more, itself, for the same path and verb, with no event around it. That answer is the gate's.
+
+**What that keeps:** a permission the person gave during step 1 is found in step 2, also one for this run only, which is held in the asker's memory. The person is asked once. An app in its own folder never gets here, so it pays nothing.
+
+**What doesn't change:** a step's own `check permission` answers what its events say. It opens nothing.
+
+**No new member** on a locked type. This is a behaviour fix inside `Authorize`.
+
+### Why this is enough, read in the code
+
+- **The check's own work runs no event.** Signatures are checked by the read that brings them, in C# (`type/item/signature/this.cs`, `Verify`), and identities come from the identity provider (`actor/role/system.cs`). Neither is an action.
+- **An app can't sign for another.** `permission.give` signs with the giving app's own key, and the check counts a permission only from the app the place is in.
+- **An app can't answer the person's question.** For a place no app holds, the root app asks, on its own System's channels. An app's events and channels pass down to the sub apps it makes, never up. So `set system input channel as SayYes` in the app changes nothing there. Read, not run: test 9.
+- **A provider the app loads itself** (`code.load`) can still answer anything. That is accepted: a loaded dll is past every gate already.
+
+## Stage 2: a listing goes on past a folder it can't read
+
+`list files in //data recursive` stops today at the first folder the OS won't open (`lost+found`), and the whole step fails (the os bot, 2026-10-15).
+
+- The folder is skipped, and the answer says so: `%files!skipped%` is the list of folders that couldn't be read, empty when there are none. It is a property on the answer, as a request's `%answer!duration%` is.
+- The folder the step names itself can't be read: an error, as today.
+- **Where.** `path.List` for files (`PLang/app/type/item/path/file/this.Operations.cs:135`). It walks folder by folder, as `Tree` beside it does, so each folder's failure is its own. `filesystem.List` is public in a locked place and keeps its shape.
+- **A link to a folder is listed and not walked through,** as a copy and a delete already treat it. Whether a listing goes through one today isn't run: test 14 says. If it does, a link in the app's folder shows the names of files outside it with nobody asked, and that ends here.
+- A copy, a move and a recursive delete still stop at a folder they can't read, before anything is touched.
+
+## Left out
+
+**`check permission` on a link outside the app** (backlog, "A step's `check permission` on a link"). I had said it would come along. It asks about the link's own name, and the read asks about where the link leads. The gate hands the check a link's own entry when a link is moved, so the check can't follow every link: it would need a new option, or a new kind of path. It opens nothing, so it isn't worth either. It stays in the backlog.
+
+## Tests
+
+`test.md` beside this file. 1 to 7 are red today, by security's run; they are the proof of the hole.
+
+## The line
+
+Test designer → coder → codeanalyzer (its cost too: a loop that writes outside the app) → builder → tester → security → auditor → docs → Ingi's go.
+
+## Docs
+
+- `Documentation/v0.2/filesystem-permission.md`: step 5 of "The gate", the paragraph under it, and "list" in "Where a verb is judged".
+- `docs/modules/permission.md`: what an app's events can do around a permission, and what they can't.
+- `file.list`'s teaching: its Returns, with `%files!skipped%`.
