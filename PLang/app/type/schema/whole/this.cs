@@ -132,7 +132,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         // its fields may be the file's own: what is asked about is put in a list of this value's
         var fields = new property.list.@this();
         foreach (var field in both.Schema!.Property) fields.Add(field);
-        var whole = _whole[key] =Typed(both, new value.@this(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
+        var whole = _whole[key] = Typed(both, new value.@this(Said(type, part), fields, both.Schema.Rule, [.. all.Distinct()]));
         _here.Add(whole.Schema!);
         Side();
         Side(whole.Schema!);
@@ -263,8 +263,8 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     private global::app.type.@this Sided(global::app.type.@this type, System.Collections.Generic.IEnumerable<global::app.type.@this> side,
         file.place.@this? place)
     {
-        if (Element(type) is { } element)
-            return Sided(element, side.Select(Element).OfType<global::app.type.@this>(), place?.Row) is var row && ReferenceEquals(row, element) ? type
+        if (type.Element is { } element)
+            return Sided(element, side.Select(one => one.Element).OfType<global::app.type.@this>(), place?.Row) is var row && ReferenceEquals(row, element) ? type
                 : Typed(Of(type, row, null), type.Schema);
         if (type.Name != "dict") return type;
         var known = Knows(type);
@@ -328,11 +328,11 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
 
     // Whether a value of `type` has the fields its schema says and no other: one of one type takes any name.
     private bool HasFields(global::app.type.@this type)
-        => type.Schema is { Property.Count: > 0 } && Element(type) == null;
+        => type.Schema is { Property.Count: > 0 } && type.Element == null;
 
     // Whether a value of `type`, which has no fields, may have some by a part of it.
     private bool MayHaveFields(global::app.type.@this type)
-        => type.Schema is { Property.Count: 0 } schema && Element(type) == null && schema.Parts().Exists(HasFields);
+        => type.Schema is { Property.Count: 0 } schema && type.Element == null && schema.Parts().Exists(HasFields);
 
     // Puts the fields that only `asks` names in `schema`: they are as they were sent. One that may have no other gets none,
     // and only what is asked inside those it has.
@@ -352,7 +352,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     // `type`, what a field or a row is, with the fields that only `asks` names. It goes by its own name.
     private global::app.type.@this Asked(global::app.type.@this type, global::app.type.@this asks)
     {
-        if (Element(type) is { } element && Element(asks) is { } row)
+        if (type.Element is { } element && asks.Element is { } row)
             return Asked(element, row) is var inside && ReferenceEquals(inside, element) ? type : Typed(Of(type, inside, null), type.Schema);
         if (asks.Schema == null || type.Schema is not { } schema) return type;
         var hasFields = HasFields(type);
@@ -406,7 +406,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     private int Alike(global::app.type.@this type)
     {
         if (type.Schema is not { } schema) return Number(type);
-        var alike = (schema, type.Name, type.kind.IsEmpty ? "" : type.kind.Name, Element(type) is { } element ? Alike(element) : -1);
+        var alike = (schema, type.Name, type.kind.IsEmpty ? "" : type.kind.Name, type.Element is { } element ? Alike(element) : -1);
         return _alike.TryGetValue(alike, out var number) ? number : _alike[alike] = Number(type);
     }
 
@@ -422,7 +422,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         if (from.Length == 1) return from[0];
         var key = Key(from);
         if (_type.TryGetValue(key, out var known)) return known;
-        var type = _type[key] =Never(from, place) ?? Made();
+        var type = _type[key] = Never(from, place) ?? Made();
         if (!from.Contains(type, System.Collections.Generic.ReferenceEqualityComparer.Instance)) _from[type] = from;
         return type;
 
@@ -432,7 +432,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
             var schema = Schema(All(from), System.Array.TrueForAll(from, type => type.Schema?.Nullable == true), place);
             // one that says all that the others do is the type
             return System.Array.Find(from, type => ReferenceEquals(type.Schema, schema) && type.Name == narrower.Name
-                       && (ReferenceEquals(type.kind, narrower.kind) || Element(narrower) == null && type.kind.Name == narrower.kind.Name))
+                       && (ReferenceEquals(type.kind, narrower.kind) || narrower.Element == null && type.kind.Name == narrower.kind.Name))
                    ?? Kept(Typed(narrower, schema));
         }
     }
@@ -488,7 +488,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
     private global::app.type.@this Narrower(System.Collections.Generic.IReadOnlyList<global::app.type.@this> each, file.place.@this? place)
     {
         var type = each.Aggregate((one, other) => Common(one, other) ?? throw Refused(place, $"no value is both {one.Face} and {other.Face}"));
-        var element = each.Select(Element).OfType<global::app.type.@this>().ToList();
+        var element = each.Select(one => one.Element).OfType<global::app.type.@this>().ToList();
         if (element.Count == 0) return type;
         var inside = type.Name == "dict" ? place?.Each : place?.Row;
         return Of(type, Both(element, inside), inside);
@@ -509,14 +509,10 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         {
             if (one.kind.IsEmpty) return other;
             // what each is of is put together beside this
-            if (other.kind.IsEmpty || one.kind.Name == other.kind.Name || Element(one) != null) return one;
+            if (other.kind.IsEmpty || one.kind.Name == other.kind.Name || one.Element != null) return one;
         }
         return null;
     }
-
-    // What a list or a dict of one type is of; null for any other type.
-    private global::app.type.@this? Element(global::app.type.@this type)
-        => (type.kind as item.list.kind.element.@this)?.Element ?? (type.kind as item.dict.kind.element.@this)?.Element;
 
     // Puts the fields of what `schema` is made of beside its own: one that several have is all of theirs, and may be null
     // when one says so and none says it may not; its default is the nearest. A file's is made for what the field is here; one
@@ -582,7 +578,7 @@ internal sealed class @this(global::app.type.list.@this types, global::app.actor
         if (!asked.Add(schema)) return;
         foreach (var field in schema.Property.ToList())
         {
-            for (var type = field.Type; type != null; type = Element(type))
+            for (var type = field.Type; type != null; type = type.Element)
                 if (type.Schema != null) await Default(type.Schema, asked);
             // one with its default was made before
             if (field.Default != null || !schema.Written.TryGetValue(field.Name, out var written) || written.Default == null) continue;
