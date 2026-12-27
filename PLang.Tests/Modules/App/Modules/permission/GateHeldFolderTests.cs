@@ -182,6 +182,33 @@ public class GateHeldFolderTests : GateFixture
         await Assert.That(done).IsGreaterThan(0);
     }
 
+    // ── 97 ──
+
+    // every other try lists the app's own file, the rest a name only the other folder holds a file by: that one is never
+    // answered with a listing, which would say the other holds it
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task WhileTheFolderIsSwapped_AListingOfAFile_NeverSaysTheOtherHoldsOne()
+    {
+        Write(At("app", "a", "mine.txt"), "mine");
+        Write(At("outside", "mine.txt"), Held);
+        Write(At("outside", "theirs.txt"), Held);
+        var context = User(_root);
+        var won = 0;
+
+        var done = await Swapping(
+            async i =>
+            {
+                var theirs = i % 2 == 1;
+                var listed = await File("a", theirs ? "theirs.txt" : "mine.txt").List((Text)"*", (Bool)false, context);
+                if (theirs && listed.Success && (await listed.Value())!.ToString()!.Contains("theirs")) won++;
+                return listed;
+            },
+            _ => { });
+
+        await Assert.That(won).IsEqualTo(0).Because($"won {won} of {Tries / 2}; {done} tries were answered");
+        await Assert.That(done).IsGreaterThan(0);
+    }
+
     // ── 92 ──
 
     // two folders, b and B: the file held open is the one in the other, and no link is anywhere on the way

@@ -382,6 +382,23 @@ public class GateArchiveTests : GateFixture
         return "";
     }
 
+    // ── 98 ──
+
+    // packed as one file, a folder needs a bundle; but what is there outside is told only to who may read it
+    [Test]
+    public async Task APackAsOneFile_OfAFolderOutsideNobodyGave_IsRefused_BeforeItIsCalledAFolder()
+    {
+        Write(At("outside", "a.txt"), Held);
+        var archive = At("app", "out.gz");
+
+        var result = await Does(_root, Make.Action(User(_root), "archive", "pack",
+            ("Value", Place(_root, At("outside"))), ("Format", "gzip"), ("To", Place(_root, archive))));
+
+        await Assert.That(result.Error?.Key).IsEqualTo("PermissionDenied").Because(result.Error?.Message ?? "it went on");
+        await Assert.That(result.Error!.Message).DoesNotContain("is a folder");
+        await Assert.That(System.IO.File.Exists(archive)).IsFalse();
+    }
+
     // ── 76: a link that can't be made takes nothing with it ──
 
     // a link entry over a file, its target longer than the OS takes for a link
