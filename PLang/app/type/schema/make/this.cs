@@ -15,6 +15,9 @@ internal sealed class @this(global::app.actor.context.@this context)
     // Where the walk stands, from the root: a field's name, or a row's number. Written out only when a problem is told.
     private readonly System.Collections.Generic.List<(string? Name, int At)> _place = [];
 
+    // The first type the check asked, whose name an error that stops it says.
+    private global::app.type.@this? _type;
+
     /// <summary>Who asks: what a rule reads the values with.</summary>
     internal global::app.actor.context.@this Context => context;
 
@@ -39,8 +42,8 @@ internal sealed class @this(global::app.actor.context.@this context)
     internal async System.Threading.Tasks.ValueTask<item.@this?> Start(global::app.type.@this type, item.@this item)
     {
         if (_place.Count == 0 && _root == null) type = await context.App.type.list.schema.Open(type, context);
-        if (Sent(type, item) is not { } sent) return null;
-        item = sent;
+        (_root ?? this)._type ??= type;
+        item = Sent(type, item);
         if (item.IsNull && type.Schema?.Nullable == true) return new item.@null.@this(type);
         // the type of another value has the fields of the parts that applied to that one: this one is made by what was written
         if (type.Schema is { } its && !ReferenceEquals(its, its.Said)) type = Typed(type, its.Said);
@@ -142,14 +145,20 @@ internal sealed class @this(global::app.actor.context.@this context)
     internal async System.Threading.Tasks.ValueTask<bool> Is(item.@this item, global::app.type.@this type)
         => (await Open(item)).Is(await context.App.type.list.schema.Open(type, context));
 
-    // The whole may come as json's text; what is inside it is what it is. Null for one nested too deep to read, which is told.
-    private item.@this? Sent(global::app.type.@this type, item.@this item)
+    // The whole may come as json's text; what is inside it is what it is.
+    private item.@this Sent(global::app.type.@this type, item.@this item)
     {
         if (_place.Count > 0 || type.Name is not ("dict" or "list") || item is not item.text.@this text) return item;
-        if (Json(text) is { } read) return read;
-        if (!IsDeeper(text)) return item;
-        Problem.Add(Place(), "type", $"is nested deeper than {field.@this.Deepest}");
-        return null;
+        return Json(text) ?? (IsDeeper(text) ? throw Deeper(type, $"is nested deeper than {field.@this.Deepest}") : item);
+    }
+
+    // The value the walk stands at is too deep to walk, so nothing can say whether it is a `type`. It stops the whole check:
+    // an answer that wasn't made could be taken for a yes, or for a no.
+    private global::app.error.AppException Deeper(global::app.type.@this type, string message)
+    {
+        var problem = new global::app.error.validation.list.@this();
+        problem.Add(Place(), "type", message);
+        return new(new global::app.error.ValidationError((_root ?? this)._type ?? type, problem));
     }
 
     // Whether `text` is json nested deeper than data may be, as far as it can be read.
@@ -476,8 +485,7 @@ internal sealed class @this(global::app.actor.context.@this context)
         {
             whole = ((_root ?? this)._whole ??= new(context.App.type.list, context)).Of(type, part);
             // of no type by itself, it is what the part says
-            if (Sent(whole, item) is not { } sent) return null;
-            item = sent;
+            item = Sent(whole, item);
             look = await Look(whole, item);
         }
         Tell([.. look.Problem]);
@@ -573,21 +581,24 @@ internal sealed class @this(global::app.actor.context.@this context)
     }
 
     /// <summary>What <paramref name="type"/> answers for <paramref name="item"/>, the value the walk stands at. Nothing is
-    /// told, unless the value and its schema together are nested deeper than the stack is.</summary>
+    /// told.</summary>
     internal async System.Threading.Tasks.ValueTask<Answer> Fit(global::app.type.@this type, item.@this item)
     {
         // a stack that overflows can't be caught, and ends the process
         if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
-        {
-            Deeper("is nested too deep to check by its schema");
-            return new(null, []);
-        }
+            throw Deeper(type, "is nested too deep to check by its schema");
         var kept = (_root ?? this)._answer ??= new(new Same());
         var key = (type, item, Place());
         if (kept.TryGetValue(key, out var known)) return known;
         var walk = new @this(this);
-        var made = await walk.Start(type, item);
-        return kept[key] = new(made, walk.Problem.Items().ToList());
+        try
+        {
+            var made = await walk.Start(type, item);
+            return kept[key] = new(made, walk.Problem.Items().ToList());
+        }
+        // Thrown anew, its trace starts over. Else it grows by each method it passes, thousands of them, and copying it at
+        // each takes a minute.
+        catch (global::app.error.AppException stopped) { throw stopped; }
     }
 
     // One type and one value are the very same objects.
@@ -702,25 +713,16 @@ internal sealed class @this(global::app.actor.context.@this context)
     // Where a type says why it refuses a value; one for the walk until a type has.
     private global::app.data.@this? _refusal;
 
-    // The value the walk stands at is too deep to walk. No part can say whether it fits, so the value is refused whichever
-    // part asked.
-    private void Deeper(string message)
-    {
-        Problem.Add(Place(), "type", message);
-        _root?.Problem.Add(Place(), "type", message);
-    }
-
     // The value of the field `name`, or of the row `at`, made a `type`.
     private async System.Threading.Tasks.ValueTask<item.@this?> Inside(global::app.type.@this type, item.@this item, string? name, int at = 0)
     {
         _place.Add((name, at));
         // counted before it is walked: what is sent could be nested deeper than the stack is
-        var isDeeper = _place.Count >= field.@this.Deepest && !item.IsLeaf;
-        if (isDeeper) Deeper($"is nested deeper than {field.@this.Deepest}");
-        item.@this? made = null;
-        if (!isDeeper && (_root == null || item.IsLeaf)) made = await Start(type, item);
+        if (_place.Count >= field.@this.Deepest && !item.IsLeaf) throw Deeper(type, $"is nested deeper than {field.@this.Deepest}");
+        item.@this? made;
+        if (_root == null || item.IsLeaf) made = await Start(type, item);
         // inside a part, what is there may be asked by each part and at each level: it is answered once
-        else if (!isDeeper)
+        else
         {
             var answer = await Fit(type, item);
             Tell([.. answer.Problem]);
