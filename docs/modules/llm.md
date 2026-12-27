@@ -11,7 +11,7 @@ Send a query to an LLM.
 ```plang
 - system: analyze sentiment
   user: %comment%
-  schema: {sentiment: string, score: int}
+  schema: {sentiment: text, score: number}
   write to %result%
 ```
 
@@ -30,13 +30,13 @@ Send a query to an LLM.
 | OnToolCall | goal | no | — | Callback fired before/after each tool execution |
 | OnValidateResponse | goal | no | — | Callback to validate the response. Return error to retry |
 | OnStream | goal | no | — | For streamed chunks; see [Streaming](#streaming) |
-| Schema | string | no | — | JSON schema the response must conform to |
+| Schema | schema | no | — | The shape the answer must have: a schema file, fields with their types, or free words |
 | Format | string | no | — | Response format: json, md, python, yaml, etc. |
 | Model | string | no | gpt-6-luna | Model override |
 | Conversation | conversation | no | — | The earlier answer whose conversation this query continues |
 | Temperature | double | no | — | Sampling temperature (0.0 = most deterministic); left out, the model's own default |
 | TopP | double | no | — | Nucleus sampling |
-| Limit | limit | no | `{token: 16000, tool: 10, retry: 0}` | How far the query may go: tokens in the answer, tool calls, retries of an answer that fails validation. A member left out keeps its default |
+| Limit | limit | no | `{token: 16000, tool: 10, retry: 1}` | How far the query may go: tokens in the answer, tool calls, retries of an answer that doesn't fit its schema or fails validation. A member left out keeps its default |
 | Cache | use / skip | no | use | Whether a kept answer is used and this one kept. Never for a query with tools |
 
 A variable in a message is replaced by its value when the query is sent: `user: Say hello to %name%` sends `Say hello to Ingi` when `%name%` holds `Ingi`. A variable that does not exist fails the query, whole, instead of being sent as written. A `Message` parameter that is a variable holding nothing is refused with `ValueRequired` (400), naming the variable.
@@ -47,14 +47,22 @@ A variable in a message is replaced by its value when the query is sent: `user: 
 
 ### Schema
 
-When you set `schema`, the module instructs the LLM to respond in JSON matching that schema. The format automatically defaults to `json`.
+`schema` says what shape the answer has, in one of three ways. The format defaults to `json`.
+
+| Written | Sent to the model | The answer |
+|---|---|---|
+| `schema: review.schema.json` | the file, whole, with its descriptions and comments | checked, and made that type |
+| `schema: {sentiment: text, score: number}` | the fields as json schema | checked, and each field made its type |
+| `schema: {sentiment: "one word, positive or negative"}` | the words as written | not checked |
+
+An answer that doesn't fit is asked for again, the model told what is wrong, as often as `Limit.retry` allows; after that the step stops with `ValidationError` and nothing is set. `write to %review% as review.schema.json` means the same as `schema: review.schema.json`. A schema file is used only with the `json` format. What a schema is, and what goes to the model: [schema](../../Documentation/v0.2/schema.md#an-llm-step).
 
 ```plang
 - system: extract entities
   user: %text%
-  schema: {people: [{name: string, role: string}]}
+  schema: {people: list of text, places: list of text}
   write to %entities%
-- write out %entities.people[0].name%
+- write out %entities.people[0]%
 ```
 
 ### Format
@@ -204,7 +212,7 @@ The returned value carries metadata accessible via `%!` syntax:
 ```plang
 - system: analyze this
   user: %text%
-  schema: {sentiment: string}
+  schema: {sentiment: text}
   write to %result%
 - write out 'Sentiment: %result.sentiment%'
 - write out 'Tokens: %result!TotalTokens%, Cost: %result!Cost%'
@@ -268,7 +276,7 @@ Start
 Start
 - system: extract product info
   user: %productDescription%
-  schema: {name: string, price: number, category: string}
+  schema: {name: text, price: number, category: text}
   write to %product%
 - write out 'Product: %product.name% ($%product.price%)'
 ```
