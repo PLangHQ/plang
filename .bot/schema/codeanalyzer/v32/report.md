@@ -151,3 +151,20 @@ values): 0.2–0.5 s; each runs out of stack on the first value, so the count do
 no part names says `it isn't a node.schema.json`. "Isn't a dict" can mislead someone who sent a dict: the true reason is
 at the far end of a long path. Small; "can't be checked" instead of "isn't a X" would do. Other write refusals name the
 whole value rightly.
+
+## Why row 38 did not see 221's answer (asked by the architect)
+
+**It depends on where the stack runs out, so those cases guard nothing reliably.** `SchemaUncheckedTests`:
+
+| code | Debug (`dev.sh`) | Release |
+|---|---|---|
+| 680c1c10a as it stood (221's code) | 4 red | **0 red** |
+| be3ca04fb with 221's answer in `Fit` | **0 red** | 4 red |
+| be3ca04fb as it is | 0 red | 0 red |
+
+My first mutation run was Release, and its mutation sat behind a switch beside others in the same method: none red. The
+same answer written plainly gives 4 red in Release. A few locals move the frames enough.
+
+**A shape that holds:** the parted write of `v32/TooDeepPartedWrite.cs` with `not`^54, 45 or 58 deep, on the ordinary
+thread: the old answer is **taken** in Debug and in Release. `not`^44 is taken in Release only. Better still, ask several
+of these shapes in one test, so it doesn't hang on one frame size.
