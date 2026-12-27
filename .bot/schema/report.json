@@ -2263,6 +2263,31 @@
         "status": "in progress",
         "notes": "gate and verdict wait for two pushes"
       }
+    },
+    {
+      "id": "a9ba8158-7839-4a8b-bb8b-6ca8effe404a",
+      "bot": "docs",
+      "timestamp_start": "2026-12-27T11:52:55Z",
+      "timestamp_end": "2026-12-27T11:52:55Z",
+      "intent": "Document the schema branch",
+      "plan": ".bot/schema/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/schema.md",
+            "doc",
+            "docs/modules",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "context": "17 of 18 points"
+        }
+      ],
+      "after": {
+        "status": "waiting",
+        "notes": "Point 16 waits for the coder"
+      }
     }
   ]
 }

@@ -1,0 +1,62 @@
+{
+  "reviewer": "docs",
+  "branch": "schema",
+  "timestamp": "2026-12-27T11:52:55Z",
+  "reviewed_version": "v1",
+  "summary": "17 of 18 points written; point 16 waits for the coder.",
+  "stats": {
+    "gaps_found": 18,
+    "gaps_filled": 17,
+    "docs_updated": 19,
+    "docs_created": 1
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "created",
+      "file": "Documentation/v0.2/schema.md",
+      "description": "A schema, for one who writes a step"
+    },
+    {
+      "id": 2,
+      "type": "consistency",
+      "action": "updated",
+      "file": "doc/variables.md",
+      "description": "A missing field stops the step"
+    },
+    {
+      "id": 3,
+      "type": "consistency",
+      "action": "updated",
+      "file": "docs/modules/llm.md",
+      "description": "Schema forms; retry default 1"
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "minor",
+      "category": "stale-doc",
+      "file": "Documentation/v0.2/data-internals.md",
+      "issue": "Says a reference to nothing reads as null",
+      "resolution": "flagged-for-coder",
+      "detail": "Point 16"
+    }
+  ],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md Speed record",
+      "decision": "applied",
+      "reason": "Growth inside the band adds up; 'lowest row' limited to rows measured the same way"
+    },
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md Running plang Tests",
+      "decision": "applied",
+      "reason": "Ingi's rule; canonical"
+    }
+  ],
+  "character_proposals": []
+}
