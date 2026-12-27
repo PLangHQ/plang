@@ -23,6 +23,10 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     // again after a goal is added (a build writes a .pr, then adds its goal).
     private IReadOnlyList<global::app.type.item.path.@this>? _app, _system;
 
+    /// <summary>The folders of the app its last listing didn't go into (a link, one that can't be read): a goal in one
+    /// is in no walk, so an answer made from a walk names them.</summary>
+    internal IReadOnlyList<global::app.type.item.path.@this> Skipped { get; private set; } = [];
+
     /// <summary>The goals of <paramref name="app"/> — the list is born knowing the App it loads for.</summary>
     public @this(app.@this app) : base(new List<object?>(), app.type.list[typeof(@this)])
     {
@@ -343,8 +347,8 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
 
         // the .goal files are the app's own: listed once, as the system
         var system = App.actor.list.System.Context!;
-        _app ??= await Listed(global::app.type.item.path.@this.Resolve("/", system));
-        _system ??= await Listed(App.filesystem.os.Combine("system"));
+        if (_app is null) (_app, Skipped) = await Listed(global::app.type.item.path.@this.Resolve("/", system));
+        if (_system is null) (_system, _) = await Listed(App.filesystem.os.Combine("system"));
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in wants.Os.Value ? _app.Concat(_system) : _app)
@@ -361,17 +365,21 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
-    // The .goal files under `root`, in plang form — none in a dot-folder (.build, .bot, .data, .git, …): those
-    // are never an app's goals.
-    private async Task<IReadOnlyList<global::app.type.item.path.@this>> Listed(global::app.type.item.path.@this root)
+    // The .goal files under `root`, in plang form, and the folders the listing didn't go into — none in a dot-folder
+    // (.build, .bot, .data, .git, …): those are never an app's goals.
+    private async Task<(IReadOnlyList<global::app.type.item.path.@this> Files, IReadOnlyList<global::app.type.item.path.@this> Skipped)>
+        Listed(global::app.type.item.path.@this root)
     {
         var context = App.actor.list.System.Context!;
         var exists = await root.Exists(context);
-        if (!exists.Success || !await exists.ToBooleanAsync()) return [];
+        if (!exists.Success || !await exists.ToBooleanAsync()) return ([], []);
         var listed = await root.List("*.goal", recursive: true, context);
-        if (!listed.Success || await listed.Value() is not { } files) return [];
-        return files.Items().Where(f => f.ToString() is { } plang
-                && !plang.Replace('\\', '/').Contains("/.", StringComparison.Ordinal)).ToList();
+        if (!listed.Success || await listed.Value() is not { } files) return ([], []);
+        return (Goals(files), Goals(listed.Properties["skipped"] as global::app.type.item.list.@this<global::app.type.item.path.@this>));
+
+        static List<global::app.type.item.path.@this> Goals(global::app.type.item.list.@this<global::app.type.item.path.@this>? paths)
+            => paths?.Items().Where(p => p.ToString() is { } plang
+                && !plang.Replace('\\', '/').Contains("/.", StringComparison.Ordinal)).ToList() ?? [];
     }
 
     /// <summary>The goal read from <paramref name="pr"/>, when it is held; null when it isn't. Found in one look: the

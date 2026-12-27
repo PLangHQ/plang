@@ -24,6 +24,16 @@ public sealed class @this
     /// <summary>The run's coverage. Each test's App records its own, then merges it in here.</summary>
     public Coverage Coverage { get; } = new();
 
+    // The folders the run's tests weren't looked for in, each once. The lock is this list's.
+    private readonly List<global::app.type.item.path.@this> _skipped = [];
+
+    /// <summary>Takes in the folders a finding of tests didn't go into (a link, one that can't be read): the run says
+    /// so.</summary>
+    internal void Skip(IEnumerable<global::app.type.item.path.@this> folders)
+    {
+        lock (_skipped) _skipped.AddRange(folders.Where(folder => !_skipped.Contains(folder)).ToList());
+    }
+
     /// <summary>Per-status counts across the run's tests. Every status key is present, even with count 0.</summary>
     public Dictionary<Status, int> Summary()
     {
@@ -36,7 +46,7 @@ public sealed class @this
     }
 
     /// <summary>
-    /// Writes the run out: to the console its summary, each test (a failure with why) and the coverage —
+    /// Writes the run out: to the console its summary, the folders not looked in, each test (a failure with why) and the coverage —
     /// unless the run is nested in a test, whose verdict it is — and the artefact at the app root, in the
     /// format test's setting says. The json artefact is the tests' own wire form. Answers the tests, the artefact's facts on its Properties
     /// (format, reportPath, content, the summary counts); a top-level run that didn't pass answers its
@@ -48,6 +58,8 @@ public sealed class @this
         var chosen = (await context.Setting.Get<global::app.test.setting.@this>()).Format.Value;
         var nested = global::app.test.@this.Current(context) != null;
         var summary = Summary();
+        List<global::app.type.item.path.@this> skipped;
+        lock (_skipped) skipped = [.. _skipped];
 
         if (!nested)
         {
@@ -56,6 +68,8 @@ public sealed class @this
                 + $"{summary[Status.Pass]} pass, {summary[Status.Fail]} fail, "
                 + $"{summary[Status.Timeout]} timeout, {summary[Status.Stale]} stale, "
                 + $"{summary[Status.Skipped]} skipped");
+            foreach (var folder in skipped)
+                console.AppendLine($"  [NotLookedIn] {folder} — a link, or a folder that can't be read: no test in it is run");
             var version = _tests.App.Version;
             foreach (var test in tests)
             {
@@ -69,6 +83,8 @@ public sealed class @this
             var goals = new List<global::app.goal.@this>();
             await foreach (var file in context.App.goal.list.Walk(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]).Set("os", false), context))
                 if (!file.IsTest) goals.AddRange([file, .. file.Child.Items()]);
+            foreach (var folder in context.App.goal.list.Skipped.Except(skipped))
+                console.AppendLine($"  [NotLookedIn] {folder} — a link, or a folder that can't be read: no goal in it is in the coverage");
             console.Append(Coverage.Text(context.App.module, goals));
             // the channel ends the line
             await context.Actor.Channel[global::app.channel.list.@this.Output].WriteText(console.ToString().TrimEnd('\r', '\n'));

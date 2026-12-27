@@ -154,7 +154,8 @@ public sealed class @this : global::app.type.item.list.structure<global::app.tes
     /// out-of-root root is a prompt or a denial, never a silent empty list, and one that can't be listed is NotFound,
     /// naming it. A file whose built goal is fresh becomes its test as a run takes it; one that isn't (no .pr, a stale
     /// or refused .pr) is a Stale test naming why. No pattern is a test's (<c>*.test.goal</c>), no choice finds the
-    /// subfolders' too; a pattern or a choice that didn't resolve is its own answer.
+    /// subfolders' too; a pattern or a choice that didn't resolve is its own answer. A folder the listing didn't go into
+    /// is named in the run's report.
     /// </summary>
     public async Task<data.@this> Discover(System.Collections.Generic.IEnumerable<global::app.type.item.path.@this> roots,
         data.@this<global::app.type.item.text.@this>? pattern,
@@ -169,7 +170,9 @@ public sealed class @this : global::app.type.item.list.structure<global::app.tes
             foreach (var root in roots)
             {
                 var listed = await root.List(match ?? "*.test.goal", include, context);
-                if (!listed.Success) return listed;
+                if (!listed.Success || listed.Exits) return listed;
+                if (listed.Properties["skipped"] is global::app.type.item.list.@this<global::app.type.item.path.@this> skipped)
+                    Report.Skip(skipped.Items());
                 if (await listed.Value() is global::app.type.item.list.@this list)
                     foreach (var row in list.Items(context))
                         // .test.goal files resolve only under the file scheme; another scheme is skipped

@@ -28,7 +28,7 @@ public class Default : IBuilder
         var folder = path.Resolve(searchPath is "." or "\\" ? "/" : searchPath, context);
 
         var listResult = await folder.List("*.goal", true, context);
-        if (!listResult.Success)
+        if (!listResult.Success || listResult.Exits)
             return listResult;
 
         var files = new List<path>();
@@ -36,7 +36,15 @@ public class Default : IBuilder
             foreach (var row in listed.Items(context))
                 if (await row.Value() is path file) files.Add(file);
         if (files.Count == 0)
-            return context.Ok(new global::app.type.item.list.@this<Goal>(context.App.type.list[typeof(global::app.type.item.list.@this<Goal>)]));
+            return Found([]);
+
+        // the goals, with the folders the listing didn't go into
+        data.@this Found(List<Goal> goals)
+        {
+            var found = context.Ok(new global::app.type.item.list.@this<Goal>(goals, context.App.type.list[typeof(global::app.type.item.list.@this<Goal>)]));
+            found.Properties["skipped"] = listResult.Properties["skipped"];
+            return found;
+        }
 
         // Filter by build's files setting if set (--build.setting.files=[...], %!build.setting.files%)
         // Honor the user's specified order — building has bootstrapping concerns
@@ -70,9 +78,13 @@ public class Default : IBuilder
             }
             files = ordered;
             if (files.Count == 0)
+            {
+                var skipped = (listResult.Properties["skipped"] as global::app.type.item.list.@this<path>)?.Items().ToList() ?? [];
                 return context.Error(new global::app.error.@this(
-                    $"no goal matched {string.Join(", ", filters.Select(f => $"'{f.Raw}'"))} under {folder}",
+                    $"no goal matched {string.Join(", ", filters.Select(f => $"'{f.Raw}'"))} under {folder}"
+                        + (skipped.Count == 0 ? "" : $" (not looked in, each a link or a folder that can't be read: {string.Join(", ", skipped)})"),
                     "NoGoalMatched", 404));
+            }
         }
 
         var allGoals = new List<Goal>();
@@ -113,7 +125,7 @@ public class Default : IBuilder
 
         _buildTimer.Restart();
 
-        return context.Ok(new global::app.type.item.list.@this<Goal>(allGoals, context.App.type.list[typeof(global::app.type.item.list.@this<Goal>)]));
+        return Found(allGoals);
     }
 
     // --- Fold: indent-authored sub-steps → gate-action Child ---
