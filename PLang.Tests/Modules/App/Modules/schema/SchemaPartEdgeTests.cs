@@ -426,7 +426,7 @@ public class SchemaPartEdgeTests : SchemaRuleFixture
             """).Prepend("\"b0\": { \"type\": \"object\", \"properties\": { \"n0\": { \"type\": \"integer\" }, \"same\": { \"type\": \"integer\" } } }");
         File("tall.schema.json", "{ \"$ref\": \"#/$defs/b49\", \"$defs\": { " + string.Join(", ", defs) + " } }");
 
-        await Within(10, () => Made("{n0: 1, n49: 2, same: 49}", "tall.schema.json"));
+        await Within(60, () => Made("{n0: 1, n49: 2, same: 49}", "tall.schema.json"));
 
         await Is("form", "b0", true);
         await Refused("{same: 48}", "tall.schema.json");

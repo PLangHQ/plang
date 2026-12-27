@@ -226,6 +226,7 @@ public class SchemaRefTests : SchemaRuleFixture
         return Grows(Wholes, 100_000, List(rows), least: least);
     }
 
+    // Never less than 60 s, as its sister: the small run it is measured against may land in a quiet moment
     [Test] // .NET's hash of a double is its two halves xor each other: the same halves give 0, whatever they are
     public async Task S219a_DoublesWithOneHash_TakeSeconds()
     {
@@ -235,7 +236,7 @@ public class SchemaRefTests : SchemaRuleFixture
             return System.BitConverter.Int64BitsToDouble(((long)half << 32) | (uint)half);
         }).ToList();
         await Assert.That(doubles.Select(number => number.GetHashCode()).Distinct().Count()).IsEqualTo(1);
-        await Sent(doubles.Select(number => Invariant(number, "R")));
+        await Sent(doubles.Select(number => Invariant(number, "R")), least: 2.5);
     }
 
     // a long's hash folds the same way, and these are all 0 by it. Never less than 60 s, as its sister: 0.5 to 1.2 s here,

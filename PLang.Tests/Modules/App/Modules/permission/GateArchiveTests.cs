@@ -287,6 +287,22 @@ public class GateArchiveTests : GateFixture
         await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "other.txt"))).IsEqualTo("other");
     }
 
+    // ── 76: a link that can't be made takes nothing with it ──
+
+    // a link entry over a file, its target longer than the OS takes for a link
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkThatCantBeMadeOverAFile_LeavesTheFileAsItWas()
+    {
+        Write(At("app", "into", "a.txt"), "mine");
+        Tar(At("app", "a.tar"), Link("a.txt", string.Join("/", Enumerable.Repeat("abcdefgh", 700))));
+
+        var result = await Does(_root, Unpack(_root, At("app", "a.tar"), At("app", "into")));
+
+        await result.IsFailure();
+        await Assert.That(System.IO.File.Exists(At("app", "into", "a.txt"))).IsTrue().Because($"the file is gone: {result.Error?.Message}");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "into", "a.txt"))).IsEqualTo("mine");
+    }
+
     // ── 50 ──
 
     // a program named by its path outside the root app: one that is there, and one that isn't

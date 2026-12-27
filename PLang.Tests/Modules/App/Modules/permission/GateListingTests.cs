@@ -193,6 +193,57 @@ public class GateListingTests : GateFixture
         await Assert.That(skipped).IsEmpty();
     }
 
+    // ── 74 and 75: what a listing leaves out unnamed ──
+
+    // the folders of /tree and under, as %folder.list% asks for them
+    private async Task<string> Folders()
+    {
+        var tree = (global::app.type.item.path.file.@this)Place(_root, At("app", "tree"));
+        var answer = await tree.List((global::app.type.item.text.@this)"*", (global::app.type.item.@bool.@this)true, User(_root), global::app.type.item.path.Entry.folder);
+        await answer.IsSuccess();
+        var names = new List<string>();
+        foreach (var each in (await answer.Value())!.Items(User(_root))) names.Add((await each.Value())?.ToString() ?? "");
+        return string.Join(";", names);
+    }
+
+    // app/tree holds a.txt and real/, a link to a file in the app's stores and one to a folder in them
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkIntoTheStores_IsNeitherListedNorNamed()
+    {
+        System.IO.Directory.CreateDirectory(At("app", ".data", "kept"));
+        await System.IO.File.WriteAllTextAsync(At("app", ".data", "kept", "key.txt"), "x");
+        System.IO.Directory.CreateDirectory(At("app", "tree", "real"));
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
+        System.IO.File.CreateSymbolicLink(At("app", "tree", "tofile"), "../.data/kept/key.txt");
+        System.IO.Directory.CreateSymbolicLink(At("app", "tree", "tofolder"), "../.data/kept");
+
+        var (result, files, skipped) = await Listed("/tree", User(_root), skipped: true);
+        var folders = await Folders();
+
+        await result.IsSuccess();
+        await Assert.That(files).EndsWith("/tree/a.txt");
+        await Assert.That(files.Split(';').Length).IsEqualTo(1).Because(files);
+        await Assert.That(folders).EndsWith("/tree/real");
+        await Assert.That(folders.Split(';').Length).IsEqualTo(1).Because(folders);
+        await Assert.That(skipped).IsEmpty();
+    }
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    public async Task ALinkThatLeadsNowhere_IsNotListed()
+    {
+        System.IO.Directory.CreateDirectory(At("app", "tree"));
+        await System.IO.File.WriteAllTextAsync(At("app", "tree", "a.txt"), "a");
+        System.IO.File.CreateSymbolicLink(At("app", "tree", "nowhere"), "not-there");
+
+        var (result, files, skipped) = await Listed("/tree", User(_root), skipped: true);
+        var folders = await Folders();
+
+        await result.IsSuccess();
+        await Assert.That(files).DoesNotContain("nowhere");
+        await Assert.That(files).EndsWith("/tree/a.txt");
+        await Assert.That(folders).DoesNotContain("nowhere");
+    }
+
     // ── 14b ──
 
     [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
