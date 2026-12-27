@@ -1,1 +1,1 @@
-{"status":"fail","summary":"stage 8 C#: behaviour and cost hold; FAIL on tests only: security's parted write has none (the pre-225 answer passes the suite), and six field-check changes are seen by no test"}
+{"status":"pass","summary":"stage 8 C#: all seven field mutations caught, row 38 red with the old answer in both builds, lists build-vs-run agree, walk clean"}

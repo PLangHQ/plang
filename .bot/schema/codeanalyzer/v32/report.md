@@ -168,3 +168,15 @@ same answer written plainly gives 4 red in Release. A few locals move the frames
 **A shape that holds:** the parted write of `v32/TooDeepPartedWrite.cs` with `not`^54, 45 or 58 deep, on the ordinary
 thread: the old answer is **taken** in Debug and in Release. `not`^44 is taken in Release only. Better still, ask several
 of these shapes in one test, so it doesn't hang on one frame size.
+
+## Last round, at ebf1d49b6 (456b553cf, a1781427d): PASS
+
+- **Mutations, one at a time, Debug: all seven caught.** `Naming` off (S840), `Known`'s inner loop (S840), the list rule in
+  `Hop.Field` off (3 rows) and a number taken as a name (3 rows), 220's `Success` (the walk alone, which is in the
+  suite), `set`'s `Known` fallback (S831), the loop's `Known` (S831).
+- **Row 38 with 221's answer in `Fit`:** red in Debug (the sweep) and in Release (7 rows); green on the code in both.
+- **Lists, build against run** (5 shapes, 450 asks: names and numbers, dots and brackets, read and written): the build
+  refuses 76, and none of them runs. No right step stopped.
+- **The walk** is clean. **Suites:** Modules 5979 with 1 red (`ATeachingFileThatCantBeRead`, older), Wire 698 and Runtime
+  1582 green. `plang --test` and the bench not run this round.
+- a1781427d: a write too deep names the whole; its rows are green.

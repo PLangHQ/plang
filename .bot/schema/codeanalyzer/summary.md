@@ -149,3 +149,4 @@ reads itself (IDecode), a code.load dll included.
 - After 212: walk clean, PASS. Owed: one look at the coder's tidy commit (213, 214).
 - Last look at stage 8 (216, 225) at 5965d72be: FAIL on tests only (`v32/report.md`, last section). Owed: a row for
   security's parted write (`v32/TooDeepPartedWrite.cs`), and rows for the surviving field-check mutations.
+- Last round at ebf1d49b6: stage 8's C# PASS (`v32/report.md`, last section). Nothing owed.
