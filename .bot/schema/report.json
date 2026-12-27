@@ -1966,6 +1966,35 @@
         "health": "one new medium",
         "notes": "213, 216 and the builder line still to come"
       }
+    },
+    {
+      "id": "5071e76c-8ca3-4e7f-a597-a825f98a9766",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T01:38:42.449374Z",
+      "timestamp_end": "2026-12-27T01:38:42.449374Z",
+      "intent": "Review the schema names line in the builder",
+      "before": {
+        "assumptions": "Names only, the app's own",
+        "risk": "A name carries instructions; the listing leaves the app"
+      },
+      "plan": ".bot/schema/security/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/schema/security/v12/result.md",
+            ".bot/schema/security/v12/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Ran the listing and template line; no model asked"
+        }
+      ],
+      "after": {
+        "status": "two lows",
+        "health": "depth round pending",
+        "notes": "216 and the depth mends not reviewed"
+      }
     }
   ]
 }

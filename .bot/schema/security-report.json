@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "schema",
-  "timestamp": "2026-12-27T00:45:42.891432Z",
+  "timestamp": "2026-12-27T01:38:42.449374Z",
   "phase": "red",
   "attack_surface": [
     {
@@ -207,6 +207,35 @@
       ],
       "exploit_sketch": "security/v11/result.md",
       "proposed_fix": "Count the reader's depth and refuse the file, as schema/field does",
+      "status": "open"
+    },
+    {
+      "id": 14,
+      "severity": "low",
+      "category": "injection",
+      "vector": "A *.schema.json file name goes raw, newlines included, into the builder's request",
+      "preconditions": "A file named by someone else inside an app that is then built",
+      "impact": "Text of theirs in the prompt that writes code; whether it steers the model is not tested",
+      "affected_files": [
+        "os/system/builder/llm/templates/properties.template",
+        "os/system/builder/BuildGoal/Properties.goal"
+      ],
+      "exploit_sketch": "security/v12/result.md",
+      "proposed_fix": "Tell only plain names of a sane length",
+      "status": "open"
+    },
+    {
+      "id": 15,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "A recursive file.list follows links out of the app; the builder sends the names to the model",
+      "preconditions": "A link in the app pointing outside",
+      "impact": "Names of *.schema.json files outside the app reach the model; their content is not read",
+      "affected_files": [
+        "PLang/app/type/item/path/file/filesystem/this.cs"
+      ],
+      "exploit_sketch": "security/v12/result.md",
+      "proposed_fix": "The listing does not follow a link out (older than this branch); two links to itself also hang a build",
       "status": "open"
     }
   ],
