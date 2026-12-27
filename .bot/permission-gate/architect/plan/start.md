@@ -2,7 +2,7 @@
 
 An app can't open the permission gate for itself. A small branch, cut from runtime2 3911f1222.
 
-**Status, 2026-12-27:** Ingi said yes to the plan and to stage 3, and goes over the branch with the architect before it starts. Nothing is built.
+**Status, 2026-12-27:** started on Ingi's go, all three stages. The test designer is first.
 
 ## Why
 
