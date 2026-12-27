@@ -34,7 +34,7 @@ public sealed class @this : tar.@this
         {
             if (!context.Filesystem.IsFolder(folder)) return context.Ok();
             var listed = await folder.List(context);
-            if (!listed.Success) return listed;
+            if (!listed.Success || listed.Exits) return listed;
             foreach (var child in (await listed.Value())!.Items())
                 if (child is File gone && await Clear(gone, context) is { } kept) return kept;
             return context.Ok();

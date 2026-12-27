@@ -49,6 +49,8 @@ public class Default : IArchive
         await using (var into = pipe.Writer.AsStream())
             answer = await format.Pack(packing, value!, into, level, context);
         var file = await writing;
+        // a question that waits is the answer: nothing was written
+        if (file.Exits) return file;
         if (answer.result.Success && file.Success) return context.Ok<global::app.type.item.path.@this>(to);
         await to.Delete(context);
         return answer.result.Success ? file : answer.result;

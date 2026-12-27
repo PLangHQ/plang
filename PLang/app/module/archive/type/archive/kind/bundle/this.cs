@@ -91,7 +91,7 @@ public abstract class @this : kind.@this
             return context.Error(new global::app.error.ServiceError(
                 $"a {Name} unpacks into a folder: say where (unpack … into /folder)", "UnpackNeedsFolder", 400));
         var folder = await into.Mkdir(context);
-        if (!folder.Success) return folder;
+        if (!folder.Success || folder.Exits) return folder;
         var cap = new cap.@this(max);
         // the links it makes, by name — read again once all is unpacked, as a later entry can change where one leads
         var links = new List<string>();
@@ -101,7 +101,7 @@ public abstract class @this : kind.@this
             {
                 if (entry.Name.Length == 0) continue;
                 var landed = await Land(entry, into, cap, context);
-                if (!landed.Success) return landed;
+                if (!landed.Success || landed.Exits) return landed;
                 if (entry.Kind == Kind.Link) links.Add(entry.Name);
             }
             if (await Leaving(into, links, context) is { } leaving) return leaving;
@@ -130,9 +130,9 @@ public abstract class @this : kind.@this
             // a loop leads nowhere: the OS refuses it too
             if (at.Landing(filesystem, last: true) is not { } lands || lands.IsUnder(inside).Value)
                 continue;
-            // a delete refused or failed is the answer: the link is still there, so it was never removed
+            // a delete refused, failed or waiting for its answer is the answer: the link is still there
             var removed = await at.Delete(context);
-            if (!removed.Success) return removed;
+            if (!removed.Success || removed.Exits) return removed;
             return context.Error(new global::app.error.ServiceError(
                 $"the link {name} unpacked into {into.Raw} leads outside it, to {lands.Absolute} — it was removed", "LinkLeaves", 400));
         }
@@ -149,13 +149,13 @@ public abstract class @this : kind.@this
         switch (entry.Kind)
         {
             case Kind.Folder:
-                if (context.Filesystem.Link(at) != null && await at.Delete(context) is { Success: false } unlinked) return unlinked;
+                if (context.Filesystem.Link(at) != null && await Clear(at, context) is { } linked) return linked;
                 var folder = await at.Mkdir(context);
-                return folder.Success ? await at.Mode(entry.Mode, context) : folder;
+                return folder.Success && !folder.Exits ? await at.Mode(entry.Mode, context) : folder;
             case Kind.File:
                 if (await Clear(at, context) is { } kept) return kept;
                 var file = entry.Content == null ? await at.WriteBytes([], context) : await at.Write(cap.Over(entry.Content), context);
-                return file.Success ? await at.Mode(entry.Mode, context) : file;
+                return file.Success && !file.Exits ? await at.Mode(entry.Mode, context) : file;
             case Kind.Link:
                 // written as the folder reads it, so the OS reads it inside for every step after the unpack
                 return await into.Link(at, entry.Target ?? "", context);
