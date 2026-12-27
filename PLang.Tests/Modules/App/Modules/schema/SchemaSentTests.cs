@@ -41,6 +41,25 @@ public class SchemaSentTests : SchemaFixture
 
     public static IEnumerable<string> Places() => Stands;
 
+    [Test] // 239: what the other side gets of a createUser: its plain data, nothing about its schema
+    public async Task S239_AFormSentByHttp_IsItsPlainData()
+    {
+        File("createUser.schema.json", """
+            {"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"}}}
+            """);
+        await Ctx.Variable.Set("request", """{"name":"Jon","email":"jon@example.com"}""");
+        Catches();
+        Listen();
+
+        await Succeeds("variable.set(Name=%form%, Value=%request%, Type=\"createUser.schema.json\")",
+            "output.write(Data=%form!type%)", Post("%form%"));
+
+        await Assert.That(Output).Contains("createUser");   // it is one, so what goes out could have said so
+        await Assert.That(_sent.Count).IsEqualTo(1);
+        await Assert.That(_sent[0]).Contains("jon@example.com");
+        await Assert.That(_sent[0]).DoesNotContain("createUser");
+    }
+
     // ── 20a: a whole goal ──
 
     private async Task<string> AGoal()
