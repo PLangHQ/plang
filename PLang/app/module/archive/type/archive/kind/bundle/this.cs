@@ -166,7 +166,7 @@ public abstract class @this : kind.@this
                 return folder.Success && !folder.Exits ? await at.Mode(entry.Mode, context) : folder;
             case Kind.File:
                 if (await at.Clear(context) is { } kept) return kept;
-                var file = entry.Content == null ? await at.WriteBytes([], overwrite: true, context) : await at.Write(cap.Over(entry.Content), context);
+                var file = entry.Content == null ? await at.WriteBytes([], overwrite: true, context) : await at.Write(cap.Over(entry.Content, entry.Length), context);
                 return file.Success && !file.Exits ? await at.Mode(entry.Mode, context) : file;
             case Kind.Link:
                 // written as the folder reads it, so the OS reads it inside for every step after the unpack

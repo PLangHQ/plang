@@ -224,10 +224,11 @@ public class @this
     protected internal virtual string? Link(file.@this p) => new System.IO.FileInfo(p.Absolute).LinkTarget;
 
     /// <summary>Makes a link at <paramref name="p"/> leading to <paramref name="target"/>, as it is written, making its
-    /// folder when there is none.</summary>
+    /// folder when there is none. A file that is there gives way to it; a link or a folder doesn't.</summary>
     protected internal virtual void Link(file.@this p, string target)
     {
         Parent(p);
+        if (Link(p) == null && IsFile(p)) System.IO.File.Delete(p.Absolute);
         System.IO.File.CreateSymbolicLink(p.Absolute, target);
     }
 

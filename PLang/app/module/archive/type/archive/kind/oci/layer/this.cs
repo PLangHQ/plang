@@ -41,12 +41,17 @@ public sealed class @this : tar.@this
                 var listed = await folder.List("*", false, context, kind);
                 if (!listed.Success || listed.Exits) return listed;
                 foreach (var child in (await listed.Value())!.Items())
-                    if (child is File gone && await gone.Clear(context) is { } kept) return kept;
+                {
+                    var gone = await child.Delete((global::app.type.item.@bool.@this)true, context);
+                    if (!gone.Success || gone.Exits) return gone;
+                }
             }
             return context.Ok();
         }
         var (removed, unfollowed) = await Under(folder, entry.Leaf[Whiteout.Length..], context);
         if (removed == null) return unfollowed ?? context.Ok();
-        return await removed.Clear(context) ?? context.Ok();
+        var taken = await removed.Delete((global::app.type.item.@bool.@this)true, context);
+        // one that names nothing there has nothing to remove
+        return taken.Error is { Key: "NotFound" } ? context.Ok() : taken;
     }
 }

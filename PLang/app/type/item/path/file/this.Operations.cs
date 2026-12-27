@@ -308,15 +308,16 @@ public partial class @this
         return context.Ok<global::app.type.item.path.@this>(this);
     }
 
-    /// <summary>Makes room here for what is written next: a file, a link (never what it leads to) or a folder with all it
-    /// holds is gone; nothing here is nothing to do. Judged as the write that follows, on the entry itself; a folder goes
-    /// as a delete does, every entry asked of the gate before any is touched. Null when it is clear; else the answer to
-    /// hand back whole, a refusal, a failure or a question that waits, and what is here stays.</summary>
+    /// <summary>Makes room here for what is written next, taking away only what a write can't replace: a link (never what
+    /// it leads to) or a folder with all it holds is gone; a file stays, for the write to replace whole or not at all.
+    /// Judged as the write that follows, on the entry itself; a folder goes as a delete does, every entry asked of the
+    /// gate before any is touched. Null when it is clear; else the answer to hand back whole, a refusal, a failure or a
+    /// question that waits, and what is here stays.</summary>
     internal async Task<data.@this?> Clear(actor.context.@this context)
     {
         var filesystem = context.Filesystem;
         if (await Authorize(Verb.write, Spot(filesystem), context) is { } unwritten) return unwritten;
-        if (filesystem.Link(this) == null && !filesystem.IsFile(this))
+        if (filesystem.Link(this) == null)
         {
             if (!filesystem.IsFolder(this)) return null;
             var deleted = await Delete((global::app.type.item.@bool.@this)true, context);

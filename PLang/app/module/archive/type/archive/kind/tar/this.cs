@@ -31,7 +31,7 @@ public class @this : bundle.@this
                 TarEntryType.SymbolicLink => bundle.entry.Kind.Link,
                 TarEntryType.HardLink => bundle.entry.Kind.HardLink,
                 _ => bundle.entry.Kind.Other,
-            }, entry.Mode, entry.LinkName, entry.DataStream);
+            }, entry.Mode, entry.LinkName, entry.DataStream, entry.Length);
     }
 
     protected override async Task Write(System.IO.Stream into, IAsyncEnumerable<bundle.entry.@this> entries,
