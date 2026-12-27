@@ -73,3 +73,23 @@ A right goal is stopped in one shape (finding 1, ruled 212, being mended). The r
 
 Read: a declared type is now what the build knows, and only a literal's value with it. No finding by reading; the walk
 with it is the one still owed.
+
+## After 212 (87ed04d50), run at 153719b7e: PASS
+
+- **The walk:** 810 goals; only the four old `.pr`s of the goals the test designer changed stop. Nothing under `os/`, none
+  under another test. They need the builder's rebuild.
+- **The refusals the run agrees with:** 954 of 954 on the schema with no option; on the `anyOf` shape 3,209 of 3,209
+  (3,210 before, one of them the false stop). No disagreement on any shape, brackets, rows by index and a `then`'s
+  `additionalProperties` included (before the mend it had two more false stops: a list's rows by index, and
+  `%form["zz"].c%` under `then`).
+- **What builds now that stopped:** a wrong name where an option speaks: in a row an `anyOf` speaks of (`%form[0].nope%`),
+  under a `then`'s `additionalProperties` (`%form.zz.nope%`), and under the field itself. As chosen.
+- **A loop over a list:** rows with `anyOf` or `then` build; a whole list variable is checked (`S804`).
+- **Two places the build is loose, both before the mend too, neither a false stop:** a loop over a *field*
+  (`loop.foreach(Collection=%form.items%, …); %row.nope%` builds with no option at all, so `foreach %order.items%` checks
+  nothing); a name in brackets (`%form.pay["nope"]%`).
+- **`plang --test`:** 393 = 386 pass, 1 fail (`EachRowIsAnOrder`), 5 stale, 1 skipped. The bench's 374 is the same with the
+  `llm` tag left out (12 more skipped). The 5 stale don't run: `IsItsSchemaInACalledGoal` (never built), and
+  `AnAddressNotSent`, `AFieldTheSchemaDoesntHave`, `ATypeMisspeltIsNotFreeWords`, `TheShortFormMakesTheFields` (changed,
+  not rebuilt).
+- **Suites:** Runtime green; `Wire` 3 (the pins); `Modules` 4 (`S822` ×3, the older one).

@@ -146,3 +146,4 @@ reads itself (IDecode), a code.load dll included.
 ## v32: stage 8 — FAIL (`v32/report.md`)
 - Owed: the goal walk again (scratchpad `ZzWalkTests.cs`, base bc405b30a) once 212 is in, with 211; `S829` green then.
 - Scratchpad `ZzHopTests.cs` compares build and run per hop (`ZZ_MORE=1` for the anyOf shapes).
+- After 212: walk clean, PASS. Owed: one look at the coder's tidy commit (213, 214).

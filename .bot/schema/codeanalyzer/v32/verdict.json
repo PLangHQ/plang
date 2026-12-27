@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "The build stops a right goal when an anyOf option says more of a declared field (212, being mended). Nothing under os/ stops; the other findings are small." }
+{ "status": "pass", "summary": "212 is mended: the walk stops nothing but four old .pr files of changed goals, and build and run agree. One look left at the tidy commit (213, 214)." }
