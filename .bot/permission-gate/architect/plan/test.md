@@ -136,15 +136,15 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 82 | `pack` of a folder outside the app, with folders and files in it: one question, as a copy asks | run: red, 6 questions, one per folder and file | C# |
 | 83 | `pack` of the app's own folder: it succeeds, and no store is in the archive, a sub app's neither | run: green, tar and zip | C# |
 | 84 | `pack` of a folder with a link that leads into an app's stores: the archive holds the link as it is written, and nothing of the stores | run at abd967c7c: green, tar and zip | C# |
-| 85 | Four writers replacing one file while four read it: every read gets one version whole, and none is refused | run at 7d621841d: green | C# |
-| 86 | A link moved to a file beside it whose name is the judged one's with ` (deleted)` after it: refused | run at 7d621841d: green, read and write | C# |
-| 87 | A place that moved before a delete, a read, a stream's write, a listing, a copy: the verb answers `PlaceMoved` as its error, and throws nothing | run at 7d621841d: green, all five | C# |
-| 88 | A file renamed away and a new one put in its place, over and over, while four read it and one appends to it: none is refused as `PlaceMoved`; a read may find no file in between | run at 7d621841d: green | C# |
-| 89 | A folder that another loop swaps, over and over, for a link to a folder nobody gave, while a step deletes and moves a file in it: the other folder's files are all there, unchanged, after every try | run: red. Won of 1000, three runs: delete 64 to 99, move 59 to 85 | C# |
-| 90 | The same swapping, while a step saves a new file, makes a folder, makes a link: nothing new is in the other folder, an empty file neither | run: red. Made in the other folder of 1000, three runs: file 107 to 133, folder 90 to 96, link 39 to 51 | C# |
-| 91 | The same swapping, while a step lists the folder: every answer names the folder's own files or is refused, never the other's | run: red. The other folder listed 40 to 69 times of 1000 | C# |
-| 92 | An open file whose path differs in case alone from the judged place (two folders, `b` and `B`): refused, with no link on the way when it is asked | run: red, taken as the place | C# |
-| 93 | A delete, a move, a save and a listing the OS refuses (no right to the folder): the error names the path the step wrote, and nothing of `/proc` | run: red for a refusal under a link (delete, move: the path the link leads to) and under a file (save, move: the file's path on the machine); green for a save under a link and onto a folder. Nothing of `/proc` yet. No listing the OS refuses root was found | C# |
+| 85 | Four writers replacing one file while four read it: every read gets one version whole, and none is refused | run at 4c026bf19: green | C# |
+| 86 | A link moved to a file beside it whose name is the judged one's with ` (deleted)` after it: refused | run at 4c026bf19: green | C# |
+| 87 | A place that moved before a delete, a read, a stream's write, a listing, a copy: the verb answers `PlaceMoved` as its error, and throws nothing | run at 4c026bf19: green | C# |
+| 88 | A file renamed away and a new one put in its place, over and over, while four read it and one appends to it: none is refused as `PlaceMoved`; a read may find no file in between | run at 4c026bf19: green | C# |
+| 89 | A folder that another loop swaps, over and over, for a link to a folder nobody gave, while a step deletes and moves a file in it: the other folder's files are all there, unchanged, after every try | run at 4c026bf19: green | C# |
+| 90 | The same swapping, while a step saves a new file, makes a folder, makes a link: nothing new is in the other folder, an empty file neither | run at 4c026bf19: green | C# |
+| 91 | The same swapping, while a step lists the folder: every answer names the folder's own files or is refused, never the other's | run at 4c026bf19: green | C# |
+| 92 | An open file whose path differs in case alone from the judged place (two folders, `b` and `B`): refused, with no link on the way when it is asked | run at 4c026bf19: green | C# |
+| 93 | A delete, a move, a save and a listing the OS refuses (no right to the folder): the error names the path the step wrote, and nothing of `/proc` | run at 4c026bf19: green (no listing the OS refuses root was found) | C# |
 | 94 | A save without `overwrite`, a copy and a move without it, while another program puts its own file at the same new name by a rename: either plang made the file, or it is refused; the other program's file is never replaced | red: 361 of 6,337 (the codeanalyzer's run) | C# |
 | 95 | A plang started held to a folder (`terminal.start` with `Read`, `Write` and `Delete`) moves a file in that folder: it moves | red, by reading (`/proc/self/fdinfo` is refused) | C#, skipped where the kernel can't hold |
 
