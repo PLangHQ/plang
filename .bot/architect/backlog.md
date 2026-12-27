@@ -207,6 +207,17 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **The bots' friction list** (`.bot/app-systems/architect/friction.md`): to go over with Ingi.
 - **Builder shapes last measured on another model** (issues 35, 41, 67, 73, 75, TR1): `%s.length%`, `archive identity X, force, on error ignore`, a block-if with an on-error clause, a nested if, `//bin/sh`, `call X in %window%`, `write test report`. Five builds of each on the model of today say which are still wrong.
 
+### From the audit of `schema` (2026-12-27, schema 243)
+
+- **An error about a schema names the variable:** `%form% isn't a createUser: email is required`, where it says "it isn't a createUser". The step is shown with it, so this is for a step with two variables. The value's name is on its Data; the error is born in the walk that makes the value.
+- **`%form!type.schema%` written out** is an error that names a C# class, while its `name`, `path` and fields answer. A type in text is its word, so its schema would be the file's name.
+- **`add "nope"` to a list of a choice is taken,** and a kept one reads back as `list<choice>` (codeanalyzer, schema v28; older). `list.add` asks the row's type for a list of a schema; it should for this one too.
+- **The two comparisons of a type's name and kind by hand in `variable.set`** (`module/variable/set.cs:221-222`, `:266-268`) are still there, behind `!type.IsShaped`. They go when the `as` half of the set moves to the type ("To discuss with Ingi").
+- **Two actions that differ only in a secret written in the step count as the same** (`goal/step/action/this.Build.cs:127` compares them as formal writes them, `****`), so a recovery with another key is refused as a repeat. By reading; rare, and it stops at build.
+- **`Conversation={continue: %f%}` with `%f%` false is taken,** where a written `true` is refused (codeanalyzer, schema v10).
+- **A `path` in a signed value passes only as `/a.txt`,** not as `a.txt` (security, schema v4). With `signing`.
+- **In a C# test, catching the output channel makes a sub app read nothing back from the store,** with a plain dict too. It may be the test's own set-up; look before believing it.
+
 ### Events
 
 - **An ask inside a loop's item, over a message channel** (the coder, from reading, 2026-12-23, build-checks 27): the item's turn ends and the loop goes on to the next, instead of the goal waiting for the answer. Never worked. Done right, the resume must know which item it was in, or it runs the actions after the loop again without one. Needs a design.
@@ -511,6 +522,10 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 - **"get all files in /temp modified in the last 5 minutes"** builds to the right execution (held 2026-10-23): `modified` on a file path beside `size`, and datetime owning `Subtract(duration)` (or `age` on a path) rather than a parse that reads the clock; with it, `list.query`'s Where as separate actions (`list.where`, `list.order`, …). The build half is the decider's pick list.
 - **Build-time value transforms** (Ingi, 2026-06-22): the builder turning words into a navigation through the variable's type (`%photo%` resized to 200x200 → `%photo.Resize(200,200)%`). Parsing variables into the .pr, the other half of that entry, is done. Design: `git show e2d4485ee:.bot/variable-as-value/coder/build-time-variable-parsing.md`.
 - **A plang list that takes `Where`/`Find` without `.Value<T>()`** (Ingi's suggestion, 2026-06-24, "for the identity `LoadAll` refactor (and generally)"): `LoadAll` is gone; `list.@this` offers no predicate search over typed rows. Open wrinkle: the read is async, LINQ is sync. Locked (core list): Ingi's.
+
+- **A hash made for passwords** (schema): the kinds are `keccak256` and `sha256`, both fast and with no salt. A form with a password needs one that is slow and salted.
+- **`%!error.list%` reads as every error** (schema). `%!error.cause.list%` would say what it holds, and `throw …, cause %errors%` uses the word already.
+- **When is it told that a goal a saved value names is gone?** (schema 150) Today when a run is resumed: all that was saved is walked, and each goal it names is loaded. Loading it when the value is opened would cost less and tell it later, when the variable is read.
 
 ## Brainstormed, not designed (item-doors 318)
 

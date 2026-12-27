@@ -2,7 +2,7 @@
 
 A schema says which fields data has and what each may hold. It is a plang type, read from a json schema file. The branch is cut from runtime2 d200c5ae4, and takes in a9fe0e380 (`sensitive`) before stage 1's code.
 
-**Status, 2026-12-26:** stages 1 to 5 are built, with Ingi's answers (115). A kept value is still of its schema, and answers as it did before it was kept (142, 155 to 167); the review of stage 5's last commits, its bench and security's pass are left. Stage 6 is next. Every decision is in `../summary.md`, and the tests of all eight stages are in `test.md`. Ingi has said yes to the additions to the locked core, at the bottom. Nothing is added to `View` (26).
+**Status, 2026-12-27:** all eight stages are built and have passed the codeanalyzer and security; the bench, the tester and the auditor are at the branch's end (238 to 243). Every decision is in `../summary.md`, the tests of all eight stages are in `test.md`, and what the docs must say is in `docs.md`. The additions to the locked core are at the bottom; five of them wait for Ingi's yes (243). Nothing is added to `View` (26).
 
 ## Why
 
@@ -35,7 +35,7 @@ After: a field the schema has and the data doesn't is empty. A field neither has
 | Step | After |
 |---|---|
 | `set %form% = %request% as createUser.schema.json` | each field is made its type (`"42"` becomes 42), then the rules are checked |
-| the same, with `age` 12 and no `email` | one error: `%form% isn't a createUser: email is required; age must be at least 18`. The step's `on error` reads them in `%!error.validation.list%` |
+| the same, with `age` 12 and no `email` | one error: `it isn't a createUser: age must be at least 18; email is required`. The step's `on error` reads them in `%!error.validation.list%` |
 | `write out %form.phone%`, not sent | empty |
 | `write out %form.phnoe%` | an error: a createUser has no `phnoe` |
 | `if variable %form.phone% exists`, not sent | false |
@@ -241,5 +241,15 @@ In the code: `type/schema/` (the schema, its reader, `list/`), `type/rule/` (wha
 | `json.IsRow(JsonElement)`, internal (157, Ingi's yes 2026-12-26) | a restore asks whether a record is a kept row of what it has parsed already, and writes no text of it to ask |
 | `Hop.Of(type)`, internal, on the variable's step (193, Ingi's yes 2026-12-26) | the build asks each part of `%form.address.street%` which type it leads to, and reads nothing |
 | `IScope.Scope()` answers an error or null, where it answered nothing (193, Ingi's yes 2026-12-26) | a schema's file that is missing or broken stops the build at its step |
+
+**Five more, found by the auditor, that nobody asked Ingi about (243). They wait for his yes:**
+
+| New | What for |
+|---|---|
+| `base64.Takes(type)`, public | `%picture% as base64` gives the image's bytes as text: base64 says that it takes an image, as `file` and `url` say that they take a path |
+| `variable.Known`, internal | the build knows what `%item%` is in `foreach %order.items%`, and stops at `%item.nme%` |
+| `json.IsRow(item)`, internal | a dict that has the fields `type` and `value` is still that dict when it's read back from the store |
+| `Hop.Field`, `Hop.Put`, seen by a variable's own steps only | `%form.email%` and `%form["email"]%` ask for, and write, the same field in one place |
+| `Hop.Place`, virtual, seen by a variable's own steps only | an error says where: `address.street`, or `[2].street` in a list |
 
 The surface golden stops the build until each is pinned. The re-pin names the decision: 16, 47, 52, 60, 61, 75, 110, 115, 157 or 193. Anything more on a locked surface comes to the architect first.
