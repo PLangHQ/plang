@@ -108,7 +108,7 @@ with it is the one still owed.
   the walk instead of refusing.
 - The walk is now a test: `v32/BuiltGoalWalkTests.cs`.
 
-## 220 (3f75f178e), at c96f84ce6: the walk is clean
+## 220 (3f75f178e): the walk is clean
 
 - `BuiltGoalWalkTests` passes: no built goal refused, the four rebuilt ones included. The mend is the one asked, and
   `foreach` reads `Success` too.

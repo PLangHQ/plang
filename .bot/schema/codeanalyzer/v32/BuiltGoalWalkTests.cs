@@ -1,6 +1,6 @@
 // Goes to PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs (the test designer's to place).
 // Run: copy it there, then `./dev.sh test BuiltGoalWalkTests`. About 15 s at load 60 once built. No key, no network, writes
-// nothing. Clean is a pass, and it is clean at c96f84ce6. A refusal is a right goal stopped, or a .pr older than its .goal
+// nothing. Clean is a pass, and it is clean at 3f75f178e. A refusal is a right goal stopped, or a .pr older than its .goal
 // that the builder has to rebuild. It walks the steps that have code; a step built anew is checked the same way.
 using ZzGoal = app.goal.@this;
 using ZzPath = app.type.item.path.@this;
