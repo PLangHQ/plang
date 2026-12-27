@@ -148,6 +148,8 @@ Tests that give with `Run=true` today change with the option, as named changes: 
 | 94 | A save without `overwrite`, a copy and a move without it, while another program puts its own file at the same new name by a rename: either plang made the file, or it is refused; the other program's file is never replaced | run at a9c694df2: green | C# |
 | 95 | A plang started held to a folder (`terminal.start` with `Read`, `Write` and `Delete`) moves a file in that folder: it moves | run at a9c694df2: green, held and free, with `/proc` given to read. Held without `/proc`, plang does not start at all (`Failed to create CoreCLR`), so no started plang meets the refused `fdinfo` read | C#, skipped where the kernel can't hold |
 | 96 | The swapping of 89, while a step asks if a file is there and how big it is; the other folder holds one of that name and another size, and one the own folder lacks: every answer is about the folder's own, or refused | run at a9c694df2: green | C# |
+| 97 | The swapping of 89, while a step lists a path that is a file: the answer is the own folder's file, or a refusal, never that the other folder holds one | red, by reading (the auditor) | C# |
+| 98 | `pack` as a single file (`gzip`) of a folder outside the app, with no permission: refused as any read, before anything says it is a folder | red, by reading (the auditor) | C# |
 
 **Found while running 43:** on this branch every `y` and `a` answer to the permission question is refused. The shipped `os/system/permission/.build/handlepermissiondenied.pr` still sets `Run`, which stage 3 removed, so it waits for the builder's rebuild. 11 tests of `GateStaysTests` and `HandlePermissionDeniedTests` are red for it. Since 29485774b (the rebuild): all green, the asking form of 43 too.
 
