@@ -345,6 +345,7 @@ Equality asked from outside, as strings, where the value has its own `Equals` (e
 
 ### Sub apps and their makers (security, event-action 91)
 
+- **A disk that takes a name in any case, on Linux** (`permission-gate` 67, 2026-12-27; by reading, not run). On a USB stick the kernel may hold a file under another case than the step wrote; plang then says a link was changed and refuses it. Comparing without case let another app's file through, so the name is compared exactly. To find: a way to know the file is the same one without its name.
 - **The last check before a file is opened, on Windows and macOS** (`permission-gate` 57, 2026-12-27; Ingi: "For now skip this Windows/macos check, Linux only"). On Linux the opened file is asked where it is; on the others a link swapped just before the open still gets through. Each has its own call (`GetFinalPathNameByHandle`, `F_GETPATH`). To look at: a mapped or `subst` drive, a name typed in another case, a folder on another volume. It goes with the class of OS info below.
 - **A sub app on its parent's folder: the folder is a missing reference** (identity, decision 49, 2026-12-17). `actor/this.cs` asks "same folder as my parent?" with a ternary twice: its events (`:223`) and its goals (`:232`). In tests, such a sub app also gets a settings store of its own, because each in-memory store is its own database (`store/sqlite/this.cs:23`), while in production it opens its parent's file. Ingi turned down two origin kinds chosen by an `if` at birth ("not a fan"). The design question is what reference removes the `if`.
 
