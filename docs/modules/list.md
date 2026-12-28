@@ -8,6 +8,8 @@ Work with lists (arrays) and collections. Lists are ordered, zero-indexed, and c
 
 Add an item to a list. Creates the list if the variable was never set or is empty. An empty text is a text, so adding to it is refused.
 
+A step that adds to a variable (`add %x% to %y%`) is this action, also when nothing shows what `%y%` holds. To add to a file, the step names the file: see [writing to a file](../../doc/databases.md).
+
 An item added to a list of a [schema](../../Documentation/v0.2/schema.md#later-writes) is checked first: one that doesn't fit stops the step, and the list is as it was.
 
 ```plang

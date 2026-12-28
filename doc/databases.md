@@ -8,6 +8,8 @@ A program keeps data in files with the [file module](../os/system/modules/file/s
 
 `save` replaces what a file holds; `append` adds at its end and makes the file when it isn't there.
 
+A step adds to a file when it names one (a file name, a path, or the word file) or when the goal shows that the variable is a path. `add %x% to %y%` with any other variable adds to a [list](../docs/modules/list.md#add).
+
 ```plang
 - append "started" to 'app.log'
 - append line "done" to 'app.log'
