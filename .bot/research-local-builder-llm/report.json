@@ -1,0 +1,38 @@
+{
+  "branch": "research/local-builder-llm",
+  "sessions": [
+    {
+      "id": "bac69de7-3fc9-4566-bc07-03e6b13a5d88",
+      "bot": "research",
+      "timestamp_start": "2026-12-28T13:00:00Z",
+      "timestamp_end": "2026-12-28T13:08:00Z",
+      "intent": "Find out whether a small local, fine-tuned model can do plang build",
+      "before": {
+        "assumptions": "The model would have to produce .pr files",
+        "risk": "Report written at the end, not at session start; start time is approximate"
+      },
+      "plan": ".bot/research-local-builder-llm/research/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["os/system/builder/BuildGoal/Properties.goal", "os/system/builder/BuildGoal/Start.goal", "PLang/app/module/llm/setting/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "The builder already asks the LLM only for one formal line per step, and the endpoint is a setting"
+        },
+        {
+          "paths": [".bot/research-local-builder-llm/research/summary.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Pursue; measure a baseline before any training"
+        }
+      ],
+      "after": {
+        "status": "exploring, waiting on Ingi",
+        "health": "no code changed",
+        "notes": "Model size ladder is an assessment, not a measurement"
+      }
+    }
+  ]
+}
