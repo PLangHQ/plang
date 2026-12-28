@@ -6,7 +6,12 @@ The plan is `plan/start.md`. It says only what holds now.
 
 | Replaced | By | What changed |
 |---|---|---|
-| 8: overriding `Given()` is the one place | 10 | `Value()` is overridden too, so an option that has failed stops every read of it |
+| 8: overriding `Given()` is the one place | 13 | an option that has failed stops every read of it, not only the first |
+| 10: the option overrides `Value()` | 13 | it can't: `data<T>` hides the virtual `Value()` with one that isn't. A failed `data` goes through `Fail` again instead |
+
+## 2026-12-28: the coder's question on part 1, answered
+
+The coder stopped before it wrote any code (02225e73d, `../coder/v1/plan.md`): decision 10 doesn't compile. It compared the shapes in a small program of the same form, and its answer A stands, with the same line in `Held()`. It is a change inside two bodies of the locked core and no addition to its surface, so it is the architect's to rule. The coder now has an open session, `ph-coder-option-read`, which the architect messages directly.
 
 ## 2026-12-28: read against the code on planghost, and corrected
 
@@ -20,7 +25,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | sent to planghost |
+| 1: the type, and those who ask quietly | with the coder on planghost, its question answered |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
@@ -39,6 +44,8 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 10 | An option that holds an error throws it at every read: it overrides `Value()` beside `Fail` and `Given()`. An action's first run judges its literals on the handler that then runs, so the error can be there before the action reads | the architect, by reading, 2026-12-28 |
 | 11 | `Scope` asks quietly as `Validate` and `Build` do, and `Parse` reads a selected option through its `Copy()` | the architect, by reading, 2026-12-28 |
 | 12 | A test of what stays as today is a guard. It is seen red against the bare type, not against runtime2 | the architect, 2026-12-28 |
+| 13 | A read of a failed `data` goes through `Fail` again with the error it holds, in `Value()` and in `Held()`. A plain `data` answers as today; an option throws at every read. The option is two overrides, `Fail` and `Given()` | the coder's proposal, ruled by the architect, 2026-12-28 |
+| 14 | The coder on planghost works in an open session and the architect messages it directly | Ingi, 2026-12-28: "You should send to ph-* coder" |
 
 ## Checked against what has been merged since 2026-12-26
 

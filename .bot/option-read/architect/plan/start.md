@@ -2,11 +2,11 @@
 
 An option that the step gave and that can't be read stops the step, at the moment the action reads it. No action has to check for it.
 
-**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 10 to 12). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
+**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 14). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
 
 ## How it is worked
 
-In two parts, each its own chain on planghost, since every action's options go through what part 1 makes:
+In two parts on planghost, since every action's options go through what part 1 makes. The coder works in an open session, and the architect there talks to it directly:
 
 | Part | What | Review |
 |---|---|---|
@@ -46,9 +46,16 @@ It was fixed one action at a time on `cleanup-errors`, `never-set` and `schema`,
 
 **Who asks without stopping.** Whoever checks a step instead of running it uses `Given()`: it answers the option, and the option's `Success` says whether it could be read. `data<T>.Given()` reads the value itself (`PLang/app/data/this.cs:847`), so the option overrides it, takes its own stop there and keeps the error. The option knows nothing of a build.
 
-**Every read stops, not only the first.** A `data` that has failed answers nothing when it is read again, and doesn't call `Fail` (`PLang/app/data/this.cs:374`). So the option overrides `Value()` too: one that holds an error throws it. Every action's first run needs this. `Stale` judges the step's literals quietly on the same handler that then runs (`PLang/app/goal/step/action/this.cs:379`), and leaves the error on the option. `set %!llm.setting.temperature% = "warm"` is such a value. A module's setting keeps it unjudged (`PLang/app/type/item/setting/module/this.cs:38`) and `llm.query` takes no temperature for none given (`llm/code/OpenAi.cs:149`), so the first run would go on without it and the second would stop.
+**Every read stops, not only the first.** A `data` that has failed answers nothing when it is read again, and doesn't call `Fail` (`PLang/app/data/this.cs:374`). So the read of a failed `data` goes through `Fail` again, with the error it holds, before it answers nothing; the same in `Held()` (`:695`), which answers what a failed `data` holds without going through `Value()`. On a plain `data` the error is already there, so it answers as today. On an option it throws, whichever way it is read, `Clr("default")` too. Every action's first run needs this. `Stale` judges the step's literals quietly on the same handler that then runs (`PLang/app/goal/step/action/this.cs:379`), and leaves the error on the option. `set %!llm.setting.temperature% = "warm"` is such a value. A module's setting keeps it unjudged (`PLang/app/type/item/setting/module/this.cs:38`) and `llm.query` takes no temperature for none given (`llm/code/OpenAi.cs:149`), so the first run would go on without it and the second would stop.
 
-So the option is three overrides, `Fail`, `Value()` and `Given()`, and no member of its own.
+```csharp
+// data.Value(), PLang/app/data/this.cs:374
+if (Error is { } error) { Fail(error); return Empty; }
+// data.Held(), :695
+if (Error is { } error) { Fail(error); return Peek(); }
+```
+
+So the option is two overrides, `Fail` and `Given()`, and no member of its own. It can't override `Value()`: `data<T>` hides the virtual one with its own that isn't (`:798`).
 
 **Why not `data<T>` itself.** Tried: a `data<T>` is also what holds the reason when a conversion fails, and code goes on from there. About 50 C# tests went red, and http showed the secret in a url, because the line that puts `****` in its place was skipped.
 
@@ -61,7 +68,7 @@ So the option is three overrides, `Fail`, `Value()` and `Given()`, and no member
 | `data.option<T>`, public, since a module in its own DLL has options too | yes, 2026-12-26: "Yes on . option" |
 | `virtual` on `data.Fail` | the type can't work without it. Shown to him with the code; named here so the re-pin says it |
 
-Nothing else. `Value()` and `Given()` are virtual today, so overriding them adds nothing. If more is needed on `data`, the coder stops and asks with a `question` verdict. The surface golden is re-pinned with this table as its reason.
+Nothing else on the surface. `Given()` is virtual today, so overriding it adds nothing, and the lines in `Value()` and `Held()` are inside their bodies. If more is needed on `data`, the coder stops and asks with a `question` verdict. The surface golden is re-pinned with this table as its reason.
 
 **The name.** `goal/step/action/option.cs` is an internal class called `option` that holds all the options of one run (`%!data%` in a `before` event). With `data.option<T>` beside it, one name would mean two things. It holds many, so it becomes `option.list` (`goal/step/action/option/list/this.cs`), as every collection is named. Nothing outside the core sees it.
 
