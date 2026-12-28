@@ -14,5 +14,9 @@ The plan is `plan/start.md`. The next branch after `json-append`. Cut out of `fr
 | 8 | A list is always held to, also when the name is written out. A listed name whose goal isn't there answers `GoalNotFound`. The variable is read first | the architect, on the test designer's questions 3 and 4, 2026-12-28 |
 | 9 | Five tests that exist change; each is in the plan's table | the architect, 2026-12-28 |
 | 10 | **A variable in the list is a warning after the build and a stop at run,** never a refusal of the llm's answer. Replaces "refused at build" in 6: asked again, the llm would make a list up | the builder's point; the architect, 2026-12-28 |
+| 11 | The option is a list of names (`list<text>`), not of goals. A list of goals makes each row a goal as it's written, so the `.pr` would hold an error in place of a name whose goal isn't there | the coder's find; the architect, 2026-12-28 |
+| 12 | A folder means the app's own public goals: never a private goal, never one of plang's own | the coder; the architect, 2026-12-28 |
+| 13 | A parent's goal picked by a variable always stops, with an error of its own that says to write its name | the architect, 2026-12-28 |
+| 14 | A goal written as `%!app.goal["/start#show"]%` is found at build as it is at run, so the build doesn't warn about one that is there. The warning would come from this branch, so it's fixed here | the coder's find; the architect, 2026-12-28 |
 
 **What follows from 1:** a goal that another plang app sent, with steps of its own, isn't run by `call` at all, since it's never one of those on the list. So of what `from-outside` was for, only a sent file is still open.
