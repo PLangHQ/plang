@@ -1847,6 +1847,7 @@ class app.type.item.kind.json.source : app.type.item.source
 
 class app.type.item.kind.json.this : app.type.kind.this<app.type.item.this>, app.type.item.setting.ISetting<app.type.item.kind.json.setting.this>
   ctor(app.type.this owner)
+  override Append(System.Byte[] value, System.Func<System.Threading.Tasks.Task<System.IO.Stream>> file) : System.Threading.Tasks.ValueTask<System.ValueTuple<System.Nullable<System.Int64>, System.Byte[]>>
   override Compressible : System.Boolean { get; }
   override Encode(System.IO.Stream stream, app.data.this data, app.actor.context.this context, app.View view, System.Text.Encoding encoding = …, System.Threading.CancellationToken ct = …) : System.Threading.Tasks.Task<app.data.this>
   override Extension : System.Collections.Generic.IReadOnlyList<System.String> { get; }
@@ -2265,7 +2266,7 @@ class app.type.item.path.PathSchemeAttribute : System.Attribute
 class app.type.item.path.file.filesystem.overlay.this : app.type.item.path.file.filesystem.this
   ctor(app.type.item.path.file.filesystem.this under)
   protected override Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
-  protected override Append(app.type.item.path.file.place.this p, System.String text) : System.Threading.Tasks.Task
+  protected override Append(app.type.item.path.file.place.this p, System.Byte[] end, System.Nullable<System.Int64> from = …) : System.Threading.Tasks.Task
   protected override Copy(app.type.item.path.file.place.this from, app.type.item.path.file.place.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
   protected override Create(app.type.item.path.file.place.this p) : System.Void
   protected override Delete(app.type.item.path.file.place.this p, System.Boolean recursive) : System.Void
@@ -2290,7 +2291,7 @@ class app.type.item.path.file.filesystem.this
   protected Look(app.type.item.path.file.place.this p, System.Boolean last = …) : System.Void
   protected Look(app.type.item.path.file.place.this p, System.IntPtr handle) : System.Void
   protected virtual Add(app.type.item.path.file.this p, System.Byte[] content = …) : System.Void
-  protected virtual Append(app.type.item.path.file.place.this p, System.String text) : System.Threading.Tasks.Task
+  protected virtual Append(app.type.item.path.file.place.this p, System.Byte[] end, System.Nullable<System.Int64> from = …) : System.Threading.Tasks.Task
   protected virtual Copy(app.type.item.path.file.place.this from, app.type.item.path.file.place.this to, System.Boolean overwrite) : System.Threading.Tasks.Task
   protected virtual Create(app.type.item.path.file.place.this p) : System.Void
   protected virtual Delete(app.type.item.path.file.place.this p, System.Boolean recursive) : System.Void
@@ -3125,6 +3126,7 @@ class app.type.kind.this : app.type.this
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected virtual Owner : app.type.this { get; }
   type(app.actor.context.this context) : app.type.this
+  virtual Append(System.Byte[] value, System.Func<System.Threading.Tasks.Task<System.IO.Stream>> file) : System.Threading.Tasks.ValueTask<System.ValueTuple<System.Nullable<System.Int64>, System.Byte[]>>
   virtual Carries(System.Type clr) : System.Boolean
   virtual Check(app.type.item.content.this content, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   virtual Clr(System.Object host, System.Type target, app.actor.context.this ctx) : System.Object

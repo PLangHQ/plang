@@ -123,10 +123,10 @@ public sealed class @this : filesystem.@this
 
     protected internal override async Task<System.IO.Stream> Open(Place p) => new System.IO.MemoryStream(await Read(p), writable: false);
 
-    protected internal override async Task Append(Place p, string text)
+    protected internal override async Task Append(Place p, byte[] end, long? from = null)
     {
         byte[] existing = IsFile(p) ? await Read(p) : [];
-        lock (_lock) _files[p.Absolute] = [.. existing, .. System.Text.Encoding.UTF8.GetBytes(text)];
+        lock (_lock) _files[p.Absolute] = [.. existing.AsSpan(0, (int)(from ?? existing.Length)), .. end];
     }
 
     protected internal override void Delete(Place p, bool recursive) => Remove(p);

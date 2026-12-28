@@ -83,13 +83,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         // no navigator. A scalar root IS its native value (`42` a number). A signature layer inside is handed on
         // with its Data, unverified, as every read hands it on.
         var bytes = System.Text.Encoding.UTF8.GetBytes(s);
-        // json content is one value: anything after it means the characters are no json (JsonException, as any
-        // malformed json), never a value with the rest dropped
-        var whole = new Utf8JsonReader(bytes);
-        whole.Read();
-        whole.Skip();
-        if (whole.Read())
-            throw new JsonException($"json content is one value; '{whole.TokenType}' follows it at byte {whole.TokenStartIndex}.");
+        Whole(bytes);
         var utf8 = new Utf8JsonReader(bytes);
         utf8.Read();
         var reader = new global::app.type.item.kind.json.Reader(utf8, global::app.View.Out, ctx);
@@ -103,6 +97,88 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             default:                                        return global::app.type.item.@this.Create(null, ctx);
         }
     }
+
+    // json content is one value: anything after it means the characters are no json (JsonException, as any malformed
+    // json), never a value with the rest dropped
+    private void Whole(byte[] content)
+    {
+        var reader = new Utf8JsonReader(content);
+        reader.Read();
+        reader.Skip();
+        if (reader.Read())
+            throw new JsonException($"json content is one value; '{reader.TokenType}' follows it at byte {reader.TokenStartIndex}.");
+    }
+
+    /// <summary>A json file that is added to is a list: the value is its new last row, a list its rows. In a list, only the
+    /// end is read and written over, so a big file costs what a small one does; a file of one value is read whole, once,
+    /// and is a list with that value first; a file with nothing in it gets a list. It only answers: the disk writes
+    /// it.</summary>
+    public override async System.Threading.Tasks.ValueTask<(long? From, byte[] End)> Append(byte[] value,
+        System.Func<System.Threading.Tasks.Task<System.IO.Stream>> file)
+    {
+        try { Whole(value); }
+        catch (JsonException) { throw Unadded("what is to be added is no json value"); }
+        var rows = value.AsSpan().Trim(Space).ToArray();
+        if (rows[0] == '[') rows = rows.AsSpan(1, rows.Length - 2).Trim(Space).ToArray();
+
+        await using var content = await file();
+        var first = await First(content);
+        if (first < 0) return (null, [(byte)'[', .. rows, (byte)']']);
+
+        content.Position = first;
+        if (content.ReadByte() == '[')
+        {
+            var (last, end) = await End(content, first);
+            return (last + 1, last == first || rows.Length == 0 ? [.. rows, .. end] : [(byte)',', .. rows, .. end]);
+        }
+
+        content.Position = 0;
+        using var whole = new System.IO.MemoryStream();
+        await content.CopyToAsync(whole);
+        var row = whole.ToArray();
+        try { Whole(row); }
+        catch (JsonException) { throw Unadded("the file holds no valid json"); }
+        return (0, rows.Length == 0 ? [(byte)'[', .. row, (byte)']'] : [(byte)'[', .. row, (byte)',', .. rows, (byte)']']);
+    }
+
+    // what json calls space
+    private System.ReadOnlySpan<byte> Space => " \t\r\n"u8;
+
+    // where the content's first character that is no space is; -1 when it holds none
+    private async System.Threading.Tasks.Task<long> First(System.IO.Stream content)
+    {
+        var block = new byte[256];
+        for (long at = 0; ; )
+        {
+            var length = await content.ReadAsync(block);
+            if (length == 0) return -1;
+            var index = block.AsSpan(0, length).IndexOfAnyExcept(Space);
+            if (index >= 0) return at + index;
+            at += length;
+        }
+    }
+
+    // where the last row of the list that begins at first ends (at first itself when it has none), and what follows it: the
+    // space there, the ], and any space after. Read back from the end, no further than that.
+    private async System.Threading.Tasks.Task<(long Last, byte[] End)> End(System.IO.Stream content, long first)
+    {
+        for (long size = 256; ; size *= 2)
+        {
+            var from = System.Math.Max(first, content.Length - size);
+            var end = new byte[content.Length - from];
+            content.Position = from;
+            await content.ReadExactlyAsync(end);
+
+            var close = end.AsSpan().LastIndexOfAnyExcept(Space);
+            if (close >= 0 && end[close] != ']') throw Unadded("the file holds no valid json: it begins as a list and doesn't end as one");
+            var last = close < 0 ? -1 : end.AsSpan(0, close).LastIndexOfAnyExcept(Space);
+            if (last >= 0) return (from + last, end[(last + 1)..]);
+        }
+    }
+
+    // the message never holds what the file or the value does
+    private global::app.error.AppException Unadded(string reason)
+        => new(new global::app.error.@this(reason, "JsonNotAppended", 400));
 
     /// <summary>json characters opened: the json value they are, or why they don't read — MaterializeFailed, naming
     /// where; never a throw.</summary>

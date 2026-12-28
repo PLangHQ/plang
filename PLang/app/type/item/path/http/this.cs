@@ -294,7 +294,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// appending interpret it; others overwrite or 405. "Let the server respond."</summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(await Use(action.Value, async (content, holdsSecret) =>
-            await action.Added(await content.ReadAsByteArrayAsync(), async text =>
+            await action.Text(await content.ReadAsByteArrayAsync(), async text =>
                 await Post(new StringContent(text, Encoding.UTF8), context, holdsSecret)), context));
 
     // A write: the content posted here, through the write gate; this location when the server takes it. Content that holds

@@ -491,11 +491,18 @@ public class @this
     /// <summary>The file, to be read as it streams.</summary>
     protected internal virtual Task<System.IO.Stream> Open(Place p) => Task.FromResult<System.IO.Stream>(Opened(p, new()));
 
-    protected internal virtual async Task Append(Place p, string text)
+    /// <summary>Adds <paramref name="end"/> to the file, making it, and its folder, when there is none: at its end, or over
+    /// what it holds from <paramref name="from"/> on, and that is then its end.</summary>
+    protected internal virtual async Task Append(Place p, byte[] end, long? from = null)
     {
         Parent(p);
-        await using var file = Opened(p, new() { Mode = System.IO.FileMode.Append, Access = System.IO.FileAccess.Write });
-        await file.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
+        await using var file = Opened(p, new()
+        {
+            Mode = from == null ? System.IO.FileMode.Append : System.IO.FileMode.OpenOrCreate, Access = System.IO.FileAccess.Write
+        });
+        if (from is { } at) file.Position = at;
+        await file.WriteAsync(end);
+        if (from != null) file.SetLength(file.Position);
     }
 
     /// <summary>Removes the file, or the folder — with what it holds when <paramref name="recursive"/>. A link is
