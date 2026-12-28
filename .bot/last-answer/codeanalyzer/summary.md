@@ -8,7 +8,7 @@
 - Stage 1 finding 1 (`v1/report.md`): `%!data%` for a before-event is built even when nothing reads it. The fix changes `before.Start`'s signature and waits for Ingi's yes.
 - `v1/allow.md`: the overwrite is fixed (425b57f0a, decision 19); `IsKept` in `pick/list` still reads `%!data%` by hand (small).
 
-`v1/goal-frame.md`'s question is answered by decision 21 (replaces 20): a goal's last answer goes in a private slot, never saved. To do on the coder's hash: measure the same goal starts again (15,456 bytes for one answering step at 1162a07bc, 14,632 before), and read the slot.
+Decision 21 (a goal's last answer in a private slot, never saved) is read and measured at d201c3e1d: clean, 14,656 bytes a goal start (15,456 before it). Left: `pick/list` reads the set's variable name by hand; decision 22 (never saved from any frame) to read when pushed.
 
 **Done**
 - `v1/suite-cost.md`: where the C# suite's time goes, and the 63 slow tests.
