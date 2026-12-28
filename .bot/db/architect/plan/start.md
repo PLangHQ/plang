@@ -97,7 +97,7 @@ AddOrder
   - `aB` and `Ab` are two users, also where the file system says they're one. A small letter, a digit, `_` and `-` stand as they are in the folder's name, and anything else is written as `~` and its code. So `5` is still `users/5`, and a `/` or a `..` reaches nothing.
   - The written part (`users`) is the same in upper and lower case. `main` and `temp` are SQLite's own words, so no data source has them.
   - A link in place of a user's folder is refused. The file is opened through the gate, and looked at again right before SQLite opens it, as plang's store does.
-- **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases.
+- **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases. Each read looks for the file anew, so the first write is seen by the next read; and the one in memory is that read's own, never shared by two names (security). A program that writes for whatever id it's sent still makes one for each: that check is the program's, and the docs say so.
 - A database is opened by the first step that needs it. Thousands of users mean thousands of files, so one that nobody uses is closed again. What an open one costs is measured.
 - Which kind of database it is and its connection belong to the data source, so one app can have its main one in SQL Server and its users' in SQLite.
 
@@ -139,7 +139,7 @@ AddOrder
 - Which setup steps have run is kept in the database, and no statement of a program may touch it.
 - When the provider connects several databases for a transaction, it does so itself, by paths that have been through the gate.
 - **A sent field's name is never put into SQL.** It's looked for among the table's columns, and one that isn't there stops the step.
-- A step's time limit and a cancel stop a statement that is running.
+- A step's time limit and a cancel stop a statement that is running. A cancelled token alone doesn't: SQLite has to be told (`sqlite3_interrupt`, or its progress handler).
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
@@ -187,6 +187,55 @@ MoveOrder
 - A column of the type secret, so what it holds stays hidden when it's read back.
 - SQLite extensions, running all of Setup again while an app is being made, and a list of the data sources there are.
 
+## Tests, stage 1
+
+**plang, in words, in `test/plan/db/`** (each app has its `Setup.goal`; the database is in memory):
+
+| # | What | Expected |
+|---|---|---|
+| 1 | `insert into users, name="Anna", write to %id%`; `select * from users where id=%id%, return 1, write to %user%` | `%user.name%` is Anna, `%user.id%` is `%id%` |
+| 2 | `select everything from user where the age is larger than 10`, and the same in Icelandic | the rows over 10 |
+| 3 | `select count(*) from users, return 1, write to %count%` | a number |
+| 4 | `return 1` where no row is | empty |
+| 5 | `update` that changes a row, one that changes none, one that says that's fine | the number of rows; stops with `NoRowsAffected`; goes on |
+| 6 | `delete` that takes a row, and one that takes none | the number of rows; 0, and goes on |
+| 7 | insert or update on a row that isn't there, then on it again | one row, the same id both times |
+| 8 | a list of three into `products` | three rows, each with an id of its own |
+| 9 | `where name contains apple` | Apple juice and Red apple; `%name%` as `50%` finds only what holds `50%` |
+| 10 | `where id in %ids%`, with three and with none | the three; nothing |
+| 11 | `%name%` holds `'; drop table users; --` | saved and read back as it was |
+| 12 | a number, a yes/no, a datetime, a text and an empty value in and out | each comes back as its type |
+| 13 | `create data source users/%user.id%` in a setup file of its own; two users, the same insert | each reads only its own |
+| 14 | `set data source …` at the top, then two steps, then one that names `data` | the first two in the user's, the last in `data`; a goal of the same file has the user's, one of another file `data` |
+| 15 | `query` and `execute` with other SQL (`pragma table_info(users)`; `insert … select`) | the rows; the number of rows |
+| 16 | Setup with a table and a column that are there already | goes on, and a warning for each |
+
+**C#:**
+
+| # | What | Expected |
+|---|---|---|
+| 17 | a step that says a column no table has; a table only another data source has; a Setup not built yet | the build stops and names the columns; names the data source; says it's Setup |
+| 18 | the llm's answer with a variable in `Sql`, with a `drop` under `db.select`, an `insert` under `db.query`, a `create` outside Setup | refused, and what the next question to the llm says |
+| 19 | `attach`, `detach`, `vacuum into`, `load_extension`, `pragma foreign_keys=off`, `pragma writable_schema=1`, `pragma database_list`, `select 1; attach …` | refused in `query`, in `execute`, in Setup and in the build's own check, and no file is made |
+| 20 | a statement that touches the table of what Setup has run | refused |
+| 21 | ids `aB` and `Ab`; `5` as a number and as a text; `5/`, `../7`, `a b`, an Icelandic letter in both its forms | two folders; one; each its own, inside `.data/.db/users` |
+| 22 | an id that is empty, never set, a secret, a yes/no, a date, a list, a dict | stops, and no folder is made |
+| 23 | a user's folder that is a link to another's, before the first use and swapped while in use | refused |
+| 24 | 1,000 selects on ids nobody has; then one insert; then a select | nothing new on disk; one database; the row |
+| 25 | two steps that write to a new user's database at once | one database, its setup run once, both rows |
+| 26 | a setup step that fails in the middle of a new run, for `data` and for a user's | loud, nothing of that run saved, and it's tried again at the next start |
+| 27 | a new step at the end of a user's setup file | runs once on that database at its next use, the older ones not again |
+| 28 | a table that is there and lacks a column the step names | the warning names the column |
+| 29 | an endless query under a step's time limit, and one that is cancelled | stops on time, and the next step on that database works |
+| 30 | a unique value twice, a missing required one, a foreign key to nothing | plang's own keys, and no value of the row in the message |
+| 31 | a list with a field the table lacks; a field named `name) values ('x'); --` | stops, and no row is saved |
+| 32 | 100,000 ids from eight threads; a list and an `insert … select` | no two the same |
+| 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
+| 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
+| 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it; no action knows which one it is |
+
+Each is red before the code. The builder measures row 2's kind, 20 of each in both languages, before anything else is built on it.
+
 ## Which patterns
 
 | Pattern | Where |
@@ -204,4 +253,4 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 1. An escape character for `%` in all of plang? (asked; a branch of its own)
 2. Which other database first?
 3. Does `insert %rows% into products` have to say which fields go in, as `update … with %form%` does? (asked)
-4. Tests for each stage are written when it's agreed.
+4. The tests of stages 2 to 4.
