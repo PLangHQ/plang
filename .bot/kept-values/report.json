@@ -1,0 +1,21 @@
+{
+  "branch": "kept-values",
+  "sessions": [
+    {
+      "id": "772b53b8-5d1e-41cd-9350-ab8f582920f5",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T17:30:00Z",
+      "timestamp_end": "2026-12-28T19:30:00Z",
+      "intent": "Write a kept or sent file as the value it opens to, with its own type (v3)",
+      "before": { "assumptions": "A Data keeps what it opened to, so opening it in the writer is enough", "risk": "Secrets and signed bytes: what is signed and what is written must be the same" },
+      "plan": ".bot/kept-values/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang/app/View.cs", "PLang/app/type/item/wire/kind/plang/writer.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "The writer holds the opened value, not the Data: a save changes nothing the program holds, and a secret keeps its name" },
+        { "paths": ["PLang/app/type/table/this.cs", "PLang/app/type/table/serializer/csv.cs", "PLang/app/type/table/serializer/Plang.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "Headers beside rows: rows alone can't say the headers of an empty table" },
+        { "paths": ["PLang/app/type/item/signature/this.cs", "PLang/app/type/item/signature/serializer/Reader.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "A signature read as a value is checked by nobody, so it proves nothing; compared by the digest of what it is over too" },
+        { "paths": ["PLang.Tests/Modules/App/Modules/file/KeptFileTests.cs", "PLang.Tests/Wire/App/Surface/surface_golden.txt"], "type": "modify", "category": "test", "confidence": "high", "context": "Two pinned lines, decisions 15 and 16" }
+      ],
+      "after": { "status": "done, waiting for review", "health": "The tests around the change are green; 21 of the plan's 23 plang tests pass", "notes": "The full gate was not run" }
+    }
+  ]
+}
