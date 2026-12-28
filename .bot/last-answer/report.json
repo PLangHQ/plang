@@ -13,14 +13,20 @@
       "plan": ".bot/last-answer/test-designer/v1/plan.md",
       "actions": [
         {
-          "paths": ["test/plan/last-answer", "test/channel/goal", "test/module/channel/set/CallbackWriteReachesTheCaller.test.goal"],
+          "paths": [
+            "test/plan/last-answer",
+            "test/channel/goal",
+            "test/module/channel/set/CallbackWriteReachesTheCaller.test.goal"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "medium",
           "context": "Plang tests in words for rows 1-9, 24, 25, 40; older channel tests read %!data% where they read %message%."
         },
         {
-          "paths": ["PLang.Tests"],
+          "paths": [
+            "PLang.Tests"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "medium",
@@ -30,6 +36,34 @@
       "after": {
         "status": "C# rows done; plang rows wait for the builder",
         "notes": "Refusal wording pinned by rows 29 and 43."
+      }
+    },
+    {
+      "id": "a96047d5-7ee1-40f9-8f70-2a7a744755ff",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T01:31:00Z",
+      "timestamp_end": "2026-12-28T01:48:28Z",
+      "intent": "Where the Modules suite time goes",
+      "before": {
+        "assumptions": "runtime2 fd2306a4c",
+        "risk": "shared machine"
+      },
+      "plan": ".bot/last-answer/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/suite-cost.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Per-test CPU serial, birth probe; throwaway probes in a removed worktree. Settings runs stopped for the test designer."
+        }
+      ],
+      "after": {
+        "status": "first answer sent",
+        "health": "tree clean",
+        "notes": "parallelism and GC runs still to do"
       }
     }
   ]
