@@ -212,7 +212,8 @@ public class MoveToAnotherDiskTests
         });
 
         await moved.IsFailure();
-        await Assert.That(moved.Error!.Message).Contains("No space left").And.Contains(".part");
+        await Assert.That(moved.Error!.Message).Contains(".part");
+        await Assert.That(moved.Error.list.Single().Message).Contains("No space left");
         await Assert.That(Held(_other, "late")).IsEqualTo("late");
         await Assert.That(System.IO.File.ReadAllText(Other("b/old"))).IsEqualTo("old");
         await Assert.That(System.IO.File.ReadAllText(At("a/sub/g"))).IsEqualTo("deep");
