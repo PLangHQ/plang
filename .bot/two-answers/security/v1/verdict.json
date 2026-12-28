@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "146a4d986: the other-disk take-away holds (private 300/300, 4 of 4); the old target's recursive delete is still open (private emptied 4 of 4 on f2d9a7e42)" }
+{ "status": "pass", "summary": "54bbe1310: the folder move holds: private kept 300/300 in 4 of 4 (old target), 3 of 3 (other disk), 40 of 40 (target swapped); not run: failed copy at the target, a plang swapper during the walk" }
