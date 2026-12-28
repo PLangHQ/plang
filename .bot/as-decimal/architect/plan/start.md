@@ -46,9 +46,9 @@ New to a developer, and to be in the docs: a number that doesn't fit the kind st
 Two places, both needed:
 
 1. **The type's birth answers in the class's place.** `PLang/app/type/this.cs`, `Make`, "a built leaf": a value of the same type that has a kind already is held as it is, whatever kind is declared. Each class's own `Create` knows what to do with a value of another kind: number builds it by the kind, text and binary are born again holding the declaration, duration and size hand it to the standard asked for. They are never asked. So it isn't only number: `%wait% as iso duration` should be the same bug.
-2. **The set opens the literal before it hands it on.** `PLang/app/module/variable/set.cs`, `Start`: an unread value is read first, as a double, and that is what is converted. A value nobody has read can be declared again over the characters it still holds, and then `3.10` is read as a decimal. The build's check of a literal (`Made`) opens it the same way.
+2. **The number doesn't use the characters it came from.** The set opens the literal, which makes a double of it, and the double is what is converted. But the double still has the literal in its history, with the characters the step wrote (`source.Value` puts it there). Asked for a decimal, `number.Create` takes those characters when a value it came from has them, else the value. So it's one place, in `number`, and it doesn't matter whether something opened the variable first. The set and the build's check stay as they are (decision 9, the coder's find that the set is the wrong place).
 
-By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on the element ("what am I as this kind?" is the class's); and data flows as far as it can (the set opens what the type should be handed).
+By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on the element ("what am I as this kind?" is the class's); and the value answers (the number knows what it came from, the set doesn't).
 
 3. **The mix.** The seven math actions that take a `Precision` say `Error` when the step says nothing, and the C# operators on number do the same (`this.Operators.cs`). Both become a decimal: one rule, wherever two numbers meet.
 
@@ -60,7 +60,7 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 - The error for a step that asks to be stopped names a setting, `math.number.precision`: say only what exists.
 - An action's option that declares a kind goes through the same birth. An option given a number of another kind may now be converted, or refused where it passed. The sweep says; a red test there comes to the architect before it's changed.
 - `%x% is decimal` asks whether a number fits a kind, and stays as it is.
-- **Json read into a schema's decimal field** has lost its last digits before the field is asked (seen red). If json has to be read another way for it, it comes to the architect before it's built (decision 6).
+- **Json's numbers keep no characters.** Json makes a double at once, so a decimal made from one is exact up to 15 digits and no further. That is left as it is: keeping the characters would cost memory for every such number in a big file (decision 9).
 - The error is plang's, with a key, also for a number too large for a decimal: never .NET's own.
 
 ## Tests
@@ -76,7 +76,8 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 | 7 | a variable that holds `30s`, `as iso duration`; one that holds a size, in the other standard | written in the standard asked for | plang |
 | 8 | the step of 1 run twice, in one run and in two | a decimal both times, from the same characters | C# |
 | 9 | a literal too large for a decimal, and `3.5 as int` as a literal | refused at build with plang's own error; the same at run from a variable | C# |
-| 10 | a schema's field declared decimal: given json, given a variable that holds a double | a decimal; from json with every digit | C# |
+| 10 | a schema's field declared decimal: given json, given a variable that holds a double | a decimal of the same value (from json exact up to 15 digits) | C# |
+| 10b | `set %raw% = 12345678901234567.89`, then `%raw% as decimal`, with an `if %raw%` between them and without | every digit, both times | C# |
 | 11 | each type that has kinds (number, text, binary, base64, duration, size, choice; not image, decision 5): a value of one kind declared another | what its class makes of it, or its error; never the old kind without a word | C# |
 | 12 | a value already of the declared kind | the same object | C# |
 | 13 | `%price%` as in 1, `set %vat% = %price% * 0.24` | kind `decimal`, equals 0.744 | plang |
