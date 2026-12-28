@@ -70,6 +70,8 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-28 | decider-model | ea027a1cc (decider-model-ptest) | 2.52 | - | - | - | - | - | - | 3.9 s (453 pass, 0 fail) | - | - | - |
+| 2026-12-28 | decider-model | ea027a1cc (decider-model) | 3.81 | - | - | - | - | - | - | - | 104.4 s (red: Modules) | - | - |
 | 2026-12-28 | kept-values | a69551c9b (kept-values-v2) | 2.49 | 0.07 ms, 39 KB | 9.90 ms, 2176 KB | 0.66 ms, 206 KB | 14.99 ms, 3588 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-28 | kept-values | ac79da017 (kept-values) | 2.05 | 0.07 ms, 41 KB | 10.09 ms, 2177 KB | 0.71 ms, 206 KB | 15.22 ms, 3597 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-28 | read-memory | 114f63daa (read-memory-review, on planghost: another machine, times not comparable) | 2.52 | - | - | 0.68 ms, 206 KB | 15.12 ms, 3590 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
