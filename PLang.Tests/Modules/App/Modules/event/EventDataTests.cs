@@ -145,26 +145,27 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
 
     // ── saved and gone on ──
 
-    // a run saved inside a goal that holds %!data% as a name of its frame, as an event's goal does, reads it there again
+    // a set answers what it stored, so after the first step %!data% is still what came in, and the save holds it. The
+    // run that goes on starts after the save, where the save has answered nothing
     [Test]
-    public async Task ARunSavedInAFrameThatKeepsData_ReadsItWhenItGoesOn()
+    public async Task ARunSavedInAnEventsGoal_ReadsTheSameDataWhenItGoesOn()
     {
         await AsOneTest();
         App.Code.Register(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         App.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
-        var goal = await Goal("Check", "variable.set(Name=%s0%, Value=\"first\")", "goal.return(Data=%!data%)");
-        var setting = await Ctx.call.Setting();
-        global::app.data.@this saved;
-        await using (Ctx.call.Push(goal, setting, [new global::app.data.@this("!data", "what came in", context: Ctx)]))
-        await using (Ctx.call.Push(goal.Step[1], setting))
-        await using (Ctx.call.Push(goal.Step[1].Code[0], setting, Ctx.Variable))
-            saved = await new global::app.module.snapshot.save(Ctx).Start();
+        await Goal("Check", "variable.set(Name=%in%, Value=%!data%)", "snapshot.save(); variable.set(Name=%snap%, Value=%!data%)",
+            "file.save(Path=\"/there.txt\", Value=\"there: %!data.path%\")");
 
-        await Ctx.Variable.Set("snap", saved);
-        var result = await Run("snapshot.resume(Snapshot=%snap%)");
+        await Succeeds(Before("file.delete", "Check"), "file.delete(Path=\"/a.txt\")");
+        System.IO.File.Delete(At("there.txt"));
+        // the run that goes on deletes it too
+        System.IO.File.WriteAllText(At("a.txt"), Read);
 
+        // from a goal of its own: the saved run is found in Start, which stays as it was
+        var result = await (await Goal("Again", "snapshot.resume(Snapshot=%snap%)")).Start(Ctx);
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That((await result.Value())?.ToString()).IsEqualTo("what came in");
+
+        await Assert.That(System.IO.File.ReadAllText(At("there.txt"))).StartsWith("there: ").And.EndsWith("a.txt");
     }
 
     // ── before a set, a channel's write, a step ──

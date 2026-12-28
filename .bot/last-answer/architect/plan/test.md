@@ -27,10 +27,10 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 19 | A recovery that succeeds with no retry: `%!data%` after the step is the recovery's answer, as today | green | C# |
 | 20 | First in a recovery's goal, `%!data%` is what the failed action found, as today | green | C# |
 | 21 | `%message%` in a channel's goal is a variable never set: an error, as any other | red: `%message%` reads | C# |
-| 22 | A run saved inside Check, called by a real event, and gone on in a new app reads the same `%!data%` there | green (a frame holding `!data`, pushed by the test) | C# |
+| 22 | A run saved inside Check, called by a real event, and gone on in a new app reads the same `%!data%` there | red: the event, saved and gone on, has no `path` | C# |
 | 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | red: the last answer, both | C# |
 | 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | | plang |
-| 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file | C# |
+| 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 
 ## Stage 2: a write never waits for itself
@@ -41,7 +41,7 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 25 | The same in a sub app with no event, where the maker's handler writes a line out | | plang |
 | 26 | Many tasks write lines at once: each line is whole, as today | green | C# |
 | 27 | A value that fails as it's written answers its own error, and the next write goes through | green | C# |
-| 28 | A large file written to a channel costs no more memory than today (it is held once): a byte pin between once and twice | red: 33.6 MB allocated writing a 32 MB binary file (reading it alone stays under 16 MB); a .txt 134 MB | C# |
+| 28 | A large file written to a channel costs no more memory than today (it is held once): a byte pin between once and twice | green: held once (33.6 MB for a 32 MB binary file) | C# |
 
 ## Stage 3: the build's checks
 

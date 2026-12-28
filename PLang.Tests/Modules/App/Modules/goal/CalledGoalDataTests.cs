@@ -29,8 +29,7 @@ public class CalledGoalDataTests : variable.NeverSetFixture
             "file.read(Path=\"a.txt\")", "goal.call(Name=\"Sub\")");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        var seen = await Held("seen");
-        // an empty dict or nothing at all, as it writes itself
-        await Assert.That(seen is "<>" or "<{}>").IsTrue().Because($"seen: {seen}");
+        // what it was called with, a dict, here with nothing in it
+        await Assert.That(await Held("seen")).IsEqualTo("<{}>");
     }
 }
