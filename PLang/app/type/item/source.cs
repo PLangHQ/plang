@@ -16,9 +16,6 @@ public class source : @this
     // Held for the wire subclass's verbatim write + re-birth; a plain source reads it
     // through value.Reader, never a format lookup.
     private protected readonly object _value;
-    // The declaration, WHOLE — the source IS this type, unparsed. Born with it at Create,
-    // never shredded into Name/Kind/Strict/Template scalars and reassembled (Mint answers it
-    // directly). Name/Kind/Strict/Template all read off this one object.
 
     // The format the raw bytes are in — the raw's own fact, not the declaration's. When a value is re-declared
     // (a dict slot given an unread json: {item, json} → {dict}, kind dropped), the format rides here so the
@@ -130,11 +127,6 @@ public class source : @this
     /// mutating). Sharing the instance is safe precisely because nothing mutates it.</summary>
     protected internal override @this Clone() => this;
 
-    /// <summary>
-    /// The parse: raw → value via the reader registry for (type, kind). The answer
-    /// is a new instance with this source as its prior; a raw with no reader and no
-    /// type answers itself (the bytes are the value).
-    /// </summary>
     /// <summary>Never final — the door parses the raw form into its value on read.</summary>
     internal override bool IsFinal => false;
 
@@ -165,6 +157,11 @@ public class source : @this
         return await read.Value() is { } born && !ReferenceEquals(born, this) && read.Success && await born.Holds(number, context);
     }
 
+    /// <summary>
+    /// The parse: raw → value via the reader registry for (type, kind). The answer
+    /// is a new instance with this source as its prior; a raw with no reader and no
+    /// type answers itself (the bytes are the value).
+    /// </summary>
     public override async System.Threading.Tasks.ValueTask<@this> Value(global::app.data.@this data)
     {
         // The value loads with the context of the Data that asks — never the source's own: a
@@ -360,8 +357,9 @@ public class source : @this
     }
 
     // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
-    // by every run, and a read is born with the context that read it. Weakly held: a context gone takes its read with
-    // it. Only its own write hands it on, once. Held here, beside the Data's kept value and json's per-context parse,
+    // by every run, and a read is born with the context that read it. The value is held strongly, until its write takes
+    // it or the source or the context is gone: collected in between, the write would write the characters instead. Only
+    // its own write hands it on, once. Held here, beside the Data's kept value and json's per-context parse,
     // because a write holds what it opened without changing the Data it writes (a Data the writer never owns). Made by
     // the first that opens it: a message holds a source per value, and most are never opened.
     private System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, global::app.type.item.@this>? _read;
@@ -373,10 +371,15 @@ public class source : @this
     public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
     {
         if (HasVariable || _read?.TryGetValue(context, out _) == true) return null;
-        var read = new global::app.data.@this("", this, context: context);
+        // Read off a copy that holds no table: what is read holds what it came from, and were that this source, a living
+        // context would keep the source whose table holds the value, for good when the write never comes (a cancelled
+        // one, bytes that land as they are).
+        var copy = (source)Retype(Type);
+        copy._read = null;
+        var read = new global::app.data.@this("", copy, context: context);
         var value = await read.Value();
         if (!read.Success) return read.Error;
-        if (!ReferenceEquals(value, this))
+        if (!ReferenceEquals(value, copy))
             System.Threading.LazyInitializer.EnsureInitialized(ref _read).AddOrUpdate(context, value);
         return null;
     }

@@ -1,0 +1,103 @@
+{
+  "branch": "read-memory",
+  "sessions": [
+    {
+      "id": "716279c0-29ca-4996-9c61-21ec602ddf7f",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T17:47:13Z",
+      "timestamp_end": "2026-12-28T17:47:13Z",
+      "intent": "read-memory: gate and memory programs",
+      "plan": ".bot/read-memory/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/read-memory/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, capped programs"
+        }
+      ],
+      "after": {
+        "status": "FAIL"
+      }
+    },
+    {
+      "id": "0b7c5b1e-6a0f-4d0c-9a5e-3f1f6d2c8e47",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T17:55:00Z",
+      "timestamp_end": "2026-12-28T18:12:00Z",
+      "intent": "An item of a parallel loop that ended well is let go while the loop goes on",
+      "plan": ".bot/read-memory/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/loop/foreach.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The loop holds each item's answer to its end; one that went well answers of the loop's context"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/file/ReadIsLetGoTests.cs",
+            "PLang.Tests/Modules/App/Modules/loop/ForeachChainTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Counted while one item still runs, seen red; a guard for a failing item"
+        }
+      ],
+      "after": {
+        "status": "built",
+        "health": "The tests around it are green; no full gate run"
+      }
+    },
+    {
+      "id": "ac6b73a9-eb7c-4287-af9c-8d0461c13bb3",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T18:15:40Z",
+      "timestamp_end": "2026-12-28T18:15:40Z",
+      "intent": "Document read-memory",
+      "plan": ".bot/read-memory/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    },
+    {
+      "id": "d55f9091-c370-4fd8-8725-8b6567ee8c03",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T18:22:26Z",
+      "timestamp_end": "2026-12-28T18:22:26Z",
+      "intent": "read-memory: the fix and the gate",
+      "plan": ".bot/read-memory/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/read-memory/tester/v2/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "capped program, full gate, live llm"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    }
+  ]
+}

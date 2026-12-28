@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Parallel reads still run out of memory; sequential is fixed, gate clean, no bad reads." }

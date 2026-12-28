@@ -1,0 +1,1 @@
+{ "status": "fail", "hash": "114f63daa1e4129c6fd911a8631421dec24a0d41", "summary": "Code is right; copy._read = null (source.cs:380) has no test, plus small comment and test-naming fixes." }
