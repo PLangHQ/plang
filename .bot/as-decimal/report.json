@@ -19,6 +19,32 @@
         }
       ],
       "after": { "status": "written" }
+    },
+    {
+      "id": "3a244c3f-a283-4523-b65b-00727c212e45",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T19:00:00Z",
+      "timestamp_end": "2026-12-28T20:21:03Z",
+      "intent": "Make `as` give the kind it names, and a decimal win over a double",
+      "before": { "assumptions": "Three causes: the type's birth, the literal's characters, the mix's default", "risk": "Options of a kind go through the same birth" },
+      "plan": ".bot/as-decimal/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/this.cs", "PLang/app/type/item/number/this.cs", "PLang/app/type/item/list/this.Generic.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A value is held only when it is of the kind asked for; a decimal is made of the characters in the number's history; a list's rows are of its rows' kind"
+        },
+        {
+          "paths": ["PLang/app/module/math", "PLang/app/type/item/number/this.Arithmetic.cs", "PLang/app/type/item/number/this.Operators.cs", "docs/modules/math.md"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Precision is Decimal when nothing is said; power asks it only for a decimal beside a double"
+        }
+      ],
+      "after": { "status": "built", "health": "C# green but the root-only test; three plang tests red: two wait for the builder, one for the architect", "notes": "dev.sh full waits for the last commit" }
     }
   ]
 }
