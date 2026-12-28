@@ -74,6 +74,28 @@ public class DataBuildTests : RefusedAnswerBuildTests
         await Assert.That(await Taken("if %x% is true, read a.txt and write it out", answer, answer)).IsTrue();
     }
 
+    // the same block written as indented steps: the step's place says it is in one
+    [Test]
+    public async Task DataFirstInAnIndentedBlock_TheStepNotNamingIt_IsRefused()
+    {
+        const string test = "condition.if(Left=%x%)";
+
+        var taken = await Taken(["if %x% is true\n    - write out \"a\""],
+            [test, "output.write(Data=%!data%)"], [test, "output.write(Data=\"a\")"]);
+
+        await Assert.That(taken).IsFalse().Because("%!data% first in a block holds nothing the step meant");
+        await Assert.That(Steps()![1]!["code"]!.ToJsonString()).DoesNotContain("!data");
+        await Assert.That(_requests[1]).Contains("the step names");
+    }
+
+    [Test]
+    public async Task DataFirstInAnIndentedBlock_TheStepNamingIt_IsTaken()
+    {
+        string[] answer = ["condition.if(Left=%x%)", "output.write(Data=%!data%)"];
+
+        await Assert.That(await Taken(["if %x% is true\n    - write out %!data%"], answer, answer)).IsTrue();
+    }
+
     // ── an assert of a written value ──
 
     [Test]
@@ -184,6 +206,23 @@ public class DataBuildTests : RefusedAnswerBuildTests
     [Arguments("sort %people%", "list.query(List=%people%, Query={order: {}})")]
     public async Task WhatIsDoneForMoreThanItsAnswer_IsNeverRefusedForIt(string step, string action)
         => await Assert.That(await Taken([step, "write out \"b\""], [action, Said], [action, Said])).IsTrue();
+
+    // whether the calculation is used isn't known while the step after it has no code, so it is asked again beside that
+    // step, and the writer told why: never accepted and then refused when nobody can answer
+    [Test]
+    public async Task ACalculationBeforeAStepTheAnswerLeftOut_IsAskedAgainWithIt_AndTheWriterToldWhy()
+    {
+        _possible = ["s0_variable.set"];
+
+        var taken = await Taken(["add 1 to %total%", "write out \"b\""],
+            ["math.add(A=%total%, B=1)"],
+            ["math.add(A=%total%, B=1); variable.set(Name=%total%, Value=%!data%)", Said]);
+
+        await Assert.That(taken).IsFalse();
+        await Assert.That(_written).IsEqualTo(2);
+        await Assert.That(_requests[1]).Contains("used by nothing");
+        await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
+    }
 
     // ── the key of an on error ──
 

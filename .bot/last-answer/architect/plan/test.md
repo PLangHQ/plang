@@ -49,8 +49,8 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 |---|---|---|---|
 | 29 | `%!data%` in the first action of a block (an `if`'s, an `on error`'s, a loop's) is refused when the step doesn't name it, and the refusal says to write the value the step names | red: all three taken | C# |
 | 30 | The same answer for a step that does name `%!data%` is taken | green | C# |
-| 48 | Row 29 with the block written as indented steps: refused the same | | C# |
-| 49 | `add 1 and 2`, then `write out "b"`, where the first answer leaves the second step out: the retry asks for both, and the writer is told why the first is refused | | C# |
+| 48 | Row 29 with the block written as indented steps: refused the same | red: the indented block is taken | C# |
+| 49 | `add 1 and 2`, then `write out "b"`, where the first answer leaves the second step out: the retry asks for both, and the writer is told why the first is refused | red: step 0 is refused after the last round, and the goal is saved broken | C# |
 | 31 | `%!data%` in the second action of a block is taken | green | C# |
 | 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | refusals red; the taken ones green | C# |
 | 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is asked of the decider, and taken when it says yes | red: `your answer writes "NotFound"` | C# |
