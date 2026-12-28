@@ -131,9 +131,9 @@
         }
       ],
       "after": {
-        "status": "waiting for the bench",
-        "health": "no blocking finding in the code",
-        "notes": "lock and put-back tests not yet seen red"
+        "status": "pass at 43a9b6b27",
+        "health": "no blocking finding",
+        "notes": "three mutations seen red; bench: nothing grown by this branch"
       }
     },
     {
