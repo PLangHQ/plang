@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "Stages 1-2: Given is built for every bound before-event (--debug too) and read twice; the stream channel's signature line has no test." }
+{ "status": "fail", "summary": "830daee19: confirm.state.template has no Text section, so the decider is asked about an implied key with an empty state. 5fd89412a: cost and Found hold; two minor live-value cases." }
