@@ -1,0 +1,29 @@
+/ last-answer: %!data% is the last data given to the goal you're in. This goal is the plan's index: each comment a
+/ behaviour, the step under it runs its test. The plan is .bot/last-answer/architect/plan/start.md.
+Start
+/ an event before a save, whose goal has steps of its own, doesn't change what is saved
+- call /plan/last-answer/module/file/save/AnEventBeforeASaveDoesNotChangeWhatIsSaved
+/ first in the goal of an event before a save, %!data% holds the save's path and its value
+- call /plan/last-answer/module/on/event/ASavesPropertiesComeIn
+/ a goal that keeps what came in as its first step reads it in every later step
+- call /plan/last-answer/module/variable/set/WhatCameInIsKeptFirst
+/ first in the goal of an event after a read, %!data% is what the read answered
+- call /plan/last-answer/module/on/event/AfterAnActionItsAnswerComesIn
+/ a goal that is the output channel gets what is written as %!data%
+- call /plan/last-answer/module/channel/set/WhatIsWrittenComesIn
+/ a goal that is the error channel reads the failure in %!data%
+- call /plan/last-answer/module/channel/set/TheErrorChannelGetsTheFailure
+/ a retry after a recovery goal saves what the first try would have
+- call /plan/last-answer/module/on/error/ARetrySavesWhatTheFirstTryWould
+/ an app's own HandlePermissionDenied reads what was asked for in %!data%
+- call /plan/last-answer/module/permission/request/TheHandlerReadsWhatWasAsked
+/ first in the goal of an event before a goal, %!data% holds what that goal was called with
+- call /plan/last-answer/module/on/event/WhatAGoalWasCalledWithComesIn
+/ adding to a variable changes it
+- call /plan/last-answer/module/math/add/ATotalAddedToIsWritten
+/ one step sets two variables
+- call /plan/last-answer/module/variable/set/TwoVariablesInOneStep
+/ a write whose value needs a permission, while an event writes a line out: the app goes on
+- call /plan/last-answer/module/output/write/AnEventWritingWhileAPermissionIsAsked
+/ a sub app with no event, where the maker's handler writes a line out: the app goes on
+- call /plan/last-answer/module/output/write/TheMakersHandlerWritingWhileItIsAsked

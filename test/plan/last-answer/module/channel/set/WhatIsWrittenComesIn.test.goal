@@ -1,0 +1,10 @@
+/ a goal that is the output channel gets what is written as %!data%
+WhatIsWrittenComesIn
+- delete file 'written.log', ignore if not found
+- set output channel as LogIt
+- write out "hello"
+- read file 'written.log', write to %log%
+- assert %log% contains "hello"
+
+LogIt
+- append %!data% to file 'written.log'

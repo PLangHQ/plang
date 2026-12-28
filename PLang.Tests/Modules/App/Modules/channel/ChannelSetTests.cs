@@ -25,11 +25,12 @@ public class ChannelSetTests
     public async Task Set_HeldCall_RegistersAChannelThatRunsIt()
     {
         var ctx = _app.actor.list.User.Context;
-        // the goal copies its argument and the message into variables that reach the caller
+        // the goal copies what was written and its argument into variables that reach the caller: what was written
+        // first, before another action answers
         _app.goal.list.Add(await RealGoalLoad.ViaChannel(_app, Make.Goal(ctx, "SeeIt",
-            Make.Step("set %seenLevel% = %level%, set %seenMessage% = %message%",
-                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seenLevel", "variable"), Make.Param(ctx, "Value", "%level%", "variable")),
-                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seenMessage", "variable"), Make.Param(ctx, "Value", "%message%", "variable"))))));
+            Make.Step("set %seenMessage% = %!data%, set %seenLevel% = %level%",
+                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seenMessage", "variable"), Make.Param(ctx, "Value", "%!data%", "variable")),
+                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seenLevel", "variable"), Make.Param(ctx, "Value", "%level%", "variable"))))));
         var call = Make.Call(ctx, "SeeIt", ("level", "debug"));
         var action = new global::app.module.channel.Set(ctx)
         {
@@ -46,7 +47,7 @@ public class ChannelSetTests
         await (await channel.Write(ctx.Ok("hello"))).IsSuccess();
         await Assert.That((await (await ctx.Variable.Get("seenLevel"))!.Value())?.RawText).IsEqualTo("debug");
         await Assert.That((await (await ctx.Variable.Get("seenMessage"))!.Value())?.RawText).IsEqualTo("hello");
-        // the argument and the message end with the run
+        // the argument ends with the run, and what was written is under no other name
         await Assert.That((await ctx.Variable.Get("level")).IsInitialized).IsFalse();
         await Assert.That((await ctx.Variable.Get("message")).IsInitialized).IsFalse();
     }

@@ -1,0 +1,4 @@
+/ The holder: B, a sub app in its folder, writes out whether A's file is there.
+Start
+- run app '/B', goal=Start, write to %done%
+- assert %done% equals "done"

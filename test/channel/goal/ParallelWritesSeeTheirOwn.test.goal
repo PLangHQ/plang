@@ -9,6 +9,7 @@ Each
 - write %item% to "shown" channel
 
 Shown
+- set %message% = %!data%
 - set %seen% = %message%
 - sleep for 100ms
 - assert %seen% equals %message%, "the goal channel's call kept its own message"

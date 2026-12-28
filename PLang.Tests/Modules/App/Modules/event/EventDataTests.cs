@@ -1,0 +1,209 @@
+namespace PLang.Tests.App.actions.EventTests;
+
+/// <summary>
+/// An event's goal has a <c>%!data%</c> of its own: first what came in — before an action all its properties, before a
+/// variable is set or a channel written the value on its way in, before a step the step — then each of its own answers.
+/// The program's is left as it was. The steps are formal, run as a goal's.
+/// </summary>
+public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixture
+{
+    private const string Read = "made-up-line-7731";
+
+    public EventDataTests() => System.IO.File.WriteAllText(At("a.txt"), Read);
+
+    private string At(string name) => System.IO.Path.Combine(Dir, name);
+
+    private static string Before(string action, string goal)
+        => $"on.event(Event=%!app.module.{action}.on.start%, When=before, Action=goal.call(Name=\"{goal}\"))";
+
+    private async Task Succeeds(params string[] steps)
+    {
+        var result = await Run(steps);
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+    }
+
+    // ── what came in ──
+
+    [Test]
+    public async Task ASaveOfData_SavesWhatWasRead_AndTheEventSeesItAsTheValue()
+    {
+        await Goal("Check", "output.write(Data=\"saw:%!data.value%;\")");
+        Listen();
+
+        await Succeeds(Before("file.save", "Check"), "file.read(Path=\"a.txt\")", "file.save(Path=\"/b.txt\", Value=%!data%)");
+
+        await Assert.That(Output).Contains($"saw:{Read};");
+        await Assert.That(System.IO.File.ReadAllText(At("b.txt"))).IsEqualTo(Read);
+    }
+
+    [Test]
+    public async Task APropertyTheStepLeftOut_HasItsDefault()
+    {
+        await Goal("Check", "output.write(Data=\"<%!data.recursive%>\")");
+        Listen();
+
+        await Succeeds(Before("file.delete", "Check"), "file.delete(Path=\"/a.txt\")");
+
+        await Assert.That(Output).Contains("<false>");
+    }
+
+    [Test]
+    public async Task APropertyLeftOutThatHasNoDefault_IsEmpty()
+    {
+        await Goal("Check", "output.write(Data=\"%!data.path%<%!data.template%>\")");
+        Listen();
+
+        await Succeeds(Before("file.read", "Check"), "file.read(Path=\"/a.txt\")");
+
+        await Assert.That(Output).Contains("a.txt<>");
+    }
+
+    [Test]
+    [Arguments("%!data%")]
+    [Arguments("%!data.value%")]
+    public async Task ASecretInAProperty_IsShownAsStars(string shown)
+    {
+        await Secret("pw");
+        await Goal("Check", $"output.write(Data={shown})");
+        Listen();
+
+        await Succeeds(Before("file.save", "Check"), "file.save(Path=\"/secret.txt\", Value=%pw%)");
+
+        await Assert.That(Output).Contains("****").And.DoesNotContain(Password);
+        await Assert.That(System.IO.File.ReadAllText(At("secret.txt"))).IsEqualTo(Password);
+    }
+
+    [Test]
+    public async Task APropertyNamingAVariableNeverSet_StopsWhereItIsRead_TheOthersRead()
+    {
+        await Goal("Check", "variable.set(Name=%in%, Value=%!data%)", "output.write(Data=\"%in.path%;\")",
+            "output.write(Data=%in.value%)");
+        Listen();
+
+        var result = await Run(Before("file.save", "Check"), "file.save(Path=\"/out.txt\", Value=%nme%)");
+
+        await Assert.That(Output).Contains("out.txt;");
+        await Stops(result, "%nme%");
+    }
+
+    [Test]
+    public async Task APropertyThatIsAFile_IsNotOpenedByAnEventThatDoesNotReadIt()
+    {
+        await Goal("Check", "output.write(Data=\"checked;\")");
+        Listen();
+        await Succeeds("file.read(Path=\"a.txt\")", "variable.set(Name=%doc%, Value=%!data%)",
+            Before("variable.set", "Check"));
+        // gone before anybody has read it: whoever opens it now fails
+        System.IO.File.Delete(At("a.txt"));
+
+        var result = await (await Goal("Copy", "variable.set(Name=%copy%, Value=%doc%)")).Start(Ctx);
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).Contains("checked;");
+    }
+
+    // ── an event inside an event ──
+
+    [Test]
+    public async Task AnEventInAnEventsGoal_EachHasItsOwn_AndTheOutersIsItsOwnAgain()
+    {
+        // the outer goal's first step reads what came in, and itself meets an event whose goal answers other things
+        await Goal("Outer", "variable.set(Name=%seen%, Value=%!data.value%)");
+        await Goal("Inner", "output.write(Data=\"inner:%!data.value%;\")", "output.write(Data=\"noise;\")");
+        Listen();
+
+        await Succeeds(Before("file.save", "Outer"), Before("variable.set", "Inner"),
+            "file.read(Path=\"a.txt\")", "file.save(Path=\"/out.txt\", Value=%!data%)");
+
+        await Assert.That(Output).Contains($"inner:{Read};").And.Contains("noise;");
+        await Assert.That(await Held("seen")).IsEqualTo(Read);
+        await Assert.That(System.IO.File.ReadAllText(At("out.txt"))).IsEqualTo(Read);
+    }
+
+    [Test]
+    public async Task ParallelRunsWithAnEventEach_ReadTheirOwn()
+    {
+        await Goal("Check", "variable.set(Name=%mine%, Value=\"%!data.value%\")", "timer.sleep(Duration=\"50ms\")",
+            "output.write(Data=\"%mine%;\")");
+        var each = await Goal("Each", "file.save(Path=\"/%n%.txt\", Value=\"value-%n%\")");
+        Listen();
+        await Succeeds(Before("file.save", "Check"));
+
+        var numbers = Enumerable.Range(10, 12).ToList();
+        var results = await Task.WhenAll(numbers.Select(number => Task.Run(async () =>
+        {
+            using var context = Ctx.Child(Ctx.Actor, default);
+            await context.Variable.Set("n", number);
+            return await each.Start(context);
+        })));
+
+        foreach (var result in results)
+            await Assert.That(result.Success).IsTrue().Because(Why(result));
+        foreach (var number in numbers)
+            await Assert.That(Output.Split($"value-{number};").Length - 1).IsEqualTo(1).Because(Output);
+    }
+
+    // ── saved and gone on ──
+
+    // a run saved inside a goal that holds %!data% as a name of its frame, as an event's goal does, reads it there again
+    [Test]
+    public async Task ARunSavedInAFrameThatKeepsData_ReadsItWhenItGoesOn()
+    {
+        await AsOneTest();
+        App.Code.Register(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
+        App.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
+        var goal = await Goal("Check", "variable.set(Name=%s0%, Value=\"first\")", "goal.return(Data=%!data%)");
+        var setting = await Ctx.call.Setting();
+        global::app.data.@this saved;
+        await using (Ctx.call.Push(goal, setting, [new global::app.data.@this("!data", "what came in", context: Ctx)]))
+        await using (Ctx.call.Push(goal.Step[1], setting))
+        await using (Ctx.call.Push(goal.Step[1].Code[0], setting, Ctx.Variable))
+            saved = await new global::app.module.snapshot.save(Ctx).Start();
+
+        await Ctx.Variable.Set("snap", saved);
+        var result = await Run("snapshot.resume(Snapshot=%snap%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That((await result.Value())?.ToString()).IsEqualTo("what came in");
+    }
+
+    // ── before a set, a channel's write, a step ──
+
+    [Test]
+    public async Task BeforeAVariableIsSet_DataIsTheValueOnItsWayIn()
+    {
+        await Goal("Check", "output.write(Data=\"got:%!data%;\")");
+        Listen();
+
+        await Succeeds("on.event(Event=%!app.variable[\"x\"].on.set%, When=\"before\", Action=goal.call(Name=\"Check\"))",
+            "file.read(Path=\"a.txt\")", "variable.set(Name=%x%, Value=\"on its way\")");
+
+        await Assert.That(Output).Contains("got:on its way;");
+    }
+
+    [Test]
+    public async Task BeforeAChannelIsWritten_DataIsTheValueOnItsWayIn()
+    {
+        var channels = Ctx.Actor.Channel;
+        channels.Register(global::app.channel.type.stream.@this.Memory(channels, "log"));
+        await Goal("Check", "output.write(Data=\"got:%!data%;\")");
+        Listen();
+
+        await Succeeds("on.event(Event=%!channel.log.on.write%, When=\"before\", Action=goal.call(Name=\"Check\"))",
+            "file.read(Path=\"a.txt\")", "output.write(Data=\"on its way\", Channel=\"log\")");
+
+        await Assert.That(Output).Contains("got:on its way;");
+    }
+
+    [Test]
+    public async Task BeforeAStep_DataIsTheStep()
+    {
+        await Goal("Check", "output.write(Data=\"step: %!data.text%;\")");
+        Listen();
+
+        await Succeeds("on.event(Event=%!app.type.step.on.start%, When=before, Action=goal.call(Name=\"Check\"))",
+            "output.write(Data=\"marked\")");
+
+        await Assert.That(Output).Contains("step: output.write(Data=\"marked\");");
+    }
+}

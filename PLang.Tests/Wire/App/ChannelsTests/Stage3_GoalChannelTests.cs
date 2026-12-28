@@ -14,7 +14,7 @@ namespace PLang.Tests.App.ChannelsTests;
 public class Stage3_GoalChannelTests
 {
     [Test]
-    public async Task GoalChannel_WriteCore_TheMessageEndsWithTheRun()
+    public async Task GoalChannel_WriteCore_LeavesNoMessageBehind()
     {
         var app = global::PLang.Tests.Parent.App("/tmp/g1").Testing();
         var goal = new EngineGoal(app.type.list) { Name = "Probe", Path = global::app.type.item.path.@this.Resolve("Probe.goal", app.actor.list.User.Context) };
@@ -24,17 +24,17 @@ public class Stage3_GoalChannelTests
         var result = await ch.Write(dataIn);
         await result.IsSuccess();
 
-        // %message% is the goal's argument (read inside it: the test below); it isn't left behind
+        // what was written is the goal's %!data% (read inside it: the test below); it is under no other name
         await Assert.That((await app.actor.list.User.Context.Variable.Get("message")).IsInitialized).IsFalse();
     }
 
-    // The goal reads what was written as its argument %message% — from its very first step.
+    // The goal reads what was written as %!data%, in its first step.
     [Test]
     public async Task GoalChannel_TheGoalsFirstStep_ReadsTheWrittenMessage()
     {
         var app = global::PLang.Tests.Parent.App("/tmp/g_message").Testing();
-        var goal = Make.Goal(app.actor.list.User.Context, "Sink", Make.Step("set %seen% = %message%",
-            Make.Action(app.actor.list.User.Context, "variable", "set", Make.Param(app.actor.list.User.Context, "Name", "seen", "variable"), ("Value", "%message%"))));
+        var goal = Make.Goal(app.actor.list.User.Context, "Sink", Make.Step("set %seen% = %!data%",
+            Make.Action(app.actor.list.User.Context, "variable", "set", Make.Param(app.actor.list.User.Context, "Name", "seen", "variable"), ("Value", "%!data%"))));
         app.goal.list.Add(goal);
         var ch = await Make.GoalChannel("sink", Make.Call(app.actor.list.User.Context, goal.Name), app.actor.list.User);
 

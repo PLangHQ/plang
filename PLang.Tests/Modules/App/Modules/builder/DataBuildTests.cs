@@ -1,0 +1,200 @@
+using System.Text.Json.Nodes;
+
+namespace PLang.Tests.App.Modules.builder;
+
+/// <summary>
+/// What the build refuses in an answer, by its code alone: <c>%!data%</c> first in a block when the step doesn't name it,
+/// an assert of a value written in the step, a key the step doesn't write that plang doesn't have. A refused answer is
+/// asked again: here the writer's second answer is right, and is what is saved.
+/// </summary>
+public class DataBuildTests : RefusedAnswerBuildTests
+{
+    // whether the first answer was taken: the writer asked once. Refused: asked again, the second saved
+    private Task<bool> Taken(string step, string answer, string second)
+        => Taken([step], [answer[4..]], [second[4..]]);
+
+    // the decider is certain of what both answers hold, so no refusal is one of its picks
+    private void Certain(string[] answer, string[] second)
+    {
+        _certain = [.. Enumerable.Range(0, answer.Length).SelectMany(at => Actions(answer[at]).Intersect(Actions(second[at]))
+            .SelectMany(action => new[] { $"s{at}_{action}", $"s{at}_@recovery.{action}" }))];
+
+        // and it chooses each step's first action, as it chooses a main action
+        for (var at = 0; at < second.Length; at++)
+        {
+            var main = Actions(second[at]).First().Split('.');
+            _choice[$"s{at}_@module"] = main[0];
+            _choice[$"s{at}_{main[0]}"] = main[1];
+        }
+
+        static IEnumerable<string> Actions(string line)
+            => System.Text.RegularExpressions.Regex.Matches(line, @"(?<![\w.%!])([a-z]+\.[a-zA-Z]+)\(").Select(match => match.Groups[1].Value);
+    }
+
+    private async Task Built(string source)
+    {
+        var built = await Build(source);
+        await Assert.That(built.Success).IsTrue().Because(built.Error == null ? "" : string.Join(" | ",
+            Causes(built.Error).Select(cause => cause.Message)) + " || " + Steps()?.ToJsonString());
+    }
+
+    // ── %!data% first in a block ──
+
+    [Test]
+    [Arguments("if %x% is true, write out \"a\"",
+        "[0] condition.if(Left=%x%) { output.write(Data=%!data%) }",
+        "[0] condition.if(Left=%x%) { output.write(Data=\"a\") }")]
+    [Arguments("call Missing, on error write out \"a\"",
+        "[0] goal.call(Name=\"Missing\"); on.error(Recovery=[output.write(Data=%!data%)])",
+        "[0] goal.call(Name=\"Missing\"); on.error(Recovery=[output.write(Data=\"a\")])")]
+    [Arguments("for each %people% as %person%, write out \"a\"",
+        "[0] loop.foreach(Collection=%people%, Item=%person%); output.write(Data=%!data%)",
+        "[0] loop.foreach(Collection=%people%, Item=%person%); output.write(Data=\"a\")")]
+    public async Task DataFirstInABlock_TheStepNotNamingIt_IsRefused_AndSaysToWriteTheValue(string step, string wrong, string right)
+    {
+        await Assert.That(await Taken(step, wrong, right)).IsFalse().Because("%!data% first in a block holds nothing the step meant");
+
+        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).DoesNotContain("!data");
+        // the writer is told what to do instead
+        await Assert.That(_requests[1]).Contains("!data").And.Contains("the step names");
+    }
+
+    [Test]
+    [Arguments("if %x% is true, write out %!data%", "[0] condition.if(Left=%x%) { output.write(Data=%!data%) }")]
+    [Arguments("call Missing, on error write out %!data%",
+        "[0] goal.call(Name=\"Missing\"); on.error(Recovery=[output.write(Data=%!data%)])")]
+    public async Task DataFirstInABlock_TheStepNamingIt_IsTaken(string step, string answer)
+        => await Assert.That(await Taken(step, answer, answer)).IsTrue();
+
+    [Test]
+    public async Task DataInTheSecondActionOfABlock_IsTaken()
+    {
+        const string answer = "[0] condition.if(Left=%x%) { file.read(Path=\"a.txt\"); output.write(Data=%!data%) }";
+
+        await Assert.That(await Taken("if %x% is true, read a.txt and write it out", answer, answer)).IsTrue();
+    }
+
+    // ── an assert of a written value ──
+
+    [Test]
+    [Arguments("assert true is true", "assert.isTrue(Value=true)", "true")]
+    [Arguments("assert false is false", "assert.isFalse(Value=false)", "false")]
+    [Arguments("assert null is null", "assert.isNull(Value=null)", "null")]
+    [Arguments("assert \"a\" is not null", "assert.isNotNull(Value=\"a\")", "\"a\"")]
+    public async Task AnAssertOfAValueWrittenInTheStep_IsRefused(string step, string wrong, string value)
+    {
+        // the second answer says the same by a comparison, which is taken
+        var right = $"assert.equals(Expected={value}, Actual={value})";
+
+        await Assert.That(await Taken(step, "[0] " + wrong, "[0] " + right)).IsFalse();
+        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).Contains("equals");
+    }
+
+    [Test]
+    [Arguments("assert %x% is true", "[0] assert.isTrue(Value=%x%)")]
+    [Arguments("assert %x% is false", "[0] assert.isFalse(Value=%x%)")]
+    [Arguments("assert %x% is null", "[0] assert.isNull(Value=%x%)")]
+    [Arguments("assert %x% is not null", "[0] assert.isNotNull(Value=%x%)")]
+    [Arguments("assert \"a\" equals \"a\"", "[0] assert.equals(Expected=\"a\", Actual=\"a\")")]
+    public async Task AnAssertOfAVariable_AndEqualsOfAWrittenValue_AreTaken(string step, string answer)
+        => await Assert.That(await Taken(step, answer, answer)).IsTrue();
+
+    // ── a calculation nobody uses ──
+
+    // whether the first answer to a goal of these steps was taken, one [n] line a step
+    private async Task<bool> Taken(string[] steps, string[] answer, string[] second)
+    {
+        Certain(answer, second);
+        _answer = [Lines(answer), Lines(second)];
+        await Built("Start\n" + string.Concat(steps.Select(step => $"- {step}\n")));
+        foreach (var step in Steps()!)
+            await Assert.That(step!["error"]).IsNull().Because(step.ToJsonString());
+        return _written == 1;
+
+        static string Lines(string[] code) => string.Join("\n", code.Select((line, at) => $"[{at}] {line}"));
+    }
+
+    private const string Divide = "math.divide(A=%price%, B=2)";
+    private const string Kept = Divide + "; variable.set(Name=%price%, Value=%!data%)";
+    private const string Said = "output.write(Data=\"b\")";
+
+    [Test]
+    public async Task ACalculationNothingReads_IsRefused_AndTheRefusalSaysSo()
+    {
+        var taken = await Taken(["divide %price% by 2", "write out \"b\""], [Divide, Said], [Kept, Said]);
+
+        await Assert.That(taken).IsFalse();
+        await Assert.That(_requests[1]).Contains("used by nothing");
+        await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task ACalculationTheSetAfterItKeeps_IsTaken()
+        => await Assert.That(await Taken(["divide %price% by 2", "write out \"b\""], [Kept, Said], [Kept, Said])).IsTrue();
+
+    [Test]
+    public async Task ACalculationTheNextStepReads_IsTaken()
+    {
+        string[] answer = [Divide, "output.write(Data=%!data%)"];
+
+        await Assert.That(await Taken(["divide %price% by 2", "write out %!data%"], answer, answer)).IsTrue();
+    }
+
+    [Test]
+    public async Task ACalculationThatIsTheGoalsLastStep_IsTaken()
+        => await Assert.That(await Taken(["divide %price% by 2"], [Divide], [Divide])).IsTrue();
+
+    [Test]
+    public async Task ACalculationBeforeAGoalCall_IsTaken()
+    {
+        string[] answer = [Divide, "goal.call(Name=\"Missing\")"];
+
+        await Assert.That(await Taken(["divide %price% by 2", "call Missing"], answer, answer)).IsTrue();
+    }
+
+    [Test]
+    public async Task ACalculationWithItsOwnOnError_IsTaken()
+    {
+        string[] answer = [Divide + "; on.error(Ignore=true)", Said];
+
+        await Assert.That(await Taken(["divide %price% by 2, on error ignore", "write out \"b\""], answer, answer)).IsTrue();
+    }
+
+    [Test]
+    public async Task AQuestionNothingReads_IsRefused()
+    {
+        const string asked = "file.exists(Path=\"a.txt\")";
+
+        var taken = await Taken(["check if file 'a.txt' exists", "write out \"b\""],
+            [asked, Said], [asked + "; variable.set(Name=%there%, Value=%!data%)", Said]);
+
+        await Assert.That(taken).IsFalse();
+    }
+
+    [Test]
+    [Arguments("save \"x\" to 'a.txt'", "file.save(Path=\"a.txt\", Value=\"x\")")]
+    [Arguments("write out \"a\"", "output.write(Data=\"a\")")]
+    [Arguments("verify the signature of %order%", "signing.verify(Data=%order%)")]
+    [Arguments("sort %people%", "list.query(List=%people%, Query={order: {}})")]
+    public async Task WhatIsDoneForMoreThanItsAnswer_IsNeverRefusedForIt(string step, string action)
+        => await Assert.That(await Taken([step, "write out \"b\""], [action, Said], [action, Said])).IsTrue();
+
+    // ── the key of an on error ──
+
+    [Test]
+    public async Task AKeyPlangHas_ThatTheStepSaysInOtherWords_IsTaken()
+    {
+        const string answer = "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Key=\"NotFound\", Ignore=true)";
+
+        await Assert.That(await Taken("delete 'workspace', recursive, ignore if not found", answer, answer)).IsTrue();
+    }
+
+    [Test]
+    public async Task AKeyPlangDoesNotHave_ThatTheStepDoesNotWrite_IsRefused()
+    {
+        const string right = "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Ignore=true)";
+
+        await Assert.That(await Taken("delete 'workspace', recursive, ignore if not found",
+            right.Replace("Ignore=true", "Key=\"WorkspaceGone\", Ignore=true"), right)).IsFalse();
+    }
+}

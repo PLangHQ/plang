@@ -1,0 +1,4 @@
+/ A's own answer to a refusal of a place in its folder: what was asked for is written down, then given for this run.
+HandlePermissionDenied
+- write "%!data.verb% %!data.path%, and by name %verb% %path%" to file '/workspace/asked.txt'
+- give %identity% permission to %verb% %path%, return it

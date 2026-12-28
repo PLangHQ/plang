@@ -1,0 +1,3 @@
+/ A gives what is asked for, for this run.
+HandlePermissionDenied
+- give %identity% permission to %verb% %path%, return it

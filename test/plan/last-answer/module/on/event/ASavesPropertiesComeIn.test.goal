@@ -1,0 +1,8 @@
+/ first in the goal of an event before a save, %!data% holds the save's path and its value
+ASavesPropertiesComeIn
+- before saving a file, call Check
+- save "made-up words" to 'properties.txt'
+- assert %seen% contains "properties.txt holds made-up words"
+
+Check
+- set %seen% = "%!data.path% holds %!data.value%"

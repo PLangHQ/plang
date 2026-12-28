@@ -1,0 +1,3 @@
+/ a write whose value needs a permission, while an event before the check writes a line out: the app goes on
+AnEventWritingWhileAPermissionIsAsked
+- run app '/plan/last-answer/module/output/write/noted/A', goal=Start

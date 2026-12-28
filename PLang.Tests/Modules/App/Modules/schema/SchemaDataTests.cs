@@ -139,7 +139,7 @@ public class SchemaDataTests : SchemaFixture
 
     // ── 28: the same, with a goal run before the retry ──
 
-    [Test, Skip("waits for its own branch, schema 199")]
+    [Test]
     public async Task S828_ARetryAfterARecoveryGoal_WhoseMessageIsData_SaysThePromptAgain()
     {
         File("prompt.txt", Before);
@@ -161,7 +161,7 @@ public class SchemaDataTests : SchemaFixture
 
     // ── 27: an event before the save, whose goal does something of its own ──
 
-    [Test, Skip("waits for its own branch, schema 199")]
+    [Test]
     public async Task S827_AnEventBeforeASave_DoesNotChangeWhatIsSaved()
     {
         await Goal("Noise", "output.write(Data=\"noise;\")");

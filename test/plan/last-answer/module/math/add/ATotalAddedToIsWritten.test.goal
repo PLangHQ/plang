@@ -1,0 +1,6 @@
+/ a step that adds to a variable changes it: what is written out after is the new total
+ATotalAddedToIsWritten
+- set %total% = 10
+- add 5 to %total%
+- write out %total%
+- assert %total% equals 15

@@ -3,17 +3,17 @@ using EngineGoal = global::app.goal.@this;
 namespace PLang.Tests.App.ChannelsTests;
 
 /// A write to a goal channel runs its goal the way goal.call runs one: in the writer's own flow. Writes made at once
-/// from separate flows (parallel iterations, each its own context) each see their own %message% and set their own
+/// from separate flows (parallel iterations, each its own context) each see their own %!data% and set their own
 /// variables, whatever the others write meanwhile.
 public class GoalChannelRaceTests
 {
-    // Shown: set %seen% = %message%, sleep 100ms (the others write meanwhile), return %seen%
+    // Shown: set %seen% = %!data%, sleep 100ms (the others write meanwhile), return %seen%
     private static async Task<global::app.channel.type.goal.@this> Shown(global::app.@this app)
     {
         var ctx = app.actor.list.User.Context;
         var goal = Make.Goal(ctx, "Shown",
-            Make.Step("set %seen% = %message%",
-                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seen", "variable"), ("Value", "%message%"))),
+            Make.Step("set %seen% = %!data%",
+                Make.Action(ctx, "variable", "set", Make.Param(ctx, "Name", "seen", "variable"), ("Value", "%!data%"))),
             Make.Step("sleep 100ms", Make.Action(ctx, "timer", "sleep", ("Duration", "100ms"))),
             Make.Step("return %seen%", Make.Action(ctx, "goal", "return", ("Data", "%seen%"))));
         app.goal.list.Add(goal);

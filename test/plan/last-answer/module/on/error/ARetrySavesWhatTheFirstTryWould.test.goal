@@ -1,0 +1,15 @@
+/ a save fails, the recovery has steps of its own, and the retry saves what the first try would have
+ARetrySavesWhatTheFirstTryWould
+/ a folder stands where the file is to go
+- save "in the way" to file 'retry/out.txt/inside.txt'
+- write "made-up line 6630" to file 'retry/a.txt'
+- read file 'retry/a.txt'
+- save %!data% to file 'retry/out.txt', on error call MakeRoom, then retry
+- read file 'retry/out.txt', write to %saved%
+- assert %saved% equals "made-up line 6630"
+- assert %made% is true
+
+MakeRoom
+- set %made% = true
+- write out "making room"
+- delete folder 'retry/out.txt', recursive

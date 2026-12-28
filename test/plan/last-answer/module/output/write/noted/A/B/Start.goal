@@ -1,0 +1,10 @@
+/ B writes out whether A's file is there: asking that needs A's permission, and an event before the check writes.
+Start
+- set %file% = "../secret.txt" as path
+- before permission check, call Note
+- write out %file.exists%
+- return "%noted% and done"
+
+Note
+- set %noted% = "noted"
+- write out "a line while the permission is asked"

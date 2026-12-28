@@ -14,7 +14,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
 
     // what the decider scores at 0.99, what it chooses, and the questions it is down for
     protected string[] _certain = [];
-    private Dictionary<string, string> _choice = new();
+    protected Dictionary<string, string> _choice = new();
     private string[] _down = [];
     // the writer's answers in the order it is asked, the last repeated as often as it is asked after
     protected string[] _answer = [];

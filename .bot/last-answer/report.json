@@ -1,0 +1,32 @@
+{
+  "branch": "last-answer",
+  "sessions": [
+    {
+      "id": "e744dfc4-9860-4fe3-a91e-403329799911",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T00:30:00Z",
+      "intent": "Write the last-answer tests (architect's test.md rows 1-42) and fill in Today.",
+      "before": {
+        "assumptions": "A frame that keeps the name !data is how each row holds; no new member on the locked core.",
+        "risk": "Plang tests need the builder's build; race and byte-pin rows depend on the machine's load."
+      },
+      "plan": ".bot/last-answer/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["test/plan/last-answer", "test/channel/goal", "test/module/channel/set/CallbackWriteReachesTheCaller.test.goal"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Plang tests in words for rows 1-9, 24, 25, 40; older channel tests read %!data% where they read %message%."
+        },
+        {
+          "paths": ["PLang.Tests"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "C# tests for rows 10-23, 26-39, 41, 42; written, not yet compiled (the codeanalyzer was timing the suite)."
+        }
+      ]
+    }
+  ]
+}
