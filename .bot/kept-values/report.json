@@ -124,6 +124,28 @@
         "health": "The signing, identity and kept classes, the surface, BuiltGoalWalk and 38 plang tests are green",
         "notes": "The full gate was not run"
       }
+    },
+    {
+      "id": "b03b314c-bfdd-4d9d-823a-b137d8c0939a",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T20:06:11Z",
+      "timestamp_end": "2026-12-28T20:06:11Z",
+      "intent": "kept-values: full gate and the by-hand cases",
+      "plan": ".bot/kept-values/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/kept-values/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, live llm, small apps"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
     }
   ]
 }
