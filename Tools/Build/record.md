@@ -748,3 +748,4 @@ of one goal are 5 rows.
 | 2026-12-28 | json-append | 584002724 (scratch app) | .txt and .jsonl after the .json teaching: AEN and AIS again, 20 builds each | 320 | 0 | 0 | 0 | as before: append line Postfix="\n", plain append neither, dash Prefix, save stayed file.save |
 | 2026-12-28 | kept-values | 6c6bed540 | test/plan/kept-values, rows 1, 3, 8 (24 goals) |  | 1 | 0 | 1 | "read file 'binary.plang'" built file.read with Type="binary", taken from the file's name; same with cache skipped. the test passes all the same |
 | 2026-12-28 | kept-values | 6c6bed540 | test/plan/kept-values/start.goal | 24 | 0 | 0 | 0 | first answers |
+| 2026-12-28 | kept-values | 70e06d70a | correction: the steps column of the 24-goals row above was left empty | 152 | 1 | 0 | 1 | it is 152 steps; wrong and silent as written there |
