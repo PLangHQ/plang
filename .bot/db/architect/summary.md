@@ -34,6 +34,8 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 28 | A data source's name is always lower case, and so is a path that is given; whoever brings a database of their own renames it. My exception for a file that is there already is dropped. One that is there with a capital letter stops the step and says so (the architect) | Ingi, 2026-12-28: "force lowercase on the plang level", "So always lowercase" |
 | 29 | An insert or an update of a whole list or a form says which columns it writes, and from which field: `insert %form% into users, name=fullName, email=netfang` | Ingi, 2026-12-28 |
 | 30 | An escape character for `%` in all of plang, in a branch of its own; `contains` in words stays the usual way | Ingi, asked |
+| 31 | The rules for a database's name and path are the SQLite provider's; another provider has its own | Ingi, 2026-12-28: "that's a different code provider, so he can do what he likes" |
+| 32 | A capital letter in a variable's value in the name (a user's id) is written as a code in small letters: the name is lower case (28), and two users whose ids differ only in capitals don't share a database | the architect, for security; told to Ingi 2026-12-28 |
 
 ## Replaced
 
@@ -47,5 +49,4 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 
 ## Open
 
-- A capital letter in an id (Firebase's ids have them, and `aB` and `Ab` are two people): written as a code in small letters, or made small, so the two share a database? Asked; my suggestion is the code.
 - Which other database first.

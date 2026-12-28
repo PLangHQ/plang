@@ -96,7 +96,8 @@ AddOrder
   - It's a text, a whole number or a guid. Empty, a secret, a yes/no, a date, a list or a dict stops the step. A secret would give every user the folder `****`.
   - `aB` and `Ab` are two users, also where the file system says they're one. A small letter, a digit, `_` and `-` stand as they are in the folder's name, and anything else is written as `~` and its code. So `5` is still `users/5`, and a `/` or a `..` reaches nothing.
   - **The name is always lower case** (Ingi, 2026-12-28: "force lowercase on the plang level"): `Users/%user.id%` is `users/…`, and a path that is given is made lower case too. "If somebody wants to bring their own database … he would just have to rename it" (Ingi, 2026-12-28). A database that is there under a name with a capital letter, where the lower-case one isn't, stops the step, and the error says to rename it: otherwise an empty one would be made beside it with nothing said.
-  - A capital letter in a variable's value (an id from another system) is written as a code in small letters, so the name is lower case and `aB` and `Ab` stay two users. Asked.
+  - A capital letter in a variable's value (an id from another system) is written as a code in small letters, so the name is lower case and `aB` and `Ab` stay two users (the architect, for security; told to Ingi).
+  - This is SQLite's, whose database is a file. Another database is a provider of its own and names things as it likes (Ingi, 2026-12-28: "that's a different code provider, so he can do what he likes").
   - `main` and `temp` are SQLite's own words, so no data source has them.
   - A link in place of a user's folder is refused. The file is opened through the gate, and looked at again right before SQLite opens it, as plang's store does.
 - **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases. Each read looks for the file anew, so the first write is seen by the next read; and the one in memory is that read's own, never shared by two names (security). A program that writes for whatever id it's sent still makes one for each: that check is the program's, and the docs say so.
@@ -249,7 +250,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 | Pattern | Where |
 |---|---|
 | A choice belongs on the element | the database answers for itself; no `if sqlite` in an action |
-| The first asker loads it | the build's databases in memory; the app's own and each user's at the first step that uses it |
+| The first asker loads it | the build's databases in memory; the app's own and each user's at the first write |
 | One question, one answer | the columns the writer sees, `get columns` gives and the check uses are one list |
 
 ## The locked core
@@ -258,6 +259,5 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 ## Open
 
-1. A capital letter in an id: written as a code, as above, or made small, so `aB` and `Ab` share a database? (asked)
-2. Which other database first?
-3. The tests of stages 2 to 4.
+1. Which other database first?
+2. The tests of stages 2 to 4.
