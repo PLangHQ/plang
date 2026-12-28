@@ -100,8 +100,8 @@
     {
       "id": "e92559d2-32e5-4c65-9fe8-40eb1525d2bd",
       "bot": "coder",
-      "timestamp_end": "2026-12-28T03:14:54Z",
-      "intent": "Build last-answer stages 1 to 3 and the review fixes.",
+      "timestamp_end": "2026-12-28T04:44:23Z",
+      "intent": "Build last-answer stages 1 to 3, the review fixes and decisions 16 to 22.",
       "before": {
         "assumptions": "No new member on the locked core without a yes.",
         "risk": "The build may refuse answers the writer cannot repair."
@@ -131,10 +131,35 @@
           "category": "code",
           "confidence": "medium",
           "context": "what the build refuses; the builder measures it"
+        },
+        {
+          "paths": [
+            "PLang/app/call",
+            "PLang/app/type/item/variable/list/this.cs",
+            "PLang/app/type/item/property/list/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/llm",
+            "PLang/app/module/terminal/type/program/this.Run.cs",
+            "PLang/app/module/screen/type/screen/display/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "each frame keeps its %!data% in a private slot, never saved; remove takes a name from where a set lands"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/question",
+            "PLang/app/goal/step/pick/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "the decider is asked whether the step changes the variable a kept calculation is set into; the builder measures it"
         }
       ],
       "after": {
-        "status": "Two parts wait for Ingi: before.Start, Key",
+        "status": "Three questions wait for Ingi: before.Start, Key, decision 15; one for the architect: %!event!data% in a saved run",
         "health": "C# sweep: one older red and three Key rows",
         "notes": "timestamp_start was not recorded. The gate and the plang tests have not run since stage 1."
       }
