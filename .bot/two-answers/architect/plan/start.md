@@ -37,16 +37,17 @@ In 3, 4, 7, 8 and 9 the code is in the locked core: behaviour only, no new membe
 Start
 - append "started" to log.txt
 - append %order.id% to log.txt
+- append line "done" to log.txt
 ```
 
 - `Path` and `Value`, as `file.save` has them. It answers the path.
 - A file that isn't there is made. The value is written as `save` writes it into that file, at the end of what is there.
 - To a url it's a POST, as the path's `Append` is today.
 - `path.Append` takes a `string` today and no action calls it. It takes the value whole, as `Save` does, in place of the string one: **a change on the locked core, asked of Ingi 2026-12-28.**
-- **Whether each append starts a new line: asked of Ingi 2026-12-28.**
+- **`Line`, a flag, false by default** (Ingi, 2026-12-28): `append "done" to log.txt` adds exactly the text, so two in a row give `starteddone`; `append line "done" to log.txt` adds the text and a line break after it, `\n` on every machine.
 - `file.save`'s description says that it replaces what the file holds.
 
-Plang tests, in words, at `test/plan/two-answers/module/file/append/`: added after what is there; made when it isn't there; twice in a row; `add %x% to the end of log.txt`; `save` still replaces.
+Plang tests, in words, at `test/plan/two-answers/module/file/append/`: added after what is there; made when it isn't there; twice in a row, one word; `append line` twice, two lines; `add %x% to the end of log.txt`; `save` still replaces.
 
 ## Not in this branch
 
