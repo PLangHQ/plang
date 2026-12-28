@@ -47,22 +47,17 @@ public sealed class Property : Hop
             return read;
         }
 
+        if (IsSignature) return await Signature(previous);
+
         var key = Name[1..];
-        // the properties came with the value, from whoever sent it, so they never say who signed it
-        if (!IsSignature && previous.Properties.ContainsKey(key))
+        if (previous.Properties.ContainsKey(key))
             return new global::app.data.@this(key, previous.Properties[key], parent: previous);
 
         // Data's own members (Name, Type, Error, Success, …), then a subclass's.
         var member = typeof(global::app.data.@this).GetProperty(key, Public)
                      ?? previous.GetType().GetProperty(key, Public);
         if (member != null)
-        {
-            var value = member.GetValue(previous);
-            // who signed content nobody has used yet is the reference's to say. Never what the value came from: a value
-            // changed since isn't what was signed
-            if (value == null && IsSignature && await previous.Peek().Fact(key, previous) is { } signature) return signature;
-            return new global::app.data.@this(key, value, parent: previous);
-        }
+            return new global::app.data.@this(key, member.GetValue(previous), parent: previous);
 
         // A fact about the thing the value is — a reference's own (a file's !path, !size, !kind; a url's !host), never
         // its content's. A plain value has none: its members are read with a dot.
@@ -71,6 +66,16 @@ public sealed class Property : Hop
         if (await previous.Peek().history.Fact(key, previous) is { } origin) return origin;
 
         return previous.Context?.NotFound(key) ?? context.NotFound(key);
+    }
+
+    // Who signed the value: the binding's own signature, else, for content nobody has used yet, the reference's to say.
+    // Never the properties, which came with the value from whoever sent it, nor what the value came from: a value
+    // changed since isn't what was signed.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Signature(global::app.data.@this previous)
+    {
+        var key = Name[1..];
+        if (previous.Signature == null && await previous.Peek().Fact(key, previous) is { } signature) return signature;
+        return new global::app.data.@this(key, previous.Signature, parent: previous);
     }
 
     /// <summary>A member's slot is the parent's child by that name, kept by the parent for the write; a <c>!</c> name's is
