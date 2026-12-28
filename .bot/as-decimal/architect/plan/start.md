@@ -55,7 +55,7 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 ## Watch for
 
 - A value that already is the declared kind stays the same object: nothing read, nothing copied.
-- **`Precision` decides more than the mix in `power`:** a negative exponent on a whole number is a decimal under `Decimal` and a double otherwise. `2 ^ -1`, with no decimal in it, stays as it is today. A decimal raised to a fraction (`%rate% ^ 0.5`) goes through a double, and its answer is a decimal.
+- **`Precision` speaks only when a decimal and a double meet,** in `power` too (decision 10). `2 ^ -1`, with no decimal in it, is a double whatever `Precision` says. A decimal raised to a fraction (`%rate% ^ 0.5`) goes through a double, and its answer is a decimal.
 - A double that no decimal can hold (NaN, infinite, too large) stops the calculation with plang's own error.
 - The error for a step that asks to be stopped names a setting, `math.number.precision`: say only what exists.
 - An action's option that declares a kind goes through the same birth. An option given a number of another kind may now be converted, or refused where it passed. The sweep says; a red test there comes to the architect before it's changed.
@@ -83,7 +83,7 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 | 13 | `%price%` as in 1, `set %vat% = %price% * 0.24` | kind `decimal`, equals 0.744 | plang |
 | 14 | a decimal and a double, in both orders: add, subtract, multiply, divide, modulo, by the actions and by the C# operators | a decimal, exact; with `Precision=double` a double, with `Precision=error` it stops | C# |
 | 15 | a decimal with NaN, an infinite and a too large double | plang's own error | C# |
-| 16 | power: a decimal to a whole, a negative and a fractional exponent; `2 ^ -1` | a decimal; as today | C# |
+| 16 | power: a decimal to a whole, a negative and a fractional exponent; `2 ^ -1`, with nothing said and with `Precision=decimal` | a decimal; a double both times | C# |
 
 **Tests that change** (the architect's ruling, for Ingi's rule above): `test/module/math/DoublePlusDecimal_Errors` becomes `DoublePlusDecimal_IsDecimal` (1.5 and 0.1 are 1.6, a decimal); in C#, `NumberArithmeticTests.DoublePlusDecimal_RaisesExplicitCastError`, the mix in `Cut5_NumberTowerRoundTrip`, and `NumberOps`' two defaults. No other.
 
