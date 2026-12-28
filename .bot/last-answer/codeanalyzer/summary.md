@@ -4,29 +4,26 @@
 
 **What this is:** `%!data%` becomes the last data given to the goal you're in. Plan: `.bot/last-answer/architect/plan/start.md`.
 
-**Verdict: FAIL** (coder).
-- `v1/record.md`, ac465ae7c: closed by bd48e5c9b (its two tests go red without the line).
-- `v1/record.md`, 4848e80b6 (decision 30): clean; a goal sent off from inside a waited event still reads late, which stays (the
-  architect: an unwaited call reads through to its caller's stack, confirmed by Ingi; 30 covers what plang hands over).
+**Verdict: PASS** on what has been read. `Tools/Bench` is still owed.
 
-`v1/options.md` (the state template is with the builder, and the architect may drop the question instead):
-- 830daee19: `os/system/builder/llm/templates/confirm.state.template` has no `Text` section, so for a key question alone
-  the decider is sent an empty state (rendered: 0 characters). No test renders a `Text` question.
-- Minor, 5fd89412a: `set %e% = %!event%` keeps the options live.
-- For the architect: a before event that isn't waited for reads the program's later values.
+- Stage 1 finding 1 (options built for events that read nothing): closed by decision 25. A before event costs 176 bytes
+  over an after event; a run with no event is unchanged.
+- 830daee19 finding (the decider asked about a key with no state): closed by 0079408e8, which removes the question
+  (decision 31). Templates and confirm pin are as before; `IsImplied` stays and only stops the "invented text" refusal.
+- ac465ae7c (a timeout left an attempt unrecorded): closed by bd48e5c9b, whose two tests go red without the line.
+- 4848e80b6 (decision 30): clean. A goal sent off from inside a waited event still reads late, which stays (an unwaited
+  call reads through to its caller's stack, confirmed by Ingi; 30 covers what plang hands over). `set %e% = %!event%`
+  stays live, accepted.
 
-Stage 1 finding 1 (the options built for events that read nothing) is closed by decision 25: a before event costs 176
-bytes over an after event, and a run with no event is unchanged.
+**Code example** (what `[Implied]` does now):
 
-**Code example** (the gap): the question template has the kind, the state template hasn't.
-
-    confirm.template:        {%- when "Number", "Text" -%}
-    confirm.state.template:  {%- when "Number" -%}   {%- assign hasNumber = true -%}
+    if (p.Type?.Name != "text" || p.Value is null || a.Module[a.Name]?.Property[p.Name] is { IsImplied: true }) continue;
 
 **Done:** `v1/suite-cost.md`, `v1/report.md` (stages 1, 2), `v1/stage3.md`, `v1/slow-tests.md`, `v1/allow.md`,
-`v1/goal-frame.md`, `v1/options.md`.
+`v1/goal-frame.md`, `v1/options.md`, `v1/record.md`.
 
 **Still to do**
-- Read the fix for `v1/options.md` finding 1; 9191e669b, 22db4f36d and rows 62-73 are not reviewed by me.
-- `v1/allow.md`'s `IsKept` follow-ups are done; `Documentation/v0.2/io-channels.md:242` (`%message%`) is on docs' list.
-- At the branch's end: `Tools/Bench`, with a note in `Tools/Bench/record.md` that the C# sweep now runs with server GC.
+- `Tools/Bench`, on the architect's word that the builder's runs are over and the machine is quiet, with a note in
+  `Tools/Bench/record.md` that the C# sweep now runs with server GC.
+- Not reviewed by me: 9191e669b (rebuilt `.pr`s), the docs commit 8da21f1d1, the test designer's later tests.
+- `Documentation/v0.2/io-channels.md:242` (`%message%`) is on docs' list.

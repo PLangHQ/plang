@@ -1,6 +1,12 @@
 # last-answer: decision 25 (5fd89412a) and `[Implied]` (830daee19)
 
-Verdict: **FAIL** (coder), on finding 1. Probes were throwaway C# tests, deleted; no whole suite and no bench.
+**Finding 1 closed by 0079408e8 (decision 31):** the question about a text is gone, so there is no state to miss.
+Nothing names `question.text`, `Kind.Text` or `UnwrittenText`; `confirm.template` and the confirm pin are what they were
+before 830daee19; the surface golden keeps `IsImplied`. `DataBuildTests` 35 of 35, `ConfirmTemplateTests` 2 of 2,
+`SurfaceTests` 3 of 3. One change in behaviour, said by the coder: a `Key` with a variable in it is no longer judged by
+the text around the variable. It fits "the writer's word is taken".
+
+Verdict was: **FAIL** (coder), on finding 1. Probes were throwaway C# tests, deleted; no whole suite and no bench.
 
 ## 830daee19: a key the step gives in other words
 

@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "one open: 830daee19's state template (with the builder, or the question is dropped); decision 28 closed by bd48e5c9b, decision 30 clean" }
+{ "status": "pass", "summary": "decision 31 (0079408e8) leaves nothing of question.text and the confirm pin as before; 28 and 30 closed. Tools/Bench still owed" }
