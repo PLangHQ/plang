@@ -1,0 +1,177 @@
+{
+  "name": "Start",
+  "comment": "two-answers: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/two-answers/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/two-answers/module/file/append/AddedAfterWhatIsThere",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "append adds after what is there",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/AddedAfterWhatIsThere"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/two-answers/module/file/append/TheFileIsMadeWhenItIsNotThere",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a file that isn't there is made",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/TheFileIsMadeWhenItIsNotThere"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/two-answers/module/file/append/TwiceInARowIsOneWord",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "two appends in a row give one word: nothing is added between them",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/TwiceInARowIsOneWord"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/two-answers/module/file/append/AppendLineTwiceIsTwoLines",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "append line twice gives two lines",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/AppendLineTwiceIsTwoLines"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/two-answers/module/file/append/ADashBeforeWhatIsAdded",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "a dash said to go before what is added is written between",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/ADashBeforeWhatIsAdded"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/two-answers/module/file/append/AddToTheEndOfAFile",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "comment": "adding a variable to the end of a file appends it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/AddToTheEndOfAFile"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call /plan/two-answers/module/file/append/SaveStillReplacesWhatIsThere",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "comment": "save still replaces what the file holds",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/two-answers/module/file/append/SaveStillReplacesWhatIsThere"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "85d36cc77ade1151d6245b97f3528345bc99a429af6208eff77a13e534b636d8"
+}
