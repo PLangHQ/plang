@@ -27,9 +27,9 @@ value for a bare node, so `Record` has one rule (value, or decline). No new core
 
 ## Smaller (same files)
 3. `content/this.cs:141-142`: a waiting question (`sample.Exits`) is replaced by a new `PermissionDenied`, so the
-   question is lost; CLAUDE.md says it is handed back whole. No test: deleting both lines leaves the four new classes
-   as they were except for the two `.plang` cases that the `IsData` mutation breaks (run with it). The old code threw a
-   null reference here, so it is better than before. Either test it or say in the backlog that the question is dropped.
+   question is lost; CLAUDE.md says it is handed back whole. No test reaches it (with the refusal removed, the only reds
+   came from the `.plang` mutation run beside it). The old code threw a null reference here, so it is better than before.
+   Either test it or say in the backlog that the question is dropped.
 4. `bool/serializer/Reader.cs`, `number/serializer/Reader.cs` summaries narrate history ("the reader it supersedes",
    "the 15-arm switch dissolved"). Older comments, boy scout.
 5. `number/serializer/Reader.cs:28`: `text = reader.String()` assigned inside a ternary's argument. Read the token
