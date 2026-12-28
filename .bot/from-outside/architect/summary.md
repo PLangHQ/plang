@@ -1,6 +1,6 @@
 # from-outside: the log
 
-The plan is `plan/start.md`. The next branch after `json-append`.
+The plan is `plan/start.md`. It waits (23).
 
 ## Replaced decisions
 
@@ -37,7 +37,8 @@ The plan is `plan/start.md`. The next branch after `json-append`.
 | 20 | **The list takes folders too:** every goal in one is allowed | Ingi, 2026-12-28: "allow some specific folder. So all goals in that folder would be allowed" |
 | 21 | The name picks from the list, and no other goal is looked for: whoever sends it knows nothing of our folders | the architect, told to Ingi 2026-12-28 |
 | 22 | On security's read of the plan (by reading, dd6a2147f): the name is read once; no variable in the list; a template mark from outside counts for nothing; `type` comes in as a text (replaces 15 for `type`); a sent identity is a claim; the tests 10a, 10b, 13a to 13c. The snapshot does open such a slice, since it's written in its own view, so 17 in the tests holds | security; the architect, 2026-12-28 |
+| 23 | **Part 2 waits,** to be talked through with the service actor. Part 1 (13, 20, 21, and of 22 what is about the list) is the branch `allow-list` | Ingi, 2026-12-28: "I'm not sold on this yet", then "So this branch is basically only adding a allow list to call goal" |
 
 ## Open
 
-- `type.In`, one new internal member on the locked core: Ingi's yes.
+- `[In]` on types and `type.In`: Ingi isn't sold. The question behind it: how is a sent file, or a list of them, kept from opening ours, when it's our own step that opens it?

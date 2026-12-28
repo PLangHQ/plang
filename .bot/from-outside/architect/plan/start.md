@@ -2,9 +2,7 @@
 
 What somebody else sends can neither pick a goal of ours nor point at a file of ours.
 
-**Status:** a plan, nothing built. Rewritten 2026-12-28 after a talk with Ingi and the coder's check of the first one (`../code-check.md`). The next branch after `json-append`. The log is `../summary.md`.
-
-**How it's worked:** the lighter way, two hours, one review at the end. Security reads this plan before the code, and the diff after it.
+**Status: waits** (2026-12-28). Ingi isn't sold on part 2 ("I'm not sold on this yet"): what may come in from another plang app is talked through together with the service actor. Part 1, the list on `call`, is a branch of its own and the next one: `.bot/allow-list/architect/plan/start.md`, which holds what counts for it. The log is `../summary.md`.
 
 **Cut out of the first plan:** a value that is saved or sent and comes back as another one, or as nothing. That is `kept-values`, a branch of its own right after this one (`.bot/kept-values/architect/plan/start.md`).
 
