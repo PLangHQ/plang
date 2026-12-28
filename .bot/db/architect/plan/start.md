@@ -95,7 +95,8 @@ AddOrder
 - **A variable in the name is one name** (security, 2026-12-28; otherwise two users end up in one database):
   - It's a text, a whole number or a guid. Empty, a secret, a yes/no, a date, a list or a dict stops the step. A secret would give every user the folder `****`.
   - `aB` and `Ab` are two users, also where the file system says they're one. A small letter, a digit, `_` and `-` stand as they are in the folder's name, and anything else is written as `~` and its code. So `5` is still `users/5`, and a `/` or a `..` reaches nothing.
-  - **The name is always lower case** (Ingi, 2026-12-28: "force lowercase on the plang level"): `Users/%user.id%` is `users/…`. Whether an id's own letters are made small too is asked: then `aB` and `Ab` share a database. As it stands above, the folder is in small letters either way.
+  - **The name is always lower case** (Ingi, 2026-12-28: "force lowercase on the plang level"): `Users/%user.id%` is `users/…`, and a path that is given is made lower case too. "If somebody wants to bring their own database … he would just have to rename it" (Ingi, 2026-12-28). A database that is there under a name with a capital letter, where the lower-case one isn't, stops the step, and the error says to rename it: otherwise an empty one would be made beside it with nothing said.
+  - A capital letter in a variable's value (an id from another system) is written as a code in small letters, so the name is lower case and `aB` and `Ab` stay two users. Asked.
   - `main` and `temp` are SQLite's own words, so no data source has them.
   - A link in place of a user's folder is refused. The file is opened through the gate, and looked at again right before SQLite opens it, as plang's store does.
 - **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases. Each read looks for the file anew, so the first write is seen by the next read; and the one in memory is that read's own, never shared by two names (security). A program that writes for whatever id it's sent still makes one for each: that check is the program's, and the docs say so.
@@ -225,6 +226,7 @@ MoveOrder
 | 19 | `attach`, `detach`, `vacuum into`, `load_extension`, `pragma foreign_keys=off`, `pragma writable_schema=1`, `pragma database_list`, `select 1; attach …` | refused in `query`, in `execute`, in Setup and in the build's own check, and no file is made |
 | 20 | a statement that touches the table of what Setup has run | refused |
 | 21 | ids `aB` and `Ab`; `5` as a number and as a text; `5/`, `../7`, `a b`, an Icelandic letter in both its forms | two folders; one; each its own, inside `.data/.db/users` |
+| 21b | `create data source Shop`; a path with a capital letter; `Old.sqlite` there and no `old.sqlite` | `shop`; lower case; stops, says to rename it, and nothing is made |
 | 22 | an id that is empty, never set, a secret, a yes/no, a date, a list, a dict | stops, and no folder is made |
 | 23 | a user's folder that is a link to another's, before the first use and swapped while in use | refused |
 | 24 | 1,000 selects on ids nobody has; then one insert; then a select | nothing new on disk; one database; the row |
@@ -256,6 +258,6 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 ## Open
 
-1. Are an id's own letters made small in the folder's name? And a path to a file that is there already, with a capital letter in it? (asked)
+1. A capital letter in an id: written as a code, as above, or made small, so `aB` and `Ab` share a database? (asked)
 2. Which other database first?
 3. The tests of stages 2 to 4.

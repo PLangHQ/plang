@@ -31,7 +31,7 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 25 | SQL may do what a short list says for each action, asked of SQLite's authorizer, at build and in Setup too; one statement at a time | security; the architect |
 | 26 | A database's error becomes plang's own by its code, never by its text | security; the architect |
 | 27 | Not taken from security's read: a time limit on a transaction of its own (a step has one, and the build warns), and a mark on ids that came from a request (it belongs with `from-outside`) | the architect |
-| 28 | A data source's name is always lower case, and so is a path that is given | Ingi, 2026-12-28: "force lowercase on the plang level" |
+| 28 | A data source's name is always lower case, and so is a path that is given; whoever brings a database of their own renames it. My exception for a file that is there already is dropped. One that is there with a capital letter stops the step and says so (the architect) | Ingi, 2026-12-28: "force lowercase on the plang level", "So always lowercase" |
 | 29 | An insert or an update of a whole list or a form says which columns it writes, and from which field: `insert %form% into users, name=fullName, email=netfang` | Ingi, 2026-12-28 |
 | 30 | An escape character for `%` in all of plang, in a branch of its own; `contains` in words stays the usual way | Ingi, asked |
 
@@ -47,5 +47,5 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 
 ## Open
 
-- Are an id's own letters made small too? Asked: `aB` and `Ab` would then share a database. My suggestion is no, and that a file that is there already is opened by the name it has.
+- A capital letter in an id (Firebase's ids have them, and `aB` and `Ab` are two people): written as a code in small letters, or made small, so the two share a database? Asked; my suggestion is the code.
 - Which other database first.
