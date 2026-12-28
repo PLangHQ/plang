@@ -4,10 +4,22 @@
 
 **What this is:** `%!data%` becomes the last data given to the goal you're in. Plan: `.bot/last-answer/architect/plan/start.md`.
 
+**Verdict: FAIL** (coder). Open:
+- Stage 1 finding 1 (`v1/report.md`): `%!data%` for a before-event is built even when nothing reads it. The fix changes `before.Start`'s signature and waits for Ingi's yes.
+- `v1/allow.md`: a set the build asked for could overwrite a variable the step only reads. Ruled as decision 19, fix not yet read.
+- `v1/goal-frame.md`: a goal's parameters list `!data` once a step has answered. Waits for the architect's ruling.
+
 **Done**
-- `v1/suite-cost.md`: where the C# suite's time goes (Modules), and the 63 slow tests.
-- `v1/report.md`: review of stages 1 (5858f17e0) and 2 (ee78a0338). **FAIL** → coder: `%!data%` for a before-event is built even when nothing reads it and is read twice; `stream/this.cs:72` has no test.
+- `v1/suite-cost.md`: where the C# suite's time goes, and the 63 slow tests.
+- `v1/report.md`: stages 1 and 2. `v1/stage3.md`: stage 3, both findings fixed.
+- `v1/slow-tests.md`: the slow-test cuts save 36 s (22%) of Modules' wall time.
+- `v1/goal-frame.md`: 468992b24 and 1162a07bc.
 
 **Still to do**
-- Review stage 3 (9b0f9a6ec).
-- Modules before and after the slow-test cuts (5858f17e0 against 18ac1fab7), then 4-5 settings runs. Ask coder, builder and test designer before starting.
+- Read the fixes for stage 1 finding 1 and decision 19. be10b1833 and 48b7ce2f7 were read from the diff only.
+- 4-5 settings timing runs (parallel cap, GC), at the end of the branch, machine quiet. Script idea: the after-side worktree `/workspace/after` (18ac1fab7); remove it when done.
+
+**Example of a probe's result** (1162a07bc, `call Child order=7`, Child writing `%!call.scope.parameter%`):
+
+    BEFORE {"order":7}
+    AFTER {"!data":3,"order":7}
