@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "delete file 'written.log', ignore if not found",
+      "text": "delete file 'written.txt', ignore if not found",
       "line": {
         "number": 3,
         "indent": 0
@@ -19,7 +19,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "written.log"
+              "value": "written.txt"
             }
           ],
           "default": [
@@ -49,7 +49,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses on.error, which the decider was not sure of (0.63)"
+          "message": "step 0 uses on.error, which the decider was not sure of (0.66)"
         }
       ]
     },
@@ -120,7 +120,7 @@
     },
     {
       "index": 3,
-      "text": "read file 'written.log', write to %log%",
+      "text": "read file 'written.txt', write to %log%",
       "line": {
         "number": 6,
         "indent": 0
@@ -135,7 +135,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "written.log"
+              "value": "written.txt"
             }
           ]
         },
@@ -184,8 +184,7 @@
                 "name": "type"
               },
               "value": {
-                "name": "file",
-                "kind": "log"
+                "name": "file"
               }
             }
           ],
@@ -249,7 +248,7 @@
       "step": [
         {
           "index": 0,
-          "text": "save %!data% to file 'written.log'",
+          "text": "save %!data% to file 'written.txt'",
           "line": {
             "number": 10,
             "indent": 0
@@ -264,7 +263,7 @@
                   "type": {
                     "name": "path"
                   },
-                  "value": "written.log"
+                  "value": "written.txt"
                 },
                 {
                   "name": "Value",
@@ -290,10 +289,10 @@
         }
       ],
       "visibility": "Private",
-      "hash": "a567d2abe24cf27afd7411680f447272019fd7424e63ec0f39bcb894d9ca3d65"
+      "hash": "8725fdf6ab30113c63f82f9e4b79482efd91d4f5450ffb34ce425ab19499e84c"
     }
   ],
   "visibility": "Public",
   "file": "WhatIsWrittenComesIn.test.goal",
-  "hash": "3295f800e44522799272584e3d1359471aaa425e0d82ba4672bce46017493231"
+  "hash": "62cb9adab96b63107330f754bb24d9b131772222d8d37c0fea26fbe9f5d8bd8d"
 }

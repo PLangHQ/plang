@@ -4,9 +4,60 @@
   "step": [
     {
       "index": 0,
-      "text": "write \"made-up line 4417\" to file 'a.txt'",
+      "text": "delete file 'b.txt', ignore if not found",
       "line": {
         "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "b.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.error, which the decider was not sure of (0.73)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "write \"made-up line 4417\" to file 'a.txt'",
+      "line": {
+        "number": 4,
         "indent": 0
       },
       "code": [
@@ -33,10 +84,10 @@
       ]
     },
     {
-      "index": 1,
+      "index": 2,
       "text": "before saving a file, call Check",
       "line": {
-        "number": 4,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -119,10 +170,10 @@
       ]
     },
     {
-      "index": 2,
+      "index": 3,
       "text": "read file 'a.txt'",
       "line": {
-        "number": 5,
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -142,10 +193,10 @@
       ]
     },
     {
-      "index": 3,
+      "index": 4,
       "text": "save %!data% to 'b.txt'",
       "line": {
-        "number": 6,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -183,10 +234,10 @@
       ]
     },
     {
-      "index": 4,
+      "index": 5,
       "text": "read file 'b.txt', write to %b%",
       "line": {
-        "number": 7,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -265,10 +316,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "assert %b% equals \"made-up line 4417\"",
       "line": {
-        "number": 8,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -306,10 +357,10 @@
       ]
     },
     {
-      "index": 6,
+      "index": 7,
       "text": "assert %checked% is true",
       "line": {
-        "number": 9,
+        "number": 10,
         "indent": 0
       },
       "code": [
@@ -348,7 +399,7 @@
           "index": 0,
           "text": "set %checked% = true",
           "line": {
-            "number": 12,
+            "number": 13,
             "indent": 0
           },
           "code": [
@@ -397,7 +448,7 @@
           "index": 1,
           "text": "write out \"checking\"",
           "line": {
-            "number": 13,
+            "number": 14,
             "indent": 0
           },
           "code": [
@@ -423,5 +474,5 @@
   ],
   "visibility": "Public",
   "file": "AnEventBeforeASaveDoesNotChangeWhatIsSaved.test.goal",
-  "hash": "5f6b797a258b5fb11bc8b19737d89a6b2e3612942cadde79dbd50fd9d1a629c5"
+  "hash": "6f81bbb347c3a40912a9476a0b5c9655e0d3c02a3f39cd2f2899134629b2dcb3"
 }
