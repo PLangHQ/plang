@@ -12,6 +12,43 @@ Greet
 - write out "Greet ran"
 ```
 
+## Call a goal by a name in a variable
+
+A step that calls a goal by a name in a variable says which goals it may call:
+
+```plang
+- call %answer.goal%, allow ShowPrice, ShowStock
+- call %answer.goal%, allow /shop/*
+```
+
+Without the list the step stops, whatever the variable holds. The name may come from anywhere (a service's answer, a file, a user), and the list is what keeps it from running a goal you did not mean to offer.
+
+So a step written `- call %name%` stops with `AllowMissing` until you add what it may call and build again:
+
+```plang
+/ stops
+- call %name%
+
+/ runs
+- call %name%, allow ShowPrice, ShowStock
+```
+
+- The same holds wherever a goal is called: in a loop (`foreach %names%, call %item%, allow …`), in an event, under `on error` and in `on stream` or `on progress`.
+- A goal written out, `call ShowPrice`, needs no list. A step that has a list is held to it, whether the name comes from a variable or not.
+- The list is written in the step. A variable in it stops the step (`AllowNotWritten`), since whoever fills the variable would choose what may run.
+- The name picks from the list and no other goal is looked for, so whoever sends it needs to know nothing of your folders.
+- A folder lists the app's own public goals in it, also one added later: `/shop/*` is that folder, `/shop/**` the folders under it too. Without the leading `/` it is read from the calling goal's folder. A private goal and plang's own goals are in no folder.
+- A goal of the app that started this one is always written by its name (`%!app.parent.goal["Claude"]%`); picked by a variable it stops (`ParentGoalNotWritten`).
+
+| The step stops with | Because | Write |
+|---|---|---|
+| `AllowMissing` | the name is in a variable and there is no list | `allow` and the goals' names, or a folder of them |
+| `AllowNotWritten` | the list holds a variable | the names themselves |
+| `ParentGoalNotWritten` | a parent's goal is picked by a variable | the goal's name in the step |
+| `GoalNotAllowed` | the variable holds a name that isn't on the list | add the goal to the list, if it should run |
+
+The build warns about a call with no list, or with a variable in its list, so you find them without running the program.
+
 ## Give it values
 
 ```plang
@@ -52,7 +89,7 @@ The build warns about it, and goes on, since a goal may be made while the app ru
 'Start' in /Start.goal step 0 calls SendMial: goal 'SendMial' was not found in /: a name without a leading '/' is the calling goal's folder's; '/SendMial' is the app root's
 ```
 
-A call by a variable (`call %name%`) is not checked. The run fails when it reaches a call to a goal that isn't there.
+What a variable will hold isn't known at build, so a call by a variable is checked against its list: the build warns about a listed name that no goal has, and the run fails when it reaches a name that isn't there.
 
 ## A call that builds wrong
 

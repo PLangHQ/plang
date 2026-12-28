@@ -26,7 +26,17 @@ Execute another goal.
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| GoalName | goal | yes | Goal to call (prefix with `!` for same-file goals) |
+| Name | goal | yes | Goal to call (prefix with `!` for same-file goals) |
+| Allow | list of names | when `Name` is in a variable | The goals this step may call, or folders of them |
+
+A name in a variable needs the list, and the step stops without it:
+
+```plang
+- call %answer.goal%, allow ShowPrice, ShowStock
+- call %answer.goal%, allow /shop/*
+```
+
+The rules and the errors are in [calling a goal by a name in a variable](../../doc/calling-goals.md#call-a-goal-by-a-name-in-a-variable).
 
 ## Goal Naming
 
