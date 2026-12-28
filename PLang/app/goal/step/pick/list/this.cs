@@ -261,9 +261,9 @@ public sealed class @this
         var body = code.Items().SelectMany(a => a.Child.Items()).SelectMany(c => c.Code.Own);
         // a set the writer was told to add is asked about by the variable it writes
         var kept = _keeps && _listed.All(l => l.Name != "variable.set") ? code.Items()
-            .Where(a => a.Module.Name == "variable" && a.Name == "set" && code.Uses(a)).ToList() : [];
-        foreach (var name in kept.Select(a => a["Name"]?.Value?.ToString()?.Trim('%', '"')).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
-            question.Add(new global::app.goal.step.question.variable.@this(i, $"%{name}%", _step.Text, line));
+            .Where(a => a.Module.Name == "variable" && a.Name == "set" && code.Uses(a) && a["Name"]?.Value is { IsVariable: true }).ToList() : [];
+        foreach (var name in kept.Select(a => a["Name"]!.Value!.Variable[0].Text).Distinct(StringComparer.OrdinalIgnoreCase))
+            question.Add(new global::app.goal.step.question.variable.@this(i, name, _step.Text, line));
         var placed = code.Items().Except(kept).Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
             .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
             .Concat(Held(code.Items()).Where(h => h.Action != "goal.call"));
