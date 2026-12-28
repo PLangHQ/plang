@@ -450,12 +450,12 @@ Can have an explicit `Type` set at construction.
 
 Values passed to Data are automatically unwrapped from `JsonElement`:
 - `JsonValueKind.String` → `string`
-- `JsonValueKind.Number` → `long` (if integer fits), else `decimal`, else `double`
+- `JsonValueKind.Number` → a whole number is `long` (any size past it stays an integer), one with a dot or an exponent is `double`
 - `JsonValueKind.True/False` → `bool`
 - `JsonValueKind.Null/Undefined` → `null`
 - `JsonValueKind.Object` → `Dictionary<string, object?>` (case-insensitive keys)
 - `JsonValueKind.Array` → `List<object?>`
 
-**Important:** JSON integers become `long`, not `int`. JSON decimals become `decimal`. This matters for generic casts — `(int)(object)longValue` will throw.
+**Important:** JSON integers become `long`, not `int`. A JSON number with a decimal point becomes a `double`, exact up to 15 digits; a step that needs a decimal says `as decimal`. This matters for generic casts — `(int)(object)longValue` will throw.
 
 Nesting depth limit: 128 levels. Exceeding throws `InvalidOperationException`.
