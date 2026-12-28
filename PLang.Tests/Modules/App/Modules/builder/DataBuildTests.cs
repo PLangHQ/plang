@@ -156,6 +156,19 @@ public class DataBuildTests : RefusedAnswerBuildTests
         await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
     }
 
+    // the decider picked no variable.set for the step: the refusal asks for one, so the answer that adds it is taken, and
+    // the decider isn't asked about it
+    [Test]
+    public async Task TheSetTheRefusalAsksFor_IsTaken_ThoughTheDeciderDidNotPickIt()
+    {
+        var taken = await Taken(["divide %price% by 2", "write out \"b\""], [Divide, Said], [Kept, Said]);
+
+        await Assert.That(taken).IsFalse();
+        await Assert.That(_written).IsEqualTo(2);
+        await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
+        await Assert.That(_asked.Any(ids => ids.Any(id => id.Contains("variable.set") && id.Contains('@')))).IsFalse();
+    }
+
     [Test]
     public async Task ACalculationTheSetAfterItKeeps_IsTaken()
         => await Assert.That(await Taken(["divide %price% by 2", "write out \"b\""], [Kept, Said], [Kept, Said])).IsTrue();

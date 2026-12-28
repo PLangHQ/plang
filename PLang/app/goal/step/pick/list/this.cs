@@ -141,6 +141,13 @@ public sealed class @this
         return null;
     }
 
+    // The actions the build told the writer to add to the step.
+    private readonly HashSet<string> _allowed = new();
+
+    /// <summary>The step may run <paramref name="action"/>, whatever the decider said of it: a refusal tells the writer to
+    /// add it, so the answer that does is neither refused for it nor asked about it.</summary>
+    internal void Allow(string action) => _allowed.Add(action);
+
     // Every action in the code, wherever it sits: the step's actions, the actions they hold, their
     // clauses' recovery, their bodies.
     private IEnumerable<global::app.goal.step.action.@this> Every(IEnumerable<global::app.goal.step.action.@this> actions)
@@ -254,7 +261,7 @@ public sealed class @this
         var placed = code.Items().Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
             .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
             .Concat(Held(code.Items()).Where(h => h.Action != "goal.call"));
-        foreach (var (action, place) in placed.Distinct().Where(p => _listed.All(l => l.Name != p.Action)))
+        foreach (var (action, place) in placed.Distinct().Where(p => !_allowed.Contains(p.Action) && _listed.All(l => l.Name != p.Action)))
         {
             var why = $"{action} isn't one of step {i}'s actions ({string.Join(", ", _listed.Select(l => l.Name))})";
             if (place == Place.Inside) refused.Add(why);
