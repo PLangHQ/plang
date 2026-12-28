@@ -186,7 +186,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     {
         foreach (var inside in Code.Items().SelectMany(hop => hop.Inside))
             if (inside.Known(scratch) is { Success: false } unknown) return unknown;
-        if (scratch.Variable.Peek(Code.Root.Name)?.Type is not { } type) return global::app.data.@this.NotFound(Text, scratch);
+        if (!scratch.Variable.Contains(Code.Root.Name) || scratch.Variable.Peek(Code.Root.Name)?.Type is not { } type) return global::app.data.@this.NotFound(Text, scratch);
         var reached = Code.Root.Text;
         string? says = null;
         for (var hop = Code.Root.Next; hop != null; hop = hop.Next)

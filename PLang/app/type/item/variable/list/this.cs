@@ -365,22 +365,29 @@ public partial class @this
     /// </summary>
     public bool Contains(string name)
     {
-        if (_context.call.Current is { } frame && frame.TryGet(name, out _))
-            return true;
+        // one a frame removed holds nothing, and hides the one beyond it
+        if (_context.call.Current is { } frame && frame.TryGet(name, out var framed))
+            return framed.IsInitialized || framed.IsUnsent;
         return _variables.ContainsKey(name) || _system.Name.Contains(name, Comparer) || (Outer?.Contains(name) ?? false);
     }
 
     /// <summary>
-    /// Removes a variable, through the variable type's <c>on.remove</c>: what is bound before it is handed the
-    /// value the name holds, and a refusal or a cancel is the answer, the variable left; what is bound after it
-    /// is handed the value removed. Answers the value removed, NotFound when the name held nothing.
+    /// Removes a variable from where a write to it lands (the frame that keeps it, else this memory), through the
+    /// variable type's <c>on.remove</c>: what is bound before it is handed the value the name holds, and a refusal or a
+    /// cancel is the answer, the variable left; what is bound after it is handed the value removed. Removed from a frame,
+    /// the name isn't there for the rest of that frame's run, and what its caller holds by it stays. Answers the value
+    /// removed, NotFound when the name held nothing.
     /// </summary>
     public async System.Threading.Tasks.ValueTask<data.@this> Remove(string name)
     {
-        if (!_variables.TryGetValue(name, out var binding)) return _context.NotFound(name);
+        var (frame, held) = Landing(name);
+        var removed = frame == null ? held : Find(name);
+        if (removed == null || frame != null && !Contains(name)) return _context.NotFound(name);
         var variable = Named(name);
-        if (await Before("remove", variable, name, binding) is { } refused) return refused;
-        if (!Rows.TryRemove(name, out var removed)) return _context.NotFound(name);
+        if (await Before("remove", variable, name, removed) is { } refused) return refused;
+        // nothing, held by the frame: a read stops there and never goes on to the caller's
+        if (frame != null) frame.Set(name, _context.NotFound(name));
+        else if (!Rows.TryRemove(name, out removed)) return _context.NotFound(name);
         return (await Moments(variable))?.remove is { after.Count: > 0 } remove
             ? await remove.after.Start(variable!, removed, _context) : removed;
     }
@@ -394,7 +401,7 @@ public partial class @this
         {
             // the current call's, then this memory's own, then the system's under it
             var names = (_context.call.Current?.Names ?? []).Concat(_variables.Keys).Concat(_system.Name)
-                .Where(n => !IsSystem(n))
+                .Where(n => !IsSystem(n) && Contains(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase);
             // a name the parser doesn't read back whole (stored by C#, not written in plang) isn't
             // one a program can name

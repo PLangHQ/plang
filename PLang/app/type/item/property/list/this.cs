@@ -82,13 +82,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private global::app.data.@this Named(global::app.data.@this parent, string key)
         => this[key] ?? parent.Context.NotFound(key);
 
-    /// <summary>Each property under its name, the Data it is, in name order.</summary>
+    /// <summary>Each property under its name, the Data it is, in name order; one held as not there (a variable a frame
+    /// removed) is a bare null, which a null's own record never is.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         writer.BeginObject();
         foreach (var (name, property) in Members)
         {
             writer.Name(name);
+            if (property is { Success: true, IsInitialized: false, IsUnsent: false }) { writer.Null(); continue; }
             try { await property.Output(writer); }
             catch (global::app.type.item.sensitive.InsideException secret) { throw secret.Under(name); }
         }
@@ -107,7 +109,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         {
             var list = new @this(type ?? data.Context.App.type.list[typeof(@this)]);
             // each property by the key it was written under: a Data kept in a snapshot is named by where it is held
-            foreach (var name in dict.KeyNames) list._property[name] = dict.Get(name, data.Context)!;
+            // (a bare null is one held as not there)
+            foreach (var name in dict.KeyNames)
+                list._property[name] = dict.Stored(name) is null or global::app.type.item.@null.@this
+                    ? data.Context.NotFound(name) : dict.Get(name, data.Context)!;
             return list;
         }
         data.Fail(new global::app.error.@this(
@@ -124,7 +129,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         if (json.Null()) return list;
         var reader = new global::app.data.reader.@this();
         json.BeginObject();
-        while (json.NextName(out var name)) list._property[name] = reader.Read(ref json);
+        while (json.NextName(out var name))
+            list._property[name] = json.Null() ? json.Context.NotFound(name) : reader.Read(ref json);
         json.EndObject();
         return list;
     }
