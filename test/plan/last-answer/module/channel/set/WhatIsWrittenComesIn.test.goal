@@ -7,4 +7,4 @@ WhatIsWrittenComesIn
 - assert %log% contains "hello"
 
 LogIt
-- append %!data% to file 'written.log'
+- save %!data% to file 'written.log'

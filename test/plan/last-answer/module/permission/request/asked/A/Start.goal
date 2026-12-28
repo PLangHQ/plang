@@ -4,5 +4,5 @@ Start
 - run app '/B', goal=Start, write to %content%
 - assert %content% equals "what A holds"
 - read file '/workspace/asked.txt', write to %asked%
-- assert %asked% starts with "read "
-- assert %asked% contains "secret.txt, and by name read "
+- assert %asked% contains "by data: read, "
+- assert %asked% contains "secret.txt; by name: read, "
