@@ -46,7 +46,7 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
                 if (context.CancellationToken.IsCancellationRequested && !action.Belongs(before))
                     context.CancellationToken.ThrowIfCancellationRequested();
                 result = await action.Follow(result, context);
-                before = action;
+                before = action;                                          // not its anchor: that reads a keep's value, each run
                 i += action.Body?.CountRaw ?? 0;
                 if (result.ShouldExit() || result.Handled) break;         // return/exit, or a legit event-handled stop
                 if (action.IsCondition && await result.ToBooleanAsync())

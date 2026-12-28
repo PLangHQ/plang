@@ -49,9 +49,7 @@ public sealed class Reader
             var cursor = new Cursor(text, _step, context, _step.Index, _modules);
             cursor.Space();
             if (cursor.AtEnd) cursor.Fail("a step holds at least one action");
-            var list = new global::app.goal.step.action.list.@this(context.App.type.list[typeof(global::app.goal.step.action.list.@this)]);
-            foreach (var action in await cursor.Actions(null)) list.Add(action);
-            return context.Ok(list);
+            return context.Ok(cursor.Chain(await cursor.Actions(null)));
         }
         catch (Invalid invalid)
         {
@@ -211,6 +209,16 @@ public sealed class Reader
             actions.Add(read.Action);
         }
 
+        // The chain of these actions — a step's, a condition's body, a recovery — each clause and loop in it attached, as a
+        // saved one's are when it is read.
+        public global::app.goal.step.action.list.@this Chain(List<global::app.goal.step.action.@this> actions)
+        {
+            var chain = new global::app.goal.step.action.list.@this(_context.App.type.list[typeof(global::app.goal.step.action.list.@this)]);
+            foreach (var action in actions) chain.Add(action);
+            chain.Attach();
+            return chain;
+        }
+
         // The module named, as the modules this read was handed name it; null when none answers to it.
         private global::app.module.@this? Module(string name) => _modules.Named(name);
 
@@ -258,9 +266,7 @@ public sealed class Reader
                     // a list of actions is a chain, as a step's are: a clause in it follows the action it is a clause of
                     var chain = new List<global::app.goal.step.action.@this>();
                     foreach (var r in literal.Items!) Attach(chain, (r.Action!, r.At));
-                    var actions = new global::app.goal.step.action.list.@this(_context.App.type.list[typeof(global::app.goal.step.action.list.@this)]);
-                    foreach (var a in chain) actions.Add(a);
-                    action.Property.Add(new global::app.type.property.@this { Name = prop, Type = property.Type, Value = actions });
+                    action.Property.Add(new global::app.type.property.@this { Name = prop, Type = property.Type, Value = Chain(chain) });
                     continue;
                 }
                 var (row, frozen) = await Row(prop, property!);
@@ -292,7 +298,7 @@ public sealed class Reader
                 _pos = body._pos;
                 child.Text = _text[bodyStart.._pos].Trim();
                 Take("}");
-                foreach (var a in bodyActions) child.Code.Add(a);
+                child.Code = Chain(bodyActions);
                 action.Child.Add(child);
             }
             return (action, start);

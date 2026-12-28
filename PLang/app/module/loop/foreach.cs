@@ -3,7 +3,7 @@ using app;
 namespace app.module.loop;
 
 /// <summary>
-/// Iterates over a collection, running the remaining actions in the step for each item.
+/// Iterates over a collection, running the remaining actions of its chain for each item.
 /// Supports dictionaries (key/value), lists (index/value), and any IEnumerable.
 /// Respects goal.return (Returned flag) and cancellation.
 /// </summary>

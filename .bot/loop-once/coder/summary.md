@@ -17,7 +17,13 @@ by the loop, once for each item, and by nobody else, however the loop ends.
 - A cancelled run starts nothing new, but a `write to` keeps what the action before it had answered. One that was cut off
   keeps nothing.
 
-**Tests:** `LoopOnceTests` and `test/plan/loop-once` (the test designer's), `on/RecoveryClauseTests`,
+**After the review** (`.bot/loop-once/codeanalyzer/v1/report.md`)
+- A chain read from formal is attached as a saved one is (`formal/reader.cs`, `Chain`), so a step's code that is written and
+  run at once has its loops and clauses.
+- A loop asks its chain for its `Body` at its first run, not when it is attached: the build puts a sort's write-back in
+  after that, and it is an item's.
+
+**Tests:** `goal/WrittenChainTests`, `LoopOnceTests` and `test/plan/loop-once` (the test designer's), `on/RecoveryClauseTests`,
 `goal/CancelledChainTests`.
 
 **Example**
