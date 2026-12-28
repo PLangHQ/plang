@@ -158,20 +158,33 @@ public class AllowListTests : variable.NeverSetFixture
 
     // ── 10: the list is written in the step ──
 
+    // never a refusal of the step (the llm would be asked again, and make a list up): a warning, and a stop at run.
+    // What the variable holds would be right for the name sent, and the step stops all the same.
     [Test]
-    [Arguments("Allow=%names%")]
-    [Arguments("Allow=[\"ShowPrice\", \"%names%\"]")]
-    [Arguments("Allow=[\"/%folder%/*\"]")]
-    public async Task AVariableInTheList_IsRefusedAtBuild(string list)
+    [Arguments("Allow=%names%", "names", "[\"DeleteDatabase\"]", "DeleteDatabase")]
+    [Arguments("Allow=[\"ShowPrice\", \"%names%\"]", "names", "\"DeleteDatabase\"", "DeleteDatabase")]
+    [Arguments("Allow=[\"ShowPrice\", \"%names%\"]", "names", "\"DeleteDatabase\"", "ShowPrice")]
+    [Arguments("Allow=[\"/%folder%/*\"]", "folder", "\"shop\"", "ShowPrice")]
+    public async Task AVariableInTheList_PassesTheStepsCheck_IsWarnedAboutAfterTheBuild_AndStopsAtRun(
+        string list, string variable, string holds, string name)
     {
-        var written = await Goal("Written", "goal.call(Name=%name%, Allow=[\"ShowPrice\"])");
-        await Assert.That((await written.Validate(Ctx))?.Message).IsNull();
+        using var warnings = new System.IO.MemoryStream();
+        App.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(App.actor.list.User.Channel,
+            "builder", warnings, global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain", Framed = true });
+        await Shop();
+        await Run($"variable.set(Name=%{variable}%, Value={holds})");
+        await Set("name", name);
+        var step = await Goal("Sent", $"goal.call(Name=%name%, {list})");
 
-        var sent = await Goal("Sent", $"goal.call(Name=%name%, {list})");
+        await Assert.That((await step.Validate(Ctx))?.Message).IsNull();
 
-        var error = await sent.Validate(Ctx);
-        await Assert.That(error).IsNotNull();
-        await Assert.That(Said(error).ToLowerInvariant()).Contains("allow");
+        await (await Make.Action(Ctx, "build", "unreached").Start(Ctx)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(warnings.ToArray()).ToLowerInvariant()).Contains("allow");
+
+        var result = await step.Start(Ctx);
+
+        await Refused(result, "allow", "ranDelete");
+        await Assert.That(await IsSet("ranPrice")).IsFalse();
     }
 
     // ── 15, 17: a list is always held to ──
