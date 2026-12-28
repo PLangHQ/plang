@@ -1,0 +1,9 @@
+AFractionIsNoInt
+- set %total% = 3.5
+- set %whole% = "not set"
+- set %whole% = %total% as int, on error call Noted
+- assert %key% equals "FractionalToInteger"
+- assert %whole% equals "not set"
+
+Noted
+- set %key% = %!error.key%

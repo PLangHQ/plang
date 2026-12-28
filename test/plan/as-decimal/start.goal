@@ -1,0 +1,17 @@
+/ as-decimal: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/as-decimal/architect/plan/start.md.
+Start
+/ a number declared decimal is one, and is written out as it was written
+- call /plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsWrittenAsWritten
+/ decimals add exactly
+- call /plan/as-decimal/module/variable/set/DecimalsAddExactly
+/ a large decimal keeps every digit
+- call /plan/as-decimal/module/variable/set/ALargeDecimalKeepsEveryDigit
+/ a whole number can be a decimal
+- call /plan/as-decimal/module/variable/set/AWholeNumberCanBeDecimal
+/ a variable's number becomes a decimal
+- call /plan/as-decimal/module/variable/set/AVariablesNumberBecomesDecimal
+/ a fraction is no int: the step stops and sets nothing
+- call /plan/as-decimal/module/variable/set/AFractionIsNoInt
+/ the standard asked for is the one written
+- call /plan/as-decimal/module/variable/set/AStandardAskedForIsTheOneWritten

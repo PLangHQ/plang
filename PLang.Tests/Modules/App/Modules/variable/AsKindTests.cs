@@ -1,0 +1,196 @@
+namespace PLang.Tests.App.Modules.variable;
+
+/// <summary><c>as</c> gives the kind it names, whatever the value was before, or an error that says why it can't. A
+/// number written in the step is made from the characters the step wrote, never from the double they read as.</summary>
+public class AsKindTests : NeverSetFixture
+{
+    private const string Decimal = "{name: \"number\", kind: \"decimal\"}";
+    private const string Int = "{name: \"number\", kind: \"int\"}";
+    private const string Every = "12345678901234567.89";
+    private const string TooLarge = "100000000000000000000000000000000000000000.5";
+
+    private static string As(string name, string value, string type) => $"variable.set(Name=%{name}%, Value={value}, Type={type})";
+
+    // The .pr of a goal of these steps as a build writes it, `literal` in the place of 777.25: the number's own characters,
+    // which formal would have read as a double first.
+    private async Task<string> Pr(string literal, params string[] steps)
+    {
+        var goal = await Goal("Written", steps);
+        var pr = await Ctx.Pr(goal);
+        await Assert.That(pr).Contains("777.25");
+        return pr.Replace("777.25", literal);
+    }
+
+    private async Task<global::app.goal.@this> Read(global::app.@this app, string pr)
+        => await global::PLang.Tests.Shared.RealGoalLoad.Read(app, pr,
+            global::app.type.item.path.@this.Resolve("/.build/written.pr", app.actor.list.User.Context));
+
+    private static async Task<(string? kind, string? written)> Number(global::app.actor.context.@this context, string name)
+    {
+        var value = await (await context.Variable.Get(name)).Value();
+        var number = value as global::app.type.item.number.@this;
+        return (number?.Kind.Name, number?.ToString());
+    }
+
+    // every error in the answer: itself and its causes
+    private static IEnumerable<global::app.error.@this> All(global::app.error.@this error)
+        => error.list.SelectMany(All).Prepend(error);
+
+    // ── 8: the same characters, each run ──
+
+    [Test]
+    public async Task ADecimalWrittenInAStep_IsOneEachRun_InOneRunAndInTwo()
+    {
+        var pr = await Pr("3.10", As("price", "777.25", Decimal));
+
+        var goal = await Read(App, pr);
+        for (var run = 0; run < 2; run++)
+        {
+            await (await goal.Start(Ctx)).IsSuccess();
+            await Assert.That(await Number(Ctx, "price")).IsEqualTo(("decimal", "3.10"));
+        }
+
+        await using var again = global::PLang.Tests.Parent.App(Dir).Testing();
+        var context = again.actor.list.User.Context;
+        await (await (await Read(again, pr)).Start(context)).IsSuccess();
+        await Assert.That(await Number(context, "price")).IsEqualTo(("decimal", "3.10"));
+    }
+
+    [Test]
+    public async Task ADecimalWrittenInAStep_KeepsEveryDigit()
+    {
+        var goal = await Read(App, await Pr(Every, As("total", "777.25", Decimal)));
+
+        await (await goal.Start(Ctx)).IsSuccess();
+
+        await Assert.That(await Number(Ctx, "total")).IsEqualTo(("decimal", Every));
+    }
+
+    // ── 9: what doesn't fit the kind ──
+
+    [Test]
+    [Arguments(TooLarge, Decimal, null)]
+    [Arguments("3.5", Int, "FractionalToInteger")]
+    public async Task ALiteralThatDoesntFitTheKind_IsRefusedAtBuild(string literal, string type, string? key)
+    {
+        var goal = await Read(App, await Pr(literal, As("n", "777.25", type)));
+
+        var error = await goal.Validate(Ctx);
+
+        await Assert.That(error).IsNotNull();
+        var keys = All(error!).Select(one => one.Key).ToList();
+        await Assert.That(keys).DoesNotContain("ServiceError");
+        if (key != null) await Assert.That(keys).Contains(key);
+        // plang's words, never .NET's
+        await Assert.That(string.Join(" ", All(error!).Select(one => one.Message))).DoesNotContain("Value was either");
+    }
+
+    [Test]
+    [Arguments(TooLarge, Decimal, null)]
+    [Arguments("3.5", Int, "FractionalToInteger")]
+    public async Task AVariableThatDoesntFitTheKind_StopsTheStep_AndSetsNothing(string held, string type, string? key)
+    {
+        var result = await Run($"variable.set(Name=%from%, Value={held})", As("n", "%from%", type));
+
+        await Assert.That(result.Success).IsFalse().Because("the value doesn't fit the kind");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        if (key != null) await Assert.That(result.Error.Key).IsEqualTo(key);
+        await Assert.That(result.Error.Message).DoesNotContain("Value was either");
+        await Assert.That(await IsSet("n")).IsFalse();
+    }
+
+    // ── 10: a schema's field declared decimal ──
+
+    private const string Order = "{name: \"dict\", schema: {amount: {name: \"number\", kind: \"decimal\"}}}";
+
+    [Test]
+    public async Task ASchemasDecimalField_GivenJson_IsADecimalWithEveryDigit()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "order.json"), "{\"amount\": " + Every + "}");
+
+        var result = await Run("file.read(Path=\"order.json\"); variable.set(Name=%request%, Value=%!data%)",
+            As("order", "%request%", Order), "variable.set(Name=%amount%, Value=%order.amount%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Number(Ctx, "amount")).IsEqualTo(("decimal", Every));
+    }
+
+    [Test]
+    public async Task ASchemasDecimalField_GivenAVariableThatHoldsADouble_IsADecimal()
+    {
+        var result = await Run("variable.set(Name=%double%, Value=3.5)",
+            As("order", "{\"amount\": %double%}", Order), "variable.set(Name=%amount%, Value=%order.amount%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Number(Ctx, "amount")).IsEqualTo(("decimal", "3.5"));
+    }
+
+    // ── 11: each type that has kinds: a value of one kind declared another ──
+    // What each class's own Create makes of it: number builds it by the kind; text, binary and base64 are born again
+    // holding the declaration; duration and size hand it to the standard asked for.
+
+    private const string Gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+    public static IEnumerable<(string value, string type, string from, string to)> Kinds()
+    {
+        // from a text, so the value is of its first kind whatever a number written in a step does
+        yield return ("\"5\"", "number", "int", "decimal");
+        yield return ("\"5\"", "number", "decimal", "long");
+        yield return ("\"# made up\"", "text", "md", "html");
+        yield return ("\"bWFkZSB1cA==\"", "binary", "gif", "pdf");
+        yield return ("\"made up\"", "base64", "gif", "pdf");
+        yield return ("\"PT30S\"", "duration", "iso", "short");
+        yield return ("\"30s\"", "duration", "short", "iso");
+        yield return ("\"100 MB\"", "size", "si", "iec");
+        yield return ("\"100 MiB\"", "size", "iec", "si");
+    }
+
+    private static string Kind(string type, string kind) => $"{{name: \"{type}\", kind: \"{kind}\"}}";
+
+    private async Task<global::app.data.@this> Held2(string value, string type, string from, string to)
+    {
+        var first = await Run(As("a", value, Kind(type, from)));
+        await Assert.That(first.Success).IsTrue().Because($"the value of the first kind: {Why(first)}");
+        await Assert.That((await Ctx.Variable.Get("a")).Type!.kind.Name).IsEqualTo(from);
+        return await Run(As("b", "%a%", Kind(type, to)));
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Kinds))]
+    public async Task AValueOfOneKind_DeclaredAnother_IsTheOther(string value, string type, string from, string to)
+    {
+        var result = await Held2(value, type, from, to);
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        var made = await Ctx.Variable.Get("b");
+        await Assert.That((await made.Value()).Type.kind.Name).IsEqualTo(to);
+        // the value it was made from is as it was
+        await Assert.That((await Ctx.Variable.Get("a")).Type!.kind.Name).IsEqualTo(from);
+    }
+
+    [Test] // a choice's kind is its set: one set's word is none of another's
+    public async Task AChoiceOfOneSet_DeclaredAnother_IsRefused()
+    {
+        var result = await Held2("\"user\"", "choice", "actor", "operator");
+
+        await Assert.That(result.Success).IsFalse().Because("a choice of actors is no operator");
+        await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(await IsSet("b")).IsFalse();
+    }
+
+    // ── 12: already of the declared kind ──
+
+    [Test]
+    [Arguments("5", "number", "decimal")]
+    [Arguments("\"# made up\"", "text", "md")]
+    [Arguments("\"PT30S\"", "duration", "iso")]
+    [Arguments("\"100 MB\"", "size", "si")]
+    public async Task AValueOfTheDeclaredKind_IsTheSameObject(string value, string type, string kind)
+    {
+        var result = await Run(As("a", value, Kind(type, kind)), As("b", "%a%", Kind(type, kind)));
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(ReferenceEquals(await (await Ctx.Variable.Get("a")).Value(),
+            await (await Ctx.Variable.Get("b")).Value())).IsTrue();
+    }
+}

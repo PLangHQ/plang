@@ -1,0 +1,24 @@
+{
+  "branch": "as-decimal",
+  "sessions": [
+    {
+      "id": "5b1f7c2e-8a44-4c1a-9d0e-3f6a2b9c4d71",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T18:25:00Z",
+      "timestamp_end": "2026-12-28T18:45:00Z",
+      "intent": "Write the plan's tests for `as` giving the kind it names",
+      "before": { "assumptions": "Nothing built", "risk": "The plang goals wait for the builder" },
+      "plan": ".bot/as-decimal/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/variable/AsKindTests.cs", "test/plan/as-decimal"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "C# seen red (17 of 22); the plang goals not yet built"
+        }
+      ],
+      "after": { "status": "written" }
+    }
+  ]
+}
