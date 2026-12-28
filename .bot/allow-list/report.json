@@ -120,6 +120,23 @@
       "after": {
         "status": "FAIL"
       }
+    },
+    {
+      "id": "19656d05-3f4e-41f2-b1d4-a475bfd03952",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T17:55:00Z",
+      "intent": "Review allow-list at c8768c0d3",
+      "before": {
+        "assumptions": "goal.call Allow holds a variable-named call to listed goals",
+        "risk": "a way past the list"
+      },
+      "plan": ".bot/allow-list/codeanalyzer/v1/plan.md",
+      "actions": [],
+      "after": {
+        "status": "pass at 36f45f9e7",
+        "notes": "root request +12 KB over parent, unexplained by measurement"
+      },
+      "timestamp_end": "2026-12-28T19:14:00Z"
     }
   ]
 }
