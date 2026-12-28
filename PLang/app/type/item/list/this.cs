@@ -519,7 +519,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         if (!int.TryParse(key, out var idx) || idx < 0 || idx >= CountRaw)
             return new(context.Error(new global::app.error.@this(
-                $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not a whole number","CannotSetChild", 400)));
+                $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not a whole number", "CannotSetChild", 400)));
         var changed = Put(idx, value);
         return Type.IsShaped ? Shaped(changed, value, context) : new(context.Ok(changed));
     }

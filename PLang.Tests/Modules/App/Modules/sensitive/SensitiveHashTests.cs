@@ -79,6 +79,26 @@ public class SensitiveHashTests : SensitiveFixture
         await Assert.That(await IsSet("ok")).IsFalse();
     }
 
+    [Test]
+    public async Task VerifyingAgainstWhatIsNoDigest_NamesIt()
+    {
+        var result = await Run("variable.set(Name=%digest%, Value=\"not a digest!\")", "crypto.verify(Data=\"a\", Hash=%digest%)");
+
+        await Assert.That(result.Error!.Key).IsEqualTo("InvalidHash").Because(result.Error.Message);
+        await Assert.That(result.Error.list.Single().Message).Contains("%digest%");
+    }
+
+    [Test]
+    public async Task VerifyingAgainstASecret_StopsAsASecret()
+    {
+        await Secret("digest");
+
+        var result = await Run("crypto.verify(Data=\"a\", Hash=%digest%)");
+
+        await StopsKeeping(result);
+        await Assert.That(result.Error!.Key).IsEqualTo("SecretInside").Because(result.Error.Message);
+    }
+
     // a dict or list holding one, however deep
     public static IEnumerable<(string, string)> Holding() =>
     [

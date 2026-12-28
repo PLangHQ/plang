@@ -103,7 +103,7 @@ public class StoppedAtTheLimitTests : variable.NeverSetFixture
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That((await (await Ctx.Variable.Get("seen")).Value()).ToString()).IsEqualTo("small");
-        await Assert.That(System.Text.Encoding.UTF8.GetString(user.ToArray())).Contains("maximum buffer size");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(user.ToArray())).Contains("maximum buffer size of 100 ");
         await Assert.That(system.Length).IsEqualTo(0);
     }
 
