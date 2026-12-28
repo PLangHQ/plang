@@ -1,0 +1,7 @@
+TextComesBack
+- set %value% = "made-up words"
+- save %value% to 'kept.plang'
+- read file 'kept.plang', write to %back%
+- assert %back% equals "made-up words"
+- assert %back!type.name% equals "text"
+- delete file 'kept.plang'

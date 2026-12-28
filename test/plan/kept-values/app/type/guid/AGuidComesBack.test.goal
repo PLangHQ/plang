@@ -1,0 +1,7 @@
+AGuidComesBack
+- set %value% = "3f2504e0-4f89-11d3-9a0c-0305e82c3301" as guid
+- save %value% to 'guid.plang'
+- read file 'guid.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "guid"
+- delete file 'guid.plang'

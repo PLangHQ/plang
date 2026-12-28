@@ -1,0 +1,8 @@
+ADecimalComesBack
+- set %value% = "3.10" as decimal
+- save %value% to 'decimal.plang'
+- read file 'decimal.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "number"
+- assert %back!type.kind% equals "decimal"
+- delete file 'decimal.plang'

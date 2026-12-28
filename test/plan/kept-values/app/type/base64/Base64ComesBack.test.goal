@@ -1,0 +1,7 @@
+Base64ComesBack
+- set %value% = "aGVsbG8=" as base64
+- save %value% to 'base64.plang'
+- read file 'base64.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "base64"
+- delete file 'base64.plang'

@@ -31,6 +31,15 @@ A list appended adds its rows. A step that read the one order still works on the
 
 Steps that append to one file at the same moment all land, in `.json` and in any other file, within one running program, and a `read` at the same moment gets the whole list, from before or after the append. An append that breaks halfway leaves the file as it was, except in a power cut.
 
+A value saved in a `.plang` file comes back as the value it was: a number as a number, a date as a date, a table with its columns. A file you have read is opened first, so what is kept is its content and not a reference to the file.
+
+```plang
+- read file 'order.json', write to %order%
+- save %order% to 'kept.plang'
+```
+
+`kept.plang` holds a `dict`. Saved under a name of the file's own format (`save %order% to 'orders2.json'`), its bytes are written as they are. A csv file, once opened, is a `table`.
+
 PLang itself keeps an app's settings in a SQLite file, `.data/setting/data.sqlite`, in the app's folder. That file is PLang's own, for settings. Whether a goal can query it was not tried.
 
 A step such as `select * from users` was not tried either. This page claims only that no database module exists, so there is no action written for it.

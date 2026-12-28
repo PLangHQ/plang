@@ -1,0 +1,7 @@
+BytesComeBack
+- set %value% = "aGVsbG8=" as binary
+- save %value% to 'binary.plang'
+- read file 'binary.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "binary"
+- delete file 'binary.plang'

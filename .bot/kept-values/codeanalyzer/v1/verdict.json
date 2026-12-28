@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "ac79da017405c2747b6fbf04418e9d8aff875630", "summary": "A debug dump now reads files and fails on a gone one (run); Record.cs picks out setting by class. Tests green (127); locked core: only private protected View.Content added."}
