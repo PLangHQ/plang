@@ -30,22 +30,24 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
     /// each action's own Start. A program's error that travels as an exception is the chain's answer, whole. The node
     /// iterates ITSELF (the typed positional face), never a harvested element list. A resume after an action hands in
     /// that action's <paramref name="result"/>, the chain's result as it stood, so the actions after it read it as they
-    /// would have; with nothing left to start, it is the chain's answer.</summary>
-    public System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from = 0, data.@this? result = null)
-        => Start(context, from, CountRaw, result);
-
-    /// <summary>Starts the chain from <paramref name="from"/> up to <paramref name="to"/>, which is not started: a loop's
-    /// item runs the actions between the loop and the keeps of the loop's own answer.</summary>
-    internal async System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from, int to, data.@this? result = null)
+    /// would have; with nothing left to start, it is the chain's answer. What an action runs itself (a loop's
+    /// <see cref="Action.Body"/>) is never started here, however that action ended: the chain goes on after it. A
+    /// cancelled run starts no more actions, but one that belongs to the action just ended still has its turn: what a
+    /// cancelled loop answered is kept.</summary>
+    public async System.Threading.Tasks.Task<data.@this> Start(actor.context.@this context, int from = 0, data.@this? result = null)
     {
         result ??= context.Ok();
+        Action? before = null;
         try
         {
-            for (int i = from; i < to; i++)
+            for (int i = from; i < CountRaw; i++)
             {
                 var action = this[i];
-                context.CancellationToken.ThrowIfCancellationRequested();
+                if (context.CancellationToken.IsCancellationRequested && !action.Belongs(before))
+                    context.CancellationToken.ThrowIfCancellationRequested();
                 result = await action.Follow(result, context);
+                before = action;
+                i += action.Body?.CountRaw ?? 0;
                 if (result.ShouldExit() || result.Handled) break;         // return/exit, or a legit event-handled stop
                 if (action.IsCondition && await result.ToBooleanAsync())
                 {
@@ -78,14 +80,14 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
     }
 
     /// <summary>Attaches each action to the step action it follows (<c>read x; on.error(…); on.cache(…)</c> — both
-    /// clauses on read) — what the program's read does once its code is in. Clauses are attached for every actor
-    /// running the program, and never started as steps.</summary>
+    /// clauses on read), and gives a loop the actions it runs — what the program's read does once its code is in. Clauses
+    /// are attached for every actor running the program, and never started as steps.</summary>
     public void Attach()
     {
         Action? before = null;
         foreach (var action in Items())
         {
-            action.Attach(before);
+            action.Attach(before, this);
             before = action.Anchor(before);
         }
     }
@@ -213,12 +215,27 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
         writer.EndActions();
     }
 
-    /// <summary>The actions after <paramref name="a"/> in this chain — what a loop that leads its step runs
-    /// for each element. None when <paramref name="a"/> isn't in the chain or is its last.</summary>
-    public IReadOnlyList<Action> After(Action a)
+    /// <summary>The actions <paramref name="loop"/>, one of this chain's, runs for each item: those after it, up to the
+    /// keeps at the chain's end that hold the step's answer (<c>write to %r%</c>), which keep the loop's. A
+    /// <c>set %seen% = %item%</c> is an item's, and so is a sort's write-back: it updates the list the sort read.</summary>
+    internal @this Body(Action loop)
     {
-        var at = IndexOf(a);
-        return at < 0 ? [] : Items().Skip(at + 1).ToList();
+        var body = new @this(Type);
+        var keeps = new List<Action>();
+        Action? before = null;
+        foreach (var action in Items().Skip(IndexOf(loop) + 1))
+        {
+            if (action.IsAnswer && !action.Updates(before)) keeps.Add(action);
+            else
+            {
+                // a keep with an action of an item's after it is the item's too
+                foreach (var keep in keeps) body.Add(keep);
+                keeps.Clear();
+                body.Add(action);
+            }
+            before = action.Anchor(before);
+        }
+        return body;
     }
 
     /// <summary>The coverage key — an action's index by reference identity (the same instance the
