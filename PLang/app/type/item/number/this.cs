@@ -13,8 +13,8 @@ namespace app.type.item.number;
 /// (<c>BigInteger</c> for integers, <c>double</c> for binary floats,
 /// <c>decimal</c> for base-10), then narrows the result to the smallest kind
 /// that fits — so <c>3000000000u + 2000000000u</c> lands as <c>5000000000</c>
-/// (a <c>long</c>) rather than wrapping. <c>double ⊕ decimal</c> requires an
-/// explicit precision choice (see <see cref="Precision"/>).</para>
+/// (a <c>long</c>) rather than wrapping. <c>double ⊕ decimal</c> is a decimal
+/// unless the calculation says otherwise (see <see cref="Precision"/>).</para>
 ///
 /// <para>Storage is a single boxed CLR numeric (<see cref="BoxedValue"/>) — no
 /// tagged union, and a float stays a float.</para>
@@ -191,6 +191,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                     $"Cannot convert {raw?.GetType().Name} to number.", "NumberConversionFailed", 400));
                 return null;
             }
+            // a decimal is made from the characters a number was read from, when it has them: the double they read as
+            // holds fewer digits
+            if (kind is kind.@decimal.@this && (raw as @this)?.Written is { } written) return Typed(written);
             try { return Typed(kind.Create(value)); }
             // a value the kind can't hold (a fraction as an integer kind, NaN) says why under its own key
             catch (global::app.error.AppException e)
@@ -198,7 +201,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 data.Fail(e.Error);
                 return null;
             }
-            catch (System.Exception e) when (e is System.InvalidCastException or System.FormatException or System.OverflowException)
+            catch (System.OverflowException e)
+            {
+                data.Fail(new global::app.error.@this($"{value} doesn't fit in a number of kind '{named}'", "NumberTooLarge", 400) { Exception = e });
+                return null;
+            }
+            catch (System.Exception e) when (e is System.InvalidCastException or System.FormatException)
             {
                 data.Fail(new global::app.error.@this(e.Message, "NumberConversionFailed", 400) { Exception = e });
                 return null;
@@ -217,6 +225,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             : number;
     }
 
+    // The decimal the characters this number was read from say (a step's 3.10); null when it was read from none, or a
+    // decimal can't hold what they say.
+    private decimal? Written
+    {
+        get
+        {
+            foreach (var prior in history.list)
+                if (decimal.TryParse(prior.RawText, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var written)) return written;
+            return null;
+        }
+    }
+
     /// <summary>The CLR exit door — number hands its own boxed backing; the
     /// tower's loss policy applies first: a fractional value narrowing to an
     /// integral target is an ERROR (state intent with math.round/floor), never
@@ -227,7 +248,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
              || target == typeof(byte) || target == typeof(sbyte) || target == typeof(uint)
              || target == typeof(ulong) || target == typeof(ushort) || target == typeof(BigInteger))
             && HasFraction) throw Fractional();
-        return ClrConvert(_value, target);
+        return target == typeof(decimal) ? ToDecimal() : ClrConvert(_value, target);
     }
 
     private bool HasFraction => Cat switch
@@ -295,12 +316,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         _ => double.IsNaN(AsDouble()) || double.IsInfinity(AsDouble()) ? throw NotFinite("long") : checked((long)AsDouble()),
     };
 
-    public decimal ToDecimal() => Cat switch
+    /// <summary>A decimal; one no decimal holds (NaN, Infinity, too large) is refused.</summary>
+    public decimal ToDecimal()
     {
-        Category.Integer => (decimal)AsBigInteger(),
-        Category.Decimal => AsDecimal(),
-        _ => double.IsNaN(AsDouble()) || double.IsInfinity(AsDouble()) ? throw NotFinite("decimal") : (decimal)AsDouble(),
-    };
+        if (Cat == Category.BinaryFloat && !double.IsFinite(AsDouble())) throw NotFinite("decimal");
+        try { return AsDecimal(); }
+        catch (System.OverflowException ex)
+        {
+            throw new global::app.error.AppException($"number {ToString()} is too large for a decimal", ex, "NumberTooLarge", 400);
+        }
+    }
 
     // NaN and ±Infinity have no integer or decimal form — the program's value, keyed.
     private global::app.error.AppException NotFinite(string target)

@@ -66,6 +66,31 @@ public class AsKindTests : NeverSetFixture
         await Assert.That(await Number(Ctx, "total")).IsEqualTo(("decimal", Every));
     }
 
+    // ── 10b: from a variable, whoever opened it first ──
+
+    [Test]
+    [Arguments(false, false)]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    [Arguments(true, true)]
+    public async Task AVariablesNumber_IsMadeOfWhatTheStepWrote_OpenedOrNot(bool isOpened, bool isCopied)
+    {
+        var from = isCopied ? "%copy%" : "%raw%";
+        string[] steps =
+        [
+            "variable.set(Name=%raw%, Value=777.25)",
+            .. isCopied ? ["variable.set(Name=%copy%, Value=%raw%)"] : System.Array.Empty<string>(),
+            .. isOpened ? [$"condition.if(Left={from}) {{ variable.set(Name=%seen%, Value=1) }}"] : System.Array.Empty<string>(),
+            As("total", from, Decimal),
+        ];
+        var goal = await Read(App, await Pr(Every, steps));
+
+        await (await goal.Start(Ctx)).IsSuccess();
+
+        await Assert.That(await Number(Ctx, "total")).IsEqualTo(("decimal", Every));
+        await Assert.That((await Number(Ctx, "raw")).kind).IsEqualTo("double");
+    }
+
     // ── 9: what doesn't fit the kind ──
 
     [Test]
