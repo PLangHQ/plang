@@ -78,7 +78,7 @@ A goal that a step calls isn't changed: it reads the caller's last answer first,
 
 **Several variables from it, in one step** (Ingi, 2026-12-28): `- set %value%=%!data.value%, %path%=%!data.path%` as a goal's first step. Two things to it:
 
-- Whether it builds as one set for each variable: the builder probes it. No step like it is in the repo today.
+- It builds as one set for each variable already, in order: 20 of 20 over four wordings, with no teaching (the builder, 2026-12-28; each step alone in its goal). No step like it is in the repo, so it gets a plang test with values of its own: `- set %name% = "Ann", %age% = 5`.
 - **A set answers as any action does, so it replaces `%!data%`: no exception is made for it.** The architect suggested one (a set leaves `%!data%` alone); Ingi, 2026-12-28: "I'm not sure if I'm happy with creating an exception for set", and it's dropped. So the line above goes wrong at run: the second `%!data%` is the value just set. **The way to write it is to keep the whole first,** `- set %file% = %!data%`, then `%file.path%` and `%file.value%` all through the goal. The docs and the teaching of `on.event` show it so, and it gets a plang test.
 
 ## Stage 2: a write never waits for itself
