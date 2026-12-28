@@ -1,0 +1,81 @@
+{
+  "name": "Start",
+  "comment": "read-signature: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/read-signature/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/read-signature/app/type/file/AFileJustRead_SaysWhoSignedIt",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a signed file just read says who signed it, before anything has used it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/read-signature/app/type/file/AFileJustRead_SaysWhoSignedIt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/read-signature/app/type/file/ACopyOfAFileJustRead_SaysWhoSignedIt",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a copy of it says the same",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/read-signature/app/type/file/ACopyOfAFileJustRead_SaysWhoSignedIt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/read-signature/app/type/file/AChangedFile_NamesNobody",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "a value changed right after the read names nobody",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/read-signature/app/type/file/AChangedFile_NamesNobody"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "18717a8200a2a5e5ea2921f5dd26b0473ee4bc5fde3b29e64ed9bc239a9ce20c"
+}
