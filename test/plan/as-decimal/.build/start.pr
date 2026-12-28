@@ -4,12 +4,12 @@
   "step": [
     {
       "index": 0,
-      "text": "call /plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsWrittenAsWritten",
+      "text": "call /plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsADecimal",
       "line": {
         "number": 5,
         "indent": 0
       },
-      "comment": "a number declared decimal is one, and is written out as it was written",
+      "comment": "a number declared decimal is a decimal",
       "code": [
         {
           "module": "goal",
@@ -20,7 +20,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsWrittenAsWritten"
+              "value": "/plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsADecimal"
             }
           ]
         }
@@ -197,5 +197,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "3b4d3029be2732a239a6dc58fad14ce38317ab86f2f72046853e3f15c8b8d4fb"
+  "hash": "48d2f065791e4441abc4fc682504656e319d99bf5a6b67aeb4d55386b5fdef59"
 }
