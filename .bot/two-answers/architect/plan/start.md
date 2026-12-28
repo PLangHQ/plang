@@ -43,11 +43,12 @@ Start
 - `Path` and `Value`, as `file.save` has them. It answers the path.
 - A file that isn't there is made. The value is written as `save` writes it into that file, at the end of what is there.
 - To a url it's a POST, as the path's `Append` is today.
-- `path.Append` takes a `string` today and no action calls it. It takes the value whole, as `Save` does, in place of the string one: **a change on the locked core, asked of Ingi 2026-12-28.**
-- **`Line`, a flag, false by default** (Ingi, 2026-12-28): `append "done" to log.txt` adds exactly the text, so two in a row give `starteddone`; `append line "done" to log.txt` adds the text and a line break after it, `\n` on every machine.
+- `path.Append` takes a `string` today and no action calls it. It takes the action whole, as a channel's `Ask` does, in place of the string: **a change on the locked core, asked of Ingi 2026-12-28; not built before his yes.**
+- **`Prefix` and `Postfix`, each a text, on the action** (Ingi, 2026-12-28): what is written before and after the value, any text: a line break, a dash, an emoji. Neither is given by default, so `append "done" to log.txt` adds exactly the text, and two in a row give `starteddone`. `append line "done" to log.txt` is `Postfix="\n"`, and `append "done" to log.txt, with " - " before it` is `Prefix=" - "`. Both are `[Implied]`, since the step says "line" and not the break itself.
+- Prefix, value and postfix land in one write. A secret in the value is judged as the value alone.
 - `file.save`'s description says that it replaces what the file holds.
 
-Plang tests, in words, at `test/plan/two-answers/module/file/append/`: added after what is there; made when it isn't there; twice in a row, one word; `append line` twice, two lines; `add %x% to the end of log.txt`; `save` still replaces.
+Plang tests, in words, at `test/plan/two-answers/module/file/append/`: added after what is there; made when it isn't there; twice in a row, one word; `append line` twice, two lines; a dash before what is added; `add %x% to the end of log.txt`; `save` still replaces.
 
 ## Not in this branch
 
