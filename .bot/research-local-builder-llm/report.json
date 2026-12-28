@@ -33,6 +33,39 @@
         "health": "no code changed",
         "notes": "Model size ladder is an assessment, not a measurement"
       }
+    },
+    {
+      "id": "a91f4c2e-7d36-4b18-9e05-3c6a8f1d2b47",
+      "bot": "research",
+      "timestamp_start": "2026-12-28T15:10:00Z",
+      "timestamp_end": "2026-12-28T16:27:00Z",
+      "intent": "Test FunctionGemma on runtime2 data in the research container",
+      "before": {
+        "assumptions": "The research container can run the test without getting in the way",
+        "risk": "Shared machine; times are approximate"
+      },
+      "plan": ".bot/research-local-builder-llm/research/v2/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/research-local-builder-llm/research/summary.md"],
+          "type": "review",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Untrained baseline on 383 steps: actions 70.8%, exact 12.3%. Scripts are outside the repo in /shared/research/local-builder-llm/spike"
+        },
+        {
+          "paths": [".bot/research-local-builder-llm/research/v2/plan.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Stopped training: it used too much memory on the shared box and plang-architect needed it quiet"
+        }
+      ],
+      "after": {
+        "status": "baseline done, fine-tune not run",
+        "health": "no production code changed",
+        "notes": "Memory estimate was wrong (5.4 GB, not about 2.5 GB)"
+      }
     }
   ]
 }
