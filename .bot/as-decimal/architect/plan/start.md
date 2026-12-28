@@ -25,14 +25,14 @@ A value a step declares as a kind is that kind.
 ```plang
 - set %price% = 3.10 as decimal
 - write out %price%
-/ 3.10
+/ 3.1: a text drops trailing zeros and shows at most the culture's decimals, for every number
 
 - set %total% = 12345678901234567.89 as decimal
 - write out %total%
 / 12345678901234567.89, where a double has lost the last digits
 
 - set %vat% = %price% * 0.24
-/ a decimal, 0.744
+/ a decimal, 0.744 (in a text, 0.74)
 
 - read file 'order.json', write to %order%
 - set %amount% = %order.amount% as decimal
@@ -67,7 +67,7 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 
 | # | What | Expected | Kind |
 |---|---|---|---|
-| 1 | `set %price% = 3.10 as decimal` | kind `decimal`; written out, `3.10` | plang |
+| 1 | `set %price% = 3.10 as decimal` | kind `decimal`; in a text, `3.1` | plang |
 | 2 | `0.1` and `0.2`, each `as decimal`, added | written out, `0.3` (compared as text: two numbers compare at 15 digits, so a double passes) | plang |
 | 3 | `12345678901234567.89 as decimal` | every digit | plang |
 | 4 | a whole number, `5 as decimal` | kind `decimal` | plang |
