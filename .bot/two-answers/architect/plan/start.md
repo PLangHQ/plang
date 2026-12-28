@@ -1,0 +1,53 @@
+# two-answers
+
+Bugs where a step gives a wrong result, or loses something, and says nothing. Most were found by one sweep (`.bot/permission-gate/codeanalyzer/compound-names.md`): two pieces of code answer the same question, and answer it differently.
+
+**Two hours**, started 2026-12-28 when the coder begins. The list is in order: when the time is up, what isn't done goes back to `.bot/architect/backlog.md`, and Ingi is told.
+
+## How we work on it
+
+1. Only what's here. Another find goes to the backlog in one line, unless this branch caused it.
+2. The test designer writes `append`'s plang tests first. The rest are small: the coder writes each one's test, and sees it red before the fix.
+3. One review, at the end. No permission, key or signature is touched, so security and the auditor aren't called.
+4. The builder measures `append` before its teaching is settled.
+
+## The list
+
+| # | What the developer writes | Today | After | Where |
+|---|---|---|---|---|
+| 1 | `append %line% to log.txt` | builds as `file.save`: the file is replaced (10 of 10, built and read) | the text is added at the end | new action `file.append`, below |
+| 2 | `move 'data' to '//mnt/data', overwrite`, a folder to another disk | the old folder there is deleted, then the move fails (read) | the folder is moved; when it can't be, what was there still is | `type/item/path/file/this.Operations.cs`, `Transfer`; `file/filesystem/this.cs:593`, `Move` |
+| 3 | `set %list[1.5]% = "x"` | writes element 1 (run in part) | an error that says an index is a whole number | `type/item/number/this.cs`: `ToInt32` cuts what `Clr` refuses |
+| 4 | a date or a number inside a value, on a machine set to Icelandic | written `1,5`, read back as 15 (read) | the same number, whatever the machine's language | `type/format/value/reader.cs`, `Str`: the comment says invariant, the code isn't |
+| 5 | an llm step that raises its token limit, with a cached answer | the short answer comes back from the cache (read) | asked again | `module/llm/code/OpenAi.cs`, `ComputeCacheKey` leaves out `max_completion_tokens` and `top_p` |
+| 6 | `verify %file% hash "<hex>"`, the right one | false, no error (run) | true | `module/crypto/code/Default.cs`: reads base64 alone, where `hash.Create` reads all three forms |
+| 7 | `set %x% = %text% as text, maxlength 1`, an emoji in it | half a character (run) | whole characters, counted as `length` counts them | `type/item/text/this.cs`, `MaxLength` |
+| 8 | `as image/gif strict`, a png | refused at the first read, taken at the next (run) | refused each time | `type/item/image/this.cs` keeps the bytes before it checks them |
+| 9 | `if 'https://…' exists`, an address that redirects | no, while `read` follows it (read) | yes, as `read` | `type/item/path/http/this.cs`, `Exists` and `Stat` go past `Send` |
+| 10 | `get https://…` with a size limit | the whole answer is taken, then refused (run); a stream with no newline has no limit (read) | stopped at the limit | `module/http/code/Default.cs` |
+| 11 | a stream's goal that fails | only the System's error channel hears of it (read) | reported where the step's own errors are | `module/http/code/Default.cs`, `Channel.Report` |
+
+An item marked *read* hasn't been seen to happen: its test is red first, or the item is struck and I'm told.
+
+In 3, 4, 7, 8 and 9 the code is in the locked core: behaviour only, no new member.
+
+## `file.append`
+
+```plang
+Start
+- append "started" to log.txt
+- append %order.id% to log.txt
+```
+
+- `Path` and `Value`, as `file.save` has them. It answers the path.
+- A file that isn't there is made. The value is written as `save` writes it into that file, at the end of what is there.
+- To a url it's a POST, as the path's `Append` is today.
+- `path.Append` takes a `string` today and no action calls it. It takes the value whole, as `Save` does, in place of the string one: **a change on the locked core, asked of Ingi 2026-12-28.**
+- **Whether each append starts a new line: asked of Ingi 2026-12-28.**
+- `file.save`'s description says that it replaces what the file holds.
+
+Plang tests, in words, at `test/plan/two-answers/module/file/append/`: added after what is there; made when it isn't there; twice in a row; `add %x% to the end of log.txt`; `save` still replaces.
+
+## Not in this branch
+
+**A question that waits for its answer.** It stood first on the list: an event asks "are you sure?", and the file would be deleted before the answer comes. Reading the code for this plan showed that no program can meet it today. Only a message channel answers later (`channel/type/message/this.cs`), nothing in plang is one yet, and on a console the run waits for the answer. It's a change on `data`, asked about in some 460 places, so it belongs with the first channel that answers later, the web's. It has its own entry in the backlog, with what was found.
