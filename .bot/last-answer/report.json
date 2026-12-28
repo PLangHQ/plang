@@ -42,7 +42,7 @@
       "id": "a96047d5-7ee1-40f9-8f70-2a7a744755ff",
       "bot": "codeanalyzer",
       "timestamp_start": "2026-12-28T01:31:00Z",
-      "timestamp_end": "2026-12-28T01:48:28Z",
+      "timestamp_end": "2026-12-28T01:50:56Z",
       "intent": "Where the Modules suite time goes",
       "before": {
         "assumptions": "runtime2 fd2306a4c",
@@ -58,6 +58,15 @@
           "category": "test",
           "confidence": "medium",
           "context": "Per-test CPU serial, birth probe; throwaway probes in a removed worktree. Settings runs stopped for the test designer."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/suite-cost.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "The 63 tests listed with what makes each slow; corrected: child test processes, not idle waits. Settings runs still to do."
         }
       ],
       "after": {
