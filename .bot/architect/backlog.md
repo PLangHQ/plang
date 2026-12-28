@@ -46,6 +46,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 
 1. **The database module, `db`,** first ("We can start with DB module first"). No longer "future". A draft of the plan: `.bot/db/architect/plan/start.md`. The builder is being set up on planghost for it.
 2. **The web server.** Not held back by what was said in October (Ingi: "I don't think we need to pause the WebStorage module because of something we said in October"; he means the web server). What each request may see is still to be designed with him: item 2 under the next heading.
+   - From security's read of `allow-list` (2026-12-28), for its design: what an error tells the caller. `GoalNotAllowed` holds the name that was sent and the goals the step allows, which the developer needs and a caller doesn't. The name that was sent is cut to a length and never put in the answer's body.
 
 ## An escape character for `%` (Ingi's yes, 2026-12-28)
 
