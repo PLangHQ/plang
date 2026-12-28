@@ -1,0 +1,6 @@
+AppendLineTwiceIsTwoLines
+- delete file 'lines.txt', ignore if not found
+- append line "started" to 'lines.txt'
+- append line "done" to 'lines.txt'
+- read 'lines.txt', write to %content%
+- assert %content% equals "started\ndone\n"

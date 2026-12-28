@@ -1,0 +1,6 @@
+TwiceInARowIsOneWord
+- delete file 'word.txt', ignore if not found
+- append "started" to 'word.txt'
+- append "done" to 'word.txt'
+- read 'word.txt', write to %content%
+- assert %content% equals "starteddone"

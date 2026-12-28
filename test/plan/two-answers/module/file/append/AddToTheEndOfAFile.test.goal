@@ -1,0 +1,6 @@
+AddToTheEndOfAFile
+- save "started" to 'end.txt'
+- set %x% = "done"
+- add %x% to the end of 'end.txt'
+- read 'end.txt', write to %content%
+- assert %content% equals "starteddone"

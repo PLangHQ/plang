@@ -1,0 +1,18 @@
+{
+  "branch": "two-answers",
+  "sessions": [
+    {
+      "id": "8464fd20-cae6-428d-a132-f04755fa2648",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T13:35:41Z",
+      "timestamp_end": "2026-12-28T13:38:00Z",
+      "intent": "Write file.append's six plang tests",
+      "before": { "assumptions": "the action does not exist yet", "risk": "low" },
+      "plan": ".bot/two-answers/test-designer/v1/plan.md",
+      "actions": [
+        { "paths": ["test/plan/two-answers/module/file/append", "test/plan/two-answers/start.goal", ".gitignore"], "type": "create", "category": "test" }
+      ],
+      "after": { "status": "written, not built or run", "health": "unknown", "notes": "waits for file.append and the builder" }
+    }
+  ]
+}
