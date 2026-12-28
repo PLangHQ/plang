@@ -268,6 +268,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A signature is always a present, truthy attestation.</summary>
     public override bool IsTruthy() => true;
 
+    /// <summary>Two are equal when they are the same signing: the same bytes signed (who, when, over which hash) and the
+    /// same signature over them. They have no order.</summary>
+    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other,
+        global::app.actor.context.@this context)
+        => new(other is @this signature && ToSigningBytes().AsSpan().SequenceEqual(signature.ToSigningBytes())
+               && Signature.Value.AsSpan().SequenceEqual(signature.Signature.Value)
+            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+
     /// <summary>The CLR exit door hands back the attested inner Data.</summary>
     internal override object? Clr(System.Type target)
         => target.IsAssignableFrom(typeof(global::app.data.@this)) ? Data : ClrConvert(Data, target);
