@@ -241,6 +241,150 @@ public class AllowListTests : variable.NeverSetFixture
         await Assert.That(result.Error?.Key).IsEqualTo("GoalNotFound").Because(Why(result));
     }
 
+    // ── nothing but a text or a goal names a goal ──
+
+    // what a type is made from, tried in turn until one makes it
+    private static readonly object[] Seeds =
+    [
+        "Target", 7, true, "2026-01-02", "12:34:56", "00000000-0000-0000-0000-000000000001", "1h", "10kb", "en-US",
+        "https://example.com/Target",
+    ];
+
+    // the value `type` makes of the first seed it takes; null when it takes none
+    private async Task<global::app.type.item.@this?> Made(global::app.type.@this type)
+    {
+        foreach (var seed in Seeds)
+        {
+            try
+            {
+                var data = await type.Create(seed, Ctx);
+                if (data.Success && await data.Value() is { IsNull: false } value && value.Type.Name == type.Name) return value;
+            }
+            // a type that takes no such seed
+            catch (System.Exception) { }
+        }
+        return null;
+    }
+
+    // Types no value of which this test makes, by why. A type that is in none of these and that no seed makes fails the
+    // test: give it a value in the test, or name it here.
+    private static readonly (string why, string[] types)[] NotMade =
+    [
+        ("an action's or the app's settings: plang builds one from its defaults, never from a value",
+        [
+            "app.type.item.size.setting", "setting", "app.type.item.setting.module", "app.type.item.setting.action",
+            "app.type.item.kind.json.setting", "app.type.item.duration.setting", "app.test.setting",
+            "app.module.terminal.setting", "app.module.signing.setting", "app.module.screen.setting",
+            "app.module.math.setting", "app.module.math.setting.equal", "app.module.llm.setting",
+            "app.module.identity.setting", "app.module.debug.setting", "app.module.debug.setting.llm",
+            "app.module.debug.setting.length", "app.module.build.setting", "app.module.archive.setting",
+            "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
+            "app.call.setting.frame", "app.call.setting.diff", "app.module.llm.decider.setting", "app.setting",
+        ]),
+        ("a part of the running program (its calls, events, tests, tasks, stores): plang makes it as it runs",
+        [
+            "app.type.node.root", "node", "test", "timing", "app.test.node", "task", "app.task.list", "store",
+            "app.store.sqlite", "snapshot", "shortcut", "app.parent", "app.parent.goal", "module", "event",
+            "app.event.list", "app.event.inherited", "app.event.code", "app.event.clause", "app.event.call", "on",
+            "app.call", "app.call.step", "app.call.list", "app.call.isolated", "app.call.goal", "app.call.composed",
+            "app.call.binding", "app.call.action", "app.actor.context.trace", "app.channel.list", "channel", "format",
+            "app.module.debug", "app.module.build", "code.dll", "code.dll.loaded", "code.dll.added",
+        ]),
+        ("made only by the module that owns it, from what it is talking to (a window, a screen, a browser, a process, an llm)",
+        [
+            "window", "app.module.window.type.window.list", "process", "screen", "element",
+            "app.module.screen.type.element.list", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
+            "browser", "cursor", "permission", "ask", "tool.call", "limit", "exchange", "query", "identity", "redirect",
+            "progress", "entity", "held", "input", "modifier", "app.type.item.input.modifier.list", "signature",
+        ]),
+        ("a goal is what may name one: see AGoalInsteadOfAName_HasToBeOneOnTheListItself", ["goal", "app.goal.pattern"]),
+        ("an abstract or internal type, with no value of its own",
+        [
+            "app.type.item.prose", "app.type.item.property.list", "app.type.item.note", "app.type.item.note.line",
+            "content", "key", "item", "table", "warning", "wire", "app.error.validation",
+        ]),
+    ];
+
+    [Test]
+    public async Task NothingButATextOrAGoal_NamesAGoal()
+    {
+        // what no seed makes: built here, or the app's own instance of it
+        var pr = await Ctx.Pr(Make.Goal(Ctx, "Target", "/Target.goal", Make.Step("mark",
+            Make.Action(Ctx, "variable", "set", Make.Param(Ctx, "Name", "ranPr", "variable"), ("Value", true)))));
+        var bytes = System.Text.Encoding.UTF8.GetBytes(pr);
+        var held = await Goal("Held", "variable.set(Name=%x%, Value=1)");
+        var file = global::app.type.item.path.@this.Resolve("/Target", Ctx);
+        var built = new (string label, object value, string name)[]
+        {
+            ("a null", new global::app.type.item.@null.@this(App.type.list["null"]), "Target"),
+            ("a url", new global::app.type.item.url.@this(file, Ctx), "Target"),
+            ("a file", new global::app.type.item.file.@this(file, Ctx), "Target"),
+            ("a directory", new global::app.type.item.directory.@this(file, App.type.list["directory"]), "Target"),
+            ("a variable named so", Make.Param(Ctx, "n", "Target", "variable").value!, "Target"),
+            ("a step", held.Step[0], "Target"),
+            ("an action", held.Step[0].Code.Items().First(), "Target"),
+            ("an error saying the name", new global::app.error.@this("Target", "Target", 400), "Target"),
+            ("a C# string held as clr", (await App.type.list["clr"].Create("Target", Ctx)).Peek(), "Target"),
+            ("an actor's choice", (await App.type.list[new global::app.type.@this("choice", "actor"), Ctx].Create("User", Ctx)).Peek(), "User"),
+            ("a list holding the name", Make.List(new[] { "Target" }, Ctx), "Target"),
+            ("a dict holding the name", Make.Dict(new Dictionary<string, object?> { ["name"] = "Target" }, Ctx), "Target"),
+            ("a secret of the name", new global::app.type.item.sensitive.@this("Target", App.type.list["sensitive"]), "Target"),
+            ("a binary of a real .pr", new global::app.type.item.binary.@this(bytes, App.type.list["binary"]), "Target"),
+            ("a binary of a real .pr, kind pr", new global::app.type.item.binary.@this(bytes,
+                App.type.list[new global::app.type.@this("binary", "pr"), Ctx]), "Target"),
+            ("the app", App, "Target"),
+            ("the asking actor", Ctx.Actor!, "Target"),
+            ("the app's goals", App.goal.list, "Target"),
+        };
+
+        // the variable's own value, when a row holds it in a Data
+        var cases = built.Select(c => c with { value = c.value is global::app.data.@this row ? row.Peek() : c.value }).ToList();
+        var covered = new HashSet<string>(cases.Select(c => ((global::app.type.item.@this)c.value).Type.Name));
+        covered.UnionWith(NotMade.SelectMany(group => group.types));
+        var unnamed = new List<string>();
+        foreach (var type in App.type.list.Types.DistinctBy(type => type.Name))
+        {
+            var value = await Made(type);
+            // a text (and what is one) and a goal are what may name a goal
+            if (value is global::app.type.item.text.@this or global::app.goal.@this) continue;
+            if (value == null)
+            {
+                if (!covered.Contains(type.Name)) unnamed.Add(type.Name);
+                continue;
+            }
+            cases.Add(($"a {type.Name}", value, value.ToString()!));
+        }
+
+        var finds = new List<string>();
+        var unfindable = new List<string>();
+        for (var i = 0; i < cases.Count; i++)
+        {
+            var (label, value, name) = cases[i];
+            // a path's text is an address, so its goal is the one at that address
+            var (goal, at) = name.StartsWith('/') ? (name.TrimStart('/'), name + ".goal") : (name, $"/t{i}.goal");
+            var target = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(App, Make.Goal(Ctx, goal, at,
+                Make.Step("mark", Make.Action(Ctx, "variable", "set",
+                    Make.Param(Ctx, "Name", $"ran{i}", "variable"), ("Value", true)))));
+            App.goal.list.Add(target);
+            var step = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(App, Make.Goal(Ctx, $"Call{i}", $"/call{i}.goal",
+                Make.Step("call", Make.Action(Ctx, "goal", "call", ("Name", "%n%"), ("Allow", new List<object> { name })))));
+
+            await Ctx.Variable.Set("n", value);
+            var result = await step.Start(Ctx);
+            if (result.Success || await IsSet($"ran{i}") || await IsSet("ranPr"))
+                finds.Add($"{label} ('{name}') ran: {Why(result)}");
+
+            // the control: the same name as a text runs it, so the refusal was the value's
+            await Ctx.Variable.Set("n", name);
+            await step.Start(Ctx);
+            if (!await IsSet($"ran{i}")) unfindable.Add($"{label} ('{name}')");
+        }
+
+        await Assert.That(string.Join("\n", finds)).IsEqualTo("");
+        await Assert.That(string.Join("\n", unfindable)).IsEqualTo("");
+        if (unnamed.Count > 0) Assert.Fail("a type neither tried nor named in NotMade: " + string.Join(", ", unnamed));
+    }
+
     // ── 11: the name is read once ──
 
     [Test]
