@@ -121,50 +121,21 @@ public class ActionOptionsTests : PLang.Tests.App.Modules.sensitive_.SensitiveFi
 
     // ── an event that isn't waited for ──
 
-    // %gate.wait% doesn't answer until something reads %gate.open%; reading %gate.done% says the event's goal is through
-    private sealed class gate(global::app.type.@this type) : global::app.type.item.@this(type)
+    // what such an event reads of the options it is given as it starts is in OnItsOwnTests
+
+    // reading %through.done% says the event's goal is through
+    private sealed class through(global::app.type.@this type) : global::app.type.item.@this(type)
     {
-        private readonly TaskCompletionSource _open = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task Done => _done.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-        public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
+        public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
         {
-            if (key == "wait") await _open.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            else if (key == "open") _open.TrySetResult();
-            else if (key == "done") _done.TrySetResult();
-            else return await base.Get(parent, key);
-            return new global::app.data.@this(key, "", context: parent.Context);
+            if (key != "done") return base.Get(parent, key);
+            _done.TrySetResult();
+            return new(new global::app.data.@this(key, "", context: parent.Context));
         }
-    }
-
-    private async Task<gate> Gate()
-    {
-        var made = new gate(App.type.list["item"]);
-        await Ctx.Variable.Set("gate", made);
-        return made;
-    }
-
-    private static string BesideThe(string action)
-        => $"on.event(Event=%!app.module.{action}.on.start%, When=before, Action=goal.call(Name=\"Check\", Parallel=true))";
-
-    [Test]
-    public async Task AnEventThatIsNotWaitedFor_ReadsWhatWasSaved()
-    {
-        var made = await Gate();
-        // one step: the wait, then the read, with what came in still there
-        await Goal("Check", "output.write(Data=\"%gate.wait%saw %!data.value%;\")", "output.write(Data=\"%gate.done%\")");
-        Listen();
-
-        await Succeeds("variable.set(Name=%text%, Value=\"one\")", BesideThe("file.save"),
-            "file.save(Path=\"/beside.txt\", Value=%text%)", "variable.set(Name=%text%, Value=\"two\")",
-            "variable.set(Name=%opened%, Value=%gate.open%)");
-        await made.Done;
-
-        await Assert.That(System.IO.File.ReadAllText(At("beside.txt"))).IsEqualTo("one");
-        await Assert.That(await Held("text")).IsEqualTo("two");
-        await Assert.That(Output).Contains("saw one;");
     }
 
     // the set doesn't read the file, and nothing does for an event that doesn't ask: what it holds is what the disk holds
@@ -172,11 +143,13 @@ public class ActionOptionsTests : PLang.Tests.App.Modules.sensitive_.SensitiveFi
     [Test]
     public async Task AnEventThatIsNotWaitedFor_AndReadsNothing_LeavesAFileUnread()
     {
-        var made = await Gate();
-        await Goal("Check", "output.write(Data=\"checked;\")", "output.write(Data=\"%gate.done%\")");
+        var made = new through(App.type.list["item"]);
+        await Ctx.Variable.Set("through", made);
+        await Goal("Check", "output.write(Data=\"checked;\")", "output.write(Data=\"%through.done%\")");
         Listen();
 
-        await Succeeds("file.read(Path=\"a.txt\")", "variable.set(Name=%doc%, Value=%!data%)", BesideThe("variable.set"),
+        await Succeeds("file.read(Path=\"a.txt\")", "variable.set(Name=%doc%, Value=%!data%)",
+            "on.event(Event=%!app.module.variable.set.on.start%, When=before, Action=goal.call(Name=\"Check\", Parallel=true))",
             "variable.set(Name=%copy%, Value=%doc%)");
         await made.Done;
         System.IO.File.WriteAllText(At("a.txt"), "written-after");

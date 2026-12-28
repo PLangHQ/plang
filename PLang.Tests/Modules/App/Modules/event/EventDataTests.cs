@@ -190,6 +190,28 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Assert.That(Output).DoesNotContain("own;").And.DoesNotContain("next;");
     }
 
+    // ── a result that fails only as it is handed on: the recovery reads why ──
+
+    [Test]
+    public async Task AResultThatFailsAsItIsHandedOn_TheActionsRecoveryReadsIt()
+    {
+        // goal.return hands its text on unopened, so the value in it refuses after the action itself is done
+        await Goal("Inner", $"goal.return(Data=\"a %bad%\"); {Recovered}");
+        Listen();
+        await Ctx.Variable.Set("bad", new Refusing(App.type.list["item"]));
+
+        await Run("goal.call(Name=\"Inner\")");
+
+        await Assert.That(Output).Contains("recovered: Refused, made-up refusal;");
+    }
+
+    // refuses to be written
+    private sealed class Refusing(global::app.type.@this type) : global::app.type.item.@this(type)
+    {
+        protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
+            => throw new global::app.error.AppException(new global::app.error.@this("made-up refusal", "Refused", 400));
+    }
+
     // breaks as a member of it is read
     private sealed class Faulty(global::app.type.@this type) : global::app.type.item.@this(type)
     {
