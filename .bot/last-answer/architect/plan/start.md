@@ -79,7 +79,7 @@ A goal that a step calls isn't changed: it reads the caller's last answer first,
 **Several variables from it, in one step** (Ingi, 2026-12-28): `- set %value%=%!data.value%, %path%=%!data.path%` as a goal's first step. Two things to it:
 
 - Whether it builds as one set for each variable: the builder probes it. No step like it is in the repo today.
-- **A set leaves `%!data%` alone** (asked of Ingi, 2026-12-28). Today a set's answer is what it set, so after `set %value% = …` the second `%!data%` is the value, and `.path` is asked of that. The same trap is there on two lines. A set keeps a value, it doesn't answer one: `keep` answers `Leave` with nothing, as a composed action does (`goal/step/action/composed/this.cs`). The count, over the 659 built files and 1,310 sets: one step reads `%!data%` right after a set of a value of its own, a test (`test/app/stepresult`). After `read a.txt, write to %x%`, `%!data%` is the read's answer, which is the same value as today.
+- **A set answers as any action does, so it replaces `%!data%`: no exception is made for it.** The architect suggested one (a set leaves `%!data%` alone); Ingi, 2026-12-28: "I'm not sure if I'm happy with creating an exception for set", and it's dropped. So the line above goes wrong at run: the second `%!data%` is the value just set. **The way to write it is to keep the whole first,** `- set %file% = %!data%`, then `%file.path%` and `%file.value%` all through the goal. The docs and the teaching of `on.event` show it so, and it gets a plang test.
 
 ## Stage 2: a write never waits for itself
 
