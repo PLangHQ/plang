@@ -9,7 +9,7 @@ namespace PLang.Tests.App.LazyDeserialize.NumberTowerTests;
 
 // Promote-then-narrow (Decision 5 / Way 3, with the architect's repurposed
 // NumberPolicy): integers → BigInteger carrier → narrow (signed-biased);
-// double⊕decimal errors by default.
+// double⊕decimal is decimal.
 public class NumberArithmeticTests
 {
     private static (number.Overflow o, number.Precision p) Lenient => NumberOps.Lenient;
@@ -40,11 +40,12 @@ public class NumberArithmeticTests
         await Assert.That(r.Kind.Name).IsEqualTo("decimal");
     }
 
-    // The "correct not easy" edge — double⊕decimal needs an explicit precision.
-    [Test] public async Task DoublePlusDecimal_RaisesExplicitCastError()
+    // a decimal wins over a double
+    [Test] public async Task DoublePlusDecimal_IsDecimal()
     {
-        var ex = await Assert.That(() => NumberOps.Add(((number)(1.5d)), ((number)(0.1m)), Lenient)).Throws<global::app.error.AppException>();
-        await Assert.That(ex!.Error.Key).IsEqualTo("PrecisionMixRequiresChoice");
+        var r = NumberOps.Add(((number)(1.5d)), ((number)(0.1m)), Lenient);
+        await Assert.That(r.Kind.Name).IsEqualTo("decimal");
+        await Assert.That((decimal)r.BoxedValue).IsEqualTo(1.6m);
     }
 
     [Test] public async Task DivisionProducingFraction_LandsOnDecimalOrDouble_PerOperandKinds()

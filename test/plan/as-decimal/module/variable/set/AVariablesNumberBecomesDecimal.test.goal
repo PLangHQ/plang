@@ -1,0 +1,4 @@
+AVariablesNumberBecomesDecimal
+- set %raw% = 3.10
+- set %price% = %raw% as decimal
+- assert %price!type.kind.name% equals "decimal"

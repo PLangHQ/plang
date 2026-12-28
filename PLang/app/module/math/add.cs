@@ -12,8 +12,8 @@ public partial class Add : IContext
     [Default(number.Overflow.Promote)]
     public partial data.@this<global::app.type.item.choice.@this<number.Overflow>> Overflow { get; init; }
 
-    /// <summary>Precision mode for a double⊕decimal mix. Default: Error (require an explicit choice).</summary>
-    [Default(number.Precision.Error)]
+    /// <summary>What a double and a decimal give. Default: a decimal.</summary>
+    [Default(number.Precision.Decimal)]
     public partial data.@this<global::app.type.item.choice.@this<number.Precision>> Precision { get; init; }
 
     [Code]

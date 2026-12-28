@@ -1,12 +1,11 @@
 {
-  "name": "Start",
-  "comment": "Stage 2 negative — double + decimal raises the explicit-cast error.\nC# forbids this without a cast; PLang follows. Open item 5 in plan.md:\nif the PLang surface doesn't admit a `decimal` literal/`as decimal` the\ncoder switches this to C#-only. Pinned here on the assumption that\n`as decimal` works.",
+  "name": "DecimalsAddExactly",
   "step": [
     {
       "index": 0,
-      "text": "set %a% = 1.5",
+      "text": "set %a% = 0.1 as decimal",
       "line": {
-        "number": 7,
+        "number": 2,
         "indent": 0
       },
       "code": [
@@ -36,7 +35,14 @@
               "type": {
                 "name": "number"
               },
-              "value": 1.5
+              "value": 0.1
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {"name":"number","kind":"decimal"}
             }
           ],
           "default": [
@@ -53,9 +59,9 @@
     },
     {
       "index": 1,
-      "text": "set %b% = \"0.1\" as number/decimal",
+      "text": "set %b% = 0.2 as decimal",
       "line": {
-        "number": 8,
+        "number": 3,
         "indent": 0
       },
       "code": [
@@ -83,9 +89,9 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "number"
               },
-              "value": "0.1"
+              "value": 0.2
             },
             {
               "name": "Type",
@@ -109,9 +115,9 @@
     },
     {
       "index": 2,
-      "text": "set %sum% = %a% + %b%, on error call CaughtIt",
+      "text": "add %a% and %b%, write to %sum%",
       "line": {
-        "number": 9,
+        "number": 4,
         "indent": 0
       },
       "code": [
@@ -176,43 +182,6 @@
           ]
         },
         {
-          "module": "on",
-          "name": "error",
-          "property": [
-            {
-              "name": "Recovery",
-              "type": {
-                "name": "list",
-                "kind": "action"
-              },
-              "value": [
-                {
-                  "module": "goal",
-                  "name": "call",
-                  "property": [
-                    {
-                      "name": "Name",
-                      "type": {
-                        "name": "goal"
-                      },
-                      "value": "CaughtIt"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "ignore",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        },
-        {
           "module": "variable",
           "name": "set",
           "property": [
@@ -266,9 +235,9 @@
     },
     {
       "index": 3,
-      "text": "assert %caught% equals true",
+      "text": "assert %sum!type.kind.name% equals \"decimal\"",
       "line": {
-        "number": 10,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -279,9 +248,9 @@
             {
               "name": "Expected",
               "type": {
-                "name": "bool"
+                "name": "text"
               },
-              "value": true
+              "value": "decimal"
             },
             {
               "name": "Actual",
@@ -289,13 +258,123 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%caught%",
+              "value": "%sum!type.kind.name%",
               "variable": [
                 {
-                  "text": "%caught%",
+                  "text": "%sum!type.kind.name%",
                   "code": [
                     {
-                      "variable": "caught"
+                      "variable": "sum"
+                    },
+                    {
+                      "property": "!type"
+                    },
+                    {
+                      "property": "kind"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "set %text% = \"sum %sum%\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%text%",
+              "variable": [
+                {
+                  "text": "%text%",
+                  "code": [
+                    {
+                      "variable": "text"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "sum %sum%",
+              "variable": [
+                {
+                  "text": "%sum%",
+                  "code": [
+                    {
+                      "variable": "sum"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %text% equals \"sum 0.3\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "sum 0.3"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%text%",
+              "variable": [
+                {
+                  "text": "%text%",
+                  "code": [
+                    {
+                      "variable": "text"
                     }
                   ]
                 }
@@ -306,65 +385,7 @@
       ]
     }
   ],
-  "child": [
-    {
-      "name": "CaughtIt",
-      "step": [
-        {
-          "index": 0,
-          "text": "set %caught% = true",
-          "line": {
-            "number": 13,
-            "indent": 0
-          },
-          "code": [
-            {
-              "module": "variable",
-              "name": "set",
-              "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%caught%",
-                  "variable": [
-                    {
-                      "text": "%caught%",
-                      "code": [
-                        {
-                          "variable": "caught"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": true
-                }
-              ],
-              "default": [
-                {
-                  "name": "default",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "visibility": "Private",
-      "hash": "65f7d0491a73798a96498734ceb97da8861cbad66923811b17d66f4a32c781d4"
-    }
-  ],
   "visibility": "Public",
-  "file": "DoublePlusDecimal_Errors.test.goal",
-  "hash": "4219a262a32ddcd4ad4860fdbde83a3e8013401a56a14e5caff97b71d5830cec"
+  "file": "DecimalsAddExactly.test.goal",
+  "hash": "5fb6d7e1e505e5194b1337915cb0be61efc43f91f8e3532f6f8038df95170dbe"
 }

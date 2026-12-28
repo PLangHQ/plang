@@ -78,7 +78,7 @@ Get the remainder of A divided by B.
 - get remainder of 10 divided by 3, write to %result%    / 1
 ```
 
-**Error:** Returns `DivisionByZero` error if B is zero.
+**Error:** Returns `DivideByZero` error if B is zero.
 
 ### power
 
@@ -187,14 +187,28 @@ Math operations preserve your input types:
 - `int + int` → `int`
 - `long + long` → `long`
 - `int + long` → `long` (widens to the larger type)
-- `double + anything` → `double`
-- `decimal + anything` → `decimal` (except double)
+- `double + int` → `double`
+- `decimal + anything` → `decimal`, a double too
 
-This prevents accidental type widening in your calculations.
+A number with a decimal point written in a step (`0.24`) is a `double`. For exact amounts, say decimal once, and what is calculated with it is a decimal:
+
+```plang
+- set %price% = 3.10 as decimal
+- set %vat% = %price% * 0.24
+/ 0.744, a decimal
+```
+
+(`test/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal.test.goal`)
+
+`as` gives the kind it names, or it stops: `set %n% = 3.5 as int` stops with `FractionalToInteger` (round it first), and a number the kind can't hold, too large or `-5 as uint`, stops with `NumberOutOfRange`. A number written in the step is refused when it is built, one in a variable when it runs. Written in a step, a decimal keeps every digit; read from json it is exact up to 15 digits. A text with a comma in it (`"1,50"`) is no number: the decimal point is a dot.
+
+A list declared `list of decimal` holds decimals. A row that doesn't fit stops when it is read, not at the step that declares the list.
+
+In a text a decimal looks as any number does: at most the culture's decimals, with no trailing zeros, so `3.10` is written `3.1` and `0.744` `0.74`. JSON and a `.plang` file keep it whole.
 
 ## Number Policy
 
-Two axes — `Overflow` and `Precision` — control what math does in edge cases. Lenient defaults; one config step away from strict.
+Two choices, `Overflow` and `Precision`, say what math does in edge cases. The defaults are lenient, and a step says otherwise by naming one.
 
 ### Overflow
 
@@ -203,12 +217,15 @@ Two axes — `Overflow` and `Precision` — control what math does in edge cases
 
 ### Precision (Decimal × Double mix)
 
-- **Double** *(default)* — promote to `double`; IEEE-754 wins, decimal precision lost past ~15 digits.
-- **Decimal** — stay `decimal`; throws if the double operand is NaN / Infinity / out-of-range.
+- **Decimal** *(default)* — a `decimal`; stops if the double is NaN or Infinity (`NumberNotFinite`), or too large for a decimal (`NumberOutOfRange`).
+- **Double** — a `double`, which holds about 15 digits.
+- **Error** — stops with `PrecisionMixRequiresChoice`.
 
-### Setting policy
+A power with no decimal in it is not a mix: `2` to the power `-1` is a `double`.
 
-App-wide via `app.config` (a `number.Config` record). Or per-action via `Overflow=` / `Precision=` parameters on any math action.
+### Saying it on a step
+
+`Overflow` and `Precision` are named on the step they are for. There is no app-wide setting for either.
 
 ```plang
 / Per-action: refuse overflow on this one sum

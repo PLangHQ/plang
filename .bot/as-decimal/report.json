@@ -1,0 +1,164 @@
+{
+  "branch": "as-decimal",
+  "sessions": [
+    {
+      "id": "5b1f7c2e-8a44-4c1a-9d0e-3f6a2b9c4d71",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T18:25:00Z",
+      "timestamp_end": "2026-12-28T18:45:00Z",
+      "intent": "Write the plan's tests for `as` giving the kind it names",
+      "before": {
+        "assumptions": "Nothing built",
+        "risk": "The plang goals wait for the builder"
+      },
+      "plan": ".bot/as-decimal/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/variable/AsKindTests.cs",
+            "test/plan/as-decimal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "C# seen red (17 of 22); the plang goals not yet built"
+        }
+      ],
+      "after": {
+        "status": "written"
+      }
+    },
+    {
+      "id": "3a244c3f-a283-4523-b65b-00727c212e45",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T19:00:00Z",
+      "timestamp_end": "2026-12-28T20:21:03Z",
+      "intent": "Make `as` give the kind it names, and a decimal win over a double",
+      "before": {
+        "assumptions": "Three causes: the type's birth, the literal's characters, the mix's default",
+        "risk": "Options of a kind go through the same birth"
+      },
+      "plan": ".bot/as-decimal/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/this.cs",
+            "PLang/app/type/item/number/this.cs",
+            "PLang/app/type/item/list/this.Generic.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A value is held only when it is of the kind asked for; a decimal is made of the characters in the number's history; a list's rows are of its rows' kind"
+        },
+        {
+          "paths": [
+            "PLang/app/module/math",
+            "PLang/app/type/item/number/this.Arithmetic.cs",
+            "PLang/app/type/item/number/this.Operators.cs",
+            "docs/modules/math.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Precision is Decimal when nothing is said; power asks it only for a decimal beside a double"
+        }
+      ],
+      "after": {
+        "status": "built",
+        "health": "C# green but the root-only test; three plang tests red: two wait for the builder, one for the architect",
+        "notes": "dev.sh full waits for the last commit"
+      }
+    },
+    {
+      "id": "7c2a9e14-5b3d-4f86-a1c0-9d4e2b6f8a53",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T20:25:00Z",
+      "timestamp_end": "2026-12-28T20:45:00Z",
+      "intent": "The one review of as-decimal at 10f4bb937 against runtime2 11cb7c7a9",
+      "before": {
+        "assumptions": "The code is complete; the full run is still to come",
+        "risk": "A caller relying on getting the old value back"
+      },
+      "plan": ".bot/as-decimal/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type",
+            "PLang/app/module/math"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes, six mutations and three tried fixes, all reverted; Release allocation comparison with the parent"
+        },
+        {
+          "paths": [
+            ".bot/as-decimal/codeanalyzer/v1/report.md",
+            ".bot/as-decimal/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "Two breaks of the branch's own decisions, with no error",
+        "notes": "Coder next"
+      }
+    },
+    {
+      "id": "b84d1a6f-2c7e-4d39-9f15-6a0c8e3b5d27",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T21:06:00Z",
+      "timestamp_end": "2026-12-28T21:15:00Z",
+      "intent": "Read what changed since 10f4bb937, at b183cc442",
+      "before": {
+        "assumptions": "The three findings are fixed",
+        "risk": "The removed guard in Make; a comma now refused"
+      },
+      "plan": ".bot/as-decimal/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type",
+            "PLang/app/module/crypto/type/hash/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes (deleted), allocation comparison, the branch's test classes"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "Green",
+        "notes": "Full run next"
+      }
+    },
+    {
+      "id": "18b30076-dc52-49a3-a531-b233c158777b",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T21:13:49Z",
+      "timestamp_end": "2026-12-28T21:13:49Z",
+      "intent": "Document as-decimal",
+      "plan": ".bot/as-decimal/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "docs/modules/math.md",
+            "docs/modules/variable.md",
+            "Documentation/Runtime2/data-spec.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    }
+  ]
+}

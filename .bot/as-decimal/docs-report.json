@@ -1,0 +1,32 @@
+{
+  "reviewer": "docs",
+  "branch": "as-decimal",
+  "timestamp": "2026-12-28T21:13:49Z",
+  "reviewed_version": "v1",
+  "summary": "as-decimal documented.",
+  "stats": {
+    "gaps_found": 3,
+    "gaps_filled": 3,
+    "docs_updated": 3,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "consistency",
+      "action": "updated",
+      "file": "docs/modules/math.md, docs/modules/variable.md",
+      "description": "kinds, decimals, no app-wide precision setting"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/Runtime2/data-spec.md",
+      "description": "json decimals are double"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

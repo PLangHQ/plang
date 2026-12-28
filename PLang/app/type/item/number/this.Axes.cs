@@ -15,10 +15,9 @@ public sealed partial class @this
     public enum Overflow { Promote, Throw }
 
     /// <summary>
-    /// Precision-mix axis (<c>double ⊕ decimal</c>). Neither type holds the other exactly, so PLang
-    /// refuses to pick silently. <c>Error</c> (default): the developer must choose. <c>Double</c>:
-    /// promote to double (IEEE wins). <c>Decimal</c>: promote to decimal (throws if the double is
-    /// NaN/Infinity/out of range).
+    /// What a calculation with a double and a decimal in it gives (<c>double ⊕ decimal</c>).
+    /// <c>Decimal</c> (default): a decimal; a double no decimal holds (NaN, Infinity, too large) stops it.
+    /// <c>Double</c>: a double. <c>Error</c>: it stops, since neither holds the other exactly.
     /// </summary>
     [global::app.Attributes.PlangType("precision"), global::app.Attributes.Choice]
     public enum Precision { Error, Double, Decimal }
