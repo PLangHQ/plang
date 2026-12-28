@@ -273,14 +273,13 @@
           },
           "code": [
             {
-              "module": "file",
-              "name": "append",
+              "module": "list",
+              "name": "add",
               "property": [
                 {
-                  "name": "Path",
+                  "name": "ListName",
                   "type": {
-                    "name": "path",
-                    "template": "plang"
+                    "name": "variable"
                   },
                   "value": "%log%",
                   "variable": [
@@ -312,13 +311,22 @@
                     }
                   ]
                 }
+              ],
+              "default": [
+                {
+                  "name": "at",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": -1
+                }
               ]
             }
           ],
           "warning": [
             {
               "key": "Unsure",
-              "message": "step 0 uses file.append, which the decider was not sure of (0.92)"
+              "message": "step 0 uses list.add, which the decider was not sure of (0.98)"
             }
           ]
         },
@@ -470,7 +478,7 @@
           "warning": [
             {
               "key": "Unsure",
-              "message": "step 0 uses list.add, which the decider was not sure of (0.98)"
+              "message": "step 0 uses list.add, which the decider was not sure of (0.99)"
             }
           ]
         }
