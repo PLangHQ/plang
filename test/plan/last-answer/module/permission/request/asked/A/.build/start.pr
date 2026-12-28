@@ -258,7 +258,7 @@
     },
     {
       "index": 4,
-      "text": "assert %asked% starts with \"read \"",
+      "text": "assert %asked% contains \"by data: read, \"",
       "line": {
         "number": 7,
         "indent": 0
@@ -266,17 +266,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "contains",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "read "
-            },
-            {
-              "name": "Actual",
+              "name": "Container",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -292,6 +285,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "by data: read, "
             }
           ]
         }
@@ -299,7 +299,7 @@
     },
     {
       "index": 5,
-      "text": "assert %asked% contains \"secret.txt, and by name read \"",
+      "text": "assert %asked% contains \"secret.txt; by name: read, \"",
       "line": {
         "number": 8,
         "indent": 0
@@ -332,7 +332,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "secret.txt, and by name read "
+              "value": "secret.txt; by name: read, "
             }
           ]
         }
@@ -341,5 +341,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "15a368e2b0cafdbac374d4dae6e7ff026d5be11ccf5307d446dffe69e2a20fa8"
+  "hash": "d42a63594097d2fbb3b267199f7922095a40d7dffef4e3d1265f00cb9d134bf4"
 }

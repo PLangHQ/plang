@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "write \"%!data.verb% %!data.path%, and by name %verb% %path%\" to file '/workspace/asked.txt'",
+      "text": "write \"by data: %!data.verb%, %!data.path%; by name: %verb%, %path%\" to file '/workspace/asked.txt'",
       "line": {
         "number": 3,
         "indent": 0
@@ -27,7 +27,7 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "%!data.verb% %!data.path%, and by name %verb% %path%",
+              "value": "by data: %!data.verb%, %!data.path%; by name: %verb%, %path%",
               "variable": [
                 {
                   "text": "%!data.verb%",
@@ -188,5 +188,5 @@
   ],
   "visibility": "Public",
   "file": "HandlePermissionDenied.goal",
-  "hash": "95c0b1fb8d805be5ee6bf45bf352cd0c9d7499f60988ed85d50dd2beeca7927b"
+  "hash": "3c03187bafd5333454da7051407e31e8e96836377b4e998df03d342e7d836deb"
 }

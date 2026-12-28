@@ -249,7 +249,7 @@
       "step": [
         {
           "index": 0,
-          "text": "append %!data% to file 'written.log'",
+          "text": "save %!data% to file 'written.log'",
           "line": {
             "number": 10,
             "indent": 0
@@ -290,7 +290,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "77a7d5e5e5b4d6530bf2cd072879407b9648c4d89d666c9adc66d378d193c76e"
+      "hash": "a567d2abe24cf27afd7411680f447272019fd7424e63ec0f39bcb894d9ca3d65"
     }
   ],
   "visibility": "Public",
