@@ -20,7 +20,7 @@ public sealed class TypeSafe : IDecider
         var questions = await action.Question.Value();
         if (questions == null || questions.CountRaw == 0) return context.Ok(new Dict(context.App.type.list[typeof(Dict)]));
 
-        // the decider's own settings: the saved row, else the environment's, else the service's endpoint; its key as
+        // the decider's own settings: the saved row, else the environment's, else the service's endpoint and model; its key as
         // asked — none, and no one gave one, sends nothing
         var setting = await context.Setting.Get<global::app.module.llm.decider.setting>();
         var key = await ((global::app.module.llm.setting.IKey)setting).Asked(context);
@@ -32,6 +32,6 @@ public sealed class TypeSafe : IDecider
             $"Bearer {secret.Characters}", $"Bearer {secret}", secret.Type) };
 
         return await new decider.exchange(context, (Dict)global::app.type.item.@this.Create(header, context), setting.Endpoint,
-            (await action.State.Value())!, (await action.Model.Value())!).Ask(questions);
+            (await action.State.Value())!, setting.Model).Ask(questions);
     }
 }

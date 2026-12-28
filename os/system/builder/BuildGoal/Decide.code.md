@@ -32,7 +32,7 @@ Decide's steps (`Decide.goal`):
 - **Stage 2** asks only what stage 1 left open, as each step's `Pick` decides: the main module's action, a runner-up module, a module scored under certain, an if's branches, and, on a step stage 1 was unsure of, which **popular action** it uses.
 
 C# the steps go through:
-- `llm.decider` → `PLang/app/module/action/llm/decider.cs` (`State` text, `Question` dict, `Model`, provider `IDecider`).
+- `llm.decider` → `PLang/app/module/llm/decider.cs` (`State` text, `Question` dict, provider `IDecider`). Its model is in its own setting, with its key and endpoint: `%!llm.decider.setting.model%` (`PLang/app/module/llm/decider.setting.cs`).
 - `build.pick` → `PLang/app/module/action/build/pick.cs` (`Goal`, `Answer` dict, `Popular` list); it writes each step's `Pick`.
 - `render template` → `ui.render` → `PLang/app/module/action/ui/code/Fluid.cs`.
 - `read` → `file.read` → `PLang/app/module/action/file/read.cs`.

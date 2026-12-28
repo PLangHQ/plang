@@ -241,12 +241,13 @@ A query that finds no key asks once, secretly, and saves the answer on the askin
 
 ### The builder's key
 
-`plang build` asks the typesafe service which module and action each step means. That call has its own key and endpoint, apart from the module's:
+`plang build` asks the typesafe service which module and action each step means. That call has its own key, endpoint and model, apart from the module's:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `%!llm.decider.setting.key%` | env `TYPESAFE_API_KEY` | The key a build is asked with. Never shown |
 | `%!llm.decider.setting.endpoint%` | env `TYPESAFE_ENDPOINT`, else `https://api.typesafe.ai/v1/systemone` | Where the build's questions go |
+| `%!llm.decider.setting.model%` | `jev-latest` | The model that answers them. `%!llm.setting.model%` does not change it |
 
 A build that finds no key asks once, secretly (`Building needs a TypeSafe key for the decider. Paste it:`), and saves it on the asker's row. With no one to ask, the build stops with `MissingDeciderKey` (401), naming both ways to give one: "Building needs a TypeSafe key for the decider, and no one gave one: set %!llm.decider.setting.key% or the TYPESAFE_API_KEY environment variable." No request is sent without a key. A wrong key is the service's own error, not this one.
 

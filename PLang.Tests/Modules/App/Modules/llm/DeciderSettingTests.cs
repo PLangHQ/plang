@@ -1,10 +1,10 @@
+using System.Text.Json.Nodes;
 using app.module.llm;
-using Dict = global::app.type.item.dict.@this;
 
 namespace PLang.Tests.App.Modules.llm;
 
-// The decider's key and endpoint are its own settings — %!llm.decider.setting.key% / .endpoint, a class the action
-// names: set for this run or saved on the actor's row, read by TypeSafe, never shown.
+// The decider's key, endpoint and model are its own settings — %!llm.decider.setting.key% / .endpoint / .model, a class
+// the action names: set for this run or saved on the actor's row, read by TypeSafe, the key never shown.
 public class DeciderSettingTests : System.IAsyncDisposable
 {
     private readonly global::app.@this _app;
@@ -64,25 +64,75 @@ public class DeciderSettingTests : System.IAsyncDisposable
         await Assert.That((await read.Value())?.ToString()).IsEqualTo("5s");
     }
 
+    // the decider asked one question, as the builder asks it, with a made-up key
+    private async Task Ask()
+    {
+        await Set("%!llm.decider.setting.key%", "decider-key-1");
+        // as a step's action, so an option the step leaves out is asked of the settings
+        var action = await Ctx.Action("llm.decider(State=\"A plang goal.\", Question={\"s0\": {\"type\": \"noul\", \"instructions\": \"?\"}})");
+
+        await (await action.Start(Ctx)).IsSuccess();
+    }
+
+    // the model the decider's request names
+    private async Task<string> Model()
+    {
+        string? model = null;
+        _handler.Handler = async request =>
+        {
+            model = JsonNode.Parse(await request.Content!.ReadAsStringAsync())!["model"]!.GetValue<string>();
+            return LlmTestHelper.JsonResponse("""{"answers": {"s0": {"noul": 0.9}}}""");
+        };
+        await Ask();
+        return model!;
+    }
+
     [Test] public async Task TypeSafe_AsksWhereTheSettingSays_WithItsKey()
     {
         await Set("%!llm.decider.setting.endpoint%", "https://decide.example/v1");
-        await Set("%!llm.decider.setting.key%", "decider-key-1");
         _handler.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse("""{"answers": {"s0": {"noul": 0.9}}}"""));
-        var action = new decider(Ctx)
-        {
-            State = new global::app.data.@this<global::app.type.item.text.@this>("", "A plang goal.", context: Ctx),
-            Question = new("", (Dict)global::app.type.item.@this.Create(new Dictionary<string, object?>
-            {
-                ["s0"] = new Dictionary<string, object?> { ["type"] = "noul", ["instructions"] = "?" },
-            }, Ctx), context: Ctx),
-        };
-        await action.Attach(null, Ctx);
 
-        await (await action.Start()).IsSuccess();
+        await Ask();
 
         await Assert.That(_handler.LastRequest!.RequestUri!.ToString()).IsEqualTo("https://decide.example/v1");
         await Assert.That(_handler.LastRequest.Headers.Authorization?.ToString()).IsEqualTo("Bearer decider-key-1");
+    }
+
+    // a pasted llm key saves llm's whole setting, its model too: the decider asks with its own
+    [Test] public async Task LlmsSavedModel_IsNotTheDeciders()
+    {
+        var llm = (global::app.module.llm.setting.@this)(await Ctx.Setting.Get<global::app.module.llm.setting.@this>()).Copy();
+        llm.Key = Ctx.Secret("llm-key-4");
+        await (await Ctx.Setting.Save(llm)).IsSuccess();
+
+        await Assert.That(await Model()).IsEqualTo("jev-latest");
+    }
+
+    [Test] public async Task LlmsModelForTheRun_IsNotTheDeciders()
+    {
+        await Set("%!llm.setting.model%", "gpt-x");
+
+        await Assert.That(await Model()).IsEqualTo("jev-latest");
+    }
+
+    [Test] public async Task TheDecidersModel_IsAskedWith()
+    {
+        await Set("%!llm.decider.setting.model%", "jev-x");
+
+        await Assert.That(await Model()).IsEqualTo("jev-x");
+    }
+
+    [Test] public async Task ASavedModel_IsReadBack()
+    {
+        await Set("%!llm.decider.setting.model%", "jev-saved");
+        await (await Ctx.Setting.Save(await Ctx.Setting.Get<decider.setting>())).IsSuccess();
+        // this run's value gone: what is read is the saved row's
+        Ctx.Setting.Set("app.module.llm.decider.setting.model", null);
+
+        var model = await Variable("%!llm.decider.setting.model%").Start(Ctx);
+
+        await Assert.That((await model.Value())?.ToString()).IsEqualTo("jev-saved");
+        await Assert.That(await Model()).IsEqualTo("jev-saved");
     }
 
     [Test] public async Task ASavedKey_IsReadBack()

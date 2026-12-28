@@ -4339,7 +4339,6 @@ action list.split
 action llm.decider
   State : text required
   Question : dict required
-  Model : text
 
 action llm.query
   Message : list<message> required
