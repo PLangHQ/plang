@@ -25,6 +25,12 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 19 | `on rollback call goal X` belongs to `begin transaction` | Ingi |
 | 20 | The history of every change isn't in this branch: runtime2 will do it differently | Ingi: "let's wait with that" |
 | 21 | `contains` in words for `like`. An escape character is asked about | Ingi: "either, like you do there, where name contains apple, or we have some escape character" |
+| 22 | **Every table has `id`, and no setup file says so.** plang makes it, a snowflake | Ingi, 2026-12-28: "ID column is always there" |
+| 23 | A variable in a data source's name is a text, a whole number or a guid, written so that no two values give the same folder; anything else stops the step | security's read of the draft; the architect |
+| 24 | Reading a database that isn't there finds nothing and makes nothing; the first write makes it. Security wanted only `create data source` to make one; that would put a step in every program that has a database for each user | the architect, told to Ingi |
+| 25 | SQL may do what a short list says for each action, asked of SQLite's authorizer, at build and in Setup too; one statement at a time | security; the architect |
+| 26 | A database's error becomes plang's own by its code, never by its text | security; the architect |
+| 27 | Not taken from security's read: a time limit on a transaction of its own (a step has one, and the build warns), and a mark on ids that came from a request (it belongs with `from-outside`) | the architect |
 
 ## Replaced
 
@@ -32,8 +38,11 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 |---|---|---|
 | "The build connects to the developer's test database" as a rule of the module | 5 | it's one way a provider can do it |
 | `db.execute` for create, alter, drop and index | 8 | |
+| "The first step that uses `users/5` makes the database" (told to Ingi) | 24 | the first that writes |
+| "The database counts up the ids" in the first draft | 22 | |
 
 ## Open
 
+- Does `insert %rows% into products` say which fields go in? Asked; my suggestion is yes.
 - An escape character for `%`, for all of plang: asked, my suggestion is `\%` in a small branch of its own.
 - Which other database first.

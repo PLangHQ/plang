@@ -45,7 +45,9 @@ AddOrder
 | `%name%` holds `'; drop table users` | it's a name like any other: a value never becomes SQL |
 | a row that isn't there, `return 1` | `%user%` is empty |
 | a new step at the end of `Setup` | runs once, at the next start |
-| the first step that uses `users/5` | the database is made, and `SetupUser` runs on it |
+| `users` has an `id`, though Setup never says so | every table has one, and plang makes each row's id |
+| the first step that writes to `users/5` | the database is made, and `SetupUser` runs on it |
+| a `select` from `users/9`, which nobody has written to | finds nothing, and makes nothing |
 | a new step at the end of `SetupUser` | runs once on each user's database, when it's next used |
 | `%user.id%` is empty, or holds `../7` | the step stops: never a database shared by everybody, or somebody else's |
 | `select * from orders`, and only the users' databases have `orders` | the build stops and names the data source that has it |
@@ -74,6 +76,15 @@ AddOrder
 - **The file:** no step can read `.data` as a file. Opened as plang's own store is (`store/sqlite/this.cs`): through the gate, a pool of its own, the folder its owner's alone. A user is deleted by deleting one folder. What two apps on one folder share is settled with the web server.
 - **In a test** it's in memory and empty, and the app's Setup has run on it. A test never touches the real file.
 
+**The id** (Ingi, 2026-12-28: "when you define a table in the setup, you never really need to define the ID column. ID column is always there"):
+
+- Every table made in a setup file has `id`, a whole number and its primary key, also when the table has a key of its own (which is then unique). The llm sees the column, and no step has to name it.
+- **plang makes the id, before the insert:** a snowflake, the time with a number of the process and a counter, as v0.1's `IdHelper` does. So rows in two databases never have the same id, and they can be put together. The history of every change will stand on it later; the history itself waits.
+- Each row of a list, and each row of an `insert … select`, gets its own. `upsert` on a row that is there keeps that row's id and answers it.
+- `insert into users, id=%id%, …` keeps the id the step gives.
+- In somebody else's database a table has the key it has.
+- An id has 19 digits, and a browser's JavaScript rounds a number that long. How it's written to a page is settled with the web server.
+
 **Data sources** (Ingi, 2026-12-28: "it needs to be able to find that data source"):
 
 - **`Setup.goal` is the data source `data`, with nothing said, and `data` is the default** (Ingi, 2026-12-28). A simple app never names one.
@@ -81,8 +92,13 @@ AddOrder
 - **`set data source …` holds for the rest of its goal** (Ingi: "maybe at the top we would say set the data source … and then after that it just uses that one"), and for the goals of the same file that it calls. A goal in another file has its own, or `data` (the architect's, told to Ingi 2026-12-28): the build checks each file by itself, so it has to see in the file where the SQL goes.
 - **Where it lies** (Ingi): its name is its folder under `.data/.db/`, so `users/%user.id%` is `.data/.db/users/5/`. A path can be given instead, and goes through the permission gate as any path does: `create data source archive, path /archive/old.sqlite`.
 - Any other data source is made in a setup file of its own, by the file's first step. Setup looks only for `/Setup.goal` and `/Setup/Setup.goal` today (`goal/setup/this.cs`), so it has to find these too. Its name can hold variables: `users/%user.id%`. The step finds it by the parts that are written: `users/%id%` in a step is the `users/%user.id%` of the setup file.
-- **A variable in the name is one name:** never empty, never with a `/` or `..` in it. Otherwise whoever sends an id picks somebody else's database. Security looks at this first.
-- A database is opened by the first step that uses it. Thousands of users mean thousands of files, so one that nobody uses is closed again. What an open one costs is measured.
+- **A variable in the name is one name** (security, 2026-12-28; otherwise two users end up in one database):
+  - It's a text, a whole number or a guid. Empty, a secret, a yes/no, a date, a list or a dict stops the step. A secret would give every user the folder `****`.
+  - `aB` and `Ab` are two users, also where the file system says they're one. A small letter, a digit, `_` and `-` stand as they are in the folder's name, and anything else is written as `~` and its code. So `5` is still `users/5`, and a `/` or a `..` reaches nothing.
+  - The written part (`users`) is the same in upper and lower case. `main` and `temp` are SQLite's own words, so no data source has them.
+  - A link in place of a user's folder is refused. The file is opened through the gate, and looked at again right before SQLite opens it, as plang's store does.
+- **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases.
+- A database is opened by the first step that needs it. Thousands of users mean thousands of files, so one that nobody uses is closed again. What an open one costs is measured.
 - Which kind of database it is and its connection belong to the data source, so one app can have its main one in SQL Server and its users' in SQLite.
 
 **Setup** exists: `goal/setup/this.cs` runs each step of `Setup.goal` once, and remembers it by its text.
@@ -111,12 +127,21 @@ AddOrder
 - **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a setup step makes a table again.
 - **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
 - Two steps that use a new user's database at the same moment: one makes it, the other waits.
-- A data source's name is the same in upper and lower case, so it never gets two folders.
 - **A setup step that fails is loud,** and nothing of that run is saved (Ingi: "they should fail out loud"), apart from what is there already. In v0.1 a failed change to a user's database went unseen for nine months.
 - Setup files are built first, so the build knows the tables before any other goal needs them.
 - The build warns when the step names a column the SQL doesn't use: the llm dropped it.
 
-**What SQL can do on its own** (the architect's, for security): `attach`, `vacuum into` and a loaded extension open files by themselves and would go round plang's permission gate. `query` and `execute` refuse them; the provider asks SQLite what the statement is about to do. A copy of a database is a thing plang does itself, through the gate. And a value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`).
+**What SQL can do on its own** (security, 2026-12-28; it tried SQLite's authorizer, which says before a statement runs what it's about to do):
+
+- `attach`, `detach`, `vacuum into` and a loaded extension open files by themselves and would go round plang's permission gate. **A short list says what each action may do, and everything else is refused.** `query` may select, and read the pragmas that describe a table. A pragma that sets something is refused. That a statement only reads isn't enough to ask: SQLite says so of `attach` too.
+- One statement at a time. `select 1; attach …` is refused.
+- The same holds in the build's own database in memory, where a downloaded app's Setup would otherwise write files as whoever builds it, and in a file somebody gave us, whose triggers and views run when it's used (SQLite's own settings for that: defensive, `trusted_schema` off).
+- Which setup steps have run is kept in the database, and no statement of a program may touch it.
+- When the provider connects several databases for a transaction, it does so itself, by paths that have been through the gate.
+- **A sent field's name is never put into SQL.** It's looked for among the table's columns, and one that isn't there stops the step.
+- A step's time limit and a cancel stop a statement that is running.
+- **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
+- A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
 ## Stage 2: columns, and SQL from a file or a variable
 
@@ -159,6 +184,7 @@ MoveOrder
 ## Later, from v0.1, each to be asked for
 
 - **The history of every change:** not here. Ingi, 2026-12-28: "I think we will implement this differently in ... runtime 2. So let's wait with that."
+- A column of the type secret, so what it holds stays hidden when it's read back.
 - SQLite extensions, running all of Setup again while an app is being made, and a list of the data sources there are.
 
 ## Which patterns
@@ -177,5 +203,5 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 1. An escape character for `%` in all of plang? (asked; a branch of its own)
 2. Which other database first?
-3. The id of a new row: v0.1 makes its own when it keeps history, else the database counts up. The first version lets the database count, unless Ingi says otherwise.
+3. Does `insert %rows% into products` have to say which fields go in, as `update … with %form%` does? (asked)
 4. Tests for each stage are written when it's agreed.
