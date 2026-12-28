@@ -197,15 +197,12 @@ public class GateLookTests : GateFixture
         Put("what the file holds", "app", "file.txt");
         System.IO.Directory.CreateDirectory(At("app", "real"));
         System.IO.Directory.CreateSymbolicLink(At("app", "link"), "real");
-        // the link's own entry, as a move takes it
-        var from = await Asked(At("app", "link"), Verb.delete);
-        var to = await Asked(At("app", "file.txt"), Verb.write);
+        var move = global::PLang.Tests.Shared.Make.Action(User(_root), "file", "move",
+            ("Source", "/link"), ("Destination", "/file.txt"), ("Overwrite", true));
 
-        var refused = false;
-        try { await _root.filesystem.Move(from, to, overwrite: true); }
-        catch (System.IO.IOException) { refused = true; }
+        var result = await Does(_root, move);
 
-        await Assert.That(refused).IsTrue();
+        await Assert.That(result.Success).IsFalse();
         await Assert.That(new System.IO.FileInfo(At("app", "file.txt")).LinkTarget).IsNull();
         await Assert.That(System.IO.File.ReadAllText(At("app", "file.txt"))).IsEqualTo("what the file holds");
     }
