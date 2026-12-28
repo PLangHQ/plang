@@ -1,0 +1,74 @@
+# as-decimal
+
+A value a step declares as a kind is that kind.
+
+**Status:** planned 2026-12-28, tests first. Ingi, 2026-12-28: "If it's defined as decimal, it should be decimal." Made from runtime2 288a7d819. It goes in before `db`, which stores amounts.
+
+**The lighter way:** small, no new member in the locked core, no permission or key touched. One review at the end.
+
+## Why
+
+```plang
+- set %price% = 3.10 as decimal
+```
+
+`%price%` is a double, and nothing says so (run, 2026-12-28, on runtime2). The build understood the step: the `.pr` holds `3.10` and the type `number` of kind `decimal`. A double is approximate, so amounts added together drift, in a program that asked for exact ones. In quotes, `"3.10" as decimal`, it works.
+
+## The rule
+
+**`as` gives the kind it names, whatever the value was before, or an error that says why it can't.** A literal is made from the characters the step wrote, never from the double they were read as.
+
+## What the developer sees
+
+```plang
+- set %price% = 3.10 as decimal
+- write out %price%
+/ 3.10
+
+- set %total% = 12345678901234567.89 as decimal
+- write out %total%
+/ 12345678901234567.89, where a double has lost the last digits
+
+- read file 'order.json', write to %order%
+- set %amount% = %order.amount% as decimal
+/ a decimal, also when the value comes from a variable
+```
+
+New to a developer, and to be in the docs: a number that doesn't fit the kind stops. `set %n% = 3.5 as int` stayed 3.5 without a word; now it says that a whole number is needed and to round it first (`FractionalToInteger`, plang's own rule already, for a text). A number written in the step is refused at build, one in a variable at run.
+
+## Where it goes wrong (read, not run)
+
+Two places, both needed:
+
+1. **The type's birth answers in the class's place.** `PLang/app/type/this.cs`, `Make`, "a built leaf": a value of the same type that has a kind already is held as it is, whatever kind is declared. Each class's own `Create` knows what to do with a value of another kind: number builds it by the kind, text and binary are born again holding the declaration, duration and size hand it to the standard asked for. They are never asked. So it isn't only number: `%wait% as iso duration` should be the same bug.
+2. **The set opens the literal before it hands it on.** `PLang/app/module/variable/set.cs`, `Start`: an unread value is read first, as a double, and that is what is converted. A value nobody has read can be declared again over the characters it still holds, and then `3.10` is read as a decimal. The build's check of a literal (`Made`) opens it the same way.
+
+By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on the element ("what am I as this kind?" is the class's); and data flows as far as it can (the set opens what the type should be handed).
+
+## Watch for
+
+- A value that already is the declared kind stays the same object: nothing read, nothing copied.
+- An action's option that declares a kind goes through the same birth. An option given a number of another kind may now be converted, or refused where it passed. The sweep says; a red test there comes to the architect before it's changed.
+- `%x% is decimal` asks whether a number fits a kind, and stays as it is.
+- The error is plang's, with a key, also for a number too large for a decimal: never .NET's own.
+
+## Tests
+
+| # | What | Expected | Kind |
+|---|---|---|---|
+| 1 | `set %price% = 3.10 as decimal` | kind `decimal`; written out, `3.10` | plang |
+| 2 | `0.1` and `0.2`, each `as decimal`, added | written out, `0.3` (compared as text: two numbers compare at 15 digits, so a double passes) | plang |
+| 3 | `12345678901234567.89 as decimal` | every digit | plang |
+| 4 | a whole number, `5 as decimal` | kind `decimal` | plang |
+| 5 | a variable that holds `3.10`, `as decimal` | kind `decimal` | plang |
+| 6 | a variable that holds `3.5`, `as int` | stops with `FractionalToInteger`; the variable it would set isn't set | plang |
+| 7 | a variable that holds `30s`, `as iso duration`; one that holds a size, in the other standard | written in the standard asked for | plang |
+| 8 | the step of 1 run twice, in one run and in two | a decimal both times, from the same characters | C# |
+| 9 | a literal too large for a decimal, and `3.5 as int` as a literal | refused at build with plang's own error; the same at run from a variable | C# |
+| 10 | a schema's field declared decimal: given json, given a variable that holds a double | a decimal; from json with every digit | C# |
+| 11 | each type that has kinds (number, text, binary, base64, duration, size, choice, status, image): a value of one kind declared another | what its class makes of it, or its error; never the old kind without a word | C# |
+| 12 | a value already of the declared kind | the same object | C# |
+
+## Open, Ingi's
+
+A decimal and a double in one calculation stop today (`PrecisionMixRequiresChoice`): with a real decimal in `%price%`, `set %vat% = %price% * 0.24` is an error, since `0.24` written in a step is a double. Until now it ran, because `%price%` was a double too. Suggested to him 2026-12-28: a decimal wins, so the answer is a decimal. Tests 1 to 12 don't depend on it. The branch doesn't merge before he has answered.
