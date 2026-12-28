@@ -109,6 +109,20 @@
         "status": "pass",
         "notes": "not built or run"
       }
+    },
+    {
+      "id": "c51e9a37-8d04-4b6f-a2e8-1f7b3c9d4e60",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T21:37:00Z",
+      "timestamp_end": "2026-12-28T21:52:00Z",
+      "intent": "The one review of loop-once at 824ea3bc3 against runtime2 45bf5ca48",
+      "before": { "assumptions": "What follows a loop is known when its list is read", "risk": "A chain that isn't read from a .pr" },
+      "plan": ".bot/loop-once/codeanalyzer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang/app/goal/step", "PLang/app/module/loop/foreach.cs"], "type": "review", "category": "code", "confidence": "high", "context": "Probes, mutations and two tried fixes, all reverted; Release allocation comparison with the parent" },
+        { "paths": [".bot/loop-once/codeanalyzer/v1/report.md", ".bot/loop-once/codeanalyzer/v1/verdict.json"], "type": "create", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "fail", "health": "One finding", "notes": "Coder next" }
     }
   ]
 }
