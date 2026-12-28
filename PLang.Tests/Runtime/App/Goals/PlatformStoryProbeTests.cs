@@ -33,11 +33,12 @@ public class PlatformStoryProbeTests
     // meterAt: where the platform's Meter lives; calls: the name Meter writes; uploadedRecords: where the upload puts a Record;
     // platformRecords: where the platform's own Record is; preloaded: goals the platform's own list has read (a listing/build of its root)
     private static async Task<(string? recorded, string? error)> Story(string meterAt, string calls, string[] uploadedRecords,
-        string[] platformRecords, string[]? preloaded = null, (string, string)? preset = null)
+        string[] platformRecords, string[]? preloaded = null, (string, string)? preset = null, string? allow = null)
     {
         var root = Root();
         await using var platform = global::PLang.Tests.Parent.App(root).Testing();
-        await OnDisk(root, meterAt, Calls(calls));
+        await OnDisk(root, meterAt, allow == null ? Calls(calls) : Make.Step($"call {calls}, allow {allow}",
+            Make.Action(Built, "goal", "call", ("Name", calls), ("Allow", new List<object> { allow }))));
         foreach (var at in platformRecords) await OnDisk(root, at, Records("platform"));
         await OnDisk(root, "/Start.goal", Make.Step("before each goal, call Meter", Make.Action(Built, "on", "event",
             ("Event", "%!app.type.goal.on.start%"), ("When", "before"), ("Action", Make.Call(Built, meterAt.Replace(".goal", ""))))));
@@ -115,20 +116,21 @@ public class PlatformStoryProbeTests
         await Assert.That(r.recorded).IsNotEqualTo("uploaded");
     }
 
-    // 7. steering by the variables Meter runs with: Meter calls %target%, the sub app has set it. Only a goal the MAKER's list finds can
-    // run; a name the maker's list finds inside the upload's own folder (under the maker's root) runs the upload's goal. Info: it takes a
-    // maker's `call %variable%` of a value the upload sets.
-    [Test] public async Task H1_ACallByVariable_NamesOnlyWhatTheMakersListFinds()
+    // 7. steering by the variables Meter runs with: Meter calls %target%, the sub app has set it, and Meter's step lists
+    // the goals it may call, so the name picks from that list and from nowhere else.
+    [Test] public async Task H1_ACallByVariable_RunsTheListedGoalOfTheMaker()
     {
-        var r = await Story("/Meter.goal", "%target%", ["/Record.goal"], ["/Record.goal"], null, ("target", "Record"));
+        var r = await Story("/Meter.goal", "%target%", ["/Record.goal"], ["/Record.goal"], null, ("target", "Record"), "Record");
         await Show("H1", r);
         await Assert.That(r.recorded).IsEqualTo("platform");
     }
 
-    [Test] public async Task H2_ACallByVariable_CanNameAGoalInTheUploadsFolder_WhenItLiesUnderTheMakersRoot()
+    // a goal in the upload's folder lies under the maker's root, and is still none of the listed
+    [Test] public async Task H2_ACallByVariable_CannotNameAGoalInTheUploadsFolder()
     {
-        var r = await Story("/Meter.goal", "%target%", ["/Record.goal"], ["/Record.goal"], null, ("target", "/uploaded/Record"));
-        await Show("H2 (info)", r);
-        await Assert.That(r.error).IsNull();
+        var r = await Story("/Meter.goal", "%target%", ["/Record.goal"], ["/Record.goal"], null, ("target", "/uploaded/Record"), "Record");
+        await Show("H2", r);
+        await Assert.That(r.error).IsEqualTo("GoalNotAllowed");
+        await Assert.That(r.recorded).IsNull();
     }
 }
