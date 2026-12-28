@@ -18,5 +18,6 @@ The plan is `plan/start.md`. The next branch after `json-append`. Cut out of `fr
 | 12 | A folder means the app's own public goals: never a private goal, never one of plang's own | the coder; the architect, 2026-12-28 |
 | 13 | A parent's goal picked by a variable always stops, with an error of its own that says to write its name | the architect, 2026-12-28 |
 | 14 | A goal written as `%!app.goal["/start#show"]%` is found at build as it is at run, so the build doesn't warn about one that is there. The warning would come from this branch, so it's fixed here | the coder's find; the architect, 2026-12-28 |
+| 15 | **A loop that recovers from an error runs its actions once more, after it has ended.** That is older than this branch and has nothing to do with the list, so it isn't fixed here: it's in the backlog. The plan's test `EachNameInALoopHasToBeListed` stood on it, so its second loop is now in a goal of its own and the error is caught on the call to that goal; what it asserts is unchanged | the builder's find, run without a list; the architect, 2026-12-28 |
 
 **What follows from 1:** a goal that another plang app sent, with steps of its own, isn't run by `call` at all, since it's never one of those on the list. So of what `from-outside` was for, only a sent file is still open.
