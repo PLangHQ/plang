@@ -1,1 +1,1 @@
-Create, inspect and manipulate in-memory lists: make a range or sequence, add, remove, sort, search, split, join, and group items; emptying or clearing a whole list is not done here but by setting its variable
+Create, inspect and manipulate in-memory lists: make a range or sequence, add, remove, sort, search, split, join, and group items; emptying or clearing a whole list is not done here but by setting its variable. Adding to a variable (`add X to %y%`) is adding to a list, done here, also when nothing shows what the variable holds
