@@ -4,6 +4,16 @@ A value that is saved or sent comes back as the value it was.
 
 **Status:** a plan, nothing built, and not gone through with Ingi in detail. Cut out of the first `from-outside` plan on 2026-12-28. Its place is after `allow-list` and `read-memory`, before `option-read` (Ingi, 2026-12-28: "Yes, you can put them there"). `from-outside` comes later than this branch, so where the text below says what holds after it, that isn't there yet. Everything marked "run" was run on `schema`, 2026-12-26, and is run again when the branch starts.
 
+## What is built first (2026-12-28, on planghost)
+
+Points 1 to 3 of "To look into", in C# only, by a coder and a codeanalyzer. Nothing else in this file is part of it.
+
+- **First, run it again.** The four steps under "Why", the hash that doesn't match, and the address that ends in `.plang`: say for each what happens today. One that isn't there any more is reported and left alone.
+- **Tests:** rows 1, 2, 3, 4, 6 and 7 below, all in C#, each seen red before the code. The plang tests are built later, by the builder.
+- **The locked core** (CLAUDE.md): behaviour fixes and private changes only. If it takes a new member that others call, stop and ask, saying which and why.
+- **Point 7 isn't part of it.** Who signed a value inside another is Ingi's to decide.
+- `from-outside` isn't built. Where the text says what holds after it, read it as "not yet".
+
 ## Why
 
 ```plang

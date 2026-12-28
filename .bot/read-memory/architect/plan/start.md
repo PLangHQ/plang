@@ -2,7 +2,7 @@
 
 A json file that was read and looked into is let go when nothing holds it any more.
 
-**Status:** a plan, nothing built (2026-12-28). After `allow-list` in the order (Ingi, 2026-12-28), or beside it, since the two touch no file in common. Cut from `runtime2` once `json-append` is in it. The log is `../summary.md`.
+**Status:** a plan, nothing built (2026-12-28). Built on planghost by a coder and a codeanalyzer, beside `allow-list` (Ingi, 2026-12-28). Cut from `json-append`, which goes into `runtime2` first. The log is `../summary.md`.
 
 **How it's worked:** the lighter way, two hours, one review at the end. C# only: no teaching, no `.goal`, no `.pr`.
 
