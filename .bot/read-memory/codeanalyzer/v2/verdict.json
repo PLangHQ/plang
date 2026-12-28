@@ -1,0 +1,1 @@
+{ "status": "pass", "hash": "30a6ea54c75b3b2253dbf7ed0f12bbf134f59185", "summary": "v1's points answered; both new tests go red without the line they pin. Left: stale crefs (Mint, Ready) in source.cs, older, comments only. Full run still owed." }

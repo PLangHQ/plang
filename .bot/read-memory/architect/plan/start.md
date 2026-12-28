@@ -2,7 +2,7 @@
 
 A json file that was read and looked into is let go when nothing holds it any more.
 
-**Status:** a plan, nothing built (2026-12-28). Built on planghost by a coder and a codeanalyzer, beside `allow-list` (Ingi, 2026-12-28). Cut from `json-append`, which goes into `runtime2` first. The log is `../summary.md`.
+**Status:** done, 2026-12-28. The first part was built on planghost, the loop's part here; what holds is in the log, `../summary.md`, decisions 5 to 8. 400 reads of a 1 MB file side by side peak at 254 MB, one at a time at 134 MB; before, both ran out of 1 GB.
 
 **How it's worked:** the lighter way, two hours, one review at the end. C# only: no teaching, no `.goal`, no `.pr`.
 

@@ -1,0 +1,25 @@
+{
+  "reviewer": "docs",
+  "branch": "read-memory",
+  "timestamp": "2026-12-28T18:15:40Z",
+  "reviewed_version": "v1",
+  "summary": "read-memory documented.",
+  "stats": {
+    "gaps_found": 2,
+    "gaps_filled": 2,
+    "docs_updated": 2,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2",
+      "description": "parse lifetime; answers hold their context"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

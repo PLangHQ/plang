@@ -1,0 +1,21 @@
+{
+  "tester": "tester",
+  "branch": "read-memory",
+  "timestamp": "2026-12-28T18:22:26Z",
+  "tested_version": "v2",
+  "test_run": {
+    "csharp": {
+      "total": 11085,
+      "failed": 1
+    },
+    "plang": {
+      "total": 437,
+      "passed": 436,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "findings": [],
+  "verdict": "approved",
+  "summary": "Parallel reads stay flat; gate clean but for the known root red."
+}

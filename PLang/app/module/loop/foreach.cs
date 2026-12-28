@@ -162,7 +162,9 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
                         await using (child.call.Isolate(names, await child.call.Setting(), caller: from))
                         {
                             var result = await body(child);
-                            return Ends(result) ? result : child.Ok();
+                            // the loop holds each item's answer until the last has ended: one that went well answers of the
+                            // loop's context, so nothing of its own (its variables, what it returned) is held with it
+                            return result.Success ? Context.Ok() : result;
                         }
                     }
                     finally { places.Release(); }
