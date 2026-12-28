@@ -3,6 +3,10 @@
 Start
 / an event before a save, whose goal has steps of its own, doesn't change what is saved
 - call /plan/last-answer/module/file/save/AnEventBeforeASaveDoesNotChangeWhatIsSaved
+/ a save writes what the event before it saw, a value new at each read too
+- call /plan/last-answer/module/file/save/TheSaveWritesWhatTheEventSaw
+/ a variable the event's goal sets doesn't reach the save it is before, and holds after it
+- call /plan/last-answer/module/file/save/AnEventSettingTheVariableDoesNotReachTheSave
 / first in the goal of an event before a save, %!data% holds the save's path and its value
 - call /plan/last-answer/module/on/event/ASavesPropertiesComeIn
 / a goal that keeps what came in as its first step reads it in every later step

@@ -38,6 +38,8 @@ test/plan/last-answer/module/channel/set/failure.txt
 test/plan/last-answer/module/channel/set/written.txt
 test/plan/last-answer/module/file/save/a.txt
 test/plan/last-answer/module/file/save/b.txt
+test/plan/last-answer/module/file/save/once.txt
+test/plan/last-answer/module/file/save/text.txt
 test/plan/last-answer/module/on/error/retry/
 test/plan/last-answer/module/on/event/answered.txt
 test/plan/last-answer/module/on/event/properties.txt

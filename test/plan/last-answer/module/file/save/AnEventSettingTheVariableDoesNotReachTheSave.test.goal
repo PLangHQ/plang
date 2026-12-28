@@ -1,0 +1,11 @@
+AnEventSettingTheVariableDoesNotReachTheSave
+- delete file 'text.txt', ignore if not found
+- set %text% = "made-up line 5521"
+- before saving a file, call Change
+- save %text% to 'text.txt'
+- read file 'text.txt', write to %written%
+- assert %written% equals "made-up line 5521"
+- assert %text% equals "set by the event"
+
+Change
+- set %text% = "set by the event"
