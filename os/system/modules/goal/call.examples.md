@@ -25,10 +25,13 @@ Step text: `read 'config.json', on error call HandleReadError`
 Formal: `goal.call(Name="HandleReadError")` — a goal called inside an error handler is an ordinary call (the read is its own action; the call is in on.error's Recovery).
 
 Step text: `call Turn content=%content%, don't wait`
-Properties: `{"Name": "Turn", "Parameter": [{"name": "content", "value": "%content%"}], "Parallel": true}` — "don't wait" / "in the background" / "and go on" is `Parallel=true`: the call runs beside the step and answers a task at once. There is no `Wait` property.
+Formal: `goal.call(Name="Turn", Parameter=[{content: %content%}], Parallel=true)` — "don't wait" / "in the background" / "and go on" is `Parallel=true`: the call runs beside the step and answers a task at once. There is no `Wait` property.
 
 Step text: `call Backup in parallel`
-Properties: `{"Name": "Backup", "Parallel": true}` — `in parallel` is the parallel value; `in parallel(cpu: 2)` is `{"cpu": 2}`.
+Formal: `goal.call(Name="Backup", Parallel=true)` — `in parallel` is the parallel value; `in parallel(cpu: 2)` is `{"cpu": 2}`.
+
+Step text: `call %answer.next%, allow Confirm, Cancel`
+Formal: `goal.call(Name=%answer.next%, Allow=["Confirm", "Cancel"])` — the name comes from a variable, so the step lists the goals it may call.
 
 Step text: `call Process, as system`
 Formal: `goal.call(Name="Process", Actor="system")` — `as system` / `as user` / `on actor "system"` names the actor the goal runs on: it is `Actor`, never dropped, never part of the name.

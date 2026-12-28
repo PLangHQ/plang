@@ -1,0 +1,15 @@
+/ allow-list: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/allow-list/architect/plan/start.md.
+Start
+/ a name on the list runs
+- call /plan/allow-list/module/goal/call/AListedNameRuns
+/ a name that isn't on the list stops the step, and its goal doesn't run
+- call /plan/allow-list/module/goal/call/ANameOffTheListStops
+/ a name in a variable with no list stops the step, which says to add allow
+- call /plan/allow-list/module/goal/call/ANameWithNoListStops
+/ a goal written in the step needs no list
+- call /plan/allow-list/module/goal/call/AGoalWrittenInTheStepNeedsNoList
+/ in a loop each name has to be on the list
+- call /plan/allow-list/module/goal/call/EachNameInALoopHasToBeListed
+/ a listed folder holds its goals, and no other
+- call /plan/allow-list/module/goal/call/AListedFolderHoldsItsGoals

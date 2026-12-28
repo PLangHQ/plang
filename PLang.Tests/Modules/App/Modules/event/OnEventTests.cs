@@ -53,7 +53,8 @@ public class OnEventTests
             ("Action", clause)).Start(Ctx);
         await bound.IsSuccess();
         await Assert.That(bound.Peek()).IsTypeOf<global::app.@event.clause.@this>();
-        var run = Goal("Run", Make.Step("call %target%", Make.Call(Ctx, "%target%")));
+        var run = Goal("Run", Make.Step("call %target%", Make.Action(Ctx, "goal", "call",
+            ("Name", "%target%"), ("Allow", new List<object> { "Missing", "Exists" }))));
 
         var result = await run.Start(Ctx);
 

@@ -2,7 +2,7 @@
 
 A step that calls a goal by a name in a variable says which goals it may call.
 
-**Status:** a plan, nothing built (2026-12-28). The next branch after `json-append`. The log is `../summary.md`.
+**Status:** done, 2026-12-28. The log is `../summary.md`.
 
 **How it's worked:** the lighter way, two hours, one review at the end, with security reading the diff.
 
@@ -32,7 +32,7 @@ The second allows every goal in the folder `shop`, also one that is added there 
 | `DeleteDatabase` | the step stops: `DeleteDatabase` isn't one of the goals it may call |
 | any name, and the step has no list | the step stops, and the error says to add `allow` and how |
 
-`call ShowPrice` and `call goal Claude in %!app.parent%` need no list: the step's own words name the goal.
+`call ShowPrice` and `call goal Claude in %!app.parent%` need no list: the step's own words name the goal. Nor does `call goal Question in %container%`, where `%container%` is a plang program this app has started: the goal runs in that program. In both, a goal's name in a variable stops the step.
 
 ## How it works
 
@@ -43,9 +43,13 @@ The second allows every goal in the folder `shop`, also one that is added there 
 - **The name picks from the list,** as an llm picks one of its tools: `ShowPrice` finds the listed goal of that name, or the one in a listed folder, and no other goal is looked at. So whoever sends the name needs to know nothing of our folders, and can't learn which goals we have. A full address (`/shop/ShowPrice`) works when that goal is on the list. A name two of them have is the first one listed.
 - **A goal instead of a name** (`%g%` holds a goal, not a text) has to be one of those on the list itself. So a goal that somebody sent under a listed name isn't the listed one.
 - **The name is read once.** What is found on the list is what runs: `%names.random%` is another one at each read, so a second read could run what was never looked for.
-- **The list is written in the step.** A variable in it (`allow %answer.names%`, `/%folder%/*`) would let the sender write it, and is refused at build.
-- **When:** at run. The builder can't know what the variable will hold.
-- **Teaching:** `allow`, `only`, `one of`, and the same in Icelandic, all mean the list. The builder measures it, 20 of each.
+- **The list is written in the step.** A variable in it (`allow %answer.names%`, `/%folder%/*`) would let the sender write it. Such a step always stops at run, before the variable in the list is read, and the build warns the developer as it does for a missing list. It's no refusal of the llm's answer either: `Allow=%answer.names%` is the honest answer to what the step says, and an llm asked again would drop it or make a list up.
+- **A list is always held to,** also when the name is written out: `call A, allow B` stops. One rule, no special case.
+- **A listed name whose goal isn't there** answers `GoalNotFound`, as a call to it does today.
+- **The variable is read first.** One that was never set gives its own error (`VariableNotFound`), whether there's a list or not.
+- **When:** the name is held to the list at run, since only then is it known. That the list is missing is known at build, since such a step always stops: it's a warning to the developer after the build, where a call to a goal that isn't there is said today (`goal.Missed`). It's never a refusal of the llm's answer: told that a list is missing, the llm would make one up.
+- **`goal.Unreached`** is silent about a file only while a list is missing in it, since what that step may call isn't known yet. The missing list is said instead.
+- **Teaching:** `allow`, `only`, `one of`, and the same in Icelandic, all mean the list. The builder measures it, 20 of each, and two that must never get a list made up by the llm: `call %name%` with nothing said, and `call %name%, allow %names%`.
 
 The locked core gets nothing.
 
@@ -84,10 +88,23 @@ The locked core gets nothing.
 | 7 | a name on the list that finds no goal; a private goal reached only through a list | said at build; counted as reached |
 | 8 | `%!app.goal[%name%]%`, `%!data%`, `Show%suffix%`, `%!app.parent.goal[%name%]%`, and a goal made by `as goal` | need the list |
 | 9 | `%!app.parent.goal["X"]%` | needs none |
-| 10 | a variable in the list | refused at build |
+| 10 | a variable in the list: the whole list, one of its names, a part of a folder | the step's check says nothing, so the llm isn't asked again; a warning after the build that says the list is written in the step; at run the step stops and no goal runs, also when the variable holds a goal's name that would be right |
 | 11 | `call %names.random%, allow A` over `[A, C]`, 20 times | `C` never runs |
 | 12 | a goal in a folder under the listed one, with `*` and with `**` | stops; runs |
 | 13 | `../DeleteDatabase`; the address of a goal in the folder; two listed goals of one name | stops; runs; the first |
 | 14 | an error's call, an event's and a stream's, by a name in a variable | need the list, and hold to it |
+| 15 | `call A, allow B`; `call A, allow A, B` | stops; runs |
+| 16 | a built file with `call %name%` and no list | a warning that says to add `allow`, and none about goals nothing reaches |
+| 17 | a listed name whose goal isn't there, sent | `GoalNotFound` |
+
+**Tests that exist and change** (the architect's word for each, 2026-12-28):
+
+| Test | Change |
+|---|---|
+| `test/module/goal/dynamic` | gets a list (the builder) |
+| `SchemaSentTests.S520a` (the goal's), `PlangGoalAnswerTests.S433_TheSameBytes…`, `test/plan/schema/…/ASentGoal_IsNotRun` | get a list with a goal that is there, so they still stop because what was sent is data |
+| `OnEventTests`, `call %target%` | gets a list with `Missing` and `Exists`; its keys stay as they are |
+| `UnreachedTests.AFileWithADynamicCall_WarnsAboutNothing` | stays, and is named for what holds: it warns about the missing list and about no goal |
+| `NeverSetCallTests.E3` | stays |
 
 Each is red before the code, except 4 and 9, which guard what works.

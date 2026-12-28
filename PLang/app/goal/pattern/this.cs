@@ -25,6 +25,16 @@ public sealed class @this : global::app.goal.@this
     /// <summary>Whether <paramref name="goal"/> is one this glob names, by its address (<c>/api/Orders</c>).</summary>
     internal bool Matches(global::app.goal.@this goal) => goal.Address is { } address && _glob.Matches(address);
 
+    /// <summary>The goals this glob names now: the app's own public ones. A private goal is its file's to call, and
+    /// plang's own (<c>/system/</c>) are in no folder of the app's.</summary>
+    internal override async IAsyncEnumerable<global::app.goal.@this> Each(global::app.actor.context.@this context)
+    {
+        var setting = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)])
+            .Set("os", false);
+        await foreach (var goal in context.App.goal.list.Walk(setting, context))
+            if (goal.Parent == null && Matches(goal)) yield return goal;
+    }
+
     /// <summary>An event bound on a pattern runs for each goal it names.</summary>
     internal override bool Has(global::app.type.item.@this item) => item.Is(this);
 

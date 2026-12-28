@@ -2,9 +2,12 @@
 ASentGoal_IsNotRun
 - read file 'sent-goal.json', write to %body%
 - set %refused% = false
-- call %body.a%, on error call Refused
+- call %body.a%, allow There, on error call Refused
 - assert %refused% is true
 - assert file 'sent-goal-ran.txt' doesn't exist
 
 Refused
 - set %refused% = true
+
+There
+- set %there% = true

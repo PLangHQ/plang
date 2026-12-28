@@ -71,6 +71,29 @@ public class ForeachChainTests : System.IAsyncDisposable
         await Assert.That(await Logged()).IsEqualTo("1");
     }
 
+    // side by side the first of the items to fail is the loop's answer, whole: its message, the step it failed at and the
+    // call it was in. One that went well leaves only its count
+    [Test]
+    public async Task AFailureInAnItemSideBySide_IsTheLoopsAnswer_WithWhereItHappened()
+    {
+        async Task<global::app.data.@this> Answered(string rounds)
+        {
+            var ran = await (await Built($"loop.foreach(Collection={rounds}, Item=%i%, Parallel={{cpu: 2}}); condition.if(Left=%i%, Operator=\">\", Right=1) {{ error.throw(Message=\"stop %i%\", Key=\"Stop\") }}")).Start(Ctx);
+            await ran.IsSuccess();
+            return await ((global::app.task.@this)(await ran.Value())!).Wait();
+        }
+
+        var failed = await Answered("[1, 2, 3]");
+        await Assert.That(failed.Error?.Key).IsEqualTo("Stop");
+        await Assert.That(failed.Error?.Message).IsEqualTo("stop 2");
+        await Assert.That(failed.Error?.Step?.Goal?.Name).IsEqualTo("Start");
+        await Assert.That(failed.Error?.call?.Action?.ToString()).IsNotNull();
+
+        var went = await Answered("[1, 0]");
+        await went.IsSuccess();
+        await Assert.That((await went.Get("count")).Peek().ToString()).IsEqualTo("2");
+    }
+
     // an output that cancels the run when it is written to
     private sealed class Cancelling : global::app.channel.@this
     {

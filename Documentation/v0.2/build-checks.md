@@ -104,7 +104,7 @@ A query answers a new value and changes nothing, so a step that names no destina
 
 ## A call to a goal that isn't there
 
-After a build, `build.unreached` warns about each call, in the app's own goals, to a goal that isn't found (`GoalNotFound`, or `GoalNameClimbs` for a name with `..`), naming the goal, its file, the step and the name. It is never a refusal, since a goal may be made while the app runs. A goal that is there but not built yet is no miss, and a name only known at run (`call %name%`, `call orders/*`) is left alone.
+After a build, `build.unreached` warns about each call, in the app's own goals, to a goal that isn't found (`GoalNotFound`, or `GoalNameClimbs` for a name with `..`), naming the goal, its file, the step and the name. It is never a refusal, since a goal may be made while the app runs. A goal that is there but not built yet is no miss, and what a variable will hold isn't looked for. A call by a variable is checked by its `allow` list: each listed name is looked for as a written one is, and a call that has no list it can be held to is warned about under the key it will stop with at run (`AllowMissing`, `AllowNotWritten`, `ParentGoalNotWritten`; `action.Unlisted`, `goal/step/action/this.Callee.cs`). It is a warning and no refusal: `Allow=%answer.names%` is the honest code for what such a step says, and a writer asked again would drop the list or make one up. While a file holds such a call, `GoalUnreached` is silent about it, since what the call may run isn't known.
 
 ## The decider's stage 2 is told the variables' types
 

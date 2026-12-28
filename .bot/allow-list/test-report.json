@@ -1,0 +1,30 @@
+{
+  "tester": "tester",
+  "branch": "allow-list",
+  "timestamp": "2026-12-28T19:27:32Z",
+  "tested_version": "v2",
+  "test_run": {
+    "csharp": {
+      "total": 11135,
+      "failed": 1
+    },
+    "plang": {
+      "total": 443,
+      "passed": 442,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "findings": [
+    {
+      "id": 3,
+      "severity": "minor",
+      "type": "edge-case",
+      "issue": "build warns AllowMissing and says add allow for a started plangs goal named by a variable, which allow cannot fix",
+      "impact": "misleading advice",
+      "suggestion": "warn with the runs words"
+    }
+  ],
+  "verdict": "approved",
+  "summary": "v1 reds fixed; new cases hold."
+}

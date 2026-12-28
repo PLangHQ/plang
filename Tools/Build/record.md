@@ -752,3 +752,5 @@ of one goal are 5 rows.
 | 2026-12-28 | kept-values | afecfc008 | the 8 changed kept-values goals and start, rebuilt | ? | 2 | 0 | 2 | ? culture and path: the step compares "%back%" (quoted, to compare its text) and the writer built Actual=%back%, the value itself; steps not counted |
 | 2026-12-28 | kept-values | 6e2e0490e | signature, culture and path tests rebuilt | ? | 0 | 0 | 0 | ? steps not counted; built as worded, first answers |
 | 2026-12-28 | kept-values | c0dc27607 | culture and path tests with an if before the type is asked | ? | 0 | 0 | 0 | ? steps not counted; as worded, first answers |
+| 2026-12-28 | allow-list | 2fe3e5220 (scratch app) | goal.call Allow: 10 call steps in English and Icelandic (LEN, LIS), 20 builds each, after the teaching | 400 | 0 | 0 | 0 | allow / only / one of / a folder: the list as written; call %name%: no Allow 40/40; allow %names%: Allow=%names% 40/40; only if: a condition. before the teaching, 2 builds each, also all right |
+| 2026-12-28 | allow-list | 2fe3e5220 | test/plan/allow-list (8 goals), module/goal/dynamic (2), ASentGoal_IsNotRun | ? | 0 | 0 | 0 | ? steps not counted; built as worded, first answers |

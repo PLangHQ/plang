@@ -136,7 +136,7 @@
     },
     {
       "index": 2,
-      "text": "call %body.a%, on error call Refused",
+      "text": "call %body.a%, allow There, on error call Refused",
       "line": {
         "number": 5,
         "indent": 0
@@ -166,6 +166,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Allow",
+              "type": {
+                "name": "list",
+                "kind": "text"
+              },
+              "value": ["There"]
             }
           ]
         },
@@ -356,9 +364,65 @@
       ],
       "visibility": "Private",
       "hash": "a683428f28a8c3863efa6e9b55415d79e3e5cdeaf8c3c9e18f5454bd12f2cb18"
+    },
+    {
+      "name": "There",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %there% = true",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%there%",
+                  "variable": [
+                    {
+                      "text": "%there%",
+                      "code": [
+                        {
+                          "variable": "there"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": true
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "5de4a7240714c0272630873132ae5bf32d290d3fd44fd1cec5b724a649825cbe"
     }
   ],
   "visibility": "Public",
   "file": "ASentGoal_IsNotRun.test.goal",
-  "hash": "717b62074030790630282d88b453dfc00a9302a6950caeee7fc96fca368da1c9"
+  "hash": "76a4f01700103c6b910259ff8a50ed1068a6c76ff2dc66a5be887264426eb298"
 }

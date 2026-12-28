@@ -1,0 +1,10 @@
+Start
+- file.read(Path="n.json"); variable.set(Name=%cfg%, Value=%!data%)
+- list.range(From=1, To=%cfg.n%); variable.set(Name=%reads%, Value=%!data%)
+- loop.foreach(Collection=%reads%, Item=%r%, Parallel={"cpu":8}); goal.call(Name="Read"); variable.set(Name=%reading%, Value=%!data%)
+- task.wait(Task=%reading%)
+- output.write(Data="done %cfg.n%")
+
+Read
+- file.read(Path="orders.json"); variable.set(Name=%seen%, Value=%!data%)
+- variable.set(Name=%c%, Value=%seen.count%)
