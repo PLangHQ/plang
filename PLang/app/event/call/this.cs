@@ -56,9 +56,9 @@ public sealed class @this : global::app.@event.@this
     internal override async Task<global::app.data.@this> Start(global::app.type.item.@this item,
         global::app.data.@this result, global::app.actor.context.@this context)
     {
-        var data = action["action"]?.Data(context);
-        if (data == null || await data.Value<global::app.goal.step.action.@this>() is not { } call)
-            return data?.Error != null ? data : context.Error(new global::app.error.@this(
+        var property = action["action"]?.Data(context);
+        if (property == null || await property.Value<global::app.goal.step.action.@this>() is not { } call)
+            return property?.Error != null ? property : context.Error(new global::app.error.@this(
                 $"the event made by '{action.Step?.Text}' runs no action", "EventNoAction", 400));
         if (call["name"]?.Value is not { } value)
             return context.Error(new global::app.error.@this(
@@ -85,8 +85,8 @@ public sealed class @this : global::app.@event.@this
         running.Properties.Set("data", result.Peek());
 
         // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers
-        var came = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
-        await using var frame = context.call.Push([came], await context.call.Setting());
+        var data = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
+        await using var frame = context.call.Push([data], await context.call.Setting());
         frame.Event = running;
         return await composed.Start(context);
     }

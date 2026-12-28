@@ -103,6 +103,28 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Stops(result, "%nme%");
     }
 
+    // C# breaking while the event's %!data% is made is the action's failure, as in its own run: its on error takes it
+    [Test]
+    public async Task ACSharpFaultAsTheEventsDataIsMade_IsTakenByTheActionsOnError()
+    {
+        await Goal("Check", "output.write(Data=\"checked;\")");
+        Listen();
+        await Ctx.Variable.Set("bad", new Faulty(App.type.list["item"]));
+
+        await Succeeds(Before("file.save", "Check"),
+            "file.save(Path=\"/out.txt\", Value=%bad.part%); on.error(Recovery=[output.write(Data=%!error.message%)])");
+
+        await Assert.That(Output).Contains("made-up fault").And.DoesNotContain("checked;");
+        await Assert.That(Ctx.call.Audit.Any(error => error.Message.Contains("made-up fault"))).IsTrue();
+    }
+
+    // breaks as a member of it is read
+    private sealed class Faulty(global::app.type.@this type) : global::app.type.item.@this(type)
+    {
+        public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
+            => throw new InvalidOperationException("made-up fault");
+    }
+
     [Test]
     public async Task APropertyThatIsAFile_IsNotOpenedByAnEventThatDoesNotReadIt()
     {

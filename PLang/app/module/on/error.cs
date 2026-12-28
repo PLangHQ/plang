@@ -131,8 +131,8 @@ public partial class OnError : IContext, IClause, IAction
     // finds the same.
     private async Task<global::app.data.@this> Recover(global::app.goal.step.action.list.@this recovery, actor.context.@this context)
     {
-        var found = await context.Variable.Get("!data");
-        await using var frame = context.call.Push([found.Copy("!data")], await context.call.Setting());
+        var data = await context.Variable.Get("!data");
+        await using var frame = context.call.Push([data.Copy("!data")], await context.call.Setting());
         return await recovery.Start(context);
     }
 
