@@ -4187,6 +4187,7 @@ action file.save
 
 action goal.call
   Name : goal required
+  Allow : list<text>
   Parameter : list
   Actor : choice<actor>
   Parallel : parallel

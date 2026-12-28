@@ -1,5 +1,5 @@
 / call goal by variable name
 Start
 - set %goalName% = "TargetGoal"
-- call %goalName%
+- call %goalName%, allow TargetGoal
 - assert %dynamicResult% equals "reached"

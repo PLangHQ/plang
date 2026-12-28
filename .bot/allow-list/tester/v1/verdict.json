@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "8 new C# reds (calls by variable without allow, and a context field on goal.pattern); the three developer cases hold." }

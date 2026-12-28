@@ -17,6 +17,12 @@ public partial class Call : IContext
     /// goal this call sits in.</summary>
     public partial data.@this<global::app.goal.@this> Name { get; init; }
 
+    /// <summary>The goals this step may call, each by its name as <see cref="Name"/> is written, or a folder of them
+    /// (<c>/shop/*</c>). Written in the step, never in a variable. The name picks from them, and a step that has them is
+    /// always held to them; one whose goal is named by a %variable% needs them. Names, never goals: a goal is found when
+    /// the step runs, and the <c>.pr</c> keeps what the step wrote.</summary>
+    public partial data.@this<global::app.type.item.list.@this<global::app.type.item.text.@this>>? Allow { get; init; }
+
     /// <summary>The parameters — one named, typed row each, bound as a variable of that name in the
     /// called goal.</summary>
     [global::app.Attributes.Records]
@@ -56,9 +62,12 @@ public partial class Call : IContext
 
     public async Task<data.@this> Start()
     {
-        // The goal is the one the name selects, as seen from the goal this call sits in; a %variable% name selects
-        // here, in the caller's context.
-        return await Name.Use(async goal =>
+        // A name written out in a step with no list selects its goal, as seen from the goal this call sits in; any
+        // other is held to the step's list. A call composed with its goal (an event's) had it picked where it was bound.
+        var name = __action != null && Name.Peek() is not global::app.goal.@this
+            && (Allow is { IsInitialized: true } || Name.HasVariable)
+            ? await __action.Pick(Context, Context.App.goal.list, __action.Step?.Goal) : Name;
+        return await name.Use(async goal =>
         {
             // the actor named runs it; none named, this one — to its end, or in parallel as one of its tasks, in a
             // context of its own whose first frame keeps every write the task makes and reads through to the frame

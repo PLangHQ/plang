@@ -275,7 +275,7 @@ public class PickOptionTests : System.IAsyncDisposable
             ("s0_goal.call", Yes(0.99)),
             ("s0_@option.goal.call.Name", Choice("Page"))), [], Ctx);
 
-        await Assert.That(call.Pick.Formal!).Contains("goal.call(Name, Parameter?, Actor?, Parallel?)");
+        await Assert.That(call.Pick.Formal!).Contains("goal.call(Name, Allow?, Parameter?, Actor?, Parallel?)");
     }
 
     // issue 36: the variable an action binds when the step names none (foreach's %item%) is never offered — choosing it

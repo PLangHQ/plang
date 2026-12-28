@@ -33,13 +33,13 @@ That is what was seen, in one build. The module's teaching (`os/system/modules/g
 
 ```plang
 - set %which% = "Pick"
-- call %which%
+- call %which%, allow Pick
 
 Pick
 - write out "picked"
 ```
 
-Output: `picked`. (`test/module/goal/dynamic` passes too.)
+The step prints `picked`. The `allow` list is needed: see [calling a goal by a name in a variable](calling-goals.md#call-a-goal-by-a-name-in-a-variable).
 
 ## A goal that does not exist
 

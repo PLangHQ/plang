@@ -60,17 +60,16 @@ public sealed class @this : global::app.@event.@this
         if (property == null || await property.Value<global::app.goal.step.action.@this>() is not { } call)
             return property?.Error != null ? property : context.Error(new global::app.error.@this(
                 $"the event made by '{action.Step?.Text}' runs no action", "EventNoAction", 400));
-        if (call["name"]?.Value is not { } value)
+        if (call["name"]?.Value == null)
             return context.Error(new global::app.error.@this(
                 $"the event made by '{action.Step?.Text}' runs {call.Module.Name}.{call.Name}: on.event runs a goal call", "EventNoGoalCall", 400));
 
         // the goal it calls is found where it was bound: in its own app, from the goal its step sits in — never one the
         // running app, or the running goal's folder, would find first. Its name is read as written (a %variable% in it
-        // here, where the moment came, as its parameters are), never selected as a goal in the running context.
-        var name = new global::app.data.@this("name", value, context: context);
-        var called = (await name.Value())?.ToString() ?? "";
-        var goal = await Actor.App.goal.list.Find(called, action.Step?.Goal);
-        if (!goal.Success) return goal;
+        // here, where the moment came, as its parameters are), and held to the call's list of goals, when it has one or
+        // needs one, never selected as a goal in the running context.
+        var goal = await call.Pick(context, Actor.App.goal.list, action.Step?.Goal);
+        if (!goal.Success || goal.Exits) return goal;
         // the call as it was written, whole — every property its step gave it (its parameters, its actor, whether it runs
         // on its own) and what its build froze — with only the goal it names found here: the seed holds the name alone
         var composed = new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(context) { Name = goal }, context)

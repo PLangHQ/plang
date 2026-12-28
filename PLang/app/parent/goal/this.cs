@@ -17,6 +17,8 @@ public sealed class @this : global::app.goal.@this
         _parent = parent;
     }
 
+    internal override bool IsRemote => true;
+
     /// <summary>Up the link with <paramref name="parameters"/>: the parent runs its goal, and its answer is this one's.</summary>
     public override Task<global::app.data.@this> Start(global::app.actor.context.@this context, IEnumerable<global::app.data.@this>? parameters)
         => _parent.Run(Name, parameters ?? [], context);

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %goalName% = \"TargetGoal\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -59,9 +60,10 @@
     },
     {
       "index": 1,
-      "text": "call %goalName%",
+      "text": "call %goalName%, allow TargetGoal",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -85,6 +87,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Allow",
+              "type": {
+                "name": "list",
+                "kind": "text"
+              },
+              "value": ["TargetGoal"]
             }
           ]
         }
@@ -94,7 +104,8 @@
       "index": 2,
       "text": "assert %dynamicResult% equals \"reached\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -131,9 +142,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/goal/dynamic/GoalCallDynamic.test.goal",
-  "prPath": "/module/goal/dynamic/.build/goalcalldynamic.test.pr",
-  "hash": "436cbd6a8bad9114308038127dac9c59e7e551e4c2ffcdb323bc66cb6d37edb5"
+  "file": "GoalCallDynamic.test.goal",
+  "hash": "0051ea76f45ec5a11613b26898ed2763883f84884a2570ee02498bdfe024764f"
 }

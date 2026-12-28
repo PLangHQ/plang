@@ -71,6 +71,9 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
 | 2026-12-28 | read-memory | 114f63daa (read-memory-review, on planghost: another machine, times not comparable) | 2.52 | - | - | 0.68 ms, 206 KB | 15.12 ms, 3590 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-28 |  | f3457b39d (allow-base) | 59.01 | - | - | 4.19 ms, 206 KB | 80.86 ms, 3597 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-28 | allow-list | c8768c0d3 (allow-tip2) | 53.80 | - | - | 4.57 ms, 208 KB | 93.50 ms, 3610 KB | 1.6 → 2.1 → 2.2 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-28 | allow-list | c8768c0d3 (allow-list) | 59.89 | - | - | 1.82 ms, 208 KB | 57.66 ms, 3608 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-28 | runtime2 | 4aee30b31 (json-base-sweep) | 2.67 | - | - | - | - | - | - | - | 131.2 s (red: Modules) | - | - |
 | 2026-12-28 | runtime2 | 4aee30b31 (json-base-ab2) | 2.28 | - | - | 1.09 ms, 206 KB | 27.57 ms, 3614 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-28 | runtime2 | 4aee30b31 (json-base-ab1) | 2.99 | - | - | 1.02 ms, 208 KB | 30.22 ms, 3609 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
