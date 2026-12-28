@@ -130,3 +130,8 @@ Run: `./dev.sh test SavedDataTests`, 9 total, 0 failed.
    saw bad and went good 4, same 12 of 20. So a value worked out at each read is read twice and the two differ at random.
 Meaning: the file case is safe as the code stands once opened; a value worked out at each read (random, %Now%, %GUID%) is not,
 and decision 15 (the action runs with the value the event was shown) is what closes it.
+
+## Closed: decision 25 (Ingi, with Addendum 4 in hand)
+`random`, `%GUID%` and `%Now%` are new at each read, for the event and for the action. The medium of finding 3 is closed as
+**accepted risk**: an event can't check a value that is new at each read, in an app someone else wrote (the docs say it).
+A file never was the problem. Verdict stays pass.
