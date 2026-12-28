@@ -211,9 +211,9 @@ public class DataBuildTests : RefusedAnswerBuildTests
         => await Assert.That(await Taken([step, "write out \"b\""], [action, Said], [action, Said])).IsTrue();
 
     // whether the calculation is used isn't known while the step after it has no code, so it is asked again beside that
-    // step, and the writer told why: never accepted and then refused when nobody can answer
+    // step: never accepted and then refused when nobody can answer
     [Test]
-    public async Task ACalculationBeforeAStepTheAnswerLeftOut_IsAskedAgainWithIt_AndTheWriterToldWhy()
+    public async Task ACalculationBeforeAStepTheAnswerLeftOut_IsAskedAgainWithIt_NotYetCalledUnused()
     {
         _possible = ["s0_variable.set"];
 
@@ -223,7 +223,9 @@ public class DataBuildTests : RefusedAnswerBuildTests
 
         await Assert.That(taken).IsFalse();
         await Assert.That(_written).IsEqualTo(2);
-        await Assert.That(_requests[1]).Contains("used by nothing");
+        // not yet known to be unused, so not said to be; the words for that are pinned where it is known
+        // (ACalculationNothingReads). Step 0 asked again is what lets the set be added
+        await Assert.That(_requests[1]).DoesNotContain("used by nothing");
         await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
     }
 
