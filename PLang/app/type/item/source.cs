@@ -373,10 +373,15 @@ public class source : @this
     public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
     {
         if (HasVariable || _read?.TryGetValue(context, out _) == true) return null;
-        var read = new global::app.data.@this("", this, context: context);
+        // Read off a copy that holds no table: what is read holds what it came from, and were that this source, a living
+        // context would keep the source whose table holds the value, for good when the write never comes (a cancelled
+        // one, bytes that land as they are).
+        var copy = (source)Retype(Type);
+        copy._read = null;
+        var read = new global::app.data.@this("", copy, context: context);
         var value = await read.Value();
         if (!read.Success) return read.Error;
-        if (!ReferenceEquals(value, this))
+        if (!ReferenceEquals(value, copy))
             System.Threading.LazyInitializer.EnsureInitialized(ref _read).AddOrUpdate(context, value);
         return null;
     }
