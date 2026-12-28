@@ -220,8 +220,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             var unused = code.Unused(used: true).ToList();
             foreach (var action in code.Unused(used: next == null || next.Uses()))
             {
-                // the step may take the set it is told to add, whether the decider picked it or not
-                this[i].Pick.Allow("variable.set");
+                this[i].Pick.Keep();
                 var answer = $"what {action.Module.Name}.{action.Name} answers";
                 Refuse(i, new global::app.error.@this(
                     (next is { CountRaw: 0 } && !unused.Any(known => ReferenceEquals(known, action))

@@ -141,12 +141,18 @@ public sealed class @this
         return null;
     }
 
-    // The actions the build told the writer to add to the step.
-    private readonly HashSet<string> _allowed = new();
+    // Whether the build told the writer to keep what the step calculates with a set.
+    private bool _keeps;
 
-    /// <summary>The step may run <paramref name="action"/>, whatever the decider said of it: a refusal tells the writer to
-    /// add it, so the answer that does is neither refused for it nor asked about it.</summary>
-    internal void Allow(string action) => _allowed.Add(action);
+    /// <summary>The step may keep what it calculates with a <c>variable.set</c>, whatever the decider said of that action:
+    /// a refusal tells the writer to add it. Whether the step's words change the variable it writes is asked instead
+    /// (<see cref="global::app.goal.step.question.variable.@this"/>).</summary>
+    internal void Keep() => _keeps = true;
+
+    // Whether a main action is a set that keeps the answer of the one before it.
+    private bool IsKept(global::app.goal.step.action.@this action)
+        => action.Module.Name == "variable" && action.Name == "set"
+           && string.Equals(action["Value"]?.Value?.ToString()?.Trim('%', '"'), "!data", StringComparison.OrdinalIgnoreCase);
 
     // Every action in the code, wherever it sits: the step's actions, the actions they hold, their
     // clauses' recovery, their bodies.
@@ -258,10 +264,14 @@ public sealed class @this
         // each action the code runs that the decider didn't list, by its place: one inside another action is refused, any
         // other is asked about
         var body = code.Items().SelectMany(a => a.Child.Items()).SelectMany(c => c.Code.Own);
-        var placed = code.Items().Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
+        // a set the writer was told to add is asked about by the variable it writes
+        var kept = _keeps && _listed.All(l => l.Name != "variable.set") ? code.Items().Where(IsKept).ToList() : [];
+        foreach (var name in kept.Select(a => a["Name"]?.Value?.ToString()?.Trim('%', '"')).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+            question.Add(new global::app.goal.step.question.variable.@this(i, $"%{name}%", _step.Text, line));
+        var placed = code.Items().Except(kept).Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
             .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
             .Concat(Held(code.Items()).Where(h => h.Action != "goal.call"));
-        foreach (var (action, place) in placed.Distinct().Where(p => !_allowed.Contains(p.Action) && _listed.All(l => l.Name != p.Action)))
+        foreach (var (action, place) in placed.Distinct().Where(p => _listed.All(l => l.Name != p.Action)))
         {
             var why = $"{action} isn't one of step {i}'s actions ({string.Join(", ", _listed.Select(l => l.Name))})";
             if (place == Place.Inside) refused.Add(why);
