@@ -14,7 +14,7 @@ A program keeps data in files with the [file module](../os/system/modules/file/s
 - append %order% to 'orders.jsonl'
 ```
 
-`append` adds exactly what is given, with no line break of its own: two of the first step give `startedstarted`. Say `append line` for a line break after it, or say what goes before or after (`with " - " before it`). A `.jsonl` file gets a line for each value by itself, so it is the file for a list that grows. `append` to a `.json` file adds to the list in it, so the file stays valid JSON.
+`append` adds exactly what is given, with no line break of its own: two of the first step give `startedstarted`. Say `append line` for a line break after it, or say what goes before or after (`with " - " before it`). A `.jsonl` file gets a line for each value by itself. `append` to a `.json` file adds to the list in it, so the file stays valid JSON.
 
 ```plang
 - append %order% to 'orders.json'
