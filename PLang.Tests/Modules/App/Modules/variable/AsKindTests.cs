@@ -96,6 +96,7 @@ public class AsKindTests : NeverSetFixture
     [Test]
     [Arguments(TooLarge, Decimal, null)]
     [Arguments("3.5", Int, "FractionalToInteger")]
+    [Arguments("-5", "{name: \"number\", kind: \"uint\"}", "NumberOutOfRange")]
     public async Task ALiteralThatDoesntFitTheKind_IsRefusedAtBuild(string literal, string type, string? key)
     {
         var goal = await Read(App, await Pr(literal, As("n", "777.25", type)));
@@ -113,6 +114,7 @@ public class AsKindTests : NeverSetFixture
     [Test]
     [Arguments(TooLarge, Decimal, null)]
     [Arguments("3.5", Int, "FractionalToInteger")]
+    [Arguments("-5", "{name: \"number\", kind: \"uint\"}", "NumberOutOfRange")]
     public async Task AVariableThatDoesntFitTheKind_StopsTheStep_AndSetsNothing(string held, string type, string? key)
     {
         var result = await Run($"variable.set(Name=%from%, Value={held})", As("n", "%from%", type));

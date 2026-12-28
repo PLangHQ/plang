@@ -191,9 +191,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                     $"Cannot convert {raw?.GetType().Name} to number.", "NumberConversionFailed", 400));
                 return null;
             }
-            // a decimal is made from the characters a number was read from, when it has them: the double they read as
-            // holds fewer digits
-            if (kind is kind.@decimal.@this && (raw as @this)?.Written is { } written) return Typed(written);
             try { return Typed(kind.Create(value)); }
             // a value the kind can't hold (a fraction as an integer kind, NaN) says why under its own key
             catch (global::app.error.AppException e)
@@ -203,7 +200,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             }
             catch (System.OverflowException e)
             {
-                data.Fail(new global::app.error.@this($"{value} doesn't fit in a number of kind '{named}'", "NumberTooLarge", 400) { Exception = e });
+                data.Fail(new global::app.error.@this($"{value} doesn't fit in a number of kind '{named}'", "NumberOutOfRange", 400) { Exception = e });
                 return null;
             }
             catch (System.Exception e) when (e is System.InvalidCastException or System.FormatException)
@@ -225,8 +222,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             : number;
     }
 
-    // The decimal the characters this number was read from say (a step's 3.10); null when it was read from none, or a
-    // decimal can't hold what they say.
+    // The decimal the characters this number was read from say (a step's 3.10; the double they read as holds fewer
+    // digits); null when it was read from none, or a decimal can't hold what they say.
     private decimal? Written
     {
         get
@@ -241,14 +238,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The CLR exit door — number hands its own boxed backing; the
     /// tower's loss policy applies first: a fractional value narrowing to an
     /// integral target is an ERROR (state intent with math.round/floor), never
-    /// a silent round/truncate.</summary>
+    /// a silent round/truncate. A decimal is made from the characters the number
+    /// was read from, when it has them.</summary>
     internal override object? Clr(System.Type target)
     {
         if ((target == typeof(int) || target == typeof(long) || target == typeof(short)
              || target == typeof(byte) || target == typeof(sbyte) || target == typeof(uint)
              || target == typeof(ulong) || target == typeof(ushort) || target == typeof(BigInteger))
             && HasFraction) throw Fractional();
-        return target == typeof(decimal) ? ToDecimal() : ClrConvert(_value, target);
+        return target == typeof(decimal) ? Written ?? ToDecimal() : ClrConvert(_value, target);
     }
 
     private bool HasFraction => Cat switch
@@ -323,7 +321,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         try { return AsDecimal(); }
         catch (System.OverflowException ex)
         {
-            throw new global::app.error.AppException($"number {ToString()} is too large for a decimal", ex, "NumberTooLarge", 400);
+            throw new global::app.error.AppException($"number {ToString()} is too large for a decimal", ex, "NumberOutOfRange", 400);
         }
     }
 

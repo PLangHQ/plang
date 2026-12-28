@@ -200,7 +200,7 @@ A number with a decimal point written in a step (`0.24`) is a `double`. For exac
 
 (`test/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal.test.goal`)
 
-`as` gives the kind it names, or it stops: `set %n% = 3.5 as int` stops with `FractionalToInteger` (round it first), and a number too large for the kind stops with `NumberTooLarge`. A number written in the step is refused when it is built, one in a variable when it runs. Written in a step, a decimal keeps every digit; read from json it is exact up to 15 digits.
+`as` gives the kind it names, or it stops: `set %n% = 3.5 as int` stops with `FractionalToInteger` (round it first), and a number the kind can't hold, too large or `-5 as uint`, stops with `NumberOutOfRange`. A number written in the step is refused when it is built, one in a variable when it runs. Written in a step, a decimal keeps every digit; read from json it is exact up to 15 digits.
 
 ## Number Policy
 
@@ -213,7 +213,7 @@ Two axes — `Overflow` and `Precision` — control what math does in edge cases
 
 ### Precision (Decimal × Double mix)
 
-- **Decimal** *(default)* — a `decimal`; stops if the double is NaN or Infinity (`NumberNotFinite`), or too large for a decimal (`NumberTooLarge`).
+- **Decimal** *(default)* — a `decimal`; stops if the double is NaN or Infinity (`NumberNotFinite`), or too large for a decimal (`NumberOutOfRange`).
 - **Double** — a `double`, which holds about 15 digits.
 - **Error** — stops with `PrecisionMixRequiresChoice`.
 
