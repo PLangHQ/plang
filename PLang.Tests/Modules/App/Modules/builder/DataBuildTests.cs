@@ -196,6 +196,22 @@ public class DataBuildTests : RefusedAnswerBuildTests
         await Assert.That(Steps()![0]!["code"]?.ToJsonString() ?? "").DoesNotContain("\"set\"");
     }
 
+    // a set of one the step doesn't name is refused as that alone: the step doesn't read it, so nothing is asked of it
+    [Test]
+    public async Task ASetOfAVariableTheStepDoesNotName_IsRefusedAsThat_AndNotAsked()
+    {
+        const string sum = "math.add(A=%price%, B=%tax%)", into = sum + "; variable.set(Name=%result%, Value=%!data%)";
+        Certain([sum, Said], [into, Said]);
+        _answer = [$"[0] {sum}\n[1] {Said}", $"[0] {into}\n[1] {Said}"];
+
+        var built = await Build("Start\n- add %price% and %tax%\n- write out \"b\"\n");
+
+        await built.IsFailure();
+        await Assert.That(Causes(built.Error!).Any(cause => cause.Message.Contains("%result% isn't in the step"))).IsTrue();
+        await Assert.That(Causes(built.Error!).Any(cause => cause.Message.Contains("only reads —"))).IsFalse();
+        await Assert.That(_says.Any(says => says.Contains(Changes))).IsFalse();
+    }
+
     [Test]
     public async Task ACalculationTheSetAfterItKeeps_IsTaken()
         => await Assert.That(await Taken(["divide %price% by 2", "write out \"b\""], [Kept, Said], [Kept, Said])).IsTrue();

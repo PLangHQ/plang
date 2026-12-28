@@ -262,7 +262,10 @@ public sealed class @this
         // a set the writer was told to add is asked about by the variable it writes
         var kept = _keeps && _listed.All(l => l.Name != "variable.set") ? code.Items()
             .Where(a => a.Module.Name == "variable" && a.Name == "set" && code.Uses(a) && a["Name"]?.Value is { IsVariable: true }).ToList() : [];
-        foreach (var name in kept.Select(a => a["Name"]!.Value!.Variable[0].Text).Distinct(StringComparer.OrdinalIgnoreCase))
+        // one of the program's the step doesn't name is refused as such, so nothing is asked of it
+        foreach (var name in kept.Select(a => a["Name"]!.Value!.Variable[0])
+                     .Where(v => !v.Code.Root.IsProgram || Placed().Any(p => p.Variable.Equals(v))).Select(v => v.Text)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
             question.Add(new global::app.goal.step.question.variable.@this(i, name, _step.Text, line));
         var placed = code.Items().Except(kept).Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
             .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
