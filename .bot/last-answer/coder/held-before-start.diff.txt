@@ -1,0 +1,349 @@
+diff --git a/PLang.Tests/Modules/App/Modules/event/EventDataTests.cs b/PLang.Tests/Modules/App/Modules/event/EventDataTests.cs
+index 0a9bf9f0c..306320707 100644
+--- a/PLang.Tests/Modules/App/Modules/event/EventDataTests.cs
++++ b/PLang.Tests/Modules/App/Modules/event/EventDataTests.cs
+@@ -103,6 +103,56 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
+         await Stops(result, "%nme%");
+     }
+ 
++    // C# breaking while the event's %!data% is made is the action's failure, as in its own run: its on error takes it
++    [Test]
++    public async Task ACSharpFaultAsTheEventsDataIsMade_IsTakenByTheActionsOnError()
++    {
++        await Goal("Check", "output.write(Data=\"checked;\")");
++        Listen();
++        await Ctx.Variable.Set("bad", new Faulty(App.type.list["item"]));
++
++        await Succeeds(Before("file.save", "Check"),
++            "file.save(Path=\"/out.txt\", Value=%bad.part%); on.error(Recovery=[output.write(Data=%!error.message%)])");
++
++        await Assert.That(Output).Contains("made-up fault").And.DoesNotContain("checked;");
++        await Assert.That(Ctx.call.Audit.Any(error => error.Message.Contains("made-up fault"))).IsTrue();
++    }
++
++    // breaks as a member of it is read
++    private sealed class Faulty(global::app.type.@this type) : global::app.type.item.@this(type)
++    {
++        public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
++            => throw new InvalidOperationException("made-up fault");
++    }
++
++    // C#'s own events (debug's, the test runner's) ask for nothing, so nothing of the action is read for them
++    [Test]
++    public async Task ACSharpEventBeforeAnAction_ReadsNothingOfIt()
++    {
++        var writes = new Counted(App.type.list["item"]);
++        await Ctx.Variable.Set("counted", writes);
++        var seen = 0;
++        await Ctx.Actor.@event.Add(new global::app.@event.code.@this(App.Module("file")["save"]!, "start", global::app.@event.When.before,
++            (_, result, _) => { seen = writes.Count; return Task.FromResult(result); }, Ctx.Actor, global::app.@event.code.@this.Always));
++
++        await Succeeds("file.save(Path=\"/out.txt\", Value=\"a %counted%\")");
++
++        await Assert.That(seen).IsEqualTo(0);
++        await Assert.That(writes.Count).IsGreaterThan(0).Because("the save itself reads it");
++    }
++
++    private sealed class Counted(global::app.type.@this type) : global::app.type.item.@this(type)
++    {
++        public int Count;
++
++        protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
++        {
++            Count++;
++            writer.String("counted");
++            return default;
++        }
++    }
++
+     [Test]
+     public async Task APropertyThatIsAFile_IsNotOpenedByAnEventThatDoesNotReadIt()
+     {
+diff --git a/PLang/app/event/call/this.cs b/PLang/app/event/call/this.cs
+index 0831c1a0b..4e64356a9 100644
+--- a/PLang/app/event/call/this.cs
++++ b/PLang/app/event/call/this.cs
+@@ -54,11 +54,12 @@ public sealed class @this : global::app.@event.@this
+     internal override bool IsSaved => true;
+ 
+     internal override async Task<global::app.data.@this> Start(global::app.type.item.@this item,
+-        global::app.data.@this result, global::app.actor.context.@this context)
++        global::app.data.@this result, global::app.actor.context.@this context,
++        Func<global::app.actor.context.@this, Task<global::app.data.@this>>? given = null)
+     {
+-        var data = action["action"]?.Data(context);
+-        if (data == null || await data.Value<global::app.goal.step.action.@this>() is not { } call)
+-            return data?.Error != null ? data : context.Error(new global::app.error.@this(
++        var property = action["action"]?.Data(context);
++        if (property == null || await property.Value<global::app.goal.step.action.@this>() is not { } call)
++            return property?.Error != null ? property : context.Error(new global::app.error.@this(
+                 $"the event made by '{action.Step?.Text}' runs no action", "EventNoAction", 400));
+         if (call["name"]?.Value is not { } value)
+             return context.Error(new global::app.error.@this(
+@@ -79,14 +80,22 @@ public sealed class @this : global::app.@event.@this
+             Default = call.Default,
+         };
+ 
++        // before a start, what the item was given is made here, in its own flow, before the call's frame; when it can't be,
++        // the start fails with why
++        if (given != null)
++        {
++            result = await given(context);
++            if (!result.Success) return result;
++        }
++
+         // a property holds a value, never a Data — the value so far; a failed result is %!error%
+         var running = new global::app.data.@this("!event", this, context: context);
+         running.Properties.Set("item", item);
+         running.Properties.Set("data", result.Peek());
+ 
+         // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers
+-        var came = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
+-        await using var frame = context.call.Push([came], await context.call.Setting());
++        var data = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
++        await using var frame = context.call.Push([data], await context.call.Setting());
+         frame.Event = running;
+         return await composed.Start(context);
+     }
+diff --git a/PLang/app/event/clause/this.cs b/PLang/app/event/clause/this.cs
+index 7f0abe925..084f8d2a9 100644
+--- a/PLang/app/event/clause/this.cs
++++ b/PLang/app/event/clause/this.cs
+@@ -47,7 +47,8 @@ public sealed class @this : global::app.@event.@this
+     internal override bool IsInheritable => _sub == global::app.@event.Sub.inherit;
+ 
+     internal override async Task<global::app.data.@this> Start(global::app.type.item.@this item,
+-        global::app.data.@this result, global::app.actor.context.@this context)
++        global::app.data.@this result, global::app.actor.context.@this context,
++        Func<global::app.actor.context.@this, Task<global::app.data.@this>>? given = null)
+     {
+         // the action whose moment came is the one running: its frame is the current one for its whole run
+         if (context.call.Current is not { Action: { } running } frame) return result;
+diff --git a/PLang/app/event/code/this.cs b/PLang/app/event/code/this.cs
+index 28dfae8bf..e5528df8a 100644
+--- a/PLang/app/event/code/this.cs
++++ b/PLang/app/event/code/this.cs
+@@ -23,7 +23,8 @@ public sealed class @this : global::app.@event.@this
+     }
+ 
+     internal override System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.type.item.@this item,
+-        global::app.data.@this result, global::app.actor.context.@this context)
++        global::app.data.@this result, global::app.actor.context.@this context,
++        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>>? given = null)
+     {
+         if (!_filter(item, context)) return System.Threading.Tasks.Task.FromResult(result);
+         return _handler(item, result, context);
+diff --git a/PLang/app/event/inherited/this.cs b/PLang/app/event/inherited/this.cs
+index e76f15ef4..54a055a1c 100644
+--- a/PLang/app/event/inherited/this.cs
++++ b/PLang/app/event/inherited/this.cs
+@@ -26,8 +26,9 @@ public sealed class @this : global::app.@event.@this
+ 
+     // it runs the maker's: its call is found in the maker's app (the call event's own Start)
+     internal override System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.type.item.@this item,
+-        global::app.data.@this result, global::app.actor.context.@this context)
+-        => _event.Start(item, result, context);
++        global::app.data.@this result, global::app.actor.context.@this context,
++        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>>? given = null)
++        => _event.Start(item, result, context, given);
+ 
+     /// <summary>The maker's policy: a sub app never takes it off.</summary>
+     public override void Remove()
+diff --git a/PLang/app/event/on/before.cs b/PLang/app/event/on/before.cs
+index 9944cc1f8..d45e3cbee 100644
+--- a/PLang/app/event/on/before.cs
++++ b/PLang/app/event/on/before.cs
+@@ -20,16 +20,19 @@ public sealed class before : side
+     /// <summary>Starts each event, in the order bound, for <paramref name="item"/>, handed <paramref name="about"/> (what
+     /// the moment is about to do: a set's value, a load's .pr), else a plain success. A failure or a Handled answer stops
+     /// it and is the answer; else <paramref name="about"/> passes on. Null when nothing is bound — nothing said, nothing
+-    /// made.</summary>
++    /// made. <paramref name="given"/> makes what the item was given (an action's properties, what a goal was called with):
++    /// only an event that reads it asks, so C#'s own events make nothing.</summary>
+     public System.Threading.Tasks.ValueTask<global::app.data.@this?> Start(global::app.type.item.@this item,
+-        global::app.actor.context.@this context, global::app.data.@this? about = null)
++        global::app.actor.context.@this context, global::app.data.@this? about = null,
++        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>>? given = null)
+     {
+         var events = Events;
+-        return events.Length == 0 ? default : Run(events, item, context, about);
++        return events.Length == 0 ? default : Run(events, item, context, about, given);
+     }
+ 
+     private async System.Threading.Tasks.ValueTask<global::app.data.@this?> Run(global::app.@event.@this[] events,
+-        global::app.type.item.@this item, global::app.actor.context.@this context, global::app.data.@this? about)
++        global::app.type.item.@this item, global::app.actor.context.@this context, global::app.data.@this? about,
++        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>>? given)
+     {
+         events = await Running(events, context);
+         if (events.Length == 0) return null;
+@@ -39,7 +42,7 @@ public sealed class before : side
+             // an event already running in this flow is passed by: what it starts has reached its moment again
+             using var run = context.Enter(@event);
+             if (run == null) continue;
+-            var answer = await @event.Start(item, result, context);
++            var answer = await @event.Start(item, result, context, given);
+             if (!answer.Success || answer.Handled) return answer;
+         }
+         return result;
+diff --git a/PLang/app/event/this.cs b/PLang/app/event/this.cs
+index f5e975472..e3bfd2a94 100644
+--- a/PLang/app/event/this.cs
++++ b/PLang/app/event/this.cs
+@@ -74,9 +74,11 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
+ 
+     /// <summary>Runs it for <paramref name="item"/>, the item its moment came for, on the result as it stands, in the
+     /// asker's context. Each kind runs its own way; whoever runs it enters it on the context first
+-    /// (<see cref="global::app.actor.context.@this.Enter"/>), so it never runs inside its own run.</summary>
++    /// (<see cref="global::app.actor.context.@this.Enter"/>), so it never runs inside its own run.
++    /// <paramref name="given"/>, before a start: makes what the item was given, for the kind that reads it to ask.</summary>
+     internal abstract System.Threading.Tasks.Task<global::app.data.@this> Start(global::app.type.item.@this item,
+-        global::app.data.@this result, global::app.actor.context.@this context);
++        global::app.data.@this result, global::app.actor.context.@this context,
++        System.Func<global::app.actor.context.@this, System.Threading.Tasks.Task<global::app.data.@this>>? given = null);
+ 
+     /// <summary>What finds a program's event where it is pointed at (a running call's <c>%!event%</c>): the
+     /// <c>on.event</c> action that made it and its place among that action's events in its actor's events —
+diff --git a/PLang/app/goal/step/action/this.cs b/PLang/app/goal/step/action/this.cs
+index ff15c0e19..59c41f6fb 100644
+--- a/PLang/app/goal/step/action/this.cs
++++ b/PLang/app/goal/step/action/this.cs
+@@ -241,7 +241,7 @@ public partial class @this
+     // One attempt with the actor's list for this action's catalog action, which Start asked for once.
+     private async Task<global::app.data.@this> Attempt(global::app.@event.on.@this on, actor.context.@this context)
+     {
+-        var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, await Given(context));
++        var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, given: Given);
+         if (answer is not ({ Success: false } or { Handled: true }))
+             answer = await Clauses.before.Start(this, context, answer) ?? answer;
+         global::app.data.@this data;
+@@ -266,18 +266,33 @@ public partial class @this
+     // What this run is given, for what is bound before it: a dict of all its properties, each settled here, where the step
+     // is, as a call's parameters are, and none opened. One that names a variable is its name as the step writes it, never
+     // what the variable holds. One left out is its setting or its default, else null; one that can't be read holds why, so
+-    // only a read of it fails. Null when the action can't be bound: its dispatch says why.
+-    private async Task<global::app.data.@this?> Given(actor.context.@this context)
++    // only a read of it fails. A failure to make it is the action's, on its frame as its dispatch's is: one that can't be
++    // bound, or a C# fault in a value that was read.
++    private async Task<global::app.data.@this> Given(actor.context.@this context)
+     {
+-        var (handler, _) = await Bind(context);
+-        if (handler == null) return null;
+-        var given = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
+-        foreach (var option in handler.SnapshotParams())
+-            given = given.Set(option.Name, option.FinalValue is not global::app.data.@this data ? option.FinalValue
+-                : data is { IsInitialized: false, Success: true } ? null
+-                : Module[Name]?.Property[option.Name] is { IsName: true } && data.Peek().Variable is [var name, ..] ? name.Text
+-                : await data.Settle());
+-        return context.Ok(given);
++        global::app.error.@this failure;
++        try
++        {
++            var (handler, unbound) = await Bind(context);
++            if (handler != null)
++            {
++                var properties = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
++                foreach (var option in handler.SnapshotParams())
++                    properties = properties.Set(option.Name, option.FinalValue is not global::app.data.@this data ? option.FinalValue
++                        : data is { IsInitialized: false, Success: true } ? null
++                        : Module[Name]?.Property[option.Name] is { IsName: true } && data.Peek().Variable is [var name, ..] ? name.Text
++                        : await data.Settle());
++                return context.Ok(properties);
++            }
++            failure = unbound!;
++        }
++        catch (global::app.error.AppException ex) { failure = ex.Error; }
++        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
++        {
++            failure = global::app.error.@this.FromException(ex);
++        }
++        context.call.Current?.Record(failure, context);
++        return context.Error(failure);
+     }
+ 
+     /// <summary>A program action of this catalog element's kind, in <paramref name="step"/> — a clause when this
+diff --git a/PLang/app/goal/step/this.cs b/PLang/app/goal/step/this.cs
+index 2604c059e..fbf4295cc 100644
+--- a/PLang/app/goal/step/this.cs
++++ b/PLang/app/goal/step/this.cs
+@@ -149,8 +149,9 @@ public sealed partial class @this
+         await using var _frame = frame;
+ 
+         var on = await context.Actor!.@event.On(this);
+-        // nothing is sent to a step, so what is bound before it is handed the step
+-        var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, context.Ok(this));
++        // nothing is sent to a step, so what is bound before it is given the step
++        var answer = on.before.Count == 0 ? null
++            : await on.before.Start(this, context, given: asker => Task.FromResult<data.@this>(asker.Ok(this)));
+         // action.list owns the chain loop, its fire, and a program's error that travels as an exception
+         var result = answer is { Success: false } or { Handled: true } ? answer : await Code.Start(context);
+         return await on.after.Start(this, result, context);
+diff --git a/PLang/app/goal/this.cs b/PLang/app/goal/this.cs
+index d35efaa82..673ba32b1 100644
+--- a/PLang/app/goal/this.cs
++++ b/PLang/app/goal/this.cs
+@@ -375,15 +375,20 @@ public partial class @this
+         try { on = await context.Actor!.@event.On(this, context.CancellationToken); }
+         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
+         catch (System.OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled(context)); }
++        var answer = on.before.Count == 0 ? null : await Before(on, parameters, context);
+         // its steps, a return made in them ending as the frame counts it down
+-        // what is bound before it is handed what it was called with: a dict, empty when that was nothing
+-        var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, context.Ok(
+-            (parameters ?? []).Aggregate(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]),
+-                (sent, parameter) => sent.Set(parameter))));
+         var result = answer is { Success: false } or { Handled: true } ? answer : frame.Leave(await Step.Start(context));
+         return await on.after.Start(this, result, context);
+     }
+ 
++    // What is bound before it, given what it was called with: a dict, empty when that was nothing. Apart from Start, whose
++    // every run would pay for the function's closure over the parameters.
++    private System.Threading.Tasks.ValueTask<data.@this?> Before(global::app.@event.on.@this on,
++        IEnumerable<data.@this>? parameters, actor.context.@this context)
++        => on.before.Start(this, context, given: asker => Task.FromResult<data.@this>(asker.Ok(
++            (parameters ?? []).Aggregate(new global::app.type.item.dict.@this(asker.App.type.list[typeof(global::app.type.item.dict.@this)]),
++                (properties, parameter) => properties.Set(parameter)))));
++
+     // Why this goal cannot start: it holds steps the build could not fix. Its own message names the goal's path and
+     // the steps' indexes; each broken step's error rides whole as a cause — its text and its reasons are there.
+     // Null when every step built. Its broken steps are judged at a start and kept until a step's Error is written
+diff --git a/PLang/app/module/on/error.cs b/PLang/app/module/on/error.cs
+index f8316dc46..31a9a119b 100644
+--- a/PLang/app/module/on/error.cs
++++ b/PLang/app/module/on/error.cs
+@@ -131,8 +131,8 @@ public partial class OnError : IContext, IClause, IAction
+     // finds the same.
+     private async Task<global::app.data.@this> Recover(global::app.goal.step.action.list.@this recovery, actor.context.@this context)
+     {
+-        var found = await context.Variable.Get("!data");
+-        await using var frame = context.call.Push([found.Copy("!data")], await context.call.Setting());
++        var data = await context.Variable.Get("!data");
++        await using var frame = context.call.Push([data.Copy("!data")], await context.call.Setting());
+         return await recovery.Start(context);
+     }
+ 
+diff --git a/PLang/app/module/permission/code/Default.cs b/PLang/app/module/permission/code/Default.cs
+index 08c817c44..9f70f51d6 100644
+--- a/PLang/app/module/permission/code/Default.cs
++++ b/PLang/app/module/permission/code/Default.cs
+@@ -129,17 +129,17 @@ public sealed class Default : IPermission
+             var goal = await holder.goal.list.Find(Handler);
+             if (!goal.Success) return goal;
+             using var asking = system.Context.Child(system, context.CancellationToken);
+-            var asked = new global::app.type.item.dict.@this(holder.type.list[typeof(global::app.type.item.dict.@this)])
++            var properties = new global::app.type.item.dict.@this(holder.type.list[typeof(global::app.type.item.dict.@this)])
+                 .Set(asking.Ok(identity).Copy("identity")).Set(path.Copy("path")).Set(verb.Copy("verb"))
+                 // where the asking app is, which it can't choose as it does its name: the whole place, never the / it is
+                 // to itself
+                 .Set(asking.Ok<global::app.type.item.path.@this>(context.App.filesystem.root.Full).Copy("folder"));
+             // the goal reads what is asked by name, and whole as its first %!data%
+-            await using var frame = asking.call.Push([asking.Ok(asked).Copy("!data")], await asking.call.Setting());
++            await using var frame = asking.call.Push([asking.Ok(properties).Copy("!data")], await asking.call.Setting());
+             var given = await new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(asking)
+             {
+                 Name = goal,
+-                Parameter = new global::app.type.item.list.@this(asked.Entries(asking).ToList(), holder.type.list["list"]),
++                Parameter = new global::app.type.item.list.@this(properties.Entries(asking).ToList(), holder.type.list["list"]),
+             }, asking).Start(asking);
+             if (!given.Success) return given;
+             return await Keep(given.As<global::app.type.item.path.@this>(), context);

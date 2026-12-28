@@ -223,9 +223,9 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 var answer = $"what {action.Module.Name}.{action.Name} answers";
                 Refuse(i, new global::app.error.@this(
                     (next is { CountRaw: 0 } && !unused.Any(known => ReferenceEquals(known, action))
-                        ? $"step {i + 1}, right after it, has no code yet: answer both. Leave step {i} as it is if step {i + 1} uses {answer} (%!data%). If not, it"
-                        : answer)
-                    + " is used by nothing: a step that changes a variable, or says where the answer goes, "
+                        ? $"step {i + 1}, right after it, has no code yet: answer both. Leave step {i} as it is if step {i + 1} uses {answer} (%!data%). If it doesn't"
+                        : $"{answer} is used by nothing")
+                    + ": a step that changes a variable, or says where the answer goes, "
                     + "keeps it with a variable.set(Name=…, Value=%!data%) right after it. Never set a variable the step only reads", "AnswerUnused", 400));
             }
         }
