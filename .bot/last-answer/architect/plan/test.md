@@ -33,7 +33,10 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 50 | `ask llm %!data%, validate with Check, on error call Fix, then retry`: after Check has run steps of its own, the retry sends what the first try sent | | C# |
 | 51 | First in a validator, `%!data%` is the answer it judges; the program's own is as it was after the step's failure | | C# |
 | 52 | A tool the model calls, and the goal on a tool call, have a `%!data%` of their own: first the arguments, and what the goal is handed | | C# |
-| 53 | A request's goal for each chunk, and for progress: `%!data%` is the chunk or the progress, and neither it nor `%chunk%` is left in the program's variables | | C# |
+| 53 | A request's goal for each chunk, and for progress: first in it, `%!data%` is the chunk or the progress, and the program's own is as it was | | C# |
+| 54 | `call CheckAll item=%!data%, on error call Fix, then retry`, where CheckAll has steps of its own and fails once: the second try gets the same item | | C# |
+| 55 | A goal's answers never reach its caller's `%!data%` while it runs, whoever started it: a step, a template's `callGoal`, a page in PlangOS's shell | | C# |
+| 56 | `run program …, on output call X`: first in X, `%!data%` is the line, and the program's own is as it was after a failed run | | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 

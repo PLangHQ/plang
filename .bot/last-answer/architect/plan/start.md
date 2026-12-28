@@ -59,7 +59,11 @@ Plang does this already for a line from a running program, a message from a brow
 | an llm step's validator (`validate with Check`) | `llm/code/OpenAi`, the validation | the answer, as `%response%` | the program's last answer, and it is overwritten |
 | an llm step's goal on a tool call (`OnToolCall`), starting and completed | `llm/code/OpenAi` | a dict of what it is handed today (`State`) | the same |
 | a tool the model calls | `llm/code/OpenAi`, `Call` | a dict of the model's arguments | the same |
-| a request's goal for each chunk, and for progress | `http/code/Default`, `RunCallback` | the chunk, the progress | the same; `%chunk%` and `%progress%` are written into the program's own variables too, which ends with this |
+| a request's goal for each chunk, and for progress | `http/code/Default`, `RunCallback` | the chunk, the progress | the same |
+| a program's goal for each line (`run git …, on output call X`) | `terminal/type/program`, `OnLine` | the line | the line is written into the program's own `%!data%` |
+| a page in PlangOS's shell | `screen/type/screen/display` | a dict of its parameters | the actor's last answer, and it is overwritten |
+
+**The one door: a goal's own frame keeps `!data`** (decision 17). Whoever starts a goal, its answers land in its own frame and never in the caller's; until its first answer it reads the caller's last one, as today; and when it returns, the call's answer is the caller's. So a caller forgotten here can't lose anybody's answer, and the table above is only about what a goal is handed first. It is `Keeper` on the goal's frame (`call/goal/this.cs`), as `isolated` has its own: a behaviour, no new member. A goal a step calls gets it too: `call CheckAll item=%!data%, on error call Fix, then retry` sends the same item again.
 
 **What came in, for an event:**
 
@@ -74,7 +78,7 @@ Plang does this already for a line from a running program, a message from a brow
 
 A recovery that succeeds is the step's answer, so `%!data%` after the step is Fix's answer, as today: the action leaves it (`goal/step/action/this.cs`, `Leave`).
 
-A goal that a step calls isn't changed: it reads the caller's last answer first, and its own last answer is the caller's when it returns.
+A goal that a step calls reads the caller's last answer first, and its own last answer is the caller's when it returns, as today. When it fails, the caller's `%!data%` is what it was before the call: it is the last data returned to the goal you're in (Ingi, 2026-12-26), and a failed call returned nothing.
 
 **OBP.** One door: the frame that keeps a name is `call.Push(names, …)`, and all of them go through it. The names each goal reads today (`%response%`, `%chunk%`, a tool's arguments) stay, in the same frame. To look at when it's built: whether the name `!data` and what it holds is said in four places or by the frame, which is born for a call. No flag, no copy put back afterwards.
 
