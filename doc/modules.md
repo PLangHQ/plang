@@ -31,7 +31,7 @@ These are the folders of `PLang/app/module/`, each with what it is for and the p
 | `crypto` | hashing and hash verification | [identity and signing](identity-and-signing.md) |
 | `debug` | write tag metadata onto the current call frame | |
 | `error` | throw an error from a step | [errors](errors.md) |
-| `file` | read, write, copy, move, delete, list, check existence | [first goal](first-goal.md), [reading a file line by line](reading-a-file-line-by-line.md), [files and permissions](files-and-permissions.md) |
+| `file` | read, write, add to the end of, copy, move, delete, list, check existence | [first goal](first-goal.md), [reading a file line by line](reading-a-file-line-by-line.md), [files and permissions](files-and-permissions.md) |
 | `goal` | call another goal; return from the current one | [calling goals](calling-goals.md), [goals in other folders](goals-in-other-folders.md) |
 | `http` | send requests; upload and download files | [http](http.md) |
 | `identity` | create, list, rename, archive and export identities | [identity and signing](identity-and-signing.md) |

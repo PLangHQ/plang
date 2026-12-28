@@ -9,9 +9,11 @@ Several subsystems have resource limits to prevent abuse:
 | Subsystem | Guard | Limit |
 |-----------|-------|-------|
 | **HTTP downloads** | `MaxDownloadSize` | 100 MiB, a size (configurable) |
-| **HTTP in-memory reads** | `ReadLimitedStringAsync` / `ReadLimitedBytesAsync` | 100MB |
+| **HTTP answers read into memory** (`request`, `upload`) | `MaxResponseSize`; the read stops at it (`ResponseTooLarge`) | 100 MiB (configurable) |
+| **HTTP streams, by line** (`Line`, `SSE`, plang) | `MaxResponseSize`, for each line; a stream has no size of its own | 100 MiB (configurable) |
+| **HTTP error bodies** | `MaxErrorBodySize` | 4 KiB |
 | **HTTP SSE** | Consecutive overflow counter | Disconnect after 3 |
-| **HTTP all streams** | Throughput floor | 1KB/sec over 30s (slow-loris protection) |
+| **HTTP downloads**, and an upload that reports progress | Throughput floor (`http/code/body.cs`) | 1 KB/s over 30 s (`SlowResponse`, slow-loris protection). A plain request has no lowest speed: its timeout is its limit |
 | **HTTP URL scheme** | `ResolveUrl` | Only `http://` and `https://` |
 | **JSON navigation** | `MaxElementCount` | 100,000 elements |
 | **JSON navigation** | `MaxDepth` | 64 levels |
