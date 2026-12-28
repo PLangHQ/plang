@@ -66,7 +66,7 @@ Plang does this already for a line from a running program, a message from a brow
 - **Before a set, a channel's write, a type's create:** the value on its way in, as the event is handed it today.
 - **Before a goal: all the data that is sent to it** (Ingi, 2026-12-28: "it should contain all the data that is being sent"), a dict of what it was called with, empty when nothing was. **Before a step,** where nothing is sent: the step itself (the architect's).
 
-**The channel's `%message%` becomes `%!data%`** (Ingi, 2026-12-28: "I think we should change the channel message to !data"). `%message%` goes; nothing is called two things. The goal's first step replaces `%!data%` like any other step does, so a goal that needs the message later starts by keeping it: `set %message% = %!data%`. Who reads it today: `BuilderChannel.goal`, three plang tests under `test/channel/` and `test/module/channel/`, some C# channel tests, and `io-channels.md:242`. A failure's place, `%where.goal%` and `%where.step%`, is read by no goal: to look at whether the error answers that itself, so `%where%` goes too.
+**The channel's `%message%` becomes `%!data%`** (Ingi, 2026-12-28: "I think we should change the channel message to !data"). `%message%` goes; nothing is called two things. The goal's first step replaces `%!data%` like any other step does, so a goal that needs the message later starts by keeping it: `set %message% = %!data%`. Who reads it today: `BuilderChannel.goal`, three plang tests under `test/channel/` and `test/module/channel/`, some C# channel tests, and `io-channels.md:242`. A failure's place, `%where.goal%` and `%where.step%`, is read by no goal, and the error answers it itself (`%!data.goal.name%`, `%!data.step.text%`), so `%where%` goes too.
 
 A recovery that succeeds is the step's answer, so `%!data%` after the step is Fix's answer, as today: the action leaves it (`goal/step/action/this.cs`, `Leave`).
 
@@ -86,7 +86,7 @@ A goal that a step calls isn't changed: it reads the caller's last answer first,
 
 `write out %r.exists%`, where the path needs a permission and an event writes a line out while the permission is asked: the app stops for good (run by security, `permission-gate` 72). `channel/type/stream/this.cs`, `Write`, holds the stream while the value is encoded, on the word that the value was opened just above. A value that names a variable isn't: it is read inside the write, and what that runs waits for the same stream.
 
-What a value runs when it's read is run before the stream is held. A file's content still streams and is never held whole. Behaviour only; `channel` is locked.
+What a value runs when it's read is run before the stream is held. Behaviour only; `channel` is locked. A file written to a channel is held whole in memory today (run: 33.6 MB for a binary file of 32, 134 for a text file), which the architect had wrong. This branch must not make it worse; making it stream is in the backlog.
 
 ## Stage 3: the build's checks
 
