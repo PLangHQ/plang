@@ -24,9 +24,13 @@
           "type": "create",
           "category": "test",
           "confidence": "medium",
-          "context": "C# tests for rows 10-23, 26-39, 41, 42; written, not yet compiled (the codeanalyzer was timing the suite)."
+          "context": "C# tests for rows 10-23, 26-39, 41-46; run, Today filled. Rows 35-39 seen red with their guards removed (mutations reverted, nothing committed). Row 28 is red today, against the plan."
         }
-      ]
+      ],
+      "after": {
+        "status": "C# rows done; plang rows wait for the builder",
+        "notes": "Refusal wording pinned by rows 29 and 43."
+      }
     }
   ]
 }
