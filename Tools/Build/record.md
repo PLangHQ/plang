@@ -742,3 +742,5 @@ of one goal are 5 rows.
 | 2026-12-28 | two-answers | 64ff20d2c (scratch app) | file.append's teaching: 8 append/save steps in English and Icelandic (AEN, AIS), 20 builds each | 320 | 0 | 0 | 0 | plain append (also of %line%, to orders.jsonl) got neither Prefix nor Postfix; append line got Postfix="\n"; the dash got Prefix=" - "; save stayed file.save. first round |
 | 2026-12-28 | two-answers | 64ff20d2c | test/plan/two-answers/module/file/append (7 goals) | 35 | 0 | 0 | 0 | all seven built as worded and pass |
 | 2026-12-28 | two-answers | 64ff20d2c | test/plan/two-answers/start.goal | 7 | 0 | 0 | 0 | first answers |
+| 2026-12-28 | json-append | 3b89ff3f4 | test/plan/json-append/module/file/append (7 goals), built before the coder's work | 54 | 0 | 0 | 0 | all built as worded, first answers. the run: 7 of 7 red, as expected |
+| 2026-12-28 | json-append | 3b89ff3f4 | test/plan/json-append/start.goal | 7 | 0 | 0 | 0 | first answers |
