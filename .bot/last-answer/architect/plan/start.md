@@ -2,7 +2,7 @@
 
 `%!data%` is the last data given to the goal you're in: first what came in, then each answer. A small branch, cut from runtime2 fd2306a4c (`permission-gate` merged).
 
-**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Nothing waits for Ingi. He has said yes to the mark `[Implied]` on `on.error`'s `Key` (stage 3, point 3; decision 26). The optional argument on an event's `before.Start` is put aside until decision 25 is built and measured.
+**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Nothing waits for Ingi. He has said yes to the mark `[Implied]` on `on.error`'s `Key` (stage 3, point 3; decision 26). The optional argument on an event's `before.Start` is dropped (decision 27).
 
 ## Why
 
