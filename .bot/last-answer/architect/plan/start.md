@@ -2,7 +2,7 @@
 
 `%!data%` is the last data given to the goal you're in: first what came in, then each answer. A small branch, cut from runtime2 fd2306a4c (`permission-gate` merged).
 
-**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Two things wait for Ingi, both on the locked core: the mark `[Implied]` on `on.error`'s `Key` (stage 3, point 3), and an optional last argument on an event's `before.Start`, the function that makes what came in (decision 13).
+**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Three things wait for Ingi: whether an action runs with exactly what its before event was shown (decision 15), and two on the locked core, the mark `[Implied]` on `on.error`'s `Key` (stage 3, point 3), and an optional last argument on an event's `before.Start`, the function that makes what came in (decision 13).
 
 ## Why
 
