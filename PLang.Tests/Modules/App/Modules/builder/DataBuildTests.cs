@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Modules.builder;
 
 /// <summary>
 /// What the build refuses in an answer, by its code alone: <c>%!data%</c> first in a block when the step doesn't name it,
-/// an assert of a value written in the step. A key the step doesn't write is asked of the decider. A refused answer is
+/// an assert of a value written in the step. An on error's key is taken as the writer gives it. A refused answer is
 /// asked again: here the writer's second answer is right, and is what is saved.
 /// </summary>
 public class DataBuildTests : RefusedAnswerBuildTests
@@ -289,46 +289,30 @@ public class DataBuildTests : RefusedAnswerBuildTests
 
     // ── the key of an on error ──
 
-    // whether the words give a key they don't write is the decider's to say, as for a number not written as digits
-    private const string KeyQuestion = "on.error.Key";
-
-    private bool AskedForTheKey => _asked.Any(ids => ids.Any(id => id.Contains(KeyQuestion)));
-
+    // the writer's key is taken as it is: nothing is asked of the decider about it, which here would say no
     [Test]
-    public async Task AKeyTheStepSaysInOtherWords_IsAskedOfTheDecider_AndTakenOnAYes()
+    [Arguments("delete 'workspace', recursive, ignore if not found",
+        "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Key=\"NotFound\", Ignore=true)")]
+    [Arguments("delete 'workspace', on error key NotFound ignore",
+        "[0] file.delete(Path=\"workspace\"); on.error(Key=\"NotFound\", Ignore=true)")]
+    public async Task AnOnErrorsKey_IsTakenAsWritten_AndNotAskedAbout(string step, string answer)
     {
-        const string answer = "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Key=\"NotFound\", Ignore=true)";
-        _yesTo = KeyQuestion;
+        await Assert.That(await Taken(step, answer, answer)).IsTrue();
 
-        await Assert.That(await Taken("delete 'workspace', recursive, ignore if not found", answer, answer)).IsTrue();
-
-        await Assert.That(AskedForTheKey).IsTrue();
+        await Assert.That(_asked.Any(ids => ids.Any(id => id.Contains("on.error.Key")))).IsFalse();
         await Assert.That(Steps()![0]!["code"]!.ToJsonString()).Contains("NotFound");
     }
 
+    // only the key: another text the step doesn't write is still the writer's invention
     [Test]
-    [Arguments("delete 'workspace', recursive, ignore if not found",
-        "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Key=\"WorkspaceGone\", Ignore=true)",
-        "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Ignore=true)")]
-    [Arguments("delete 'workspace', on error call Missing",
-        "[0] file.delete(Path=\"workspace\"); on.error(Key=\"NotFound\", Recovery=[goal.call(Name=\"Missing\")])",
-        "[0] file.delete(Path=\"workspace\"); on.error(Recovery=[goal.call(Name=\"Missing\")])")]
-    public async Task AKeyTheWordsDoNotGive_IsAskedOfTheDecider_AndRefusedOnANo(string step, string wrong, string right)
+    public async Task ATextTheStepDoesNotWrite_InAnotherPropertyOfOnError_IsRefused()
     {
-        await Assert.That(await Taken(step, wrong, right)).IsFalse();
+        var taken = await Taken("delete 'workspace', on error call Missing",
+            "[0] file.delete(Path=\"workspace\"); on.error(Message=\"gone\", Recovery=[goal.call(Name=\"Missing\")])",
+            "[0] file.delete(Path=\"workspace\"); on.error(Recovery=[goal.call(Name=\"Missing\")])");
 
-        await Assert.That(AskedForTheKey).IsTrue();
-        await Assert.That(_requests[1]).Contains("which the step");
-        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).DoesNotContain("Key");
-    }
-
-    [Test]
-    public async Task AKeyTheStepWrites_MakesNoQuestion()
-    {
-        const string answer = "[0] file.delete(Path=\"workspace\"); on.error(Key=\"NotFound\", Ignore=true)";
-
-        await Assert.That(await Taken("delete 'workspace', on error key NotFound ignore", answer, answer)).IsTrue();
-
-        await Assert.That(AskedForTheKey).IsFalse();
+        await Assert.That(taken).IsFalse();
+        await Assert.That(_requests[1]).Contains("gone").And.Contains("which the step doesn");
+        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).DoesNotContain("gone");
     }
 }

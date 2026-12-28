@@ -77,8 +77,8 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 60 | `add %price% and %tax%`, where the second answer sets `%price%`: the decider is asked whether the step changes `%price%`, and the step is refused on a no. `divide %price% by 2` is asked the same, and taken on a yes | green | C# |
 | 31 | `%!data%` in the second action of a block is taken | green | C# |
 | 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | refusals red; the taken ones green | C# |
-| 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is taken, and nothing is asked of the decider about it | | C# |
-| 34 | A text the step doesn't write in any other property (`Message="gone"` on `on error call X`) is refused as invented | | C# |
+| 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is taken, and nothing is asked of the decider about it | red on the branch: still asked, refused on a no | C# |
+| 34 | A text the step doesn't write in any other property (`Message="gone"` on `on error call X`) is refused as invented | green on the branch | C# |
 | 71 | `delete 'gone.txt', ignore if not found` goes on when the file isn't there; the same step on a file the app may not touch stops with `PermissionDenied`; and `delete %pth%, ignore if not found` with a name never set stops with `VariableNotFound` | green on the branch | plang for the first, C# for the other two |
 | 43 | `divide %price% by 2` answered with `math.divide` alone, and a next step that doesn't read `%!data%`: refused, and the refusal names what is lost | red: taken | C# |
 | 44 | The same is taken when the set follows, when the next step reads `%!data%`, when it is the goal's last step, when the next step calls a goal, and when the step has an `on error` | green | C# |
