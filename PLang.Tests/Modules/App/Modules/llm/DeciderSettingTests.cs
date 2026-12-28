@@ -122,28 +122,35 @@ public class DeciderSettingTests : System.IAsyncDisposable
         await Assert.That(await Model()).IsEqualTo("jev-x");
     }
 
+    // a setting saved by one app on disk, as a new app on the same folder reads it: the row is all they share
+    private async Task Saved(System.Action<decider.setting, global::app.actor.context.@this> change, System.Func<decider.setting, Task> check)
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "decider-setting-" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            await using (var first = global::PLang.Tests.Root.App(folder).TestSigning())
+            {
+                var context = first.actor.list.System.Context;
+                var setting = (decider.setting)(await context.Setting.Get<decider.setting>()).Copy();
+                change(setting, context);
+                await (await context.Setting.Save(setting)).IsSuccess();
+            }
+
+            await using var again = global::PLang.Tests.Root.App(folder).TestSigning();
+            await check(await again.actor.list.System.Context.Setting.Get<decider.setting>());
+        }
+        finally { System.IO.Directory.Delete(folder, true); }
+    }
+
     [Test] public async Task ASavedModel_IsReadBack()
-    {
-        await Set("%!llm.decider.setting.model%", "jev-saved");
-        await (await Ctx.Setting.Save(await Ctx.Setting.Get<decider.setting>())).IsSuccess();
-        // this run's value gone: what is read is the saved row's
-        Ctx.Setting.Set("app.module.llm.decider.setting.model", null);
+        => await Saved((setting, _) => setting.Model = "jev-saved",
+            async setting => await Assert.That(setting.Model.ToString()).IsEqualTo("jev-saved"));
 
-        var model = await Variable("%!llm.decider.setting.model%").Start(Ctx);
-
-        await Assert.That((await model.Value())?.ToString()).IsEqualTo("jev-saved");
-        await Assert.That(await Model()).IsEqualTo("jev-saved");
-    }
-
+    // compared here, never by the assert: one that fails shows what it was given, which may be the environment's real key
     [Test] public async Task ASavedKey_IsReadBack()
-    {
-        var setting = (await Ctx.Setting.Get<decider.setting>()).Copy();
-        ((decider.setting)setting).Key = Ctx.Secret("saved-key-2");
-
-        await (await Ctx.Setting.Save(setting)).IsSuccess();
-
-        await Assert.That((await Ctx.Setting.Get<decider.setting>()).Key.Characters).IsEqualTo("saved-key-2");
-    }
+        => await Saved((setting, context) => setting.Key = context.Secret("saved-key-2"),
+            async setting => await Assert.That(setting.Key.Characters == "saved-key-2").IsTrue());
 
     [Test] public async Task TheKey_IsNeverShown()
     {

@@ -109,7 +109,7 @@ A query with tools is sent with the model's thinking off (`reasoning_effort: non
 
 ### Parallel tool execution
 
-When the LLM requests multiple tools in one response and all matching goals have `parallel` set, they execute concurrently. If any tool in the batch is not parallel, all run sequentially.
+When the LLM requests multiple tools in one response, they are called in order. A tool with `parallel` set runs on while the next is called; any other runs to its end first. The results go back in the order they were asked for.
 
 ### OnToolCall callback
 

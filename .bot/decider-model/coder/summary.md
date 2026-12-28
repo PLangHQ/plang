@@ -1,6 +1,6 @@
 # decider-model, coder
 
-**Version:** v1
+**Version:** v2 (tests and docs only; the production code is v1's)
 
 ## What this is
 
@@ -21,7 +21,32 @@ A build asks a decision service ("the decider") which actions each step uses. It
 - set %!llm.decider.setting.model% = "jev-x"      / the decider's
 ```
 
-## What's left (builder)
+## v2, after the codeanalyzer's review
 
-- Build `os/system/builder/BuildGoal/Decide.goal` and `BuildGoal/Start.goal` again: their `.pr`s still hold `model` under `default` (four places).
-- The proof: both keys pasted, then a build with no key, which has to succeed.
+- **The saved-model test guarded nothing:** it read from the same app, in memory. `ASavedModel_IsReadBack` and `ASavedKey_IsReadBack` now save in an app on disk and read in a new app on the same folder. Both seen red with `Store` taken off `Model` and `Key` (`received "jev-latest"`), then reverted. The key is compared outside the assert, so a red never prints the environment's real one.
+
+```csharp
+await using (var first = global::PLang.Tests.Root.App(folder).TestSigning()) { /* change, save */ }
+await using var again = global::PLang.Tests.Root.App(folder).TestSigning();
+await check(await again.actor.list.System.Context.Setting.Get<decider.setting>());
+```
+
+- **`Decide.code.md`:** the three paths, the step table and line numbers, stage 3, and how `%decider%` is read (json parses to a dict).
+- **`code-modules.md`:** `TypeSafe.cs:26`; the llm paragraphs on tools, conversation, cache and parallel tools say what `OpenAi.cs` does. The line on parallel tools in `docs/modules/llm.md` too.
+
+## `./dev.sh full` on this tree
+
+| Suite | Total | Red |
+|---|---|---|
+| Modules | 6701 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (root, known) |
+| Types | 1112 | 0 |
+| Wire | 698 | 0 |
+| Data | 987 | 0 |
+| Generator | 205 | 0 |
+| Runtime | 1650 | 0 |
+| plang | 467 | 0 (466 pass, 1 skipped, as the baseline) |
+
+## What's left
+
+- The codeanalyzer's second look. The builder's part is done (`../builder/v1/result.md`); v2 touches no `.goal` and no `.pr`.
+- Seen, not touched: the `IBuilder` section of `code-modules.md` names `app/module/builder/`, which is `app/module/build/`.
