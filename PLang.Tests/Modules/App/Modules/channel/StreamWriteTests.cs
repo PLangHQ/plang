@@ -35,6 +35,35 @@ public class StreamWriteTests : variable.NeverSetFixture
         await Assert.That(Output).Contains("next");
     }
 
+    // reading %file.exists% asks for a permission, and what runs while it is asked writes to the same stream. A test
+    // run's own output channel holds nothing while it writes, so only a stream channel shows it
+    [Test]
+    public async Task AValueWhoseReadRunsAWriteToTheSameStream_IsStillWritten()
+    {
+        await Rooted();
+        Listen();
+        var outside = System.IO.Path.GetTempFileName();
+        try
+        {
+            var system = App.actor.list.System.Channel;
+            system.Register(new global::app.channel.type.stream.@this(system, "input",
+                new MemoryStream(System.Text.Encoding.UTF8.GetBytes("y\n")),
+                global::app.channel.ChannelDirection.Input, ownsStream: true) { Mime = "text/plain" });
+            await Ctx.Variable.Set("file", new global::app.type.item.path.file.@this(outside,
+                App.type.list["path"].Kinded("file")).Relative(Ctx));
+            await Goal("Note", "output.write(Data=\"noted\")");
+
+            var went = await Run("on.event(Event=%!app.module.permission.check.on.start%, When=before, Action=goal.call(Name=\"Note\"))",
+                    "output.write(Data=%file.exists%)")
+                .WaitAsync(System.TimeSpan.FromSeconds(20));
+
+            await Assert.That(went.Success).IsTrue().Because(Why(went));
+            await Assert.That(Output).Contains("noted");
+            await Assert.That(Output).Contains("true");
+        }
+        finally { System.IO.File.Delete(outside); }
+    }
+
     [Test]
     public async Task ALargeFileWrittenToAChannel_IsHeldOnceAtMost()
         => await SchemaFixture.Alone<StreamWriteTests>(nameof(Measured));

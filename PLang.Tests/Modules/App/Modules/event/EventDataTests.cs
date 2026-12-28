@@ -27,12 +27,13 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
     [Test]
     public async Task ASaveOfData_SavesWhatWasRead_AndTheEventSeesItAsTheValue()
     {
-        await Goal("Check", "output.write(Data=\"saw:%!data.value%;\")");
+        // written alone: a file inside a text is written as its path
+        await Goal("Check", "output.write(Data=%!data.value%)");
         Listen();
 
         await Succeeds(Before("file.save", "Check"), "file.read(Path=\"a.txt\")", "file.save(Path=\"/b.txt\", Value=%!data%)");
 
-        await Assert.That(Output).Contains($"saw:{Read};");
+        await Assert.That(Output).Contains(Read);
         await Assert.That(System.IO.File.ReadAllText(At("b.txt"))).IsEqualTo(Read);
     }
 
@@ -109,13 +110,13 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
     {
         // the outer goal's first step reads what came in, and itself meets an event whose goal answers other things
         await Goal("Outer", "variable.set(Name=%seen%, Value=%!data.value%)");
-        await Goal("Inner", "output.write(Data=\"inner:%!data.value%;\")", "output.write(Data=\"noise;\")");
+        await Goal("Inner", "output.write(Data=%!data.value%)", "output.write(Data=\"noise;\")");
         Listen();
 
         await Succeeds(Before("file.save", "Outer"), Before("variable.set", "Inner"),
             "file.read(Path=\"a.txt\")", "file.save(Path=\"/out.txt\", Value=%!data%)");
 
-        await Assert.That(Output).Contains($"inner:{Read};").And.Contains("noise;");
+        await Assert.That(Output).Contains(Read).And.Contains("noise;");
         await Assert.That(await Held("seen")).IsEqualTo(Read);
         await Assert.That(System.IO.File.ReadAllText(At("out.txt"))).IsEqualTo(Read);
     }
@@ -145,8 +146,7 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
 
     // ── saved and gone on ──
 
-    // a set answers what it stored, so after the first step %!data% is still what came in, and the save holds it. The
-    // run that goes on starts after the save, where the save has answered nothing
+    // the save answers before anything can read %!data% after it, so what came in is kept first and read by that name
     [Test]
     public async Task ARunSavedInAnEventsGoal_ReadsTheSameDataWhenItGoesOn()
     {
@@ -154,7 +154,7 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         App.Code.Register(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
         App.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
         await Goal("Check", "variable.set(Name=%in%, Value=%!data%)", "snapshot.save(); variable.set(Name=%snap%, Value=%!data%)",
-            "file.save(Path=\"/there.txt\", Value=\"there: %!data.path%\")");
+            "file.save(Path=\"/there.txt\", Value=\"there: %in.path%\")");
 
         await Succeeds(Before("file.delete", "Check"), "file.delete(Path=\"/a.txt\")");
         System.IO.File.Delete(At("there.txt"));

@@ -68,7 +68,8 @@ public class SchemaDataTests : SchemaFixture
         await Succeeds("on.event(Event=%!app.module.llm.query.on.start%, When=after, Action=goal.call(Name=\"Log\"))", ReadA, Login);
 
         await Assert.That(_asked.Count).IsEqualTo(1);
-        await Assert.That(Output).Contains(Before).And.DoesNotContain(Pw);
+        // after the query %!data% is the query's answer
+        await Assert.That(Output).Contains("eva").And.Contains("****").And.DoesNotContain(Pw);
     }
 
     // ── 25: a save and a request of %!data% hold what the step before read ──

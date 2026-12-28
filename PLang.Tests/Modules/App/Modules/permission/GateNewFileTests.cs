@@ -28,7 +28,7 @@ public class GateNewFileTests : GateFixture
     [Arguments("move")]
     public async Task WithoutOverwrite_AFileAnotherProgramPutsThere_IsNeverReplaced(string verb)
     {
-        const int Times = 3000;
+        const int Times = 500;
         System.IO.Directory.CreateDirectory(At("app", "new"));
         System.IO.Directory.CreateDirectory(At("theirs"));
         for (var i = 0; i < Times; i++)

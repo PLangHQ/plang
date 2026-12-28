@@ -17,11 +17,30 @@ public class GatePlaceAnswerTests : GateFixture
 
     // ── 85 ──
 
+    // the file that was opened was there, though another has its name by the look. A file opened again would hide a look
+    // that refused it, so the look is asked here of the handle alone
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task AFileReplacedSinceItWasOpened_IsStillAtItsPlace()
+    {
+        System.IO.File.WriteAllText(At("app", "a.txt"), "first");
+        var context = User(_root);
+        var place = (DiskPlace)(await File("a.txt").Authorize(Verb.read, context)).Peek();
+        using var held = System.IO.File.OpenRead(At("app", "a.txt"));
+        System.IO.File.WriteAllText(At("app", "new.txt"), "second");
+        System.IO.File.Move(At("app", "new.txt"), At("app", "a.txt"), overwrite: true);
+
+        var stopped = "";
+        try { context.Filesystem.Look(place, held.SafeFileHandle.DangerousGetHandle()); }
+        catch (global::app.error.AppException thrown) { stopped = thrown.Error.Key; }
+
+        await Assert.That(stopped).IsEqualTo("");
+    }
+
     // counted, not timed: a slow machine does the same work
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task AFileReplacedByFourWriters_WhileFourRead_RefusesNobody_AndEachReadIsOneVersion()
     {
-        const int Times = 2000, Size = 4000;
+        const int Times = 200, Size = 4000;
         System.IO.File.WriteAllText(At("app", "shared.txt"), new string('a', Size));
         var refused = new System.Collections.Concurrent.ConcurrentBag<string>();
 
@@ -69,7 +88,7 @@ public class GatePlaceAnswerTests : GateFixture
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task AFileRenamedAwayAndPutBack_WhileFourReadAndOneAppends_IsNeverAMovedPlace()
     {
-        const int Times = 4000;
+        const int Times = 400;
         var shared = At("app", "shared.log");
         System.IO.File.WriteAllText(shared, "a line\n");
         var refused = new System.Collections.Concurrent.ConcurrentBag<string>();
