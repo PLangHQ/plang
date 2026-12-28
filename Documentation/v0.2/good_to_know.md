@@ -44,8 +44,6 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - IHttp — HTTP Implementation in app.module.code → `code-modules.md`
 - IBuilder — Builder Implementation in app.module.code → `code-modules.md`
 - TransportPropertyFilter — [In] / [Out] Attributes → `wire-serialization.md`
-- ISettings → IConfig Rename → `code-modules.md`
-- IConfigure\<T\> — Build-Time Defaults Pattern → `code-modules.md`
 - Clauses → `builder-runtime.md`
 - A variable never set: who asks, and what an action or clause gets → `variables.md`, `data-internals.md`, `builder-runtime.md`
 - Known limits (retry counts, durations) → `builder-runtime.md`

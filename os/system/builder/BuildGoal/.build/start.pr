@@ -684,12 +684,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 8 uses variable.set, which the decider was not sure of (0.80)"
-        }
       ]
     },
     {
@@ -798,12 +792,6 @@
               "value": false
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 9 uses variable.set, which the decider was not sure of (0.85)"
         }
       ]
     },
@@ -996,6 +984,12 @@
               "value": -1
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 12 uses list.add, which the decider was not sure of (0.98)"
         }
       ]
     },
@@ -1484,23 +1478,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%fixMessages%",
-                  "variable": [
-                    {
-                      "text": "%fixMessages%",
-                      "code": [
-                        {
-                          "variable": "fixMessages"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
                   "name": "Value",
                   "type": {
                     "name": "list",
@@ -1530,6 +1507,23 @@
                         },
                         {
                           "property": "Message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%fixMessages%",
+                  "variable": [
+                    {
+                      "text": "%fixMessages%",
+                      "code": [
+                        {
+                          "variable": "fixMessages"
                         }
                       ]
                     }
@@ -1646,7 +1640,7 @@
                   "value": {
                     "token": 16000,
                     "tool": 10,
-                    "retry": 0
+                    "retry": 1
                   }
                 }
               ]
@@ -2111,15 +2105,6 @@
                       ]
                     }
                   ]
-                }
-              ],
-              "default": [
-                {
-                  "name": "model",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "jev-latest"
                 }
               ]
             },
@@ -3096,7 +3081,7 @@
                   "value": {
                     "token": 16000,
                     "tool": 10,
-                    "retry": 0
+                    "retry": 1
                   }
                 }
               ]

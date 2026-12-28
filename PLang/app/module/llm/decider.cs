@@ -28,9 +28,6 @@ public partial class decider : IContext
     [IsNotNull]
     public partial data.@this<global::app.type.item.dict.@this> Question { get; init; }
 
-    [Default("jev-latest")]
-    public partial data.@this<global::app.type.item.text.@this> Model { get; init; }
-
     [Code]
     public partial IDecider Decider { get; }
 
