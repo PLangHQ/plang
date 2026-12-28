@@ -119,6 +119,36 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Assert.That(Ctx.call.Audit.Any(error => error.Message.Contains("made-up fault"))).IsTrue();
     }
 
+    // ── a before event that stops the action: its recovery says why ──
+
+    private const string Recovered = "on.error(Recovery=[output.write(Data=\"recovered: %!error.key%, %!error.message%;\")])";
+
+    [Test]
+    public async Task ABeforeEventThatThrows_TheActionsRecoveryReadsItsError()
+    {
+        await Goal("OnlyMyServers", "error.throw(Message=\"not allowed\", Key=\"NotMine\")");
+        Listen();
+
+        // the event stops it before anything is sent
+        await Succeeds(Before("http.request", "OnlyMyServers"),
+            $"http.request(Url=\"http://api.test/x\", Unsigned=true); {Recovered}");
+
+        await Assert.That(Output).Contains("recovered: NotMine, not allowed;");
+    }
+
+    [Test]
+    public async Task ACSharpFaultInAnOptionTheEventReads_TheActionsRecoveryReadsIt()
+    {
+        await Goal("Check", "variable.set(Name=%seen%, Value=%!data.value%)");
+        Listen();
+        await Ctx.Variable.Set("bad", new Faulty(App.type.list["item"]));
+
+        await Succeeds(Before("file.save", "Check"), $"file.save(Path=\"/out.txt\", Value=%bad.part%); {Recovered}");
+
+        await Assert.That(Output).Contains("recovered: ServiceError, ").And.Contains("made-up fault");
+        await Assert.That(System.IO.File.Exists(At("out.txt"))).IsFalse();
+    }
+
     // breaks as a member of it is read
     private sealed class Faulty(global::app.type.@this type) : global::app.type.item.@this(type)
     {
