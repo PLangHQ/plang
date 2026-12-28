@@ -2,7 +2,7 @@
 
 An app can't open the permission gate for itself. A small branch, cut from runtime2 3911f1222.
 
-**Status, 2026-12-27:** stages 1 to 5 are built. Stage 6 is built but for 66 and 67, which the coder has now. Then the reviews, docs and the merge, which has Ingi's go (48).
+**Status, 2026-12-28:** the six stages are built, the audit's small ones too (76). Security, the audit and the bench pass, and docs are written. Left: the codeanalyzer's reading of 76 and the tester's last full run, then the merge, which has Ingi's go (48).
 
 ## Why
 
@@ -123,12 +123,12 @@ Ingi, 2026-12-27 (20). The path does the permission check. That holds only if no
 
 Security ran it: the gate judged where a link led, and the verb then opened the link again. A link moved in between, by an app's own event or a parallel goal, led to a folder nobody gave.
 
-- **The gate answers a place** (52, 54). `path.file.place` is where the path led when it was judged. Only the gate makes one, and an entry under a judged folder gets its own from the folder's; anything else that makes one fails the build (PLNG008). The disk's methods take a place and nothing else, so there is no way to touch what wasn't judged.
+- **The gate answers a place** (52, 54). `path.file.place` is where the path led when it was judged. Only the gate makes one, and an entry under a judged folder gets its own from the folder's; anything else that makes one fails the build (PLNG008). What touches the disk takes a place, so there is no way to touch what wasn't judged. Three small questions (is it a file, is it a folder, what does a link say) take any path, and only the path may ask them (76).
 - **What is opened is asked where it is, once it's open** (50, 64). Linux says where an open file is. Another place: nothing was read or emptied, and the verb answers `PlaceMoved`, 403. A file that was replaced while it was open is still the one judged. One renamed away, as a log is, is opened again, a few times at most (66).
-- **What the disk does by name is done from the folder, held open** (67): a delete, a rename, a new file, folder or link, a listing. A new file is made as new, never through a link.
-- **A program, a DLL, the database and Chromium open by name themselves.** The place is looked at right before.
+- **What the disk does by name is done from the folder, held open** (67): a delete, a rename, a new file, folder or link, a listing, and what is asked of a path (is it there, how big, how old: 70). A new file is made as new, never through a link, and is written through the handle that made it (69). A move without `overwrite` refuses what came between in one step; where the system can't do that, it copies (73).
+- **A program, a DLL, the database and Chromium open by name themselves.** The place is looked at right before. A program's start and its working folder can still be won by a race: accepted (78).
 - **Linux only** (57, Ingi). On Windows and macOS a link moved after the answer isn't seen. In the backlog.
-- **The filesystem can still be replaced** (55, Ingi): its methods stay open to be overridden, and `Look` is there for one written outside plang.
+- **The filesystem can still be replaced** (55, Ingi): its methods stay open to be overridden, and `Look` is there for one written outside plang (77, Ingi).
 - **A yes to a folder is a yes to what it holds,** for a step that takes the folder whole: a copy, a move, a delete, a `pack`, a recursive listing (62). A step that names one file in it asks.
 
 ## Left out
