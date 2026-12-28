@@ -12,6 +12,7 @@ A step reads and writes a database, in SQL or in words, and the build says when 
 Setup
 - create table users, columns: name(text, not null), email(text, unique), created(datetime, default now)
 - add column phone to users
+- create index on users, email
 
 Start
 - insert into users, name=%name%, email=%email%, write to %id%
@@ -47,7 +48,21 @@ AddOrder
 
 ## Stage 1: SQLite
 
-**The actions** (the architect's): `db.select`, `db.insert`, `db.update`, `db.delete`, and `db.execute` for the rest (create, alter, drop, index). They are the words a developer writes, and each answers something of its own: rows, the new row's id, how many rows. The llm writes the SQL, as in v0.1.
+**The actions.** Ingi, 2026-12-28: "it's very well defined which is select, which is update, and so on".
+
+| Action | Answers | |
+|---|---|---|
+| `db.select` | the rows | Ingi |
+| `db.insert` | the new row's id | Ingi |
+| `db.update`, `db.delete` | how many rows | Ingi |
+| `db.query` | rows, from any other SQL that only reads (`explain`, `pragma table_info`) | Ingi |
+| `db.execute` | how many rows, from any other SQL that changes something | Ingi |
+| `db.create`, `db.alter`, `db.drop` | nothing | the architect's, asked: Ingi said "maybe we should have create index, create foreign key, I don't know" |
+
+- `create`, `alter` and `drop` are SQL's own words, and each takes whatever SQL lets it: a table, an index, a view, a column, a foreign key. So there's no action for each thing that can be made, and a new one needs no new action. The rule that only a setup file changes the structure is then about three actions.
+- **An action holds what it says.** SQL that deletes, under `db.select`, is refused, and so is SQL that creates something under `db.execute`. The provider says what a statement does, never a look at its text. For SQLite that's to be tried first: SQLite itself can say whether a statement only reads, and what it's about to do (its authorizer), and whether we reach that from C# isn't checked yet.
+- SQLite can't add a foreign key to a table that is there; the table has to be made again and its rows moved. What the llm is told about that is SQLite's provider's to say.
+- The llm writes the SQL, as in v0.1.
 
 - **`Sql` holds no variable.** Each `%variable%` is a named parameter beside it, and goes to the database as a value. A variable in `Sql` is refused by the step's check. A list in `in (%ids%)` is a parameter for each.
 - **Each database is one class,** a `[Code]` provider under `module/db/code/`, as `http` and `archive` have. It answers for itself: open, run, which tables and columns, and whether a piece of SQL is right. The actions never ask which database it is.
@@ -118,6 +133,7 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 ## Open
 
 1. Is a step that names no data source always on the main one? (asked)
-2. Which other database first?
-3. The id of a new row: v0.1 makes its own when it keeps history, else the database counts up. The first version lets the database count, unless Ingi says otherwise.
-4. Tests for each stage are written when it's agreed.
+2. `create`, `alter` and `drop` as actions of their own? (asked)
+3. Which other database first?
+4. The id of a new row: v0.1 makes its own when it keeps history, else the database counts up. The first version lets the database count, unless Ingi says otherwise.
+5. Tests for each stage are written when it's agreed.
