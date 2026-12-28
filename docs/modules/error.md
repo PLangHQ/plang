@@ -76,6 +76,22 @@ By default `on error` catches every error from the action. You can narrow the ma
 
 Multiple filters can combine — all must match. If no filters are supplied, all errors match.
 
+A step can also say which error it means in its own words, and the builder writes plang's key:
+
+```plang
+- delete folder 'retry', recursive, ignore if not found
+```
+
+This builds as `on.error(Key="NotFound", Ignore=true)`, so any other error still stops the step. The common keys:
+
+| Key | The error it means |
+|---|---|
+| `NotFound` | what the action works on isn't there |
+| `PermissionDenied` | it isn't allowed |
+| `Timeout` | it took too long |
+
+A step that names no particular error (`on error ignore`) has no key and takes every error.
+
 A filter the step gives has to hold something. One that can't be read, or is empty (`on error status %s%`, `key %k%` or `message %m%` with the variable unset or empty), takes no error: the error goes on as if this handler weren't there. When the variable was never set, the `VariableNotFound` for it is listed with that error.
 
 ### Passing the error to the handler goal
@@ -119,6 +135,8 @@ When both a retry count and an error goal are supplied, the `Order` parameter sa
 - **`goal first`** — fix, then retry: call the error goal, then retry. A retry that succeeds is the answer; if none does and the goal succeeded, the goal's result stands.
 
 Final fallback: `on error ignore` clears whatever error remains after retry and goal both fail.
+
+The error goal has its own `%!data%`, first what the failed action found, and its steps don't change yours: a retry of `save %!data% to 'out.txt'` saves what the first try would have.
 
 **Parameters of `on.error`:**
 

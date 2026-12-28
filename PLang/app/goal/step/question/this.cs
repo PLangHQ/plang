@@ -7,6 +7,8 @@ public enum Kind
     Number,
     /// <summary>An action the code holds, uses or leaves out (<see cref="action.@this"/>).</summary>
     Action,
+    /// <summary>A variable the code keeps the step's calculation in (<see cref="variable.@this"/>).</summary>
+    Variable,
 }
 
 /// <summary>

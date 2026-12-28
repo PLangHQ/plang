@@ -1,0 +1,390 @@
+{
+  "branch": "last-answer",
+  "sessions": [
+    {
+      "id": "e744dfc4-9860-4fe3-a91e-403329799911",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T00:30:00Z",
+      "intent": "Write the last-answer tests (architect's test.md rows 1-42) and fill in Today.",
+      "before": {
+        "assumptions": "A frame that keeps the name !data is how each row holds; no new member on the locked core.",
+        "risk": "Plang tests need the builder's build; race and byte-pin rows depend on the machine's load."
+      },
+      "plan": ".bot/last-answer/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/last-answer",
+            "test/channel/goal",
+            "test/module/channel/set/CallbackWriteReachesTheCaller.test.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Plang tests in words for rows 1-9, 24, 25, 40; older channel tests read %!data% where they read %message%."
+        },
+        {
+          "paths": [
+            "PLang.Tests"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "C# tests for rows 10-23, 26-39, 41-46; run, Today filled. Rows 35-39 seen red with their guards removed (mutations reverted, nothing committed). Row 28 is red today, against the plan."
+        }
+      ],
+      "after": {
+        "status": "C# rows done; plang rows wait for the builder",
+        "notes": "Refusal wording pinned by rows 29 and 43."
+      }
+    },
+    {
+      "id": "a96047d5-7ee1-40f9-8f70-2a7a744755ff",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T01:31:00Z",
+      "timestamp_end": "2026-12-28T12:30:00Z",
+      "intent": "Where the Modules suite time goes, and review of last-answer",
+      "before": {
+        "assumptions": "runtime2 fd2306a4c",
+        "risk": "shared machine"
+      },
+      "plan": ".bot/last-answer/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/suite-cost.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Per-test CPU serial, birth probe; throwaway probes in a removed worktree. Settings runs stopped for the test designer."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/suite-cost.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "The 63 tests listed with what makes each slow; corrected: child test processes, not idle waits. Settings runs still to do."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/report.md",
+            ".bot/last-answer/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stages 1 and 2: FAIL, next bot coder. Probes and one mutation in a spare worktree, all removed."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/stage3.md",
+            ".bot/last-answer/codeanalyzer/v1/slow-tests.md",
+            ".bot/last-answer/codeanalyzer/v1/allow.md",
+            ".bot/last-answer/codeanalyzer/v1/goal-frame.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stage 3, the before/after timing, the allowed set, and a goal's own %!data%. Throwaway probes in a spare worktree, all removed."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/options.md",
+            ".bot/last-answer/codeanalyzer/v1/record.md",
+            ".bot/last-answer/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Decisions 25, 26, 28, 30 and 31. Two findings, both closed. Throwaway probes and announced mutations, all reverted."
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "reviewed up to 0079408e8; Tools/Bench still owed",
+        "notes": "next: tester; codeanalyzer runs the bench on the architect's word"
+      }
+    },
+    {
+      "id": "e92559d2-32e5-4c65-9fe8-40eb1525d2bd",
+      "bot": "coder",
+      "timestamp_end": "2026-12-28T11:33:08Z",
+      "intent": "Build last-answer stages 1 to 3, the review fixes and decisions 16 to 28.",
+      "before": {
+        "assumptions": "No new member on the locked core without a yes.",
+        "risk": "The build may refuse answers the writer cannot repair."
+      },
+      "plan": ".bot/last-answer/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/event",
+            "PLang/app/goal",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/channel/type/stream/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "%!data% on the frame of the goal it was given to"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/action/list/this.Route.cs",
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/module/assert"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "what the build refuses; the builder measures it"
+        },
+        {
+          "paths": [
+            "PLang/app/call",
+            "PLang/app/type/item/variable/list/this.cs",
+            "PLang/app/type/item/property/list/this.cs",
+            "PLang/app/module/http/code/Default.cs",
+            "PLang/app/module/llm",
+            "PLang/app/module/terminal/type/program/this.Run.cs",
+            "PLang/app/module/screen/type/screen/display/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "each frame keeps its %!data% in a private slot, never saved; remove takes a name from where a set lands"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/question",
+            "PLang/app/goal/step/pick/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "the decider is asked whether the step changes the variable a kept calculation is set into; the builder measures it"
+        },
+        {
+          "paths": [
+            "PLang/app/call/list/this.cs",
+            "PLang/app/event/call/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "%!event!data% is read from what the frame was handed, so a saved run never holds it"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/option.cs",
+            "PLang/app/type/item/variable/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "an option is worked out when an event reads it (25)"
+        },
+        {
+          "paths": [
+            "PLang/app/Attributes/ImpliedAttribute.cs",
+            "PLang/app/goal/step/question/text/this.cs",
+            "PLang/app/goal/step/this.Validate.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "a key given in other words is asked of the decider (26)"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an action failure is recorded once, at the end of its attempt (28)"
+        },
+        {
+          "paths": [
+            ".gitignore"
+          ],
+          "type": "delete",
+          "category": "config",
+          "confidence": "high",
+          "context": "the .patch files under .bot removed, on Ingi word"
+        }
+      ],
+      "after": {
+        "status": "Decisions 25 to 28 built",
+        "health": "see summary.md",
+        "notes": "The gate and the plang tests are the tester's; not run by the coder since stage 1."
+      }
+    },
+    {
+      "id": "aef474bc-089c-468d-9046-1c050bd37076",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-28T03:15:00Z",
+      "timestamp_end": "2026-12-28T04:13:00Z",
+      "intent": "Audit last-answer beside security.",
+      "before": {
+        "assumptions": "The plan's table of callers is complete.",
+        "risk": "A goal started without a frame of its own."
+      },
+      "plan": ".bot/last-answer/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/auditor/v1/report.md",
+            ".bot/last-answer/auditor/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Callers missed (fixed), Remove under 17 (fixed), decision 19 not built, teaching missing."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/auditor/v1/probe.cs.txt"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "Temporary retry probe, run and removed from the test project."
+        }
+      ],
+      "after": {
+        "status": "fail, next coder",
+        "health": "C# sweep 5 red with known causes; 27/27 plang tests of the branch's folders",
+        "notes": "Tester not run."
+      }
+    },
+    {
+      "id": "d424cf59-7d71-4db0-aadd-82c7b3350def",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T05:07:21Z",
+      "intent": "last-answer: plang suite, rows 35-39 and branch guards by fault, row 25 for real",
+      "before": {
+        "assumptions": "Head 2038edf47; three changes wait for Ingi.",
+        "risk": "plang tests not run since stage 1."
+      },
+      "plan": ".bot/last-answer/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "plang suite, guards removed by fault and reverted, row 25 run"
+        }
+      ],
+      "timestamp_end": "2026-12-28T05:19:55Z",
+      "after": {
+        "status": "FAIL",
+        "notes": "one false green in DataBuildTests"
+      }
+    },
+    {
+      "id": "1b0151c7-7c56-46e3-bf79-3ab32f023c03",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T12:01:31Z",
+      "timestamp_end": "2026-12-28T12:01:31Z",
+      "intent": "Document last-answer",
+      "plan": ".bot/last-answer/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2",
+            "doc",
+            "docs/modules"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "plan tests 16/16"
+      }
+    },
+    {
+      "id": "f6d4385d-3d28-48cd-814a-de0528dc52f7",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-28T13:03:36Z",
+      "timestamp_end": "2026-12-28T13:03:36Z",
+      "intent": "Second verdict on last-answer at 67aaeae0b, by reading",
+      "plan": ".bot/last-answer/auditor/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/auditor/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "by reading; no builds or test runs"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "notes": "one stale assertion pre-merge; B2 minor"
+      }
+    },
+    {
+      "id": "7c3a9f04-2d1b-4e8a-9b57-0f6e2a41c8d5",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T13:05:51Z",
+      "timestamp_end": "2026-12-28T13:05:51Z",
+      "intent": "Document on.error's Key and apply the CLAUDE.md proposal",
+      "plan": ".bot/last-answer/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/build-checks.md",
+            "docs/modules/error.md",
+            "doc/errors.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "no build or test run, as asked; checked against code"
+      }
+    },
+    {
+      "id": "d3699c67-267a-4a77-b8b7-6b5cac6bba14",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T13:39:15Z",
+      "timestamp_end": "2026-12-28T13:39:15Z",
+      "intent": "last-answer: the whole gate",
+      "plan": ".bot/last-answer/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/tester/v2/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate head and parent, plang live"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    }
+  ]
+}

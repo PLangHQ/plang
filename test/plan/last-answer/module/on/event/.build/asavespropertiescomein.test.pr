@@ -1,0 +1,255 @@
+{
+  "name": "ASavesPropertiesComeIn",
+  "comment": "first in the goal of an event before a save, %!data% holds the save's path and its value",
+  "step": [
+    {
+      "index": 0,
+      "text": "before saving a file, call Check",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "on",
+          "name": "event",
+          "property": [
+            {
+              "name": "Event",
+              "type": {
+                "name": "on",
+                "template": "plang"
+              },
+              "value": "%!app.module.file.save.on.start%",
+              "variable": [
+                {
+                  "text": "%!app.module.file.save.on.start%",
+                  "code": [
+                    {
+                      "variable": "!app"
+                    },
+                    {
+                      "property": "module"
+                    },
+                    {
+                      "property": "file"
+                    },
+                    {
+                      "property": "save"
+                    },
+                    {
+                      "property": "on"
+                    },
+                    {
+                      "property": "start"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "When",
+              "type": {
+                "name": "choice",
+                "kind": "when"
+              },
+              "value": "before"
+            },
+            {
+              "name": "Action",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "Check"
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.event, which the decider was not sure of (0.94)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "save \"made-up words\" to 'properties.txt'",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "properties.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "made-up words"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %seen% contains \"properties.txt holds made-up words\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%seen%",
+              "variable": [
+                {
+                  "text": "%seen%",
+                  "code": [
+                    {
+                      "variable": "seen"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "properties.txt holds made-up words"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Check",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %seen% = \"%!data.path% holds %!data.value%\"",
+          "line": {
+            "number": 8,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%seen%",
+                  "variable": [
+                    {
+                      "text": "%seen%",
+                      "code": [
+                        {
+                          "variable": "seen"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%!data.path% holds %!data.value%",
+                  "variable": [
+                    {
+                      "text": "%!data.path%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        },
+                        {
+                          "property": "path"
+                        }
+                      ]
+                    },
+                    {
+                      "text": "%!data.value%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        },
+                        {
+                          "property": "value"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "cc657edbe3cecce26e3571a84ab55ab6fcff4e6485e1de4d1ce9a01134b7fe14"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ASavesPropertiesComeIn.test.goal",
+  "hash": "d8277b516d7b56bb4b12e23356627e53a27a872e8013daeea095a667a249c7eb"
+}

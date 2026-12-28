@@ -30,14 +30,19 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     public string Arguments { get; init; } = "";
 
     /// <summary>What an OnToolCall callback is handed about this call: its name and arguments, where it is
-    /// (<paramref name="status"/>), and — once it ran — what it <paramref name="answered"/>, whole, as <c>result</c>.</summary>
+    /// (<paramref name="status"/>), and — once it ran — what it <paramref name="answered"/>, whole, as <c>result</c>. All
+    /// of them are its first <c>%!data%</c> too, a dict.</summary>
     public IEnumerable<global::app.data.@this> State(status status, global::app.data.@this? answered, global::app.actor.context.@this context)
     {
         var types = context.App.type.list;
-        yield return new global::app.data.@this("name", Name, context: context);
-        yield return new global::app.data.@this("arguments", Arguments, context: context);
-        yield return new global::app.data.@this("status",
-            new global::app.type.item.choice.@this<status>(status, types[typeof(global::app.type.item.choice.@this<status>)]), context: context);
-        if (answered != null) yield return answered.Copy("result");
+        List<global::app.data.@this> state =
+        [
+            new("name", Name, context: context),
+            new("arguments", Arguments, context: context),
+            new("status", new global::app.type.item.choice.@this<status>(status, types[typeof(global::app.type.item.choice.@this<status>)]), context: context),
+        ];
+        if (answered != null) state.Add(answered.Copy("result"));
+        return [.. state, context.Ok(state.Aggregate(new global::app.type.item.dict.@this(types[typeof(global::app.type.item.dict.@this)]),
+            (properties, property) => properties.Set(property))).Copy("!data")];
     }
 }

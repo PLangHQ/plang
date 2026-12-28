@@ -68,7 +68,8 @@ public class SchemaDataTests : SchemaFixture
         await Succeeds("on.event(Event=%!app.module.llm.query.on.start%, When=after, Action=goal.call(Name=\"Log\"))", ReadA, Login);
 
         await Assert.That(_asked.Count).IsEqualTo(1);
-        await Assert.That(Output).Contains(Before).And.DoesNotContain(Pw);
+        // after the query %!data% is the query's answer
+        await Assert.That(Output).Contains("eva").And.Contains("****").And.DoesNotContain(Pw);
     }
 
     // ── 25: a save and a request of %!data% hold what the step before read ──
@@ -139,7 +140,7 @@ public class SchemaDataTests : SchemaFixture
 
     // ── 28: the same, with a goal run before the retry ──
 
-    [Test, Skip("waits for its own branch, schema 199")]
+    [Test]
     public async Task S828_ARetryAfterARecoveryGoal_WhoseMessageIsData_SaysThePromptAgain()
     {
         File("prompt.txt", Before);
@@ -161,7 +162,7 @@ public class SchemaDataTests : SchemaFixture
 
     // ── 27: an event before the save, whose goal does something of its own ──
 
-    [Test, Skip("waits for its own branch, schema 199")]
+    [Test]
     public async Task S827_AnEventBeforeASave_DoesNotChangeWhatIsSaved()
     {
         await Goal("Noise", "output.write(Data=\"noise;\")");

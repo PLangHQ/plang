@@ -149,7 +149,8 @@ public sealed partial class @this
         await using var _frame = frame;
 
         var on = await context.Actor!.@event.On(this);
-        var answer = await on.before.Start(this, context);
+        // nothing is sent to a step, so what is bound before it is handed the step
+        var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, context.Ok(this));
         // action.list owns the chain loop, its fire, and a program's error that travels as an exception
         var result = answer is { Success: false } or { Handled: true } ? answer : await Code.Start(context);
         return await on.after.Start(this, result, context);

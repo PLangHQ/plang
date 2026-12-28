@@ -35,6 +35,13 @@
           "name": "error",
           "property": [
             {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "NotFound"
+            },
+            {
               "name": "Ignore",
               "type": {
                 "name": "bool"
@@ -47,7 +54,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses on.error, which the decider was not sure of (0.50)"
+          "message": "step 0 uses on.error, which the decider was not sure of (0.62)"
         }
       ]
     },

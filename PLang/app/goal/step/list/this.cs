@@ -204,7 +204,31 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         async System.Threading.Tasks.Task Kept(int i, global::app.goal.step.@this step)
         {
             var declined = await step.Scope(scratch);
-            if (step.Code.Count > 0) declined.ForEach(cause => Refuse(i, cause));
+            if (step.Code.Count == 0) return;
+            declined.ForEach(cause => Refuse(i, cause));
+            // the step after it is answered now, or still open: what this one calculates may be used by nothing any more
+            if (i + 1 < CountRaw && (read.ContainsKey(i + 1) || this[i + 1].Code.Count == 0)) Unused(i, step.Code);
+        }
+
+        // Refuses each calculation in step i's code whose answer nothing uses. A goal's last step answers its caller. A
+        // next step with no code uses nothing yet, so the two are asked again together, and the writer is told it isn't
+        // known: once that one is answered, the writer may not be asked about this one any more.
+        void Unused(int i, global::app.goal.step.action.list.@this code)
+        {
+            var next = i + 1 < CountRaw ? read.GetValueOrDefault(i + 1) ?? this[i + 1].Code : null;
+            // what nothing uses whatever the next step is
+            var unused = code.Unused(used: true).ToList();
+            foreach (var action in code.Unused(used: next == null || next.Uses()))
+            {
+                this[i].Pick.Keep();
+                var answer = $"what {action.Module.Name}.{action.Name} answers";
+                Refuse(i, new global::app.error.@this(
+                    (next is { CountRaw: 0 } && !unused.Any(known => ReferenceEquals(known, action))
+                        ? $"step {i + 1}, right after it, has no code yet: answer both. Leave step {i} as it is if step {i + 1} uses {answer} (%!data%). If it doesn't"
+                        : $"{answer} is used by nothing")
+                    + ": a step that changes a variable, or says where the answer goes, "
+                    + "keeps it with a variable.set(Name=…, Value=%!data%) right after it. Never set a variable the step only reads", "AnswerUnused", 400));
+            }
         }
 
         // One read step checked: it judges its code, its questions are gathered or answered, and it leaves its
@@ -223,6 +247,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 foreach (var question in open)
                     if (await question.Refused(confirmed, check) is { } denied) Refuse(i, denied);
             foreach (var declined in await step.Scope(scratch)) Refuse(i, declined);
+            Unused(i, code);
             if (refused.ContainsKey(i)) return;
             if (confirmed == null && open.Count > 0)
             {

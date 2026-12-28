@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("flatten")]
+[Action("flatten"), global::app.Attributes.Calculation]
 public partial class Flatten : IContext
 {
     public partial data.@this<app.type.item.variable.@this> ListName { get; init; }

@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("last")]
+[Action("last"), global::app.Attributes.Calculation]
 public partial class Last : IContext
 {
     public partial data.@this<app.type.item.variable.@this> ListName { get; init; }

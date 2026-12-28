@@ -2,7 +2,7 @@ A clause: it comes right after the action it is a clause of, as the next action 
 
 Recovery — the actions to run when the action fails: what the step says AFTER "on error" (and after any filter like `404`/`key X`). It is the clause's own content, NEVER the action the clause attaches to: `read %path%, on error 404, write out "missing"` → Recovery is `[output.write(Data="missing")]` (the `read` stays the step's action), never `[file.read(...)]`. Nor is it the step's own result write-back: `set %x% = %a% + %b%, on error call G` is `math.add(A=%a%, B=%b%); on.error(Recovery=[goal.call(Name="G")]); variable.set(Name=%x%, Value=%!data%)` — the `variable.set` of the result stays outside Recovery, never copied into it.
 Status — handle only errors with this status, written as its code (`on error 404` → `Status=404`).
-Key — handle only errors with this key (`on error key "NotFound"`).
+Key — handle only errors with this key (`on error key "NotFound"`). Common keys, spelled so: `NotFound` (what the action works on isn't there), `PermissionDenied` (it isn't allowed), `Timeout` (it took too long). A step that says which error it means, in whatever words or language, gives that error's key; a step that names no particular error leaves Key out.
 Message — handle only errors whose message contains this text.
 RetryCount — how many times to run the action again; each retry is a fresh attempt. A retry with no number ("retry", "then retry") means once → `RetryCount=1`; a written number is that number ("retry 3 times" → 3). Left out entirely only when the step says nothing about retrying (then the action is not retried at all).
 RetryOver — the time the retries are spread over, a duration ("over 30 seconds" → "30s").

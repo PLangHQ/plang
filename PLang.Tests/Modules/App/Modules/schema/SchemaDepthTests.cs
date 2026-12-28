@@ -84,12 +84,15 @@ public class SchemaDepthTests : SchemaFixture
         File($"q{files - 1}.schema.json", "{ \"type\": \"object\", \"properties\": { \"k\": { \"type\": \"string\" } } }");
     }
 
-    // each runs in a process of its own: fifteen files ended it
-    [Test]
-    public async Task S212ad_TwelveFilesThatDouble_AreNoSchema() => await Alone<SchemaDepthTests>(nameof(Alone_TwelveDouble), 0x20000000);
+    // these run apart from the other tests, in little memory: fifteen files ended a process
+    private static readonly Together Doublings = new(typeof(SchemaDepthTests), 0x20000000,
+        nameof(Alone_TwelveDouble), nameof(Alone_FifteenDouble));
 
     [Test]
-    public async Task S212ad_FifteenFilesThatDouble_AreNoSchema() => await Alone<SchemaDepthTests>(nameof(Alone_FifteenDouble), 0x20000000);
+    public async Task S212ad_TwelveFilesThatDouble_AreNoSchema() => await Doublings.Passed(nameof(Alone_TwelveDouble));
+
+    [Test]
+    public async Task S212ad_FifteenFilesThatDouble_AreNoSchema() => await Doublings.Passed(nameof(Alone_FifteenDouble));
 
     [Test, Explicit]
     public async Task Alone_TwelveDouble() => await Refuses(12);

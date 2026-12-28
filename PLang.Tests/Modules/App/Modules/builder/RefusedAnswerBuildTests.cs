@@ -14,12 +14,18 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
 
     // what the decider scores at 0.99, what it chooses, and the questions it is down for
     protected string[] _certain = [];
-    private Dictionary<string, string> _choice = new();
+    protected Dictionary<string, string> _choice = new();
+    // a yes to each question whose id holds this, for one whose whole id the test doesn't say
+    protected string? _yesTo;
+    // what the decider scores as one the step may hold, short of certain: an answer may use it or leave it out
+    protected string[] _possible = [];
     private string[] _down = [];
     // the writer's answers in the order it is asked, the last repeated as often as it is asked after
     protected string[] _answer = [];
     // the ids of the questions of each exchange with the decider, and how often the writer was asked
     protected readonly List<List<string>> _asked = new();
+    // what each of those questions says
+    protected readonly List<string> _says = new();
     protected int _written;
     // the body of each request to the writer
     protected readonly List<string> _requests = new();
@@ -49,9 +55,10 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         if (_asked[^1].Any(_down.Contains))
             return LlmTestHelper.JsonResponse("""{"error":{"message":"decider is down"}}""", System.Net.HttpStatusCode.BadRequest);
         var answers = new JsonObject();
+        _says.AddRange(questions.Select(q => q.Value!["instructions"]?.ToString() ?? ""));
         foreach (var (id, question) in questions)
             answers[id] = question!["type"]!.GetValue<string>() == "noul"
-                ? new JsonObject { ["type"] = "noul", ["noul"] = _certain.Contains(id) ? 0.99 : 0.03 }
+                ? new JsonObject { ["type"] = "noul", ["noul"] = _certain.Contains(id) || _yesTo != null && (id.Contains(_yesTo) || (question["instructions"]?.ToString() ?? "").Contains(_yesTo)) ? 0.99 : _possible.Contains(id) ? 0.6 : 0.03 }
                 : new JsonObject { ["type"] = "choice", ["choice"] = _choice.GetValueOrDefault(id, "none"), ["confidence"] = 0.99 };
         return LlmTestHelper.JsonResponse(new JsonObject { ["answers"] = answers, ["usage"] = new JsonObject() }.ToJsonString());
     }

@@ -1126,16 +1126,19 @@ public class SchemaLlmTests : SchemaFixture
     [Test, Explicit]
     public async Task S838_AnAnswerOutOfStack_Inside() => await TooDeep(deep: 50, nots: 20, onASmallStack: true);
 
+    private static readonly Together Deep = new(typeof(SchemaLlmTests), 1L << 31,
+        nameof(S838_AnAnswerOfSecuritysSize_Inside), nameof(S838_AnAnswerOutOfStack_Inside));
+
     [Test] // security's size, which runs out whichever thread the answer is checked on
     public async Task S838_AnAnswerOfSecuritysSize_Stops()
-        => await Alone<SchemaLlmTests>(nameof(S838_AnAnswerOfSecuritysSize_Inside), memory: 1L << 31);
+        => await Deep.Passed(nameof(S838_AnAnswerOfSecuritysSize_Inside));
 
     [Test, Explicit]
     public async Task S838_AnAnswerOfSecuritysSize_Inside() => await TooDeep(deep: 58, nots: 54, onASmallStack: false);
 
     [Test]
     public Task S838_AnAnswerOutOfStack_Stops()
-        => Alone<SchemaLlmTests>(nameof(S838_AnAnswerOutOfStack_Inside), memory: 1L << 31);
+        => Deep.Passed(nameof(S838_AnAnswerOutOfStack_Inside));
 
     // ── 25: the answer says which schema it was asked with (168) ──
 

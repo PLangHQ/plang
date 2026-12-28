@@ -17,6 +17,8 @@
     <RuntimeIdentifier>$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)</RuntimeIdentifier>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <SelfContained>false</SelfContained>
+    <!-- Thousands of tests allocate at once: a heap per core takes a third off Modules' time, for more memory. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
   <!-- Disable EventSource/EventPipe to dodge a .NET 10 runtime teardown bug: an

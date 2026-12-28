@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("round")]
+[Action("round"), global::app.Attributes.Calculation]
 public partial class Round : IContext
 {
     public partial data.@this Value { get; init; }

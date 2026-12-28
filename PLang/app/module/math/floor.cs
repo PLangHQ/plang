@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("floor")]
+[Action("floor"), global::app.Attributes.Calculation]
 public partial class Floor : IContext
 {
     public partial data.@this Value { get; init; }

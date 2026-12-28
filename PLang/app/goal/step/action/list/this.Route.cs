@@ -22,7 +22,7 @@ public sealed partial class @this
             // the next action that runs takes the answer when it reads %!data%, whole, by member or by index; after it,
             // %!data% is its own. A clause runs in its action's turn and leaves %!data% as it is.
             var next = chain.Skip(a + 1).FirstOrDefault(after => after is not clause.@this);
-            var read = next == null ? taken : ReadsData(next);
+            var read = next == null ? taken : Data(next).Any();
             // a body taken ends this chain, so its answer is this chain's
             foreach (var body in action.Child.Items()) await body.Code.Route(body, context, taken);
             foreach (var property in action.Property)
@@ -44,11 +44,72 @@ public sealed partial class @this
             // the action (keep.Anchor).
             Insert(IndexOf(action) + 1, (@this)set.Peek()!);
         }
-
-        static bool ReadsData(Action action)
-            => action.Property.Any(p => p.Value is { } value && value.Variable.Any(IsData));
-
-        static bool IsData(global::app.type.item.variable.@this variable)
-            => string.Equals(variable.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>Each <c>%!data%</c> read by the first action of a block in this chain (a condition's body, a recovery,
+    /// what a loop runs for each item): nothing in the block has answered yet, so it holds what came before the block.
+    /// What belongs to the action before it is not a block's first: a keep after a loop keeps the loop's answer.</summary>
+    /// <param name="block">Whether this chain is itself a block.</param>
+    internal IEnumerable<global::app.type.item.variable.@this> Unanswered(bool block)
+    {
+        Action? before = null;
+        foreach (var action in Items())
+        {
+            var first = before == null ? block : before is { IsGate: true, IsCondition: false };
+            if (first && !action.Belongs(before))
+                foreach (var variable in Data(action)) yield return variable;
+            // a body's later steps come after its first one's answer
+            var body = 0;
+            foreach (var step in action.Child.Items())
+                foreach (var variable in step.Code.Unanswered(block: body++ == 0)) yield return variable;
+            foreach (var property in action.Property)
+                if (property.Value is @this recovery)
+                    foreach (var variable in recovery.Unanswered(block: true)) yield return variable;
+            before = action.Anchor(before);
+        }
+    }
+
+    /// <summary>Each calculation in this chain whose answer nothing uses: it changes nothing, so it does nothing. Its
+    /// answer is used by the next action that runs, when that reads <c>%!data%</c> or calls a goal (which may read it),
+    /// and by an <c>on.error</c> of its own, which is after its failure.</summary>
+    /// <param name="used">Whether what runs after this chain uses its last answer (<see cref="Uses"/>).</param>
+    internal IEnumerable<Action> Unused(bool used)
+    {
+        var chain = Items().ToList();
+        for (var at = 0; at < chain.Count; at++)
+        {
+            var action = chain[at];
+            var after = chain.Skip(at + 1).ToList();
+            var next = after.FirstOrDefault(a => a is not clause.@this);
+            // a branch is followed by what comes after the whole if, never by its else
+            var taken = next == null || action.IsCondition ? used : Uses(next);
+
+            var body = action.Child.Items().ToList();
+            for (var step = 0; step < body.Count; step++)
+                foreach (var unused in body[step].Code.Unused(step + 1 < body.Count ? body[step + 1].Code.Uses() : taken))
+                    yield return unused;
+            // a recovery's answer is its action's
+            foreach (var property in action.Property)
+                if (property.Value is @this recovery)
+                    foreach (var unused in recovery.Unused(taken)) yield return unused;
+
+            // a clause that takes a Recovery answers its action's failure
+            if (!taken && action.Module?[action.Name]?.IsCalculation == true
+                && !after.TakeWhile(a => a is clause.@this).Any(a => a.Module?[a.Name]?.Property["Recovery"] != null)) yield return action;
+        }
+    }
+
+    /// <summary>Whether this chain uses the answer of what ran before it: its first action reads <c>%!data%</c>, or calls a
+    /// goal, which may.</summary>
+    internal bool Uses() => Items().FirstOrDefault() is { } first && Uses(first);
+
+    /// <summary>Whether <paramref name="action"/> uses the answer of what runs before it.</summary>
+    internal bool Uses(Action action) => action.IsCaller || Data(action).Any();
+
+    // what an action reads of %!data%: whole, by member or by index
+    private IEnumerable<global::app.type.item.variable.@this> Data(Action action)
+        => action.Property.SelectMany(property => property.Value?.Variable ?? []).Where(IsData);
+
+    private bool IsData(global::app.type.item.variable.@this variable)
+        => string.Equals(variable.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase);
 }

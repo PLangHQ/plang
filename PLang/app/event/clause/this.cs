@@ -52,7 +52,8 @@ public sealed class @this : global::app.@event.@this
         // the action whose moment came is the one running: its frame is the current one for its whole run
         if (context.call.Current is not { Action: { } running } frame) return result;
         var answer = await Answer(running, result, context);
-        // the clause's own failure is the error in play on the action's frame, as its dispatch's is
+        // the clause's own failure is the error in play on the action's frame: one outside an attempt (an on.error, an
+        // event after the action) is recorded nowhere else
         if (!ReferenceEquals(answer, result) && answer.Error is { } error) frame.Record(error, context);
         return answer;
     }

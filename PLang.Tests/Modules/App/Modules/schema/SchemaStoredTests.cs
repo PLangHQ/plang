@@ -1189,9 +1189,15 @@ public class SchemaStoredTests : SchemaRuleFixture
     public static IEnumerable<(string place, string kind)> Taken() =>
         from place in Places() from kind in new[] { "in a form", "an array file" } select (place, kind);
 
+    // a forced full collection pays for all its process holds, so the four run in one that holds only them
+    private static readonly Together TakenOut = new(typeof(SchemaStoredTests), null, nameof(LetGo_ARowTakenOut));
+
     [Test]
+    public Task S537_ARowTakenOut_HoldsNeitherTheValue_NorARowSomebodyRead() => TakenOut.Passed(nameof(LetGo_ARowTakenOut), cases: 4);
+
+    [Test, Explicit]
     [MethodDataSource(nameof(Taken))]
-    public async Task S537_ARowTakenOut_HoldsNeitherTheValue_NorARowSomebodyRead(string place, string kind)
+    public async Task LetGo_ARowTakenOut(string place, string kind)
     {
         const string then = """ "if": { "minItems": 1 }, "then": { "items": { "properties": { "extra": { "type": "string" } } } } """;
         const string items = """ "items": { "type": "object", "properties": { "id": { "type": "integer" } } } """;

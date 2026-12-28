@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("min")]
+[Action("min"), global::app.Attributes.Calculation]
 public partial class Min : IContext
 {
     public partial data.@this A { get; init; }

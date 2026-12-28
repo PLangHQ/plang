@@ -820,8 +820,9 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// The Data instance this reference is bound to — the lazy name-hop: it Gets its own
     /// name against the variable store (<paramref name="ctx"/>) WITHOUT opening the target's
     /// value door, so a pending read stays unread. A content value is not a reference and
-    /// answers null (only ever called when <see cref="IsVariable"/>). Each reference carrier
-    /// overrides this with its own name — the name never leaves the instance.
+    /// answers null. Each reference carrier overrides this with its own name — the name never leaves the instance. A
+    /// value whose parts are worked out as they are read (an action's options, before it) answers all of them, for a
+    /// variable read whole.
     /// </summary>
     public virtual System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
         => new((global::app.data.@this?)null);

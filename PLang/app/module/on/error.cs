@@ -15,6 +15,9 @@ public partial class OnError : IContext, IClause, IAction
 {
     /// <summary>The status the failure must have — <c>on error status 404</c>; matched by its code.</summary>
     public partial global::app.data.@this<global::app.type.item.status.@this>? Status { get; init; }
+    /// <summary>The key the failure must have — <c>on error key "NotFound"</c>, or in other words, <c>ignore if not
+    /// found</c>.</summary>
+    [global::app.Attributes.Implied]
     public partial global::app.data.@this<global::app.type.item.text.@this>? Key { get; init; }
     public partial global::app.data.@this<global::app.type.item.text.@this>? Message { get; init; }
     public partial global::app.data.@this<global::app.type.item.number.@this>? RetryCount { get; init; }
@@ -81,7 +84,7 @@ public partial class OnError : IContext, IClause, IAction
             global::app.data.@this? recoveryResult = null;
             if (hasRecovery)
             {
-                recoveryResult = await recovery!.Start(context);
+                recoveryResult = await Recover(recovery!, context);
                 if (!recoveryResult.Success) Chain(failed.Error!, recoveryResult.Error!);
             }
             var retryResult = await Retry(action, context);
@@ -102,7 +105,7 @@ public partial class OnError : IContext, IClause, IAction
             if (retryResult?.Success == true) return retryResult;
             if (hasRecovery)
             {
-                var recoveryResult = await recovery!.Start(context);
+                var recoveryResult = await Recover(recovery!, context);
                 if (recoveryResult.Success)
                 {
                     if (erroredCall != null) erroredCall.Handled = true;
@@ -125,6 +128,15 @@ public partial class OnError : IContext, IClause, IAction
         // Taken but not recovered: the error stands, answered by THIS clause — a Data of its own, so the outcome
         // knows it was taken and no later clause sees it.
         return context.Error(failed.Error!);
+    }
+
+    // What the recovery answers, run with a %!data% of its own: first what the failed action found, so a retry after it
+    // finds the same.
+    private async Task<global::app.data.@this> Recover(global::app.goal.step.action.list.@this recovery, actor.context.@this context)
+    {
+        var data = await context.Variable.Get("!data");
+        await using var frame = context.call.Push([data.Copy("!data")], await context.call.Setting());
+        return await recovery.Start(context);
     }
 
     /// <summary>The recovery's failure joins the original error's list — unless the recovery re-raised

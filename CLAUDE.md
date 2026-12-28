@@ -115,6 +115,7 @@ Ingi has **locked the core's surface.** These are the load-bearing shapes the re
 - NEVER hand-edit a `.pr` file, by any tool, even to fix only a path. A `.pr` is what the builder writes. When a rebuild can't reproduce one, report it and leave the file as built.
 - The executable is `PlangConsole/bin/Debug/net10.0/plang` (`plang.exe` on Windows)
 - Don't use Select-String in bash — it doesn't work
+- **A step builds wrong: read the whole prompt first.** Before a sentence of teaching is added, read everything the decider or the writer was sent for that step, as rendered: is something in it wrong, out of date, against something else in it, or said twice? Fix that first, and say in the report what was found.
 - **How a build answer is judged** (what Cover, Agree, the decider's stage 2 and the step-fixer refuse): `Documentation/v0.2/build-checks.md`.
 - **Teaching-edit rule:** a commit touching `os/system/modules/**/*.md` **or `os/system/type/**/*.md`** re-runs the decider fixtures (`PickListTests`, `ConfirmTemplateTests`, `LineTwinTests`, `PickOptionTests`) and the page goldens (`ModulePageTests` / `TypePageTests`), re-pinning each it moves (a type's description is in the decider's prompt C, so it moves the decider pin too). Run the Explicit `AcceptTheFixture` against the test binary to re-pin, and read the diff before committing a moved pin — a re-pin made under load can capture a worse answer. (`build-checks.md`.)
 

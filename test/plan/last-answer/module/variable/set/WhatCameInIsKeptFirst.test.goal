@@ -1,0 +1,10 @@
+/ a goal that keeps what came in as its first step reads it in every later step
+WhatCameInIsKeptFirst
+- before saving a file, call Check
+- save "made-up words" to 'kept.txt'
+- assert %seen% contains "kept.txt holds made-up words"
+
+Check
+- set %file% = %!data%
+- write out "checking %file.path%"
+- set %seen% = "%file.path% holds %file.value%"

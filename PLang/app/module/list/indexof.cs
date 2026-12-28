@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("indexof")]
+[Action("indexof"), global::app.Attributes.Calculation]
 public partial class IndexOf : IContext
 {
     public partial data.@this<app.type.item.variable.@this> ListName { get; init; }

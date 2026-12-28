@@ -1,0 +1,14 @@
+/ an event before a save, whose goal has steps of its own, doesn't change what is saved
+AnEventBeforeASaveDoesNotChangeWhatIsSaved
+- delete file 'b.txt', ignore if not found
+- write "made-up line 4417" to file 'a.txt'
+- before saving a file, call Check
+- read file 'a.txt'
+- save %!data% to 'b.txt'
+- read file 'b.txt', write to %b%
+- assert %b% equals "made-up line 4417"
+- assert %checked% is true
+
+Check
+- set %checked% = true
+- write out "checking"

@@ -1,0 +1,12 @@
+AGuidIsNewForTheEventAndForTheSave
+- delete file 'once.txt', ignore if not found
+- before saving a file, call Check
+- save %GUID% to 'once.txt'
+- read file 'once.txt', write to %written%
+- set %file% = "saw %written%"
+- assert %written% contains "-"
+- assert %seen% contains "-"
+- assert %seen% does not equal %file%
+
+Check
+- set %seen% = "saw %!data.value%"

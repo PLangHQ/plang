@@ -1,0 +1,53 @@
+{
+  "reviewer": "docs",
+  "branch": "last-answer",
+  "timestamp": "2026-12-28T13:05:51Z",
+  "reviewed_version": "v1",
+  "summary": "%!data%, the new build checks and on.error's Key documented.",
+  "stats": {
+    "gaps_found": 20,
+    "gaps_filled": 20,
+    "docs_updated": 17,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2",
+      "description": "what a called goal is handed, never saved, build checks, channel write"
+    },
+    {
+      "id": 2,
+      "type": "consistency",
+      "action": "updated",
+      "file": "doc, docs/modules",
+      "description": "program author's pages"
+    },
+    {
+      "id": 3,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/build-checks.md",
+      "description": "[Implied] takes the writer's word; a set is asked about only where variable.set wasn't listed"
+    },
+    {
+      "id": 4,
+      "type": "consistency",
+      "action": "updated",
+      "file": "docs/modules/error.md, doc/errors.md",
+      "description": "saying which error in your own words; the common keys"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Ingi's own rule; holds for every branch that teaches the builder"
+    }
+  ],
+  "character_proposals": []
+}

@@ -1,0 +1,15 @@
+/ a goal that is the error channel reads the failure in %!data%: its message and its key
+TheErrorChannelGetsTheFailure
+- delete file 'failure.txt', ignore if not found
+- set error channel as Failed
+- call Fails, don't wait
+- sleep for 1 second
+- read file 'failure.txt', write to %seen%
+- assert %seen% contains "Broke: it broke"
+
+Fails
+- throw error "it broke", key "Broke"
+
+Failed
+- set %failure% = %!data%
+- save "%failure.key%: %failure.message%" to file 'failure.txt'

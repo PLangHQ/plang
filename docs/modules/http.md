@@ -149,7 +149,7 @@ Use `OnStream` with `StreamAs` to process responses as they arrive:
 | `SSE` | Server-Sent Events | EventSource / SSE endpoints |
 | `Bytes` | Raw byte chunks | Binary streaming |
 
-The `OnStream` goal receives a `%chunk%` variable with each piece of data.
+The `OnStream` goal receives a `%chunk%` variable with each piece of data, which is also its first `%!data%`. An `OnProgress` goal gets `%progress%` the same way.
 
 ## Request Signing
 

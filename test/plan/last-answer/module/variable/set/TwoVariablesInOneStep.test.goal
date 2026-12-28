@@ -1,0 +1,5 @@
+/ one step sets two variables
+TwoVariablesInOneStep
+- set %name% = "Ann", %age% = 5
+- assert %name% equals "Ann"
+- assert %age% equals 5

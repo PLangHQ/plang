@@ -7,6 +7,9 @@
 #   ./dev.sh test               # a sweep: only the suites the C# tree's changes since the last complete sweep touch (none
 #                               # when nothing changed — the stored results stand), at most 3 at once, niced
 #   ./dev.sh test --force       # a sweep of every suite, changed or not (a flake, a machine that was overloaded)
+#                               # One sweep takes 4 to 5 GB at its peak (the tests run with server GC). The machine has 16 GB
+#                               # for every bot, and two whole sweeps at once take up to some 10: look for another bot's
+#                               # first (`pgrep -af PLang.Tests`), and wait for it
 #   ./dev.sh ptest              # build, then run plang tests (from test/)
 #   ./dev.sh full               # the handoff gate, in its own Gate configuration: analyzers ON (PLNG001/PLNG002, TUnit warnings) + ALL suites + plang tests
 #

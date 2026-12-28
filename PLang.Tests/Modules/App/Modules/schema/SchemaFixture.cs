@@ -57,7 +57,38 @@ public abstract class SchemaFixture : variable.NeverSetFixture
     /// its own. A process that dies, hangs or fails answers no 0.</summary>
     protected internal static async Task Alone<T>(string test, long? memory = null, string? which = null)
     {
-        var binary = System.IO.Path.Combine(System.AppContext.BaseDirectory, typeof(T).Assembly.GetName().Name!);
+        var (code, said) = await Child(typeof(T), test, memory, which, System.TimeSpan.FromSeconds(120));
+        await Assert.That(code).IsEqualTo(0).Because(Last(said));
+    }
+
+    /// <summary>Explicit tests of one class that don't disturb each other, run one after another in one process, which
+    /// is started by whichever asks first. Each passes or fails by its own line; one the process never said had passed
+    /// (it died, or hung) fails.</summary>
+    protected internal sealed class Together(System.Type type, long? memory, params string[] tests)
+    {
+        private readonly System.Lazy<Task<(int Code, string Said)>> _child = new(() =>
+            Child(type, "(" + string.Join("|", tests) + ")", memory, null, System.TimeSpan.FromSeconds(120 * tests.Length)));
+
+        /// <summary>That <paramref name="test"/> passed there, each of its <paramref name="cases"/>.</summary>
+        public async Task Passed(string test, int cases = 1)
+        {
+            await Assert.That(tests).Contains(test);
+            var (_, said) = await _child.Value;
+            // a test's own line: `passed Name (…)`, or `passed Name(case) (…)`
+            var lines = System.Text.RegularExpressions.Regex.Matches(said,
+                $@"^(passed|failed) {test}[ (]", System.Text.RegularExpressions.RegexOptions.Multiline);
+            var failed = lines.FirstOrDefault(line => line.Groups[1].Value == "failed");
+            await Assert.That(failed == null ? lines.Count : -1).IsEqualTo(cases).Because(failed == null
+                ? Last(said) : said[failed.Index..System.Math.Min(said.Length, failed.Index + 1500)]);
+        }
+    }
+
+    private static string Last(string said) => said.Length > 1500 ? said[^1500..] : said;
+
+    private static async Task<(int Code, string Said)> Child(System.Type type, string filter, long? memory, string? which,
+        System.TimeSpan longest)
+    {
+        var binary = System.IO.Path.Combine(System.AppContext.BaseDirectory, type.Assembly.GetName().Name!);
         if (System.OperatingSystem.IsWindows()) binary += ".exe";
         var start = new System.Diagnostics.ProcessStartInfo(binary)
         { RedirectStandardOutput = true, RedirectStandardError = true };
@@ -66,17 +97,18 @@ public abstract class SchemaFixture : variable.NeverSetFixture
         // which case the test is to run, where one method holds several
         if (which != null) start.Environment[Case] = which;
         start.ArgumentList.Add("--treenode-filter");
-        start.ArgumentList.Add($"/*/*/{typeof(T).Name}/{test}");
+        start.ArgumentList.Add($"/*/*/{type.Name}/{filter}");
+        foreach (var argument in new[] { "--output", "Detailed", "--maximum-parallel-tests", "1" })
+            start.ArgumentList.Add(argument);
 
         using var child = System.Diagnostics.Process.Start(start)!;
         var output = child.StandardOutput.ReadToEndAsync();
         var error = child.StandardError.ReadToEndAsync();
-        try { await child.WaitForExitAsync().WaitAsync(System.TimeSpan.FromSeconds(120)); }
+        try { await child.WaitForExitAsync().WaitAsync(longest); }
         catch (System.TimeoutException) { child.Kill(entireProcessTree: true); }
         await child.WaitForExitAsync();
 
-        var said = await output + await error;
-        await Assert.That(child.ExitCode).IsEqualTo(0).Because(said.Length > 1500 ? said[^1500..] : said);
+        return (child.ExitCode, await output + await error);
     }
 
     protected internal const string Case = "PLANG_TEST_CASE";

@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "summary": "Decision 19 (the build asks whether an added set may change the variable) isn't built; on.event teaching from decision 4 is missing. The goal-caller and Remove defects found during the audit are fixed and checked. Tester has not run; codeanalyzer has not read 16-18.",
+  "next_bot": "coder",
+  "next_scope": "decision 19 (row 60); on/event.notes.md (decision 4, %!event!data%); if before.Start's argument gets Ingi's yes, make the properties once (H1)"
+}

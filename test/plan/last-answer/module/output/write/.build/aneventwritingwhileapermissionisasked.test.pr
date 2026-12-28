@@ -1,0 +1,39 @@
+{
+  "name": "AnEventWritingWhileAPermissionIsAsked",
+  "comment": "a write whose value needs a permission, while an event before the check writes a line out: the app goes on",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/last-answer/module/output/write/noted/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/last-answer/module/output/write/noted/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnEventWritingWhileAPermissionIsAsked.test.goal",
+  "hash": "af729cf42177ddd250056d1b5aac6745fa481a6617b42bf377c05d32113cc553"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "TheHandlerReadsWhatWasAsked",
+  "comment": "an app's own HandlePermissionDenied reads what was asked for in %!data%, and %verb% and %path% still",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/last-answer/module/permission/request/asked/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/last-answer/module/permission/request/asked/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheHandlerReadsWhatWasAsked.test.goal",
+  "hash": "4826ba42a3665210c9f64827f04d47cb21ffd80c0dad11f0661d842040d40c8d"
+}

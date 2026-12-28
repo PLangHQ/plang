@@ -49,6 +49,7 @@ public sealed class @this : global::app.type.item.note.IAbout
                 .Invoke(null, new[] { attribute, Type })
             : attribute ?? @interface;
         IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
+        IsImplied = prop.GetCustomAttribute<global::app.Attributes.ImpliedAttribute>() != null;
         Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
         _isMoment = value == typeof(global::app.@event.on.@this);
     }
@@ -200,6 +201,10 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <summary>The action reads this property's value and answers a new value of it, changing nothing (its class
     /// marks it <c>[Input]</c>): a step that names no destination writes the answer back here.</summary>
     public bool IsInput { get; init; }
+
+    /// <summary>A step may give this property's text in other words than the text itself (its class marks it
+    /// <c>[Implied]</c>, <c>on.error</c>'s Key): one the step's words don't hold isn't refused as invented.</summary>
+    public bool IsImplied { get; init; }
 
     /// <summary>What this slot holds is bound on a moment, not started where it is held (its class marks it
     /// <c>[Binds]</c>, <c>on.event</c>'s Action): a clause may stand alone in it.</summary>

@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "last-answer 48b7ce2f7: no secret reaches a new place, the permission handler's %!data% can't be changed by the asking app; medium: an event's judged options can differ from the action's (decision 13) so an event isn't a policy for a variable-held value — doc it or hand the same options" }

@@ -1,0 +1,4 @@
+/ A says that it is asked, then gives for this run.
+HandlePermissionDenied
+- write out "asked for %path%"
+- give %identity% permission to %verb% %path%, return it

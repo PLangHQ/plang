@@ -10,6 +10,6 @@ Ask
 - assert %answer% equals %item%, "the write was answered by its own message"
 
 Shown
-- set %seen% = %message%
+- set %seen% = %!data%
 - sleep for 100ms
 - return %seen%

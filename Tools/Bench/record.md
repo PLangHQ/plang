@@ -26,6 +26,10 @@ run (22 ms or 55 ms beside it); with `DOTNET_TieredPGO=0` or `DOTNET_TieredCompi
 extra bytes are the runtime's instrumentation, not the code. `run.sh` sets `DOTNET_TieredPGO=0` from here on; rows before
 it may sit in either mode (root request 3555–3841), so compare a row before it only by its birth columns.
 
+**Server GC (2026-12-28, branch `last-answer`):** the C# test projects run with server GC
+(`PLang.Tests/Directory.Build.props`) from this branch on: a third off Modules' time, for more memory. A **sweep** time
+from here on isn't compared with a row before it. It is the test projects' setting only; the other columns are as before.
+
 | Number | Band (two runs, load < 3) | From |
 |---|---|---|
 | Sub app birth, ms | ±0.02 ms (0.14–0.16) | 6 Release rounds |
@@ -66,6 +70,8 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-28 | last-answer | 67aaeae0b (build-again) | 2.58 | - | - | - | - | - | - | - | - | 36.0 s | 13.0 s |
+| 2026-12-28 | last-answer | 67aaeae0b (tip) | 2.98 | 0.15 ms, 39 KB | 16.45 ms, 2183 KB | 1.15 ms, 206 KB | 25.67 ms, 3610 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.5 s (409 pass, 0 fail) | 111.4 s (red: Modules,Wire) | 68.3 s | 13.1 s |
 | 2026-12-27 | permission-gate | 115db7de7 (cut3) | 3.08 | - | - | 1.05 ms, 206 KB | 23.89 ms, 3606 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-27 | permission-gate | 115db7de7 (cut2) | 1.89 | 0.12 ms, 39 KB | 15.03 ms, 2178 KB | 1.03 ms, 206 KB | 27.11 ms, 3592 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-27 | permission-gate | 115db7de7 (cut1) | 3.50 | 0.11 ms, 39 KB | 15.22 ms, 2172 KB | 1.03 ms, 206 KB | 23.51 ms, 3596 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |

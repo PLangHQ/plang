@@ -33,6 +33,17 @@ test/**/workspace/
 .test/
 # what a test's answerer goal saves of the question it was asked, rewritten on every run
 test/app/permission/grantastorespersisted/probe-question.txt
+# what the last-answer plan's plang tests write, each deleted or rewritten before it is read
+test/plan/last-answer/module/channel/set/failure.txt
+test/plan/last-answer/module/channel/set/written.txt
+test/plan/last-answer/module/file/save/a.txt
+test/plan/last-answer/module/file/save/b.txt
+test/plan/last-answer/module/file/save/once.txt
+test/plan/last-answer/module/file/save/text.txt
+test/plan/last-answer/module/on/error/retry/
+test/plan/last-answer/module/on/event/answered.txt
+test/plan/last-answer/module/on/event/properties.txt
+test/plan/last-answer/module/variable/set/kept.txt
 
 # Test snapshots with non-deterministic content (timestamps, generated keys)
 **/junit_sensitive_masked.xml
@@ -40,6 +51,9 @@ test/app/permission/grantastorespersisted/probe-question.txt
 # Cache test artifacts created when %var% directories aren't substituted at runtime
 test/module/cache/**/%*%/
 
+
+# a bot's saved diff: git holds it already
+.bot/**/*.patch
 
 # dev.sh: last successful build (whole, and per test project)
 .devsh-stamp*

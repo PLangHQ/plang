@@ -28,6 +28,7 @@ The `application/plang` format signs, in its encode (`type/item/wire/kind/plang/
 - A Data with no signature is signed as it is sent, with the identity of the app that sends it. What is signed is a copy, so the Data itself stays unsigned and each send gets its own nonce.
 - A Data that already holds a signature goes out with it. One changed after signing has lost it, and is signed like any other unsigned Data.
 - One that can't be signed is not sent: the encode answers the signing's error.
+- A stream channel writing a variable's value (`write out %order%`) sends it under the writer's signature: the signature the variable's Data holds is left off the copy that leaves (`channel/type/stream/this.cs`, `Write`).
 
 One signature covers the whole payload. A Data nested inside another gets no signature of its own, and one it holds in memory is not written: a forwarded value does not carry its old signer across. What is hashed is the Data as the view writes it (type, value, properties), without its name and without a signature (`data/this.Output.cs`), so a change to the value, its type or its properties fails the read.
 

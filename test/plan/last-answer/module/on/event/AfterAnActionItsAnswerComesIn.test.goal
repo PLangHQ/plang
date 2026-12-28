@@ -1,0 +1,9 @@
+/ first in the goal of an event after a read, %!data% is what the read answered
+AfterAnActionItsAnswerComesIn
+- write "made-up line 5521" to file 'answered.txt'
+- after reading a file, call Seen
+- read file 'answered.txt'
+- assert %seen% equals "made-up line 5521"
+
+Seen
+- set %seen% = %!data%

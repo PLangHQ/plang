@@ -37,6 +37,12 @@ public partial class @this : global::app.type.item.note.IAbout
     [JsonIgnore]
     public bool IsQuestion => Handler?.IsDefined(typeof(global::app.Attributes.QuestionAttribute), inherit: false) == true;
 
+    /// <summary>This action changes nothing and only answers (<c>math.divide</c>), so it does nothing when nothing uses its
+    /// answer; its handler says so with <c>[Calculation]</c>. A question is one.</summary>
+    [JsonIgnore]
+    public bool IsCalculation
+        => IsQuestion || Handler?.IsDefined(typeof(global::app.Attributes.CalculationAttribute), inherit: false) == true;
+
     /// <summary>The variables this action binds when the step names none — each write-target option's default
     /// (foreach's <c>%item%</c>). Choosing one for an option is choosing none, so no option is offered them.</summary>
     [JsonIgnore]

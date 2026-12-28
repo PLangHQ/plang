@@ -1,0 +1,3 @@
+/ a sub app with no event: the maker's handler writes a line out while it is asked, and the app goes on
+TheMakersHandlerWritingWhileItIsAsked
+- run app '/plan/last-answer/module/output/write/asked/A', goal=Start

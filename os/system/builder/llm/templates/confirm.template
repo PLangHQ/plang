@@ -7,6 +7,8 @@ question (goal.step.question), under its Id, each written by its Kind's own word
   leaves out although the decider was certain of it (Place Left). It asks where the code puts the action, never only
   whether the step uses it: a sentence that only names an action ("on error in permission.check, ...") scores a yes to
   "does the step use it" and a no to "does the sentence ask for it there".
+- Variable: a set the build asked for, to keep what a calculation answers. It asks whether the person expects that
+  variable to be different after the step: a no means the step only reads it, and the set would overwrite it.
 Its shape is pinned by ConfirmTemplateTests (PLang.Tests/Wire/App/Decider/confirm_golden.json).
 Needs: questions (what build.match answered), modules (%!app.module.list%).
 {% endcomment %}
@@ -45,6 +47,17 @@ Needs: questions (what build.match answered), modules (%!app.module.list%).
 {%- capture yes %}the sentence asks for `{{ n.Action }}` to do that work there: {{ about }}{% endcapture %}
 {%- capture no %}the sentence only names it, or asks for something else in that place{% endcapture %}
 {%- endcase %}
+{{ sep }}
+  {{ n.Id | json }}: {
+    "type": "noul",
+    "instructions": {{ ask | json }},
+    "criteria": {"true": {{ yes | json }}, "false": {{ no | json }}}
+  }
+{%- assign sep = "," -%}
+{%- when "Variable" -%}
+{%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Does the person who wrote it expect `{{ n.Variable }}` to be different after the step?{% endcapture %}
+{%- capture yes %}the sentence does something to `{{ n.Variable }}` itself, so it is expected to be different afterwards{% endcapture %}
+{%- capture no %}the sentence asks what comes out of the values; `{{ n.Variable }}` is expected to stay as it was{% endcapture %}
 {{ sep }}
   {{ n.Id | json }}: {
     "type": "noul",

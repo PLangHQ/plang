@@ -80,9 +80,11 @@ public class ReturnTests
     public async Task TheCallersData_AfterTheCall_IsWhatTheCalleeReturned()
     {
         var callee = await Load("Callee", Make.Step("return %!goal%", Return("%!goal%")));
-        var caller = await Load("Caller", Make.Step("call Callee", Make.Call(Ctx, "Callee")));
+        // read in the caller's next step: its %!data% is its own, gone with it
+        var caller = await Load("Caller", Make.Step("call Callee", Make.Call(Ctx, "Callee")),
+            Make.Step("set %got% = %!data%", Set("got", "%!data%")));
         await (await caller.Start(Ctx)).IsSuccess();
-        await Assert.That((await Ctx.Variable.Get("!data")).Peek()).IsSameReferenceAs(callee);
+        await Assert.That((await Ctx.Variable.Get("got")).Peek()).IsSameReferenceAs(callee);
     }
 
     [Test]

@@ -36,7 +36,9 @@ Read the error inside the handler with `%!error%`:
 
 Output: `caught: boom`.
 
-A goal called by `on error` that doesn't throw is taken to have fixed the error. A goal that only logs ends with `throw %!error%`.
+To handle one kind of error only, say which in your own words. `- delete folder 'retry', recursive, ignore if not found` goes on when the folder isn't there and still stops on any other error: the builder writes plang's key for what you said, here `NotFound`. The common keys are `NotFound`, `PermissionDenied` and `Timeout`.
+
+A goal called by `on error` that doesn't throw is taken to have fixed the error. A goal that only logs ends with `throw %!error%`. What it does never changes the `%!data%` of the step that failed, so a retry finds the same value as the first try (see `variables.md`).
 
 ## Retry and ignore
 

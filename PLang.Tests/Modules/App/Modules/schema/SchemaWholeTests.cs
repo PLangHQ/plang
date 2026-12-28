@@ -505,16 +505,33 @@ public class SchemaWholeTests : SchemaRuleFixture
         return !app.IsAlive;
     }
 
+    // a forced full collection pays for all its process holds, so these run in one that holds only them
+    private static readonly Together LetGo = new(typeof(SchemaWholeTests), null, nameof(LetGo_NoSchema),
+        nameof(LetGo_AFileWithNoDefault), nameof(LetGo_AValue), nameof(LetGo_ADefaultFirst));
+
     [Test] // the measure itself: an ended sub app that read no schema is collected
-    public async Task S212r_ASubAppThatReadNoSchema_IsNotHeld()
+    public Task S212r_ASubAppThatReadNoSchema_IsNotHeld() => LetGo.Passed(nameof(LetGo_NoSchema));
+
+    [Test] // a kept file holds nothing of its reader, default or none
+    public Task S212r_ASubAppThatReadAFileWithNoDefault_IsNotHeld() => LetGo.Passed(nameof(LetGo_AFileWithNoDefault));
+
+    [Test] // whatever the values are that the file says
+    public Task S212r_ASubAppThatReadAValue_IsNotHeld() => LetGo.Passed(nameof(LetGo_AValue), cases: 7);
+
+    [Test]
+    public Task S212r_ASubAppThatReadADefaultFirst_IsNotHeld_AndTheDefaultIsStillGiven()
+        => LetGo.Passed(nameof(LetGo_ADefaultFirst));
+
+    [Test, Explicit]
+    public async Task LetGo_NoSchema()
     {
         var sub = await InAnEndedSubApp(() => Succeeds("variable.set(Name=%x%, Value={a: 1}, Type={name: \"dict\", schema: {a: \"number\"}})"));
 
         await Assert.That(await Collected(sub)).IsTrue();
     }
 
-    [Test] // a kept file holds nothing of its reader, default or none
-    public async Task S212r_ASubAppThatReadAFileWithNoDefault_IsNotHeld()
+    [Test, Explicit]
+    public async Task LetGo_AFileWithNoDefault()
     {
         File("place.schema.json", """{ "type": "object", "properties": { "country": { "type": "string" } } }""");
 
@@ -523,7 +540,7 @@ public class SchemaWholeTests : SchemaRuleFixture
         await Assert.That(await Collected(sub)).IsTrue();
     }
 
-    [Test] // whatever the values are that the file says
+    [Test, Explicit]
     [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "default": { "a": "x", "b": { "c": [1, "y"] } } }""")]
     [Arguments("""{ "type": "array", "items": { "type": "string" }, "default": ["x", "y"] }""")]
     [Arguments("""{ "default": { "a": ["x", { "b": 1 }] } }""")]
@@ -531,7 +548,7 @@ public class SchemaWholeTests : SchemaRuleFixture
     [Arguments("""{ "enum": ["x", 1, { "a": "y" }, ["z"], null] }""")]
     [Arguments("""{ "type": "string", "format": "date", "enum": ["2026-01-31"] }""")]
     [Arguments("""{ "type": "object", "properties": { "a": { "type": "string" } }, "const": { "a": "x" } }""")]
-    public async Task S212r_ASubAppThatReadAValue_IsNotHeld(string said)
+    public async Task LetGo_AValue(string said)
     {
         File("place.schema.json", $$"""{ "type": "object", "properties": { "it": {{said}} } }""");
 
@@ -542,8 +559,8 @@ public class SchemaWholeTests : SchemaRuleFixture
         await Assert.That(await Collected(types)).IsTrue().Because("what is kept is of the types of the app that keeps it");
     }
 
-    [Test]
-    public async Task S212r_ASubAppThatReadADefaultFirst_IsNotHeld_AndTheDefaultIsStillGiven()
+    [Test, Explicit]
+    public async Task LetGo_ADefaultFirst()
     {
         File("place.schema.json", """{ "type": "object", "properties": { "country": { "type": "string", "default": "IS" } } }""");
         File("home.schema.json", """{ "type": "object", "allOf": [ { "$ref": "place.schema.json" } ] }""");

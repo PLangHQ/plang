@@ -53,16 +53,17 @@ public class CallTests
         await Assert.That(System.Text.Encoding.UTF8.GetString(system.ToArray())).Contains("nobody waited");
     }
 
-    // an error goal channel's goal gets the failure as %message% and where it failed as %where.goal% / %where.step%
+    // an error goal channel's goal gets the failure as %!data%, which says itself where it failed
     [Test]
     public async Task AnErrorGoalChannel_GetsTheFailureAndWhereItFailed()
     {
         var fails = await Load("Fails", Make.Step("throw it", Make.Action(Ctx, "error", "throw", ("Message", "it broke"), ("Key", "Broke"))));
         await Load("Shown",
-            Make.Step("set seen goal", Set("seenGoal", "%where.goal%")),
-            Make.Step("set seen step", Set("seenStep", "%where.step%")),
-            Make.Step("set seen message", Set("seenMessage", "%message.message%")),
-            Make.Step("set seen key", Set("seenKey", "%message.key%")));
+            Make.Step("keep it", Set("failure", "%!data%")),
+            Make.Step("set seen goal", Set("seenGoal", "%failure.goal.name%")),
+            Make.Step("set seen step", Set("seenStep", "%failure.step.text%")),
+            Make.Step("set seen message", Set("seenMessage", "%failure.message%")),
+            Make.Step("set seen key", Set("seenKey", "%failure.key%")));
         await _app.actor.list.User.Channel.Set(await Make.GoalChannel(global::app.channel.list.@this.Error,
             Make.Call(Ctx, "Shown"), _app.actor.list.User));
 
@@ -76,11 +77,11 @@ public class CallTests
         await Assert.That((await (await Ctx.Variable.Get("seenKey")).Value())?.ToString()).IsEqualTo("Broke");
     }
 
-    // a value written to a goal channel is %message% itself
+    // a value written to a goal channel is %!data% itself
     [Test]
-    public async Task AGoalChannel_GetsAWrittenValueAsTheMessage()
+    public async Task AGoalChannel_GetsAWrittenValueAsData()
     {
-        await Load("Shown", Make.Step("set seen", Set("seen", "%message%")));
+        await Load("Shown", Make.Step("set seen", Set("seen", "%!data%")));
         await _app.actor.list.User.Channel.Set(await Make.GoalChannel(global::app.channel.list.@this.Output,
             Make.Call(Ctx, "Shown"), _app.actor.list.User));
 

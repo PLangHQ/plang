@@ -1,0 +1,11 @@
+/ first in the goal of an event before a goal, %!data% holds what that goal was called with
+WhatAGoalWasCalledWithComesIn
+- before goal CreateUser, call Check
+- call CreateUser name="Ann", age=5
+- assert %seen% equals "Ann is 5"
+
+CreateUser
+- write out "creating %name%"
+
+Check
+- set %seen% = "%!data.name% is %!data.age%"

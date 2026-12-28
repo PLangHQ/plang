@@ -318,9 +318,69 @@
       "step": [
         {
           "index": 0,
-          "text": "set %seen% = %message%",
+          "text": "set %message% = %!data%",
           "line": {
             "number": 12,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %seen% = %message%",
+          "line": {
+            "number": 13,
             "indent": 0
           },
           "code": [
@@ -377,10 +437,10 @@
           ]
         },
         {
-          "index": 1,
+          "index": 2,
           "text": "sleep for 100ms",
           "line": {
-            "number": 13,
+            "number": 14,
             "indent": 0
           },
           "code": [
@@ -400,10 +460,10 @@
           ]
         },
         {
-          "index": 2,
+          "index": 3,
           "text": "assert %seen% equals %message%, \"the goal channel's call kept its own message\"",
           "line": {
-            "number": 14,
+            "number": 15,
             "indent": 0
           },
           "code": [
@@ -460,7 +520,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "6b484a7c9ed0818d768a0dbfa8a857b19ed7af36febe597011a1d2760e8b14d3"
+      "hash": "e3d01ae52683d6ba620525ed1f1adaa1c6f6516ec6994b5fd91ac72272218b95"
     }
   ],
   "visibility": "Public",

@@ -270,9 +270,13 @@ public class SchemaRefTests : SchemaRuleFixture
     private static string Invariant(System.IFormattable value, string? format = null)
         => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
 
+    // each times itself; they run one after another, in a process where nothing else does
+    private static readonly Together Chosens = new(typeof(SchemaRefTests), null, nameof(Alone_ChosenDoubles),
+        nameof(Alone_ChosenWholeNumbers), nameof(Alone_ChosenDates), nameof(Alone_ChosenDurations), nameof(Alone_ChosenBinaries));
+
     [Test]
     public async Task S219b_Doubles_TakeSeconds()
-        => await Alone<SchemaRefTests>(nameof(Alone_ChosenDoubles));
+        => await Chosens.Passed(nameof(Alone_ChosenDoubles));
 
     [Test, Explicit]
     public async Task Alone_ChosenDoubles()
@@ -281,7 +285,7 @@ public class SchemaRefTests : SchemaRuleFixture
 
     [Test]
     public async Task S219b_WholeNumbers_TakeSeconds()
-        => await Alone<SchemaRefTests>(nameof(Alone_ChosenWholeNumbers));
+        => await Chosens.Passed(nameof(Alone_ChosenWholeNumbers));
 
     [Test, Explicit]
     public async Task Alone_ChosenWholeNumbers()
@@ -289,7 +293,7 @@ public class SchemaRefTests : SchemaRuleFixture
 
     [Test] // a date's ticks end in the year 9999: about one in six of the chosen values is one
     public async Task S219b_Dates_TakeSeconds()
-        => await Alone<SchemaRefTests>(nameof(Alone_ChosenDates));
+        => await Chosens.Passed(nameof(Alone_ChosenDates));
 
     [Test, Explicit]
     public async Task Alone_ChosenDates()
@@ -302,7 +306,7 @@ public class SchemaRefTests : SchemaRuleFixture
 
     [Test]
     public async Task S219b_Durations_TakeSeconds()
-        => await Alone<SchemaRefTests>(nameof(Alone_ChosenDurations));
+        => await Chosens.Passed(nameof(Alone_ChosenDurations));
 
     [Test, Explicit]
     public async Task Alone_ChosenDurations()
@@ -312,7 +316,7 @@ public class SchemaRefTests : SchemaRuleFixture
 
     [Test]
     public async Task S219b_Binaries_TakeSeconds()
-        => await Alone<SchemaRefTests>(nameof(Alone_ChosenBinaries));
+        => await Chosens.Passed(nameof(Alone_ChosenBinaries));
 
     [Test, Explicit] // the 8 bytes, low half first: no word of a schema says binary, so the values come as they are
     public async Task Alone_ChosenBinaries()

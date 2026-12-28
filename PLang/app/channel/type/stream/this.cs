@@ -58,22 +58,25 @@ public class @this : global::app.channel.type.session.@this
             return data.Context.Error(new ServiceError(
                 $"Channel '{Name}' does not support writing", "ChannelReadOnly", 400));
 
+        var context = Context ?? data.Context;
         try
         {
             // The channel's Mime is a format, and the format writes the data (a text value on a text channel
             // is its characters, in the channel's encoding).
-            var context = Context ?? data.Context;
-            // What leaves through the stream is what the value stands for: it is read now, as the writer, at the
-            // last moment — the format then decides how it looks.
-            var opened = await data.Peek().Open(context);
-            if (opened != null) return context.Error(opened);
             var format = await Format(context);
+            // What leaves through the stream is what the value stands for: a variable or a template is read now, as the
+            // writer, at the last moment, and opened — the format then decides how it looks. What the read runs (an
+            // event, a permission asked for) may write to this same stream, so all of it comes before the stream is held.
+            var settled = await data.Settle(format.View);
+            // signed by whoever writes it out, never by the signature the variable it names holds
+            if (data.Signature == null) settled.Signature = null;
+            if (await settled.Peek().Open(context) is { } unopened) return context.Error(unopened);
             // One message leaves whole, in order: its bytes and its frame, never interleaved with another writer's
-            // (tasks writing side by side). Only the leaving is held — the value was opened above.
+            // (tasks writing side by side). Only the leaving is held.
             await _writing.WaitAsync(ct);
             try
             {
-                var result = await format.Encode(Stream, data, context, encoding: ResolveEncoding(), ct: ct);
+                var result = await format.Encode(Stream, settled, context, encoding: ResolveEncoding(), ct: ct);
                 // A framed channel ends each message its format writes in lines with its end — text, and plang's own
                 // (one whole Data per line, for the program reading it). Bytes are not framed.
                 if (result.Success && Framed && format.IsText)
@@ -85,8 +88,9 @@ public class @this : global::app.channel.type.session.@this
             }
             finally { _writing.Release(); }
         }
-        // Only the transport fails here as a write error; a program's own error raised while the value renders
-        // (a %var% not set) keeps its key and travels to the action.
+        // a program's own error raised as the value is read (a %var% not set) is the answer, its key kept
+        catch (AppException ex) { return context.Error(ex.Error); }
+        // Only the transport fails here as a write error.
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or NotSupportedException)
         {
             return data.Context.Error(new ServiceError(

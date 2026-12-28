@@ -13,13 +13,17 @@ public sealed class Snapshot : global::app.type.reader.ITypeReader
 
     public global::app.View View => global::app.View.Snapshot;
 
-    /// <summary>A goal's key is an object.</summary>
-    public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.Object;
+    /// <summary>A goal's key is an object, a goal's name a string.</summary>
+    public bool Reads(global::app.type.format.TokenKind token)
+        => token is global::app.type.format.TokenKind.Object or global::app.type.format.TokenKind.String;
 
     public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
         var context = reader.Context;
+        // a goal written by its name (a call's, not looked up yet) is that name, as it was
+        if (reader.Peek() == global::app.type.format.TokenKind.String)
+            return new global::app.type.item.text.@this(reader.String(), context.App.type.list[typeof(global::app.type.item.text.@this)]);
         var name = "";
         global::app.type.item.path.@this? path = null;
         // each member read as the key wrote it: the name as text, the .goal by path's own reader

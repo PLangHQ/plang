@@ -3,10 +3,12 @@ namespace app.@event.call;
 /// <summary>
 /// An event a program made (<c>on.event</c>): it holds the <c>on.event</c> action that bound it, and runs that action's
 /// <c>Action</c> (a goal call) when its moment comes. The call reads <c>%!event%</c> — the running event, with
-/// <c>!item</c> (what it ran for) and <c>!data</c> (the value so far; a failure is <c>%!error%</c>) — held on the frame
-/// the moment came in for exactly as long as the call runs: gone when it returns, each parallel run (its own frame) sees
-/// its own, and a nested event's call its own. No frame (a C#-only run): no <c>%!event%</c>. A snapshot keeps it: it
-/// writes whose it is and the action that bound it, and is made again from that.
+/// <c>!item</c> (what it ran for) and <c>!data</c> (what came in; a failure is <c>%!error%</c>) — and a <c>%!data%</c> of
+/// its own, first what came in: an action's properties or what a goal was called with (a dict of them), the step, the
+/// value on its way in, or after the moment its answer. Both are held on a frame that lives for exactly as long as the
+/// call runs: gone when it returns, each parallel run sees its own, a nested event's call its own, and the program's
+/// <c>%!data%</c> is as it was. A snapshot keeps the event: it writes whose it is and the action that bound it, and is
+/// made again from that.
 /// </summary>
 public sealed class @this : global::app.@event.@this
 {
@@ -54,9 +56,9 @@ public sealed class @this : global::app.@event.@this
     internal override async Task<global::app.data.@this> Start(global::app.type.item.@this item,
         global::app.data.@this result, global::app.actor.context.@this context)
     {
-        var data = action["action"]?.Data(context);
-        if (data == null || await data.Value<global::app.goal.step.action.@this>() is not { } call)
-            return data?.Error != null ? data : context.Error(new global::app.error.@this(
+        var property = action["action"]?.Data(context);
+        if (property == null || await property.Value<global::app.goal.step.action.@this>() is not { } call)
+            return property?.Error != null ? property : context.Error(new global::app.error.@this(
                 $"the event made by '{action.Step?.Text}' runs no action", "EventNoAction", 400));
         if (call["name"]?.Value is not { } value)
             return context.Error(new global::app.error.@this(
@@ -77,17 +79,20 @@ public sealed class @this : global::app.@event.@this
             Default = call.Default,
         };
 
-        // a property holds a value, never a Data — the value so far; a failed result is %!error%
         var running = new global::app.data.@this("!event", this, context: context);
         running.Properties.Set("item", item);
-        running.Properties.Set("data", result.Peek());
 
-        var frame = context.call.Current;
-        if (frame == null) return await composed.Start(context);
-        var outer = frame.Event;
+        // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers.
+        // This frame keeps what came in for as long as the call runs: %!event!data% reads it here
+        var data = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
+        // a call that runs on its own reads beside the program: what is worked out as it is read (an action's options) is
+        // worked out now, as the call's parameters are, and none is opened
+        if (call["parallel"]?.Data(context) is { } option
+            && await option.Value<global::app.type.item.parallel.@this>() is { } parallel && parallel.IsTruthy()
+            && await data.Peek().Get(context) is { } whole) data = whole.Copy("!data");
+        await using var frame = context.call.Push([data], await context.call.Setting());
         frame.Event = running;
-        try { return await composed.Start(context); }
-        finally { frame.Event = outer; }
+        return await composed.Start(context);
     }
 
     /// <summary>It writes whose it is, the action that bound it and whether a sub app takes it in: <c>{actor, action,

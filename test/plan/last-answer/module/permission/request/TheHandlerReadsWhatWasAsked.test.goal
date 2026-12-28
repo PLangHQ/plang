@@ -1,0 +1,3 @@
+/ an app's own HandlePermissionDenied reads what was asked for in %!data%, and %verb% and %path% still
+TheHandlerReadsWhatWasAsked
+- run app '/plan/last-answer/module/permission/request/asked/A', goal=Start

@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "B1 closed by e6198dc42, B2 ruled intended (decision 32), nit in the backlog; by reading only", "next_bot": "docs", "next_scope": "docs for last-answer; the tester's gate and the codeanalyzer's bench are still to run" }

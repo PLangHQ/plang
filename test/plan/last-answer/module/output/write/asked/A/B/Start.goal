@@ -1,0 +1,5 @@
+/ B writes out whether A's file is there: asking that needs A's permission.
+Start
+- set %file% = "../secret.txt" as path
+- write out %file.exists%
+- return "done"
