@@ -20,12 +20,16 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // the app's bool type by reference, with the kind the reader is handed (none: the type itself)
         var type = reader.Context.App.type.list[typeof(global::app.type.item.@bool.@this)].Kinded(kind);
         if (reader.Null()) return new global::app.type.item.@null.@this(type);
-        return reader.Peek() switch
+        switch (reader.Peek())
         {
-            TokenKind.Bool => new global::app.type.item.@bool.@this(reader.Bool(), type),
-            TokenKind.String when bool.TryParse(reader.String(), out var parsed)
-                => new global::app.type.item.@bool.@this(parsed, type),
-            _ => new global::app.type.item.@null.@this(type),
-        };
+            case TokenKind.Bool: return new global::app.type.item.@bool.@this(reader.Bool(), type);
+            case TokenKind.String:
+                var text = reader.String();
+                if (bool.TryParse(text, out var parsed)) return new global::app.type.item.@bool.@this(parsed, type);
+                // a text with nothing in it says nothing; any other is no bool, and the read says so
+                if (string.IsNullOrWhiteSpace(text)) return new global::app.type.item.@null.@this(type);
+                break;
+        }
+        throw new System.FormatException("a bool is true or false");
     }
 }

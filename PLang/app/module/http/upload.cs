@@ -66,12 +66,6 @@ public partial class upload : IContext, IAddressed
     // Plain Data — body lazy (from Content-Type), metadata in Properties.
     public async Task<data.@this> Start() => await Http.Upload(this);
 
-    // A literal url says what its body will be by its extension — the path's Kind; none for a %variable% url
-    // or an extension no type has.
-    public async Task<data.@this> Build() => Url.HasVariable || BaseUrl?.HasVariable == true ? Context.Ok()
-        : await (await ((IAddressed)this).Target()).url.Use(url =>
-        {
-            var kind = url.Kind(Context);
-            return Task.FromResult(kind.IsNull ? Context.Ok() : Context.Ok(kind));
-        });
+    // What the answer will be, as the url's extension says.
+    public async Task<data.@this> Build() => await ((IAddressed)this).Expect();
 }
