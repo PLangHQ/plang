@@ -35,7 +35,7 @@ Start
 - write out "hello"
 
 LogIt
-- append %!data% to log.txt
+- save %!data% to log.txt
 ```
 
 - `log.txt` holds `hello`.

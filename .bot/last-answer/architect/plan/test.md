@@ -10,7 +10,7 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 2 | First in Check, `%!data.path%` is where the save goes and `%!data.value%` what it saves | red: `%!data%` is the event, it has no `path` | plang |
 | 3 | `set %file% = %!data%` first in Check: `%file.path%` and `%file.value%` are right in its third step too | red: `%file%` is the event | plang |
 | 4 | `after reading a file, call Seen`: first in Seen, `%!data%` is what the read answered | red: Seen reads the event, not what the read answered | plang |
-| 5 | `set output channel as LogIt`, `write out "hello"`: `append %!data% to log.txt` in LogIt puts `hello` in the file | red: `%!data%` is the channel that was set (worded `save`: no step appends to a file) | plang |
+| 5 | `set output channel as LogIt`, `write out "hello"`: `save %!data% to log.txt` in LogIt puts `hello` in the file | red: `%!data%` is the channel that was set (worded `save`: no step appends to a file) | plang |
 | 6 | A goal on the error channel reads the failure in `%!data%`: `%!data.message%`, `%!data.key%` | red: `%!data%` is not set | plang |
 | 7 | `save %!data% to …, on error call MakeRoom, then retry`: the first try fails, MakeRoom has steps of its own, and the retry saves what the first try would have | red: the retry saves what MakeRoom answered last | plang |
 | 8 | `/system/permission/HandlePermissionDenied` of an app's own: `%!data.verb%` and `%!data.path%` say what was asked for, and `%verb%` and `%path%` do still | red: `%!data%` is not set | plang |
