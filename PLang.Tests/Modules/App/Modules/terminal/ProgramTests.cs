@@ -80,6 +80,17 @@ public class ProgramTests : IDisposable
         await Assert.That((await ran.Opened<object>("TimedOut"))?.ToString()).IsEqualTo("False");
     }
 
+    // what the program wrote as an error, as a later step reads it: the property, not the result's own error (it has none)
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task ItsStderr_IsReadWithError_ByALaterStep()
+    {
+        var ran = await Run(
+            Make.Step("run it", Sh("start", "echo out; echo err >&2"), Kept("run")),
+            Make.Step("read it", Make.Action(Context, "variable", "set", Make.Param(Context, "Name", "%text%", "variable"), ("Value", "%run!error%"))));
+        await ran.IsSuccess();
+        await Assert.That((await (await Context.Variable.Get("text")).Value())?.ToString()).IsEqualTo("err");
+    }
+
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task Start_WritesInput_OnItsStdin()
     {

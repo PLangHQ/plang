@@ -15,16 +15,24 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>A reference's facts are its own public members, read without reading its content (<c>!path</c>,
     /// <c>!size</c>, <c>!host</c>); one that needs the asker's context (<c>!kind</c>, <c>!mimetype</c>) is asked with
-    /// the binding's own.</summary>
-    internal override System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
+    /// the binding's own. Who signed the content (<c>!signature</c>) is the one fact in it: it is decoded for the ask, once
+    /// for every later use, and nothing of it lands on <paramref name="parent"/>. Content that can't be read, or whose
+    /// signature doesn't hold, answers its error; content that carries none, null.</summary>
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
+        if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase))
+        {
+            var read = await Decoded(parent.Context);
+            if (!read.Success) return parent.Context.Error(read.Error!);
+            return read.Signature is { } signature ? new global::app.data.@this(key, signature, parent: parent) : null;
+        }
         const System.Reflection.BindingFlags Public = System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase;
         if (GetType().GetProperty(key, Public) is { } property)
-            return new(new global::app.data.@this(key, property.GetValue(this), parent: parent));
+            return new global::app.data.@this(key, property.GetValue(this), parent: parent);
         if (GetType().GetMethod(key, Public, binder: null, types: [typeof(global::app.actor.context.@this)], modifiers: null) is { } asks)
-            return new(new global::app.data.@this(key, asks.Invoke(this, [parent.Context]), parent: parent));
-        return default;
+            return new global::app.data.@this(key, asks.Invoke(this, [parent.Context]), parent: parent);
+        return null;
     }
 
     /// <summary>The location — owns scheme, auth gate, stat and fetch.</summary>
@@ -109,8 +117,8 @@ public abstract class @this : global::app.type.item.@this
     /// <summary>The sample, read whole, decoded by its format once and kept, its value not opened: what a read asks
     /// to check the content (a signature proves every byte) and where the value door starts, so a first use neither
     /// decodes again nor counts a nonce twice. Askers at once share the first asker's decode, its context and its
-    /// cancellation, so a cancelled first asker ends the decode for all of them. A read or decode failure is the answer,
-    /// never kept: the next ask reads again.</summary>
+    /// cancellation, so a cancelled first asker ends the decode for all of them. A failure is the answer, never kept: the
+    /// next ask reads again after a failed read, and decodes the same bytes again after a failed decode.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Decoded(global::app.actor.context.@this context)
     {
         if (System.Threading.Volatile.Read(ref _decoding) is { } decoding) return await decoding;

@@ -1,0 +1,13 @@
+/ a file this app signed says so right after the read: nothing else has to use it first
+AFileJustRead_SaysWhoSignedIt
+- set %order% = {"total": 5}
+- save %order% to 'just-read.plang'
+- set %trusted% = false
+- read file 'just-read.plang', write to %config%
+- if %config!signature.identity% is %MyIdentity%, call Trusted
+- assert %trusted% is true
+- assert %config.total% equals 5
+- delete file 'just-read.plang'
+
+Trusted
+- set %trusted% = true

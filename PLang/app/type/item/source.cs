@@ -348,9 +348,11 @@ public class source : @this
     }
 
     /// <summary>A fact read with <c>!</c> needs the content, as navigation does: its value is read, the Data keeping
-    /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>).</summary>
+    /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>). Who signed it isn't read for: raw
+    /// characters carry no signature, the Data they arrived in does.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
+        if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase)) return null;
         var value = await parent.Value();
         if (!parent.Success || value is source) return null;
         return await value.Fact(key, parent);
