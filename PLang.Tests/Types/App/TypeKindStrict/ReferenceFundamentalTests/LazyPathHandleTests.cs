@@ -98,10 +98,15 @@ public class LazyPathHandleTests
         img.RequireStrictKind("gif");
 
         // The mismatch (png content behind a strict gif) surfaces at byte-load, onto the binding.
-        var data = _app.actor.list.User.Context.Ok(img);
-        await data.Value();
-        await data.IsFailure();
-        await Assert.That(data.Error!.Key).IsEqualTo("StrictKindMismatch");
+        // Each read of it is refused, and none of its bytes are held.
+        for (var read = 0; read < 2; read++)
+        {
+            var data = _app.actor.list.User.Context.Ok(img);
+            await data.Value();
+            await data.IsFailure();
+            await Assert.That(data.Error!.Key).IsEqualTo("StrictKindMismatch");
+            await Assert.That(img.RawBytes).IsNull();
+        }
     }
 
     [Test] public async Task BytesBacked_Image_Unchanged_NoPathRead()

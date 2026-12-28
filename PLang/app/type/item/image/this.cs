@@ -155,13 +155,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         }
         if (image == null || type is not { Strict: true, kind.IsEmpty: false }) return image;
         image.RequireStrictKind(type.kind.Name);
-        if (image.Mismatch() is { } refused) { data.Fail(refused); return null; }
+        if (image.Mismatch(image._bytes) is { } refused) { data.Fail(refused); return null; }
         return image;
     }
 
-    // The strict kind the loaded bytes break, as the program's error; null when they match, nothing is required,
-    // or nothing is loaded yet.
-    private global::app.error.@this? Mismatch() => CheckStrictKind() is { ok: false } mismatch
+    // The strict kind the bytes break, as the program's error; null when they match, nothing is required, or there
+    // are none.
+    private global::app.error.@this? Mismatch(byte[]? bytes)
+        => _requiredKind != null && bytes is { Length: > 0 } && ValidateKind(bytes, _requiredKind) is { ok: false } mismatch
         ? new global::app.error.@this(
             $"Strict kind mismatch: declared kind '{_requiredKind}'"
             + (mismatch.actualKind != null ? $" but content is '{mismatch.actualKind}'." : "."),
@@ -217,13 +218,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                     $"could not read image from '{Path}'.", "ImageReadFailed", 400));
                 return data.Empty;
             }
-            _bytes = (await read.Value())?.Value ?? System.Array.Empty<byte>();
-            // Strict kind fires here, at byte-materialization — the set stayed lazy.
-            if (Mismatch() is { } refused)
+            var bytes = (await read.Value())?.Value ?? System.Array.Empty<byte>();
+            // Strict kind fires here, at byte-materialization — the set stayed lazy. Bytes that break it are not kept,
+            // so each read is refused.
+            if (Mismatch(bytes) is { } refused)
             {
                 data.Fail(refused);
                 return data.Empty;
             }
+            _bytes = bytes;
         }
         else if (_bytes == null)
         {
