@@ -1,15 +1,13 @@
 # tester summary — last-answer
 
-**Version:** v1. **Verdict:** FAIL (one false green).
+**Version:** v2. **Verdict:** PASS.
 
-**What this is.** `%!data%` is the last data given to the goal you're in. The architect asked for three checks ahead of
-the whole gate.
+**What this is.** `%!data%` is the last data given to the goal you're in.
 
-**Done.** plang suite 419/420 (1 skipped); rows 35-39 and the branch's guards removed one by one; row 25 run for real.
-Details in `v1/result.md`.
+**Done.** v1: the architect's three checks before the gate (found one false green, since fixed). v2: the whole gate on
+2f8a7c529 against the parent, and the plang suite live. Details in `v2/result.md`.
 
-**Open.** The assert test is a false green (fix given). Plang tests leave files behind. The whole gate waits for Ingi's
-three answers.
+**Open.** Nothing for the coder.
 
-**Example** — the fix:
+**Example** — the v1 fix now in `DataBuildTests.cs`:
 `await Assert.That(_requests[1]).Contains("written in the step");`

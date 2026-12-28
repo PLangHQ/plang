@@ -1,38 +1,21 @@
 {
   "tester": "tester",
   "branch": "last-answer",
-  "timestamp": "2026-12-28T05:19:55Z",
-  "tested_version": "v1",
+  "timestamp": "2026-12-28T13:39:15Z",
+  "tested_version": "v2",
   "test_run": {
+    "csharp": {
+      "total": 10968,
+      "failed": 1
+    },
     "plang": {
-      "total": 420,
-      "passed": 419,
+      "total": 423,
+      "passed": 422,
       "failed": 0,
       "skipped": 1
     }
   },
-  "findings": [
-    {
-      "id": 1,
-      "severity": "major",
-      "type": "false-green",
-      "test_file": "PLang.Tests/Modules/App/Modules/builder/DataBuildTests.cs",
-      "code_file": "PLang/app/module/assert/isTrue.cs",
-      "issue": "AnAssertOfAValueWrittenInTheStep_IsRefused passes with all four assert Build() checks removed: the fake decider picks equals, which refuses the first answer",
-      "impact": "The check could be deleted unnoticed",
-      "suggestion": "Assert _requests[1] contains \"written in the step\""
-    },
-    {
-      "id": 2,
-      "severity": "minor",
-      "type": "edge-case",
-      "test_file": "test/plan/last-answer",
-      "code_file": "",
-      "issue": "plang tests leave untracked files",
-      "impact": "Dirty tree after each run",
-      "suggestion": "Delete at the end of each test or ignore them"
-    }
-  ],
-  "verdict": "needs-fixes",
-  "summary": "Architect's three pre-gate checks. Not the whole gate."
+  "findings": [],
+  "verdict": "approved",
+  "summary": "Whole gate at 2f8a7c529, only the known root-only red. v1 findings fixed."
 }
