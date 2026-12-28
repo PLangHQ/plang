@@ -158,7 +158,102 @@ public class KeptFileTests : schema.SchemaFixture
     public static IEnumerable<(string stands, bool gone)> Dumped() =>
         from stands in Stands from gone in new[] { false, true } select (stands, gone);
 
+    // ── what is written is the value a file opens to, with its own type ──
+
+    // the type written for what `stands` in the plang bytes, as the type's name and kind
+    private static string Written(byte[] bytes, string stands)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(bytes);
+        var record = document.RootElement;
+        while (record.GetProperty("@schema").GetString() != "data") record = record.GetProperty("value");
+        if (stands == AField) record = record.GetProperty("value").GetProperty("f");
+        if (stands == ARow) record = record.GetProperty("value")[0];
+        var type = record.GetProperty("type");
+        if (type.ValueKind == System.Text.Json.JsonValueKind.String) return type.GetString()!;
+        return type.GetProperty("name").GetString() + (type.TryGetProperty("kind", out var kind) ? $"<{kind}>" : "");
+    }
+
+    public static IEnumerable<(string file, string stands, string type)> Contents() =>
+        from content in new[] { ("order.json", "dict"), ("lines.json", "list"), ("dot.png", "image<png>"), ("note.txt", "text") }
+        from stands in Stands select (content.Item1, stands, content.Item2);
+
+    [Test]
+    [MethodDataSource(nameof(Contents))]
+    public async Task AFileNeverOpened_IsWrittenWithTheTypeOfItsValue(string file, string stands, string type)
+    {
+        File("order.json", "{\"id\": 7}");
+        File("lines.json", "[1, 2]");
+        File("note.txt", "hello");
+        System.IO.File.WriteAllBytes(At("dot.png"), Png);
+        await Holds(file, stands);
+
+        await Succeeds("file.save(Path=\"kept.plang\", Value=%form%)");
+
+        await Assert.That(Written(System.IO.File.ReadAllBytes(At("kept.plang")), stands)).IsEqualTo(type);
+    }
+
+    // in the format it already has it isn't opened: its bytes are copied
+    [Test]
+    public async Task AJsonFile_SavedAsJson_IsItsBytes()
+    {
+        const string json = "{ \"id\":7,\n   \"total\" : 5120.00 }\n";
+        File("order.json", json);
+
+        await Succeeds("file.read(Path=\"order.json\"); variable.set(Name=%order%, Value=%!data%)",
+            "file.save(Path=\"orders2.json\", Value=%order%)");
+
+        await Assert.That(System.IO.File.ReadAllText(At("orders2.json"))).IsEqualTo(json);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Others))]
+    public async Task ACsvFile_KeptOrSent_IsItsRows(string way, string stands)
+    {
+        await AsOneTest();
+        File("people.csv", "name,age\nAda,36\nBob,41\n");
+        await Holds("people.csv", stands);
+
+        await Back(way);
+
+        await Assert.That(await Text(At("back", stands) + "[0].name")).IsEqualTo("Ada");
+        await Assert.That(await Text(At("back", stands) + "[1].age")).IsEqualTo("41");
+    }
+
+    // ── a signature ──
+
+    [Test]
+    public async Task ASignature_KeptAndReadBack_IsComparedAsWhatItIs()
+    {
+        await Succeeds("signing.sign(Data=\"made-up words\"); variable.set(Name=%signed%, Value=%!data%)",
+            "variable.set(Name=%value%, Value=%signed!signature%)", "file.save(Path=\"signature.plang\", Value=%value%)",
+            "file.read(Path=\"signature.plang\"); variable.set(Name=%back%, Value=%!data%)",
+            "condition.if(Left=%back%, Operator=\"==\", Right=%value%) { variable.set(Name=%same%, Value=\"yes\") }",
+            "assert.equals(Expected=%value%, Actual=%back%)");
+
+        await Assert.That(await Text("same")).IsEqualTo("yes");
+        await Assert.That(await Type("back")).IsEqualTo("signature");
+    }
+
     // ── a text file and an image ──
+
+    private static readonly byte[] Png = System.Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    // read back, it is an image once it is used, and when it is only passed on
+    [Test]
+    [Arguments("condition.if(Left=%back%, Operator=\"==\", Right=%picture%) { variable.set(Name=%same%, Value=\"yes\") }")]
+    [Arguments("variable.set(Name=%same%, Value=\"yes\"); file.save(Path=\"again.png\", Value=%back%)")]
+    public async Task AnImage_ReadBack_IsAnImageAfterItsUse(string use)
+    {
+        System.IO.File.WriteAllBytes(At("dot.png"), Png);
+
+        await Succeeds("file.read(Path=\"dot.png\"); variable.set(Name=%picture%, Value=%!data%)",
+            "file.save(Path=\"kept.plang\", Value=%picture%)",
+            "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)", use,
+            "variable.set(Name=%name%, Value=%back!type.name%)");
+
+        await Assert.That(await Text("same")).IsEqualTo("yes");
+        await Assert.That(await Text("name")).IsEqualTo("image");
+    }
 
     public static IEnumerable<(string way, string stands)> Others() => from way in Ways from stands in Stands select (way, stands);
 
