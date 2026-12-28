@@ -120,6 +120,28 @@ public class SignedFileTests
         await (await Run("signing.verify(Data=%kept%)")).IsSuccess();
     }
 
+    // `read file 'order.plang', write to %kept%`, then `verify %kept%`: nothing has opened it in between
+    [Test]
+    public async Task AFilesValue_Verifies_RightAfterTheRead_AndAgain()
+    {
+        await Keep("order.plang", await Order(TimeSpan.Zero));
+        await Ctx.Variable.Set("kept", await Read());
+
+        await (await Run("signing.verify(Data=%kept%)")).IsSuccess();
+        await (await Run("signing.verify(Data=%kept%)")).IsSuccess();
+    }
+
+    // what can't be read says why, whoever asks first
+    [Test]
+    public async Task AFileThatCantBeRead_AnswersItsOwnError()
+    {
+        await Keep("broken.json", System.Text.Encoding.UTF8.GetBytes("{\"total\": "));
+        await Ctx.Variable.Set("kept", await Run("file.read(Path=\"/broken.json\")"));
+
+        await Refuses(await Run("signing.verify(Data=%kept%)"), "MaterializeFailed");
+        await Refuses(await Run("signing.verify(Data=%kept%)"), "MaterializeFailed");
+    }
+
     // `read file 'order.plang'` as a task runs it: in a context of its own, which ends with it
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private async Task<WeakReference> ReadInATask()

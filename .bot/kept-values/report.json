@@ -83,6 +83,47 @@
         "status": "pass",
         "notes": "not built or run"
       }
+    },
+    {
+      "id": "197bf753-a876-46c3-b607-12ea5b342caa",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T19:41:00Z",
+      "timestamp_end": "2026-12-28T19:52:10Z",
+      "intent": "verify checks a kept signature itself, and opens its value first (decisions 18, 19)",
+      "before": {
+        "assumptions": "The signature's own check can be split from its arrival's inside the class",
+        "risk": "A yes from the wrong signature"
+      },
+      "plan": ".bot/kept-values/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/signing/verify.cs",
+            "PLang/app/type/item/signature/this.cs",
+            "docs/modules/signing.md"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The hash and the math are one private method both checks use; the nonce and the window stay with the arrival"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/signing/KeptSignatureTests.cs",
+            "PLang.Tests/Modules/App/Modules/signing/SignedFileTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/KeptFileTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Real keys and two identities"
+        }
+      ],
+      "after": {
+        "status": "done, waiting for review",
+        "health": "The signing, identity and kept classes, the surface, BuiltGoalWalk and 38 plang tests are green",
+        "notes": "The full gate was not run"
+      }
     }
   ]
 }

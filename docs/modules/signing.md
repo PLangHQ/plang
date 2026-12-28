@@ -60,7 +60,7 @@ A file read that is meant to see the same signed file again says so:
 
 ## A signature kept as a value
 
-`%signed!signature%` can be saved and read back like any value. What comes back is only what its characters say: nobody has checked it.
+`%signed!signature%` can be saved and read back like any value. What comes back is only what its characters say, until `verify` checks it.
 
 ```plang
 - sign %data%, write to %signed%
@@ -68,7 +68,8 @@ A file read that is meant to see the same signed file again says so:
 - read file 'signature.plang', write to %kept%
 ```
 
-- `verify %kept%` answers `NoSignature`: it is no proof of anything.
+- `verify %kept%` checks the kept signature itself: that it hasn't ended, that it is over the value it holds, and that `%kept.identity%` made it. The signature of the file it was read from doesn't count. It fails with `Expired`, `DataHashMismatch` or `SignatureInvalid`, and can be asked as often as you like.
+- Before a `verify`, `%kept.identity%` is only a claim.
 - `if %kept%` asks only whether there is one.
 - Two signatures are equal when they come from the same signing over the same content, so a copy with another value doesn't equal the original.
 

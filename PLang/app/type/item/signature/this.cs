@@ -78,31 +78,44 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// (<see cref="Expired"/>), asked by whoever trusts a window. A signature signed here was born with its bytes: only its
     /// time is checked.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this bearer)
-        => _arrival is { } arrival ? await Verify(bearer, arrival) : await Late(bearer);
+        => _arrival is { } arrival ? await Verify(bearer, arrival) : Late(bearer, await End(bearer.Context));
+
+    /// <summary>Why this signature, as a value (kept, read back, or just made), does not hold for the
+    /// <see cref="Data"/> under it — null when it holds: the end its signer signed, the hash, its signer's math. Its nonce
+    /// and a message's window are its arrival's, so asked again it answers the same.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.actor.context.@this context)
+        => Late(Data, _expires) ?? await Covers(Data, _arrival?.View.Arrived ?? global::app.View.Use, context);
 
     // The refusal of a signature past its end, or null while it is good
-    private async System.Threading.Tasks.ValueTask<global::app.error.@this?> Late(global::app.data.@this bearer)
-        => (await Expired(bearer.Context)).Value
-            ? Refused(bearer, $"Signature has expired (at {(await End(bearer.Context))!.Value:O})", "Expired")
+    private static global::app.error.@this? Late(global::app.data.@this bearer, datetime? end)
+        => end is { } at && System.DateTimeOffset.UtcNow > at.Value
+            ? Refused(bearer, $"Signature has expired (at {at.Value:O})", "Expired")
             : null;
 
-    // Whether this signature, as it arrived, holds for bearer: its time, the hash of the Data in the view it is read back
-    // in, its signer's math over its signing bytes, and — arrived from another actor — its nonce, once.
+    // Why this signature does not cover bearer: the hash of the Data, in the view of its own type (a snapshot's), else the
+    // one given, and its signer's math over its signing bytes. Null when it does.
+    private async System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.View view,
+        global::app.actor.context.@this context)
+    {
+        if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
+        if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
+        if (!(await bearer.Digest(bearer.Type?.View ?? view, kind, context)).DigestEquals(Hash))
+            return Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
+        var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
+        if (signer == null) return missing;
+        return signer.Verify(new binary(ToSigningBytes(), Signature.Type), Signature,
+                new text(Identity.PublicKey, context.App.type.list[typeof(text)]))
+            ? null : Refused(bearer, "Signature verification failed", "SignatureInvalid");
+    }
+
+    // Whether this signature, as it arrived, holds for bearer: its time, that it covers it in the view it is read back in,
+    // and — arrived from another actor — its nonce, once.
     private async System.Threading.Tasks.Task<global::app.error.@this?> Verify(global::app.data.@this bearer, Arrival arrival)
     {
         var context = bearer.Context;
         // late, it is refused before its nonce is presented, so a late arrival never takes a nonce from one in time
-        if (await Late(bearer) is { } late) return late;
-        if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
-        if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
-        // re-hashed in the view it is read back in: its own type's (a snapshot's), else the one it was read in
-        if (!(await bearer.Digest(bearer.Type?.View ?? arrival.View.Arrived, kind, context)).DigestEquals(Hash))
-            return Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
-        var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
-        if (signer == null) return missing;
-        if (!signer.Verify(new binary(ToSigningBytes(), Signature.Type), Signature,
-                new text(Identity.PublicKey, context.App.type.list[typeof(text)])))
-            return Refused(bearer, "Signature verification failed", "SignatureInvalid");
+        if (Late(bearer, await End(context)) is { } late) return late;
+        if (await Covers(bearer, arrival.View.Arrived, context) is { } refused) return refused;
         if (arrival.View != global::app.View.Out) return null;
         // a message whose signer named no end and that has no window is refused; a file has none and is good
         if (_expires is null && (await arrival.Window(context)).Error is { } unbounded) return unbounded;
@@ -134,7 +147,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     /// <summary>Who signed: <c>%x!signature.identity%</c>. On a Data that holds it, checked by the read that brought it; on a
-    /// signature that is a value itself (kept, and read back), only what its characters say. The Identity itself, so it compares by its key: just signed, the one that signed; read off the wire, the one its key names,
+    /// signature that is a value itself (kept, and read back), only what its characters say, until <c>verify</c> says it
+    /// holds. The Identity itself, so it compares by its key: just signed, the one that signed; read off the wire, the one its key names,
     /// holding no private key. A signature points at its signer, written by its key (<see cref="Write"/>).</summary>
     [global::app.LlmBuilder]
     public global::app.module.identity.Identity Identity { get; }

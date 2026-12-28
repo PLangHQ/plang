@@ -298,7 +298,7 @@ public class KeptFileTests : schema.SchemaFixture
         var verified = await Run("signing.verify(Data=%words%)");
         await Assert.That(verified.Error?.Key).IsEqualTo("NoSignature");
         await Ctx.Variable.Set("kept", new global::app.data.@this("kept", back, context: Ctx));
-        await Assert.That((await Run("signing.verify(Data=%kept%)")).Error?.Key).IsEqualTo("NoSignature");
+        await Assert.That((await Run("signing.verify(Data=%kept%)")).Error?.Key).IsEqualTo("DataHashMismatch");
     }
 
     // The signature the variable holds, claims and bytes as they are, over another value
