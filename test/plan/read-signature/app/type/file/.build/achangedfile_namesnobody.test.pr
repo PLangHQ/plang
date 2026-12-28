@@ -229,7 +229,7 @@
     },
     {
       "index": 4,
-      "text": "assert %config!signature% is null",
+      "text": "assert %config!signature% is empty",
       "line": {
         "number": 7,
         "indent": 0
@@ -237,10 +237,17 @@
       "code": [
         {
           "module": "assert",
-          "name": "isNull",
+          "name": "equals",
           "property": [
             {
-              "name": "Value",
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": ""
+            },
+            {
+              "name": "Actual",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -343,5 +350,5 @@
   ],
   "visibility": "Public",
   "file": "AChangedFile_NamesNobody.test.goal",
-  "hash": "e134bbee9ae3ab913ae2624e11437fb63e3e655cfe38cb3a3ee9b6a026e53c66"
+  "hash": "bcd98f1aa917f4b6e02638bc7ecbc8ed034fcdb4bc0be91b131fc3f1f2d2ff1c"
 }
