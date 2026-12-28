@@ -26,10 +26,17 @@
           "category": "doc",
           "confidence": "high",
           "context": "Session output; full notes in /shared/research/feed-reader/notes.md"
+        },
+        {
+          "paths": ["Documentation/modules/reference/WebViewModule.md"],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Ingi confirmed an RSS reader. Apps are prestarted and not stopped on window close; the runtime can read a view's scroll position but apps cannot. Read from goal copies in /shared/os, nothing run"
         }
       ],
       "after": {
-        "status": "exploring, waiting on Ingi",
+        "status": "exploring, confirmed as an RSS reader",
         "health": "good",
         "notes": "timestamp_start is approximate; report was written at the end of the session, not at its start"
       }

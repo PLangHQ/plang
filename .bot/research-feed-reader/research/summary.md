@@ -6,6 +6,6 @@
 
 **What was done:** Read the article and the Lobsters discussion, checked shipped readers and what `main` offers an app. Wrote `/shared/research/feed-reader/notes.md` (Icelandic) and added the INDEX line (`exploring`). No code, no brief, nothing handed over.
 
-**Next:** Ingi to say whether he meant a feed reader or a general viewer. Before a brief: find out whether a PlangOS app keeps running after its window closes, and whether the desktop could report a web view's scroll position.
+**Next:** Ingi confirmed an RSS reader. Ask what he follows today; write a brief when he says so. Apps keep running after their window closes. Resume position needs a small desktop addition (`run script` in the view, read before the window closes).
 
 **Example:** order feeds by rhythm: `age of newest post / median gap between posts`, lowest first.
