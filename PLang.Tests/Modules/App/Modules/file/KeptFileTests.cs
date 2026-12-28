@@ -215,8 +215,55 @@ public class KeptFileTests : schema.SchemaFixture
 
         await Back(way);
 
-        await Assert.That(await Text(At("back", stands) + "[0].name")).IsEqualTo("Ada");
-        await Assert.That(await Text(At("back", stands) + "[1].age")).IsEqualTo("41");
+        var back = At("back", stands);
+        await Assert.That(await Text(back + ".rows[0].name")).IsEqualTo("Ada");
+        await Assert.That(await Text(back + ".rows[1].age")).IsEqualTo("41");
+        await Assert.That(await Text(back + ".headers[1]")).IsEqualTo("age");
+        await Assert.That(await Type(back)).IsEqualTo("table");
+
+        // and kept again, it is the same table (one that arrived signed itself keeps its signature, which is taken once)
+        if (stands == Alone) return;
+        await Succeeds($"file.save(Path=\"again.plang\", Value=%{back}%)", "file.read(Path=\"again.plang\"); variable.set(Name=%again%, Value=%!data%)");
+        await Assert.That(await Text("again.rows[1].name")).IsEqualTo("Bob");
+        Listen();
+        await Succeeds("output.write(Data=%again%)");
+        await Assert.That(Output).Contains("Ada").And.Contains("41").And.DoesNotContain("headers");
+    }
+
+    // a cell nobody filled is null, a quoted one keeps its characters, and a table with no rows still has its headers
+    [Test]
+    [Arguments("name,note,age\n\"Ada, \"\"A\"\"\",\"two\nlines\"\n", "1")]
+    [Arguments("name,note,age\n", "0")]
+    public async Task ACsvFile_Kept_HasTheSameHeadersAndCells(string csv, string count)
+    {
+        File("people.csv", csv);
+
+        await Succeeds("file.read(Path=\"people.csv\"); variable.set(Name=%people%, Value=%!data%)",
+            "file.save(Path=\"kept.plang\", Value=%people%)", "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)");
+
+        await Assert.That(await Text("back.count")).IsEqualTo(count);
+        var table = (global::app.type.table.@this)(await (await Ctx.Variable.Get("back")).Value())!;
+        await Assert.That(string.Join("|", table.Headers)).IsEqualTo("name|note|age");
+        await Assert.That(Written(System.IO.File.ReadAllBytes(At("kept.plang")), Alone)).IsEqualTo("table");
+        if (count == "0") return;
+        await Assert.That(await Text("back.rows[0].name")).IsEqualTo("Ada, \"A\"");
+        await Assert.That(await Text("back.rows[0].note")).IsEqualTo("two\nlines");
+        await Assert.That((await Read("back.rows[0].age")).Peek().IsNull).IsTrue();
+    }
+
+    // csv says how to read what nobody has opened; opened it is a table, with no kind
+    [Test]
+    public async Task ACsvFile_Opened_IsATableOfNoKind_AndStillFromACsv()
+    {
+        File("people.csv", "name,age\nAda,36\n");
+
+        await Succeeds("file.read(Path=\"people.csv\"); variable.set(Name=%people%, Value=%!data%)");
+        await Assert.That((await Ctx.Variable.Get("people")).Type.kind.Name).IsEqualTo("csv");
+        await Succeeds("variable.set(Name=%count%, Value=%people.count%)",
+            "condition.if(Left=%people%, Operator=\"is\", Right=\"csv\") { variable.set(Name=%yes%, Value=\"yes\") }");
+
+        await Assert.That(await Type("people")).IsEqualTo("table");
+        await Assert.That(await Text("yes")).IsEqualTo("yes");
     }
 
     // ── a signature ──
@@ -231,28 +278,52 @@ public class KeptFileTests : schema.SchemaFixture
             "assert.equals(Expected=%value%, Actual=%back%)");
 
         await Assert.That(await Text("same")).IsEqualTo("yes");
-        await Assert.That(await Type("back")).IsEqualTo("signature");
+        await Assert.That((await Ctx.Variable.Get("back")).Peek()).IsTypeOf<global::app.type.item.signature.@this>();
+    }
+
+    // a signature read as a value was checked by nobody, so what it is over is not signed by it: never proof
+    [Test]
+    public async Task ASignature_ReadAsAValue_IsNoProofOfWhatItIsOver()
+    {
+        await Succeeds("signing.sign(Data=\"made-up words\"); variable.set(Name=%signed%, Value=%!data%)",
+            "variable.set(Name=%value%, Value=%signed!signature%)");
+        var signed = (global::app.type.item.signature.@this)(await Ctx.Variable.Get("value")).Peek();
+        var other = new global::app.data.@this("", new global::app.type.item.text.@this("other words", App.type.list["text"]), context: Ctx);
+        await Ctx.Variable.Set("forged", new global::app.data.@this("forged", new global::app.type.item.signature.@this(signed.Type, other,
+            signed.Algorithm, signed.Nonce, signed.Created, signed.Identity, signed.Hash, signed.Signature), context: Ctx));
+
+        await Succeeds("file.save(Path=\"forged.plang\", Value=%forged%)",
+            "file.read(Path=\"forged.plang\"); variable.set(Name=%back%, Value=%!data%)");
+        var back = (global::app.type.item.signature.@this)(await (await Ctx.Variable.Get("back")).Value())!;
+        await Ctx.Variable.Set("words", back.Data);
+        await Assert.That(await Text("words")).IsEqualTo("other words");
+
+        var verified = await Run("signing.verify(Data=%words%)");
+        await Assert.That(verified.Error?.Key).IsEqualTo("NoSignature");
     }
 
     // ── a text file and an image ──
 
     private static readonly byte[] Png = System.Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
-    // read back, it is an image once it is used, and when it is only passed on
+    // read back, it is what was kept once it is opened
     [Test]
-    [Arguments("condition.if(Left=%back%, Operator=\"==\", Right=%picture%) { variable.set(Name=%same%, Value=\"yes\") }")]
-    [Arguments("variable.set(Name=%same%, Value=\"yes\"); file.save(Path=\"again.png\", Value=%back%)")]
-    public async Task AnImage_ReadBack_IsAnImageAfterItsUse(string use)
+    [Arguments("dot.png", "image", "condition.if(Left=%back%, Operator=\"==\", Right=%kept%) { variable.set(Name=%seen%, Value=\"yes\") }")]
+    [Arguments("dot.png", "image", "condition.if(Left=%back%) { variable.set(Name=%seen%, Value=\"yes\") }")]
+    [Arguments("dot.png", "image", "variable.set(Name=%seen%, Value=%back.mime%)")]
+    [Arguments("order.json", "dict", "condition.if(Left=%back%) { variable.set(Name=%seen%, Value=\"yes\") }")]
+    [Arguments("order.json", "dict", "variable.set(Name=%seen%, Value=%back.id%)")]
+    public async Task AFile_ReadBack_HasItsTypeOnceItIsOpened(string file, string type, string use)
     {
         System.IO.File.WriteAllBytes(At("dot.png"), Png);
+        File("order.json", "{\"id\": 7}");
 
-        await Succeeds("file.read(Path=\"dot.png\"); variable.set(Name=%picture%, Value=%!data%)",
-            "file.save(Path=\"kept.plang\", Value=%picture%)",
+        await Succeeds($"file.read(Path=\"{file}\"); variable.set(Name=%kept%, Value=%!data%)",
+            "file.save(Path=\"kept.plang\", Value=%kept%)",
             "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)", use,
             "variable.set(Name=%name%, Value=%back!type.name%)");
 
-        await Assert.That(await Text("same")).IsEqualTo("yes");
-        await Assert.That(await Text("name")).IsEqualTo("image");
+        await Assert.That(await Text("name")).IsEqualTo(type);
     }
 
     public static IEnumerable<(string way, string stands)> Others() => from way in Ways from stands in Stands select (way, stands);
@@ -314,6 +385,8 @@ public class KeptFileTests : schema.SchemaFixture
     [Arguments("note.txt", "Hi %name%", Sent, "back", "Hi Ada")]
     [Arguments("note.json", "{\"to\": \"%name%\"}", PlangFile, "back.to", "Ada")]
     [Arguments("note.json", "{\"to\": \"%name%\"}", Sent, "back.to", "Ada")]
+    [Arguments("note.txt", "Hi %name%", TheStore, "back", "Hi Ada")]
+    [Arguments("note.json", "{\"to\": \"%name%\"}", TheStore, "back.to", "Ada")]
     public async Task ATemplateFile_KeptOrSent_IsItsTextFilledIn(string name, string content, string way, string at, string expected)
     {
         await AsOneTest();
