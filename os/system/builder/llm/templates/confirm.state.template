@@ -8,6 +8,8 @@ one is asked about:
 - Action: a step's code holds an action the decider didn't list for it, or leaves out one it was certain of. Each step
   asked about with the writer's code, and each module named with all its actions, a line each, so the action asked
   about is seen beside the ones next to it.
+- Variable: the build asked for a set that keeps what a calculation answers. Each step asked about, as its words only:
+  whether it changes the variable is read from the sentence, not from the code just written for it.
 Its shape is pinned by ConfirmTemplateTests (PLang.Tests/Wire/App/Decider/confirm_golden.json).
 Needs: questions (what build.match answered), modules (%!app.module.list%).
 {% endcomment %}
@@ -15,12 +17,15 @@ Needs: questions (what build.match answered), modules (%!app.module.list%).
 {% endcapture -%}
 {%- assign hasNumber = false -%}
 {%- assign hasAction = false -%}
+{%- assign hasVariable = false -%}
 {%- for q in questions -%}
 {%- case q.Kind -%}
 {%- when "Number" -%}
 {%- assign hasNumber = true -%}
 {%- when "Action" -%}
 {%- assign hasAction = true -%}
+{%- when "Variable" -%}
+{%- assign hasVariable = true -%}
 {%- endcase -%}
 {%- endfor -%}
 {%- if hasNumber -%}
@@ -98,6 +103,23 @@ How plang is structured:
 {{ nl }}- {{ a.Name }}: {{ about }}
 {%- endfor -%}
 {%- assign shown = shown | append: mn | append: "|" -%}
+{%- endunless -%}
+{%- endcase -%}
+{%- endfor -%}
+{%- endif -%}
+{%- if hasVariable -%}
+{%- if hasNumber or hasAction -%}{{ nl }}{{ nl }}{%- endif -%}
+A plang goal is a list of steps. Each step is a sentence a person wrote saying what to do, in any human language. There is no syntax and no reserved words; only the intent matters. `%name%` is a variable.
+{{ nl }}A sentence that does something to a variable changes it, as in everyday speech: whoever wrote it expects the variable to be different afterwards. A sentence that asks for a result worked out from values changes none of them.
+{{ nl }}The steps:
+{%- assign seen = "|" -%}
+{%- for n in questions -%}
+{%- case n.Kind -%}
+{%- when "Variable" -%}
+{%- assign mark = "|" | append: n.Step | append: "|" -%}
+{%- unless seen contains mark -%}
+{{ nl }}- step {{ n.Step }}: {{ n.Text }}
+{%- assign seen = seen | append: n.Step | append: "|" -%}
 {%- endunless -%}
 {%- endcase -%}
 {%- endfor -%}
