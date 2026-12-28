@@ -1,0 +1,18 @@
+{
+  "branch": "json-append",
+  "sessions": [
+    {
+      "id": "ca800c0a-1b20-4af3-9b3f-84da1d008985",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T14:09:24Z",
+      "timestamp_end": "2026-12-28T14:09:24Z",
+      "intent": "Write json-append's seven plang tests",
+      "before": { "assumptions": "the json behaviour and the lock are not built yet", "risk": "low" },
+      "plan": ".bot/json-append/test-designer/v1/plan.md",
+      "actions": [
+        { "paths": ["test/plan/json-append", ".gitignore"], "type": "create", "category": "test" }
+      ],
+      "after": { "status": "written, not built or run", "health": "unknown", "notes": "waits for the builder" }
+    }
+  ]
+}

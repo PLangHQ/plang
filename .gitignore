@@ -61,3 +61,7 @@ test/module/cache/**/%*%/
 
 # what two-answers' plang tests write
 test/plan/two-answers/module/file/append/*.txt
+
+# what json-append's plang tests write
+test/plan/json-append/module/file/append/*.json
+test/plan/json-append/module/file/append/*.txt

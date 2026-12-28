@@ -1,0 +1,12 @@
+AListGrows
+- delete file 'grows.json', ignore if not found
+- set %first% = {"id": 1}
+- set %second% = {"id": 2}
+- set %third% = {"id": 3}
+- append %first% to 'grows.json'
+- append %second% to 'grows.json'
+- append %third% to 'grows.json'
+- read 'grows.json', write to %orders%
+- assert %orders.count% equals 3
+- assert %orders[0].id% equals 1
+- assert %orders[2].id% equals 3

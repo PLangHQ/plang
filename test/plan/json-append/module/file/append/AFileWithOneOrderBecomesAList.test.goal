@@ -1,0 +1,9 @@
+AFileWithOneOrderBecomesAList
+- set %first% = {"id": 1}
+- set %second% = {"id": 2}
+- save %first% to 'one.json'
+- append %second% to 'one.json'
+- read 'one.json', write to %orders%
+- assert %orders.count% equals 2
+- assert %orders[0].id% equals 1
+- assert %orders[1].id% equals 2

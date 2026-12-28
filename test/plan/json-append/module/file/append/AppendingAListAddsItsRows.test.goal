@@ -1,0 +1,9 @@
+AppendingAListAddsItsRows
+- set %first% = [{"id": 1}]
+- set %more% = [{"id": 2}, {"id": 3}]
+- save %first% to 'rows.json'
+- append %more% to 'rows.json'
+- read 'rows.json', write to %orders%
+- assert %orders.count% equals 3
+- assert %orders[1].id% equals 2
+- assert %orders[2].id% equals 3
