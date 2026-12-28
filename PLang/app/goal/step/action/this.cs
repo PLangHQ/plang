@@ -281,8 +281,13 @@ public partial class @this
     // what follows it; a clause (clause.@this) overrides each part.
 
     /// <summary>Attaches this action to <paramref name="before"/>, the step action it follows — what the program's
-    /// read does once a step's code is in. A step action attaches to nothing.</summary>
-    internal virtual void Attach(@this? before) { }
+    /// read does once <paramref name="code"/>, the chain both are in, is read. A step action attaches to nothing.</summary>
+    internal virtual void Attach(@this? before, list.@this code) { }
+
+    /// <summary>The actions after this one in its chain that it runs itself, so the chain never does — a loop's; null for
+    /// any other action.</summary>
+    [JsonIgnore]
+    internal virtual list.@this? Body => null;
 
     /// <summary>Takes <paramref name="clause"/>, read after this action, on its own events — the one door to an item's
     /// own events: what the program binds when it is read stays on the item, and what is bound while it runs is held

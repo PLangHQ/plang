@@ -19,7 +19,7 @@ public class @this : global::app.goal.step.action.@this
 
     /// <summary>Binds this clause on <paramref name="before"/>'s own events — its handler knows which, and on
     /// which side.</summary>
-    internal override void Attach(global::app.goal.step.action.@this? before)
+    internal override void Attach(global::app.goal.step.action.@this? before, global::app.goal.step.action.list.@this code)
     {
         before?.Take((global::app.module.IClause)Module.Create(Name, Module.App.actor.list.System.Context)!, this);
     }

@@ -1,5 +1,5 @@
 # File Module
-Read, write, copy, move, delete, list, and check whether files exist through the configured filesystem abstraction. A `%!x.setting%` is a setting, never a file: `save %!llm.setting%` saves a setting, which is the setting module.
+Read, write, append to, copy, move, delete, list, and check whether files exist through the configured filesystem abstraction. A file is one the step names (a file name or path, or the word file) or a variable the goal shows to be a path; adding to any other variable is not a file. A `%!x.setting%` is a setting, never a file: `save %!llm.setting%` saves a setting, which is the setting module.
 
 ## Paths can be URLs
 
@@ -86,6 +86,26 @@ ProcessFile
 
 `inbox/` held `a.csv`, `b.csv` and `notes.txt`. Printed `Processing: inbox/a.csv`, `Processing: inbox/b.csv` — `notes.txt` is skipped, so you can see `matching "*.csv"` doing its work.
 
+## append
+Add Value at the end of a file, keeping everything the file already holds; a `.json` file holds a list, and Value joins it as one more entry (a list adds its rows; a file holding one value becomes a list with that value first). A file that isn't there is made, directories too.
+
+- append "started" to app.log
+- add %visit.id% to the end of the file ids.txt
+- append %order% to orders.jsonl
+- append line %visit% to visits.jsonl
+- append %visit% to visits.json
+- append line "finished" to app.log
+- append %name% to names.txt, putting ", " in front
+
+| Property | How you say it | Type | Required | Default | What it changes |
+|----------|----------------|------|----------|---------|-----------------|
+| Path | `to <file>`, `to the end of <file>` | path | yes | — | the file to add to |
+| Value | the content, inline | item | yes | — | what to add |
+| Prefix | the step says what is to stand before it, in any words or language | text | no | — | text written just before the value |
+| Postfix | the step says what is to stand after it, or asks for the value to go in as a line of the file, which is a line break after it (`Postfix="\n"`) | text | no | — | text written just after the value |
+
+**Returns:** the path that was added to.
+
 ## delete
 Delete a file or directory at Path, optionally recursively; nothing there is NotFound
 
@@ -170,7 +190,7 @@ Check whether a file or directory exists at Path — what "if '<file>' exists", 
 **Returns:** the path itself; whether it exists is the value's truthiness, so `if %x% is true` probes it (a filesystem stat, or an HTTP HEAD for a URL) at the moment you test it.
 
 ## save
-Write Value to a file at Path, creating directories as needed. Saving a `%!x.setting%` setting (`save %!llm.setting%`) is not this: that is setting.save.
+Write Value to a file at Path, replacing whatever the file held; directories are made as needed. Keeping what is there and adding at its end is file.append. Saving a `%!x.setting%` setting (`save %!llm.setting%`) is not this: that is setting.save.
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|

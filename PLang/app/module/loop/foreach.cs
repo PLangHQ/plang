@@ -3,7 +3,7 @@ using app;
 namespace app.module.loop;
 
 /// <summary>
-/// Iterates over a collection, running the remaining actions in the step for each item.
+/// Iterates over a collection, running the remaining actions of its chain for each item.
 /// Supports dictionaries (key/value), lists (index/value), and any IEnumerable.
 /// Respects goal.return (Returned flag) and cancellation.
 /// </summary>
@@ -43,39 +43,15 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
         if (await Item!.Value() is not { } itemVariable) return Item;
         var keyVariable = Key is { IsInitialized: true } ? await Key.Value() : null;
 
-        // The actions after this foreach in the step's chain: the keeps at its end that hold the step's answer
-        // (`write to %r%`) keep the loop's, and the actions between the loop and them are what each item runs (a
-        // `set %seen% = %item%` among them, and a sort's write-back: it updates the list the sort read). The Handled
-        // flag below stops the outer chain from re-running them.
-        var bodyActions = Step?.Code.After(__action!) ?? [];
-        var keeps = new List<global::app.goal.step.action.@this>();
-        global::app.goal.step.action.@this? before = null;
-        foreach (var action in bodyActions)
-        {
-            if (action.IsAnswer && !action.Updates(before)) keeps.Add(action);
-            else keeps.Clear();
-            before = action.Anchor(before);
-        }
-        // an item's turn is the step's own chain, from the action after this one up to those keeps
-        System.Func<global::app.actor.context.@this, Task<data.@this>> body = context => Step is { Code: var code } && bodyActions.Count > 0
-            ? code.Start(context, code.CountRaw - bodyActions.Count, code.CountRaw - keeps.Count)
-            : Task.FromResult(context.Ok());
+        // an item's turn: the actions this loop runs, a chain of their own
+        var chain = __action?.Body;
+        System.Func<global::app.actor.context.@this, Task<data.@this>> body = context
+            => chain?.Start(context) ?? Task.FromResult(context.Ok());
 
         // in parallel the loop answers a task at once; one after another, {count, complete} once the items have run
-        var answered = Parallel != null && await Parallel.ToBooleanAsync() && await Parallel.Value() is { } side && Step?.Goal is { } goal
+        return Parallel != null && await Parallel.ToBooleanAsync() && await Parallel.Value() is { } side && Step?.Goal is { } goal
             ? Context.Ok(Started(goal, side, itemVariable, keyVariable, body))
             : await Run(itemVariable, keyVariable, body);
-        if (answered.Returned || !answered.Success) return answered;
-
-        // what its keeps keep is the loop's answer, as %!data% is an action's once it has answered
-        if (keeps.Count > 0) await Context.Variable.Set("!data", answered);
-        foreach (var keep in keeps)
-        {
-            answered = await keep.Follow(answered, Context);
-            if (!answered.Success) return answered;
-        }
-        answered.Handled = bodyActions.Count > 0;
-        return answered;
     }
 
     /// <summary>The items one after another, each run of the body a call whose frame binds %item% (and %key%): the

@@ -1,0 +1,13 @@
+/ loop-once: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/loop-once/architect/plan/start.md.
+Start
+/ a failing item the loop recovers from: nothing runs after the loop
+- call /plan/loop-once/module/loop/foreach/AFailingItemRecovered_RunsNothingAfter
+/ the item held before the loop is not run after it
+- call /plan/loop-once/module/loop/foreach/TheItemBeforeTheLoop_IsNotShippedAfterIt
+/ a failure ignored: the same, and the next step runs
+- call /plan/loop-once/module/loop/foreach/AFailingItemIgnored_RunsNothingAfter
+/ what is written after a recovery is the recovery's answer
+- call /plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer
+/ a loop in a recovery runs once for each item
+- call /plan/loop-once/module/loop/foreach/ALoopInARecovery_RunsOncePerItem
