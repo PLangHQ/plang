@@ -18,6 +18,8 @@ The plan is `plan/start.md`. Cut out of the first `from-outside` plan on 2026-12
 | 12 | The writer holds what it opened until the record ends, and the Data doesn't keep it: a save changes nothing the program holds. Replaces "a Data keeps what it opened to" in 6 | the coder; the architect, 2026-12-28 |
 | 13 | A signature read as a value isn't verified by the read. Security reads that part before the merge | the coder's find; the architect, 2026-12-28 |
 | 14 | Left out, to the backlog: a template file that is never the same twice (`%numbers.random%`) is signed as one text and written as another; two images with the same bytes aren't equal, so the image's test compares bytes | the coder's finds; the architect, 2026-12-28 |
+| 15 | **A table has its own write in plang's format** (`table`'s override of `Write(plang.Writer)`): the form in 11, so a table with no rows keeps its columns. Approved as a change to the locked core | Ingi, 2026-12-28: "Yes" |
+| 16 | **Two signatures are equal when they come from the same signing** (`signature`'s override of `Order`). Before, a signature only equalled itself, so one that was saved and read back never equalled the original. Approved as a change to the locked core | Ingi, 2026-12-28: "Yes" |
 
 ## Open
 
