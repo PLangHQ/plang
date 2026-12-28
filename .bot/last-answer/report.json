@@ -100,8 +100,8 @@
     {
       "id": "e92559d2-32e5-4c65-9fe8-40eb1525d2bd",
       "bot": "coder",
-      "timestamp_end": "2026-12-28T05:03:44Z",
-      "intent": "Build last-answer stages 1 to 3, the review fixes and decisions 16 to 23.",
+      "timestamp_end": "2026-12-28T11:33:08Z",
+      "intent": "Build last-answer stages 1 to 3, the review fixes and decisions 16 to 28.",
       "before": {
         "assumptions": "No new member on the locked core without a yes.",
         "risk": "The build may refuse answers the writer cannot repair."
@@ -166,12 +166,51 @@
           "category": "code",
           "confidence": "high",
           "context": "%!event!data% is read from what the frame was handed, so a saved run never holds it"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/option.cs",
+            "PLang/app/type/item/variable/this.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "an option is worked out when an event reads it (25)"
+        },
+        {
+          "paths": [
+            "PLang/app/Attributes/ImpliedAttribute.cs",
+            "PLang/app/goal/step/question/text/this.cs",
+            "PLang/app/goal/step/this.Validate.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "a key given in other words is asked of the decider (26)"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an action failure is recorded once, at the end of its attempt (28)"
+        },
+        {
+          "paths": [
+            ".gitignore"
+          ],
+          "type": "delete",
+          "category": "config",
+          "confidence": "high",
+          "context": "the .patch files under .bot removed, on Ingi word"
         }
       ],
       "after": {
-        "status": "Three questions wait for Ingi: before.Start, Key, decision 15",
-        "health": "C# sweep: one older red and three Key rows",
-        "notes": "timestamp_start was not recorded. The gate and the plang tests have not run since stage 1."
+        "status": "Decisions 25 to 28 built",
+        "health": "see summary.md",
+        "notes": "The gate and the plang tests are the tester's; not run by the coder since stage 1."
       }
     },
     {

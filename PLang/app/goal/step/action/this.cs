@@ -245,6 +245,7 @@ public partial class @this
             : await on.before.Start(this, context, new global::app.data.@this("", new option(this, context), context: context));
         if (answer is not ({ Success: false } or { Handled: true }))
             answer = await Clauses.before.Start(this, context, answer) ?? answer;
+        var frame = context.call.Current!;
         global::app.data.@this data;
         if (answer is { Handled: true })
         {
@@ -256,12 +257,16 @@ public partial class @this
         else if (answer is { Success: false })
             data = answer;
         else
-            data = await Dispatch(context, context.call.Current!);
+            data = await Dispatch(context, frame);
         // The result leaves the attempt as it is here, inside the frame: a reference is bound to what it names,
         // read where it is written (`return %!goal%` is this goal, `%Now%` the moment of the return, a call
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
         // a value door, so a lazy source stays unread; a reference to nothing fails here, where on.error sees it.
-        return await (await Clauses.after.Start(this, data, context)).Settle();
+        data = await (await Clauses.after.Start(this, data, context)).Settle();
+        // a failure is the action's whoever caused it (an event before it, a clause, its handler, its result as it
+        // settles): it is put on its frame here, where %!error% in its on.error reads it
+        if (data.Error is { } error) frame.Record(error, context);
+        return data;
     }
 
     /// <summary>A program action of this catalog element's kind, in <paramref name="step"/> — a clause when this
@@ -337,7 +342,7 @@ public partial class @this
 
     /// <summary>
     /// Dispatches this action inside the frame <see cref="Start"/> pushed for it: mints its handler,
-    /// resolves it, runs it, and records a failure on the frame. The frame is NOT created here — a
+    /// resolves it, runs it, and answers a failure for <see cref="Attempt"/> to record. The frame is NOT created here — a
     /// retry dispatches again into the same frame, and a modifier recovering from a failure is still
     /// inside it.
     /// <para>The one place an action's exceptions are caught, OperationCanceledException too — on.timeout depends on it:
@@ -361,17 +366,9 @@ public partial class @this
         try
         {
             var (resolved, resolveErr) = await code!.Resolve(this, context);
-            if (resolveErr != null)
-            {
-                call.Record(resolveErr, context);
-                return context.Error(resolveErr);
-            }
+            if (resolveErr != null) return context.Error(resolveErr);
             real = resolved;
-            if (await Stale(real!) is { } stale)
-            {
-                call.Record(stale, context);
-                return context.Error(stale);
-            }
+            if (await Stale(real!) is { } stale) return context.Error(stale);
             result = await Missing(context) is { } missing ? context.Error(missing) : await real!.Start();
         }
         // a program's error that travelled as an exception is the action's answer, whole
@@ -382,7 +379,7 @@ public partial class @this
             fault = global::app.error.@this.FromException(ex);
             result = context.Error(fault);
         }
-        // A failure — returned or thrown — carries the handler's parameters and is recorded on the frame.
+        // A failure — returned or thrown — carries the handler's parameters.
         if (result.Success || result.Error is not { } err) return result;
         var given = real?.SnapshotParams();
         // a fault in an action with an option that couldn't be read: that read's error says what was wrong, so it is the
@@ -395,7 +392,6 @@ public partial class @this
             result = context.Error(refusal);
         }
         err.Params ??= given;
-        call.Record(err, context);
         return result;
     }
 
