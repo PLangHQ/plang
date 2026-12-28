@@ -263,6 +263,7 @@ public partial class @this
     internal Task<data.@this> Write(Place place, byte[] content, bool overwrite, actor.context.@this context)
         => Touch(context.Ok<global::app.type.item.path.@this>(place), async at =>
         {
+            using var _ = await context.Filesystem.@lock.Wait(at, context.CancellationToken);
             await context.Filesystem.Write(at, content, overwrite);
             return context.Ok<global::app.type.item.path.@this>(this);
         }, context);
@@ -345,6 +346,7 @@ public partial class @this
             await Touch(await Authorize(Verb.write, Spot(context.Filesystem), context), async place =>
             {
                 if (await Clear(place, context) is { } kept) return kept;
+                using var _ = await context.Filesystem.@lock.Wait(place, context.CancellationToken);
                 context.Filesystem.Link(place, target);
                 return context.Ok<global::app.type.item.path.@this>(this);
             }, context));
@@ -482,6 +484,7 @@ public partial class @this
         return data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
             new global::app.channel.type.file.@this(this, context).Use(action.Value, content => action.Added(content, async text =>
             {
+                using var _ = await context.Filesystem.@lock.Wait(place, context.CancellationToken);
                 await context.Filesystem.Append(place, text);
                 return context.Ok<global::app.type.item.path.@this>(this);
             })), context));
@@ -649,7 +652,11 @@ public partial class @this
         {
             if (await Copy(tree, target, overwrite, context) is { } stopped) return stopped;
         }
-        else if (!isMove) await filesystem.Copy(source, target, overwrite);
+        else if (!isMove)
+        {
+            using var _ = await filesystem.@lock.Wait(target, context.CancellationToken);
+            await filesystem.Copy(source, target, overwrite);
+        }
         else
         {
             if (isFolder && overwrite && filesystem.IsFolder(target))
@@ -668,6 +675,7 @@ public partial class @this
                     if (!asked.Success || asked.Exits) return asked;
                 }
             }
+            using var _ = await filesystem.@lock.Wait(target, context.CancellationToken);
             await filesystem.Move(source, target, overwrite);
         }
 
@@ -695,9 +703,14 @@ public partial class @this
                     if (!overwrite) throw new System.IO.IOException($"The file '{into}' already exists.");
                     if (await into.Clear(context) is { } kept) return kept;
                 }
+                using var _ = await filesystem.@lock.Wait(into, context.CancellationToken);
                 filesystem.Link(into, link);
             }
-            else if (filesystem.IsFile(from)) await filesystem.Copy(from, into, overwrite);
+            else if (filesystem.IsFile(from))
+            {
+                using var _ = await filesystem.@lock.Wait(into, context.CancellationToken);
+                await filesystem.Copy(from, into, overwrite);
+            }
             else filesystem.Create(into);
         }
         return null;

@@ -54,6 +54,27 @@ public class AppendTests : sensitive_.SensitiveFixture
         await Assert.That(await System.IO.File.ReadAllTextAsync(File("log.txt"))).IsEqualTo("first þrír");
     }
 
+    // the value is made what the file holds before the file is asked for, so what runs then may write there itself: an
+    // image is made of the text, and the event writes to the same file
+    [Test]
+    public async Task AValueThatWritesTheSameFileAsItIsMade_DoesntStopForGood()
+    {
+        await System.IO.File.WriteAllTextAsync(File("a.svg"), "<svg/>");
+        var user = App.actor.list.User;
+        await user.@event.Add(new global::app.@event.code.@this(App.type.list["image"], "create", global::app.@event.When.after,
+            async (_, data, context) =>
+            {
+                await context.File(File("all.svg")).Append(
+                    new(context) { Value = context.Ok(System.Text.Encoding.UTF8.GetBytes("<!-- -->")) }, context);
+                return data;
+            }, user, global::app.@event.code.@this.Always));
+
+        var ran = await Run("file.append(Path=\"all.svg\", Value=\"a.svg\")").WaitAsync(TimeSpan.FromSeconds(20));
+
+        await Assert.That(ran.Success).IsTrue().Because(Why(ran));
+        await Assert.That(await System.IO.File.ReadAllTextAsync(File("all.svg"))).IsEqualTo("<!-- --><svg/>");
+    }
+
     [Test]
     public async Task ASecretTheStepNames_LandsWhole_WithWhatStandsAroundIt()
     {

@@ -117,6 +117,7 @@ public sealed class @this : filesystem.@this
     {
         using var stream = new System.IO.MemoryStream();
         await content.CopyToAsync(stream, ct);
+        using var _ = await @lock.Wait(p, ct);
         await Write(p, stream.ToArray(), overwrite: true);
     }
 
