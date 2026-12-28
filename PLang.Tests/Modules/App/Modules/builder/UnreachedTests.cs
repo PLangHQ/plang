@@ -99,6 +99,21 @@ public class UnreachedTests : System.IAsyncDisposable
         await Assert.That(await file.Unreached(Ctx)).IsEmpty();
     }
 
+    // a private goal picked from the app's goals by its address is found at build as it is at run; one that isn't there is
+    // still said
+    [Test] public async Task AGoalPickedByItsAddress_IsFoundAsAtRun_AndOneNotThereIsSaid()
+    {
+        var file = await File(Steps(
+            Make.Step("call goal \"/Main#Sub\" in %!app%", Make.Call(Ctx, "%!app.goal[\"/Main#Sub\"]%")),
+            Make.Step("call goal \"/Main#Nowhere\" in %!app%", Make.Call(Ctx, "%!app.goal[\"/Main#Nowhere\"]%"))), Sub("Sub"), Sub("Lonely"));
+
+        await Assert.That((await file.Unreached(Ctx)).Select(unreached => unreached.Goal.Name)).IsEquivalentTo(["Lonely"]);
+        await Unreached();
+        await Assert.That(Written).DoesNotContain("/Main#Sub");
+        await Assert.That(Written).Contains("/Main#Nowhere");
+        await Assert.That(Written).Contains("GoalNotFound");
+    }
+
     // a step that calls by a name in a variable and lists nothing: what it may call isn't known, so the missing list is
     // said, and no goal of the file is said to be unreached
     [Test] public async Task AFileWithADynamicCallAndNoList_WarnsAboutTheList_AndAboutNoGoal()

@@ -24,8 +24,14 @@ public partial class @this
     {
         // each named goal, as written, selected from the goal this action sits in
         foreach (var property in Property)
-            if (Declares(property) && Written(property, context) is { Length: > 0 } key)
-                yield return (key, await context.App.goal.list.Find(key, Step?.Goal));
+        {
+            if (!Declares(property) || Written(property, context) is not { Length: > 0 } key) continue;
+            var found = await context.App.goal.list.Find(key, Step?.Goal);
+            // one picked from the app's goals by its key is also found by its address, a private one's too (`/start#show`)
+            if (!found.Success && Keyed(property) != null && await context.App.goal.Get(key, context) is { Success: true } addressed)
+                found = addressed;
+            yield return (key, found);
+        }
         await foreach (var allowed in Allowed(context, context.App.goal.list, Step?.Goal)) yield return allowed;
 
         foreach (var (_, action) in Action)
