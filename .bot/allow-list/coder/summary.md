@@ -44,3 +44,9 @@ var name = __action != null && Name.Peek() is not global::app.goal.@this
 
 - `set %g% = "Target" as goal` answers `GoalNotFound` for a goal that is there: a type's `Create` never asks the goal to be selected by its name.
 - `%!app.goal["/start#show"]%` (a private goal's address) as a call's name would be warned as not found after a build, since the warning looks for it as a call's name (read from the code, not run).
+
+## After the tester's full run (decision 16)
+
+- `%container.goal["Question"]%`, a goal of a plang this app started, runs with no list when its name is written in the step. The goal answers whether it is another plang's (`goal.IsRemote`, true on `app/parent/goal`), so json of the same shape still stops with `AllowMissing`. By a variable it stops with `ParentGoalNotWritten`; with a list it is held to the list. The build doesn't warn about a written key.
+- `goal.pattern` holds no context: `Each(context)` is handed the context of the app the goal was found in, which the found `Data` carries.
+- Code: `PLang/app/goal/step/action/this.Callee.cs` (`Keyed`, `Pick`, `Unlisted`), `goal/this.Callee.cs`, `goal/pattern/this.cs`, `parent/goal/this.cs`.

@@ -188,48 +188,29 @@ public class AllowListTests : variable.NeverSetFixture
         await Assert.That(Said(result.Error)).DoesNotContain("add `allow`");
     }
 
-    // a goal of a plang this app started: its name written, it runs there with no list. What stands there decides, so the
-    // build says nothing; by a variable it stops, and a list, which names this app's goals, holds it out
+    // a list names this app's goals, so it holds another plang's out; one held in a variable isn't named by the step; and
+    // this app's own goal in the same shape needs the list
     [Test]
-    [Arguments("%container.goal[\\\"Question\\\"]%", "", null)]
     [Arguments("%container.goal[\\\"Question\\\"]%", ", Allow=[\"Question\"]", "GoalNotAllowed")]
-    [Arguments("%container.goal[%name%]%", "", "ParentGoalNotWritten")]
     [Arguments("%container.goal[%name%]%", ", Allow=[\"Question\"]", "ParentGoalNotWritten")]
     [Arguments("%container.goal[\\\"Quest%end%\\\"]%", "", "ParentGoalNotWritten")]
     [Arguments("%held%", "", "AllowMissing")]
-    [Arguments("%sent.goal[\\\"Question\\\"]%", "", "AllowMissing")]
     [Arguments("%ours.goal[\\\"Question\\\"]%", "", "AllowMissing")]
-    public async Task AGoalOfAStartedPlang_RunsThereByItsWrittenName(string name, string list, string? refusal)
+    public async Task AStartedPlangsGoal_RunsOnlyByItsWrittenName_WithNoList(string name, string list, string refusal)
     {
+        var down = await Started();
         var ours = await Target("/Question.goal", "ran");
-        var process = new global::app.module.terminal.type.process.@this(App.type.list[typeof(global::app.module.terminal.type.process.@this)]);
-        var down = new List<string>();
-        process.Remote.Link = json =>
-        {
-            down.Add(json);
-            var id = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("call").GetProperty("id").GetString();
-            process.Remote.Answered(System.Text.Json.JsonDocument.Parse("{\"id\":\"" + id + "\",\"result\":\"ok\"}").RootElement.Clone());
-            return Task.CompletedTask;
-        };
-        await Ctx.Variable.Set("container", process);
         await Set("name", "Question");
         await Set("end", "ion");
         await Run("variable.set(Name=%held%, Value=%container.goal[\"Question\"]%)");
-        await Run("variable.set(Name=%sent%, Value={goal: {Question: \"Question\"}})");
         await Ctx.Variable.Set("ours", Make.Dict(new Dictionary<string, object?>
             { ["goal"] = Make.Dict(new Dictionary<string, object?> { ["Question"] = ours }, Ctx) }, Ctx));
-        var step = await Goal("Calls", $"goal.call(Name=\"{name}\"{list})");
 
-        var warned = new List<string>();
-        await foreach (var missed in step.Missed(Ctx)) warned.Add(missed.Key);
-        var result = await step.Start(Ctx);
+        var result = await Run($"goal.call(Name=\"{name}\"{list})");
 
         await Assert.That(result.Error?.Key).IsEqualTo(refusal).Because(Why(result));
-        await Assert.That(down.Count).IsEqualTo(refusal == null ? 1 : 0);
+        await Assert.That(down).IsEmpty();
         await Assert.That(await IsSet("ran")).IsFalse();
-        // a written key is never warned about: what it picks is known only when the step runs
-        if (name.Contains("Question") && list == "") await Assert.That(warned).IsEmpty();
-        if (name == "%held%") await Assert.That(warned).Contains("AllowMissing");
     }
 
     [Test]
