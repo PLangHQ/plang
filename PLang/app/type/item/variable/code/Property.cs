@@ -86,7 +86,9 @@ public sealed class Property : Hop
     }
 
     // Whether `fact` settles the name: it holds something, or says why it can't be had (an error, a question that waits).
-    private bool IsAnswer(global::app.data.@this fact) => !fact.Success || fact.Exits || !fact.Peek().IsNull;
+    // A question holds nothing, so it is known by what it is; `Exits` would make the fact's type on every read.
+    private bool IsAnswer(global::app.data.@this fact)
+        => !fact.Success || !fact.Peek().IsNull || fact.Peek() is global::app.IExitsGoal;
 
     // Who signed the value: the binding's own signature, else, for content nobody has used yet, the reference's to say.
     // Never the properties, which came with the value from whoever sent it, nor what the value came from: a value

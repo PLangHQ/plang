@@ -302,6 +302,75 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
 
     // ── 11: at once ──
 
+    // a note written while a write into the value makes the variable's binding again
+    [Test]
+    public async Task ANoteSetBesideAMemberWrite_IsThere()
+    {
+        var lost = 0;
+        for (var round = 0; round < 1500; round++)
+        {
+            await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
+            using var ready = new System.Threading.Barrier(2);
+            Task Writes(string path, object value) => Task.Factory.StartNew(async () =>
+            {
+                ready.SignalAndWait();
+                await (await Set(path, value)).IsSuccess();
+            }, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
+            await Task.WhenAll(Writes("order.total", 9L), Writes("order!note", "x"));
+            if (await Text("order!note") != "x" || await Text("order.total") != "9") lost++;
+        }
+
+        await Assert.That(lost).IsEqualTo(0);
+    }
+
+    // what a task writes to its caller's variable is the task's, a note on it too
+    [Test]
+    [Arguments("[1]", "list.add(ListName=%x%, Value=2)", "x.count", "1")]
+    [Arguments("{\"total\": 5}", "variable.set(Name=%x.total%, Value=9)", "x.total", "5")]
+    [Arguments("\"Ingi\"", "variable.set(Name=%x.lang%, Value=\"is\")", "x.lang", null)]
+    [Arguments("[3, 1]", "list.remove(ListName=%x%, Value=3)", "x[0]", "3")]
+    [Arguments("[3, 1]", "variable.set(Name=%other%, Value=1)", "x[0]", "3")]
+    public async Task ANoteATaskSets_OnItsCallersVariable_WrittenIntoOrNot_IsntTheCallers(string value, string write, string path, string? kept)
+    {
+        await Goal("Writes", write, "variable.set(Name=%x!note%, Value=\"x\")",
+            "variable.set(Name=%seen%, Value=%x!note%)", "file.save(Path=\"seen.txt\", Value=%seen%)");
+        await Succeeds($"variable.set(Name=%x%, Value={value})", "goal.call(Name=\"Writes\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
+            "task.wait(Task=%task%)");
+
+        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(Dir, "seen.txt"))).IsEqualTo("x");
+        await Assert.That(await Text(path)).IsEqualTo(kept);
+        await Assert.That(await Text("x!note")).IsNull();
+    }
+
+    // raw content whose first read lets another step run before it ends
+    private sealed class Slow(string raw, global::app.type.@this type, System.Func<Task> meanwhile) : global::app.type.item.source(raw, type)
+    {
+        private int _reads;
+        public override async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
+        {
+            if (System.Threading.Interlocked.Increment(ref _reads) == 1) await meanwhile();
+            return await base.Value(data);
+        }
+    }
+
+    // a write that read the content late puts nothing back of what a write meanwhile changed
+    [Test]
+    public async Task ARefusedWriteThatReadLate_DoesntPutBackTheSignatureANoteDropped()
+    {
+        await Succeeds("variable.set(Name=%o%, Value={\"total\": 5})", "signing.sign(Data=%o%);variable.set(Name=%signed%, Value=%!data%)");
+        var signature = (await Ctx.Variable.Get("signed")).Signature;
+        await Assert.That(signature).IsNotNull();
+        var raw = new Slow("{\"total\": 5}", App.type.list[new global::app.type.@this("item", "json"), Ctx],
+            async () => await (await Set("order!note", "x")).IsSuccess());
+        await Ctx.Variable.Set("order", new global::app.data.@this("order", raw, context: Ctx) { Signature = signature });
+        await Assert.That((await Ctx.Variable.Get("order")).Signature).IsNotNull();
+
+        await Assert.That((await Set("order!type", "x")).Error?.Key).IsEqualTo("VariableNotWritable");
+
+        await Assert.That(await Text("order!note")).IsEqualTo("x");
+        await Assert.That((await Ctx.Variable.Get("order")).Signature).IsNull();
+    }
+
     [Test]
     [Arguments("name.", "variable.set(Name=%name%, Value=\"Ingi\")")]
     [Arguments("name!", "variable.set(Name=%name%, Value=\"Ingi\")")]

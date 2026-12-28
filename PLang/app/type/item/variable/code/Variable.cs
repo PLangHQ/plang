@@ -131,15 +131,12 @@ public sealed class Variable : Hop
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context)
         => await context.Variable.Set(Name, value);
 
-    /// <summary>The binding a write further in starts from, for a binding made again (not <see cref="Stands"/>): what
-    /// the name holds where a write to it lands, nothing stored when it holds nothing (the write makes the dict,
-    /// <see cref="IsBirth"/>, and stores it whole). Content nobody has read is opened first.</summary>
+    /// <summary>The binding a write further in, or onto the binding itself (<c>!note</c>), starts from, for a binding made
+    /// again (not <see cref="Stands"/>): what the name holds where a write to it lands, nothing stored when it holds
+    /// nothing (the write makes the dict, <see cref="IsBirth"/>, and stores it whole). Content nobody has read is opened
+    /// first.</summary>
     internal System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(global::app.actor.context.@this context)
-        => Next!.IsInto ? Opened(context.Variable.Landed(Name), context) : Opened(context);
-
-    // what the name holds, for a write onto the binding itself
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Opened(global::app.actor.context.@this context)
-        => await Opened(await Start(null, context), context);
+        => Opened(context.Variable.Landed(Name), context);
 
     // `data` with its content read, as any use reads it: what came with it (its signature, its properties) is on it
     // before a write that changes it. A value already read answers itself.

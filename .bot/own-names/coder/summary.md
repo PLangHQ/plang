@@ -17,10 +17,19 @@ answer. Now plang answers first, a name plang answers can't be set, and a proper
 - `PLang/app/type/item/variable/code/Variable.cs` `Binding`: content nobody has read is opened before a write.
 - `PLang/app/type/item/variable/code/this.cs` `Rebind`: a property is written on what the variable carries, not on a copy
   that is put back whole, so properties set at once all land.
+- `PLang/app/type/item/variable/list/this.cs` `Replace`: a member write keeps what the binding carries, so a note set beside
+  it isn't lost; what a task read from its caller is copied instead.
+- `Variable.Binding` always starts from what the name holds where a write lands, so a note a task sets on its caller's
+  variable is the task's.
+- `PLang/app/type/item/history/this.cs`: an add puts a new list in place, since the value a file parses to is shared by its
+  holders and every `!` write now reads the history.
 - `PLang/app/data/Properties.cs`: safe for writes at once.
 - `Documentation/v0.2/variables.md`, `doc/variables.md`.
 
-**Tests:** `variable/PlangAnswersFirstTests`, `test/plan/own-names` (4).
+**Tests:** `variable/PlangAnswersFirstTests`, `HistoryTests`, a `!type` byte pin in `SchemaStaysTests`, `test/plan/own-names` (4).
+
+**After the review:** `IsAnswer` no longer makes a type on every read; the note beside a member write; a test for the check in
+`Variable.Open`. Left for the backlog: a use beside a first write on a file with properties of its own.
 
 **Example**
 

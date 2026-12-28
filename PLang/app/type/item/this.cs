@@ -385,7 +385,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// its add; <see cref="Is"/> queries it.
     /// </summary>
     private global::app.type.item.history.@this? _history;
-    internal global::app.type.item.history.@this history => _history ??= Blank();
+    internal global::app.type.item.history.@this history
+        => _history ?? System.Threading.Interlocked.CompareExchange(ref _history, Blank(), null) ?? _history;
 
     // The history this value starts with, before anything is added: one that takes a prior, unless the value is one
     // never made from another.

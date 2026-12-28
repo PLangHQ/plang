@@ -55,6 +55,18 @@ public class SchemaStaysTests : SchemaFixture
         await Assert.That(writing).IsLessThan(WriteBytes);
     }
 
+    [Test]
+    public async Task AskingAValuesType_DoesntMakeItsType()
+    {
+        await Succeeds("variable.set(Name=%d%, Value={\"name\": \"a\", \"age\": 1})");
+        var type = Variable("%d!type%");
+        for (var i = 0; i < 200; i++) await type.Start(Ctx);
+
+        var bytes = await Bytes(async () => { for (var i = 0; i < Rows; i++) await type.Start(Ctx); });
+
+        await Assert.That(bytes).IsLessThan(TypeBytes);
+    }
+
     [Test] // 59
     public async Task S59_MakingRows_CostsNoExtraObjectPerField()
     {
@@ -75,6 +87,9 @@ public class SchemaStaysTests : SchemaFixture
     // sweep runs: as it is, and with one object (24 bytes) made for each field (242). Today: a read 760, a write 4032, a
     // row of two fields 3483; with the objects 784, 4056 and 3531
     private const long ReadBytes = 772, WriteBytes = 4044, RowBytes = 3507;
+
+    // Between a `!type` read as it is, 1072 in Debug, and one that makes the type's own type to answer, 2080
+    private const long TypeBytes = 1576;
 
     [Test] // 60
     public async Task S60_SettingFromAFileNotRead_DoesntReadIt()
