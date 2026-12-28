@@ -31,6 +31,9 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 25 | SQL may do what a short list says for each action, asked of SQLite's authorizer, at build and in Setup too; one statement at a time | security; the architect |
 | 26 | A database's error becomes plang's own by its code, never by its text | security; the architect |
 | 27 | Not taken from security's read: a time limit on a transaction of its own (a step has one, and the build warns), and a mark on ids that came from a request (it belongs with `from-outside`) | the architect |
+| 28 | A data source's name is always lower case, and so is a path that is given | Ingi, 2026-12-28: "force lowercase on the plang level" |
+| 29 | An insert or an update of a whole list or a form says which columns it writes, and from which field: `insert %form% into users, name=fullName, email=netfang` | Ingi, 2026-12-28 |
+| 30 | An escape character for `%` in all of plang, in a branch of its own; `contains` in words stays the usual way | Ingi, asked |
 
 ## Replaced
 
@@ -40,9 +43,9 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | `db.execute` for create, alter, drop and index | 8 | |
 | "The first step that uses `users/5` makes the database" (told to Ingi) | 24 | the first that writes |
 | "The database counts up the ids" in the first draft | 22 | |
+| `update … with %form%, allow name, phone` (18) | 29 | the columns are named, not allowed |
 
 ## Open
 
-- Does `insert %rows% into products` say which fields go in? Asked; my suggestion is yes.
-- An escape character for `%`, for all of plang: asked, my suggestion is `\%` in a small branch of its own.
+- Are an id's own letters made small too? Asked: `aB` and `Ab` would then share a database. My suggestion is no, and that a file that is there already is opened by the name it has.
 - Which other database first.

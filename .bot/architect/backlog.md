@@ -44,6 +44,10 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 1. **The database module, `db`,** first ("We can start with DB module first"). No longer "future". A draft of the plan: `.bot/db/architect/plan/start.md`. The builder is being set up on planghost for it.
 2. **The web server.** Not held back by what was said in October (Ingi: "I don't think we need to pause the WebStorage module because of something we said in October"; he means the web server). What each request may see is still to be designed with him: item 2 under the next heading.
 
+## An escape character for `%` (Ingi's yes, 2026-12-28)
+
+`\%` is a plain `%` in any text of plang, as v0.1 has it (`like '\%apple\%'`, `100\% sure`). A small branch of its own, before stage 1 of `db` is built if it fits. It's in the one definition of a reference (the variable's parser), so in the locked core, and his yes covers that. To settle in its plan: who takes the `\` away and when (the text is kept as written, and read without it), what `\\%` is, and that a value's own `%` never needs one.
+
 ## Ingi's order (2026-10-25: "I agree on the order")
 
 1. ~~JSON Lines~~ (493b157df), ~~decider-key~~ (b4a549d1c), ~~bugs~~ (0a178687b), ~~windows~~ (d72538402), ~~snapshot~~ (6cfe782d7): merged.

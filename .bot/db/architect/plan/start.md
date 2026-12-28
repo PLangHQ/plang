@@ -95,7 +95,8 @@ AddOrder
 - **A variable in the name is one name** (security, 2026-12-28; otherwise two users end up in one database):
   - It's a text, a whole number or a guid. Empty, a secret, a yes/no, a date, a list or a dict stops the step. A secret would give every user the folder `****`.
   - `aB` and `Ab` are two users, also where the file system says they're one. A small letter, a digit, `_` and `-` stand as they are in the folder's name, and anything else is written as `~` and its code. So `5` is still `users/5`, and a `/` or a `..` reaches nothing.
-  - The written part (`users`) is the same in upper and lower case. `main` and `temp` are SQLite's own words, so no data source has them.
+  - **The name is always lower case** (Ingi, 2026-12-28: "force lowercase on the plang level"): `Users/%user.id%` is `users/…`. Whether an id's own letters are made small too is asked: then `aB` and `Ab` share a database. As it stands above, the folder is in small letters either way.
+  - `main` and `temp` are SQLite's own words, so no data source has them.
   - A link in place of a user's folder is refused. The file is opened through the gate, and looked at again right before SQLite opens it, as plang's store does.
 - **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases. Each read looks for the file anew, so the first write is seen by the next read; and the one in memory is that read's own, never shared by two names (security). A program that writes for whatever id it's sent still makes one for each: that check is the program's, and the docs say so.
 - A database is opened by the first step that needs it. Thousands of users mean thousands of files, so one that nobody uses is closed again. What an open one costs is measured.
@@ -119,11 +120,16 @@ AddOrder
 **What v0.1 has that was missing here** (read 2026-12-28: its docs, its code and what was fixed in it):
 
 - `insert or update` (upsert): an action of its own, `db.upsert` (Ingi: "Insert or update is its own action. I agree with that"). It answers the row's id.
-- **A whole list at once:** `insert %products% into products`. The fields go to the columns of the same name, and all the rows are saved or none.
+- **A whole list or a form at once, and the step says what goes in which column** (Ingi, 2026-12-28: "it needs to define what columns it should write to. It also needs to ... be able to map"):
+  - `insert %form% into users, name=fullName, email=netfang`: the column to the left, the field of the row to the right. `only name, email` when the names are the same.
+  - A column can also get a value that isn't in the row: `insert %products% into products, name=title, price, store=%store.id%`.
+  - A step that names no column stops, and the build warns, as `call` does without `allow`. A field the step doesn't name is left out: a `role` that somebody adds to a form goes nowhere.
+  - The build checks the columns, since they're in the step. A field that isn't in the row is empty where the column may be empty, and where it may not, the step stops and names the field.
+  - All the rows are saved or none. `update users with %form% where id=%id%, name=fullName` says it the same way.
 - **No row was changed:** `update` stops with `NoRowsAffected`, unless the step says that's fine; `delete` doesn't (Ingi, 2026-12-28). In v0.1 both did.
 - `return 1` with one column gives the value itself: `select count(*) from users, return 1, write to %count%` is a number.
 - A list where SQL takes a list (`in (%ids%)`) is a parameter for each; an empty one finds nothing. Anywhere else a list or a dict is one value, its json.
-- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes the `like`. What is looked for is always a parameter (`like '%' || @name || '%'`), so the SQL never holds a `%apple%`. In a `.sql` file a `%` is only a `%`. An escape character for all of plang (`\%`, as v0.1 has) is asked about: it's in the variable's parser, so in the locked core, and a branch of its own.
+- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes the `like`. What is looked for is always a parameter (`like '%' || @name || '%'`), so the SQL never holds a `%apple%`. In a `.sql` file a `%` is only a `%`. An escape character for all of plang (`\%`, as v0.1 has) has Ingi's yes (2026-12-28), and the words stay the usual way. It's in the variable's parser, so in the locked core, and a small branch of its own.
 - **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a setup step makes a table again.
 - **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
 - Two steps that use a new user's database at the same moment: one makes it, the other waits.
@@ -148,7 +154,7 @@ AddOrder
 - `get columns in users` answers each column: its name, its plang type, whether it may be empty, whether it's the key. `get tables` the same way.
 - **SQL in a file of its own:** `query sql/report.sql, minPrice=9`, with `@minPrice` in the file. **The file is read when the step runs, so it can be changed with no new build** (Ingi, 2026-12-28: "It just changes the SQL file. That's really, really good"). The `.pr` holds the file's name, never its SQL. The build checks the file as it is then, and stops when the step gives no value for a name in it; a name added later with no value in the step is the step's error at run.
 - **SQL out of a variable,** with the tables it may touch: `query %sql%, allow users, products` (Ingi: "Yes, so we need that"). With no list the step stops, and the build warns, as `call` does in `allow-list`. The database says which tables a statement touches, never a look at its text. A file whose name is a variable needs the list too.
-- **An update from what was sent:** `update users with %form% where id=%id%, allow name, phone` (Ingi: "that's good"). A field that isn't on the list is refused.
+- **An update from what was sent** (Ingi: "that's good"): `update users with %form% where id=%id%, name=fullName, phone`, which says its columns as an insert does.
 - A select's answer knows its columns, so `%user.nmae%` stops the build. That's what a schema does for a value today (`Documentation/v0.2/schema.md`), so a row's type should be one, and nothing new.
 
 ## Stage 3: transactions, and several databases together
@@ -200,7 +206,7 @@ MoveOrder
 | 5 | `update` that changes a row, one that changes none, one that says that's fine | the number of rows; stops with `NoRowsAffected`; goes on |
 | 6 | `delete` that takes a row, and one that takes none | the number of rows; 0, and goes on |
 | 7 | insert or update on a row that isn't there, then on it again | one row, the same id both times |
-| 8 | a list of three into `products` | three rows, each with an id of its own |
+| 8 | a list of three into `products`, a field to a column of another name and one column from a variable; a form into `users` with a `role` nobody named | three rows, each with an id of its own; a row with no role |
 | 9 | `where name contains apple` | Apple juice and Red apple; `%name%` as `50%` finds only what holds `50%` |
 | 10 | `where id in %ids%`, with three and with none | the three; nothing |
 | 11 | `%name%` holds `'; drop table users; --` | saved and read back as it was |
@@ -228,7 +234,7 @@ MoveOrder
 | 28 | a table that is there and lacks a column the step names | the warning names the column |
 | 29 | an endless query under a step's time limit, and one that is cancelled | stops on time, and the next step on that database works |
 | 30 | a unique value twice, a missing required one, a foreign key to nothing | plang's own keys, and no value of the row in the message |
-| 31 | a list with a field the table lacks; a field named `name) values ('x'); --` | stops, and no row is saved |
+| 31 | a whole list with no column named; a column the table lacks; a row without a field the table needs, as the third of five | stops, and the build warned; the build stops; stops, and no row is saved |
 | 32 | 100,000 ids from eight threads; a list and an `insert … select` | no two the same |
 | 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
@@ -250,7 +256,6 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 ## Open
 
-1. An escape character for `%` in all of plang? (asked; a branch of its own)
+1. Are an id's own letters made small in the folder's name? And a path to a file that is there already, with a capital letter in it? (asked)
 2. Which other database first?
-3. Does `insert %rows% into products` have to say which fields go in, as `update … with %form%` does? (asked)
-4. The tests of stages 2 to 4.
+3. The tests of stages 2 to 4.
