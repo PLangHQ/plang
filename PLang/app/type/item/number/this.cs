@@ -27,8 +27,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>The storage kind — its type's kind (<c>{number, int}</c>'s <c>int</c>): stateless behavior the value
     /// asks, so <c>Write</c>/arithmetic never look it up.</summary>
-    // One narrowing, kept for the kind's arithmetic (precision, the climb) — it goes with the kinds item, where
-    // number's kinds become the app's registered kinds.
     public kind.@this Kind => (kind.@this)Type.kind;
 
     // The operator's birth (the 15 CLR lifts, Parse with no type in hand, a kind's Create/Read, a result whose kind
@@ -81,8 +79,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         }
         return default;
     }
-
-    /// <summary>Catalog example — read via reflection by the schema builder.</summary>
 
     /// <summary>Catalog shape — number's wire form is a string-shaped scalar.</summary>
     public static string Shape => "string";
@@ -166,7 +162,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var asked = (type ?? data.Type).kind;
         var named = asked is { IsEmpty: false } k ? k.Name : null;
         // Pass-through — a number already of the declared kind (or with none declared) rides out as it is.
-        if (raw is @this same && (named is null || string.Equals(same.Kind.Name, named, System.StringComparison.OrdinalIgnoreCase)))
+        if (raw is @this same && (named is null || same.Kind.Names(named)))
             return same;
         if (named is not null)
         {
@@ -238,15 +234,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The CLR exit door — number hands its own boxed backing; the
     /// tower's loss policy applies first: a fractional value narrowing to an
     /// integral target is an ERROR (state intent with math.round/floor), never
-    /// a silent round/truncate. A decimal is made from the characters the number
-    /// was read from, when it has them.</summary>
+    /// a silent round/truncate.</summary>
     internal override object? Clr(System.Type target)
     {
         if ((target == typeof(int) || target == typeof(long) || target == typeof(short)
              || target == typeof(byte) || target == typeof(sbyte) || target == typeof(uint)
              || target == typeof(ulong) || target == typeof(ushort) || target == typeof(BigInteger))
             && HasFraction) throw Fractional();
-        return target == typeof(decimal) ? Written ?? ToDecimal() : ClrConvert(_value, target);
+        return target == typeof(decimal) || target == typeof(decimal?) ? ToDecimal() : ClrConvert(_value, target);
     }
 
     private bool HasFraction => Cat switch
@@ -314,10 +309,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         _ => double.IsNaN(AsDouble()) || double.IsInfinity(AsDouble()) ? throw NotFinite("long") : checked((long)AsDouble()),
     };
 
-    /// <summary>A decimal; one no decimal holds (NaN, Infinity, too large) is refused.</summary>
+    /// <summary>A decimal: of the characters the number was read from, when it is a double that has them, else of its value;
+    /// one no decimal holds (NaN, Infinity, too large) is refused.</summary>
     public decimal ToDecimal()
     {
-        if (Cat == Category.BinaryFloat && !double.IsFinite(AsDouble())) throw NotFinite("decimal");
+        if (Cat == Category.BinaryFloat)
+        {
+            if (Written is { } written) return written;
+            if (!double.IsFinite(AsDouble())) throw NotFinite("decimal");
+        }
         try { return AsDecimal(); }
         catch (System.OverflowException ex)
         {

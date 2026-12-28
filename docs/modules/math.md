@@ -200,7 +200,7 @@ A number with a decimal point written in a step (`0.24`) is a `double`. For exac
 
 (`test/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal.test.goal`)
 
-`as` gives the kind it names, or it stops: `set %n% = 3.5 as int` stops with `FractionalToInteger` (round it first), and a number the kind can't hold, too large or `-5 as uint`, stops with `NumberOutOfRange`. A number written in the step is refused when it is built, one in a variable when it runs. Written in a step, a decimal keeps every digit; read from json it is exact up to 15 digits.
+`as` gives the kind it names, or it stops: `set %n% = 3.5 as int` stops with `FractionalToInteger` (round it first), and a number the kind can't hold, too large or `-5 as uint`, stops with `NumberOutOfRange`. A number written in the step is refused when it is built, one in a variable when it runs. Written in a step, a decimal keeps every digit; read from json it is exact up to 15 digits. A text with a comma in it (`"1,50"`) is no number.
 
 ## Number Policy
 

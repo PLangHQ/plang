@@ -78,33 +78,30 @@ public sealed partial class @this
 
     private static @this DoOp(@this a, @this b, ArithOp op, Overflow overflow, Precision precision)
     {
-        Category ca = a.Cat, cb = b.Cat;
+        var joined = Joined(a, b, precision);
+        if (joined == Category.BinaryFloat) return DoubleOp(a, b, op);
+        if (joined == Category.Decimal) return DecimalOp(a, b, op);
 
-        // integer ⊕ integer — BigInteger carrier, narrow per overflow setting.
-        if (ca == Category.Integer && cb == Category.Integer)
-        {
-            BigInteger r = BigOp(a, b, op);
-            string floor = WiderInteger(a.Kind.Name, b.Kind.Name);
-            return overflow == Overflow.Throw ? NarrowStrict(r, floor) : Narrow(r, floor);
-        }
+        // BigInteger carrier, narrow per overflow setting.
+        BigInteger r = BigOp(a, b, op);
+        string floor = WiderInteger(a.Kind.Name, b.Kind.Name);
+        return overflow == Overflow.Throw ? NarrowStrict(r, floor) : Narrow(r, floor);
+    }
 
-        bool aBF = ca == Category.BinaryFloat, bBF = cb == Category.BinaryFloat;
-        bool aDec = ca == Category.Decimal, bDec = cb == Category.Decimal;
-
-        // double ⊕ decimal — the precision fork.
-        if ((aBF && bDec) || (aDec && bBF))
+    // What the two are calculated in: two integers an integer, a double and a decimal what the precision says, any other
+    // with a double in it a double, and the rest a decimal.
+    private static Category Joined(@this a, @this b, Precision precision)
+    {
+        bool isDouble = a.Cat == Category.BinaryFloat || b.Cat == Category.BinaryFloat;
+        bool isDecimal = a.Cat == Category.Decimal || b.Cat == Category.Decimal;
+        if (isDouble && isDecimal)
             return precision switch
             {
-                Precision.Double => DoubleOp(a, b, op),
-                Precision.Decimal => DecimalOp(a, b, op),
+                Precision.Double => Category.BinaryFloat,
+                Precision.Decimal => Category.Decimal,
                 _ => throw new PrecisionMixException(),
             };
-
-        // any binary float (with integer or another binary float) → double.
-        if (aBF || bBF) return DoubleOp(a, b, op);
-
-        // remaining: decimal with integer/decimal → decimal.
-        return DecimalOp(a, b, op);
+        return isDouble ? Category.BinaryFloat : isDecimal ? Category.Decimal : Category.Integer;
     }
 
     // Item-typed interfaces — the operands ride as numbers; CLR appears only AT the +/*/% .NET op
@@ -136,26 +133,9 @@ public sealed partial class @this
         _ => throw new System.InvalidOperationException(),
     };
 
+    // integer/integer too leaves the integer track to decimal (7/2 → 3.5).
     private static @this DoDivide(@this a, @this b, Precision precision)
-    {
-        Category ca = a.Cat, cb = b.Cat;
-        bool aBF = ca == Category.BinaryFloat, bBF = cb == Category.BinaryFloat;
-        bool aDec = ca == Category.Decimal, bDec = cb == Category.Decimal;
-
-        if ((aBF && bDec) || (aDec && bBF))
-            return precision switch
-            {
-                Precision.Double => DivDouble(a, b),
-                Precision.Decimal => DivDecimal(a, b),
-                _ => throw new PrecisionMixException(),
-            };
-
-        if (aBF || bBF) return DivDouble(a, b);
-
-        // integer/integer, integer/decimal, decimal/decimal — division leaves
-        // the integer track to decimal (7/2 → 3.5).
-        return DivDecimal(a, b);
-    }
+        => Joined(a, b, precision) == Category.BinaryFloat ? DivDouble(a, b) : DivDecimal(a, b);
 
     private static @this DivDouble(@this a, @this b) => (@this)(a.AsDouble() / b.AsDouble());
 
@@ -181,10 +161,7 @@ public sealed partial class @this
 
     private static @this DoPower(@this a, @this exp, Overflow overflow, Precision precision)
     {
-        // a decimal in it gives a decimal; beside a double, what the precision says
-        bool isDecimal = a.Cat == Category.Decimal || exp.Cat == Category.Decimal;
-        if (isDecimal && (a.Cat == Category.BinaryFloat || exp.Cat == Category.BinaryFloat))
-            isDecimal = precision == Precision.Error ? throw new PrecisionMixException() : precision == Precision.Decimal;
+        bool isDecimal = Joined(a, exp, precision) == Category.Decimal;
 
         // Fractional exponent ⇒ double IEEE math, its answer a decimal when a decimal is asked of it.
         bool exponentIsFractional =

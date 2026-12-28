@@ -91,6 +91,19 @@ public class AsKindTests : NeverSetFixture
         await Assert.That((await Number(Ctx, "raw")).kind).IsEqualTo("double");
     }
 
+    [Test] // the number is one decimal, whoever asks it for one
+    public async Task ADoubleWrittenInAStep_GivesEveryDigit_InACalculationAsInAs()
+    {
+        var goal = await Read(App, await Pr(Every, "variable.set(Name=%raw%, Value=777.25)"));
+        await (await goal.Start(Ctx)).IsSuccess();
+        await (await Run(As("one", "1", Decimal), "math.multiply(A=%raw%, B=%one%); variable.set(Name=%total%, Value=%!data%)")).IsSuccess();
+
+        await Assert.That(await Number(Ctx, "raw")).IsNotEqualTo(("double", Every));
+        await Assert.That(await Number(Ctx, "total")).IsEqualTo(("decimal", Every));
+        var raw = (await (await Ctx.Variable.Get("raw")).Value())!;
+        await Assert.That(raw.Clr<decimal?>()).IsEqualTo(12345678901234567.89m);
+    }
+
     // ── 9: what doesn't fit the kind ──
 
     [Test]
@@ -203,6 +216,80 @@ public class AsKindTests : NeverSetFixture
 
         await Assert.That(result.Success).IsFalse().Because("a choice of actors is no operator");
         await Assert.That(result.Error!.Key).IsNotEqualTo("ServiceError").Because(result.Error.Message);
+        await Assert.That(await IsSet("b")).IsFalse();
+    }
+
+    private const string Digest = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+    [Test] // a digest by one algorithm is none by another, whether it is a hash already or still the text of one
+    public async Task AHashByOneAlgorithm_DeclaredAnother_IsRefused()
+    {
+        const string value = "\"keccak256:" + Digest + "\"";
+        var result = await Held2(value, "hash", "keccak256", "sha256");
+        var text = await Run(As("c", value, Kind("hash", "sha256")));
+
+        await Assert.That(result.Success).IsFalse().Because("a value of one kind is none of the other");
+        await Assert.That(result.Error!.Key).IsEqualTo("TypeConversionFailed").Because(result.Error.Message);
+        await Assert.That(await IsSet("b")).IsFalse();
+        await Assert.That(text.Success).IsFalse().Because("nor is the text of one");
+        await Assert.That(text.Error!.Key).IsEqualTo("TypeConversionFailed").Because(text.Error.Message);
+    }
+
+    [Test]
+    public async Task ADigestThatNamesNoAlgorithm_IsOfTheKindAskedFor()
+    {
+        var result = await Run(As("a", $"\"{Digest}\"", Kind("hash", "sha256")));
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        var hash = (await (await Ctx.Variable.Get("a")).Value()) as global::app.module.crypto.type.hash.@this;
+        await Assert.That(hash!.Algorithm!.Name).IsEqualTo("sha256");
+        await Assert.That(hash.Type.kind.Name).IsEqualTo("sha256");
+    }
+
+    // ── a list's rows: of the kind the list is declared, whatever kind it was a list of ──
+
+    private static string ListOf(string? kind)
+        => "{name: \"list\", kind: {name: \"number\"" + (kind == null ? "" : $", kind: \"{kind}\"") + "}}";
+
+    [Test]
+    [Arguments("[1, 2]", "int", "decimal")]
+    [Arguments("[1, 2.5]", null, "decimal")]
+    [Arguments("[1, 2.5]", "double", "decimal")]
+    [Arguments("[1, 2]", "double", "int")]
+    public async Task AListOfOneKind_DeclaredAnother_HasRowsOfTheOther(string rows, string? from, string to)
+    {
+        var result = await Run(As("a", rows, ListOf(from)), As("b", "%a%", ListOf(to)),
+            "variable.set(Name=%first%, Value=%b[0]%)", "variable.set(Name=%last%, Value=%b[1]%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        foreach (var row in new[] { "first", "last" })
+            await Assert.That((await Number(Ctx, row)).kind).IsEqualTo(to);
+    }
+
+    [Test]
+    public async Task ARowThatDoesntFitTheKind_IsRefused()
+    {
+        var result = await Run(As("a", "[1, 2.5]", ListOf("double")), As("b", "%a%", ListOf("int")));
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+
+        var row = await Run("variable.set(Name=%row%, Value=%b[1]%)");
+        await Assert.That(row.Success).IsFalse();
+        await Assert.That(row.Error!.Key).IsEqualTo("FractionalToInteger").Because(row.Error.Message);
+    }
+
+    // ── a comma is in no number ──
+
+    [Test]
+    [Arguments("decimal")]
+    [Arguments("double")]
+    [Arguments("float")]
+    [Arguments("half")]
+    public async Task ATextWithAComma_IsNoNumber(string kind)
+    {
+        var result = await Run("variable.set(Name=%a%, Value=\"1,50\")", As("b", "%a%", Kind("number", kind)));
+
+        await Assert.That(result.Success).IsFalse().Because("1,50 is not 150");
+        await Assert.That(result.Error!.Key).IsEqualTo("NumberConversionFailed").Because(result.Error.Message);
         await Assert.That(await IsSet("b")).IsFalse();
     }
 

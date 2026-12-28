@@ -68,7 +68,8 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     /// (<c>row.Value&lt;T&gt;()</c>) — O(1) here, no per-element conversion.</summary>
     public static new @this<T>? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (value is @this<T> already) return already;
+        // a list whose rows are of another kind (a list of int asked as a list of decimal) is re-tagged as any other
+        if (value is @this<T> already && (type?.Element is not { kind.IsEmpty: false } || already.Type.Is(type))) return already;
         // the app's {list, T} type, or the one asked for where T's class doesn't say all of it (a list of lists of number),
         // with the template a re-tagged list carries
         global::app.type.@this Of(global::app.type.item.template.kind.@this? template)
@@ -116,8 +117,7 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
             : born;
 
         // a leaf is of the kind the list says its rows are (a long in a list of int is not); any other value is held as it is
-        bool IsOfKind(T row) => !row.IsLeaf || Type.Element is not { kind: { IsEmpty: false } kind }
-            || string.Equals(kind.Name, row.Type.kind.Name, System.StringComparison.OrdinalIgnoreCase);
+        bool IsOfKind(T row) => !row.IsLeaf || Type.Element is not { kind.IsEmpty: false } element || row.Type.Is(element);
     }
 
     /// <summary>A row that is a plang value but no <typeparamref name="T"/> yet is made one by the birth T has with no type

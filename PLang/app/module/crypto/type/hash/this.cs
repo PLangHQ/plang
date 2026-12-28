@@ -19,6 +19,8 @@ namespace app.module.crypto.type.hash;
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
     public static string Shape => "string";
+    /// <summary>A hash declared another kind is asked whether it can be one (<see cref="Create"/>).</summary>
+    public static bool Takes(global::app.type.@this other) => other.Is("hash");
 
     /// <summary>The raw digest bytes.</summary>
     [global::app.Out, global::app.Store]
@@ -115,7 +117,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>The birth: a digest passes through; a text is read as a digest's text — hex (two characters a byte),
     /// else base64, an algorithm it names a kind of hash (one that names no kind, <c>md5:…</c>, is refused, naming the
-    /// kinds); a digest whose text names no algorithm has none, and a comparison asks by bytes.</summary>
+    /// kinds); a digest whose text names no algorithm is of the kind asked for, or of none, and a comparison asks by
+    /// bytes. A digest by one algorithm is none by another, so it is refused where another is asked for.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
         @this? digest;
@@ -132,7 +135,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 "CreateItemDeclined", 400));
             return null;
         }
-        return digest;
+        if (type is not { kind.IsEmpty: false } || digest.Algorithm?.Names(type.kind.Name) == true) return digest;
+        if (digest.Algorithm is null && data.Context.App.type.list["hash"].kind[type.kind.Name] is kind.@this algorithm)
+            return new @this(digest.Bytes, algorithm, data.Context.App.type.list["hash"].Kinded(algorithm.Name));
+        data.Fail(new global::app.error.@this(
+            $"a {digest.Algorithm?.Name} hash can't be made a {type.kind.Name} hash", "TypeConversionFailed", 400));
+        return null;
     }
 
     /// <summary>The digest written as <c>&lt;algorithm&gt;:&lt;hex&gt;</c> — how a mismatch names it.</summary>

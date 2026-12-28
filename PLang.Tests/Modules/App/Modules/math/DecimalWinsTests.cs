@@ -145,6 +145,19 @@ public class DecimalWinsTests : variable.NeverSetFixture
     }
 
     [Test]
+    [Arguments("Error", null)]
+    [Arguments("Double", "double")]
+    [Arguments("Decimal", "decimal")]
+    public async Task ADecimalToADouble_IsWhatThePrecisionSays(string precision, string? kind)
+    {
+        var result = await Power(1.5m, 2d, $", Precision=\"{precision}\"");
+
+        await Assert.That(result.Success).IsEqualTo(kind != null).Because(Why(result));
+        if (kind == null) await Assert.That(result.Error!.Key).IsEqualTo("PrecisionMixRequiresChoice");
+        else await Assert.That((await Answer()).Kind.Name).IsEqualTo(kind);
+    }
+
+    [Test]
     [Arguments("")]
     [Arguments(", Precision=\"Decimal\"")]
     public async Task ANegativeExponent_WithNoDecimal_StaysADouble(string option)
