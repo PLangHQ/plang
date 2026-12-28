@@ -36,7 +36,7 @@ Read the error inside the handler with `%!error%`:
 
 Output: `caught: boom`.
 
-A goal called by `on error` that doesn't throw is taken to have fixed the error. A goal that only logs ends with `throw %!error%`.
+A goal called by `on error` that doesn't throw is taken to have fixed the error. A goal that only logs ends with `throw %!error%`. What it does never changes the `%!data%` of the step that failed, so a retry finds the same value as the first try (see `variables.md`).
 
 ## Retry and ignore
 

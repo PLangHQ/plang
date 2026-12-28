@@ -146,8 +146,7 @@ public channel.@this? Get(string name)
 }
 ```
 
-Source: `PLang/app/channels/channel/goal/this.cs`,
-`PLang/app/channels/this.cs`.
+Source: `PLang/app/channel/type/goal/this.cs`, `PLang/app/channel/list/this.cs`.
 
 So a goal-channel body like
 
@@ -171,7 +170,7 @@ stream AND a side-effect — registers the goal-channel under a fresh
 name and the original `"output"` stays intact; the user goal writes to
 both names explicitly.
 
-**`%!data%` lifetime inside a goal-channel:** the channel sets `%!data%` once before the goal runs, but every action's result is also aliased there (the "current step data" convention). After the first step runs, `%!data%` no longer holds the channel input — it holds whatever the prior step returned. **If the goal needs the channel input across multiple steps, capture it into a local at the top:**
+**`%!data%` inside a goal-channel:** the goal's first `%!data%` is the written value, in a frame for the run, so the writer's own `%!data%` stays as it was. Every action's answer replaces `%!data%`, so after the first step it holds what that step answered. **A goal that needs the message in more than one step keeps it first** (`set` writes into the writer's variables, so the name is one the program can spare):
 
 ```plang
 VerbBasedAnswerer
@@ -182,6 +181,10 @@ VerbBasedAnswerer
 ```
 
 The Logger one-liner above works because it reads `%!data%` exactly once.
+
+#### A stream channel reads the value before it holds the stream
+
+A stream channel writes one message at a time. It reads the value first (a variable or a template settled and opened, `channel/type/stream/this.cs`, `Write`) and holds the stream only while the bytes leave, so what the read runs (an event, a permission question) can write to the same channel. A value written by naming a variable is signed by whoever writes it out, not with the signature the variable holds (`callbacks.md`).
 
 #### A channel's events
 
@@ -239,7 +242,7 @@ Two actions in the `channel` module:
 
 **`channel.set`** registers (or replaces — always upserts) a goal-backed channel on the current actor or an explicitly-named one. Direction precedence: an explicit `direction:` parameter wins; otherwise the channel name `"input"` / `"output"` decides; otherwise `Bidirectional`. Optional config: `buffer`, `timeout` (ISO 8601 like `PT30S`), `mime`, `encoding`. A step that names `encryption` or `signing` fails with `EncryptNotSupported` or `SignNotSupported` (501) before anything is registered, so a channel already standing under the name stays (`channel/type/goal/this.cs`, `Create`).
 
-A write to a goal-backed channel runs its goal the way `goal.call` runs one, in the writer's flow: the context the written value carries (`data.Context`), so a parallel iteration's write is its own and a variable never crosses flows. The goal gets the written value as `%message%`. The channel's actor runs it through `context.Run(actor, then)` (`actor/context/this.cs:77`, the one door): right there when the writer is the channel's own actor, else in a child context with a fresh memory, ended with the run, so no actor reads another's variables. A failure of the goal is the write's answer, whole (an `AppException` keeps its Error; anything else is a `GoalChannelError` holding `Error.FromException`).
+A write to a goal-backed channel runs its goal the way `goal.call` runs one, in the writer's flow: the context the written value carries (`data.Context`), so a parallel iteration's write is its own and a variable never crosses flows. The goal gets the written value as its first `%!data%`; a written failure (an error channel) is that too, with where it failed on it (`%!data.message%`, `%!data.key%`, `%!data.goal.name%`, `%!data.step.text%`). The channel's actor runs it through `context.Run(actor, then)` (`actor/context/this.cs:77`, the one door): right there when the writer is the channel's own actor, else in a child context with a fresh memory, ended with the run, so no actor reads another's variables. A failure of the goal is the write's answer, whole (an `AppException` keeps its Error; anything else is a `GoalChannelError` holding `Error.FromException`).
 
 A channel is born of its actor's channels: every channel type's constructor takes its list, and its actor is the list's (`channel/this.cs`). There is no channel without a list, and nothing stamps an actor on it later.
 

@@ -62,4 +62,6 @@ The actions of a step are a chain. A successful action's result is `%!data%`; `w
 - write out %!data%
 ```
 
+**Each goal has its own `%!data%`** (`call/goal/this.cs`, `Keeper`). Until its first answer it reads its caller's; its answers stay in its own frame; when it returns, its last answer is the call's answer in the caller. A call that fails leaves the caller's `%!data%` as it was. A goal that something other than a step starts is first handed what it is about, in `%!data%`: an event's (`events.md`), a channel's (`io-channels.md`), a recovery's (what the failed action found, so a retry finds it too), the permission handler's, a tool's and its validator's, a request's chunk and progress, a program's line.
+
 `action.Start(context)` pushes a frame, runs the handler the module registry holds for the action, between its clauses and the actor's events, and sets `%!data%` when it succeeds.

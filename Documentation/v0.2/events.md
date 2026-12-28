@@ -20,7 +20,29 @@ An event (`PLang/app/event/this.cs`) is an item's moment, the side it runs on (`
 
 A moment is an `on` (`event/on/this.cs`): an item's `before` and `after` are its start, and the named moments (`load`, `create`, `set`, `write`, `error`, …) are each an `on` with their own `before` and `after`. A step binds with the item's path to the moment: `%!app.type.goal.on.start%`, `%!channel.audit.on.write%` (`module/on/event.cs`).
 
-Inside the called goal `%!event%` is the event (`%!app.event.current%`, `event/list/this.cs:41`, through `os/system/shortcut/event.goal`): `%!event.name%`, `%!event.when%`, `%!event!item%` (what it ran for) and `%!event!data%` (the value so far; a failure is `%!error%`). With no event running, `%!event%` isn't set.
+Inside the called goal `%!event%` is the event (`%!app.event.current%`, `event/list/this.cs:41`, through `os/system/shortcut/event.goal`): `%!event.name%`, `%!event.when%`, `%!event!item%` (what it ran for) and `%!event!data%` (what came in, below; a failure is `%!error%`). With no event running, `%!event%` isn't set.
+
+## What the call is handed: `%!data%`
+
+The called goal's first `%!data%` is what came in. It lands in a frame of the call's own (`event/call/this.cs`, `Start`), so the program's `%!data%` is what it was before the event, whatever the goal does. After the goal's first step it is that step's answer, as in any goal (`goals-steps.md`), so a goal that needs what came in twice keeps it first: `set %file% = %!data%`.
+
+| Moment | First `%!data%` |
+|---|---|
+| before an action | a dict of all its options: `%!data.path%`, `%!data.value%`; one the step left out has its setting or default, else null |
+| before a goal | a dict of what it was called with, empty when that was nothing (`goal/this.cs`) |
+| before a step | the step (`goal/step/this.cs`) |
+| before a set, a channel's write, a type's create | the value on its way in |
+| after any of them | its answer; after a failure nothing, the failure is `%!error%` |
+
+`%!event!data%` is the same value, there for as long as the call runs.
+
+**An option is worked out when it is read** (`goal/step/action/option.cs`), and that one alone, with the variables where the action's step is, never the event goal's: `%!data.path%` leaves the value alone, and a goal that never reads `%!data%` costs the step none of its options. A read of `%!data%` whole works out all of them, as they are at that moment. A file an option names is handed as a reference, unread; a secret is shown as `****`, as in anything written out.
+
+**The action reads its own options after its before events.** A variable the event's goal sets is what the action uses. A value that is new at each read (`random`, `%GUID%`, `%Now%`) is one value for the event and another for the action, so a step that needs both to see one keeps it in a variable first. For the same reason a before event cannot vouch for such a value, or for a variable that another goal running beside it can change, in an app someone else wrote.
+
+**A call that isn't waited for** (its step says so) is handed the options as they are when it starts, worked out then and none opened, since its goal runs beside the program and would otherwise read later values.
+
+**When a before event fails.** Bound before the step's action, the failure is the action's: it isn't run, its `on error` is asked, and `%!error%` in the recovery is what stopped it (`goal/step/action/this.cs`, `Attempt`). Bound before a step, or after anything, the failure goes up to the goal: the step never started, or its `on error` is already done.
 
 ## Where events live: on the actor
 

@@ -29,6 +29,35 @@ The forms the `on` module teaches (`os/system/modules/on/event.description.md`):
 
 Of these only `after each goal` was run for this page. `before action output.write call Mark` is built wrong today: the builder writes the event as the step's start (`%!app.type.step.on.start%`) instead of the action's, so the example above is not run and shows no output. `test/module/on/event` has 3 tests that pass (subfolders for before/after step, before/after action, priority, override, remove and wildcard exist); which forms they cover was not checked.
 
+## What the goal is given: `%!data%`
+
+The goal an event calls finds what the moment is about in `%!data%`:
+
+```plang
+Start
+- before saving a file, call Check
+- save "made-up words" to 'properties.txt'
+
+Check
+- write out "%!data.path% holds %!data.value%"
+```
+
+| Event | `%!data%` in the goal |
+|---|---|
+| before an action | what the action is given: `%!data.path%`, `%!data.value%` |
+| before a goal | what the goal was called with: `%!data.name%` |
+| before a step | the step |
+| before a variable is set, or a channel is written to | the value on its way in |
+| after any of them | the answer; a failure is in `%!error%` |
+
+The goal's own first step replaces `%!data%`, so a goal that needs it later starts with `- set %file% = %!data%`. What the goal does never changes the `%!data%` of your program: `read a.txt`, then `save %!data% to b.txt`, saves what `a.txt` holds, whatever an event before the save does.
+
+A variable the event's goal sets is seen by the action: an event before `save %text% to 'a.txt'` that sets `%text%` changes what is saved. A value that is new each time it is read (`%GUID%`, `%Now%`, a random item) is one value for your event and another for the action. When both must see the same one, keep it first: `set %address% = %addresses.random%`. This also means an event of yours cannot check such a value in an app someone else wrote.
+
+An event whose step says not to wait for the goal is given the values as they are at the moment it starts.
+
+An event before an action that throws stops the action, and the step's `on error` handles it, with `%!error%` telling why. An event before a step, or after anything, that throws is the goal's to handle: the step's `on error` is not asked.
+
 ## Each goal, each step, each action
 
 `before each goal call X` is heard for the goals of your app, not for plang's own. The goals under `/system/` (the builder and the shortcuts) run when your program runs, and an event of yours does not hear them. The same holds for `each step` and `each action`: a step or action of a plang goal does not trigger an event of yours, so `before action file.read call X` does not run for the file reads plang's own goals make. An event bound on one named item (`before goal /system/error/show call X`) is heard.

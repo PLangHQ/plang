@@ -1,0 +1,32 @@
+{
+  "reviewer": "docs",
+  "branch": "last-answer",
+  "timestamp": "2026-12-28T12:01:31Z",
+  "reviewed_version": "v1",
+  "summary": "%!data% and the new build checks documented.",
+  "stats": {
+    "gaps_found": 16,
+    "gaps_filled": 16,
+    "docs_updated": 16,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2",
+      "description": "what a called goal is handed, never saved, build checks, channel write"
+    },
+    {
+      "id": 2,
+      "type": "consistency",
+      "action": "updated",
+      "file": "doc, docs/modules",
+      "description": "program author's pages"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

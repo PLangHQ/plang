@@ -113,7 +113,7 @@ When the LLM requests multiple tools in one response and all matching goals have
 
 ### OnToolCall callback
 
-Fires before and after each tool execution with `%name%`, `%arguments%`, `%status%` (starting/completed), and `%result%` (on completed).
+Fires before and after each tool execution with `%name%`, `%arguments%`, `%status%` (starting/completed), and `%result%` (on completed). Its first `%!data%` holds them all (`%!data.name%`). A tool's goal likewise gets the model's arguments by name, and as `%!data%`.
 
 ```plang
 DisplayToolStatus
@@ -125,7 +125,7 @@ DisplayToolStatus
 
 ## Validation
 
-Use `OnValidateResponse` to validate the LLM's response. If the validation goal returns an error, the error message is sent back to the LLM for a retry, up to `limit.retry`.
+Use `OnValidateResponse` to validate the LLM's response. If the validation goal returns an error, the error message is sent back to the LLM for a retry, up to `limit.retry`. The goal finds the answer in `%response%`, and as its first `%!data%`.
 
 ```plang
 - system: generate a haiku

@@ -84,7 +84,9 @@ Every action stores its result as `%!data%` on the context's Variables after exe
 - set %config% = %!data%       / variable.set reads %!data% from previous action
 ```
 
-The builder produces a `variable.set` action whenever a step needs to capture a result into a named variable. The `%!data%` variable is overwritten by each action, so it always holds the most recent result.
+The builder produces a `variable.set` action whenever a step needs to capture a result into a named variable. The `%!data%` variable is overwritten by each action, a `set` too, so it always holds the most recent result of the goal you're in. It is not one of the program's variables: each goal's frame keeps its own, and a snapshot never holds it (`goals-steps.md`, `snapshots.md`).
+
+A `remove` takes a name from where a `set` of it lands: removing a goal's own argument leaves the caller's variable of that name, and the name is not set for the rest of that goal's run.
 
 ### Code Examples
 

@@ -38,6 +38,8 @@ A context's `call` (`call/list/this.cs:105`) writes `Current`: the frame the run
 - its own variables, its `Parameter` list (`call/this.cs:304`);
 - what a program added to it (`property`), its `Tags`, the error it observed (`Error`), and the `Event` running in it (`call/this.cs:31,75,107,152`).
 
+**`%!data%` is never saved**, whoever put it there: a frame holds it apart from its variables (`call/this.cs`), and `%!event!data%`, the same value, isn't saved either. A snapshot may leave the machine, and the last answer is whatever a step last read. After a resume a read of `%!data%` is the error for a variable never set; a value a later step needs is kept in a variable (`set %file% = %!data%`).
+
 A goal is written as what finds it: its `Name` and its `Path`, the `.goal` file the goal list loads it from (`goal/this.cs:32,121`). A goal has no hash in the snapshot.
 
 Reading a frame back, the step is found at its saved `index` in its caller's goal, and the action at its saved `index` in its step, as the goal is now (`call/step/this.cs:22–27`, `call/action/this.cs:26–33`). A place past the end is refused, naming how many the goal or the step holds: `StepNotFound` and `ActionNotFound` (404).

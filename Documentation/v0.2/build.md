@@ -112,7 +112,7 @@ Build-time output does not call `Console.WriteLine` and does not write directly 
 ```
 os/system/builder/
   Build.goal               // - set channel "builder" call BuilderChannel
-  BuilderChannel.goal      // condition.if(Left=%message%, "isnotempty") { output.write(Data=%message%) }
+  BuilderChannel.goal      // variable.set(Name=%message%, Value=%!data%), then written out when not empty
   EmitBuildEvent.goal      // render templates/output/build-output.template → write to "builder"
   templates/output/build-output.template   // Liquid case-block per event kind
 ```

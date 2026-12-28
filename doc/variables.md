@@ -162,6 +162,14 @@ A step that gives back a value leaves it in `%!data%`, until the next action suc
 - call Double n=21, write to %answer%
 ```
 
+Every action that succeeds replaces `%!data%`, a `set` too. Keep it in a name of your own when you need it more than once:
+
+```plang
+- set %file% = %!data%
+```
+
+Each goal has its own. A goal you call reads yours until one of its own steps answers, and what it answers last is what you read when it returns. A goal that something else starts (an event, a channel, `on error`) is first given what it is about in `%!data%`; see `events.md`.
+
 ## Sort and filter
 
 A query (sort, filter, group, distinct) answers a new list. With no `write to`, the answer goes back to the list it read, so `sort %people% by age` leaves `%people%` sorted. A list written in the step has no variable to go back to, so its answer is in `%!data%`.
@@ -174,6 +182,7 @@ If a sort can fail and the step carries `on error ignore`, give it a `write to`:
 - A name the called goal sets for the first time lands with the caller.
 - A parameter you pass (`n=21`) is the callee's own. It ends with the call, and the caller's variable of that name is its own again.
 - A loop's `item` ends with the loop.
+- `remove` takes the name from where a `set` of it would land: removing a parameter inside the called goal leaves the caller's variable as it was.
 
 These are tests that pass: `test/module/variable/scoping`, `test/module/goal/call/ParameterEndsWithTheCall.test.goal`, `test/module/loop/foreach/LoopItemEndsWithTheLoop.test.goal`.
 

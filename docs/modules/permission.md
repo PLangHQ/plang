@@ -67,7 +67,7 @@ HandlePermissionDenied
 - return %given%
 ```
 
-It gets `%identity%` (the asking app's public key), `%verb%`, `%path%` and `%folder%` (where the asking app is).
+It gets `%identity%` (the asking app's public key), `%verb%`, `%path%` and `%folder%` (where the asking app is). Its first `%!data%` holds the same four (`%!data.path%`).
 
 The root app answers for every place no app holds. It reads `/system/` from the `os/` folder only, so no file of yours replaces its handler.
 

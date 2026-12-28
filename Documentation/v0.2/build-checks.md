@@ -18,6 +18,8 @@ After the step is judged, the list checks its variables against the settings sto
 
 `step.Validate` (`app/goal/step/this.Validate.cs`) asks the action chain whether its code is sound on its own terms: a condition chain out of order, an `else` with no `if` (keyed `ElseWithoutIf`), an ordinary action after a branching condition (`BodyBesideCondition`), a clause that does nothing (`OnErrorDoesNothing`). The verdict keeps its cause's key, so `on error key "…"` sees what went wrong. Code that fails Validate is not built.
 
+An assert of a value written in the step (`isTrue`, `isFalse`, `isNull`, `isNotNull` with no variable in it) is refused by its handler's `Build`, keyed `AssertUnvarying`: it answers the same in every run (`module/assert/Unvarying.cs`).
+
 ## Cover — the code holds the step's words
 
 `step.Cover` checks the answer **as the LLM wrote it** (before any handler's `Build` rewrites it) against the step's text, both directions, so nothing the words say is dropped and nothing the answer adds is invented. It reads plang's own markers, never human language: a `%variable%`, a quoted literal (`"…"`, or `'…'` when it isn't inside a word), a bare number, a bare path. Each is checked through the **value's own door**, never by matching the formal's syntax.
@@ -26,12 +28,21 @@ After the step is judged, the list checks its variables against the settings sto
 |---|---|
 | a `%variable%` | the answer names the same variable (ignoring case); one the answer names that the words don't is invented, a system `%!…%` excepted |
 | a `%!…%` root | it names something plang has: a binding, a shortcut (`%!goal%`, `%!step%`, `%!error%`), an `%!app…%` member, or a module's (`%!llm.setting.cache%`); one that names nothing reads nothing at run |
+| — | `%!data%` read by the first action of a block (a condition's body, a recovery, what a loop runs, a step indented under another) is refused unless the step names it: nothing in the block has answered yet (`action.list.Unanswered`) |
 | a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","`, and a `dict` holds a name and its value in one text: `{Authorization: "Bearer %key%"}` holds `"Authorization: Bearer %key%"`, `{TOKEN: %key%}` holds `"TOKEN=%key%"` (the entry's exact name, `:` or `=`, then what its value holds) |
 | a bare path (`/photos`, `./x`) | the same: held by one of the answer's values |
 | a number written as digits | it stands in the answer on its own, or a value holds it (`value.Holds(number)`): a `duration` written `1s` holds the step's `1000` from `1000 ms` |
 | — | a `text` the answer writes that the step's words don't contain is invented; one with variables in it is judged by its pieces, each text before, between and after them (`"%note% world"` for `add " world" to %note%` is the step's own); a choice option, a number and a dict's keys are not texts; one in an `[Implied]` property (`on.error`'s `Key`) is asked, not refused |
 
 A literal whose backslashes the answer **doubled** (`\\n` for the step's `\n`) is told so by name, so the retry writes the escape as the step does. Cover runs after the code dropped the defaults it didn't need to write, so a default left out never counts as missing.
+
+## A calculation nothing uses
+
+An action that changes nothing and only answers is a **calculation**: its handler is marked `[Calculation]`, and a `[Question]` is one already (`action.IsCalculation`): the math actions, the list actions that only read, `crypto.hash`, `file.exists`. One whose answer nothing uses does nothing, so the step is refused, keyed `AnswerUnused` (`app/goal/step/list/this.cs`, `Unused`). `divide %price% by 2` built as `math.divide` alone is one.
+
+The answer is used when the next action that runs, in the step or first in the next one, reads `%!data%` or calls a goal (which may read it); when it is the goal's last, since the caller gets it; and when the action has an `on error` with a recovery, since its failure is what the step is after. When the next step has no code yet, both are asked again together.
+
+The refusal tells the writer to keep the answer with a `variable.set` if the step changes a variable or says where the answer goes. That set writes a variable, and only the step's sentence tells whether the step changes it, so it is asked (`variable`, below): `add %tax% to %total%` and `add %price% and %tax%` build the same code.
 
 ## Agree — the code agrees with the decider
 
@@ -62,6 +73,7 @@ Some answers can't be judged by code, because only the step's sentence tells, in
 | `text` | the code writes a text the words don't hold, in a property marked `[Implied]` (`ignore if not found` → `Key="NotFound"`) | 0.5 or more |
 | `action`, in the main work or a recovery | the code runs an action the decider didn't list | 0.9 or more |
 | `action`, left out | the code leaves out an action certain only through its module | under 0.5 (the question asks whether the step asks for it) |
+| `variable` | a refusal asked for a set that keeps a calculation, and the answer writes one of the program's variables the step names | 0.5 or more: the person expects the variable to be different after the step |
 
 An action's question asks about the action **where the code puts it**, not whether the step uses it: `on error in permission.check, request permission` names `permission.check` without asking for it to run there. The words of each question, and the state the decider is shown, are in `os/system/builder/llm/templates/confirm.template` and `confirm.state.template`.
 

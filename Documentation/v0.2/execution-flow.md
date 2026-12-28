@@ -28,7 +28,7 @@ Running is C# walking the program the `.pr` holds. Each level pushes a call fram
 
 A goal holding a step the build could not fix does not start (`GoalBroken`, `build-checks.md`). The actions are shared by every run, so what a run makes (a property's `Data`, a variable) lives in its context and frames, never on the program.
 
-A successful action's result is `%!data%`, which the next action or step can read until another action succeeds. It is the last data returned to the goal you're in, and an event doesn't influence it.
+A successful action's result is `%!data%`, which the next action or step can read until another action succeeds. It is the last data returned to the goal you're in: each goal has its own, and an event doesn't influence it (`goals-steps.md`).
 
 ### Clauses
 

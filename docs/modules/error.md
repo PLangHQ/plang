@@ -120,6 +120,8 @@ When both a retry count and an error goal are supplied, the `Order` parameter sa
 
 Final fallback: `on error ignore` clears whatever error remains after retry and goal both fail.
 
+The error goal has its own `%!data%`, first what the failed action found, and its steps don't change yours: a retry of `save %!data% to 'out.txt'` saves what the first try would have.
+
 **Parameters of `on.error`:**
 
 | Name | Type | Required | Default | Description |
