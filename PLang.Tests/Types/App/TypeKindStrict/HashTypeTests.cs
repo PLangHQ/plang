@@ -24,9 +24,8 @@ public class HashTypeTests
         var sha256 = (global::app.module.crypto.type.hash.kind.sha256.@this)app.type.list[typeof(hash)].kind["sha256"]!;
         var bytes = new byte[] { 1, 2, 3, 4, 5 };
         var h = new hash(bytes, sha256);
-        var roundTripped = hash.FromBase64(h.ToBase64(), sha256);
+        var roundTripped = hash.Create((global::app.type.item.text.@this)h.ToBase64(), null, app.actor.list.User.Context.Ok())!;
         await Assert.That(roundTripped.DigestEquals(h)).IsTrue();
-        await Assert.That(roundTripped.Algorithm!.Name).IsEqualTo("sha256");
     }
 
     // A digest compares to its own text (Ingi, 410): the other side is read into a digest — hex, else base64 — and

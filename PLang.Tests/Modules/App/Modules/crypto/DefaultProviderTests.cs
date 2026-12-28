@@ -139,6 +139,21 @@ public class DefaultCryptoProviderTests : System.IAsyncDisposable
         await Assert.That((await result.Value())!.Value).IsFalse();
     }
 
+    // sha256 of "abc", as each other tool writes it; one that names its algorithm is checked by it, whatever the step's is
+    [Test]
+    [Arguments("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256", true)]
+    [Arguments("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", "sha256", true)]
+    [Arguments("sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "keccak256", true)]
+    [Arguments("ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=", "sha256", true)]
+    [Arguments("ca7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256", false)]
+    public async Task Verify_ReadsEachFormADigestIsWrittenIn(string digest, string algorithm, bool isRight)
+    {
+        var result = await _provider.Verify(VerifyAction("abc", digest, algorithm));
+
+        await result.IsSuccess();
+        await Assert.That((await result.Value())!.Value).IsEqualTo(isRight);
+    }
+
     [Test]
     public async Task Verify_UnknownAlgorithm_ReturnsError()
     {
