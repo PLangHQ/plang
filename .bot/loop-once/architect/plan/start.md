@@ -2,7 +2,7 @@
 
 What follows a loop in its step is run by the loop, and by nobody else.
 
-**Status:** planned 2026-12-28, tests first. Ingi, 2026-12-28: "Yeah, let's fix this." Made from runtime2 288a7d819. Built after `as-decimal`, before `db`.
+**Status:** built, reviewed and documented, 2026-12-28. Ingi: "Yeah, let's fix this." What was decided on the way is in the log, `../summary.md`.
 
 **The lighter way:** small, no new member in the locked core, no permission or key touched. One review at the end.
 
@@ -39,6 +39,8 @@ Order 2 of 3 fails. Order 1 is shipped, 2 fails, `Noted` runs, and then `Ship` r
 - The loop asks its step's code for what follows it (`Step.Code.After`). In a recovery it stands in the recovery's list, not in the step's code, and finds nothing. The recovery's chain then runs `Notify` itself, once.
 
 One cause: what follows a loop is a fact of the list it stands in, known before anything runs, and today it is a mark on an answer (a flag is a missing owner) and a search from the outside (pattern "a birth fact, not a search"). The mark following every answer isn't the fix.
+
+**As built:** the loop knows the chain it stands in and asks it, once, for the actions that are the loop's (`Body`). The chain steps over them however the loop ended, and runs the `write to`s itself. A recovery is a chain like any other, so its own clauses take effect too, where they were passed over without a word.
 
 ## Watch for
 
