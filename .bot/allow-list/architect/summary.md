@@ -10,3 +10,8 @@ The plan is `plan/start.md`. The next branch after `json-append`. Cut out of `fr
 | 4 | It's checked at run, since the builder can't know what the variable will hold | the architect, told to Ingi 2026-12-28 |
 | 5 | The name picks from the list, and no other goal is looked for: whoever sends it knows nothing of our folders | the architect, told to Ingi 2026-12-28 |
 | 6 | The name is read once, and no variable stands in the list | security's read of the plan; the architect, 2026-12-28 |
+| 7 | **A missing list is said at build too,** as a warning to the developer, never as a refusal of the llm's answer. Replaces the part of 4 that said nothing is known at build: such a step always stops, whatever the variable holds | the architect, on the test designer's question 2, 2026-12-28; told to Ingi |
+| 8 | A list is always held to, also when the name is written out. A listed name whose goal isn't there answers `GoalNotFound`. The variable is read first | the architect, on the test designer's questions 3 and 4, 2026-12-28 |
+| 9 | Five tests that exist change; each is in the plan's table | the architect, 2026-12-28 |
+
+**What follows from 1:** a goal that another plang app sent, with steps of its own, isn't run by `call` at all, since it's never one of those on the list. So of what `from-outside` was for, only a sent file is still open.
