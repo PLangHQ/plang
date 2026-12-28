@@ -310,6 +310,29 @@
         "status": "pass",
         "notes": "plan tests 16/16"
       }
+    },
+    {
+      "id": "f6d4385d-3d28-48cd-814a-de0528dc52f7",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-28T13:03:36Z",
+      "timestamp_end": "2026-12-28T13:03:36Z",
+      "intent": "Second verdict on last-answer at 67aaeae0b, by reading",
+      "plan": ".bot/last-answer/auditor/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/last-answer/auditor/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "by reading; no builds or test runs"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "notes": "one stale assertion pre-merge; B2 minor"
+      }
     }
   ]
 }

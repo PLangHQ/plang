@@ -1,12 +1,13 @@
 # auditor: last-answer
 
-**Version:** v1
+**Version:** v2
 
-**What this is.** `%!data%` becomes the last data given to the goal you're in: what came in first, then each answer. The build also refuses calculations nothing uses.
+**What this is.** `%!data%` becomes the last data given to the goal you're in; an event's goal reads an action's options as it asks for them; the build refuses a calculation nothing uses.
 
-**What was done.** Audit beside security, in `v1/report.md`. Found by reading that callback goals shared the program's `%!data%` (a retry sent the callback's answer) and that decision 17 broke `Remove` in the build's walk; both fixed by the coder and checked. Probe in `v1/probe.cs.txt`.
+**What was done.** v1 (FAIL) found callback goals sharing the program's `%!data%`, fixed and checked then. v2 is a second verdict on 67aaeae0b, by reading only: no builds or test runs. v1's two points are built. Full report: `v2/report.md`.
 
-**Verdict:** FAIL → coder: decision 19 isn't built; `on.event` teaching missing. Waiting for Ingi: decision 15, `[Implied]`, `before.Start`'s argument (H1 in the report). Tester still to run; codeanalyzer to read 16-18.
+**Verdict:** FAIL → coder: `ConfirmTemplateTests.cs:47` asserts the old `on.error` description (pre-merge). Minor, the architect's call: a listed `variable.set` skips decision 19's question (`pick/list/this.cs:263`). Then the tester's gate and the codeanalyzer's bench.
 
 **Example**
-`llm.query(… %!data%, OnValidateResponse=Check); on.error(RetryCount=1)`: before, request 2 held Check's answer; now it holds what request 1 held.
+`var kept = _keeps && _listed.All(l => l.Name != "variable.set") ? … : [];`
+With the set listed, `add %price% and %tax%` can be answered by setting `%price%`, unasked.
