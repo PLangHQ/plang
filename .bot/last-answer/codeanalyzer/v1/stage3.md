@@ -29,5 +29,14 @@ The calculation is unused whatever step 1 turns out to be only if step 1 has no 
 ## Locked core
 Added non-private members, with the decision: `action.IsCalculation` and `app.Attributes.CalculationAttribute` (decision 7, Ingi's yes for the mark; surface re-pinned). `app.module.assert.Unvarying` and the asserts' `Build()` are in a module, not the core. `Unanswered`, `Unused`, `Uses` are internal. `Route` is unchanged in surface.
 
+## Re-read: 328304335 and 8e99b5aa8
+Both findings are fixed. `%!data%` first in an indented block is refused (probe, the retry says so), and a calculation before an unread step is asked again with it. `Recovers` and `ReadsData` are gone. Stage 1's 5 and 6 are done, apart from the stale `%message%` in `io-channels.md:242`.
+
+- **Row 48 is red in the test, not in the code.** `DataBuildTests.DataFirstInAnIndentedBlock_TheStepNotNamingIt_IsRefused` (line 87) reads `Steps()![1]`, but the saved `.pr` folds the indented step into the `if`'s body, so there is one step. Its earlier assertion (refused) passes. The other three red tests there are the `Key` rows that wait for Ingi.
+- **A reason that may not be true.** A calculation refused because the next step is still open is told "is used by nothing ... keeps it with a variable.set". A writer that follows it can add a variable the step never asked for, and that answer is taken. For the builder to measure with check 4.
+- Older, seen while probing: when the only indented step under an `if` stays refused, the goal ends `GoalInvalid` ("the if runs nothing") and no `.pr` is saved, where a refused one-line step is saved broken.
+
+Stage 1's finding 1 waits for Ingi (`before.Start`'s signature), and 8 is open. The branch stays **FAIL** on those two.
+
 ## Not checked
 The known red rows (ScopeTests 4th row; the three `Key` rows) and check 3. Whether the 25 marked actions are the right 25: I read the list, not each action.
