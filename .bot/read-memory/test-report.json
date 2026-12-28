@@ -1,0 +1,32 @@
+{
+  "tester": "tester",
+  "branch": "read-memory",
+  "timestamp": "2026-12-28T17:47:13Z",
+  "tested_version": "v1",
+  "test_run": {
+    "csharp": {
+      "total": 11082,
+      "failed": 1
+    },
+    "plang": {
+      "total": 437,
+      "passed": 436,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "findings": [
+    {
+      "id": 1,
+      "severity": "major",
+      "type": "missing-coverage",
+      "test_file": "",
+      "code_file": "",
+      "issue": "parsed json from parallel reads stays held; 400 reads of 1 MB run out of 1 GB",
+      "impact": "a loop in parallel runs out of memory",
+      "suggestion": "test what is alive after tasks run through the loop in parallel"
+    }
+  ],
+  "verdict": "needs-fixes",
+  "summary": "Sequential fixed, parallel not."
+}

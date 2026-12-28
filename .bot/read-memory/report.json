@@ -1,0 +1,27 @@
+{
+  "branch": "read-memory",
+  "sessions": [
+    {
+      "id": "716279c0-29ca-4996-9c61-21ec602ddf7f",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T17:47:13Z",
+      "timestamp_end": "2026-12-28T17:47:13Z",
+      "intent": "read-memory: gate and memory programs",
+      "plan": ".bot/read-memory/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/read-memory/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, capped programs"
+        }
+      ],
+      "after": {
+        "status": "FAIL"
+      }
+    }
+  ]
+}
