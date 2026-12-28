@@ -637,11 +637,12 @@ public class @this
     }
 
     // Deletes the folder at part, whose entries are listed as they are under p: only what is on the list, children first,
-    // each alone with its own folder held where it is by now, a link as the link. False when something is left, which stays:
-    // an entry not on the list, what is in a folder that is a link by now, or what the OS refuses. One that is gone already
-    // is as it should be.
+    // each alone with its own folder held where it is by now, a link as the link. What can't be deleted stays, and the rest
+    // goes: an entry not on the list, what is in a folder that is a link by now, or what the OS refuses. Whether the folder
+    // itself is gone, which is the last: it isn't while something is left in it.
     private bool Delete(file.@this part, Place p, IReadOnlyList<Place> entries)
     {
+        var isGone = false;
         foreach (var entry in entries.Reverse())
         {
             var under = new file.@this(part.Absolute + entry.Absolute[p.Absolute.Length..], p.Type);
@@ -649,14 +650,15 @@ public class @this
             {
                 using var folder = new Folder(this, under.Parent, p);
                 Delete(folder[under], recursive: false);
+                isGone = true;
             }
-            catch (System.IO.DirectoryNotFoundException) { }
+            catch (System.IO.DirectoryNotFoundException) { isGone = true; }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or global::app.error.AppException)
             {
-                return false;
+                isGone = false;
             }
         }
-        return true;
+        return isGone;
     }
 
     // The move, each end's folder held. It answers the part the rest of from is in when not all of it could be deleted once

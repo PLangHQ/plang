@@ -83,7 +83,9 @@ public class MoveOverAFolderTests
 
         await moved.IsFailure();
         await Assert.That(System.IO.File.ReadAllText(At("dst/new"))).IsEqualTo("new");
-        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(Left.Single(), "sub/late"))).IsEqualTo("late");
+        // and it is all that stays
+        await Assert.That(System.IO.Directory.GetFiles(Left.Single(), "*", System.IO.SearchOption.AllDirectories).Single()).EndsWith("/sub/late");
+        await Assert.That(System.IO.Directory.Exists(System.IO.Path.Combine(Left.Single(), "empty"))).IsFalse();
         await Assert.That(moved.Error!.Message).Contains("'/" + System.IO.Path.GetFileName(Left.Single()) + "'").And.DoesNotContain(_root);
     }
 
@@ -91,10 +93,11 @@ public class MoveOverAFolderTests
     [Test]
     public async Task ASubFolderSwappedForALink_NothingWhereItLeadsIsTakenAway()
     {
-        var moved = await Move("dst/sub", () => Swap("dst/sub"));
+        await (await Move("dst/sub", () => Swap("dst/sub"))).IsSuccess();
 
-        await moved.IsFailure();
         await NothingPrivateIsGone();
+        // the link went at the folder's own turn, so nothing is left
+        await Assert.That(Left.Length).IsEqualTo(0);
         await Assert.That(System.IO.File.ReadAllText(At("dst/new"))).IsEqualTo("new");
     }
 
@@ -141,10 +144,16 @@ public class MoveOverAFolderTests
     [Test]
     public async Task TheTargetItselfSwappedForALink_NothingWhereItLeadsIsTakenAway()
     {
-        var moved = await Move("dst/sub", () => Swap("dst"));
+        // with one folder in it, whose listing is the last thing the list needs; one of its name is where the link leads
+        System.IO.Directory.Delete(At("dst/sub"), true);
+        System.IO.Directory.CreateDirectory(At("private/empty"));
 
-        await moved.IsFailure();
+        await (await Move("dst/empty", () => Swap("dst"))).IsSuccess();
+
         await NothingPrivateIsGone();
+        await Assert.That(System.IO.Directory.Exists(At("private/empty"))).IsTrue();
+        await Assert.That(System.IO.Directory.Exists(At("aside/empty"))).IsTrue();
+        await Assert.That(System.IO.File.ReadAllText(At("dst/new"))).IsEqualTo("new");
     }
 
     // gone already is as it should be: the rest goes too

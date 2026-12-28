@@ -190,6 +190,8 @@ public class MoveToAnotherDiskTests
 
         await moved.IsFailure();
         await Assert.That(Held(_root, "late")).IsEqualTo("late");
+        // and it is all that stays
+        await Assert.That(System.IO.Directory.GetFiles(_root, "*", System.IO.SearchOption.AllDirectories).Count(file => file.Contains(".part/"))).IsEqualTo(1);
         // the move is done, and the answer names where the rest is, as a step writes it
         await Assert.That(System.IO.Directory.Exists(Other("b/old"))).IsFalse();
         await Assert.That(System.IO.File.ReadAllText(Other("b/sub/g"))).IsEqualTo("deep");
@@ -233,7 +235,7 @@ public class MoveToAnotherDiskTests
             System.IO.File.CreateSymbolicLink(At("a/sub"), At("outside"));
         });
 
-        await moved.IsFailure();
+        await moved.IsSuccess();
         await Assert.That(System.IO.File.ReadAllText(At("outside/g"))).IsEqualTo("outside");
         await Assert.That(System.IO.File.ReadAllText(Other("b/sub/g"))).IsEqualTo("deep");
     }
