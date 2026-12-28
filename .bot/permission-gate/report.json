@@ -677,6 +677,34 @@
         "status": "pass",
         "notes": "the start time is approximate; Look has one test; Modules suite time not compared with runtime2"
       }
+    },
+    {
+      "id": "f380e2a8-d8bc-4627-9445-7fc6593731f7",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T00:56:00Z",
+      "timestamp_end": "2026-12-28T01:31:00Z",
+      "intent": "Measure whether the C# suite is slower than on runtime2, and why",
+      "before": {
+        "assumptions": "branch merging; other bots idle",
+        "risk": "contention makes per-test times unreliable"
+      },
+      "plan": ".bot/permission-gate/codeanalyzer/v5/suite-time.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v5/suite-time.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Modules 137 s -> 160 s, one pair; new Gate classes 26 s alone. Temporary mutations in filesystem/this.cs and two test files, all reverted."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "tree clean",
+        "notes": "row 85 red only with both the (deleted) answer and the reopen removed"
+      }
     }
   ]
 }
