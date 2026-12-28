@@ -1,0 +1,1 @@
+{"status": "pass", "hash": "c55d8523bf244951da017853f0cca0acdb320202", "summary": "Three messages now use Type.Name, nothing else moved; both new tests fail without their change. The coder's reason for no source.cs test is wrong for list (a loaded list kind's reader reaches it), only with a broken reader."}
