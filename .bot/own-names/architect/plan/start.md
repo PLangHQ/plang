@@ -1,6 +1,6 @@
 # own-names: what plang says about a value comes first
 
-**Status:** planned 2026-12-28. Ingi: "Ok", to this small branch before `option-read`. The lighter way: tests first, one review at the end, and security tries to break it, since the values come from outside.
+**Status:** planned 2026-12-28. Ingi: "Ok", to this small branch before `option-read`. And on the order: "it should read the class properties first then the dict". The lighter way: tests first, one review at the end, and security tries to break it, since the values come from outside.
 
 ## Why
 
