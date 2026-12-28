@@ -155,9 +155,9 @@
         }
       ],
       "after": {
-        "status": "waiting",
-        "health": "no blocking finding in what is final",
-        "notes": "kept (decision 9) and the bench wait for the last hash"
+        "status": "pass at 54bbe1310",
+        "health": "no blocking finding",
+        "notes": "bench left out, Ingi 2026-12-28 (passed on by the architect)"
       }
     },
     {
