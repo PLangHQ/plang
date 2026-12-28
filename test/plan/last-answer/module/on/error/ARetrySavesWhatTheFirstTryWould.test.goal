@@ -1,5 +1,6 @@
 / a save fails, the recovery has steps of its own, and the retry saves what the first try would have
 ARetrySavesWhatTheFirstTryWould
+- delete folder 'retry', recursive, ignore if not found
 / a folder stands where the file is to go
 - save "in the way" to file 'retry/out.txt/inside.txt'
 - write "made-up line 6630" to file 'retry/a.txt'
