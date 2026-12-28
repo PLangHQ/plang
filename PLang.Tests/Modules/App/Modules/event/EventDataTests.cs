@@ -149,6 +149,47 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Assert.That(System.IO.File.Exists(At("out.txt"))).IsFalse();
     }
 
+    // ── a failing event before a step, or after an action: the goal's error, not the step's ──
+
+    private const string Own = "on.error(Recovery=[output.write(Data=\"own;\")])";
+
+    // calls Inner, and takes what it fails with
+    private Task<global::app.data.@this> CallInner()
+        => Run("goal.call(Name=\"Inner\"); on.error(Recovery=[output.write(Data=\"caller: %!error.key%, %!error.message%;\")])");
+
+    [Test]
+    public async Task AFailingEventBeforeAStep_IsTakenByTheCallersOnError_NotTheSteps()
+    {
+        await Goal("Inner", $"output.write(Data=\"inner ran;\"); {Own}", "output.write(Data=\"next;\")");
+        // fails before Inner's first step only, so the caller's steps run
+        await Goal("Check",
+            "condition.if(Left=%!data.text%, Operator=\"contains\", Right=\"inner ran\") { error.throw(Message=\"not this step\", Key=\"NotThisStep\") }");
+        Listen();
+        await Succeeds("on.event(Event=%!app.type.step.on.start%, When=before, Action=goal.call(Name=\"Check\"))");
+
+        var result = await CallInner();
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output).Contains("caller: NotThisStep, not this step;");
+        await Assert.That(Output).DoesNotContain("own;").And.DoesNotContain("inner ran;").And.DoesNotContain("next;");
+    }
+
+    [Test]
+    public async Task AFailingEventAfterAnAction_IsTakenByTheCallersOnError_NotTheSteps()
+    {
+        await Goal("Inner", $"file.save(Path=\"/inner.txt\", Value=\"ran\"); {Own}", "output.write(Data=\"next;\")");
+        await Goal("Check", "error.throw(Message=\"not that save\", Key=\"NotThatSave\")");
+        Listen();
+        await Succeeds("on.event(Event=%!app.module.file.save.on.start%, When=after, Action=goal.call(Name=\"Check\"))");
+
+        var result = await CallInner();
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(System.IO.File.Exists(At("inner.txt"))).IsTrue();
+        await Assert.That(Output).Contains("caller: NotThatSave, not that save;");
+        await Assert.That(Output).DoesNotContain("own;").And.DoesNotContain("next;");
+    }
+
     // breaks as a member of it is read
     private sealed class Faulty(global::app.type.@this type) : global::app.type.item.@this(type)
     {
