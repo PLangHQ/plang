@@ -236,6 +236,17 @@ public class AsKindTests : NeverSetFixture
     }
 
     [Test]
+    public async Task ADigestDeclaredAKindThereIsNot_SaysSo()
+    {
+        var result = await Run(As("a", $"\"{Digest}\"", Kind("hash", "md5")));
+
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Error!.Key).IsEqualTo("HashInvalid").Because(result.Error.Message);
+        await Assert.That(result.Error.Message).Contains("'md5' is no kind of hash");
+        await Assert.That(result.Error.Message).Contains("sha256");
+    }
+
+    [Test]
     public async Task ADigestThatNamesNoAlgorithm_IsOfTheKindAskedFor()
     {
         var result = await Run(As("a", $"\"{Digest}\"", Kind("hash", "sha256")));
