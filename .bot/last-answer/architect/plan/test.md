@@ -48,9 +48,9 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 68 | `before goal CreateUser, call Check`, `call CreateUser id=%GUID%`: the goal gets the id Check saw | green on the branch | C# |
 | 69 | An option is read with the step's variables, never the event's: `before saving a file, call Check text="mine"`, `save %text% to a.txt`: `%!data.value%` in Check is the step's text | green on the branch | C# |
 | 70 | Check does `set %file% = %!data%`, and the program changes `%text%` after the save: `%file.value%` is still what was saved | green on the branch | C# |
-| 72 | `before each http.request, call OnlyMyServers`, which throws "not allowed", and the step has `on error write out %!error.message%`: "not allowed" is written. The same for a C# fault in an option the event reads | red on the branch: %!error% is empty there | C# |
+| 72 | `before each http.request, call OnlyMyServers`, which throws "not allowed", and the step has `on error write out %!error.message%`: "not allowed" is written. The same for a C# fault in an option the event reads | green on the branch | C# |
 | 73 | A failing event before each step, and one after an action: the step's `on error` isn't asked, and the error is the goal's, which its caller's `on error` takes | green on the branch | C# |
-| 74 | An event before a save that isn't waited for, whose goal reads `%!data.value%` after the program has changed the variable: it reads what was saved. A file named by an option isn't read for it | | C# |
+| 74 | An event before a save that isn't waited for, whose goal reads `%!data.value%` after the program has changed the variable: it reads what was saved. A file named by an option isn't read for it | red on the branch: the later value is read; the file half is green | C# |
 | 58 | A run saved while the goal's last answer is a running program: the save goes through, whether a variable holds it or not | green | C# |
 | 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | red: the parameter is still there after the remove | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
