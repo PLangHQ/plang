@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("power")]
+[Action("power"), global::app.Attributes.Calculation]
 public partial class Power : IContext
 {
     public partial data.@this Base { get; init; }

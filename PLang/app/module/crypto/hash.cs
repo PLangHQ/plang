@@ -2,7 +2,7 @@ using app.module.crypto.code;
 
 namespace app.module.crypto;
 
-[Action("hash", Cacheable = false)]
+[Action("hash", Cacheable = false), global::app.Attributes.Calculation]
 public partial class Hash : IContext
 {
     /// <summary>The value to hash — its own bytes: a text its UTF-8, binary its bytes, a path the file's contents (read as

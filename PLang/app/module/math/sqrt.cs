@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("sqrt")]
+[Action("sqrt"), global::app.Attributes.Calculation]
 public partial class Sqrt : IContext
 {
     public partial data.@this Value { get; init; }

@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("range")]
+[Action("range"), global::app.Attributes.Calculation]
 public partial class Range : IContext
 {
     public partial data.@this<global::app.type.item.number.@this> From { get; init; }

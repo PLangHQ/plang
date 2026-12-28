@@ -204,7 +204,21 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         async System.Threading.Tasks.Task Kept(int i, global::app.goal.step.@this step)
         {
             var declined = await step.Scope(scratch);
-            if (step.Code.Count > 0) declined.ForEach(cause => Refuse(i, cause));
+            if (step.Code.Count == 0) return;
+            declined.ForEach(cause => Refuse(i, cause));
+            // the step after it is answered now: what this one calculates may be used by nothing any more
+            if (read.ContainsKey(i + 1)) Unused(i, step.Code);
+        }
+
+        // Refuses each calculation in step i's code whose answer nothing uses. A goal's last step answers its caller, and
+        // a next step with no code yet can't be asked.
+        void Unused(int i, global::app.goal.step.action.list.@this code)
+        {
+            var next = i + 1 < CountRaw ? read.GetValueOrDefault(i + 1) ?? this[i + 1].Code : null;
+            foreach (var action in code.Unused(used: next is not { CountRaw: > 0 } || next.Uses(), check))
+                Refuse(i, new global::app.error.@this(
+                    $"what {action.Module.Name}.{action.Name} answers is used by nothing: a step that changes a variable, or says where the answer goes, "
+                    + "keeps it with a variable.set(Name=…, Value=%!data%) right after it. Never set a variable the step only reads", "AnswerUnused", 400));
         }
 
         // One read step checked: it judges its code, its questions are gathered or answered, and it leaves its
@@ -223,6 +237,7 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
                 foreach (var question in open)
                     if (await question.Refused(confirmed, check) is { } denied) Refuse(i, denied);
             foreach (var declined in await step.Scope(scratch)) Refuse(i, declined);
+            Unused(i, code);
             if (refused.ContainsKey(i)) return;
             if (confirmed == null && open.Count > 0)
             {

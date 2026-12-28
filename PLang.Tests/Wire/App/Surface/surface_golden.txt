@@ -709,7 +709,7 @@ class app.module.list.Contains : app.module.IClass, app.module.ICodeGenerated, a
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Count : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Count : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -726,7 +726,7 @@ class app.module.list.Count : app.module.IClass, app.module.ICodeGenerated, app.
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.First : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.First : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -743,7 +743,7 @@ class app.module.list.First : app.module.IClass, app.module.ICodeGenerated, app.
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Flatten : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Flatten : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -760,7 +760,7 @@ class app.module.list.Flatten : app.module.IClass, app.module.ICodeGenerated, ap
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Get : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Get : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -778,7 +778,7 @@ class app.module.list.Get : app.module.IClass, app.module.ICodeGenerated, app.mo
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.IndexOf : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.IndexOf : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -796,7 +796,7 @@ class app.module.list.IndexOf : app.module.IClass, app.module.ICodeGenerated, ap
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Join : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Join : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -814,7 +814,7 @@ class app.module.list.Join : app.module.IClass, app.module.ICodeGenerated, app.m
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Last : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Last : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -831,7 +831,7 @@ class app.module.list.Last : app.module.IClass, app.module.ICodeGenerated, app.m
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Range : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Range : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
@@ -905,7 +905,7 @@ class app.module.list.Set : app.module.IClass, app.module.ICodeGenerated, app.mo
   protected Data(System.Object value, app.type.this type) : app.data.this
   protected Error(app.error.this error) : app.data.this
 
-class app.module.list.Split : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action]
+class app.module.list.Split : app.module.IClass, app.module.ICodeGenerated, app.module.IContext [Action, Calculation]
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }

@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("abs")]
+[Action("abs"), global::app.Attributes.Calculation]
 public partial class Abs : IContext
 {
     public partial data.@this Value { get; init; }

@@ -1,6 +1,6 @@
 namespace app.module.math;
 
-[Action("random")]
+[Action("random"), global::app.Attributes.Calculation]
 public partial class Random : IContext
 {
     [Default(0)]

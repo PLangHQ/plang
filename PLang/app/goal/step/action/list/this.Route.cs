@@ -71,6 +71,46 @@ public sealed partial class @this
         }
     }
 
+    /// <summary>Each calculation in this chain whose answer nothing uses: it changes nothing, so it does nothing. Its
+    /// answer is used by the next action that runs, when that reads <c>%!data%</c> or calls a goal (which may read it),
+    /// and by an <c>on.error</c> of its own, which is after its failure.</summary>
+    /// <param name="used">Whether what runs after this chain uses its last answer (<see cref="Uses"/>).</param>
+    internal IEnumerable<Action> Unused(bool used, actor.context.@this context)
+    {
+        var chain = Items().ToList();
+        for (var at = 0; at < chain.Count; at++)
+        {
+            var action = chain[at];
+            var after = chain.Skip(at + 1).ToList();
+            var next = after.FirstOrDefault(a => a is not clause.@this);
+            // a branch is followed by what comes after the whole if, never by its else
+            var taken = next == null || action.IsCondition ? used : Uses(next);
+
+            var body = action.Child.Items().ToList();
+            for (var step = 0; step < body.Count; step++)
+                foreach (var unused in body[step].Code.Unused(step + 1 < body.Count ? body[step + 1].Code.Uses() : taken, context))
+                    yield return unused;
+            // a recovery's answer is its action's
+            foreach (var property in action.Property)
+                if (property.Value is @this recovery)
+                    foreach (var unused in recovery.Unused(taken, context)) yield return unused;
+
+            if (!taken && action.Module?[action.Name]?.IsCalculation == true
+                && !after.TakeWhile(a => a is clause.@this).Any(clause => Recovers(clause, action))) yield return action;
+        }
+
+        // whether a clause answers its action's failure
+        bool Recovers(Action clause, Action action)
+            => clause.Module.Create(clause.Name, context) is global::app.module.IClause handler
+               && handler.Event(clause, action, "error", global::app.@event.When.before) != null;
+    }
+
+    /// <summary>Whether this chain uses the answer of what ran before it: its first action reads <c>%!data%</c>, or calls a
+    /// goal, which may.</summary>
+    internal bool Uses() => Items().FirstOrDefault() is { } first && Uses(first);
+
+    private bool Uses(Action action) => action.IsCaller || Data(action).Any();
+
     // what an action reads of %!data%: whole, by member or by index
     private IEnumerable<global::app.type.item.variable.@this> Data(Action action)
         => action.Property.SelectMany(property => property.Value?.Variable ?? []).Where(IsData);

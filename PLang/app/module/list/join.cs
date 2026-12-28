@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("join")]
+[Action("join"), global::app.Attributes.Calculation]
 public partial class Join : IContext
 {
     public partial data.@this<app.type.item.variable.@this> ListName { get; init; }

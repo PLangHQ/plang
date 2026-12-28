@@ -7,7 +7,7 @@ namespace app.module.math;
 /// the plain <c>math.divide</c> intentionally avoids. <c>7 intdiv 2 → 3</c>;
 /// negative numerators truncate toward zero. Pairs with <c>math.modulo</c>.
 /// </summary>
-[Action("intdiv")]
+[Action("intdiv"), global::app.Attributes.Calculation]
 public partial class IntDiv : IContext
 {
     public partial data.@this A { get; init; }

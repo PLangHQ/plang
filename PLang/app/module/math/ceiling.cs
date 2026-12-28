@@ -2,7 +2,7 @@ using number = global::app.type.item.number.@this;
 
 namespace app.module.math;
 
-[Action("ceiling")]
+[Action("ceiling"), global::app.Attributes.Calculation]
 public partial class Ceiling : IContext
 {
     public partial data.@this Value { get; init; }

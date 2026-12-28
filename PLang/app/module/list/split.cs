@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("split")]
+[Action("split"), global::app.Attributes.Calculation]
 public partial class Split : IContext
 {
     public partial data.@this<global::app.type.item.text.@this> Value { get; init; }

@@ -1,6 +1,6 @@
 namespace app.module.list;
 
-[Action("first")]
+[Action("first"), global::app.Attributes.Calculation]
 public partial class First : IContext
 {
     public partial data.@this<app.type.item.variable.@this> ListName { get; init; }
