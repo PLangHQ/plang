@@ -1,0 +1,6 @@
+AReadJsonFileIsKept
+- read file 'order.json', write to %order%
+- save %order% to 'kept-order.plang'
+- read file 'kept-order.plang', write to %back%
+- assert %back.total% equals 42
+- delete file 'kept-order.plang'

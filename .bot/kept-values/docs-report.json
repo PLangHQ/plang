@@ -1,0 +1,32 @@
+{
+  "reviewer": "docs",
+  "branch": "kept-values",
+  "timestamp": "2026-12-28T19:32:56Z",
+  "reviewed_version": "v1",
+  "summary": "kept-values documented.",
+  "stats": {
+    "gaps_found": 4,
+    "gaps_filled": 4,
+    "docs_updated": 4,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "consistency",
+      "action": "updated",
+      "file": "doc/databases.md, docs/modules/signing.md",
+      "description": "kept values and signatures"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2",
+      "description": "file and url written as value; csv and table"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

@@ -17,7 +17,8 @@ public static class csv
         // the text type (it owns bytes→string), then parse.
         if (raw is not (string or byte[])) return raw;
         string text = new global::app.type.item.text.@this(raw, context.App.type.list[typeof(global::app.type.item.text.@this)]).ToString();
-        var type = context.App.type.list["table"].Kinded(kind);
+        // csv is how the characters were read; what they are is a table
+        var type = context.App.type.list["table"];
         if (string.IsNullOrEmpty(text)) return new global::app.type.table.@this(System.Array.Empty<string>(),
             System.Array.Empty<IReadOnlyDictionary<string, object?>>(), type);
 

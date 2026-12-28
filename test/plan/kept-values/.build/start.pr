@@ -1,0 +1,542 @@
+{
+  "name": "Start",
+  "comment": "kept-values: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/kept-values/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/kept-values/module/file/save/AReadJsonFileIsKept",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a json file that was read, saved and read back, is the order it was",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/module/file/save/AReadJsonFileIsKept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/kept-values/module/file/save/AReadTextFileIsKept",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a text file comes back as the text",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/module/file/save/AReadTextFileIsKept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/kept-values/module/file/save/AReadImageIsKept",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "an image comes back as the image",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/module/file/save/AReadImageIsKept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/kept-values/app/type/text/TextComesBack",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "a value of each type comes back as the same value and the same type",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/text/TextComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/kept-values/app/type/number/AWholeNumberComesBack",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/number/AWholeNumberComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/kept-values/app/type/number/ADecimalComesBack",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/number/ADecimalComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call /plan/kept-values/app/type/bool/ABoolComesBack",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/bool/ABoolComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "call /plan/kept-values/app/type/datetime/ADatetimeComesBack",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/datetime/ADatetimeComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "call /plan/kept-values/app/type/date/ADateComesBack",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/date/ADateComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "call /plan/kept-values/app/type/time/ATimeComesBack",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/time/ATimeComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "call /plan/kept-values/app/type/duration/ADurationComesBack",
+      "line": {
+        "number": 18,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/duration/ADurationComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "call /plan/kept-values/app/type/guid/AGuidComesBack",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/guid/AGuidComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "call /plan/kept-values/app/type/path/APathComesBack",
+      "line": {
+        "number": 20,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/path/APathComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "text": "call /plan/kept-values/app/type/list/AListComesBack",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/list/AListComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "text": "call /plan/kept-values/app/type/dict/ADictComesBack",
+      "line": {
+        "number": 22,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/dict/ADictComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "text": "call /plan/kept-values/app/type/binary/BytesComeBack",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/binary/BytesComeBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "text": "call /plan/kept-values/app/type/base64/Base64ComesBack",
+      "line": {
+        "number": 24,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/base64/Base64ComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "text": "call /plan/kept-values/app/type/size/ASizeComesBack",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/size/ASizeComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "call /plan/kept-values/app/type/culture/ACultureComesBack",
+      "line": {
+        "number": 26,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/culture/ACultureComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "call /plan/kept-values/app/type/null/NullComesBack",
+      "line": {
+        "number": 27,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/null/NullComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "text": "call /plan/kept-values/app/type/identity/AnIdentityComesBack",
+      "line": {
+        "number": 28,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/identity/AnIdentityComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "text": "call /plan/kept-values/app/type/signature/ASignatureComesBack",
+      "line": {
+        "number": 29,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/signature/ASignatureComesBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "text": "call /plan/kept-values/app/type/type/ATypeComesBack",
+      "line": {
+        "number": 30,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/kept-values/app/type/type/ATypeComesBack"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "683b301bd683d47d9c6ba0a129ac275f30615ad12d7e96eebdd3d84502aa5580"
+}

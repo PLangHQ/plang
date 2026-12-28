@@ -1,0 +1,7 @@
+ADatetimeComesBack
+- set %value% = "2026-01-02T03:04:05+02:00" as datetime
+- save %value% to 'datetime.plang'
+- read file 'datetime.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "datetime"
+- delete file 'datetime.plang'

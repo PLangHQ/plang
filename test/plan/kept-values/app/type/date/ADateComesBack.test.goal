@@ -1,0 +1,7 @@
+ADateComesBack
+- set %value% = "2026-01-02" as date
+- save %value% to 'date.plang'
+- read file 'date.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "date"
+- delete file 'date.plang'

@@ -1,0 +1,8 @@
+ADictComesBack
+- set %value% = {"name": "Ada", "age": 36}
+- save %value% to 'dict.plang'
+- read file 'dict.plang', write to %back%
+- assert %back.name% equals "Ada"
+- assert %back.age% equals 36
+- assert %back!type.name% equals "dict"
+- delete file 'dict.plang'

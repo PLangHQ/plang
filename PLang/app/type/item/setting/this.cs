@@ -75,9 +75,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             // a record declared the base setting with a kind is an older-shape row ({setting, kind: <path>}),
             // whose key is the path its kind names — no reader for it pre-1.0, so it is fixed by hand (loud)
             if (type?.kind is { IsEmpty: false } k) { data.Fail(Unreadable(k.Name, null)); return null; }
-            // a bare base setting (a node — a module/action with no class of its own) is not made FROM a record;
-            // it reads as absent: a clean decline (no Fail) that the record reader answers with the null value, never
-            // the loud SettingsUnreadable.
+            // a bare base setting (a node — a module/action with no class of its own) is not made FROM a record,
+            // so it declines with no error of its own. A saved one never comes here: the setting's own reader reads it as
+            // not there.
             return null;
         }
         data.Fail(new global::app.error.@this(

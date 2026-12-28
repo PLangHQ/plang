@@ -73,6 +73,8 @@ load code 'my-crypto.dll'
 
 **A signed Data holds a good signature.** The signature's check is private (`type/item/signature/this.cs`). The read that brings a signature sets it and checks it before it answers: time, data hash, the signer's math and, for one that arrived, its nonce once. A read whose signature fails gives nothing. `verify` then asks only the end and the contracts. A change to a signed Data (value, type or properties) drops its signature.
 
+**A signature that is a value was checked by nobody** (`%signed!signature%`, saved and read back), so `verify` checks it itself (`signature.Check(context)`): the end its signer gave, the hash of the Data under it, and the signer's math. No nonce and no window are asked, since those are an arrival's, so it can be asked again and answers the same. The signature of the Data around it is never what is verified.
+
 **Time and nonce come from the machine**, never `%NowUtc%` or `%GUID%`, which a program can set.
 
 **Nonce replay.** The nonce of an arrival is presented once, with one atomic add to the app's cache, kept until the signature expires. Single-process only.

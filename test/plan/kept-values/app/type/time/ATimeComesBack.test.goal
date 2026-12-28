@@ -1,0 +1,7 @@
+ATimeComesBack
+- set %value% = "14:30:00" as time
+- save %value% to 'time.plang'
+- read file 'time.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "time"
+- delete file 'time.plang'
