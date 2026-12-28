@@ -43,7 +43,7 @@ The second allows every goal in the folder `shop`, also one that is added there 
 - **The name picks from the list,** as an llm picks one of its tools: `ShowPrice` finds the listed goal of that name, or the one in a listed folder, and no other goal is looked at. So whoever sends the name needs to know nothing of our folders, and can't learn which goals we have. A full address (`/shop/ShowPrice`) works when that goal is on the list. A name two of them have is the first one listed.
 - **A goal instead of a name** (`%g%` holds a goal, not a text) has to be one of those on the list itself. So a goal that somebody sent under a listed name isn't the listed one.
 - **The name is read once.** What is found on the list is what runs: `%names.random%` is another one at each read, so a second read could run what was never looked for.
-- **The list is written in the step.** A variable in it (`allow %answer.names%`, `/%folder%/*`) would let the sender write it, and is refused at build.
+- **The list is written in the step.** A variable in it (`allow %answer.names%`, `/%folder%/*`) would let the sender write it. Such a step always stops at run, before the variable in the list is read, and the build warns the developer as it does for a missing list. It's no refusal of the llm's answer either: `Allow=%answer.names%` is the honest answer to what the step says, and an llm asked again would drop it or make a list up.
 - **A list is always held to,** also when the name is written out: `call A, allow B` stops. One rule, no special case.
 - **A listed name whose goal isn't there** answers `GoalNotFound`, as a call to it does today.
 - **The variable is read first.** One that was never set gives its own error (`VariableNotFound`), whether there's a list or not.
@@ -88,7 +88,7 @@ The locked core gets nothing.
 | 7 | a name on the list that finds no goal; a private goal reached only through a list | said at build; counted as reached |
 | 8 | `%!app.goal[%name%]%`, `%!data%`, `Show%suffix%`, `%!app.parent.goal[%name%]%`, and a goal made by `as goal` | need the list |
 | 9 | `%!app.parent.goal["X"]%` | needs none |
-| 10 | a variable in the list | refused at build |
+| 10 | a variable in the list: the whole list, one of its names, a part of a folder | the step's check says nothing, so the llm isn't asked again; a warning after the build that says the list is written in the step; at run the step stops and no goal runs, also when the variable holds a goal's name that would be right |
 | 11 | `call %names.random%, allow A` over `[A, C]`, 20 times | `C` never runs |
 | 12 | a goal in a folder under the listed one, with `*` and with `**` | stops; runs |
 | 13 | `../DeleteDatabase`; the address of a goal in the folder; two listed goals of one name | stops; runs; the first |
