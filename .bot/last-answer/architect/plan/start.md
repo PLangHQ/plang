@@ -56,6 +56,10 @@ Plang does this already for a line from a running program, a message from a brow
 | a recovery (`on error call Fix`) | `module/on/error.cs`, `Catch` | what the failed action found, so a retry finds it too | the same, and it is overwritten |
 | a channel's goal | `channel/type/goal/this.cs`, `Call` | the message | the writer's last answer; the message is `%message%`. `io-channels.md` says already that it's `%!data%` |
 | the permission handler | `module/permission/code/Default.cs` | a dict of what it was called with: identity, verb, path, folder. The names stay | what was there |
+| an llm step's validator (`validate with Check`) | `llm/code/OpenAi`, the validation | the answer, as `%response%` | the program's last answer, and it is overwritten |
+| an llm step's goal on a tool call (`OnToolCall`), starting and completed | `llm/code/OpenAi` | a dict of what it is handed today (`State`) | the same |
+| a tool the model calls | `llm/code/OpenAi`, `Call` | a dict of the model's arguments | the same |
+| a request's goal for each chunk, and for progress | `http/code/Default`, `RunCallback` | the chunk, the progress | the same; `%chunk%` and `%progress%` are written into the program's own variables too, which ends with this |
 
 **What came in, for an event:**
 
@@ -72,7 +76,7 @@ A recovery that succeeds is the step's answer, so `%!data%` after the step is Fi
 
 A goal that a step calls isn't changed: it reads the caller's last answer first, and its own last answer is the caller's when it returns.
 
-**OBP.** One door: the frame that keeps a name is `call.Push(names, …)`, and all four go through it. To look at when it's built: whether the name `!data` and what it holds is said in four places or by the frame, which is born for a call. No flag, no copy put back afterwards.
+**OBP.** One door: the frame that keeps a name is `call.Push(names, …)`, and all of them go through it. The names each goal reads today (`%response%`, `%chunk%`, a tool's arguments) stay, in the same frame. To look at when it's built: whether the name `!data` and what it holds is said in four places or by the frame, which is born for a call. No flag, no copy put back afterwards.
 
 **Locked core.** Behaviour only, in events and in the call memory. No new member by this reading.
 

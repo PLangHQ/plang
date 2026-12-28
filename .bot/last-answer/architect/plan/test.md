@@ -30,6 +30,10 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 22 | A run saved inside Check, called by a real event, and gone on in a new app reads the same `%!data%` there | red: the event, saved and gone on, has no `path` | C# |
 | 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | red: the last answer, both | C# |
 | 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | red: `%!data%` is the event, it has no `age` | plang |
+| 50 | `ask llm %!data%, validate with Check, on error call Fix, then retry`: after Check has run steps of its own, the retry sends what the first try sent | | C# |
+| 51 | First in a validator, `%!data%` is the answer it judges; the program's own is as it was after the step's failure | | C# |
+| 52 | A tool the model calls, and the goal on a tool call, have a `%!data%` of their own: first the arguments, and what the goal is handed | | C# |
+| 53 | A request's goal for each chunk, and for progress: `%!data%` is the chunk or the progress, and neither it nor `%chunk%` is left in the program's variables | | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 
