@@ -2,7 +2,7 @@
 
 A value that is saved or sent comes back as the value it was.
 
-**Status:** a plan, nothing built, and not gone through with Ingi in detail. Cut out of the first `from-outside` plan on 2026-12-28. Its place is after `allow-list` and `read-memory`, before `option-read` (Ingi, 2026-12-28: "Yes, you can put them there"). `from-outside` comes later than this branch, so where the text below says what holds after it, that isn't there yet. Everything marked "run" was run on `schema`, 2026-12-26, and is run again when the branch starts.
+**Status:** done, 2026-12-28. Points 1 to 3 and row 8 are built; 4 (what is left of it), 5, 6 and 7 are in the backlog. The log, `../summary.md`, holds what was decided on the way, with what replaced what at its top. Cut out of the first `from-outside` plan, which comes later, so where the text below says what holds after it, that isn't there yet.
 
 ## What is built first (2026-12-28, on planghost)
 
@@ -32,6 +32,10 @@ And when the json happens to have a `path`, something does come of it: `{"path":
 **A file that is written in plang's format is opened first; what is written is the value, with its own type** (Ingi, 2026-12-28; decisions 5 to 9 in `../summary.md`, which replace what was built in v1 and v2 where they differ). It happens in plang's writer, at the edge. Saved in the format it already has, its bytes are copied.
 
 **Content is never written under the name of what refers to it** (`from-outside` 10). What is written is the content, with the content's own type. A type that makes nothing of what it is handed says so: today such a value reads as empty.
+
+**A csv file that was opened is a `table`, with no kind,** and it keeps its column names, with rows or without (10, 11, 15).
+
+**A signature can be kept as a value.** Two are equal when they come from the same signing over the same content (16, 17). `verify` on one checks that signature itself, and never the one on the file around it (18). `verify` also opens a file that was just read (19).
 
 ## To look into
 

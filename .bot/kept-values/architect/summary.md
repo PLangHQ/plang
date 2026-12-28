@@ -2,6 +2,18 @@
 
 The plan is `plan/start.md`. Cut out of the first `from-outside` plan on 2026-12-28.
 
+**Done, 2026-12-28.** What is left over is in the backlog.
+
+**Replaced decisions**
+
+| Replaced | By | What changed |
+|---|---|---|
+| 2, as v1 and v2 built it: json written as `item` of kind `json` | 5 | the file is opened, and its value is written with its own type |
+| 6, that the Data keeps what it opened to | 12 | the writer holds it until the record ends |
+| 9, a csv table that can't be read back | 10, 11, 15 | an opened csv is a `table` with no kind, with a form of its own |
+| 16, that the claims and the signature's bytes are enough to be equal | 17 | the content under each counts too |
+| 13 and 17, that a kept signature is never checked | 18, 20 | the read doesn't check it; `verify` does |
+
 | # | Decision | From |
 |---|---|---|
 | 1 | A branch of its own, before `option-read` | Ingi, 2026-12-28: "Yes, you can put them there" |
