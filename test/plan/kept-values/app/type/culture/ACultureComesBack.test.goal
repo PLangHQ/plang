@@ -2,6 +2,6 @@ ACultureComesBack
 - set %value% = "is-IS" as culture
 - save %value% to 'culture.plang'
 - read file 'culture.plang', write to %back%
-- assert "%back%" equals "is-IS"
+- assert "back: %back%" equals "back: is-IS"
 - assert %back!type.name% equals "culture"
 - delete file 'culture.plang'

@@ -4,6 +4,6 @@ ASignatureComesBack
 - set %value% = %signed!signature%
 - save %value% to 'signature.plang'
 - read file 'signature.plang', write to %back%
-- assert %back!type.name% equals "signature"
 - assert %back% equals %value%
+- assert %back!type.name% equals "signature"
 - delete file 'signature.plang'

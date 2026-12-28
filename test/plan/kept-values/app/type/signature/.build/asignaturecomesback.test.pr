@@ -323,56 +323,9 @@
     },
     {
       "index": 5,
-      "text": "assert %back!type.name% equals \"signature\"",
-      "line": {
-        "number": 7,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "signature"
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%back!type.name%",
-              "variable": [
-                {
-                  "text": "%back!type.name%",
-                  "code": [
-                    {
-                      "variable": "back"
-                    },
-                    {
-                      "property": "!type"
-                    },
-                    {
-                      "property": "name"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 6,
       "text": "assert %back% equals %value%",
       "line": {
-        "number": 8,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -421,6 +374,53 @@
       ]
     },
     {
+      "index": 6,
+      "text": "assert %back!type.name% equals \"signature\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "signature"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%back!type.name%",
+              "variable": [
+                {
+                  "text": "%back!type.name%",
+                  "code": [
+                    {
+                      "variable": "back"
+                    },
+                    {
+                      "property": "!type"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "index": 7,
       "text": "delete file 'signature.plang'",
       "line": {
@@ -455,5 +455,5 @@
   ],
   "visibility": "Public",
   "file": "ASignatureComesBack.test.goal",
-  "hash": "b8280db93bd5d51bf2ac6dd0b7e7039a5588c641db3b769adae20b3a23cc0cd6"
+  "hash": "1f59c0caac51b912e97092da27352fd019017fc705b086ea67cc4435c8fe6f78"
 }
