@@ -45,10 +45,36 @@ public sealed partial class @this
             Insert(IndexOf(action) + 1, (@this)set.Peek()!);
         }
 
-        static bool ReadsData(Action action)
-            => action.Property.Any(p => p.Value is { } value && value.Variable.Any(IsData));
-
-        static bool IsData(global::app.type.item.variable.@this variable)
-            => string.Equals(variable.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase);
+        bool ReadsData(Action action) => Data(action).Any();
     }
+
+    /// <summary>Each <c>%!data%</c> read by the first action of a block in this chain (a condition's body, a recovery,
+    /// what a loop runs for each item): nothing in the block has answered yet, so it holds what came before the block.
+    /// What belongs to the action before it is not a block's first: a keep after a loop keeps the loop's answer.</summary>
+    /// <param name="block">Whether this chain is itself a block.</param>
+    internal IEnumerable<global::app.type.item.variable.@this> Unanswered(bool block = false)
+    {
+        Action? before = null;
+        foreach (var action in Items())
+        {
+            var first = before == null ? block : before is { IsGate: true, IsCondition: false };
+            if (first && !action.Belongs(before))
+                foreach (var variable in Data(action)) yield return variable;
+            // a body's later steps come after its first one's answer
+            var body = 0;
+            foreach (var step in action.Child.Items())
+                foreach (var variable in step.Code.Unanswered(block: body++ == 0)) yield return variable;
+            foreach (var property in action.Property)
+                if (property.Value is @this recovery)
+                    foreach (var variable in recovery.Unanswered(block: true)) yield return variable;
+            before = action.Anchor(before);
+        }
+    }
+
+    // what an action reads of %!data%: whole, by member or by index
+    private IEnumerable<global::app.type.item.variable.@this> Data(Action action)
+        => action.Property.SelectMany(property => property.Value?.Variable ?? []).Where(IsData);
+
+    private bool IsData(global::app.type.item.variable.@this variable)
+        => string.Equals(variable.Code.Root.Name, "!data", System.StringComparison.OrdinalIgnoreCase);
 }

@@ -80,6 +80,10 @@ public sealed partial class @this
         foreach (var v in code.Variable.Distinct())
             if (!await v.Code.Root.Names(context))
                 problems.Add($"step {Index}: {v.Text} names nothing plang has — a %!…% reads one of its own: %!data% (the last answer), a shortcut (%!goal%, %!step%, %!error%), %!app…%, or a module's (%!llm.setting.cache%)");
+        // %!data% first in a block holds what came before the block, which the step meant only when it names it itself
+        if (Code.Unanswered().FirstOrDefault(first => !step.Variable.Any(v =>
+                string.Equals(v.Code.Root.Name, first.Code.Root.Name, System.StringComparison.OrdinalIgnoreCase))) is { } unanswered)
+            problems.Add($"step {Index}: {unanswered.Text} is read by the first action of a block, where nothing has answered yet: write the value the step names there");
         // a quoted literal is held by one of the answer's values — each asked, as it answers for itself (a separator
         // named comma holds ","), never the line's own syntax (`Left=%oldHash%` holds no "= %oldHash%"). An answer that
         // doubles a literal's backslashes (\\n for the step's \n) holds a backslash, not what the step says — told so,
