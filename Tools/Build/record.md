@@ -744,3 +744,4 @@ of one goal are 5 rows.
 | 2026-12-28 | two-answers | 64ff20d2c | test/plan/two-answers/start.goal | 7 | 0 | 0 | 0 | first answers |
 | 2026-12-28 | json-append | 3b89ff3f4 | test/plan/json-append/module/file/append (7 goals), built before the coder's work | 54 | 0 | 0 | 0 | all built as worded, first answers. the run: 7 of 7 red, as expected |
 | 2026-12-28 | json-append | 3b89ff3f4 | test/plan/json-append/start.goal | 7 | 0 | 0 | 0 | first answers |
+| 2026-12-28 | json-append | 01d01ea7c (scratch app) | append's .json teaching: 5 add/append steps in English and Icelandic (JEN, JIS), 20 builds each | 200 | 0 | 0 | 0 | first round. .jsonl "append line": no Postfix 40/40; .json "append line": no Postfix 36/40, Postfix="\n" 4/40 (not wrong, decision 6); "add to the list in x.json" file.append 40/40; "add to %list%" list.add 40/40 |
