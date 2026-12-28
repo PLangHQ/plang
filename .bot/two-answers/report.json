@@ -189,6 +189,28 @@
         "status": "pass",
         "notes": "not built or run"
       }
+    },
+    {
+      "id": "ade299c0-6682-42d3-8b6d-05ee8b67a29a",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T15:29:20Z",
+      "timestamp_end": "2026-12-28T15:29:20Z",
+      "intent": "two-answers: the whole gate",
+      "plan": ".bot/two-answers/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/two-answers/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, parent counts, append tests read"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
     }
   ]
 }
