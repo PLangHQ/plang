@@ -40,6 +40,15 @@ The plang goals are built and run, and "Today" is filled for every row. Coder an
 | 57, 58 | `snapshot/SavedDataTests.cs` |
 | 59 | `goal/CalledGoalDataTests.cs` |
 
+## Rows 62-68 (decision 24: an action and its before events share its options)
+| Rows | Where |
+|---|---|
+| 62, 64 | `test/plan/last-answer/module/file/save/` (with the builder) |
+| 63, 65-68 | `event/ActionOptionsTests.cs`; only 63 is red before the coder builds |
+
+- In an event's goal the look at `%!data%` goes first: any step's answer replaces it.
+- `app.module.list` is the list of modules: a `list` action's event is `app.module["list"]["split"]`.
+
 Also a signed-variable guard in `channel/StreamWriteTests.cs`, and one row each repaired in `ScopeTests` and
 `ReturnTests` after the coder's changes.
 
