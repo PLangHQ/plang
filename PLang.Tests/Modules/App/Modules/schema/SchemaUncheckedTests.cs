@@ -176,9 +176,11 @@ public class SchemaUncheckedTests : SchemaFixture
     [Test, Explicit]
     public async Task S838_OutOfStackIs_Inside() => await AnswersNo(deep: 50, nots: 20, OnASmallStack);
 
+    private static readonly Together Apart = new(typeof(SchemaUncheckedTests), 1L << 31,
+        nameof(S838_OutOfStackIs_Inside), nameof(S838_Sweep_Inside));
+
     [Test]
-    public Task S838_OutOfStack_IsAnswersNo()
-        => Alone<SchemaUncheckedTests>(nameof(S838_OutOfStackIs_Inside), memory: 1L << 31);
+    public Task S838_OutOfStack_IsAnswersNo() => Apart.Passed(nameof(S838_OutOfStackIs_Inside));
 
     // ── what guards the parted write (231): many shapes on the ordinary thread, each wrong at the bottom, none taken,
     // and each refusal says which of the two it is (242: nine shapes were too few). True whatever the stack is. Whether one runs out of it hangs on the frames of the build, so the small-stack cases
@@ -219,7 +221,7 @@ public class SchemaUncheckedTests : SchemaFixture
     }
 
     [Test]
-    public Task S838_AWrongValue_IsTakenByNoShape() => Alone<SchemaUncheckedTests>(nameof(S838_Sweep_Inside), memory: 1L << 31);
+    public Task S838_AWrongValue_IsTakenByNoShape() => Apart.Passed(nameof(S838_Sweep_Inside));
 
     // ── security's very shape (230): the `then` names `f` as the same node again, 44 `not`, and wrong at the bottom ──
 

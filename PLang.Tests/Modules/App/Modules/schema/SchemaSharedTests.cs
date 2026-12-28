@@ -188,7 +188,11 @@ public class SchemaSharedTests : SchemaFixture
     [Arguments(nameof(SameAfter_TwoFiles))]
     [Arguments(nameof(SameAfter_ListIfBesideItems))]
     [Arguments(nameof(SameAfter_ListIfInRows))]
-    public Task S546_WhatAFileSays_IsTheSameAfterAValueWasChecked(string inside) => Alone<SchemaSharedTests>(inside, memory: 1L << 30);
+    public Task S546_WhatAFileSays_IsTheSameAfterAValueWasChecked(string inside) => SameAfters.Passed(inside);
+
+    private static readonly Together SameAfters = new(typeof(SchemaSharedTests), 1L << 30, nameof(SameAfter_NoIf),
+        nameof(SameAfter_SecuritysFile), nameof(SameAfter_IfThenElse), nameof(SameAfter_Not), nameof(SameAfter_SecuritysList),
+        nameof(SameAfter_TwoFiles), nameof(SameAfter_ListIfBesideItems), nameof(SameAfter_ListIfInRows));
 
     [Test, Explicit] public Task AtOnce_NoIf() => AtOnce("no if");
     [Test, Explicit] public Task AtOnce_SecuritysFile() => AtOnce("security's file");
@@ -204,7 +208,11 @@ public class SchemaSharedTests : SchemaFixture
     [Arguments(nameof(AtOnce_Not))]
     [Arguments(nameof(AtOnce_SecuritysList))]
     [Arguments(nameof(AtOnce_TwoFiles))]
-    public Task S546_FiftyChecksAtOnce_EachAnswersAsItDoesAlone(string inside) => Alone<SchemaSharedTests>(inside, memory: 1L << 30);
+    public Task S546_FiftyChecksAtOnce_EachAnswersAsItDoesAlone(string inside) => AtOnces.Passed(inside);
+
+    private static readonly Together AtOnces = new(typeof(SchemaSharedTests), 1L << 30, nameof(AtOnce_NoIf),
+        nameof(AtOnce_SecuritysFile), nameof(AtOnce_IfThenElse), nameof(AtOnce_Not), nameof(AtOnce_SecuritysList),
+        nameof(AtOnce_TwoFiles));
 
     // ── 47: a tree too deep says so ──
 
@@ -299,5 +307,8 @@ public class SchemaSharedTests : SchemaFixture
     [Arguments(nameof(TooDeep_WithAnIf))]
     [Arguments(nameof(TooDeep_AsText_WithoutAnIf))]
     [Arguments(nameof(TooDeep_AsText_WithAnIf))]
-    public Task S547_ATreeTooDeep_IsRefusedAsTooDeep(string inside) => Alone<SchemaSharedTests>(inside, memory: 1L << 30);
+    public Task S547_ATreeTooDeep_IsRefusedAsTooDeep(string inside) => TooDeeps.Passed(inside);
+
+    private static readonly Together TooDeeps = new(typeof(SchemaSharedTests), 1L << 30, nameof(TooDeep_WithoutAnIf),
+        nameof(TooDeep_WithAnIf), nameof(TooDeep_AsText_WithoutAnIf), nameof(TooDeep_AsText_WithAnIf));
 }

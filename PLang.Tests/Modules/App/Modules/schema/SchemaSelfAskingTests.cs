@@ -54,8 +54,13 @@ public class SchemaSelfAskingTests : SchemaFixture
     public Task S543_SecuritysFile_Inside()
         => AsWithout(Of(A(",\"if\":" + Node + ",\"then\":{}")), Of(A("")), Nested);
 
+    // each inner one can take its process with it, and none of them leaves anything another meets
+    private static readonly Together Inside = new(typeof(SchemaSelfAskingTests), 1L << 30, nameof(S543_SecuritysFile_Inside),
+        nameof(S543_ListIfBesideItems_Inside), nameof(S543_ListIfInRows_Inside), nameof(S543_SecuritysList_Inside),
+        nameof(S543_IfThenElse_Inside), nameof(S543_TwoFiles_Inside), nameof(S543_Not_Inside));
+
     [Test]
-    public Task S543_AnIfThatAsksItsOwnNode() => Alone<SchemaSelfAskingTests>(nameof(S543_SecuritysFile_Inside), memory: 1L << 30);
+    public Task S543_AnIfThatAsksItsOwnNode() => Inside.Passed(nameof(S543_SecuritysFile_Inside));
 
     // a field that is a list of the same file; a type that is directly a list of itself is refused (81)
     private static string Listing(string l) => Of("{\"type\":\"object\",\"properties\":{\"l\":" + l + "}}");
@@ -73,7 +78,7 @@ public class SchemaSelfAskingTests : SchemaFixture
 
     [Test]
     public Task S543_AListOfTheFile_WithTheIfBesideItsItems()
-        => Alone<SchemaSelfAskingTests>(nameof(S543_ListIfBesideItems_Inside), memory: 1L << 30);
+        => Inside.Passed(nameof(S543_ListIfBesideItems_Inside));
 
     [Test, Explicit]
     public Task S543_ListIfInRows_Inside()
@@ -82,7 +87,7 @@ public class SchemaSelfAskingTests : SchemaFixture
 
     [Test]
     public Task S543_AListOfTheFile_WithTheIfInItsRows()
-        => Alone<SchemaSelfAskingTests>(nameof(S543_ListIfInRows_Inside), memory: 1L << 30);
+        => Inside.Passed(nameof(S543_ListIfInRows_Inside));
 
     // security's list, as it sent it: the `if` asks inside a field that is the file's own type, naming no type of the
     // file's. A node whose items are all groups needs a `kind`
@@ -126,14 +131,14 @@ public class SchemaSelfAskingTests : SchemaFixture
     }
 
     [Test]
-    public Task S543_SecuritysList() => Alone<SchemaSelfAskingTests>(nameof(S543_SecuritysList_Inside), memory: 1L << 30);
+    public Task S543_SecuritysList() => Inside.Passed(nameof(S543_SecuritysList_Inside));
 
     [Test, Explicit]
     public Task S543_IfThenElse_Inside()
         => AsWithout(Of(A(",\"if\":" + Node + ",\"then\":" + Node + ",\"else\":" + Node)), Of(A("")), Nested);
 
     [Test]
-    public Task S543_IfThenAndElse_AllNamingTheNode() => Alone<SchemaSelfAskingTests>(nameof(S543_IfThenElse_Inside), memory: 1L << 30);
+    public Task S543_IfThenAndElse_AllNamingTheNode() => Inside.Passed(nameof(S543_IfThenElse_Inside));
 
     [Test, Explicit]
     public async Task S543_TwoFiles_Inside()
@@ -148,7 +153,7 @@ public class SchemaSelfAskingTests : SchemaFixture
     }
 
     [Test]
-    public Task S543_TwoFilesThatNameEachOtherThroughAnIf() => Alone<SchemaSelfAskingTests>(nameof(S543_TwoFiles_Inside), memory: 1L << 30);
+    public Task S543_TwoFilesThatNameEachOtherThroughAnIf() => Inside.Passed(nameof(S543_TwoFiles_Inside));
 
     [Test, Explicit] // `not` does say something, so there is no file it must agree with
     public async Task S543_Not_Inside()
@@ -158,5 +163,5 @@ public class SchemaSelfAskingTests : SchemaFixture
     }
 
     [Test]
-    public Task S543_ANotThatAsksItsOwnNode() => Alone<SchemaSelfAskingTests>(nameof(S543_Not_Inside), memory: 1L << 30);
+    public Task S543_ANotThatAsksItsOwnNode() => Inside.Passed(nameof(S543_Not_Inside));
 }

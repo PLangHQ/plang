@@ -254,20 +254,23 @@ public class SchemaRuleOverRandomTests : SchemaFixture
         return top;
     }
 
-    // a stack overflow takes its process with it: each runs in one of its own
+    // a stack overflow takes its process with it: these run in one apart from the other tests
+    private static readonly Together NamingItself = new(typeof(SchemaRuleOverRandomTests), 1L << 31,
+        nameof(S544_MadeAgain_Inside), nameof(S544_Write_Inside), nameof(S546_Said_Inside));
+
     [Test, Explicit]
     public Task S544_MadeAgain_Inside() => MadeAgain(files: 60, values: 4, namesItself: true);
 
     [Test]
     public Task S544_FilesThatNameThemselves_MadeAgainOfWhatWasMade_AValueIsTheSame()
-        => Alone<SchemaRuleOverRandomTests>(nameof(S544_MadeAgain_Inside), memory: 1L << 31);
+        => NamingItself.Passed(nameof(S544_MadeAgain_Inside));
 
     [Test, Explicit]
     public Task S544_Write_Inside() => WriteBesideAs(files: 60, values: 4, namesItself: true);
 
     [Test]
     public Task S544_FilesThatNameThemselves_AWriteKeepsWhatAsWouldKeep()
-        => Alone<SchemaRuleOverRandomTests>(nameof(S544_Write_Inside), memory: 1L << 31);
+        => NamingItself.Passed(nameof(S544_Write_Inside));
 
     // ── row 46 (185): what a file says is the same after its values were checked ──
 
@@ -372,7 +375,7 @@ public class SchemaRuleOverRandomTests : SchemaFixture
 
     [Test]
     public Task S546_OverFilesThatNameThemselves_WhatAFileSays_IsTheSame()
-        => Alone<SchemaRuleOverRandomTests>(nameof(S546_Said_Inside), memory: 1L << 31);
+        => NamingItself.Passed(nameof(S546_Said_Inside));
 
     // ── the values ──
 

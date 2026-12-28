@@ -634,9 +634,13 @@ public class SchemaWriteTests : SchemaRuleFixture
 
     // ── 8n (112): a write that loses nothing costs close to what it does when only the file says the rows, in bytes ──
 
+    // two byte counts, one after the other in a process where nothing else runs
+    private static readonly Together ByteCounts = new(typeof(SchemaWriteTests), null,
+        nameof(Alone_BytesOfAListWritten), nameof(Alone_BytesOfAWrite));
+
     [Test]
     public async Task S308n_AListWrittenWhereAPartSaysMore_CostsCloseToWhereTheFileSaysIt()
-        => await Alone<SchemaWriteTests>(nameof(Alone_BytesOfAListWritten));
+        => await ByteCounts.Passed(nameof(Alone_BytesOfAListWritten));
 
     [Test, Explicit] // measured: nothing else may run in its process
     public async Task Alone_BytesOfAListWritten()
@@ -703,7 +707,7 @@ public class SchemaWriteTests : SchemaRuleFixture
 
     [Test]
     public async Task S308j_ANumberWrittenToAListOfNumber_CostsWhatItDoesInAPlainList()
-        => await Alone<SchemaWriteTests>(nameof(Alone_BytesOfAWrite));
+        => await ByteCounts.Passed(nameof(Alone_BytesOfAWrite));
 
     [Test, Explicit] // measured: nothing else may run in its process
     public async Task Alone_BytesOfAWrite()
