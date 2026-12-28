@@ -18,6 +18,7 @@ The plan: `plan/start.md`, the tests: `plan/test.md`. Cut from runtime2 fd2306a4
 | 3 | **Before an action, `%!data%` is all the action's properties** | Ingi, 2026-12-28: "it should be all the properties for the action" |
 | 4 | **Every action's answer overwrites `%!data%`, a set's too.** A goal that needs what came in more than once keeps it first, `set %file% = %!data%`. Dropped: a set that leaves it alone (the architect's), and only an action that isn't void changing it | Ingi, 2026-12-28: "we can't do only void, so all !data is overwritten each time" |
 | 5 | **What came in is bound as a call's parameters are:** each property settled where the step is, none opened. So `Value=%!data%` is the program's last answer there, never the properties themselves | the architect, 2026-12-28 |
+| 6 | **Before a goal, `%!data%` is all the data sent to it,** a dict of what it was called with; empty when nothing was. Before a step, where nothing is sent, it's the step (the architect's) | Ingi, 2026-12-28: "Yes, it should contain all the data that is being sent" |
 
 ### Replaced decisions
 

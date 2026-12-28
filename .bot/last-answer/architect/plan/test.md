@@ -29,6 +29,9 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 21 | `%message%` in a channel's goal is a variable never set: an error, as any other | | C# |
 | 22 | A run saved inside Check and gone on in a new app reads the same `%!data%` there | | C# |
 | 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | | C# |
+| 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | | plang |
+| 41 | The same for a goal called with nothing: `%!data%` is empty, and never the caller's last answer | | C# |
+| 42 | Before a step: `%!data.text%` is the step's text | | C# |
 
 ## Stage 2: a write never waits for itself
 
@@ -63,5 +66,4 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 
 ## Waiting for Ingi
 
-- What `%!data%` is before a goal and before a step.
 - The build refuses a calculation nobody uses the answer of.

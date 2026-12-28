@@ -64,7 +64,7 @@ Plang does this already for a line from a running program, a message from a brow
 - **A secret in it** is shown as `****`, as in anything written out.
 - **After an action:** its answer. A failure is `%!error%`, as today.
 - **Before a set, a channel's write, a type's create:** the value on its way in, as the event is handed it today.
-- **Before a goal:** what the goal was called with, a dict, by the same rule. **Before a step:** the step. The architect's suggestion; waits for Ingi (question 1).
+- **Before a goal: all the data that is sent to it** (Ingi, 2026-12-28: "it should contain all the data that is being sent"), a dict of what it was called with, empty when nothing was. **Before a step,** where nothing is sent: the step itself (the architect's).
 
 **The channel's `%message%` becomes `%!data%`** (Ingi, 2026-12-28: "I think we should change the channel message to !data"). `%message%` goes; nothing is called two things. The goal's first step replaces `%!data%` like any other step does, so a goal that needs the message later starts by keeping it: `set %message% = %!data%`. Who reads it today: `BuilderChannel.goal`, three plang tests under `test/channel/` and `test/module/channel/`, some C# channel tests, and `io-channels.md:242`. A failure's place, `%where.goal%` and `%where.step%`, is read by no goal: to look at whether the error answers that itself, so `%where%` goes too.
 
@@ -113,5 +113,4 @@ Its tester found that five of the looks right before something opens by name hav
 
 ## Questions
 
-1. Before a goal starts, is `%!data%` what the goal was called with, and before a step, the step? Suggestion: yes.
-2. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.
+1. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.
