@@ -50,7 +50,11 @@ Also a signed-variable guard in `channel/StreamWriteTests.cs`, and one row each 
 Row 57 turned round (decision 21): a goal's last answer is **never** saved. A test of it must open the content first
 (a `list.split` of `%!data%`), or the snapshot holds only an unread file and the test passes for nothing.
 
-**Red:** rows 33/34 (the Key question), 57 (never saved) and 60 (the set isn't asked of the decider). Row 58 passes. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
+Rows 22 and 61 (decision 22, no `%!data%` is saved, a handed one neither) are in `snapshot/SavedDataTests.cs`.
+An ask inside a goal that an event calls doesn't make the run wait (seen with a literal question too), so row 22 saves
+the run inside `Check` instead.
+
+**Red at d50bb7246:** rows 33/34 (the Key question), 22 and 61 (decision 22). Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
 
 **Left:** rerun the plang rows and rows 33/34/60 when the coder has built them.
 
