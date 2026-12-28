@@ -119,3 +119,14 @@ Is anything left in a snapshot of what a goal was handed or answered that no var
   `%response%`, a tool call's state, a channel's chunk) is a named variable of that frame, saved like any variable: by design.
   (3) A resumed event frame has no `!event!data` (null), as the coder wrote.
 Run: `./dev.sh test SavedDataTests`, 9 total, 0 failed.
+
+## Addendum 4: decision 15, two runs on the PlangConsole build of 48b7ce2f7 (decision 15 not built; the claim is tested as the code is today)
+1. A file, opened by the check (`file.read(Path=%!data.url%)` in the event's goal, then a 400 ms sleep; the sub app rewrites
+   host.txt at 150 ms; host.txt reset before each run, final content checked = /bad, so the rewrite happened):
+   the check read `/good`, the request went to `/good`. 4 of 4 valid runs (the first run, then 3 of a second batch; the
+   other runs of that batch printed nothing I kept). The event's `%!data.url%` and the action hold the same file, which keeps
+   what it has read: as the architect read. (The form `%!data.url.content%` failed in the check, so it isn't measured.)
+2. No file, no race: `Url=%addresses.random%`, list [good, bad], 20 runs: the check saw good and the request went bad 4,
+   saw bad and went good 4, same 12 of 20. So a value worked out at each read is read twice and the two differ at random.
+Meaning: the file case is safe as the code stands once opened; a value worked out at each read (random, %Now%, %GUID%) is not,
+and decision 15 (the action runs with the value the event was shown) is what closes it.
