@@ -14,6 +14,10 @@ The plan is `plan/start.md`. Cut out of the first `from-outside` plan on 2026-12
 | 8 | Debug output and a paused program keep what refers to the file, as in v2 | told to Ingi 2026-12-28 with 5; "this is all okay" |
 | 9 | A csv table that was opened can't be read back after it is saved or sent (the coder's find, v1). With 5 every csv file goes that way, so it's fixed in this branch. If it's more than small, it comes to the architect first | the architect, 2026-12-28 |
 | 10 | **An opened csv is a `table`, with no kind.** `csv` is a format: it says how to read characters nobody has opened. Once they're a table, nothing in the type says csv, as an opened json is a `dict`. A `table` reads the rows it writes, which settles 9 | Ingi, 2026-12-28: "Why isn't it just tables?", then "yes, I think CSV, when it's converted into a table, it's just a table. CSV is just a format" |
+| 11 | **A table is written as `{"headers": [...], "rows": [...]}`,** each row keyed by its header, as `%t.headers%` and `%t.rows[0].name%` reach it. Rows alone can't say the headers of a table that has none. In plang's own format only; json, text and output keep the rows | the coder's question; the architect, 2026-12-28 |
+| 12 | The writer holds what it opened until the record ends, and the Data doesn't keep it: a save changes nothing the program holds. Replaces "a Data keeps what it opened to" in 6 | the coder; the architect, 2026-12-28 |
+| 13 | A signature read as a value isn't verified by the read. Security reads that part before the merge | the coder's find; the architect, 2026-12-28 |
+| 14 | Left out, to the backlog: a template file that is never the same twice (`%numbers.random%`) is signed as one text and written as another; two images with the same bytes aren't equal, so the image's test compares bytes | the coder's finds; the architect, 2026-12-28 |
 
 ## Open
 
