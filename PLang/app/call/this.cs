@@ -321,14 +321,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         var isAnswer = IsAnswer(name);
         for (var frame = this; frame != null; frame = frame.Caller)
-            if (((isAnswer ? frame._answer : null) ?? frame._parameter?[name]) is { } variable) { value = variable; return true; }
+            if ((isAnswer ? frame._answer : frame._parameter?[name]) is { } variable) { value = variable; return true; }
         value = null!;
         return false;
     }
 
-    // The last answer given in a goal's frame, its %!data%: no variable of the goal's, so it is not among them
-    // (Parameter), and a snapshot, which may leave the machine, never holds it. Removed, it is held as not set, so a read
-    // stops here. Null until the first answer, and on any other frame.
+    // This frame's %!data%: what it was handed first, then the last answer given in it. No variable of the program's, so
+    // it is not among them (Parameter), and a snapshot, which may leave the machine, never holds it. Removed, it is held
+    // as not set, so a read stops here. Null when nothing was handed or answered.
     private global::app.data.@this? _answer;
 
     private bool IsAnswer(string name) => string.Equals(name, "!data", StringComparison.OrdinalIgnoreCase);
@@ -354,7 +354,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // A name this frame is born with: bound here, and one of the names it was born with (last wins on a duplicate).
     private void Born(string name, global::app.data.@this variable)
     {
-        Parameter.Add(name, variable);
+        Set(name, variable);
         _arguments.Add(name);
     }
 
@@ -373,12 +373,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <see cref="Keeper"/> chose).</summary>
     public void Set(string name, global::app.data.@this value)
     {
-        if (IsGoal && IsAnswer(name)) _answer = value;
+        if (IsAnswer(name)) _answer = value;
         else Parameter.Add(name, value);
     }
 
     /// <summary>True if this frame itself (not its callers) holds <paramref name="name"/>.</summary>
-    public bool Holds(string name) => _answer != null && IsAnswer(name) || _parameter?[name] != null;
+    public bool Holds(string name) => (IsAnswer(name) ? _answer : _parameter?[name]) != null;
 
     /// <summary>
     /// A change of <paramref name="store"/>: when it is the store this frame captures, the diff lands here —
