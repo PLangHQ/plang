@@ -66,6 +66,32 @@
         "health": "no production code changed",
         "notes": "Memory estimate was wrong (5.4 GB, not about 2.5 GB)"
       }
+    },
+    {
+      "id": "5d0e7b9a-2c41-4a7e-b8d3-19f6c0a4e512",
+      "bot": "research",
+      "timestamp_start": "2026-12-28T17:30:00Z",
+      "timestamp_end": "2026-12-28T19:25:00Z",
+      "intent": "Fine-tune FunctionGemma on a separate machine and score it",
+      "before": {
+        "assumptions": "Training fits in an 8 GB cap",
+        "risk": "Times are approximate; training data and held-out data both come from tests"
+      },
+      "plan": ".bot/research-local-builder-llm/research/v2/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/research-local-builder-llm/research/summary.md"],
+          "type": "review",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Held-out test steps: 8% to 85% exact with 6 actions offered; 53% on unseen wording; 67% on 73 non-test steps. The first training run ran out of memory because of my loss computation; fixed"
+        }
+      ],
+      "after": {
+        "status": "first round measured, waiting on Ingi for a second",
+        "health": "no production code changed",
+        "notes": "Labels are the builder's output and some are wrong"
+      }
     }
   ]
 }
