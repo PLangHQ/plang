@@ -1,0 +1,38 @@
+{
+  "branch": "research/feed-reader",
+  "sessions": [
+    {
+      "id": "a9599fbf-94ae-43eb-a966-54f7add72c4e",
+      "bot": "research",
+      "timestamp_start": "2026-12-28T12:35:00Z",
+      "timestamp_end": "2026-12-28T12:50:00Z",
+      "intent": "Explore a feed reader for PlangOS from dynomight's article",
+      "before": {
+        "assumptions": "víder/ríter means a feed reader; PlangOS apps run on the main tree",
+        "risk": "Misread of what Ingi meant by víder"
+      },
+      "plan": ".bot/research-feed-reader/research/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/Modules/HttpModule/Program.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "application/atom+xml is not treated as XML; RSS is converted to an object, Atom stays text"
+        },
+        {
+          "paths": [".bot/research-feed-reader/research/v1/plan.md", ".bot/research-feed-reader/research/v1/result.md", ".bot/research-feed-reader/research/summary.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Session output; full notes in /shared/research/feed-reader/notes.md"
+        }
+      ],
+      "after": {
+        "status": "exploring, waiting on Ingi",
+        "health": "good",
+        "notes": "timestamp_start is approximate; report was written at the end of the session, not at its start"
+      }
+    }
+  ]
+}
