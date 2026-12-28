@@ -21,7 +21,8 @@
 | isn't there, or is empty | `[{"id":1}]` |
 | `{"id":1}` | `[{"id":1},{"id":2}]` |
 | `[{"id":1}]` | `[{"id":1},{"id":2}]` |
-| no valid JSON | an error that names the file, and the file as it was |
+| one value that is no valid JSON, or a list that doesn't end as one | an error that names the file, and the file as it was |
+| a list that is broken before its end (`[{bad]`, `[1,]`) | added to, and as broken as it was: only the end is read (decision 8) |
 
 - A step that read the one order still works: `%orders.id%` on a list is its first row's (`type/item/list/this.cs`, `Get`).
 - Two steps that append at the same moment both land, whatever the file.
