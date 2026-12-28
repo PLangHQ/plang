@@ -241,8 +241,8 @@ public partial class @this
     // One attempt with the actor's list for this action's catalog action, which Start asked for once.
     private async Task<global::app.data.@this> Attempt(global::app.@event.on.@this on, actor.context.@this context)
     {
-        var answer = on.before.Count == 0 ? null : await Given(context);
-        if (on.before.Count > 0 && answer is not { Success: false }) answer = await on.before.Start(this, context, answer);
+        var answer = on.before.Count == 0 ? null
+            : await on.before.Start(this, context, new global::app.data.@this("", new option(this, context), context: context));
         if (answer is not ({ Success: false } or { Handled: true }))
             answer = await Clauses.before.Start(this, context, answer) ?? answer;
         global::app.data.@this data;
@@ -262,35 +262,6 @@ public partial class @this
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
         // a value door, so a lazy source stays unread; a reference to nothing fails here, where on.error sees it.
         return await (await Clauses.after.Start(this, data, context)).Settle();
-    }
-
-    // What this run is given, for what is bound before it: a dict of all its properties, each settled here, where the step
-    // is, as a call's parameters are, and none opened. One that names a variable is its name as the step writes it, never
-    // what the variable holds. One left out is its setting or its default, else null; one that can't be read holds why, so
-    // only a read of it fails. A fault while it is made is the action's failure, on its frame as its dispatch's is. Null
-    // when the action can't be bound: its dispatch says why.
-    private async Task<global::app.data.@this?> Given(actor.context.@this context)
-    {
-        global::app.error.@this failure;
-        try
-        {
-            var (handler, _) = await Bind(context);
-            if (handler == null) return null;
-            var properties = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
-            foreach (var option in handler.SnapshotParams())
-                properties = properties.Set(option.Name, option.FinalValue is not global::app.data.@this data ? option.FinalValue
-                    : data is { IsInitialized: false, Success: true } ? null
-                    : Module[Name]?.Property[option.Name] is { IsName: true } && data.Peek().Variable is [var name, ..] ? name.Text
-                    : await data.Settle());
-            return context.Ok(properties);
-        }
-        catch (global::app.error.AppException ex) { failure = ex.Error; }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
-        {
-            failure = global::app.error.@this.FromException(ex);
-        }
-        context.call.Current?.Record(failure, context);
-        return context.Error(failure);
     }
 
     /// <summary>A program action of this catalog element's kind, in <paramref name="step"/> — a clause when this

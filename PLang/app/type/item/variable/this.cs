@@ -407,9 +407,20 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Get(actor.context.@this ctx)
         => await Found(await Start(ctx), ctx);
 
-    // `data`, what this variable read to, failed with why when it isn't there. One that is there costs nothing.
+    // `data`, what this variable read to, failed with why when it isn't there. One whose value stands for another Data
+    // (an action's options, read whole) is that Data; a variable held as a value is itself. One that is there costs
+    // nothing.
     private System.Threading.Tasks.ValueTask<global::app.data.@this> Found(global::app.data.@this data, actor.context.@this context)
-        => !data.Success || data.IsInitialized || data.IsUnsent ? new(data) : Failed(data, context);
+    {
+        if (!data.Success) return new(data);
+        if (!data.IsInitialized && !data.IsUnsent) return Failed(data, context);
+        if (data.IsVariable) return new(data);
+        var whole = data.Item!.Get(data.Context);
+        return whole.IsCompletedSuccessfully ? new(whole.Result ?? data) : Whole(whole, data);
+    }
+
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Whole(
+        System.Threading.Tasks.ValueTask<global::app.data.@this?> whole, global::app.data.@this data) => await whole ?? data;
 
     private async System.Threading.Tasks.ValueTask<global::app.data.@this> Failed(global::app.data.@this data, actor.context.@this context)
     {

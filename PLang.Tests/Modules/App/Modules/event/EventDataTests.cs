@@ -141,6 +141,21 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Assert.That(Output).Contains("checked;");
     }
 
+    // the event is shown the path as it was; the action reads its own after the event, so the variable Check sets reaches it
+    [Test]
+    public async Task AVariableTheEventsGoalSets_ReachesTheAction()
+    {
+        await Goal("Check", "output.write(Data=\"%!data.path%;\")", "variable.set(Name=%where%, Value=\"/second.txt\")");
+        Listen();
+
+        await Succeeds("variable.set(Name=%where%, Value=\"/first.txt\")", Before("file.save", "Check"),
+            "file.save(Path=%where%, Value=\"a\")");
+
+        await Assert.That(Output).Contains("first.txt;");
+        await Assert.That(System.IO.File.Exists(At("second.txt"))).IsTrue();
+        await Assert.That(System.IO.File.Exists(At("first.txt"))).IsFalse();
+    }
+
     // ── an event inside an event ──
 
     [Test]
