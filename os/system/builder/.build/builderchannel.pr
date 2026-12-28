@@ -1,12 +1,73 @@
 {
   "name": "BuilderChannel",
-  "comment": "Builder channel sink. Goal-backed channel registered at Build start so all\nbuild-time output flows through one named seam — later we can swap the consumer\n(file log, TUI, structured stream) without touching the call sites.\nWhat the builder writes reaches this goal as its argument %message%.\nAn event the output template has no line for renders empty, and prints nothing.",
+  "comment": "Builder channel sink. Goal-backed channel registered at Build start so all\nbuild-time output flows through one named seam — later we can swap the consumer\n(file log, TUI, structured stream) without touching the call sites.\nWhat the builder writes reaches this goal as its first %!data%, kept before the next step's answer takes its place.\nAn event the output template has no line for renders empty, and prints nothing.",
   "step": [
     {
       "index": 0,
+      "text": "variable.set(Name=%message%, Value=%!data%)",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
       "text": "condition.if(Left=%message%, Operator=\"isnotempty\") { output.write(Data=%message%) }",
       "line": {
-        "number": 7
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -45,7 +106,8 @@
               "index": 0,
               "text": "output.write(Data=%message%)",
               "line": {
-                "number": 7
+                "number": 7,
+                "indent": 0
               },
               "code": [
                 {
@@ -72,22 +134,14 @@
                     }
                   ]
                 }
-              ],
-              "waitForExecution": true
+              ]
             }
           ]
         }
-      ],
-      "waitForExecution": true
+      ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/system/builder/BuilderChannel.goal",
-  "prPath": "/system/builder/.build/builderchannel.pr",
-  "hash": "0d8d9ca1c92b0324a65475daa84e9b762080e50f68b9feb106efcf0ad347ae66",
-  "isSetup": false,
-  "isEvent": false,
-  "isSystem": true,
-  "isTest": false
+  "file": "BuilderChannel.goal",
+  "hash": "cb9543d95c3f7bb1b9576f2cee3b6684cda7a4606874cf35469dbfd987be3fa3"
 }
