@@ -235,9 +235,59 @@
     },
     {
       "index": 3,
-      "text": "set %text% = \"sum %sum%\"",
+      "text": "assert %sum!type.kind.name% equals \"decimal\"",
       "line": {
         "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "decimal"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%sum!type.kind.name%",
+              "variable": [
+                {
+                  "text": "%sum!type.kind.name%",
+                  "code": [
+                    {
+                      "variable": "sum"
+                    },
+                    {
+                      "property": "!type"
+                    },
+                    {
+                      "property": "kind"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "set %text% = \"sum %sum%\"",
+      "line": {
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -294,10 +344,10 @@
       ]
     },
     {
-      "index": 4,
+      "index": 5,
       "text": "assert %text% equals \"sum 0.3\"",
       "line": {
-        "number": 6,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -337,5 +387,5 @@
   ],
   "visibility": "Public",
   "file": "DecimalsAddExactly.test.goal",
-  "hash": "45a11eede12bb9e04745e283bef114d26a8c4c6ae36d6d330febca78aea2340b"
+  "hash": "5fb6d7e1e505e5194b1337915cb0be61efc43f91f8e3532f6f8038df95170dbe"
 }

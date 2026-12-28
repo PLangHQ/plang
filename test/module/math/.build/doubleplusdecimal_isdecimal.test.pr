@@ -1,12 +1,12 @@
 {
   "name": "Start",
-  "comment": "Stage 2 negative — double + decimal raises the explicit-cast error.\nC# forbids this without a cast; PLang follows. Open item 5 in plan.md:\nif the PLang surface doesn't admit a `decimal` literal/`as decimal` the\ncoder switches this to C#-only. Pinned here on the assumption that\n`as decimal` works.",
+  "comment": "a double and a decimal give a decimal",
   "step": [
     {
       "index": 0,
       "text": "set %a% = 1.5",
       "line": {
-        "number": 7,
+        "number": 3,
         "indent": 0
       },
       "code": [
@@ -55,7 +55,7 @@
       "index": 1,
       "text": "set %b% = \"0.1\" as number/decimal",
       "line": {
-        "number": 8,
+        "number": 4,
         "indent": 0
       },
       "code": [
@@ -109,9 +109,9 @@
     },
     {
       "index": 2,
-      "text": "set %sum% = %a% + %b%, on error call CaughtIt",
+      "text": "set %sum% = %a% + %b%",
       "line": {
-        "number": 9,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -176,43 +176,6 @@
           ]
         },
         {
-          "module": "on",
-          "name": "error",
-          "property": [
-            {
-              "name": "Recovery",
-              "type": {
-                "name": "list",
-                "kind": "action"
-              },
-              "value": [
-                {
-                  "module": "goal",
-                  "name": "call",
-                  "property": [
-                    {
-                      "name": "Name",
-                      "type": {
-                        "name": "goal"
-                      },
-                      "value": "CaughtIt"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "ignore",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        },
-        {
           "module": "variable",
           "name": "set",
           "property": [
@@ -266,9 +229,9 @@
     },
     {
       "index": 3,
-      "text": "assert %caught% equals true",
+      "text": "assert %sum!type.kind.name% equals \"decimal\"",
       "line": {
-        "number": 10,
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -279,9 +242,9 @@
             {
               "name": "Expected",
               "type": {
-                "name": "bool"
+                "name": "text"
               },
-              "value": true
+              "value": "decimal"
             },
             {
               "name": "Actual",
@@ -289,13 +252,63 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%caught%",
+              "value": "%sum!type.kind.name%",
               "variable": [
                 {
-                  "text": "%caught%",
+                  "text": "%sum!type.kind.name%",
                   "code": [
                     {
-                      "variable": "caught"
+                      "variable": "sum"
+                    },
+                    {
+                      "property": "!type"
+                    },
+                    {
+                      "property": "kind"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %sum% equals 1.6",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "number"
+              },
+              "value": 1.6
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%sum%",
+              "variable": [
+                {
+                  "text": "%sum%",
+                  "code": [
+                    {
+                      "variable": "sum"
                     }
                   ]
                 }
@@ -306,65 +319,7 @@
       ]
     }
   ],
-  "child": [
-    {
-      "name": "CaughtIt",
-      "step": [
-        {
-          "index": 0,
-          "text": "set %caught% = true",
-          "line": {
-            "number": 13,
-            "indent": 0
-          },
-          "code": [
-            {
-              "module": "variable",
-              "name": "set",
-              "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%caught%",
-                  "variable": [
-                    {
-                      "text": "%caught%",
-                      "code": [
-                        {
-                          "variable": "caught"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": true
-                }
-              ],
-              "default": [
-                {
-                  "name": "default",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "visibility": "Private",
-      "hash": "65f7d0491a73798a96498734ceb97da8861cbad66923811b17d66f4a32c781d4"
-    }
-  ],
   "visibility": "Public",
-  "file": "DoublePlusDecimal_Errors.test.goal",
-  "hash": "4219a262a32ddcd4ad4860fdbde83a3e8013401a56a14e5caff97b71d5830cec"
+  "file": "DoublePlusDecimal_IsDecimal.test.goal",
+  "hash": "a502369e49ff4c2211572bf7a07b913e9ff4577921da1a6df9f15eac4de625df"
 }

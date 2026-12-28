@@ -169,9 +169,33 @@
           ]
         }
       ]
+    },
+    {
+      "index": 7,
+      "text": "call /plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "comment": "a decimal and a double give a decimal",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal"
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "c555fa508eb2327f77cceced3ab51854c165faa32c0b7e6b9ebca6a2a0b13893"
+  "hash": "3b4d3029be2732a239a6dc58fad14ce38317ab86f2f72046853e3f15c8b8d4fb"
 }
