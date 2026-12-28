@@ -7,12 +7,26 @@
       "timestamp_start": "2026-12-28T14:09:24Z",
       "timestamp_end": "2026-12-28T14:09:24Z",
       "intent": "Write json-append's seven plang tests",
-      "before": { "assumptions": "the json behaviour and the lock are not built yet", "risk": "low" },
+      "before": {
+        "assumptions": "the json behaviour and the lock are not built yet",
+        "risk": "low"
+      },
       "plan": ".bot/json-append/test-designer/v1/plan.md",
       "actions": [
-        { "paths": ["test/plan/json-append", ".gitignore"], "type": "create", "category": "test" }
+        {
+          "paths": [
+            "test/plan/json-append",
+            ".gitignore"
+          ],
+          "type": "create",
+          "category": "test"
+        }
       ],
-      "after": { "status": "written, not built or run", "health": "unknown", "notes": "waits for the builder" }
+      "after": {
+        "status": "written, not built or run",
+        "health": "unknown",
+        "notes": "waits for the builder"
+      }
     },
     {
       "id": "5b0b6c1e-6a0e-4f0b-9a3e-2f6f3a1d7c55",
@@ -20,14 +34,79 @@
       "timestamp_start": "2026-12-28T14:50:00Z",
       "timestamp_end": "2026-12-28T15:20:00Z",
       "intent": "One writer at a time for a file, and append to a .json file adds to its list",
-      "before": { "assumptions": "the plan's three core additions are enough", "risk": "medium: every file write waits for a lock" },
+      "before": {
+        "assumptions": "the plan's three core additions are enough",
+        "risk": "medium: every file write waits for a lock"
+      },
       "plan": ".bot/json-append/architect/plan/start.md",
       "actions": [
-        { "paths": ["PLang/app/type/item/path/file/filesystem", "PLang/app/type/item/path/file/this.Operations.cs", "PLang/app/actor/this.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "the lock: the root's, found through the maker" },
-        { "paths": ["PLang/app/type/kind/this.cs", "PLang/app/type/item/kind/json/this.cs", "PLang/app/module/file/append.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "kind.Append answers, the disk writes" },
-        { "paths": ["PLang.Tests/Runtime/App/FileSystem/FileLockTests.cs", "PLang.Tests/Modules/App/Modules/file/AppendTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "the plan's C# list" }
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem",
+            "PLang/app/type/item/path/file/this.Operations.cs",
+            "PLang/app/actor/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the lock: the root's, found through the maker"
+        },
+        {
+          "paths": [
+            "PLang/app/type/kind/this.cs",
+            "PLang/app/type/item/kind/json/this.cs",
+            "PLang/app/module/file/append.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "kind.Append answers, the disk writes"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/FileLockTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/AppendTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "the plan's C# list"
+        }
       ],
-      "after": { "status": "done, waits for the teaching and the review", "health": "see coder/summary.md", "notes": "" }
+      "after": {
+        "status": "done, waits for the teaching and the review",
+        "health": "see coder/summary.md",
+        "notes": ""
+      }
+    },
+    {
+      "id": "26866c1b-b9e7-4841-b402-b4725e730ff6",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T15:53:53Z",
+      "timestamp_end": "2026-12-28T15:53:53Z",
+      "intent": "Document json-append",
+      "plan": ".bot/json-append/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc/databases.md",
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
     }
   ]
 }
