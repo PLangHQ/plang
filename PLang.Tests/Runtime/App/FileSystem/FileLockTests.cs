@@ -155,6 +155,54 @@ public class FileLockTests
         await Assert.That(Locks).IsEqualTo(0);
     }
 
+    // a copy onto a file that is read: neither stops the other, and every read is one of the lists copied, whole
+    [Test]
+    public async Task AReadWhileTheFileIsCopiedOnto_IsWhole_AndNeitherFails()
+    {
+        string[] lists = [.. new[] { 5_000, 2_000 }.Select(count => "[" + string.Join(",", Enumerable.Repeat("\"" + new string('a', 100) + "\"", count)) + "]")];
+        for (var i = 0; i < lists.Length; i++) System.IO.File.WriteAllText(At($"a{i}.json"), lists[i]);
+        System.IO.File.WriteAllText(At("b.json"), lists[0]);
+        var errors = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var isCopying = true;
+        var copying = Task.Run(async () =>
+        {
+            for (var i = 0; i < 300; i++)
+                if (await User.File(At($"a{i % 2}.json")).CopyTo(User.File(At("b.json")), (Bool)true, (Bool)false, User) is { Success: false } copy)
+                    errors.Add($"copy: {copy.Error!.Message}");
+        }).ContinueWith(done => { System.Threading.Volatile.Write(ref isCopying, false); return done; }).Unwrap();
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        {
+            while (System.Threading.Volatile.Read(ref isCopying))
+            {
+                var read = await User.File(At("b.json")).Bytes(User);
+                if (!read.Success) errors.Add($"read: {read.Error!.Message}");
+                else if (System.Array.IndexOf(lists, System.Text.Encoding.UTF8.GetString((await read.Value())!.Value)) < 0) errors.Add("read: half a file");
+            }
+        })));
+        await copying;
+
+        await Assert.That(errors.Count).IsEqualTo(0).Because(string.Join("; ", errors.GroupBy(error => error).Select(one => $"{one.Count()} x {one.Key}")));
+        await Assert.That(Locks).IsEqualTo(0);
+    }
+
+    // a file copied onto itself, by its own name or another of the same file's, holds what it held
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("a.txt")]
+    [Arguments("link.txt")]
+    [Arguments("hard.txt")]
+    public async Task AFileCopiedOntoItself_LosesNothing(string name)
+    {
+        var text = new string('a', 300_000) + "z";
+        System.IO.File.WriteAllText(At("a.txt"), text);
+        System.IO.File.CreateSymbolicLink(At("link.txt"), At("a.txt"));
+        using (var made = System.Diagnostics.Process.Start("ln", [At("a.txt"), At("hard.txt")])) await made.WaitForExitAsync();
+
+        await User.File(At("a.txt")).CopyTo(User.File(At(name)), (Bool)true, (Bool)false, User);
+
+        await Assert.That(System.IO.File.ReadAllText(At("a.txt")) == text).IsTrue();
+    }
+
     // whoever writes into a pipe holds its lock until somebody reads it
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
     public async Task APipe_IsReadWhileItIsWrittenTo()

@@ -827,16 +827,22 @@ public class @this
             System.IO.File.Copy(from.Absolute, to.Absolute, overwrite);
             return;
         }
+        if (string.Equals(from.Absolute, to.Absolute, global::app.type.item.path.@this.RootComparison))
+            throw new System.IO.IOException($"'{from.Written.Raw}' can't be copied onto itself.");
         // both ends open, so what is read and what is written are the places that were judged
         await using var source = Opened(from, new() { BufferSize = 0 });
         var mode = System.IO.File.GetUnixFileMode(source.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
         await using var target = Opened(to, new()
         {
             Mode = overwrite ? System.IO.FileMode.OpenOrCreate : System.IO.FileMode.CreateNew,
-            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None, BufferSize = 0, UnixCreateMode = mode
+            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.ReadWrite, BufferSize = 0, UnixCreateMode = mode
         });
-        Empty(target);
-        try { await source.CopyToAsync(target); }
+        try
+        {
+            // written over and then cut, never emptied first: a hard link is the same file by another name
+            await source.CopyToAsync(target);
+            if (target.CanSeek && target.Length > target.Position) target.SetLength(target.Position);
+        }
         catch when (!overwrite)
         {
             // the part of it that this made
