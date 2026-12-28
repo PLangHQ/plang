@@ -6,15 +6,15 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 
 | # | What holds | Today | Where |
 |---|---|---|---|
-| 1 | `read a.txt`, `save %!data% to b.txt`, with `before saving a file, call Check`, whose goal has steps of its own: `b.txt` holds what `a.txt` holds | | plang |
-| 2 | First in Check, `%!data.path%` is where the save goes and `%!data.value%` what it saves | | plang |
-| 3 | `set %file% = %!data%` first in Check: `%file.path%` and `%file.value%` are right in its third step too | | plang |
-| 4 | `after reading a file, call Seen`: first in Seen, `%!data%` is what the read answered | | plang |
-| 5 | `set output channel as LogIt`, `write out "hello"`: `append %!data% to log.txt` in LogIt puts `hello` in the file | | plang |
-| 6 | A goal on the error channel reads the failure in `%!data%`: `%!data.message%`, `%!data.key%` | | plang |
-| 7 | `save %!data% to …, on error call MakeRoom, then retry`: the first try fails, MakeRoom has steps of its own, and the retry saves what the first try would have | | plang |
-| 8 | `/system/permission/HandlePermissionDenied` of an app's own: `%!data.verb%` and `%!data.path%` say what was asked for, and `%verb%` and `%path%` do still | | plang |
-| 9 | `set %name% = "Ann", %age% = 5` in one step sets both | | plang |
+| 1 | `read a.txt`, `save %!data% to b.txt`, with `before saving a file, call Check`, whose goal has steps of its own: `b.txt` holds what `a.txt` holds | red: b.txt is saved empty | plang |
+| 2 | First in Check, `%!data.path%` is where the save goes and `%!data.value%` what it saves | red: `%!data%` is the event, it has no `path` | plang |
+| 3 | `set %file% = %!data%` first in Check: `%file.path%` and `%file.value%` are right in its third step too | red: `%file%` is the event | plang |
+| 4 | `after reading a file, call Seen`: first in Seen, `%!data%` is what the read answered | red: Seen reads the event, not what the read answered | plang |
+| 5 | `set output channel as LogIt`, `write out "hello"`: `append %!data% to log.txt` in LogIt puts `hello` in the file | red: `%!data%` is the channel that was set (worded `save`: no step appends to a file) | plang |
+| 6 | A goal on the error channel reads the failure in `%!data%`: `%!data.message%`, `%!data.key%` | red: `%!data%` is not set | plang |
+| 7 | `save %!data% to …, on error call MakeRoom, then retry`: the first try fails, MakeRoom has steps of its own, and the retry saves what the first try would have | red: the retry saves what MakeRoom answered last | plang |
+| 8 | `/system/permission/HandlePermissionDenied` of an app's own: `%!data.verb%` and `%!data.path%` say what was asked for, and `%verb%` and `%path%` do still | red: `%!data%` is not set | plang |
+| 9 | `set %name% = "Ann", %age% = 5` in one step sets both | green | plang |
 | 10 | S827 and S828, no longer skipped | red: S827 saves "", S828 sends no content | C# |
 | 11 | `save %!data% to b.txt`: in Check, `%!data.value%` is what the read answered, never the properties themselves | red: `%!data%` is the text read, it has no `value` | C# |
 | 12 | A property the step left out has its default in `%!data%`; one with no default is empty | red: `%!data%` is the event, it has no `path` | C# |
@@ -29,7 +29,7 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 21 | `%message%` in a channel's goal is a variable never set: an error, as any other | red: `%message%` reads | C# |
 | 22 | A run saved inside Check, called by a real event, and gone on in a new app reads the same `%!data%` there | red: the event, saved and gone on, has no `path` | C# |
 | 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | red: the last answer, both | C# |
-| 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | | plang |
+| 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | red: `%!data%` is the event, it has no `age` | plang |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 
@@ -37,8 +37,8 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 
 | # | What holds | Today | Where |
 |---|---|---|---|
-| 24 | `write out %r.exists%`, where the path needs a permission and an event before the check writes a line out: both lines come, and the app goes on | | plang |
-| 25 | The same in a sub app with no event, where the maker's handler writes a line out | | plang |
+| 24 | `write out %r.exists%`, where the path needs a permission and an event before the check writes a line out: both lines come, and the app goes on | red in C#: a stream channel write times out. The plang test is green: a test run's output channel holds nothing | plang |
+| 25 | The same in a sub app with no event, where the maker's handler writes a line out | red by hand: the built sub app stops for good in a real run. Its plang test is green as in 24; no C# test reproduces it | plang |
 | 26 | Many tasks write lines at once: each line is whole, as today | green | C# |
 | 27 | A value that fails as it's written answers its own error, and the next write goes through | green | C# |
 | 28 | A large file written to a channel costs no more memory than today (it is held once): a byte pin between once and twice | green: held once (33.6 MB for a 32 MB binary file) | C# |
@@ -57,7 +57,7 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 44 | The same is taken when the set follows, when the next step reads `%!data%`, when it is the goal's last step, when the next step calls a goal, and when the step has an `on error` | green | C# |
 | 45 | `check if file 'a.txt' exists` answered with `file.exists` alone and used by nothing: refused | red: taken | C# |
 | 46 | `file.save`, `output.write`, `signing.verify` and `sort %people%` are never refused by it | green | C# |
-| 47 | `add 5 to %total%`, then `write out %total%`: the new total is written | | plang |
+| 47 | `add 5 to %total%`, then `write out %total%`: the new total is written | green | plang |
 
 ## What `permission-gate` left (its decision 80)
 
