@@ -34,8 +34,10 @@ The plan is `plan/start.md`. The next branch after `json-append`.
 | 17 | A snapshot from somebody else isn't opened | the architect, 2026-12-28 |
 | 18 | The mark is needed though the service actor is coming, and `file` doesn't get it: the service actor covers code that is sent, and a file is no code; our own step opens it, as the user | the architect, told to Ingi 2026-12-28 |
 | 19 | The first plan is cut in two: what is lost or changed when a value is saved or sent is `kept-values`, right after this one | the architect, 2026-12-28 |
+| 20 | **The list takes folders too:** every goal in one is allowed | Ingi, 2026-12-28: "allow some specific folder. So all goals in that folder would be allowed" |
+| 21 | The name picks from the list, and no other goal is looked for: whoever sends it knows nothing of our folders | the architect, told to Ingi 2026-12-28 |
+| 22 | On security's read of the plan (by reading, dd6a2147f): the name is read once; no variable in the list; a template mark from outside counts for nothing; `type` comes in as a text (replaces 15 for `type`); a sent identity is a claim; the tests 10a, 10b, 13a to 13c. The snapshot does open such a slice, since it's written in its own view, so 17 in the tests holds | security; the architect, 2026-12-28 |
 
 ## Open
 
 - `type.In`, one new internal member on the locked core: Ingi's yes.
-- Security reads the plan before the code.
