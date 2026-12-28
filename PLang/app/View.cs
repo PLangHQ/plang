@@ -904,6 +904,10 @@ public abstract class View
         internal override void Undeclared(object value, global::app.type.format.IWriter writer)
             => writer.String(value.ToString() ?? value.GetType().Name);
 
+        // a dump shows what is held: what refers to a file is written as it is, never read for the dump
+        private protected override System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data,
+            global::app.type.item.content.@this reference, global::app.actor.context.@this context) => new(data);
+
         // a member that fails to read shows its error: a dump never ends on one
         internal override async System.Threading.Tasks.ValueTask Unread(global::app.type.item.kind.reflection.Tagged.Entry member,
             System.Exception thrown, global::app.type.format.IWriter writer)

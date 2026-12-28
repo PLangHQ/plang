@@ -139,6 +139,25 @@ public class KeptFileTests : schema.SchemaFixture
         await Assert.That(System.IO.File.Exists(At("kept.plang"))).IsFalse();
     }
 
+    // a dump shows what is held and reads nothing: a file nobody opened is its name, there or gone
+    [Test]
+    [MethodDataSource(nameof(Dumped))]
+    public async Task AFileNeverOpened_InADump_IsItsPath_AndIsNotRead(string stands, bool gone)
+    {
+        File("order.json", $"{{\"id\": \"{Ours}\"}}");
+        await Holds("order.json", stands);
+        if (gone) System.IO.File.Delete(At("order.json"));
+
+        using var bytes = new System.IO.MemoryStream();
+        var dumped = await Plang.Encode(bytes, await Ctx.Variable.Get("form"), Ctx, global::app.View.Debug);
+
+        await Assert.That(dumped.Success).IsTrue().Because(Why(dumped));
+        await Assert.That(System.Text.Encoding.UTF8.GetString(bytes.ToArray())).Contains("order.json").And.DoesNotContain(Ours);
+    }
+
+    public static IEnumerable<(string stands, bool gone)> Dumped() =>
+        from stands in Stands from gone in new[] { false, true } select (stands, gone);
+
     // ── a text file and an image ──
 
     public static IEnumerable<(string way, string stands)> Others() => from way in Ways from stands in Stands select (way, stands);

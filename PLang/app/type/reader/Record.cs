@@ -48,24 +48,15 @@ internal sealed class Record : global::app.type.reader.ITypeReader
         var type = string.IsNullOrEmpty(kind) ? owner : new global::app.type.@this(_type, owner.ClrType, kind);
         // Construct, not Make: a settings class is an ICreate<setting> subtype whose own Make declines — its
         // base's Create makes it by its declared.ClrType.
-        global::app.type.item.@this? value;
-        try { value = type.Construct(record, data); }
+        System.Exception? thrown = null;
+        try { if (type.Construct(record, data) is { } value) return value; }
         // the class has no way to be made from a record (.NET's own throw, which carries no Error)
-        catch (System.Exception ex) when (ex is System.MissingMethodException or System.InvalidCastException)
-        {
-            throw new global::app.error.DeclinedException(Nothing(type, record, ex));
-        }
-        if (value is not null) return value;
+        catch (System.Exception ex) when (ex is System.MissingMethodException or System.InvalidCastException) { thrown = ex; }
         // A type that CAN'T be made from its record declines with the reason its own Create gave — a
         // DeclinedException, which source.Value catches and answers softly on the binding (Success=false, the
         // error named), never thrown to the courier. One that gave none is named all the same: who reads the value is
-        // told, never handed an empty one. Only a bare setting is a node that holds no record, and reads as absent.
-        if (data.Error == null && owner.ClrType == typeof(global::app.type.item.setting.@this))
-            return new global::app.type.item.@null.@this(context.App.type.list[new global::app.type.@this(_type, kind), context]);
-        throw new global::app.error.DeclinedException(data.Error ?? Nothing(type, record));
+        // told, never handed an empty one.
+        throw new global::app.error.DeclinedException(data.Error
+            ?? new global::app.error.@this($"a {type} is not made from a {record.Type.Name}", "CreateItemDeclined", 400) { Exception = thrown });
     }
-
-    // why a value is not empty but unreadable: its type makes nothing of what it holds
-    private global::app.error.@this Nothing(global::app.type.@this type, global::app.type.item.@this record, System.Exception? exception = null)
-        => new($"a '{type}' can't be made from a {record.Type.Name}", "CreateItemDeclined", 400) { Exception = exception };
 }

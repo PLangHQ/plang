@@ -136,12 +136,14 @@ public abstract class @this : global::app.type.item.@this
     private async System.Threading.Tasks.Task<global::app.data.@this> Decode(global::app.actor.context.@this context)
     {
         var sample = await Content(context);
-        if (!sample.Success) return sample;
-        // a question that waits for its answer is no content: this use may not read it
-        if (sample.Exits)
-            return context.Error(new global::app.error.PermissionDenied(Path, global::app.type.item.path.verb.read));
+        if (Refusal(sample) is { } refusal) return context.Error(refusal);
         return await _format!.Decode(Bytes, context, template: Type.Template, origin: Path);
     }
+
+    // Why the content isn't here: the read's error, or a question that waits for its answer. A use of the value can't hand
+    // a question on, so it is refused as the gate refuses. Null when the content was read.
+    private global::app.error.@this? Refusal(global::app.data.@this sample)
+        => sample.Error ?? (sample.Exits ? new global::app.error.PermissionDenied(Path, global::app.type.item.path.verb.read) : null);
 
     /// <summary>The raw bytes, sampled once through the path's gate with their format; a later ask serves them
     /// from memory.</summary>
@@ -179,7 +181,7 @@ public abstract class @this : global::app.type.item.@this
     public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
     {
         var sample = await Content(context);
-        if (!sample.Success) return sample.Error;
+        if (Refusal(sample) is { } refusal) return refusal;
         return IsData ? (await Decoded(context)).Error : null;
     }
 

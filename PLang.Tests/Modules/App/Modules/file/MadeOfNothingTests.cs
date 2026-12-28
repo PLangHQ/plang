@@ -64,6 +64,37 @@ public class MadeOfNothingTests : schema.SchemaFixture
         await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
     }
 
+    // a bare setting is a node that holds no record: it reads as not there. One of a kind, or of no record, says why.
+    [Test]
+    [Arguments("{\"name\":\"setting\"}", "{\"zz\": 1}", null)]
+    [Arguments("{\"name\":\"setting\"}", "null", null)]
+    [Arguments("{\"name\":\"setting\",\"kind\":\"llm.setting\"}", "{\"zz\": 1}", "SettingsUnreadable")]
+    [Arguments("{\"name\":\"setting\"}", "\"zz\"", "CreateItemDeclined")]
+    [Arguments("{\"name\":\"setting\"}", "[1]", "CreateItemDeclined")]
+    public async Task ABareSetting_IsEmpty_AnyOtherSaysWhy(string type, string value, string? key)
+    {
+        var back = await Back(type, value, global::app.View.Store);
+
+        var read = await back.Value();
+
+        await Assert.That(back.Error?.Key).IsEqualTo(key);
+        if (key == null) await Assert.That(read!.IsNull).IsTrue();
+    }
+
+    // a value already held, read as a member's type, is no written form: what makes no bool or number leaves it empty
+    [Test]
+    [Arguments("bool")]
+    [Arguments("number")]
+    public async Task AHeldText_ReadAsAMembersType_IsEmpty(string type)
+    {
+        var view = global::app.View.Out;
+        var text = new global::app.type.item.text.@this("zz", App.type.list[typeof(global::app.type.item.text.@this)]);
+
+        var read = text.Read(view.Reader(App.type.list[type], null, Ctx), null, Ctx, view);
+
+        await Assert.That(((global::app.type.item.@this)read!).IsNull).IsTrue();
+    }
+
     // what holds nothing is still empty
     [Test]
     [Arguments("bool", "null")]
