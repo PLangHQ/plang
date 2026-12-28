@@ -4,8 +4,9 @@ namespace app.type.table;
 /// PLang <c>table</c> value — a grid of rows and columns with named headers.
 /// <c>table</c> names tabular data <em>by shape</em> (rows navigated by index,
 /// cells by column name); <c>csv</c> and <c>xlsx</c> are encodings of that shape
-/// (the reader dispatches on <c>(table, csv)</c> / <c>(table, xlsx)</c>, and the
-/// encoding rides as the <see cref="Kind"/>). This is the sibling of <c>dict</c>
+/// (the reader dispatches on <c>(table, csv)</c> / <c>(table, xlsx)</c>): they say how to
+/// read characters nobody has opened, and a table that was read has no kind, as an
+/// opened json is a <c>dict</c>. This is the sibling of <c>dict</c>
 /// (a tree navigated by key) — grouping csv and xlsx under one type is what lets
 /// a renderer draw a grid by dispatching on <c>type=table</c> alone.
 ///
@@ -38,11 +39,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Rows, each keyed by header — the navigation surface (<c>%t.rows[0]["amount"]%</c>).</summary>
     public IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows { get; }
 
-    /// <summary>The encoding the grid was read from (<c>csv</c>, <c>xlsx</c>) — its type's kind, so
-    /// <c>%t!type%</c> reports <c>{table, csv}</c>; null for a table of no encoding.</summary>
+    /// <summary>Its type's kind; null for a table that was read, whatever format it was read from.</summary>
     public string? Kind => Type.kind.IsEmpty ? null : Type.kind.Name;
 
-    /// <summary>A grid, born holding <paramref name="type"/> — the app's <c>{table, &lt;encoding&gt;}</c>.</summary>
+    /// <summary>A grid, born holding <paramref name="type"/>, the app's <c>table</c>.</summary>
     public @this(IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows, global::app.type.@this type)
         : base(type)
     {
@@ -74,6 +74,22 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         foreach (var (_, row) in EnumerateItems(writer.Context))
             await row.Output(writer);
         writer.EndArray();
+    }
+
+    /// <summary>In plang's own format it writes its headers beside its rows, each row as the dict it is: rows alone can't
+    /// say the headers of a table that has none.</summary>
+    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
+    {
+        writer.BeginObject();
+        writer.Name("headers");
+        writer.BeginArray(Headers.Count);
+        foreach (var header in Headers) writer.String(header);
+        writer.EndArray();
+        writer.Name("rows");
+        writer.BeginArray(Rows.Count);
+        foreach (var (_, row) in EnumerateItems(writer.Context)) await row.Peek().Output(writer);
+        writer.EndArray();
+        writer.EndObject();
     }
 
     /// <summary><c>foreach %t%</c> iterates the rows — each row a dict keyed by header.</summary>

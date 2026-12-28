@@ -3,11 +3,9 @@ namespace app.type.item.number.serializer;
 using num = global::app.type.item.number.@this;
 
 /// <summary>
-/// Typed (<see cref="app.type.reader.ITypeReader"/>) pull reader for <see cref="app.type.item.number.@this"/>
-/// — the inverse of <see cref="Default.Write"/>. The declared kind always rides the wire for a number,
-/// so the reader hands the declared kind's own <c>Read</c> the token — the 15-arm switch dissolved onto
-/// the kind classes (<c>type/number/kind/&lt;k&gt;</c>). What it reads is born holding the app's
-/// <c>{number, &lt;its kind&gt;}</c>.
+/// Typed (<see cref="app.type.reader.ITypeReader"/>) pull reader for <see cref="app.type.item.number.@this"/>.
+/// The declared kind always rides the wire for a number, so the token is read by that kind's own <c>Read</c>
+/// (<c>type/item/number/kind/&lt;k&gt;</c>). What it reads is born holding the app's <c>{number, &lt;its kind&gt;}</c>.
 /// </summary>
 public sealed class Reader : global::app.type.reader.ITypeReader
 {
@@ -21,12 +19,15 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         // A declared kind reads through the kind; a bare token with no declared kind (a literal a .pr row
         // holds as `number`) reads at its natural precision — the format reads its token by number's one rule
         // (an integer long, or biginteger past it; any other a double); a string parses through the family.
-        var read = kind is not null && types[typeof(num)].kind[kind] is global::app.type.item.number.kind.@this k ? k.Read(ref reader)
-            : reader.Peek() == global::app.type.format.TokenKind.String
-                ? num.Create(new global::app.type.item.text.@this(reader.String(), types[typeof(global::app.type.item.text.@this)]))
-                : num.Create(reader.Number());
-        return read is num number
-            ? new num(types[typeof(num)].Kinded(number.Kind.Name), number)
-            : read ?? new global::app.type.item.@null.@this(types[new global::app.type.@this("number", kind), reader.Context]);
+        var k = kind is null ? null : types[typeof(num)].kind[kind] as global::app.type.item.number.kind.@this;
+        var text = k is null && reader.Peek() == global::app.type.format.TokenKind.String ? reader.String() : null;
+        var read = k is not null ? k.Read(ref reader)
+            : text is not null ? num.Create(new global::app.type.item.text.@this(text, types[typeof(global::app.type.item.text.@this)]))
+            : num.Create(reader.Number());
+        if (read is num number) return new num(types[typeof(num)].Kinded(number.Kind.Name), number);
+        // a text with nothing in it says nothing; any other written as a number is none, and the read says so. A value already
+        // held, written on a number member, leaves it empty
+        if (read is null && reader.Source is not null && !string.IsNullOrWhiteSpace(text)) throw new System.FormatException("the text is no number");
+        return read ?? new global::app.type.item.@null.@this(types[new global::app.type.@this("number", kind), reader.Context]);
     }
 }

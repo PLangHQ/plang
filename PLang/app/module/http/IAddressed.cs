@@ -29,6 +29,16 @@ public interface IAddressed
         return (data.@this<global::app.type.item.path.http.@this>.From(target), shown);
     }
 
+    /// <summary>What the build expects the answer to be, for the step that keeps it: what the extension of a literal url
+    /// says. Nothing for a url that holds a variable, an extension no type has, and one whose type is plang's own machinery
+    /// (<c>.plang</c>: a whole Data, whose value's type only the answer tells).</summary>
+    async System.Threading.Tasks.Task<data.@this> Expect() => Url.HasVariable || BaseUrl?.HasVariable == true ? Context.Ok()
+        : await (await Target()).url.Use(url =>
+        {
+            var type = url.Kind(Context);
+            return System.Threading.Tasks.Task.FromResult(type.IsNull || type.Internal ? Context.Ok() : Context.Ok(type));
+        });
+
     // the url joined onto BaseUrl; a base that holds nothing (the slot unset) is no base
     private async System.Threading.Tasks.Task<data.@this> Joined(global::app.type.item.text.@this url)
     {

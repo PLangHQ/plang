@@ -1,0 +1,7 @@
+ASizeComesBack
+- set %value% = "10MB" as size
+- save %value% to 'size.plang'
+- read file 'size.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "size"
+- delete file 'size.plang'

@@ -1,0 +1,7 @@
+AWholeNumberComesBack
+- set %value% = 42
+- save %value% to 'whole.plang'
+- read file 'whole.plang', write to %back%
+- assert %back% equals 42
+- assert %back!type.name% equals "number"
+- delete file 'whole.plang'
