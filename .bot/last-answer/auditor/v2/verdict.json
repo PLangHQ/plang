@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "ConfirmTemplateTests.cs:47 asserts the old on.error description; minor: a listed variable.set skips decision 19's question (by reading)", "next_bot": "coder", "next_scope": "the one assertion; B2 by the architect's ruling; then the tester's gate" }
+{ "status": "fail", "summary": "B1 closed by e6198dc42; left is minor B2: a listed variable.set skips decision 19's question (by reading). A ruling that a listed set is trusted makes this a pass", "next_bot": "coder", "next_scope": "B2, or the architect's ruling; then the tester's gate" }
