@@ -13,11 +13,12 @@ public abstract class @this : global::app.type.item.@this
     /// <summary>plang's own base for file and url, never offered as a type.</summary>
     public static bool Internal => true;
 
-    /// <summary>A reference's facts are its own public members, read without reading its content (<c>!path</c>,
-    /// <c>!size</c>, <c>!host</c>), one that needs the asker's context asked with the binding's own, and its format
-    /// (<c>!kind</c>), which the value it narrows to doesn't have. Who signed the content (<c>!signature</c>) is the one fact in it: it is decoded for the ask, once
-    /// for every later use, and nothing of it lands on <paramref name="parent"/>. Content that can't be read, or whose
-    /// signature doesn't hold, answers its error; content that carries none, null.</summary>
+    /// <summary>A reference's facts are its own public members, read without decoding its content (<c>!path</c>,
+    /// <c>!host</c>), one that needs the asker (<c>!size</c>) asked with the binding's context, and its format
+    /// (<c>!kind</c>), which the value it narrows to doesn't have. Who signed the content (<c>!signature</c>) is the one
+    /// fact in it: it is decoded for the ask, once for every later use, and nothing of it lands on
+    /// <paramref name="parent"/>. Content that can't be read, or whose signature doesn't hold, answers its error; content
+    /// that carries none, null.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
         if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase))
@@ -32,8 +33,16 @@ public abstract class @this : global::app.type.item.@this
             | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase;
         if (GetType().GetProperty(key, Public) is { } property)
             return new global::app.data.@this(key, property.GetValue(this), parent: parent);
-        if (GetType().GetMethod(key, Public, binder: null, types: [typeof(global::app.actor.context.@this)], modifiers: null) is { } asks)
-            return new global::app.data.@this(key, asks.Invoke(this, [parent.Context]), parent: parent);
+        // one that needs the asker answers a Data: it is waited for, and its answer, an error or a question too, is the fact
+        if (GetType().GetMethod(key, Public, binder: null, types: [typeof(global::app.actor.context.@this)], modifiers: null) is { } asks
+            && asks.ReturnType is { IsGenericType: true } returns && returns.GetGenericTypeDefinition() == typeof(System.Threading.Tasks.Task<>)
+            && typeof(global::app.data.@this).IsAssignableFrom(returns.GetGenericArguments()[0]))
+        {
+            var asked = (System.Threading.Tasks.Task)asks.Invoke(this, [parent.Context])!;
+            await asked;
+            var answer = (global::app.data.@this)returns.GetProperty("Result")!.GetValue(asked)!;
+            return answer.Success && !answer.Exits ? new global::app.data.@this(key, answer.Peek(), parent: parent) : answer;
+        }
         return null;
     }
 

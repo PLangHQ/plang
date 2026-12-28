@@ -102,21 +102,15 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     private async System.Threading.Tasks.ValueTask<(global::app.data.@this Answer, bool Lost)> Rebind(
         global::app.data.@this held, object? value, global::app.actor.context.@this context, Hop.Asked asked)
     {
-        var carried = held.Carried;
         var next = held.Copy(context);
-        next.Attachment = carried;
+        next.Attachment = held.Attachment;
+        // what the write starts from: a use may open the binding's own meanwhile, which is no change of its value
+        var item = next.Peek();
         var written = await Root.Write(next, value, context, asked: asked);
         // refused, or not there to be written: nothing changed
         if (!written.Success || written.Handled || !written.IsInitialized) return (written, false);
-        if (ReferenceEquals(next.Peek(), held.Peek()))
+        if (ReferenceEquals(next.Peek(), item))
         {
-            // the binding's first property: it was put on `next` alone, so it is written again where it stands, on what
-            // the binding carries, made here once for every write at once
-            if (carried == null && (next.HasProperty || next.HasProperties))
-            {
-                _ = held.Attachment;
-                return await Rebind(held, value, context, asked);
-            }
             // the write ran once, where it stands: what the binding covers changed
             held.Changed();
             return (written, false);

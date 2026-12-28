@@ -142,6 +142,75 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
         await Assert.That(held.Success).IsTrue();
     }
 
+    // a raw value whose type has the fact is opened for it, whatever came with it
+    [Test]
+    public async Task TheKeyOfARawDict_IsItsFirstKey_BeforeAUseAndAfter()
+    {
+        var raw = App.type.list["dict"].Make("{\"name\":\"Ada\",\"age\":36}", App.type.list.Plang, global::app.View.Out);
+        var person = new Data("person", raw, context: Ctx);
+        person.Properties["key"] = Claimed;
+        person.Properties["cost"] = 7L;
+        await Ctx.Variable.Set("person", person);
+        await Assert.That(await Text("person!cost")).IsEqualTo("7");
+        await Assert.That((await Ctx.Variable.Get("person")).Peek()).IsAssignableTo<global::app.type.item.source>();
+
+        await Assert.That(await Text("person!key")).IsEqualTo("name");
+        await Assert.That(await Text("person.age")).IsEqualTo("36");
+        await Assert.That(await Text("person!key")).IsEqualTo("name");
+    }
+
+    // one whose type doesn't tell is opened when nothing that came with it has the name
+    [Test]
+    public async Task TheKeyOfARawJson_IsAskedOfItsContent()
+    {
+        await Ctx.Variable.Set("person", new global::app.type.item.source("{\"name\":\"Ada\"}", App.type.list[new global::app.type.@this("item", "json"), Ctx]));
+
+        await Assert.That(await Text("person!key")).IsEqualTo("name");
+    }
+
+    // ── a fact that needs the asker is waited for ──
+
+    [Test]
+    public async Task TheSizeOfAFile_IsItsSize_BeforeAUseAndAfter()
+    {
+        await Written("order.plang", await Claiming("size"));
+        var bytes = new System.IO.FileInfo(System.IO.Path.Combine(Dir, "order.plang")).Length;
+        await Succeeds(Read());
+
+        async Task IsIts()
+        {
+            var size = await (await Asked("order!size")).Value();
+            await Assert.That(size).IsAssignableTo<global::app.type.item.size.@this>();
+            await Assert.That(size!.ToString()).IsEqualTo(global::app.type.item.size.@this.Create(bytes, Ctx).ToString());
+        }
+        await IsIts();
+        await Assert.That(await Text("order.total")).IsEqualTo("5");
+        await IsIts();
+    }
+
+    [Test]
+    public async Task TheContentOfAFile_IsItsBytes()
+    {
+        await Saved();
+        await Succeeds(Read());
+
+        await Assert.That(await (await Asked("order!content")).Value()).IsAssignableTo<global::app.type.item.binary.@this>();
+    }
+
+    // why a fact can't be had is the answer, never what came with the value
+    [Test]
+    public async Task TheContentOfAFileThatIsntThere_IsTheError()
+    {
+        var gone = Ctx.Ok(new global::app.type.item.file.@this(global::app.type.item.path.@this.Resolve("gone.txt", Ctx), Ctx)).Copy("gone");
+        gone.Properties["content"] = Claimed;
+        await Ctx.Variable.Set("gone", gone);
+
+        var content = await Asked("gone!content");
+
+        await Assert.That(content.Success).IsFalse();
+        await Assert.That((await Ctx.Variable.Get("gone")).Success).IsTrue();
+    }
+
     // ── 6: a name plang answers isn't written ──
 
     [Test]
@@ -234,15 +303,18 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
     // ── 11: at once ──
 
     [Test]
-    [Arguments("name.")]
-    [Arguments("name!")]
-    public async Task PropertiesSetAtOnceOnAText_AreAllThere(string at)
+    [Arguments("name.", "variable.set(Name=%name%, Value=\"Ingi\")")]
+    [Arguments("name!", "variable.set(Name=%name%, Value=\"Ingi\")")]
+    [Arguments("name.", "file.read(Path=\"name.txt\"); variable.set(Name=%name%, Value=%!data%)")]
+    [Arguments("name!", "file.read(Path=\"name.txt\"); variable.set(Name=%name%, Value=%!data%)")]
+    public async Task PropertiesSetAtOnceOnAText_AreAllThere(string at, string set)
     {
+        await Written("name.txt", "Ingi"u8.ToArray());
         const int Writers = 8;
         var lost = 0;
-        for (var round = 0; round < 200; round++)
+        for (var round = 0; round < 400; round++)
         {
-            await Succeeds("variable.set(Name=%name%, Value=\"Ingi\")");
+            await Succeeds(set);
             using var ready = new System.Threading.Barrier(Writers);
             var writers = Enumerable.Range(0, Writers).Select(i => Task.Factory.StartNew(async () =>
             {

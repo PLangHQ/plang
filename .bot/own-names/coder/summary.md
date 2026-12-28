@@ -9,10 +9,11 @@ answer. Now plang answers first, a name plang answers can't be set, and a proper
 - `PLang/app/type/item/variable/code/Property.cs`: `Fact(previous)` is what plang says (Data's members, the value's facts,
   the facts of what it came from), the first that holds something. The read asks it, then the properties. The write asks it
   too, and is refused (`VariableNotWritable`) when it answers.
-- `PLang/app/type/item/source.cs` `Fact`: raw characters are opened only when they are declared a reference, so
-  `%answer!cost%` leaves the answer unopened.
-- `PLang/app/type/item/content/this.cs`: `!kind` is a reference's fact, so it is the same after a use; each variable gets
-  its own copy of the properties a read brought.
+- `PLang/app/type/item/source.cs` `Fact`: raw characters are opened only for a fact their type has (a reference's, a dict's
+  `key`: an empty value of the type is asked). An `item`, whose type doesn't tell, is opened only when no property has the
+  name, so `%answer!cost%` leaves the answer unopened.
+- `PLang/app/type/item/content/this.cs`: `!kind` is a reference's fact, so it is the same after a use; `!size` is waited
+  for, and its answer or error is the answer; each variable gets its own copy of the properties a read brought.
 - `PLang/app/type/item/variable/code/Variable.cs` `Binding`: content nobody has read is opened before a write.
 - `PLang/app/type/item/variable/code/this.cs` `Rebind`: a property is written on what the variable carries, not on a copy
   that is put back whole, so properties set at once all land.

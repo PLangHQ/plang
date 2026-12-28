@@ -50,7 +50,7 @@ public sealed class Property : Hop
         if (IsSignature) return await Signature(previous);
 
         var fact = await Fact(previous);
-        if (fact is { Success: true } && !fact.Peek().IsNull) return fact;
+        if (fact != null && IsAnswer(fact)) return fact;
         // the properties came with the value, from whoever sent it, so they answer only what plang has nothing for
         var key = Name[1..];
         if (previous.HasProperties && previous.Properties.ContainsKey(key))
@@ -74,16 +74,19 @@ public sealed class Property : Hop
             var value = member.GetValue(previous);
             // a Data is never a value: the one a value sits in is itself the answer
             var data = value as global::app.data.@this ?? new global::app.data.@this(key, value, parent: previous);
-            if (!data.Peek().IsNull) return data;
+            if (IsAnswer(data)) return data;
             empty = data;
         }
         if (await previous.Peek().Fact(key, previous) is { } fact)
         {
-            if (!fact.Peek().IsNull) return fact;
+            if (IsAnswer(fact)) return fact;
             empty ??= fact;
         }
         return await previous.Peek().history.Fact(key, previous) ?? empty;
     }
+
+    // Whether `fact` settles the name: it holds something, or says why it can't be had (an error, a question that waits).
+    private bool IsAnswer(global::app.data.@this fact) => !fact.Success || fact.Exits || !fact.Peek().IsNull;
 
     // Who signed the value: the binding's own signature, else, for content nobody has used yet, the reference's to say.
     // Never the properties, which came with the value from whoever sent it, nor what the value came from: a value
@@ -126,7 +129,7 @@ public sealed class Property : Hop
         if (!parent.IsInitialized)
             return context.Error(new global::app.error.VariableNotFound(parent.Name));
         // it could never be read back
-        if (await Fact(parent) is { Success: true } fact && !fact.Peek().IsNull)
+        if (await Fact(parent) is { } fact && IsAnswer(fact))
             return context.Error(new global::app.error.@this(
                 $"%{parent.Name}{Name}% can't be written: plang says what it is", "VariableNotWritable", 400));
 
