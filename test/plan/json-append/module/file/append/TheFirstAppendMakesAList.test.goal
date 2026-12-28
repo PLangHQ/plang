@@ -1,0 +1,9 @@
+TheFirstAppendMakesAList
+- delete file 'first.json', ignore if not found
+- set %order% = {"id": 1}
+- append %order% to 'first.json'
+- read 'first.json' as text, write to %text%
+- assert %text% contains "["
+- read 'first.json', write to %orders%
+- assert %orders.count% equals 1
+- assert %orders[0].id% equals 1

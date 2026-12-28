@@ -1,5 +1,5 @@
 Path — the file to add to · say: `to <file>`, `to the end of <file>` · builder: as the step writes it
 Value — what to add · say: the content, inline · builder: exactly what the step gives; what the step says stands before or after it goes in Prefix or Postfix, never into Value
-Prefix — text written just before the value · say: the step says what is to stand before it, in any words or language · builder: left out unless the step says so
-Postfix — text written just after the value · say: the step says what is to stand after it, or asks for the value to go in as a line of the file, which is a line break after it (`Postfix="\n"`) · builder: only from what the step says about how to add; the name of a variable being added says nothing about it. Left out otherwise
+Prefix — text written just before the value · say: the step says what is to stand before it, in any words or language · builder: left out unless the step says so. Text before or after a value in a `.json` file is an error there, a line break excepted
+Postfix — text written just after the value · say: the step says what is to stand after it, or asks for the value to go in as a line of the file, which is a line break after it (`Postfix="\n"`) · builder: only from what the step says about how to add; the name of a variable being added says nothing about it. Left out otherwise, and for a `.jsonl` or `.json` file however the step words it: each value there is a record or an entry of its own already, so a line break would be an extra one
 Returns — the path that was added to.

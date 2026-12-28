@@ -219,6 +219,13 @@ public class @this : global::app.type.@this
 
     // --- Verbs: the kind owns what you can do with its values. Defaults here; kinds override. ---
 
+    /// <summary>What a file of this kind ends with once <paramref name="value"/>, written in this kind, is added to it, and
+    /// from where in the file that end is; without a <c>From</c> it goes at the end. It only answers: the disk writes it.
+    /// By default the value as it is, at the end, and <paramref name="file"/>, which opens what is there, isn't asked. A
+    /// value or a file this kind can't add with is an <see cref="global::app.error.AppException"/>.</summary>
+    public virtual System.Threading.Tasks.ValueTask<(long? From, byte[] End)> Append(byte[] value,
+        System.Func<System.Threading.Tasks.Task<System.IO.Stream>> file) => new((null, value));
+
     /// <summary>Descend one level: the value at <paramref name="key"/> on <paramref name="obj"/>,
     /// or <c>(false, null)</c> when absent. <paramref name="isIndex"/> is true when the key came
     /// from an index bracket (`[0]`) rather than a member dot (`.Count`) — a sequence host answers

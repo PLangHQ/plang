@@ -1,0 +1,184 @@
+{
+  "branch": "json-append",
+  "sessions": [
+    {
+      "id": "ca800c0a-1b20-4af3-9b3f-84da1d008985",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T14:09:24Z",
+      "timestamp_end": "2026-12-28T14:09:24Z",
+      "intent": "Write json-append's seven plang tests",
+      "before": {
+        "assumptions": "the json behaviour and the lock are not built yet",
+        "risk": "low"
+      },
+      "plan": ".bot/json-append/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/json-append",
+            ".gitignore"
+          ],
+          "type": "create",
+          "category": "test"
+        }
+      ],
+      "after": {
+        "status": "written, not built or run",
+        "health": "unknown",
+        "notes": "waits for the builder"
+      }
+    },
+    {
+      "id": "5b0b6c1e-6a0e-4f0b-9a3e-2f6f3a1d7c55",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T14:50:00Z",
+      "timestamp_end": "2026-12-28T15:20:00Z",
+      "intent": "One writer at a time for a file, and append to a .json file adds to its list",
+      "before": {
+        "assumptions": "the plan's three core additions are enough",
+        "risk": "medium: every file write waits for a lock"
+      },
+      "plan": ".bot/json-append/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem",
+            "PLang/app/type/item/path/file/this.Operations.cs",
+            "PLang/app/actor/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the lock: the root's, found through the maker"
+        },
+        {
+          "paths": [
+            "PLang/app/type/kind/this.cs",
+            "PLang/app/type/item/kind/json/this.cs",
+            "PLang/app/module/file/append.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "kind.Append answers, the disk writes"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/FileLockTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/AppendTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "the plan's C# list"
+        }
+      ],
+      "after": {
+        "status": "done, waits for the teaching and the review",
+        "health": "see coder/summary.md",
+        "notes": ""
+      }
+    },
+    {
+      "id": "26866c1b-b9e7-4841-b402-b4725e730ff6",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T15:53:53Z",
+      "timestamp_end": "2026-12-28T15:53:53Z",
+      "intent": "Document json-append",
+      "plan": ".bot/json-append/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc/databases.md",
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    },
+    {
+      "id": "19656d05-3f4e-41f2-b1d4-a475bfd03952",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T15:50:00Z",
+      "timestamp_end": "2026-12-28T16:18:00Z",
+      "intent": "Review json-append's production diff once",
+      "before": {
+        "assumptions": "the coder's full run is the gate",
+        "risk": "the file lock; what a broken append leaves"
+      },
+      "plan": ".bot/json-append/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/json-append/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "diff read; json files probed; mutations not completed (load)"
+        }
+      ],
+      "after": {
+        "status": "pass at 43a9b6b27",
+        "health": "no blocking finding",
+        "notes": "three mutations seen red; bench: nothing grown by this branch"
+      }
+    },
+    {
+      "id": "e6efe19d-0f27-4576-9176-daf8e0a0e927",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T16:30:19Z",
+      "timestamp_end": "2026-12-28T16:30:19Z",
+      "intent": "json-append: four checks with real programs",
+      "plan": ".bot/json-append/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/json-append/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "programs on the built binary"
+        }
+      ],
+      "after": {
+        "status": "FAIL"
+      }
+    },
+    {
+      "id": "6a2cdcf2-a9c3-4796-bd32-39b63ac4d1d4",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T16:55:13Z",
+      "timestamp_end": "2026-12-28T16:55:13Z",
+      "intent": "json-append: rerun reads and the full gate",
+      "plan": ".bot/json-append/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/json-append/tester/v2/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "read program new and old, full gate"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    }
+  ]
+}

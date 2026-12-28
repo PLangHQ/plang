@@ -1,0 +1,23 @@
+Start
+- file.read(Path="pad.txt", Type="text"); variable.set(Name=%pad%, Value=%!data%)
+- variable.set(Name=%row%, Value={"id":1,"pad":"%pad%"})
+- file.append(Path="orders.json", Value=%row%)
+- list.range(From=1, To=600); variable.set(Name=%writes%, Value=%!data%)
+- list.range(From=1, To=4000); variable.set(Name=%reads%, Value=%!data%)
+- loop.foreach(Collection=%writes%, Item=%w%, Parallel={"cpu":4}); goal.call(Name="Write"); variable.set(Name=%writing%, Value=%!data%)
+- loop.foreach(Collection=%reads%, Item=%r%, Parallel={"cpu":8}); goal.call(Name="Read"); variable.set(Name=%reading%, Value=%!data%)
+- task.wait(Task=%writing%)
+- task.wait(Task=%reading%)
+- file.read(Path="orders.json"); variable.set(Name=%rows%, Value=%!data%)
+- output.write(Data="final rows %rows.count%")
+
+Write
+- file.append(Path="orders.json", Value=%row%); on.error(Recovery=[goal.call(Name="Bad")])
+
+Read
+- file.read(Path="orders.json"); variable.set(Name=%seen%, Value=%!data%); on.error(Recovery=[goal.call(Name="Bad")])
+- variable.set(Name=%n%, Value=%seen.count%); on.error(Recovery=[goal.call(Name="Bad")])
+- file.append(Path="counts.txt", Value=%n%, Postfix="\n")
+
+Bad
+- file.append(Path="errors.txt", Value=%!error.message%, Postfix="\n")

@@ -203,6 +203,16 @@ public class PrLoadTests : System.IAsyncDisposable
         await Assert.That(loaded.Error!.Message).Contains("it has no 'name'");
     }
 
+    // A .pr holding a bare string reads as a text: the refusal names that plang type.
+    [Test]
+    public async Task APrThatReadsAsAText_IsRefused_NamingItsPlangType()
+    {
+        var loaded = await Load("start.pr", "\"Start\"");
+
+        await loaded.IsFailure();
+        await Assert.That(loaded.Error!.Message).Contains("read produced text, not a goal");
+    }
+
     // The runtime loads /system/test.goal for `plang --test`; /system/error/Show.goal is loaded and run by
     // ErrorShowTests.
     [Test]

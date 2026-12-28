@@ -183,7 +183,7 @@ public class PlaceTests
         foreach (var touch in new Func<Task>[]
         {
             () => disk.Read(place), () => disk.Open(place), () => disk.Write(place, [1], overwrite: true),
-            () => disk.Write(place, new System.IO.MemoryStream([1])), () => disk.Append(place, "x"),
+            () => disk.Write(place, new System.IO.MemoryStream([1])), () => disk.Append(place, [1]), () => disk.Append(place, [1], from: 0),
             () => { disk.Delete(place, recursive: false); return Task.CompletedTask; },
             () => { disk.Link(place, "x"); return Task.CompletedTask; },
             () => { disk.Mode(place, System.IO.UnixFileMode.UserRead); return Task.CompletedTask; },

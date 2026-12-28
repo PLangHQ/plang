@@ -246,11 +246,13 @@ ProcessFile
 `inbox/` held `a.csv`, `b.csv` and `notes.txt`. Printed `Processing: inbox/a.csv`, `Processing: inbox/b.csv` — `notes.txt` is skipped, so you can see `matching "*.csv"` doing its work.
 
 ## append
-Add Value at the end of a file, keeping everything the file already holds; a file that isn't there is made, directories too.
+Add Value at the end of a file, keeping everything the file already holds; a `.json` file holds a list, and Value joins it as one more entry (a list adds its rows; a file holding one value becomes a list with that value first). A file that isn't there is made, directories too.
 
 - append "started" to app.log
 - add %order.id% at the end of ids.txt
 - append %order% to orders.jsonl
+- add %order% as a new line in orders.jsonl
+- append %visit% to visits.json
 - append line "finished" to app.log
 - append %name% to names.txt, putting ", " in front
 

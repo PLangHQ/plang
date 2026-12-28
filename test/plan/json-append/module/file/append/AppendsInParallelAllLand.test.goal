@@ -1,0 +1,14 @@
+AppendsInParallelAllLand
+- delete file 'parallel.json', ignore if not found
+- delete file 'parallel.txt', ignore if not found
+- generate range from 1 to 200, write to %numbers%
+- foreach %numbers% in parallel(cpu: 32), call AddARow item=%number%, write to %task%
+- wait for %task%
+- read 'parallel.json', write to %rows%
+- assert %rows.count% equals 200
+- read 'parallel.txt', write to %marks%
+- assert %marks.length% equals 200
+
+AddARow
+- append %number% to 'parallel.json'
+- append "x" to 'parallel.txt'

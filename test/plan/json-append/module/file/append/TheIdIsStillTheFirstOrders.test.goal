@@ -1,0 +1,7 @@
+TheIdIsStillTheFirstOrders
+- set %first% = {"id": 1}
+- set %second% = {"id": 2}
+- save %first% to 'still.json'
+- append %second% to 'still.json'
+- read 'still.json', write to %orders%
+- assert %orders.id% equals 1

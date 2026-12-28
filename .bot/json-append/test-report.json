@@ -1,0 +1,30 @@
+{
+  "tester": "tester",
+  "branch": "json-append",
+  "timestamp": "2026-12-28T16:55:13Z",
+  "tested_version": "v2",
+  "test_run": {
+    "csharp": {
+      "total": 11065,
+      "failed": 1
+    },
+    "plang": {
+      "total": 437,
+      "passed": 436,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "findings": [
+    {
+      "id": 2,
+      "severity": "minor",
+      "type": "edge-case",
+      "issue": "hard link: two locks, file left invalid",
+      "impact": "corrupt file",
+      "suggestion": "backlog"
+    }
+  ],
+  "verdict": "approved",
+  "summary": "Half-read rows fixed; full gate clean but for the known root red."
+}

@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "A read during appends sees half a row (fix under way); big file, linked names and the seven tests hold." }

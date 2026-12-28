@@ -245,7 +245,7 @@ public class source : @this
                 && item is not (global::app.type.item.dict.@this or global::app.type.item.list.@this or global::app.type.clr.@this))
             {
                 data.Fail(new global::app.error.@this(
-                    $"failed to read %{data.Name}% as {Type.Name}: it materialized to a non-container ({item.GetType().Name}) — round-trip loss",
+                    $"failed to read %{data.Name}% as {Type.Name}: it materialized to a non-container ({item.Type.Name}) — round-trip loss",
                     "MaterializeFailed", 400));
                 return data.Empty;
             }

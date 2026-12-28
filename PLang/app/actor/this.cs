@@ -153,7 +153,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // could be the sub app's. The folder is judged where it lands, so a link to one is one.
     global::app.type.item.path.file.filesystem.@this global::app.origin.@this.Filesystem(global::app.type.item.path.file.@this folder)
     {
-        var filesystem = new global::app.type.item.path.file.filesystem.@this(folder, folder);
+        var filesystem = new global::app.type.item.path.file.filesystem.@this(folder, App.filesystem);
         if (!filesystem.root.IsUnder(App.filesystem.root).Value)
             throw new global::app.error.AppException(new global::app.error.@this(
                 $"a sub app is made in its maker's folder or under it: {filesystem.root.Absolute} is not in {App.filesystem.root.Absolute}",

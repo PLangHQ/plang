@@ -86,13 +86,13 @@ public sealed class @this : screen.@this
                 var line = "{\"at\":\"" + at[..8] + "\"," + said[1..] + "\n";
                 var file = global::app.type.item.path.file.@this.Resolve(stats, context);
                 await (recorded++ % 10_000 == 0 ? file.WriteText(line, context) : Append(file, line));
-}
+            }
             else if (said != null && said.StartsWith("{\"guest\":{\"media\":", StringComparison.Ordinal))
             {
                 var line = "{\"at\":\"" + at + "\"," + said[1..] + "\n";
                 var file = global::app.type.item.path.file.@this.Resolve(media, context);
                 await (heard++ % 50_000 == 0 ? file.WriteText(line, context) : Append(file, line));
-}
+            }
             var closed = ReferenceEquals(e, closedLine);
             var call = closed ? onClose : onInput;
             if (call != null)

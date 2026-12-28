@@ -172,6 +172,19 @@ build artefacts. The "NEVER delete .build folders" rule above applies.
 - Codeanalyzer runs it at every review, **the parts the diff touches** (run.sh's header says which: a package-only diff skips birth and request), and compares with the last row recorded on the branch's parent and with the lowest row on record for that number (measured the same way), since growth inside the band adds up over branches. What has grown is told by its parts, and each part goes or has its reason in the branch's decisions; "inside the band" is no reason. The two 300 s rests (`BENCH_REST=300`) only for a diff that touches the store, its pool, or what a request app holds. A number outside its band is a finding: blocking unless the branch's decisions explain it. Held memory that grows with the request count always blocks.
 - **A byte pin guards its claim.** A C# test that pins allocated bytes sets its bound between the two states it tells apart: the bytes with the change and without it (a step cache not made at birth: 38,912 against 86,036 → `< 60,000`). Never "measured plus a few percent": bytes move with process order and with what else the sweep ran. Drift inside a band is the bench's (`Tools/Bench/record.md`), not a test's. A pin that guards a small saving inside a whole run measures the saving at the ask itself.
 
+## How a branch is worked
+
+**The lighter way is the default** (Ingi, 2026-12-28):
+
+- **Only what the plan says.** What else is found goes to `.bot/architect/backlog.md`, unless the branch caused it. The boy scout rule still holds for the files it touches.
+- **Tests first.** The test designer writes the plan's; a small fix's test is the coder's own, seen red before the fix.
+- **One review, at the end.** Security and the auditor only where permissions, keys, signatures or what comes from outside are touched.
+- **What hangs on the LLM is measured first,** then built.
+- **One full test run per commit.** The coder's `./dev.sh full` on the last commit is the gate, reported with its counts and its reds by name. Nobody runs it again on the same commit; the tester checks what that run can't say.
+- **A small branch gets two hours.** When they are up, the architect stops and tells Ingi what is left and what could be dropped.
+
+**The heavier way** is a review after each stage before the next one starts, with security in from the design on. A branch needs it when a mistake early on is built on by all that follows (a new shape in the locked core, as `schema` was), or when it is hard to take back (encryption, permission, how data is saved). Size alone is no reason: a large branch is cut into small ones. The architect says at the branch's start which way it goes, and why.
+
 ## Mutation Testing (announce first)
 
 Before editing production source to run a mutation/deletion test — deliberately

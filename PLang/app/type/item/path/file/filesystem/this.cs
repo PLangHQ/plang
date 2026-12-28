@@ -69,9 +69,22 @@ public class @this
         return path.At(absolute, absolute[(isSeparated ? folder.Length - 1 : folder.Length)..].Replace('\\', '/'));
     }
 
+    /// <summary>The disk of a sub app whose folder is <paramref name="folder"/>, its stores in it: a file it writes is its
+    /// maker's too, so their locks are one (<see cref="@lock"/>).</summary>
+    internal @this(global::app.type.item.path.file.@this folder, @this maker) : this(folder, folder) => _filesystem = maker;
+
     /// <summary>A filesystem over <paramref name="under"/>: its folders are the ones under it.</summary>
     protected @this(@this under)
-        => (_root, _top, _os, _system, _store) = (under._root, under._top, under._os, under._system, under._store);
+        => (_root, _top, _os, _system, _store, _filesystem) = (under._root, under._top, under._os, under._system, under._store, under);
+
+    // the filesystem whose locks are this one's too: a sub app's maker's, the one under an overlay; null for the root's
+    private readonly @this? _filesystem;
+
+    private @lock.list.@this? _lock;
+
+    /// <summary>The files being written or read whole, each with its lock: the root's, made by the first who asks.</summary>
+    internal @lock.list.@this @lock
+        => _filesystem != null ? _filesystem.@lock : LazyInitializer.EnsureInitialized(ref _lock, () => new());
 
     /// <summary>The app's folder — what <c>/</c> is — where the OS lands for it: <c>%!app.filesystem.root%</c>.</summary>
     [global::app.LlmBuilder]
@@ -185,8 +198,12 @@ public class @this
     // The file at p, open: looked at once it is, so what is read and written is what was judged, whatever is put on the way
     // there. Never emptied by the opening: that is for after the look. On Linux it opens only what is there: one that isn't
     // is made in its folder (New), so the opening makes nothing where a link leads by now, and is the one opened.
-    private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options)
+    private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options) => Opened(p, options, out _);
+
+    // isNew: this opening made the file; known on Linux, elsewhere never said
+    private System.IO.FileStream Opened(Place p, System.IO.FileStreamOptions options, out bool isNew)
     {
+        isNew = false;
         var at = Named(p).Absolute;
         if (!OperatingSystem.IsLinux()) return new System.IO.FileStream(at, options);
         var (mode, permissions) = (options.Mode, options.UnixCreateMode);
@@ -197,7 +214,7 @@ public class @this
         {
             try
             {
-                var isNew = mode == System.IO.FileMode.CreateNew
+                isNew = mode == System.IO.FileMode.CreateNew
                     || mode is System.IO.FileMode.OpenOrCreate or System.IO.FileMode.Append && !System.IO.File.Exists(at) && !System.IO.Directory.Exists(at);
                 (options.Mode, options.UnixCreateMode) = isNew ? (System.IO.FileMode.CreateNew, permissions) : (System.IO.FileMode.Open, null);
                 var file = isNew ? New(p, options) : new System.IO.FileStream(at, options);
@@ -366,9 +383,18 @@ public class @this
             int into, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string to, uint flags);
     }
 
+    /// <summary>The file, read whole: it waits for the file's lock (<see cref="@lock"/>) itself, so none is read half
+    /// written. Not for one who holds a lock: they <see cref="Open"/> it.</summary>
     protected internal virtual async Task<byte[]> Read(Place p)
     {
-        await using var file = Opened(p, new() { Options = System.IO.FileOptions.Asynchronous | System.IO.FileOptions.SequentialScan, BufferSize = 0 });
+        await using var file = Opened(p, new()
+        {
+            Share = System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete,
+            Options = System.IO.FileOptions.Asynchronous | System.IO.FileOptions.SequentialScan, BufferSize = 0
+        });
+        // waited for once it is open: whoever writes into a pipe holds its lock until somebody opens it to read, so a pipe
+        // or a device is read with none
+        using var _ = file.CanSeek && !IsDevice(p) ? await @lock.Wait(p, default) : null;
         // what the OS makes as it is read says no length, or none it holds to
         if (!file.CanSeek || file.Length == 0)
         {
@@ -405,7 +431,8 @@ public class @this
     /// <summary>Writes the file from <paramref name="content"/> as it is read, never held whole, making its folder when
     /// there is none. It is written beside its place and put there when the content has ended: a content that fails leaves
     /// what was there as it was. A link is written where it leads, and a file that was there keeps who may read it. What is
-    /// no ordinary file (a device, a pipe) is written to as it is.</summary>
+    /// no ordinary file (a device, a pipe) is written to as it is. It waits for the file's lock (<see cref="@lock"/>)
+    /// itself, once the content is here; for every other write the caller does.</summary>
     protected internal virtual async Task Write(Place p, System.IO.Stream content, CancellationToken ct = default)
     {
         Parent(p);
@@ -413,6 +440,7 @@ public class @this
         if (System.IO.Directory.Exists(at)) throw new System.IO.IOException($"'{at}' is a folder.");
         if (IsDevice(p))
         {
+            using var _ = await @lock.Wait(p, ct);
             await using var device = Opened(p, new() { Mode = System.IO.FileMode.OpenOrCreate, Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None });
             Empty(device);
             await content.CopyToAsync(device, ct);
@@ -426,6 +454,7 @@ public class @this
             await using var there = Opened(p, new() { Mode = System.IO.FileMode.Open, Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.ReadWrite });
             if (!there.CanSeek)
             {
+                using var _ = await @lock.Wait(p, ct);
                 await content.CopyToAsync(there, ct);
                 return;
             }
@@ -454,6 +483,7 @@ public class @this
                     await content.CopyToAsync(file, ct);
                     if (mode is { } kept && !OperatingSystem.IsWindows()) System.IO.File.SetUnixFileMode(file.SafeFileHandle, kept);
                 }
+                using var _ = await @lock.Wait(p, ct);
                 // the content may have been long in coming, and the folder moved since
                 if (!folder.IsThere) throw new global::app.error.AppException(p.Moved);
                 // a replace on Windows keeps who may read the file that was there
@@ -471,14 +501,55 @@ public class @this
     // a name of its own beside p, for what is made whole before it is put there
     private global::app.type.item.path.file.@this Beside(Place p) => (file.@this)p.WithName($".{Guid.NewGuid():N}.part");
 
-    /// <summary>The file, to be read as it streams.</summary>
+    /// <summary>The file, to be read as it streams, which waits for no lock.</summary>
     protected internal virtual Task<System.IO.Stream> Open(Place p) => Task.FromResult<System.IO.Stream>(Opened(p, new()));
 
-    protected internal virtual async Task Append(Place p, string text)
+    /// <summary>Adds <paramref name="end"/> to the file, making it, and its folder, when there is none: at its end, or over
+    /// what it holds from <paramref name="from"/> on, and that is then its end. One that breaks halfway (a full disk) leaves
+    /// the file as it was.</summary>
+    protected internal virtual async Task Append(Place p, byte[] end, long? from = null)
     {
         Parent(p);
-        await using var file = Opened(p, new() { Mode = System.IO.FileMode.Append, Access = System.IO.FileAccess.Write });
-        await file.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
+        // unbuffered, so what the disk refuses is refused by the write itself
+        await using var file = Opened(p, new()
+        {
+            Mode = from == null ? System.IO.FileMode.Append : System.IO.FileMode.OpenOrCreate,
+            Access = from == null ? System.IO.FileAccess.Write : System.IO.FileAccess.ReadWrite, BufferSize = 0
+        }, out var isNew);
+        var length = file.CanSeek ? file.Length : 0;
+        var old = new byte[from is { } start ? length - start : 0];
+        if (from is { } at)
+        {
+            file.Position = at;
+            await file.ReadExactlyAsync(old);
+            file.Position = at;
+        }
+        try
+        {
+            await file.WriteAsync(end);
+            if (from != null) file.SetLength(file.Position);
+        }
+        catch (System.Exception ex)
+        {
+            try
+            {
+                // its old end fits where it was, on a full disk too
+                if (file.CanSeek && file.Length > length) file.SetLength(length);
+                if (old.Length > 0)
+                {
+                    file.Position = length - old.Length;
+                    await file.WriteAsync(old);
+                }
+                if (isNew) Delete(p, recursive: false);
+            }
+            catch
+            {
+                throw new global::app.error.AppException(new global::app.error.@this(
+                    $"what was to be added to {p.Written.Raw} was not all written, and the file isn't as it was", "AppendLeftover", 500)
+                    { list = [global::app.error.@this.FromException(ex)] });
+            }
+            throw;
+        }
     }
 
     /// <summary>Removes the file, or the folder — with what it holds when <paramref name="recursive"/>. A link is
@@ -756,16 +827,22 @@ public class @this
             System.IO.File.Copy(from.Absolute, to.Absolute, overwrite);
             return;
         }
+        if (string.Equals(from.Absolute, to.Absolute, global::app.type.item.path.@this.RootComparison))
+            throw new System.IO.IOException($"'{from.Written.Raw}' can't be copied onto itself.");
         // both ends open, so what is read and what is written are the places that were judged
         await using var source = Opened(from, new() { BufferSize = 0 });
         var mode = System.IO.File.GetUnixFileMode(source.SafeFileHandle) & (System.IO.UnixFileMode)0b111_111_111;
         await using var target = Opened(to, new()
         {
             Mode = overwrite ? System.IO.FileMode.OpenOrCreate : System.IO.FileMode.CreateNew,
-            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None, BufferSize = 0, UnixCreateMode = mode
+            Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.ReadWrite, BufferSize = 0, UnixCreateMode = mode
         });
-        Empty(target);
-        try { await source.CopyToAsync(target); }
+        try
+        {
+            // written over and then cut, never emptied first: a hard link is the same file by another name
+            await source.CopyToAsync(target);
+            if (target.CanSeek && target.Length > target.Position) target.SetLength(target.Position);
+        }
         catch when (!overwrite)
         {
             // the part of it that this made

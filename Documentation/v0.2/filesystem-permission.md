@@ -126,6 +126,16 @@ If plang itself is stopped in the middle of a move (killed, or the machine goes 
 - **The anchors are landed once.** `app.filesystem.root`, `.os` and the stores' folder are paths, each landed once and kept for the app. Containment is the path's `IsUnder`: the folder itself, or a location past a separator (`/root2` is not under `/root`).
 - **An unpacked link points inside its folder.** An archive unpack refuses a link whose target leaves the folder it was made in.
 
+## One writer at a time
+
+A file is written by one step at a time: `save`, `append`, a copy or a move onto it, a link, a download and an unpack wait until whoever has that file is done (`filesystem.lock`, `PLang/app/type/item/path/file/filesystem/lock/`). A read of a whole file waits too, and holds the lock while the bytes are read, so it never gets half a write. What is read as it streams (a copy's source, a pack, a file that is sent) doesn't wait, since a stream can stay open for long: a copy taken during an append can hold half a row. A pipe or a device is read with no lock. Two files never wait for each other.
+
+- **Which file** is the place the gate answered, so a link and what it leads to are one. A hard link is another place, with a lock of its own.
+- **Whose:** the root app's file system holds the locks and the apps under it ask it, so a file a sub app and its maker both write is one.
+- **For how long:** while the bytes land or are read. The value is judged, opened and encoded before, and a download's content is all here first, so nothing of the program runs while a lock is held, and a step holds one at most. A step that waits to write stops waiting when it is cancelled or times out; a whole read that waits can't be cancelled, and waits until the write before it is done. A lock nobody holds or waits for isn't kept.
+- **Append** holds it from its look at the file until it is written. One that breaks halfway (a full disk) leaves the file as it was, and a file it made is deleted again (on Linux; elsewhere an empty one can be left, since only there is a file known to be new). When putting back what was there fails too, the error is `AppendLeftover`, which says the file isn't as it was. A power cut in the middle is not covered: a `.json` list can then be without its `]`.
+- **Two plang programs** on one folder don't see each other's locks.
+
 ## What the rules do not cover
 
 They hold for plang's own steps. A program or DLL an app runs or loads from its own folder asks nothing and runs as the OS user, so it reads what that user reads, every app's `.data` included. A program held to a folder reads the `.data` in it.

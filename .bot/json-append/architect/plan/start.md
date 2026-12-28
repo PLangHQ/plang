@@ -21,7 +21,8 @@
 | isn't there, or is empty | `[{"id":1}]` |
 | `{"id":1}` | `[{"id":1},{"id":2}]` |
 | `[{"id":1}]` | `[{"id":1},{"id":2}]` |
-| no valid JSON | an error that names the file, and the file as it was |
+| one value that is no valid JSON, or a list that doesn't end as one | an error that names the file, and the file as it was |
+| a list that is broken before its end (`[{bad]`, `[1,]`) | added to, and as broken as it was: only the end is read (decision 8) |
 
 - A step that read the one order still works: `%orders.id%` on a list is its first row's (`type/item/list/this.cs`, `Get`).
 - Two steps that append at the same moment both land, whatever the file.
@@ -31,7 +32,7 @@
 
 Plang's file system holds a lock for each file that is being written: a step that wants to write waits until the one before it is done. Ingi: "now I'm locked and now I'm released, and then the other process can continue". `channel/type/stream/this.cs` does the same for output, one lock for its one stream.
 
-- **Who takes it:** every write that lands in a file: `save`, `append`, a copy or a move onto it, a download, an unpack. Reading doesn't wait. Two files never wait for each other.
+- **Who takes it:** every write that lands in a file: `save`, `append`, a copy or a move onto it, a download, an unpack. A read of a whole file waits too, or it sees half an append (decision 9); what is read as it streams doesn't. Two files never wait for each other.
 - **For how long:** while the bytes land, and no longer. The value is judged, opened and encoded before (the file channel's `Use`), so nothing a value runs when it's read happens inside. A step holds one lock at most, so two steps can't wait for each other.
 - **Which file:** the place the gate answered, so a link and what it leads to are one.
 - **Whose:** each app has a file system of its own (`actor/this.cs`, `origin/code.cs`), and a sub app may write the same file. So the locks are the root's, found by the first who asks, never a static.

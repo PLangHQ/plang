@@ -1,0 +1,17 @@
+/ json-append: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/json-append/architect/plan/start.md.
+Start
+/ the first append makes a list
+- call /plan/json-append/module/file/append/TheFirstAppendMakesAList
+/ a file with one order becomes a list, the first order first
+- call /plan/json-append/module/file/append/AFileWithOneOrderBecomesAList
+/ a list grows
+- call /plan/json-append/module/file/append/AListGrows
+/ after an append, the id of the orders is still the first order's
+- call /plan/json-append/module/file/append/TheIdIsStillTheFirstOrders
+/ appends in parallel all land, in a .json and in a .txt
+- call /plan/json-append/module/file/append/AppendsInParallelAllLand
+/ appending a list adds its rows
+- call /plan/json-append/module/file/append/AppendingAListAddsItsRows
+/ a .json file that isn't valid is an error, and is as it was
+- call /plan/json-append/module/file/append/AFileThatIsNotValidJsonIsLeftAsItWas

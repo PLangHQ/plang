@@ -1,0 +1,11 @@
+AFileThatIsNotValidJsonIsLeftAsItWas
+- save "[ made-up, never closed" to 'broken.txt'
+- copy file 'broken.txt' to 'broken.json', overwrite
+- set %order% = {"id": 1}
+- append %order% to 'broken.json', on error call Noted
+- assert %message% contains "broken.json"
+- read 'broken.json' as text, write to %text%
+- assert %text% equals "[ made-up, never closed"
+
+Noted
+- set %message% = %!error.message%

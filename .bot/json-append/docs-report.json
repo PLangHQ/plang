@@ -1,0 +1,49 @@
+{
+  "reviewer": "docs",
+  "branch": "json-append",
+  "timestamp": "2026-12-28T15:53:53Z",
+  "reviewed_version": "v1",
+  "summary": "json-append documented.",
+  "stats": {
+    "gaps_found": 4,
+    "gaps_filled": 4,
+    "docs_updated": 4,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "consistency",
+      "action": "updated",
+      "file": "doc/databases.md",
+      "description": "append to .json"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2",
+      "description": "kind.Append, one writer at a time"
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "minor",
+      "category": "unclear-doc",
+      "file": "json kind, Append",
+      "issue": "a list file that is broken in the middle but ends as a list is appended to, not refused",
+      "resolution": "filled",
+      "detail": "documented as it behaves; the plan's table says invalid JSON is an error"
+    }
+  ],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Ingi's yes; how every branch is worked"
+    }
+  ],
+  "character_proposals": []
+}

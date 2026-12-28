@@ -263,6 +263,7 @@ public partial class @this
     internal Task<data.@this> Write(Place place, byte[] content, bool overwrite, actor.context.@this context)
         => Touch(context.Ok<global::app.type.item.path.@this>(place), async at =>
         {
+            using var _ = await context.Filesystem.@lock.Wait(at, context.CancellationToken);
             await context.Filesystem.Write(at, content, overwrite);
             return context.Ok<global::app.type.item.path.@this>(this);
         }, context);
@@ -345,6 +346,7 @@ public partial class @this
             await Touch(await Authorize(Verb.write, Spot(context.Filesystem), context), async place =>
             {
                 if (await Clear(place, context) is { } kept) return kept;
+                using var _ = await context.Filesystem.@lock.Wait(place, context.CancellationToken);
                 context.Filesystem.Link(place, target);
                 return context.Ok<global::app.type.item.path.@this>(this);
             }, context));
@@ -472,20 +474,28 @@ public partial class @this
     }
 
     /// <summary>The value is written by the file's channel, as a save's is; where it is added is asked first, before the
-    /// value is opened. A <c>.json</c> file holds one value, so nothing is added to one.</summary>
+    /// value is opened. The file's kind says how it is added to (<see cref="global::app.type.kind.@this.Append"/>), and no one
+    /// else writes the file from its look at it until it is written.</summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
-    {
-        if (Kind(context).kind.Name == "json")
-            return context.Error<global::app.type.item.path.@this>(new global::app.error.@this(
-                $"append can't add to a .json file yet ({Raw}): for a list that grows, use a .jsonl file, which holds one record a line",
-                "JsonNotAppended", 400));
-        return data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
-            new global::app.channel.type.file.@this(this, context).Use(action.Value, content => action.Added(content, async text =>
+        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
+            new global::app.channel.type.file.@this(this, context).Use(action.Value, content => action.Text(content, async text =>
             {
-                await context.Filesystem.Append(place, text);
+                var filesystem = context.Filesystem;
+                using var _ = await filesystem.@lock.Wait(place, context.CancellationToken);
+                long? from;
+                byte[] end;
+                try
+                {
+                    (from, end) = await Kind(context).kind.Append(System.Text.Encoding.UTF8.GetBytes(text),
+                        () => filesystem.IsFile(place) ? filesystem.Open(place) : Task.FromResult(System.IO.Stream.Null));
+                }
+                catch (AppException ex)
+                {
+                    return context.Error(new global::app.error.@this($"nothing was added to {Raw}", "NotAppended", 400) { list = [ex.Error] });
+                }
+                await filesystem.Append(place, end, from);
                 return context.Ok<global::app.type.item.path.@this>(this);
             })), context));
-    }
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
@@ -649,7 +659,11 @@ public partial class @this
         {
             if (await Copy(tree, target, overwrite, context) is { } stopped) return stopped;
         }
-        else if (!isMove) await filesystem.Copy(source, target, overwrite);
+        else if (!isMove)
+        {
+            using var _ = await filesystem.@lock.Wait(target, context.CancellationToken);
+            await filesystem.Copy(source, target, overwrite);
+        }
         else
         {
             if (isFolder && overwrite && filesystem.IsFolder(target))
@@ -668,6 +682,7 @@ public partial class @this
                     if (!asked.Success || asked.Exits) return asked;
                 }
             }
+            using var _ = await filesystem.@lock.Wait(target, context.CancellationToken);
             await filesystem.Move(source, target, overwrite);
         }
 
@@ -695,9 +710,14 @@ public partial class @this
                     if (!overwrite) throw new System.IO.IOException($"The file '{into}' already exists.");
                     if (await into.Clear(context) is { } kept) return kept;
                 }
+                using var _ = await filesystem.@lock.Wait(into, context.CancellationToken);
                 filesystem.Link(into, link);
             }
-            else if (filesystem.IsFile(from)) await filesystem.Copy(from, into, overwrite);
+            else if (filesystem.IsFile(from))
+            {
+                using var _ = await filesystem.@lock.Wait(into, context.CancellationToken);
+                await filesystem.Copy(from, into, overwrite);
+            }
             else filesystem.Create(into);
         }
         return null;

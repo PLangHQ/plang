@@ -28,7 +28,7 @@ public partial class Append : IContext
     /// <summary>What is added, handed to <paramref name="then"/> as one text: the value between the prefix and the
     /// postfix. <paramref name="value"/> is the value as it is written; bytes that are no text are refused, and a secret in
     /// the prefix or the postfix stops the step.</summary>
-    internal async Task<data.@this> Added(byte[] value, Func<string, Task<data.@this>> then)
+    internal async Task<data.@this> Text(byte[] value, Func<string, Task<data.@this>> then)
     {
         string text;
         try { text = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetString(value); }
