@@ -39,12 +39,13 @@ So a step written `- call %name%` stops with `AllowMissing` until you add what i
 - The name picks from the list and no other goal is looked for, so whoever sends it needs to know nothing of your folders.
 - A folder lists the app's own public goals in it, also one added later: `/shop/*` is that folder, `/shop/**` the folders under it too. Without the leading `/` it is read from the calling goal's folder. A private goal and plang's own goals are in no folder.
 - A goal of the app that started this one is always written by its name (`%!app.parent.goal["Claude"]%`); picked by a variable it stops (`ParentGoalNotWritten`).
+- So is a goal of a plang program this app has started: `call goal Question in %container%` needs no `allow`, since the goal runs in that program. With the name in a variable it stops the same way (`ParentGoalNotWritten`).
 
 | The step stops with | Because | Write |
 |---|---|---|
 | `AllowMissing` | the name is in a variable and there is no list | `allow` and the goals' names, or a folder of them |
 | `AllowNotWritten` | the list holds a variable | the names themselves |
-| `ParentGoalNotWritten` | a parent's goal is picked by a variable | the goal's name in the step |
+| `ParentGoalNotWritten` | a goal of the parent, or of a program this app started, is picked by a variable | the goal's name in the step |
 | `GoalNotAllowed` | the variable holds a name that isn't on the list | add the goal to the list, if it should run |
 
 The build warns about a call with no list, or with a variable in its list, so you find them without running the program.
