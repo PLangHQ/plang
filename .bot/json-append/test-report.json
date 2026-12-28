@@ -1,25 +1,21 @@
 {
   "tester": "tester",
   "branch": "json-append",
-  "timestamp": "2026-12-28T16:30:19Z",
-  "tested_version": "v1",
+  "timestamp": "2026-12-28T16:55:13Z",
+  "tested_version": "v2",
   "test_run": {
+    "csharp": {
+      "total": 11065,
+      "failed": 1
+    },
     "plang": {
-      "total": 7,
-      "passed": 7,
+      "total": 437,
+      "passed": 436,
       "failed": 0,
-      "skipped": 0
+      "skipped": 1
     }
   },
   "findings": [
-    {
-      "id": 1,
-      "severity": "major",
-      "type": "edge-case",
-      "issue": "a read during appends fails as bad JSON",
-      "impact": "reads fail under load",
-      "suggestion": "a whole read waits for the lock (decision 9)"
-    },
     {
       "id": 2,
       "severity": "minor",
@@ -29,6 +25,6 @@
       "suggestion": "backlog"
     }
   ],
-  "verdict": "needs-fixes",
-  "summary": "The architect four checks; full suite not run."
+  "verdict": "approved",
+  "summary": "Half-read rows fixed; full gate clean but for the known root red."
 }

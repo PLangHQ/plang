@@ -37,6 +37,13 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **`action-event-path` is dropped, unmerged** (2026-12-22): with gpt-6-luna, runtime2 builds the same wordings right without its teaching, 26 of 27 (November, gpt-5.4-nano: 6 of 27) and the docs' example 5 of 5; the one miss had the right moment and `after` for `before`, and didn't repeat in 12 more builds. The branch stays on the server with its record (`builder/result-luna.md`).
 - **Finished plans' tests move into the concept tree** (CLAUDE.md, "Running plang Tests"), each rebuilt by plang-builder; `start.md` and `start.goal` stay as the plan's record. identity's 11 are done (`build-checks`, 2026-12-23). Left: build-checks' own, never-set 6, fast-apps 4, item-doors 9, json-lines 3, kind-is-type 18, snapshot 6, windows 1, sensitive 4, schema 46 (its folder has no `start.md` yet, the plan's record). They go with the last cleanup branch.
 
+## New modules, on planghost (Ingi, 2026-12-28)
+
+"I think it might be time to start writing some new modules and actions." They are built on planghost beside the branches here, since a module lives in a folder of its own.
+
+1. **The database module, `db`,** first ("We can start with DB module first"). No longer "future". A draft of the plan: `.bot/db/architect/plan/start.md`. The builder is being set up on planghost for it.
+2. **The web server.** Not held back by what was said in October (Ingi: "I don't think we need to pause the WebStorage module because of something we said in October"; he means the web server). What each request may see is still to be designed with him: item 2 under the next heading.
+
 ## Ingi's order (2026-10-25: "I agree on the order")
 
 1. ~~JSON Lines~~ (493b157df), ~~decider-key~~ (b4a549d1c), ~~bugs~~ (0a178687b), ~~windows~~ (d72538402), ~~snapshot~~ (6cfe782d7): merged.
@@ -57,9 +64,11 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **`variable.set`'s examples end with four steps that have no formal** (rates, hash, GetUser, sort; the builder, 2026-12-28). They are there for the decider (fc72d3083), but the writer is shown them too, as examples with nothing after them. For `prompt-cleanup`.
 - **A read that looks inside a json file keeps its memory for the whole run** (the tester, run 2026-12-28 with a 1 GB cap; the same on runtime2 4aee30b31, so older than `json-append`). A file of 1 MB read over and over into the same variable: about 4.5 MB more for each read, one at a time or in parallel, out of memory before 400. 200 reads that never look inside: 74 MB in all. Appends are flat. What holds it isn't found. The branch `read-memory`, right after `allow-list` (Ingi): a program that runs for long and reads a file in a loop ends this way.
 - **What is left of one writer at a time** (`json-append`, 2026-12-28; all by reading, except the last):
+  - **A copy over a file that breaks halfway** leaves the new beginning with the old end behind it (the codeanalyzer at the end of `json-append`, by reading, 2026-12-28). Cutting the file where the copy stopped would do: `catch { target.SetLength(target.Position); throw; }`.
   - **A copy of a file that is being written** takes the lock of where it lands, not of the file it reads, so a backup taken during an append can hold half of it, with no error. A folder's copy, a download of the file and an archive read as they stream and have the same.
   - **A move to another disk** copies and then deletes: a row appended to the file in between is lost.
   - **A hard link** has a lock of its own, since a file is known by its place: two steps that append to one file by two such names leave it broken (the tester, run, 3 of 3).
+  - **A whole read that waits for a file's lock can't be cancelled** (`json-append` 10). It waits as long as one write, which for a copy of a very big file is long: a step's time limit doesn't end it. It takes a token on the disk's `Read`, a locked method, so Ingi's yes.
   - **A write to a pipe or a device** holds the lock while its content is still arriving, so a slow download to one holds the others.
   - **A `.json` file that begins with a byte order mark** isn't read by plang at all (`MaterializeFailed`), so `append` refuses it too. Windows editors write that mark (the codeanalyzer, run).
 - **A step that calls a goal by a name in a variable lists the goals it may call** (Ingi, 2026-12-28: "Yes, I think we have to define the allow list on the goal names"). `call %answer.goal%` with the text `DeleteDatabase` in it runs our own goal as the user today, and nothing stops it. The llm's tools already work this way. Two things, not one (Ingi: "One is sending the goal name, and one is sending a goal type, which then contains some steps"):
@@ -649,7 +658,6 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 - **main becomes runtime1, and runtime2 becomes main** (738, Ingi: "we will rename main into runtime1 in the future, when we rename runtime2 into main"). The rename only; main's own commits don't matter (739).
 - **Agents started through plang** (Ingi, 2026-10-13: "wait with that as an idea"): `terminal.open` runs `claude`, and each output event goes to a file that the architect watches.
-- A database module (2026-10-26: "3 future").
 - **System events that run but print nothing** (event-action 15, 2026-10-29: "event.setting.system.output = false … or am I extending to much now and we can just have it future feature?"): with `event.setting.system` on, a second setting keeps the system events' output quiet.
 - **Changing plang's own system files without editing them** (Ingi, 2026-12-27: "core system files that come with each version of plang and allowing developer to overwrite those without changing them, some layer, not needed now"). The case it came from: a developer wants every app to reach any path without being asked, and today edits `os/system/permission/HandlePermissionDenied.goal` itself, which the next plang version can overwrite.
   - **Today:** an app has this layer for itself, since its own `/system/x` comes before the one that ships with plang (`path/file/filesystem/this.cs`, `system`). The root app has none: it sits at the top of the drive, where it reads `/system/` from the os folder alone, because others may write in a `/system` folder there.
