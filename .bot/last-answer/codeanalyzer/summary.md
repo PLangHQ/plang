@@ -5,7 +5,7 @@
 **What this is:** `%!data%` becomes the last data given to the goal you're in. Plan: `.bot/last-answer/architect/plan/start.md`.
 
 **Verdict: FAIL** (coder).
-- `v1/record.md`, ac465ae7c: a timeout's throw leaves an attempt with nothing recorded (one-line fix).
+- `v1/record.md`, ac465ae7c: closed by bd48e5c9b (its two tests go red without the line).
 - `v1/record.md`, 4848e80b6 (decision 30): clean; a goal sent off from inside a waited event still reads late, which stays (the
   architect: an unwaited call reads through to its caller's stack, confirmed by Ingi; 30 covers what plang hands over).
 

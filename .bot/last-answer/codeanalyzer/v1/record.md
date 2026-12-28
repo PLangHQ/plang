@@ -1,6 +1,10 @@
 # last-answer: decision 28 (ac465ae7c) and decision 30 (4848e80b6)
 
-ac465ae7c: **FAIL** (coder), one line. 4848e80b6: clean, one note. Probes were throwaway C# tests, deleted; one announced
+**Closed by bd48e5c9b:** the record is made between `Dispatch` and the after clauses too. With that line taken away
+both `TimeoutRecordTests` fail (`sleep Timeout` for `sleep ServiceError, sleep Timeout`; `call Timeout` with no sleep
+before it); with it, 2 of 2.
+
+ac465ae7c was: **FAIL** (coder), one line. 4848e80b6: clean, one note. Probes were throwaway C# tests, deleted; one announced
 mutation, reverted. No whole suite and no bench.
 
 ## ac465ae7c: recorded once, at the end of the attempt
