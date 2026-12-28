@@ -36,6 +36,13 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 30 | An escape character for `%` in all of plang, in a branch of its own; `contains` in words stays the usual way | Ingi, asked |
 | 31 | The rules for a database's name and path are the SQLite provider's; another provider has its own | Ingi, 2026-12-28: "that's a different code provider, so he can do what he likes" |
 | 32 | A capital letter in a variable's value in the name (a user's id) is written as a code in small letters: the name is lower case (28), and two users whose ids differ only in capitals don't share a database | the architect, for security; told to Ingi 2026-12-28 |
+| 33 | A goal that says `begin transaction` is saved whole or undone whole, also when it joins another's: its failure undoes its own part when the caller handles the error | the architect, writing the tests, 2026-12-28; not gone through with Ingi |
+| 34 | A transaction takes the place to write when it begins, not at its first write | the architect; the same |
+| 35 | A parallel call that writes to a database whose transaction is open around it stops with an error, since the two would wait for each other for ever | the architect; the same |
+| 36 | A goal can't wait for a person's answer with a transaction open | the architect; the same |
+| 37 | A step on a data source outside the transaction is saved at once, and the build warns | the architect; the same |
+| 38 | Every provider goes through the same tests, and those that need a server run apart from the usual full run | the architect, 2026-12-28 |
+| 39 | How SQLite keeps an exact amount is a note in the plan and no more | Ingi, 2026-12-28: "it's not a concern now" |
 
 ## Replaced
 
@@ -46,7 +53,9 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | "The first step that uses `users/5` makes the database" (told to Ingi) | 24 | the first that writes |
 | "The database counts up the ids" in the first draft | 22 | |
 | `update … with %form%, allow name, phone` (18) | 29 | the columns are named, not allowed |
+| An escape character is asked about (21) | 30 | it has Ingi's yes, in a branch of its own |
+| My exception for a database file that is there with a capital letter | 28 | |
 
 ## Open
 
-- Which other database first.
+The list is at the end of the plan.

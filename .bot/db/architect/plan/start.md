@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status: a draft, 2026-12-28.** Ingi has said: DB before the web server, on planghost, the concept from v0.1 and none of its code, SQL checked at build in an in-memory SQLite, setup files, columns can be asked for, other databases can be used, each database's provider checks its own SQL, and a step can name its data source (a database for each user is the pattern plang recommends, not a requirement). What is marked "the architect's" below hasn't been gone through with him.
+**Status: a draft, 2026-12-28. The tests of all four stages are in, and what Ingi still has to say is under Open.** Ingi has said: DB before the web server, on planghost, the concept from v0.1 and none of its code, SQL checked at build in an in-memory SQLite, setup files, columns can be asked for, other databases can be used, each database's provider checks its own SQL, and a step can name its data source (a database for each user is the pattern plang recommends, not a requirement). What is marked "the architect's" below hasn't been gone through with him.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
@@ -175,6 +175,12 @@ MoveOrder
 - **What closes it** (Ingi: "dispose method should close the transaction if it's open"): the transaction is disposable, and lies on its goal's frame (`call.SetItem<T>`, which is there). A dispose can't know how the goal went and can't answer an error, so the two are told apart: the goal's end saves, and its error, if the save fails, is the goal's answer; the dispose undoes whatever is still open (a cancel, an exception, the app stopping). A frame doesn't dispose what lies on it today (`call/this.cs`, `DisposeAsync`), which is behaviour inside the locked core, with no new member.
 - **Several databases:** SQLite's `attach`. In v0.1 only the first could hold a variable in its name; here any can. What SQL calls each one is its name up to the variable (`users`). They have to be of the same kind: a transaction over SQL Server and SQLite is refused.
 - **A crash in the middle of a save:** the fast mode is fine (Ingi, 2026-12-28), and the docs say what it can do. In the fast journal mode (WAL, which v0.1 and plang's store use), a transaction over several files is saved whole in each file, but if the machine dies in the middle of the save, one file may have it and the other not (sqlite.org/lang_attach.html). The older mode saves all or nothing, and there readers wait for writers.
+- **What writing the tests showed** (the architect's, not gone through with Ingi):
+  - **A goal that says `begin transaction` is saved whole or undone whole, also inside another's.** When it joins one that is open, and fails, and the goal that called it handles the error, only its own part is undone and the outer one goes on. Without this, half of what it did would be saved. Databases have it (a savepoint).
+  - **It takes the place to write at once** (`begin immediate` in SQLite). One that reads first and writes later is refused when somebody else wrote in between, and waiting doesn't help (sqlite.org/lang_transaction.html).
+  - **A call in parallel that writes to the same database stops with an error.** It would wait for the transaction, and the transaction waits for the call, for ever.
+  - **A goal that stops to wait for a person's answer** (an `ask` over a message channel) can't keep a transaction open meanwhile. The step stops and says to end the transaction first, and the build warns.
+  - **A step on a data source that isn't in the transaction** is saved at once, whatever happens to the rest. A log is kept that way. The build warns, since it can be a mistake.
 - **A transaction holds the one place there is to write in SQLite** until its goal ends. So a goal that asks an llm in the middle of one keeps every other writer waiting. The build could warn.
 
 ## Stage 4: other databases
@@ -194,6 +200,7 @@ MoveOrder
 - **The history of every change:** not here. Ingi, 2026-12-28: "I think we will implement this differently in ... runtime 2. So let's wait with that."
 - A column of the type secret, so what it holds stays hidden when it's read back.
 - SQLite extensions, running all of Setup again while an app is being made, and a list of the data sources there are.
+- **Exact amounts in SQLite** (a note only; Ingi, 2026-12-28: "it's not a concern now"). SQLite has no exact decimal of its own: a number with a point is kept as a double. Its own decimal functions aren't in the usual build (sqlite.org/floatingpoint.html). Other databases have the type.
 
 ## Tests, stage 1
 
@@ -245,6 +252,57 @@ MoveOrder
 
 Each is red before the code. The builder measures row 2's kind, 20 of each in both languages, before anything else is built on it.
 
+## Tests, stage 2
+
+| # | What | Expected | Kind |
+|---|---|---|---|
+| 36 | `get columns in users`; `get tables` | each column's name, plang type, whether it may be empty, whether it's the key, `id` among them; the tables of Setup, and not the one that says which steps have run | plang |
+| 37 | `query sql/report.sql, minPrice=9`, with `@minPrice` in the file | the rows over 9 | plang |
+| 38 | the file changed after the build, with no new build | the new SQL's rows | C# |
+| 39 | a name in the file the step gives no value for: there at build; added later | the build stops and names it; the step stops and names it | C# |
+| 40 | the `.pr` of 37 | holds the file's name and none of its SQL | C# |
+| 41 | `like '%apple%'` in a `.sql` file | finds the apples: a `%` in a file is only a `%` | plang |
+| 42 | `query %sql%, allow users, products`: SQL on users; on orders; on orders through a join, a subquery and a view | rows; refused, and names `orders`, each time | C# |
+| 43 | `query %sql%` with no list; `query %file%` with no list | the step stops and the build warns, both | C# |
+| 44 | SQL out of a variable that deletes, that attaches, or is two statements | refused, as in rows 18 and 19 | C# |
+| 45 | `update users with %form% where id=%id%, name=fullName, phone`, the form with a `role` | name and phone changed, `role` not | plang |
+| 46 | `%user.nmae%`, `%users[0].nmae%` and, after `select name as title`, `%user.name%` | the build stops and names the columns there are | C# |
+| 47 | `select *` after a column is added in Setup, with no other change | the new column can be read, and the build doesn't stop | C# |
+
+## Tests, stage 3
+
+| # | What | Expected | Kind |
+|---|---|---|---|
+| 48 | a transaction, two inserts, and the goal ends | both saved | plang |
+| 49 | the same, and then an error nobody handles; one that the step ignores | none; both | plang |
+| 50 | `end transaction`, then an error | what came before it is saved | plang |
+| 51 | a `rollback` step; `on rollback call goal Refund` | nothing saved; `Refund` runs once, after the undoing | plang |
+| 52 | a called goal inserts and has no `begin` | saved and undone with the caller's | plang |
+| 53 | a called goal says `begin transaction`, fails halfway, and the caller handles it | its part is undone, the caller's is saved | plang |
+| 54 | a called goal says `begin transaction` and goes well, and then the caller fails | all of it is undone | C# |
+| 55 | `begin transaction on data, users/%user.id%`, a write to each, and then an error; and without the error | neither; both | plang |
+| 56 | a transaction that reads a row while another program writes, and then writes | the other waits; no error | C# |
+| 57 | a call in parallel that writes to the same database | stops at once with an error that says why, and nothing hangs | C# |
+| 58 | an `ask` that waits for its answer, inside a transaction | stops, nothing saved, and the build warned | C# |
+| 59 | a cancel, a step's time limit and an exception, each in the middle | undone, and the next writer gets its place | C# |
+| 60 | a save that fails at the end (a foreign key that is checked at the save) | the goal's answer is that error, and nothing is saved | C# |
+| 61 | a transaction over two kinds of database; over more databases than SQLite takes | refused before anything is written, in plang's words | C# |
+| 62 | a step on a data source that isn't in the transaction, and then an error | that row is saved, the rest not, and the build warned | C# |
+| 63 | an llm step inside a transaction | the build warns | C# |
+
+## Tests, stage 4
+
+**Every provider goes through the same tests:** rows 1–12, 30, 36 and 48–54 are written once and run on each database there is. The ones that need a server run where there is one (planghost), and never in the usual full run.
+
+| # | What | Expected | Kind |
+|---|---|---|---|
+| 64 | a provider from a DLL loaded by a step | the steps run on it, and the module isn't changed | C# |
+| 65 | the connection's password, written out, in an error, in debug and in the `.pr` | `****`, and never in the `.pr` | C# |
+| 66 | a build against a database with rows, on a goal that has a `delete` and a `drop` | nothing is changed there: SQL is prepared, never run | C# |
+| 67 | a provider that can't check SQL | the build warns, says so, and goes on | C# |
+| 68 | a table our Setup didn't make, with a key of its own | its columns are known at build, and an insert answers that key | C# |
+| 69 | an app with its main database in one kind and its users' in SQLite | each step goes to its own | C# |
+
 ## Which patterns
 
 | Pattern | Where |
@@ -259,5 +317,7 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 ## Open
 
-1. Which other database first?
-2. The tests of stages 2 to 4.
+1. Which other database first? (It doesn't hold stage 1.)
+2. What the tests of stage 3 showed: the five points marked the architect's there.
+3. The names of the actions Ingi hasn't named. My suggestions: `db.source` (which data source the steps after it use; in a setup file, which one the file is for), `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
+4. Security reads the plan once more before stage 1, since decisions 28 to 38 came after its first read.
