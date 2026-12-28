@@ -130,6 +130,30 @@ public class AllowListTests : variable.NeverSetFixture
         await Assert.That(up.Single()).Contains("Claude");
     }
 
+    // a name with a variable in it, alone or as a key: filled in once and picked from the list. What the variable holds is
+    // never filled in again, and what is refused is the name it became
+    [Test]
+    [Arguments("Show%s%")]
+    [Arguments("%!app.goal[\\\"Show%s%\\\"]%")]
+    public async Task ANameWithAVariableInIt_IsFilledInOnce_AndPicksFromTheList(string written)
+    {
+        await Target("/ShowPrice.goal", "ran");
+        await Target("/ShowStock.goal", "ranStock");
+        await Set("other", "Price");
+
+        await Set("s", "Price");
+        await Refused(await Run($"goal.call(Name=\"{written}\")"), "allow", "ran");
+
+        await Set("s", "Stock");
+        await Refused(await Run($"goal.call(Name=\"{written}\", Allow=[\"ShowPrice\"])"), "'ShowStock'", "ranStock");
+
+        await Ctx.Variable.Set("s", "%other%");
+        await Refused(await Run($"goal.call(Name=\"{written}\", Allow=[\"ShowPrice\"])"), "'Show%other%'", "ran");
+
+        await Set("s", "Price");
+        await Ran(await Run($"goal.call(Name=\"{written}\", Allow=[\"ShowPrice\"])"), "ran");
+    }
+
     // whoever sends the name can't learn which goals the app has: one that is there and one that isn't answer the same
     [Test]
     [Arguments("%name%")]

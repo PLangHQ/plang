@@ -28,7 +28,7 @@ public partial class @this
             if (!Declares(property) || Written(property, context) is not { Length: > 0 } key) continue;
             var found = await context.App.goal.list.Find(key, Step?.Goal);
             // one picked from the app's goals by its key is also found by its address, a private one's too (`/start#show`)
-            if (!found.Success && Keyed(property) != null && await context.App.goal.Get(key, context) is { Success: true } addressed)
+            if (!found.Success && Keyed(property, context) != null && await context.App.goal.Get(key, context) is { Success: true } addressed)
                 found = addressed;
             yield return (key, found);
         }
@@ -64,7 +64,7 @@ public partial class @this
         foreach (var property in Property)
         {
             if (!Declares(property)) continue;
-            if (Keyed(property) is { IsParent: true } && Written(property, context) == null)
+            if (Keyed(property, context) is { IsParent: true } && Written(property, context) == null)
                 yield return new global::app.error.@this(
                     $"{property.Value?.RawText} picks a goal of the parent's by a variable, and `allow` lists only this app's goals: write the goal's name in the step (`%!app.parent.goal[\"Claude\"]%`)",
                     "ParentGoalNotWritten", 400);
@@ -95,15 +95,14 @@ public partial class @this
     {
         if (Property.FirstOrDefault(Declares)?.Value is not { } item)
             return context.Error<global::app.goal.@this>(new global::app.error.@this($"{Module}.{Name} names no goal to call", "GoalNotNamed", 400));
-        // a name written with a variable in it (`Show%suffix%`) is a text: read as the goal it is declared, it would look
-        // for one
-        if (item is { IsVariable: false, HasVariable: true, RawText: { } text })
-            item = new global::app.type.item.text.@this(text, context.App.type.list[typeof(global::app.type.item.text.@this)]
-                .Kinded(null, item.Type.Template), item.Variable);
         // one of the app's goals picked by a key (`%!app.goal[%name%]%`) is the key's name: read as written, it would look
         // up any goal of the app, and answer whether it is there
-        else if (Keyed(Property.First(Declares)) is { IsParent: false } keyed && (Allow != null || keyed.Index.Inside.Any()))
-            item = keyed.Index.Key;
+        if (Keyed(Property.First(Declares), context) is { IsParent: false } keyed && (Allow != null || keyed.Key.HasVariable))
+            item = keyed.Key;
+        // a name written with a variable in it (`Show%suffix%`) is a text: read as the goal it is declared, it would look
+        // for one
+        else if (item is { IsVariable: false, HasVariable: true, RawText: { } text })
+            item = Text(text, item.Type.Template, item.Variable, context);
         var data = new global::app.data.@this("name", item, context: context);
         var value = await data.Value();
         if (!data.Success || data.Exits) return global::app.data.@this<global::app.goal.@this>.From(data);
@@ -145,25 +144,34 @@ public partial class @this
     private string? Written(global::app.type.property.@this property, global::app.actor.context.@this context)
     {
         if (!property.Variable(context).Any()) return property.Value?.RawText ?? "";
-        if (Keyed(property) is not { } keyed || keyed.Index.Inside.Any()) return null;
-        return keyed.IsParent ? "" : keyed.Index.Key.ToString();
+        if (Keyed(property, context) is not { } keyed || keyed.Key.HasVariable) return null;
+        return keyed.IsParent ? "" : keyed.Key.ToString();
     }
 
     // The key a variable picks one of the app's goals by (`%!app.goal[…]%`), or one of its parent's
-    // (`%!app.parent.goal[…]%`): that path and nothing after the key; null for any other value.
-    private (global::app.type.item.variable.code.Index Index, bool IsParent)? Keyed(global::app.type.property.@this property)
+    // (`%!app.parent.goal[…]%`): that path and nothing after the key; null for any other value. A key is a variable or a
+    // text, and a text may have a variable in it (`["Show%s%"]`), as a name written alone may.
+    private (global::app.type.item.@this Key, bool IsParent)? Keyed(global::app.type.property.@this property,
+        global::app.actor.context.@this context)
     {
-        if (property.Value is not { IsVariable: true, Variable: [var variable] }
+        if (property.Value is not { IsVariable: true, Variable: [var variable] } value
             || variable.Code.Items().Last() is not global::app.type.item.variable.code.Index index) return null;
         var path = variable.Paths.ToList();
         if (path.Count == 0 || variable.Code.CountRaw != path.Count + 1) return null;
-        return path[^1].ToLowerInvariant() switch
-        {
-            "app.goal" => (index, false),
-            "app.parent.goal" => (index, true),
-            _ => null,
-        };
+        var isParent = string.Equals(path[^1], "app.parent.goal", System.StringComparison.OrdinalIgnoreCase);
+        if (!isParent && !string.Equals(path[^1], "app.goal", System.StringComparison.OrdinalIgnoreCase)) return null;
+
+        var key = index.Key;
+        if (key is global::app.type.item.text.@this text
+            && new global::app.type.item.variable.parser.@this(text.ToString(), context.App.type.list).Variable is { Count: > 0 } inside)
+            key = Text(text.ToString(), value.Type.Template, inside, context);
+        return (key, isParent);
     }
+
+    // The text a name written with variables in it is, which its read fills in once.
+    private global::app.type.item.text.@this Text(string text, global::app.type.item.template.kind.@this? template,
+        IReadOnlyList<global::app.type.item.variable.@this> variable, global::app.actor.context.@this context)
+        => new(text, context.App.type.list[typeof(global::app.type.item.text.@this)].Kinded(null, template), variable);
 
     /// <summary>Whether starting this may run a goal, or an action one of its properties holds (a callback, a recovery): a
     /// goal by what its class declares, so a call whose goal isn't filled in yet is one too.</summary>
