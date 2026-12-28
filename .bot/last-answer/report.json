@@ -84,6 +84,48 @@
         "health": "stages 1-2 reviewed; stage 3 and the measurements pending",
         "notes": "next: coder"
       }
+    },
+    {
+      "id": "e92559d2-32e5-4c65-9fe8-40eb1525d2bd",
+      "bot": "coder",
+      "timestamp_end": "2026-12-28T03:14:54Z",
+      "intent": "Build last-answer stages 1 to 3 and the review fixes.",
+      "before": {
+        "assumptions": "No new member on the locked core without a yes.",
+        "risk": "The build may refuse answers the writer cannot repair."
+      },
+      "plan": ".bot/last-answer/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/event",
+            "PLang/app/goal",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/channel/type/stream/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "%!data% on the frame of the goal it was given to"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/list/this.cs",
+            "PLang/app/goal/step/action/list/this.Route.cs",
+            "PLang/app/goal/step/this.Validate.cs",
+            "PLang/app/module/assert"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "what the build refuses; the builder measures it"
+        }
+      ],
+      "after": {
+        "status": "Two parts wait for Ingi: before.Start, Key",
+        "health": "C# sweep: one older red and three Key rows",
+        "notes": "timestamp_start was not recorded. The gate and the plang tests have not run since stage 1."
+      }
     }
   ]
 }
