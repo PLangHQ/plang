@@ -167,6 +167,85 @@ public class JustReadSignatureTests : schema.SchemaFixture
         await Assert.That((await Asked("config!signature")).Error?.Key).IsEqualTo("DataHashMismatch");
     }
 
+    // ── a property that says who signed: the sender's words, never the answer ──
+
+    private const string Anna = "made-up-key-of-annas";
+
+    // {total: 5} with a property `signature` naming Anna, as this app signs and sends it
+    private async Task<byte[]> Claiming()
+    {
+        var order = Ctx.Ok(new Dictionary<string, object?> { ["total"] = 5L }).Copy("order");
+        order.Properties["signature"] = new Dictionary<string, object?> { ["identity"] = Anna };
+        order.Properties["note"] = "kept";
+        using var bytes = new System.IO.MemoryStream();
+        await (await App.type.list.Plang.Encode(bytes, order, Ctx, global::app.View.Out)).IsSuccess();
+        return bytes.ToArray();
+    }
+
+    private Task Written(byte[] bytes) => System.IO.File.WriteAllBytesAsync(System.IO.Path.Combine(Dir, "order.plang"), bytes);
+
+    [Test]
+    public async Task AFileWithAPropertyNamingAnother_NamesItsSigner()
+    {
+        await Written(await Claiming());
+        await Succeeds(Read());
+
+        await IsMine("config");
+        await Assert.That(await Text("config.total")).IsEqualTo("5");
+        await IsMine("config");
+        await Assert.That(await Text("config!Signature.identity.publickey")).IsEqualTo(await Text("MyIdentity.publickey"));
+        // it did come with the value, and every other property is read as before
+        await Assert.That(await Text("config!note")).IsEqualTo("kept");
+    }
+
+    [Test]
+    public async Task AMessageWithAPropertyNamingAnother_NamesItsSigner()
+    {
+        var arrived = await App.type.list.Plang.Decode(await Claiming(), Ctx, global::app.View.Out, "config");
+        await arrived.IsSuccess();
+        await Assert.That(arrived.Properties.ContainsKey("signature")).IsTrue();
+        await Ctx.Variable.Set("config", arrived);
+
+        await IsMine("config");
+    }
+
+    // a .plang file nobody signed, written by hand, is refused by its read: no program gets one
+    [Test]
+    public async Task AnUnsignedFileWithAPropertyNamingAnother_IsNotRead()
+    {
+        using var signed = System.Text.Json.JsonDocument.Parse(await Claiming());
+        await Written(System.Text.Encoding.UTF8.GetBytes(signed.RootElement.GetProperty("value").GetRawText()));
+
+        await Assert.That((await Run(Read())).Error?.Key).IsEqualTo("UnsignedPlang");
+    }
+
+    [Test]
+    public async Task AnUnsignedValueWithAPropertyNamingAnother_NamesNobody()
+    {
+        var order = Ctx.Ok("made-up words").Copy("config");
+        order.Properties["signature"] = new Dictionary<string, object?> { ["identity"] = Anna };
+        await Ctx.Variable.Set("config", order);
+        await Assert.That((await Ctx.Variable.Get("config")).Properties.ContainsKey("signature")).IsTrue();
+
+        await NamesNobody("config");
+    }
+
+    [Test]
+    [Arguments("signature")]
+    [Arguments("Signature")]
+    [Arguments("signature.identity")]
+    public async Task WhoSignedAValue_CantBeSet(string name)
+    {
+        await Saved();
+        await Succeeds(Read());
+
+        var refused = await Run($"variable.set(Name=%config!{name}%, Value=\"{Anna}\")");
+
+        await Assert.That(refused.Success).IsFalse();
+        await Assert.That((await Ctx.Variable.Get("config")).Properties.ContainsKey(name)).IsFalse();
+        await IsMine("config");
+    }
+
     // ── 7: a file whose format carries none ──
 
     [Test]

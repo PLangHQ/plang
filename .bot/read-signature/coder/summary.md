@@ -12,6 +12,8 @@ else had used `%config%`. Now it says who signed the file, right after the read.
   every later use, so the nonce is counted once). Nothing lands on the variable. A read that fails is the ask's error.
 - `PLang/app/type/item/file/this.cs` `Fact`: a file of another format than plang's isn't read to say it has none.
 - `PLang/app/type/item/source.cs` `Fact`: raw characters aren't opened because somebody asked who signed them.
+- Decision 4, in `Property.cs`: a property named `signature` came from whoever sent the value, so it never answers
+  `!signature`, and `set %x!signature% = …` is refused (`VariableNotWritable`).
 - `docs/modules/signing.md`, `doc/identity-and-signing.md`: the advice to use the value first is gone.
 
 No new member anywhere; `data.Signature` is as it was.

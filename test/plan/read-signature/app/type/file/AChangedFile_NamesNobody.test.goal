@@ -4,6 +4,6 @@ AChangedFile_NamesNobody
 - save %order% to 'changed.plang'
 - read file 'changed.plang', write to %config%
 - set %config.total% = 9
-- assert %config!signature% is null
+- assert %config!signature% is empty
 - assert %config.total% equals 9
 - delete file 'changed.plang'
