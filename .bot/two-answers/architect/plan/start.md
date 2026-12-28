@@ -21,7 +21,7 @@ Bugs where a step gives a wrong result, or loses something, and says nothing. Mo
 | 4 | a date or a number inside a value, on a machine set to Icelandic | written `1,5`, read back as 15 (read) | the same number, whatever the machine's language | `type/format/value/reader.cs`, `Str`: the comment says invariant, the code isn't |
 | 5 | an llm step that raises its token limit, with a cached answer | the short answer comes back from the cache (read) | asked again | `module/llm/code/OpenAi.cs`, `ComputeCacheKey` leaves out `max_completion_tokens` and `top_p` |
 | 6 | `verify %file% hash "<hex>"`, the right one | false, no error (run) | true | `module/crypto/code/Default.cs`: reads base64 alone, where `hash.Create` reads all three forms |
-| 7 | `set %x% = %text% as text, maxlength 1`, an emoji in it | half a character (run) | whole characters, counted as `length` counts them | `type/item/text/this.cs`, `MaxLength` |
+| 7 | `%text.maxlength(1)%`, an emoji first in it | half a character (run) | whole characters, counted as `length` counts them | `type/item/text/this.cs`, `MaxLength` |
 | 8 | `as image/gif strict`, a png | refused at the first read, taken at the next (run) | refused each time | `type/item/image/this.cs` keeps the bytes before it checks them |
 | 9 | `if 'https://…' exists`, an address that redirects | no, while `read` follows it (read) | yes, as `read` | `type/item/path/http/this.cs`, `Exists` and `Stat` go past `Send` |
 | 10 | `get https://…` with a size limit | the whole answer is taken, then refused (run); a stream with no newline has no limit (read) | stopped at the limit | `module/http/code/Default.cs` |
