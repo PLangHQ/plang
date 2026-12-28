@@ -471,7 +471,7 @@ public class ScopeTests
     [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\") }")]
     [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%)", " variable.set(Name=%x%, Value=\"abc\")", "output.write(Data=\"b\")")]
     [Arguments("variable.set(Name=%x%, Value=5)", "loop.foreach(Collection=%rows%); variable.set(Name=%x%, Value=\"abc\")")]
-    [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\") }; condition.else() { list.range(From=1, To=%x%) }")]
+    [Arguments("variable.set(Name=%x%, Value=5)", "condition.if(Left=%a%) { variable.set(Name=%x%, Value=\"abc\") }; condition.else() { list.range(From=1, To=%x%); output.write(Data=%!data%) }")]
     public async Task WhatABodySets_IsNotKnownAfterIt(params string[] steps)
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
