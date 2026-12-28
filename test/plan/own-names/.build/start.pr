@@ -1,0 +1,105 @@
+{
+  "name": "Start",
+  "comment": "own-names: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/own-names/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/own-names/app/data/APlangNameIsNotWritten",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a name plang answers for a value isn't written: the step is the error, and plang's answer stands",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/own-names/app/data/APlangNameIsNotWritten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/own-names/app/variable/APropertyOnAText_IsKept",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a property set on a text is kept",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/own-names/app/variable/APropertyOnAText_IsKept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/own-names/app/variable/APropertyOnANumber_IsKept",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "and on a number",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/own-names/app/variable/APropertyOnANumber_IsKept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/own-names/app/type/file/ANoteOnAFile_NamesNobody",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "a note put on a file just read is a change, so nobody signed it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/own-names/app/type/file/ANoteOnAFile_NamesNobody"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "e5dc71facd0ef3b9601c49257e73c7d9afa240817cd7af4b0445453945930ea5"
+}

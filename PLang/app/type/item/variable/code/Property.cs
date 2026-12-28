@@ -3,10 +3,10 @@ namespace app.type.item.variable.code;
 /// <summary>
 /// A member: <c>.address</c>, <c>."key.with.dots"</c> — the value navigates itself by name. A name
 /// starting with <c>!</c> (<c>!cost</c>, <c>!type</c>, <c>!path</c>) reads the binding instead of
-/// the value's content: its Properties, then Data's own members, then the value's members, then the
-/// value's members that need the asker's context — whether <c>cost</c> is a Property is only known
-/// at run, so that order is this step's own lookup. Who signed the value (<c>!signature</c>) is never a
-/// Property's to say, and isn't written.
+/// the value's content: what plang says of it (Data's own members, the value's facts, the facts of what
+/// it came from), then its Properties — whether <c>cost</c> is a Property is only known at run, so that
+/// order is this step's own lookup. A name plang has an answer for isn't written. Who signed the value
+/// (<c>!signature</c>) is never a Property's to say.
 /// </summary>
 public sealed class Property : Hop
 {
@@ -49,24 +49,46 @@ public sealed class Property : Hop
 
         if (IsSignature) return await Signature(previous);
 
+        var fact = await Fact(previous);
+        if (fact != null && IsAnswer(fact)) return fact;
+        // the properties came with the value, from whoever sent it, so they answer only what plang has nothing for
         var key = Name[1..];
-        if (previous.Properties.ContainsKey(key))
+        if (previous.HasProperties && previous.Properties.ContainsKey(key))
             return new global::app.data.@this(key, previous.Properties[key], parent: previous);
 
-        // Data's own members (Name, Type, Error, Success, …), then a subclass's.
+        return fact ?? previous.Context?.NotFound(key) ?? context.NotFound(key);
+    }
+
+    // What plang says of the value under this name, the first that holds something: Data's own members (Name, Type,
+    // Error, Success, …), a fact about the thing the value is (a file's !path, !size, !kind; a url's !host), never its
+    // content's, then a fact of what it came from (a read file the use narrowed to the dict it parses to). One that is
+    // there and holds nothing answers its null when nothing after it does; a name plang has nothing for, null.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(global::app.data.@this previous)
+    {
+        var key = Name[1..];
+        global::app.data.@this? empty = null;
         var member = typeof(global::app.data.@this).GetProperty(key, Public)
                      ?? previous.GetType().GetProperty(key, Public);
         if (member != null)
-            return new global::app.data.@this(key, member.GetValue(previous), parent: previous);
-
-        // A fact about the thing the value is — a reference's own (a file's !path, !size, !kind; a url's !host), never
-        // its content's. A plain value has none: its members are read with a dot.
-        if (await previous.Peek().Fact(key, previous) is { } fact) return fact;
-        // then a fact of what the value came from — a read file the use narrowed to the dict it parses to
-        if (await previous.Peek().history.Fact(key, previous) is { } origin) return origin;
-
-        return previous.Context?.NotFound(key) ?? context.NotFound(key);
+        {
+            var value = member.GetValue(previous);
+            // a Data is never a value: the one a value sits in is itself the answer
+            var data = value as global::app.data.@this ?? new global::app.data.@this(key, value, parent: previous);
+            if (IsAnswer(data)) return data;
+            empty = data;
+        }
+        if (await previous.Peek().Fact(key, previous) is { } fact)
+        {
+            if (IsAnswer(fact)) return fact;
+            empty ??= fact;
+        }
+        return await previous.Peek().history.Fact(key, previous) ?? empty;
     }
+
+    // Whether `fact` settles the name: it holds something, or says why it can't be had (an error, a question that waits).
+    // A question holds nothing, so it is known by what it is; `Exits` would make the fact's type on every read.
+    private bool IsAnswer(global::app.data.@this fact)
+        => !fact.Success || !fact.Peek().IsNull || fact.Peek() is global::app.IExitsGoal;
 
     // Who signed the value: the binding's own signature, else, for content nobody has used yet, the reference's to say.
     // Never the properties, which came with the value from whoever sent it, nor what the value came from: a value
@@ -108,6 +130,10 @@ public sealed class Property : Hop
                 $"%{parent.Name}!signature% can't be written: only signing a value says who signed it (`sign %{parent.Name}%`)", "VariableNotWritable", 400));
         if (!parent.IsInitialized)
             return context.Error(new global::app.error.VariableNotFound(parent.Name));
+        // it could never be read back
+        if (await Fact(parent) is { } fact && IsAnswer(fact))
+            return context.Error(new global::app.error.@this(
+                $"%{parent.Name}{Name}% can't be written: plang says what it is", "VariableNotWritable", 400));
 
         try
         {

@@ -1,0 +1,34 @@
+{
+  "branch": "own-names",
+  "sessions": [
+    {
+      "id": "8113df1b-d393-4740-9191-b0b8d3d100ba",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T22:57:56Z",
+      "timestamp_end": "2026-12-28T23:13:28Z",
+      "intent": "What plang says about a value comes before its properties",
+      "before": { "assumptions": "The order of the read turns, and the write opens the value first", "risk": "Opening a raw answer for a name it has no fact for" },
+      "plan": ".bot/own-names/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang/app/type/item/variable/code", "PLang/app/type/item/content/this.cs", "PLang/app/type/item/source.cs", "PLang/app/data/Properties.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "One private Fact on the hop, asked by the read and the write; a property lands on what the binding carries" },
+        { "paths": ["PLang.Tests/Modules/App/Modules/variable/PlangAnswersFirstTests.cs", "test/plan/own-names"], "type": "create", "category": "test", "confidence": "high" },
+        { "paths": ["Documentation/v0.2/variables.md", "doc/variables.md"], "type": "modify", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+    },
+    {
+      "id": "3f1b7a92-6c4d-4e08-b9d5-2a81c0f6e743",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T23:14:00Z",
+      "timestamp_end": "2026-12-28T23:45:00Z",
+      "intent": "The one code review of own-names, at c3dcc04ef",
+      "before": { "assumptions": "A property lands on what the variable carries", "risk": "A lost or shared property, and bytes on a ! read" },
+      "plan": ".bot/own-names/codeanalyzer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang/app/type/item", "PLang/app/data"], "type": "review", "category": "code", "confidence": "high", "context": "Race probes, byte comparison with the parent, mutations and two tried fixes, all reverted" },
+        { "paths": [".bot/own-names/codeanalyzer/v1/report.md", ".bot/own-names/codeanalyzer/v1/verdict.json"], "type": "create", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "fail", "health": "Two fixes, one question", "notes": "Coder next" }
+    }
+  ]
+}

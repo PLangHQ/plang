@@ -109,7 +109,11 @@ public sealed class Variable : Hop
     {
         var data = await Start(null, context);
         if (!data.Success) return data;
-        if (ReferenceEquals(context.Variable.Peek(Name), data)) return await Next!.Write(data, value, context, binding: true);
+        if (ReferenceEquals(context.Variable.Peek(Name), data))
+        {
+            var opened = await Opened(data, context);
+            return opened.Success ? await Next!.Write(opened, value, context, binding: true) : opened;
+        }
         if (!data.IsInitialized || data.Peek().IsNull || !Next!.IsInto) return context.Variable.Unwritable(Name, data);
         return await Next.Write(data, value, context);
     }
@@ -127,9 +131,30 @@ public sealed class Variable : Hop
         global::app.data.@this? parent, object? value, global::app.actor.context.@this context)
         => await context.Variable.Set(Name, value);
 
-    /// <summary>The binding a write further in starts from, for a binding made again (not <see cref="Stands"/>): what
-    /// the name holds where a write to it lands, nothing stored when it holds nothing (the write makes the dict,
-    /// <see cref="IsBirth"/>, and stores it whole).</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(global::app.actor.context.@this context)
-        => Next!.IsInto ? context.Variable.Landed(Name) : await Start(null, context);
+    /// <summary>The binding a write further in, or onto the binding itself (<c>!note</c>), starts from, for a binding made
+    /// again (not <see cref="Stands"/>): what the name holds where a write to it lands, nothing stored when it holds
+    /// nothing (the write makes the dict, <see cref="IsBirth"/>, and stores it whole). Content nobody has read is opened
+    /// first.</summary>
+    internal System.Threading.Tasks.ValueTask<global::app.data.@this> Binding(global::app.actor.context.@this context)
+        => Opened(context.Variable.Landed(Name), context);
+
+    // `data` with its content read, as any use reads it: what came with it (its signature, its properties) is on it
+    // before a write that changes it. A value already read answers itself.
+    private System.Threading.Tasks.ValueTask<global::app.data.@this> Opened(global::app.data.@this data,
+        global::app.actor.context.@this context)
+        => data.Success && data.Peek() is source or content.@this ? Open(data, data.Peek(), context) : new(data);
+
+    // Read through a Data of its own, so a read that fails is the write's answer and the variable stays as it was.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Open(global::app.data.@this data,
+        global::app.type.item.@this item, global::app.actor.context.@this context)
+    {
+        var read = data.Copy(context);
+        // what it carries is one, whoever writes to it meanwhile
+        read.Attachment = data.Carried;
+        await read.Value();
+        if (!read.Success) return read;
+        // read by another meanwhile: what it holds now is newer than this read
+        if (ReferenceEquals(data.Peek(), item)) data.Carry(read);
+        return data;
+    }
 }

@@ -348,14 +348,27 @@ public class source : @this
     }
 
     /// <summary>A fact read with <c>!</c> needs the content, as navigation does: its value is read, the Data keeping
-    /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>). Who signed it isn't read for: raw
-    /// characters carry no signature, the Data they arrived in does.</summary>
+    /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>). It is read only for a fact its type
+    /// has (<see cref="Tells"/>). Who signed it isn't read for: raw characters carry no signature, the Data they arrived in
+    /// does.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
-        if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase)) return null;
+        if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase)
+            || !await Tells(key, parent)) return null;
         var value = await parent.Value();
         if (!parent.Success || value is source) return null;
         return await value.Fact(key, parent);
+    }
+
+    // Whether reading the content is worth it for the fact `key`: a reference's facts are the reference's to say, another
+    // type has it when an empty value of it answers (a dict's `key`). A type that doesn't tell what is in it (`item`)
+    // is read only when nothing that came with the value has the name.
+    private async System.Threading.Tasks.ValueTask<bool> Tells(string key, global::app.data.@this parent)
+    {
+        if (Type.ClrType is not { } type || type == typeof(global::app.type.item.@this))
+            return !parent.HasProperties || !parent.Properties.ContainsKey(key);
+        return typeof(content.@this).IsAssignableFrom(type)
+            || await Type.Empty(parent.Context).Fact(key, parent) is not null;
     }
 
     // What it stands for, read when the one writing it out opened it, per context that opened it: a source is shared
