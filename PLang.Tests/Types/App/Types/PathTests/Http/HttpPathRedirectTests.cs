@@ -80,6 +80,46 @@ public class HttpPathRedirectTests
         await Assert.That((await result.Value())?.ToString()).IsEqualTo("target-body");
     }
 
+    // whether something is there, and what, is asked where the address leads, as a read is, and with a HEAD all the way
+    [Test]
+    [Arguments(302)]
+    [Arguments(303)]
+    public async Task Redirect_IsFollowed_WhenAskedWhatIsThere(int status)
+    {
+        using var server = new HttpTestServer();
+        var (_, context) = MakeApp();
+        var target = server.MapStoredBody(System.Text.Encoding.UTF8.GetBytes("target-body"));
+        var origin = server.MapRedirect(status, target);
+        var nowhere = server.MapRedirect(status, server.NewResourceUrl());
+        await context.App.Give(context.Url(server.BaseAddress + "**"));
+
+        var there = await context.Url(origin).Exists(context);
+        await there.IsSuccess();
+        await Assert.That((await there.Value())!.Value).IsTrue();
+        await Assert.That((await (await context.Url(nowhere).Exists(context)).Value())!.Value).IsFalse();
+
+        var stat = (await (await context.Url(origin).Stat(context)).Value())!;
+        await Assert.That(stat.Exists).IsTrue();
+        await Assert.That(stat.Size!.Value).IsEqualTo(11);
+        await Assert.That((await (await context.Url(nowhere).Stat(context)).Value())!.Exists).IsFalse();
+        await Assert.That(server.Requests.All(request => request.Method == "HEAD")).IsTrue();
+    }
+
+    // an address it leads to that isn't allowed is the answer, never a no
+    [Test]
+    public async Task Redirect_WhereItMayNotGo_IsRefused_WhenAskedWhatIsThere()
+    {
+        using var server = new HttpTestServer();
+        var (_, context) = MakeApp();
+        var origin = server.MapRedirect(302, server.MapStoredBody([1]));
+        await Grant(context, origin);
+        context.Actor!.Channel.Register(new CannedAnswerChannel(context.Actor!.Channel, "n"));
+
+        var exists = await context.Url(origin).Exists(context);
+        await exists.IsFailure();
+        await Assert.That(exists.Error!.Key).IsEqualTo("PermissionDenied");
+    }
+
     [Test]
     public async Task Redirect_ToUnsupportedScheme_RejectedTypedError()
     {
