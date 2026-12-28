@@ -1,3 +1,5 @@
 # tester summary — allow-list
 
-**Version:** v1. **Verdict:** FAIL: 8 new reds. Details in `v1/result.md`.
+**Version:** v2. **Verdict:** PASS. Details in `v2/result.md`.
+
+v1 found 8 new reds; fixed. One build warning gives advice that cannot work.

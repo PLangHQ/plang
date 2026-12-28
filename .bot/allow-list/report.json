@@ -137,6 +137,28 @@
         "notes": "root request +12 KB over parent, unexplained by measurement"
       },
       "timestamp_end": "2026-12-28T19:14:00Z"
+    },
+    {
+      "id": "52697308-912d-41c0-9109-147ecfcfbd05",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T19:27:32Z",
+      "timestamp_end": "2026-12-28T19:27:32Z",
+      "intent": "allow-list: gate again and the two new cases",
+      "plan": ".bot/allow-list/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/allow-list/tester/v2/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, live llm, parent and child apps"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
     }
   ]
 }

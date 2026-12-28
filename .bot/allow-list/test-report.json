@@ -1,12 +1,12 @@
 {
   "tester": "tester",
   "branch": "allow-list",
-  "timestamp": "2026-12-28T18:50:05Z",
-  "tested_version": "v1",
+  "timestamp": "2026-12-28T19:27:32Z",
+  "tested_version": "v2",
   "test_run": {
     "csharp": {
-      "total": 11126,
-      "failed": 10
+      "total": 11135,
+      "failed": 1
     },
     "plang": {
       "total": 443,
@@ -17,26 +17,14 @@
   },
   "findings": [
     {
-      "id": 1,
-      "severity": "critical",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/sensitive/SensitiveLeavingTests.cs",
-      "code_file": "PLang/app/module/goal/call.cs",
-      "issue": "6 tests that call by variable now stop with AllowMissing",
-      "impact": "red gate",
-      "suggestion": "add allow or rule the case"
-    },
-    {
-      "id": 2,
-      "severity": "major",
+      "id": 3,
+      "severity": "minor",
       "type": "edge-case",
-      "test_file": "PLang.Tests/Runtime/App/Context/ItemsHoldNoContextTests.cs",
-      "code_file": "PLang/app/goal/pattern/this.cs",
-      "issue": "goal.pattern declares a context field",
-      "impact": "breaks the rule that no item holds context",
-      "suggestion": "take the context per call"
+      "issue": "build warns AllowMissing and says add allow for a started plangs goal named by a variable, which allow cannot fix",
+      "impact": "misleading advice",
+      "suggestion": "warn with the runs words"
     }
   ],
-  "verdict": "needs-fixes",
-  "summary": "8 new reds; developer cases hold."
+  "verdict": "approved",
+  "summary": "v1 reds fixed; new cases hold."
 }
