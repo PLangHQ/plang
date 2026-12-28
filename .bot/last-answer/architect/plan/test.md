@@ -30,16 +30,16 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 22 | A run saved inside Check, called by a real event, and gone on in a new app reads the same `%!data%` there | red: the event, saved and gone on, has no `path` | C# |
 | 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | red: the last answer, both | C# |
 | 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | red: `%!data%` is the event, it has no `age` | plang |
-| 50 | `ask llm %!data%, validate with Check, on error call Fix, then retry`: after Check has run steps of its own, the retry sends what the first try sent | | C# |
-| 51 | First in a validator, `%!data%` is the answer it judges; the program's own is as it was after the step's failure | | C# |
-| 52 | A tool the model calls, and the goal on a tool call, have a `%!data%` of their own: first the arguments, and what the goal is handed | | C# |
-| 53 | A request's goal for each chunk, and for progress: first in it, `%!data%` is the chunk or the progress, and the program's own is as it was | | C# |
-| 54 | `call CheckAll item=%!data%, on error call Fix, then retry`, where CheckAll has steps of its own and fails once: the second try gets the same item | | C# |
-| 55 | A goal's answers never reach its caller's `%!data%` while it runs, whoever started it: a step, a template's `callGoal`, a page in PlangOS's shell | | C# |
-| 56 | `run program …, on output call X`: first in X, `%!data%` is the line | | C# |
+| 50 | `ask llm %!data%, validate with Check, on error call Fix, then retry`: after Check has run steps of its own, the retry sends what the first try sent | red: the retry sends what the validator's last step answered | C# |
+| 51 | First in a validator, `%!data%` is the answer it judges; the program's own is as it was after the step's failure | red: the validator reads the program's, and its answers stay there | C# |
+| 52 | A tool the model calls, and the goal on a tool call, have a `%!data%` of their own: first the arguments, and what the goal is handed | red: both read the program's | C# |
+| 53 | A request's goal for each chunk, and for progress: first in it, `%!data%` is the chunk or the progress, and the program's own is as it was | red: the goal reads the program's, and overwrites it | C# |
+| 54 | `call CheckAll item=%!data%, on error call Fix, then retry`, where CheckAll has steps of its own and fails once: the second try gets the same item | red: the second try gets another item | C# |
+| 55 | A goal's answers never reach its caller's `%!data%` while it runs, whoever started it: a step, a template's `callGoal`, a page in PlangOS's shell | red: a step's goal and a template's both leave their answers | C# |
+| 56 | `run program …, on output call X`: first in X, `%!data%` is the line | green | C# |
 | 57 | `read a.txt`, then `save %!data%` to a place that waits for a permission: saved, resumed in a new app and answered yes, the file holds what `a.txt` holds | | C# |
 | 58 | A run saved while the goal's last answer is a running program that no variable holds: the save fails as it does for a variable, and the error names `%!data%` and what it held | | C# |
-| 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | | C# |
+| 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | red: the parameter is still there after the remove | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 

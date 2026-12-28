@@ -32,4 +32,20 @@ public class CalledGoalDataTests : variable.NeverSetFixture
         // what it was called with, a dict, here with nothing in it
         await Assert.That(await Held("seen")).IsEqualTo("<{}>");
     }
+
+    // ── 59: a goal's own parameter, removed ──
+
+    [Test]
+    public async Task AParameterAGoalRemoved_IsGone_AndTheCallersOfThatNameIsNeverFound()
+    {
+        await Goal("Sub", "variable.remove(Name=%order%)", "output.write(Data=\"removed;\")", "output.write(Data=%order%)");
+        Listen();
+
+        var result = await Run("variable.set(Name=%order%, Value=\"the-callers-order\")",
+            "goal.call(Name=\"Sub\", Parameter=[{order: \"the-parameter\"}])");
+
+        await Assert.That(Output).Contains("removed;").And.DoesNotContain("the-callers-order").And.DoesNotContain("the-parameter");
+        await Stops(result, "%order%");
+        await Assert.That(await Held("order")).IsEqualTo("the-callers-order");
+    }
 }
