@@ -1,0 +1,17 @@
+/ two-answers: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/two-answers/architect/plan/start.md.
+Start
+/ append adds after what is there
+- call /plan/two-answers/module/file/append/AddedAfterWhatIsThere
+/ a file that isn't there is made
+- call /plan/two-answers/module/file/append/TheFileIsMadeWhenItIsNotThere
+/ two appends in a row give one word: nothing is added between them
+- call /plan/two-answers/module/file/append/TwiceInARowIsOneWord
+/ append line twice gives two lines
+- call /plan/two-answers/module/file/append/AppendLineTwiceIsTwoLines
+/ a dash said to go before what is added is written between
+- call /plan/two-answers/module/file/append/ADashBeforeWhatIsAdded
+/ adding a variable to the end of a file appends it
+- call /plan/two-answers/module/file/append/AddToTheEndOfAFile
+/ save still replaces what the file holds
+- call /plan/two-answers/module/file/append/SaveStillReplacesWhatIsThere

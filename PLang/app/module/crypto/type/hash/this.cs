@@ -55,16 +55,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// itself (<c>hash/kind/sha256</c>, <c>hash/kind/keccak256</c>).</summary>
     internal static @this Of(byte[] bytes, kind.@this algorithm) => new(algorithm.Digest(bytes), algorithm);
 
-    /// <summary>
-    /// Parse a base64 digest into a <c>hash</c> of the given algorithm. The
-    /// byte↔base64 conversion lives here (OBP — it's hash behavior), so callers
-    /// like <c>crypto.verify</c> compare digests through the type rather than
-    /// reaching for <c>Convert.FromBase64String</c> themselves. Throws
-    /// <see cref="System.FormatException"/> on invalid base64.
-    /// </summary>
-    public static @this FromBase64(string base64, kind.@this? algorithm)
-        => new(System.Convert.FromBase64String(base64), algorithm);
-
     /// <summary>This is the digest of a secret's mask, bare or as json writes it (quoted): it was made from a secret as it
     /// shows, so it is the same for every one and matches none.</summary>
     internal bool IsMask => Algorithm is { } algorithm

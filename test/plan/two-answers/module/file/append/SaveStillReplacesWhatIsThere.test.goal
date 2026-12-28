@@ -1,0 +1,5 @@
+SaveStillReplacesWhatIsThere
+- save "made-up first" to 'replaced.txt'
+- save "made-up second" to 'replaced.txt'
+- read 'replaced.txt', write to %content%
+- assert %content% equals "made-up second"

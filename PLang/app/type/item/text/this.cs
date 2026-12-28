@@ -366,12 +366,20 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>Every <paramref name="old"/> replaced by <paramref name="new"/>.</summary>
     [LlmBuilder] public @this Replace(@this old, @this @new) => new(_value.Replace(old._value, @new._value), Type.Family);
 
-    /// <summary>At most <paramref name="max"/> characters, "..." marking a cut; 0 is no limit.</summary>
+    /// <summary>At most <paramref name="max"/> characters, counted as <see cref="Length"/> counts them, "..." marking a
+    /// cut; 0 is no limit.</summary>
     [LlmBuilder]
     public @this MaxLength(global::app.type.item.number.@this max)
     {
         var limit = max.Clr<int>();
-        return limit <= 0 || _value.Length <= limit ? this : new(_value[..limit] + "...", Type.Family);
+        if (limit <= 0 || _value.Length <= limit) return this;
+        int count = 0, end = 0;
+        foreach (var rune in _value.EnumerateRunes())
+        {
+            if (count++ == limit) return new(_value[..end] + "...", Type.Family);
+            end += rune.Utf16SequenceLength;
+        }
+        return this;
     }
 
     /// <summary>The lines matching <paramref name="pattern"/> — each <c>line number: line</c> — with <paramref name="lines"/>

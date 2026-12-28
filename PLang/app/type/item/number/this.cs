@@ -226,15 +226,20 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if ((target == typeof(int) || target == typeof(long) || target == typeof(short)
              || target == typeof(byte) || target == typeof(sbyte) || target == typeof(uint)
              || target == typeof(ulong) || target == typeof(ushort) || target == typeof(BigInteger))
-            && Cat != Category.Integer && AsDecimalLossy() % 1m != 0m)
-            throw new global::app.error.AppException(
-                $"Number {ToString()} has a fractional part and cannot convert to {target.Name} — round it first (math.round / math.floor).",
-                "FractionalToInteger", 400);
+            && HasFraction) throw Fractional();
         return ClrConvert(_value, target);
     }
 
-    // The widest lossy carrier for the fraction check only — never returned.
-    private decimal AsDecimalLossy() => Cat == Category.Decimal ? AsDecimal() : (decimal)AsDouble();
+    private bool HasFraction => Cat switch
+    {
+        Category.Integer => false,
+        Category.Decimal => AsDecimal() % 1m != 0m,
+        _ => double.IsFinite(AsDouble()) && AsDouble() % 1d != 0d,
+    };
+
+    private global::app.error.AppException Fractional() => new(
+        $"Number {ToString()} has a fractional part, and a whole number is needed — round it first (math.round / math.floor).",
+        "FractionalToInteger", 400);
 
     // Explicit OUT — narrowing throws on failure, never silent corruption.
     public static explicit operator int(@this n) => n.ToInt32();
@@ -274,14 +279,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     // ---- Public typed conversions ----
 
-    public int ToInt32() => Cat switch
+    /// <summary>A whole number; one with a fraction is refused, never cut.</summary>
+    public int ToInt32() => HasFraction ? throw Fractional() : Cat switch
     {
         Category.Integer => checked((int)AsBigInteger()),
         Category.Decimal => checked((int)AsDecimal()),
         _ => double.IsNaN(AsDouble()) || double.IsInfinity(AsDouble()) ? throw NotFinite("int") : checked((int)AsDouble()),
     };
 
-    public long ToInt64() => Cat switch
+    /// <inheritdoc cref="ToInt32()"/>
+    public long ToInt64() => HasFraction ? throw Fractional() : Cat switch
     {
         Category.Integer => checked((long)AsBigInteger()),
         Category.Decimal => checked((long)AsDecimal()),

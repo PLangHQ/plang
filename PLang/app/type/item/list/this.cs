@@ -519,7 +519,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         if (!int.TryParse(key, out var idx) || idx < 0 || idx >= CountRaw)
             return new(context.Error(new global::app.error.@this(
-                $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not numeric", "CannotSetChild", 400)));
+                $"cannot set '[{key}]' on a list of {CountRaw} — index out of range or not a whole number", "CannotSetChild", 400)));
         var changed = Put(idx, value);
         return Type.IsShaped ? Shaped(changed, value, context) : new(context.Ok(changed));
     }
@@ -862,10 +862,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         actor.context.@this context)
     {
         // compared as a plain number, which any index fits in: a number of plang's is made of each side otherwise
-        if (index.ToDouble() is not (>= 0 and var at) || at >= CountRaw) return OutOfRange(index, context);
+        if (index.ToDouble() is not (>= 0 and var place) || place >= CountRaw) return OutOfRange(index, context);
+        var at = index.ToInt32();
         var item = await value.Value();
-        if (!Type.Takes(item)) return await new global::app.type.schema.make.@this(context).Set(this, (int)at, value);
-        return context.Ok(SetAt((int)at, new Data(value.Name, item, value.Type, context: context)));
+        if (!Type.Takes(item)) return await new global::app.type.schema.make.@this(context).Set(this, at, value);
+        return context.Ok(SetAt(at, new Data(value.Name, item, value.Type, context: context)));
     }
 
     /// <summary>The list without the element at <paramref name="at"/> when one is given (-1 is none) — outside the

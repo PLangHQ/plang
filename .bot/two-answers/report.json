@@ -1,0 +1,216 @@
+{
+  "branch": "two-answers",
+  "sessions": [
+    {
+      "id": "8464fd20-cae6-428d-a132-f04755fa2648",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T13:35:41Z",
+      "timestamp_end": "2026-12-28T13:38:00Z",
+      "intent": "Write file.append's six plang tests",
+      "before": {
+        "assumptions": "the action does not exist yet",
+        "risk": "low"
+      },
+      "plan": ".bot/two-answers/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/two-answers/module/file/append",
+            "test/plan/two-answers/start.goal",
+            ".gitignore"
+          ],
+          "type": "create",
+          "category": "test"
+        }
+      ],
+      "after": {
+        "status": "written, not built or run",
+        "health": "unknown",
+        "notes": "waits for file.append and the builder"
+      }
+    },
+    {
+      "id": "7a836ec3-211b-4f60-9592-a983f46ed748",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T13:32:00Z",
+      "timestamp_end": "2026-12-28T14:20:00Z",
+      "intent": "Items 1 to 11 of the plan, each with its test seen red first",
+      "before": {
+        "assumptions": "items marked read may not happen: struck when their test is green",
+        "risk": "locked core: behaviour only"
+      },
+      "plan": ".bot/two-answers/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/file/append.cs",
+            "PLang/app/channel/type/file/this.cs",
+            "PLang/app/type/item/path/this.Operations.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "file.append; decisions 5 and 6"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a folder moved to another disk"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/number/this.cs",
+            "PLang/app/type/item/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a fraction is refused where a whole number is needed"
+        },
+        {
+          "paths": [
+            "PLang/app/module/llm/code/OpenAi.cs",
+            "PLang/app/module/crypto/code/Default.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/image/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "items 5 to 8"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "items 9 to 11"
+        },
+        {
+          "paths": [
+            ".bot/two-answers/architect/plan/start.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "item 4 struck: green on the code as it was"
+        }
+      ],
+      "after": {
+        "status": "items 1 to 3 and 5 to 11 done, 4 struck",
+        "health": "see .bot/two-answers/coder/summary.md",
+        "notes": "append to a .json is an error until json-append (decision 7)"
+      }
+    },
+    {
+      "id": "8ea5ccdf-4aab-4bc4-bec3-b342bbea4a96",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T14:16:32Z",
+      "timestamp_end": "2026-12-28T14:16:32Z",
+      "intent": "Document two-answers",
+      "plan": ".bot/two-answers/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules",
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    },
+    {
+      "id": "e7764b1a-57fa-4224-9e39-0e2b4bcaa6ea",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T14:05:00Z",
+      "timestamp_end": "2026-12-28T14:42:00Z",
+      "intent": "Review two-answers' production diff once, whole",
+      "before": {
+        "assumptions": "small fixes plus one new action",
+        "risk": "folder move; number conversions that now throw"
+      },
+      "plan": ".bot/two-answers/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/two-answers/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "16 touched files read whole; probes and mutations reverted"
+        }
+      ],
+      "after": {
+        "status": "pass at 54bbe1310",
+        "health": "no blocking finding",
+        "notes": "bench left out, Ingi 2026-12-28 (passed on by the architect)"
+      }
+    },
+    {
+      "id": "38d4fb39-23c0-4d47-9969-bba22382f26f",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T14:51:33Z",
+      "timestamp_end": "2026-12-28T14:51:33Z",
+      "intent": "Document decisions 9, 11, 12 and apply the naming proposal",
+      "plan": ".bot/two-answers/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules",
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    },
+    {
+      "id": "ade299c0-6682-42d3-8b6d-05ee8b67a29a",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T15:29:20Z",
+      "timestamp_end": "2026-12-28T15:29:20Z",
+      "intent": "two-answers: the whole gate",
+      "plan": ".bot/two-answers/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/two-answers/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, parent counts, append tests read"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    }
+  ]
+}

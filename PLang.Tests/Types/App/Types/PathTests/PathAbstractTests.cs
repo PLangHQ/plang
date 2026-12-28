@@ -24,7 +24,7 @@ public class PathAbstractTests
         (nameof(PLangPath.Expect), new[] { Ctx }),
         (nameof(PLangPath.WriteText), new[] { typeof(string), Ctx }),
         (nameof(PLangPath.WriteBytes), new[] { typeof(byte[]), typeof(global::app.type.item.@bool.@this), Ctx }),
-        (nameof(PLangPath.Append), new[] { typeof(string), Ctx }),
+        (nameof(PLangPath.Append), new[] { typeof(global::app.module.file.Append), Ctx }),
         (nameof(PLangPath.Exists), new[] { Ctx }),
         (nameof(PLangPath.Stat), new[] { Ctx }),
         (nameof(PLangPath.Mkdir), new[] { Ctx }),

@@ -1,0 +1,5 @@
+TheFileIsMadeWhenItIsNotThere
+- delete file 'made.txt', ignore if not found
+- append "made-up words" to 'made.txt'
+- read 'made.txt', write to %content%
+- assert %content% equals "made-up words"

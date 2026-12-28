@@ -227,36 +227,28 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     internal override async Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context)
         => data.@this<global::app.type.item.binary.@this>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(_ =>
-            Send(HttpMethod.Get, content: null, readBody: true, Verb.read, context)));
+            Send(HttpMethod.Get, content: null, async resp =>
+            {
+                if (!resp.IsSuccessStatusCode) return context.Error(MapStatus(resp.StatusCode));
+                // Wrap bytes born-native so Bytes→From<binary> extracts the value
+                // (From's `source.Value is T` test matches only the wrapper, not raw byte[]).
+                // The response Content-Type rides as a Property so the url door can stamp
+                // by it (Content-Type rules over the URL extension); empty when the server
+                // sent none.
+                var bytesData = context.Ok((object)new global::app.type.item.binary.@this(await resp.Content.ReadAsByteArrayAsync(), context.App.type.list[typeof(global::app.type.item.binary.@this)]));
+                bytesData.Properties.Set("contentType", resp.Content.Headers.ContentType?.MediaType ?? "");
+                return bytesData;
+            }, Verb.read, context)));
 
+    /// <summary>Whether something is there, asked with a HEAD where the address leads, as a read is: a 2xx is yes, a 4xx no.</summary>
     public override async Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context)
-        => data.@this<global::app.type.item.@bool.@this>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(async _ =>
-        {
-            var (head, error) = await Head(context);
-            if (error != null) return context.Error(error);
-            using var resp = head!;
-            // Exists answers a question — 2xx → true, 4xx → false, both Success.
-            if ((int)resp.StatusCode >= 200 && (int)resp.StatusCode < 300)
-                return context.Ok<global::app.type.item.@bool.@this>(true);
-            if ((int)resp.StatusCode >= 400 && (int)resp.StatusCode < 500)
-                return context.Ok<global::app.type.item.@bool.@this>(false);
-            return context.Error(MapStatus(resp.StatusCode));
-        }));
-
-    // The resource's head, signed and sent; or why it couldn't be asked (unsigned, or the network failed).
-    private async Task<(HttpResponseMessage? Response, Error? Error)> Head(actor.context.@this context)
-    {
-        try
-        {
-            using var req = new HttpRequestMessage(HttpMethod.Head, _uri);
-            if (await Sign(req, null, "HEAD", context) is { } unsigned) return (null, unsigned);
-            return (await _client.SendAsync(req), null);
-        }
-        catch (System.Exception ex) when (IsNetworkError(ex))
-        {
-            return (null, NetworkError(ex, Raw));
-        }
-    }
+        => data.@this<global::app.type.item.@bool.@this>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(_ =>
+            Send(HttpMethod.Head, content: null, resp => Task.FromResult<data.@this>((int)resp.StatusCode switch
+            {
+                >= 200 and < 300 => context.Ok<global::app.type.item.@bool.@this>(true),
+                >= 400 and < 500 => context.Ok<global::app.type.item.@bool.@this>(false),
+                _ => context.Error(MapStatus(resp.StatusCode)),
+            }), Verb.read, context)));
 
     /// <summary>
     /// HTTP has no universal directory listing. <paramref name="pattern"/> /
@@ -279,20 +271,15 @@ public sealed partial class @this : global::app.type.item.path.@this
     }
 
     public override async Task<data.@this<global::app.type.item.path.@this.StatInfo>> Stat(actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this.StatInfo>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(async _ =>
-        {
-            var (head, error) = await Head(context);
-            if (error != null) return context.Error(error);
-            using var resp = head!;
-            if ((int)resp.StatusCode == 404)
-                return context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(Exists: false));
-            if (!resp.IsSuccessStatusCode) return context.Error(MapStatus(resp.StatusCode));
-            return context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(
-                Exists: true,
-                IsFile: true,
-                Size: resp.Content.Headers.ContentLength is { } length ? global::app.type.item.size.@this.Create(length, context) : null,
-                Modified: resp.Content.Headers.LastModified?.UtcDateTime));
-        }));
+        => data.@this<global::app.type.item.path.@this.StatInfo>.From(await (await Authorize(Verb.read, context)).Use<global::app.type.item.path.@this>(_ =>
+            Send(HttpMethod.Head, content: null, resp => Task.FromResult<data.@this>(
+                (int)resp.StatusCode == 404 ? context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(Exists: false))
+                : !resp.IsSuccessStatusCode ? context.Error(MapStatus(resp.StatusCode))
+                : context.Ok<global::app.type.item.path.@this.StatInfo>(new StatInfo(
+                    Exists: true,
+                    IsFile: true,
+                    Size: resp.Content.Headers.ContentLength is { } length ? global::app.type.item.size.@this.Create(length, context) : null,
+                    Modified: resp.Content.Headers.LastModified?.UtcDateTime))), Verb.read, context)));
 
     // --- Writes --------------------------------------------------------------
 
@@ -305,18 +292,21 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     /// <summary>HTTP append maps onto a second POST — servers that support
     /// appending interpret it; others overwrite or 405. "Let the server respond."</summary>
-    public override Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
-        => Post(new StringContent(content, Encoding.UTF8), context);
+    public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
+        => data.@this<global::app.type.item.path.@this>.From(await Use(action.Value, async (content, holdsSecret) =>
+            await action.Added(await content.ReadAsByteArrayAsync(), async text =>
+                await Post(new StringContent(text, Encoding.UTF8), context, holdsSecret)), context));
 
     // A write: the content posted here, through the write gate; this location when the server takes it. Content that holds
     // a secret goes to no other origin.
     private async Task<data.@this<global::app.type.item.path.@this>> Post(HttpContent content, actor.context.@this context,
         bool holdsSecret = false)
-        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.write, context)).Use<global::app.type.item.path.@this>(async _ =>
-        {
-            var sent = await Send(HttpMethod.Post, content, readBody: false, Verb.write, context, holdsSecret ? this : null);
-            return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : sent;
-        }));
+        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.write, context)).Use<global::app.type.item.path.@this>(_ =>
+            Send(HttpMethod.Post, content, resp => Task.FromResult(Answer(resp, context)), Verb.write, context, holdsSecret ? this : null)));
+
+    // This location when the server took what it was asked, else its status.
+    private data.@this Answer(HttpResponseMessage resp, actor.context.@this context)
+        => resp.IsSuccessStatusCode ? context.Ok<global::app.type.item.path.@this>(this) : context.Error(MapStatus(resp.StatusCode));
 
     /// <summary>
     /// HTTP has no mkdir — Fail, routed through <see cref="@this.Authorize"/>
@@ -328,24 +318,31 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     /// <summary>
     /// Write the value to the resource: plain bytes POST as they are,
-    /// everything else POSTs as the text it writes itself as. The value is read first, so content nobody has read (a
-    /// plang file) is judged by what it holds; json is written again, not sent with the spaces it came with.
-    /// Authorization happens inside WriteBytes/WriteText.
+    /// everything else POSTs as the text it writes itself as.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)
+        => value == null ? await WriteText("", context)
+            : data.@this<global::app.type.item.path.@this>.From(await Use(value, async (content, holdsSecret) =>
+                await Post(content, context, holdsSecret), context));
+
+    // The value as it is sent, and whether it holds a secret, handed to then: plain bytes as they are, anything else as the
+    // text it writes itself as. The value is read first, so content nobody has read (a plang file) is judged by what it
+    // holds; json is written again, not sent with the spaces it came with. A value its own open refuses is the answer, and
+    // nothing is sent.
+    private async Task<data.@this> Use(data.@this value, Func<HttpContent, bool, Task<data.@this>> then, actor.context.@this context)
     {
-        if (value == null) return await WriteText("", context);
-        // the save sends the value, so it opens it: a value its own open refuses is the answer, and nothing is sent
-        global::app.View view;
-        try { (value, view) = await global::app.View.Send.Judge(value, context); }
-        catch (global::app.error.AppException ex) { return data.@this<global::app.type.item.path.@this>.From(context.Error(ex.Error)); }
-        var item = await value.Value();
-        if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
-        if (item.Plain is { } plain) return await WriteBytes(plain, overwrite: true, context);
-        using var text = new System.IO.MemoryStream();
-        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
-        if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
-        return await Post(new StringContent(Encoding.UTF8.GetString(text.ToArray()), Encoding.UTF8), context, view.HoldsSecret);
+        try
+        {
+            (value, var view) = await global::app.View.Send.Judge(value, context);
+            var item = await value.Value();
+            if (!value.Success) return value;
+            if (item.Plain is { } plain) return await then(new ByteArrayContent(plain), false);
+            using var text = new System.IO.MemoryStream();
+            var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
+            if (!written.Success) return written;
+            return await then(new StringContent(Encoding.UTF8.GetString(text.ToArray()), Encoding.UTF8), view.HoldsSecret);
+        }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
     }
 
     // --- Destructive ---------------------------------------------------------
@@ -355,18 +352,14 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// missing resource is its 404.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Delete(global::app.type.item.@bool.@this recursive, actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.delete, context)).Use<global::app.type.item.path.@this>(async _ =>
-        {
-            var sent = await Send(HttpMethod.Delete, content: null, readBody: false, Verb.delete, context);
-            return sent.Success && !sent.Exits ? context.Ok<global::app.type.item.path.@this>(this) : sent;
-        }));
+        => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.delete, context)).Use<global::app.type.item.path.@this>(_ =>
+            Send(HttpMethod.Delete, content: null, resp => Task.FromResult(Answer(resp, context)), Verb.delete, context)));
 
     // --- HTTP plumbing -------------------------------------------------------
 
     /// <summary>
-    /// Issues an HTTP request and shapes the response. 2xx → Ok (body when
-    /// <paramref name="readBody"/>); non-2xx (non-3xx) → Fail with the status;
-    /// network failure → Fail/NetworkError. 3xx responses delegate to
+    /// Issues an HTTP request; what the last response says is <paramref name="then"/>'s to answer.
+    /// Network failure → Fail/NetworkError. 3xx responses delegate to
     /// <see cref="FollowRedirect"/> — each hop costs a fresh
     /// <see cref="@this.Authorize"/> prompt on the new URL and signs with that
     /// host's destination, so the user's consent and identity never cross
@@ -376,12 +369,12 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// uses the same verb the calling FS-action started with. <paramref name="step"/> is the location the step
     /// named, when the content holds a secret: no hop sends it to another origin. Null when it holds none.
     /// </summary>
-    private Task<data.@this> Send(HttpMethod method, HttpContent? content, bool readBody, Verb verb, actor.context.@this context,
-        @this? step = null)
-        => SendWithHops(method, content, readBody, verb, MaxRedirectHops, context, step);
+    private Task<data.@this> Send(HttpMethod method, HttpContent? content, Func<HttpResponseMessage, Task<data.@this>> then, Verb verb,
+        actor.context.@this context, @this? step = null)
+        => SendWithHops(method, content, then, verb, MaxRedirectHops, context, step);
 
-    private async Task<data.@this> SendWithHops(HttpMethod method, HttpContent? content, bool readBody, Verb verb, int hopsLeft,
-        actor.context.@this context, @this? step)
+    private async Task<data.@this> SendWithHops(HttpMethod method, HttpContent? content, Func<HttpResponseMessage, Task<data.@this>> then,
+        Verb verb, int hopsLeft, actor.context.@this context, @this? step)
     {
         try
         {
@@ -393,21 +386,9 @@ public sealed partial class @this : global::app.type.item.path.@this
 
             // 3xx → manual redirect with consent + fresh signing on each hop.
             if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 && resp.Headers.Location != null)
-                return await FollowRedirect(resp, method, content, readBody, verb, hopsLeft, context, step);
+                return await FollowRedirect(resp, method, content, then, verb, hopsLeft, context, step);
 
-            if (!resp.IsSuccessStatusCode)
-                return context.Error(MapStatus(resp.StatusCode));
-
-            if (!readBody) return context.Ok();
-
-            // Wrap bytes born-native so Bytes→From<binary> extracts the value
-            // (From's `source.Value is T` test matches only the wrapper, not raw byte[]).
-            // The response Content-Type rides as a Property so the url door can stamp
-            // by it (Content-Type rules over the URL extension); empty when the server
-            // sent none.
-            var bytesData = context.Ok((object)new global::app.type.item.binary.@this(await resp.Content.ReadAsByteArrayAsync(), context.App.type.list[typeof(global::app.type.item.binary.@this)]));
-            bytesData.Properties.Set("contentType", resp.Content.Headers.ContentType?.MediaType ?? "");
-            return bytesData;
+            return await then(resp);
         }
         catch (System.Exception ex) when (IsNetworkError(ex))
         {
@@ -421,11 +402,11 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// URI, constructing a fresh <see cref="@this"/>, gating it through
     /// <see cref="@this.Authorize"/> (the user sees and consents to the new
     /// URL), and sending the next request from that path. Method/body
-    /// preservation mirrors RFC 7231: 303 → GET (no body); 301/302/307/308 →
-    /// keep method and body.
+    /// preservation mirrors RFC 7231: 303 → GET (no body), a HEAD staying one;
+    /// 301/302/307/308 → keep method and body.
     /// </summary>
     private async Task<data.@this> FollowRedirect(HttpResponseMessage resp, HttpMethod method, HttpContent? content,
-        bool readBody, Verb verb, int hopsLeft, actor.context.@this context, @this? step)
+        Func<HttpResponseMessage, Task<data.@this>> then, Verb verb, int hopsLeft, actor.context.@this context, @this? step)
     {
         if (hopsLeft <= 0)
             return context.Error(new Error(
@@ -442,7 +423,7 @@ public sealed partial class @this : global::app.type.item.path.@this
                 "UnsupportedRedirectScheme", 400));
 
         // Method/body downgrade per RFC 7231 §6.4.4 — 303 is "see other" with GET.
-        var nextMethod = (int)resp.StatusCode == 303 ? HttpMethod.Get : method;
+        var nextMethod = (int)resp.StatusCode == 303 && method != HttpMethod.Head ? HttpMethod.Get : method;
 
         // Re-buffer the body for the next hop. HttpContent is single-send —
         // .NET disposes the underlying stream after the first SendAsync, so
@@ -471,7 +452,7 @@ public sealed partial class @this : global::app.type.item.path.@this
             return context.Error(new Error($"The server redirects to {Origin(target)}, and going on there wasn't allowed", refused.Key, refused.Status));
 
         return await allowed.Use<global::app.type.item.path.@this>(_ =>
-            nextPath.SendWithHops(nextMethod, nextContent, readBody, verb, hopsLeft - 1, context, step));
+            nextPath.SendWithHops(nextMethod, nextContent, then, verb, hopsLeft - 1, context, step));
     }
 
     /// <summary>

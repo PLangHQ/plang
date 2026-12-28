@@ -102,7 +102,7 @@ public sealed class StrictKindMismatchException : Exception { ... }
 
 1. **Build time** — `ValidateBuild` rejects a literal value when its spelling can be checked at compile (`set %img% = "real.png" as image/gif strict` with a literal path the builder reads).
 2. **Run time, `IKindValidatable` probe** — `set.cs:181-195`. A `%var%` value resolved at run time is fed through `TryInstantiateValidator` (constructs a probe from raw `byte[]` when the type's primary ctor accepts them) and rejected before the binding mints.
-3. **Materialization time, `IStrictKindEnforcer` imprint** — `set.cs:264-274`. The `RequireStrictKind` imprint rides with the value; for a path-backed image where bytes aren't in memory yet, `CheckStrictKind()` returns `null` (defer) and `image.BytesAsync` throws `StrictKindMismatchException` when bytes finally load.
+3. **Materialization time, `IStrictKindEnforcer` imprint** — `set.cs:264-274`. The `RequireStrictKind` imprint rides with the value; for a path-backed image where bytes aren't in memory yet, `CheckStrictKind()` returns `null` (defer) and the read that loads the bytes is refused. Bytes that break the kind are not kept, so each later read is refused too.
 
 **Strict×lazy at the chokepoint — handled by `Data.Load()`.** A path-backed strict image never throws at `set` (the bytes aren't loaded yet); without intervention, every consumer reads sync `image.Bytes` → `Array.Empty<byte>()` and strict never fires. The fix is an async pre-pass run at the serialize chokepoint — see [`Data.Load()` in wire-serialization](wire-serialization.md#dataload--async-pre-materialization-at-the-serialize-chokepoint).
 

@@ -259,6 +259,10 @@ public class VariableCodeTests
         await Assert.That(await Read("%name.trim().ToLower()%")).IsEqualTo("a-b-c");
         await Assert.That(await Read("%name.trim().maxlength(3)%")).IsEqualTo("a-b...");
         await Assert.That(await Read("%name.maxlength(0)%")).IsEqualTo("  a-b-c  ");
+        // whole characters, as length counts them
+        await Context.Variable.Set("name", "😀bæ");
+        await Assert.That(await Read("%name.maxlength(1)%")).IsEqualTo("😀...");
+        await Assert.That(await Read("%name.maxlength(3)%")).IsEqualTo("😀bæ");
     }
 
     [Test]

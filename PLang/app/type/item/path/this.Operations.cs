@@ -101,7 +101,9 @@ public abstract partial class @this
     public virtual Task<data.@this<@this>> Write(System.IO.Stream content, actor.context.@this context)
         => Task.FromResult(context.Error<@this>(new global::app.error.@this(
             $"{Raw} has no place to write a stream: only a file does", "NotSupported", 400)));
-    public abstract Task<data.@this<@this>> Append(string content, actor.context.@this context);
+    /// <summary>Adds <paramref name="action"/>'s value, between its prefix and its postfix, at the end of what is here, in
+    /// one write; the value is written as <see cref="Save"/> writes it here. Bytes that are no text are refused.</summary>
+    public abstract Task<data.@this<@this>> Append(global::app.module.file.Append action, actor.context.@this context);
     public abstract Task<data.@this<@this>> Mkdir(actor.context.@this context);
 
     /// <summary>

@@ -47,34 +47,42 @@ public class Default : ICrypto
     {
         // The expected hash and its algorithm. The digest's own kind is
         // authoritative — a sha256 hash can only be verified by recomputing
-        // sha256. When `%hash%` binds an actual hash value, the algorithm rides
-        // on it (no separate parameter); when it's a bare base64 string, the
-        // kind on the Type (if any) or the Algorithm parameter supplies it.
+        // sha256. When `%hash%` binds an actual hash value, or a text that names
+        // it (sha256:<hex>), the algorithm rides on it (no separate parameter);
+        // when it's a bare hex or base64 text, the kind on the Type (if any) or
+        // the Algorithm parameter supplies it.
         // The value under verification must exist before we bother parsing the
         // expected-hash string — a payload left out (or null) is a missing input, not a bad hash.
         if (!action.Data.HasValue)
             return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
                 "Verify requires a value to verify", "ValueRequired", 400));
 
-        // the kind of hash to check with: the bound hash's own, else the kind its type declares, else Algorithm
-        global::app.module.crypto.type.hash.@this expected;
-        global::app.module.crypto.type.hash.kind.@this algorithm;
-        if (await action.Hash.Value() is global::app.module.crypto.type.hash.@this { Algorithm: { } kind } hash)
+        // The hash type reads its own text, in each form a digest is written in
+        var written = await action.Hash.Value();
+        // holds the name the step gave the hash, for the error that says what it isn't
+        var read = new data.@this((await action.Hash.Follow(action.Context)).Name, context: action.Context);
+        if (written is not global::app.module.crypto.type.hash.@this)
         {
-            expected = hash;
-            algorithm = kind;
+            try { written = (global::app.type.item.text.@this)(written == null ? "" : await written.Letters(action.Context)); }
+            catch (global::app.type.item.sensitive.InsideException secret)
+            {
+                return action.Context.Error<global::app.type.item.@bool.@this>(secret.Of(read.Name).Error);
+            }
         }
-        else
+        if (global::app.module.crypto.type.hash.@this.Create(written, null, read) is not { } expected)
+            return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
+                "Hash is no digest: one is written as hex or base64, or <algorithm>:<digest> (sha256:<hex>)", "InvalidHash", 400)
+                { list = [read.Error!] });
+
+        // the kind of hash to check with: the digest's own, else the kind its type declares, else Algorithm
+        if (expected.Algorithm is not { } algorithm)
         {
             if (await action.Algorithm.Value() is not { } chosen)
                 return global::app.data.@this<global::app.type.item.@bool.@this>.From(action.Algorithm);
             algorithm = action.Hash.Type is { Name: "hash", kind: { IsEmpty: false } k }
                 && action.Context.App.type.list["hash"].kind[k.Name] is global::app.module.crypto.type.hash.kind.@this declared
                 ? declared : chosen.Value;
-            // The hash type owns base64↔byte parsing (OBP) — Verify doesn't
-            // reach for Convert.FromBase64String / SequenceEqual itself.
-            try { expected = global::app.module.crypto.type.hash.@this.FromBase64((await action.Hash.Value())?.ToString() ?? "", algorithm); }
-            catch (FormatException) { return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError("Hash string is not valid base64", "InvalidHash", 400)); }
+            expected = new(expected.Bytes, algorithm);
         }
         if (expected.IsMask)
             return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(

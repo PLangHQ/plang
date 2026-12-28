@@ -61,7 +61,8 @@ public sealed class OpenAi : ILlm
         var llm = await context.Setting.Get<global::app.module.llm.setting.@this>();
         var (answer, error) = app.Code.Get<IAnswer>();
         if (answer == null) return context.Error(error!);
-        var model = ((action.Model == null ? null : await action.Model.Value())?.ToString()) is { Length: >0 } __m ? __m : llm.Model.ToString();
+        var model = action.Model == null ? null : (await action.Model.Value())?.ToString();
+        if (string.IsNullOrEmpty(model)) model = llm.Model.ToString();
 
         // --- Validate ---
         // Message is there: the [IsNotNull] guard refused it before the run if a variable it holds held nothing. An empty
@@ -153,7 +154,7 @@ public sealed class OpenAi : ILlm
             && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
         if (!skipped && (await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
         {
-            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), schema, format);
+            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), topP?.ToDouble(), limit.Token, schema, format);
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);
             // A missing key returns the null citizen (Ok(null) → Peek is null.this),
             // which is a real instance — test .IsNull, not a C# != null reference check.
@@ -786,7 +787,7 @@ public sealed class OpenAi : ILlm
     // --- Caching ---
 
     private static string ComputeCacheKey(List<LlmMessage> messages, string model,
-        double? temperature, string? schema, string? format)
+        double? temperature, double? topP, global::app.type.item.number.@this token, string? schema, string? format)
     {
         var sb = new StringBuilder();
         foreach (var msg in messages)
@@ -798,6 +799,7 @@ public sealed class OpenAi : ILlm
         }
         sb.Append("model:").Append(model);
         sb.Append("temp:").Append(temperature);
+        sb.Append("top:").Append(topP).Append("token:").Append(token);
         if (schema != null) sb.Append("schema:").Append(schema);
         if (format != null) sb.Append("format:").Append(format);
 

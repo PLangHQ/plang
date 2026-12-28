@@ -1,0 +1,5 @@
+AddedAfterWhatIsThere
+- save "made-up first " to 'after.txt'
+- append "made-up second" to 'after.txt'
+- read 'after.txt', write to %content%
+- assert %content% equals "made-up first made-up second"

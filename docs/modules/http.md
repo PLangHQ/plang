@@ -33,6 +33,8 @@ Send an HTTP request.
 
 **Returns:** Parsed response body as the appropriate type (object for JSON, string for text, etc.).
 
+An answer larger than `MaxResponseSize` (100 MiB unless the step says otherwise) is stopped at the limit with `ResponseTooLarge`; `upload` has the same. A plain request may be as slow as it likes within its timeout. A connection that is refused is `HttpError`; an answer that breaks off midway is `IOError`, for a request as for a download.
+
 ### download
 
 Download a file.
@@ -150,6 +152,12 @@ Use `OnStream` with `StreamAs` to process responses as they arrive:
 | `Bytes` | Raw byte chunks | Binary streaming |
 
 The `OnStream` goal receives a `%chunk%` variable with each piece of data, which is also its first `%!data%`. An `OnProgress` goal gets `%progress%` the same way.
+
+A stream has no size limit as a whole, but each line of one read by lines has `MaxResponseSize`: a longer line stops the stream with `ResponseTooLarge`. When an `OnStream` or `OnProgress` goal fails, the step goes on, and the error is shown on the `error` channel of the actor running the step.
+
+## Is it there
+
+`if 'https://…' exists` follows a redirect as `read` does, asking permission for each address it is sent to.
 
 ## Request Signing
 

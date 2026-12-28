@@ -48,7 +48,6 @@ public sealed class @this : screen.@this
     {
         var file = global::app.type.item.path.file.@this.Resolve("/errors.jsonl", context);
         var json = context.App.type.list.Mime("application/json");
-        var kind = file.Kind(context).kind;
         await foreach (var sent in errors.ReadAllAsync())
         {
             // what came up is what the shell wrote through its json channel: read back through the json kind; what
@@ -60,16 +59,8 @@ public sealed class @this : screen.@this
                 .Set("at", (Text)DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))
                 .Set("where", where.Success ? await where.Value() : null)
                 .Set("error", error.Success && await error.Value() is { IsNull: false } what ? what : (Text)System.Text.Encoding.UTF8.GetString(sent));
-            var value = new global::app.data.@this("error", record, context: context);
             // a background loop: nobody to answer, so a record that isn't kept leaves a sign on the debug channel
-            using var stream = new MemoryStream();
-            var encoded = await kind.Encode(stream, value, context);
-            if (!encoded.Success)
-            {
-                await (context.App.debug?.Write($"errors.jsonl: an error record wasn't written ({record}): {encoded.Error?.Message}", context) ?? Task.CompletedTask);
-                continue;
-            }
-            var appended = await file.Append(System.Text.Encoding.UTF8.GetString(stream.ToArray()), context);
+            var appended = await file.Append(new(context) { Value = new global::app.data.@this("error", record, context: context) }, context);
             if (!appended.Success)
                 await (context.App.debug?.Write($"errors.jsonl: an error record wasn't kept ({record}): {appended.Error?.Message}", context) ?? Task.CompletedTask);
         }
@@ -94,20 +85,24 @@ public sealed class @this : screen.@this
             {
                 var line = "{\"at\":\"" + at[..8] + "\"," + said[1..] + "\n";
                 var file = global::app.type.item.path.file.@this.Resolve(stats, context);
-                await (recorded++ % 10_000 == 0 ? file.WriteText(line, context) : file.Append(line, context));
-            }
+                await (recorded++ % 10_000 == 0 ? file.WriteText(line, context) : Append(file, line));
+}
             else if (said != null && said.StartsWith("{\"guest\":{\"media\":", StringComparison.Ordinal))
             {
                 var line = "{\"at\":\"" + at + "\"," + said[1..] + "\n";
                 var file = global::app.type.item.path.file.@this.Resolve(media, context);
-                await (heard++ % 50_000 == 0 ? file.WriteText(line, context) : file.Append(line, context));
-            }
+                await (heard++ % 50_000 == 0 ? file.WriteText(line, context) : Append(file, line));
+}
             var closed = ReferenceEquals(e, closedLine);
             var call = closed ? onClose : onInput;
             if (call != null)
                 await global::app.module.on.code.Gate.Call(call, new global::app.data.@this("!data", e, context: context), context);
             if (closed) break;
         }
+
+        // a line that is json already, so it goes as bytes: a text would be quoted in the file's format
+        Task<global::app.data.@this<global::app.type.item.path.@this>> Append(global::app.type.item.path.@this file, string line)
+            => file.Append(new(context) { Value = context.Ok(System.Text.Encoding.UTF8.GetBytes(line)) }, context);
     }
 
     private protected override bool IsClosed => _window.Closed;

@@ -58,3 +58,6 @@ test/module/cache/**/%*%/
 # dev.sh: last successful build (whole, and per test project)
 .devsh-stamp*
 .devsh-sweep*
+
+# what two-answers' plang tests write
+test/plan/two-answers/module/file/append/*.txt

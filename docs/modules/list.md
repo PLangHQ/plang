@@ -1,6 +1,6 @@
 # List Module
 
-Work with lists (arrays) and collections. Lists are ordered, zero-indexed, and can hold any type of value.
+Work with lists (arrays) and collections. Lists are ordered, zero-indexed, and can hold any type of value. An index is a whole number: one with a fraction (`%list[1.5]%`) is an error, never rounded or cut.
 
 ## Actions
 

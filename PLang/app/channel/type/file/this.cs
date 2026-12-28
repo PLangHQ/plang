@@ -27,9 +27,14 @@ public sealed class @this : global::app.channel.@this
 
     // where it is written is asked first, before the value is opened, and it is written there
     public override async Task<global::app.data.@this> Write(global::app.data.@this data, CancellationToken ct = default)
-        => await (await Path.Authorize(Verb.write, data.Context)).Use<Place>(place => Write(place, data, ct));
+        => await (await Path.Authorize(Verb.write, data.Context)).Use<Place>(place =>
+            Use(data, content => Path.Write(place, content, overwrite: true, data.Context), ct));
 
-    private async Task<global::app.data.@this> Write(Place place, global::app.data.@this data, CancellationToken ct)
+    /// <summary><paramref name="data"/> as it is written in this file, handed to <paramref name="then"/>, whose answer is
+    /// this one's; a value that can't be written there is the answer instead. The value is opened here, so whoever asks
+    /// has asked the gate first.</summary>
+    internal async Task<global::app.data.@this> Use(global::app.data.@this data,
+        Func<byte[], Task<global::app.data.@this>> then, CancellationToken ct = default)
     {
         var context = data.Context;
         try
@@ -40,13 +45,12 @@ public sealed class @this : global::app.channel.@this
             var opened = await data.Peek().Open(context);
             if (opened != null) return context.Error(opened);
             // plain bytes land as they are, whatever the file's name says; a typed value goes through its format
-            if (data.Peek().Plain is { } plain)
-                return await Path.Write(place, plain, overwrite: true, context);
+            if (data.Peek().Plain is { } plain) return await then(plain);
 
             using var encoded = new MemoryStream();
             var result = await format.Encode(encoded, data, context, view, ct: ct);
             if (!result.Success) return result;
-            return await Path.Write(place, encoded.ToArray(), overwrite: true, context);
+            return await then(encoded.ToArray());
         }
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -45,6 +45,24 @@ public class HttpPathSaveTests
     }
 
     [Test]
+    public async Task WhatIsAdded_IsOnePost_WithWhatStandsAroundIt()
+    {
+        using var server = new HttpTestServer();
+        var (_, context) = MakeApp();
+        var url = context.Url(server.NewResourceUrl());
+        await context.App.Give(url);
+        var action = new global::app.module.file.Append(context)
+        {
+            Value = context.Ok("done"), Prefix = (global::app.type.item.text.@this)"- ", Postfix = (global::app.type.item.text.@this)"\n"
+        };
+
+        await (await url.Append(action, context)).IsSuccess();
+
+        await Assert.That(server.Requests.Count(r => r.Method == "POST")).IsEqualTo(1);
+        await Assert.That((await (await url.Touch(context)).Value())?.ToString()).IsEqualTo("- done\n");
+    }
+
+    [Test]
     public async Task ASignedValueThatArrivedAsSigned_IsSent()
     {
         using var server = new HttpTestServer();

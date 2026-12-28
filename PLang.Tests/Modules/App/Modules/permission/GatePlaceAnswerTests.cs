@@ -125,7 +125,7 @@ public class GatePlaceAnswerTests : GateFixture
         {
             using var context = On(_root.filesystem);
             for (var i = 0; i < Times; i++)
-                await Attempt("append", async () => await File("shared.log").Append("more\n", context));
+                await Attempt("append", async () => await File("shared.log").Append(new(context) { Value = context.Ok("more\n") }, context));
         });
 
         try { await Task.WhenAll(readers.Append(appender)); }

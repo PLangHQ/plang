@@ -471,12 +471,21 @@ public partial class @this
         return at.Count == 0 && root == Absolute.TrimEnd(Separators) ? this : At(root + separator + string.Join(separator, at));
     }
 
-    public override async Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), async place =>
-        {
-            await context.Filesystem.Append(place, content);
-            return context.Ok<global::app.type.item.path.@this>(this);
-        }, context));
+    /// <summary>The value is written by the file's channel, as a save's is; where it is added is asked first, before the
+    /// value is opened. A <c>.json</c> file holds one value, so nothing is added to one.</summary>
+    public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
+    {
+        if (Kind(context).kind.Name == "json")
+            return context.Error<global::app.type.item.path.@this>(new global::app.error.@this(
+                $"append can't add to a .json file yet ({Raw}): for a list that grows, use a .jsonl file, which holds one record a line",
+                "JsonNotAppended", 400));
+        return data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
+            new global::app.channel.type.file.@this(this, context).Use(action.Value, content => action.Added(content, async text =>
+            {
+                await context.Filesystem.Append(place, text);
+                return context.Ok<global::app.type.item.path.@this>(this);
+            })), context));
+    }
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
@@ -514,22 +523,31 @@ public partial class @this
                 if (recursive.Value)
                 {
                     List<Place> entries = [];
-                    foreach (var (entry, _, _) in place.Tree(filesystem).ToList())
-                    {
-                        var answer = await entry.Authorize(place, entry, context);
-                        if (!answer.Success || answer.Exits) return answer;
-                        entries.Add((Place)answer.Peek());
-                    }
+                    if (await Entries(place, entries, context) is { } stopped) return stopped;
                     foreach (var entry in Enumerable.Reverse(entries)) filesystem.Delete(entry, recursive: false);
                 }
                 filesystem.Delete(place, recursive: false);
                 return context.Ok<global::app.type.item.path.@this>(this);
             }, context));
 
+    // Every entry the folder at place holds, asked of the gate as the folder was, its place put in entries. Null when all
+    // may be; else the answer that stopped it.
+    private async Task<data.@this?> Entries(Place place, List<Place> entries, actor.context.@this context)
+    {
+        foreach (var (entry, _, _) in place.Tree(context.Filesystem).ToList())
+        {
+            var answer = await entry.Authorize(place, entry, context);
+            if (!answer.Success || answer.Exits) return answer;
+            entries.Add((Place)answer.Peek());
+        }
+        return null;
+    }
+
     // --- Same-scheme fast paths for Move/Copy --------------------------------
 
     /// <summary>
-    /// Same-scheme move with action-level options: each end through the gate, then one rename (<see cref="Transfer"/>).
+    /// Same-scheme move with action-level options: each end through the gate, then one rename (<see cref="Transfer"/>), or a
+    /// copy taken away here when it is another disk.
     /// Cross-scheme moves fall through to the base default (Bytes → WriteBytes → Delete).
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> MoveTo(global::app.type.item.path.@this destination, global::app.type.item.@bool.@this overwrite, actor.context.@this context)
@@ -641,8 +659,14 @@ public partial class @this
                 if (source.IsUnder(target).Value || target.IsUnder(source).Value)
                     return context.Error(new global::app.error.ServiceError(
                         $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
-                // what a move takes away is asked as a delete, every entry, before anything is touched
-                if (await Clear(target, context) is { } kept) return kept;
+                // what a move takes away is asked as a delete, every entry, before anything is touched; the move takes it
+                // away once it is done. A link is replaced itself, a write
+                if (filesystem.Link(target) == null)
+                {
+                    var asked = await (await target.Authorize(Verb.delete, target.Spot(filesystem), context))
+                        .Use<Place>(async place => await Entries(place, [], context) ?? context.Ok());
+                    if (!asked.Success || asked.Exits) return asked;
+                }
             }
             await filesystem.Move(source, target, overwrite);
         }
