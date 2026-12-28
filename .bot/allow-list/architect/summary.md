@@ -2,6 +2,16 @@
 
 The plan is `plan/start.md`. The next branch after `json-append`. Cut out of `from-outside` on 2026-12-28, whose other half (what a value sent by another plang app may be) is talked through together with the service actor.
 
+**Done, 2026-12-28.** What is left over is in the backlog.
+
+**Replaced decisions**
+
+| Replaced | By | What changed |
+|---|---|---|
+| 4, that nothing is known at build | 7 | a missing list is a warning after the build |
+| 6, that a variable in the list is refused at build | 10 | a warning after the build, a stop at run |
+| 1, for a goal of another plang | 13, 16 | such a goal needs no list, and its name is written in the step |
+
 | # | Decision | From |
 |---|---|---|
 | 1 | **A step that calls a goal by a name in a variable lists the goals it may call** | Ingi, 2026-12-28: "Yes, I think we have to define the allow list on the goal names" |

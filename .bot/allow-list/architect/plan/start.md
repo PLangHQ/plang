@@ -2,7 +2,7 @@
 
 A step that calls a goal by a name in a variable says which goals it may call.
 
-**Status:** a plan, nothing built (2026-12-28). The next branch after `json-append`. The log is `../summary.md`.
+**Status:** done, 2026-12-28. The log is `../summary.md`.
 
 **How it's worked:** the lighter way, two hours, one review at the end, with security reading the diff.
 
@@ -32,7 +32,7 @@ The second allows every goal in the folder `shop`, also one that is added there 
 | `DeleteDatabase` | the step stops: `DeleteDatabase` isn't one of the goals it may call |
 | any name, and the step has no list | the step stops, and the error says to add `allow` and how |
 
-`call ShowPrice` and `call goal Claude in %!app.parent%` need no list: the step's own words name the goal.
+`call ShowPrice` and `call goal Claude in %!app.parent%` need no list: the step's own words name the goal. Nor does `call goal Question in %container%`, where `%container%` is a plang program this app has started: the goal runs in that program. In both, a goal's name in a variable stops the step.
 
 ## How it works
 
