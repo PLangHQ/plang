@@ -181,8 +181,9 @@ public sealed partial class @this
     /// the error channel and the program keeps running.</summary>
     private static async Task OnLine(Call call, string line, Context context)
     {
-        await context.Variable.Set("!data", process.@this.Written(line, context));
-        var result = await call.Start(context);
+        global::app.data.@this result;
+        await using (context.call.Push([process.@this.Written(line, context)], await context.call.Setting(), call))
+            result = await call.Start(context);
         if (!result.Success) await context.Actor.Channel.Report(result);
     }
 

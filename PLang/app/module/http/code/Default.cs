@@ -630,14 +630,13 @@ public sealed class Default : IHttp
         Call call, object? value, PlangType? type, string name,
         AppType app, actor.context.@this context, CancellationToken ct)
     {
-        // A Data payload rides AS the variable — re-boxing would nest a bare Data, which the store
-        // seam rejects.
-        data.@this bound;
-        if (value is data.@this dv) { dv.Name = name; bound = dv; }
-        else bound = new data.@this(name, value, type, context: context);
-        await context.Variable.Set(name, bound);
-
-        var result = await call.Start(context);
+        // What arrived is the program's %chunk% (or %progress%), and the call's first %!data%, in a frame for it. A Data
+        // is that value itself: boxed again it would hold a Data, which the store refuses.
+        var data = (value as data.@this ?? new data.@this(name, value, type, context: context)).Copy(name);
+        await context.Variable.Set(name, data);
+        data.@this result;
+        await using (context.call.Push([data.Copy("!data")], await context.call.Setting(), call))
+            result = await call.Start(context);
         if (!result.Success)
             await app.actor.list.System.Channel[global::app.channel.list.@this.Error].WriteText(result.Error?.Message ?? "");
     }

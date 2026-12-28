@@ -298,7 +298,10 @@ public sealed class @this : screen.@this
                 foreach (var p in named)
                     bound.Add(new global::app.data.@this(p.Name, context.Json.Parse(p.Value.Clone()), context: context));
             }
-            // its parameters are its goal frame's own variables
+            // its parameters are its goal frame's own variables, and a dict of them its first %!data%
+            var parameter = bound.Aggregate(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]),
+                (dict, given) => dict.Set(given));
+            await using var frame = context.call.Push([context.Ok(parameter).Copy("!data")], await context.call.Setting());
             var ran = await goal.Start(context, bound);
             if (!ran.Success)
             {

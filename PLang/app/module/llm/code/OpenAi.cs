@@ -392,11 +392,12 @@ public sealed class OpenAi : ILlm
             // --- Custom validation ---
             if ((action.OnValidateResponse == null ? null : await action.OnValidateResponse.Value()) is { } validator)
             {
-                // The answer is the validator's %response%, in a frame for it — never the caller's own variables: the value
-                // the schema made of it, else its text.
+                // The answer is the validator's %response% and its first %!data%, in a frame for it — never the caller's own
+                // variables: the value the schema made of it, else its text.
                 data.@this validationResult;
                 object? value = type != null ? result.Peek() : ExtractResponse(content ?? "", effectiveFormat);
-                await using (context.call.Push([new data.@this("response", value, context: context)], await context.call.Setting(), validator))
+                await using (context.call.Push([new data.@this("response", value, context: context), new data.@this("!data", value, context: context)],
+                                 await context.call.Setting(), validator))
                     validationResult = await validator.Start(context);
 
                 if (!validationResult.Success)
@@ -509,10 +510,13 @@ public sealed class OpenAi : ILlm
 
         // The model's arguments are what this invocation supplies: the held call runs inside a
         // frame born with them, FOR it — its valued rows are defaults that yield to a supplied name,
-        // and a parallel sibling sees its own frame (a task keeps the frame it was started in).
+        // and a parallel sibling sees its own frame (a task keeps the frame it was started in). A dict of those the model
+        // gave is its first %!data%.
         var parameters = tool.Arguments(toolCall.Arguments, context);
         if (parameters.Find(p => !p.Success) is { } unread) return unread;
-        await using (context.call.Isolate(parameters, setting, tool.Held))
+        var arguments = parameters.Where(p => p.IsInitialized)
+            .Aggregate(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]), (dict, argument) => dict.Set(argument));
+        await using (context.call.Isolate([.. parameters, context.Ok(arguments).Copy("!data")], setting, tool.Held))
             return await tool.Held.Start(context);
     }
 
