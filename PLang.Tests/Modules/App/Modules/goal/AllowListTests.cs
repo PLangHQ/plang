@@ -212,6 +212,78 @@ public class AllowListTests : variable.NeverSetFixture
         await Ran(await Run("goal.call(Name=%g%, Allow=[\"Target\"])"), "ran");
     }
 
+    // ── a goal of a plang this app started: written in the step it needs no list, since it runs over there ──
+
+    // %container% holding a started plang that answers every call; what was sent down to it
+    private async Task<List<string>> Started()
+    {
+        var process = new global::app.module.terminal.type.process.@this(App.type.list[typeof(global::app.module.terminal.type.process.@this)]);
+        var down = new List<string>();
+        process.Remote.Link = json =>
+        {
+            down.Add(json);
+            var id = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("call").GetProperty("id").GetString();
+            process.Remote.Answered(System.Text.Json.JsonDocument.Parse("{\"id\":\"" + id + "\",\"result\":\"ok\"}").RootElement.Clone());
+            return Task.CompletedTask;
+        };
+        await Ctx.Variable.Set("container", process);
+        return down;
+    }
+
+    private const string Question = "goal.call(Name=\"%container.goal[\\\"Question\\\"]%\")";
+
+    // json that was sent with the same shape is no started plang: holding a name, or a goal with steps of its own
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task JsonShapedLikeAStartedPlangsGoal_StillNeedsTheList(bool holdsAGoal)
+    {
+        var down = await Started();
+        await Target("/Target.goal", "ran");
+        var sent = await Ctx.Pr(Make.Goal(Ctx, "Target", "/Target.goal", Make.Step("mark",
+            Make.Action(Ctx, "variable", "set", Make.Param(Ctx, "Name", "ranSent", "variable"), ("Value", true)))));
+        var held = holdsAGoal ? "{\"type\":{\"name\":\"goal\"},\"value\":" + sent + "}" : "\"Target\"";
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "answer.json"), "{\"goal\":{\"Target\":" + held + "}}");
+
+        var result = await Run("file.read(Path=\"answer.json\"); variable.set(Name=%answer%, Value=%!data%)",
+            "goal.call(Name=\"%answer.goal[\\\"Target\\\"]%\")");
+
+        await Refused(result, "allow", "ran");
+        await Assert.That(result.Error!.Key).IsEqualTo("AllowMissing").Because(result.Error.Message);
+        await Assert.That(await IsSet("ranSent")).IsFalse();
+        await Assert.That(down).IsEmpty();
+    }
+
+    [Test]
+    public async Task AStartedPlangsGoalPickedByAVariable_Stops_AndSendsNothing()
+    {
+        var down = await Started();
+        await Set("name", "Question");
+
+        var result = await Run("goal.call(Name=\"%container.goal[%name%]%\")");
+
+        await Assert.That(result.Success).IsFalse().Because("the name of a started plang's goal is written in the step");
+        await Assert.That(Said(result.Error).ToLowerInvariant()).Contains("write");
+        await Assert.That(down).IsEmpty();
+    }
+
+    [Test]
+    public async Task AStartedPlangsGoalWrittenInTheStep_IsNotWarnedAboutAtBuild_AndIsSent()
+    {
+        var down = await Started();
+        using var warnings = new System.IO.MemoryStream();
+        App.actor.list.User.Channel.Register(new global::app.channel.type.stream.@this(App.actor.list.User.Channel,
+            "builder", warnings, global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain", Framed = true });
+        var goal = await Goal("Ask", Question);
+
+        await (await Make.Action(Ctx, "build", "unreached").Start(Ctx)).IsSuccess();
+
+        await Assert.That(System.Text.Encoding.UTF8.GetString(warnings.ToArray()).ToLowerInvariant()).DoesNotContain("allow");
+        var result = await goal.Start(Ctx);
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(down.Single()).Contains("Question");
+    }
+
     // ── 10: the list is written in the step ──
 
     // never a refusal of the step (the llm would be asked again, and make a list up): a warning, and a stop at run.
