@@ -235,9 +235,95 @@
     },
     {
       "index": 4,
+      "text": "if %back%, set %used% = true",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a file that was read is what it holds once something uses it",
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%back%",
+              "variable": [
+                {
+                  "text": "%back%",
+                  "code": [
+                    {
+                      "variable": "back"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "variable.set(Name=%used%, Value=true)",
+              "line": {
+                "number": 7,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%used%",
+                      "variable": [
+                        {
+                          "text": "%used%",
+                          "code": [
+                            {
+                              "variable": "used"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
       "text": "assert %back!type.name% equals \"path\"",
       "line": {
-        "number": 6,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -281,10 +367,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "delete file 'path.plang'",
       "line": {
-        "number": 7,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -315,5 +401,5 @@
   ],
   "visibility": "Public",
   "file": "APathComesBack.test.goal",
-  "hash": "a33f76d403a563c914b90488a5d6f1970a84fbd1d678a353d0336dce5225b486"
+  "hash": "8a13f91dcb228ff07695f639a50dca81c7e086187d8d1b79c6b72bd00bf220f2"
 }

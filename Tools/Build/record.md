@@ -751,3 +751,4 @@ of one goal are 5 rows.
 | 2026-12-28 | kept-values | 70e06d70a | correction: the steps column of the 24-goals row above was left empty | 152 | 1 | 0 | 1 | it is 152 steps; wrong and silent as written there |
 | 2026-12-28 | kept-values | afecfc008 | the 8 changed kept-values goals and start, rebuilt | ? | 2 | 0 | 2 | ? culture and path: the step compares "%back%" (quoted, to compare its text) and the writer built Actual=%back%, the value itself; steps not counted |
 | 2026-12-28 | kept-values | 6e2e0490e | signature, culture and path tests rebuilt | ? | 0 | 0 | 0 | ? steps not counted; built as worded, first answers |
+| 2026-12-28 | kept-values | c0dc27607 | culture and path tests with an if before the type is asked | ? | 0 | 0 | 0 | ? steps not counted; as worded, first answers |

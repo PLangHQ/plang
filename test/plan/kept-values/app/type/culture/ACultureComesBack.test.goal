@@ -3,5 +3,7 @@ ACultureComesBack
 - save %value% to 'culture.plang'
 - read file 'culture.plang', write to %back%
 - assert "back: %back%" equals "back: is-IS"
+/ a file that was read is what it holds once something uses it
+- if %back%, set %used% = true
 - assert %back!type.name% equals "culture"
 - delete file 'culture.plang'

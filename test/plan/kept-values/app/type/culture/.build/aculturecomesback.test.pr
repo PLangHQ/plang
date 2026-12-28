@@ -224,9 +224,95 @@
     },
     {
       "index": 4,
+      "text": "if %back%, set %used% = true",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a file that was read is what it holds once something uses it",
+      "code": [
+        {
+          "module": "condition",
+          "name": "if",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%back%",
+              "variable": [
+                {
+                  "text": "%back%",
+                  "code": [
+                    {
+                      "variable": "back"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "child": [
+            {
+              "index": 0,
+              "text": "variable.set(Name=%used%, Value=true)",
+              "line": {
+                "number": 7,
+                "indent": 0
+              },
+              "code": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%used%",
+                      "variable": [
+                        {
+                          "text": "%used%",
+                          "code": [
+                            {
+                              "variable": "used"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
       "text": "assert %back!type.name% equals \"culture\"",
       "line": {
-        "number": 6,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -270,10 +356,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "delete file 'culture.plang'",
       "line": {
-        "number": 7,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -304,5 +390,5 @@
   ],
   "visibility": "Public",
   "file": "ACultureComesBack.test.goal",
-  "hash": "2f46aecf741ca3ad239371a8050f6217d71ea4e74654c662e1dce90a5008a5ae"
+  "hash": "98d859f18015f1663f998be989025b767d04f703a75a7f1ff67e61498fe08ab4"
 }
