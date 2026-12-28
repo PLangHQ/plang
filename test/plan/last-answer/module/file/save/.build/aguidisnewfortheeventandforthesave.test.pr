@@ -263,9 +263,69 @@
     },
     {
       "index": 4,
-      "text": "assert %written% contains \"-\"",
+      "text": "set %file% = \"saw %written%\"",
       "line": {
         "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%file%",
+              "variable": [
+                {
+                  "text": "%file%",
+                  "code": [
+                    {
+                      "variable": "file"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "saw %written%",
+              "variable": [
+                {
+                  "text": "%written%",
+                  "code": [
+                    {
+                      "variable": "written"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %written% contains \"-\"",
+      "line": {
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -303,10 +363,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "assert %seen% contains \"-\"",
       "line": {
-        "number": 7,
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -344,10 +404,10 @@
       ]
     },
     {
-      "index": 6,
-      "text": "assert %written% does not equal %seen%",
+      "index": 7,
+      "text": "assert %seen% does not equal %file%",
       "line": {
-        "number": 8,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -361,13 +421,13 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%written%",
+              "value": "%file%",
               "variable": [
                 {
-                  "text": "%written%",
+                  "text": "%file%",
                   "code": [
                     {
-                      "variable": "written"
+                      "variable": "file"
                     }
                   ]
                 }
@@ -402,9 +462,9 @@
       "step": [
         {
           "index": 0,
-          "text": "set %seen% = %!data.value% as text",
+          "text": "set %seen% = \"saw %!data.value%\"",
           "line": {
-            "number": 11,
+            "number": 12,
             "indent": 0
           },
           "code": [
@@ -432,10 +492,10 @@
                 {
                   "name": "Value",
                   "type": {
-                    "name": "item",
+                    "name": "text",
                     "template": "plang"
                   },
-                  "value": "%!data.value%",
+                  "value": "saw %!data.value%",
                   "variable": [
                     {
                       "text": "%!data.value%",
@@ -449,13 +509,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "name": "Type",
-                  "type": {
-                    "name": "type"
-                  },
-                  "value": {"name":"text"}
                 }
               ],
               "default": [
@@ -472,10 +525,10 @@
         }
       ],
       "visibility": "Private",
-      "hash": "de11cdf67dcd94332ae6c82cab5134f735f676b7408edcb00437a982a75d3451"
+      "hash": "51478bc4646afa817ff4afd9d835b9a705bd3a494a95f685eacc5683ae7b0b1a"
     }
   ],
   "visibility": "Public",
   "file": "AGuidIsNewForTheEventAndForTheSave.test.goal",
-  "hash": "0d53f04a4b22bf22878714de1a80b4954c2434751912fe78c04cf3f9583840e9"
+  "hash": "cedc862143fa85c1fe746b26c6401044e3936f962e2395d522b3489dacf3a8fe"
 }
