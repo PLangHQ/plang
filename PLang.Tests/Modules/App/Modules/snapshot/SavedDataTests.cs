@@ -120,7 +120,8 @@ public class SavedDataTests : GateFixture
         var user = User(_root);
         await OnDisk(_root, At("app"), "/Check.goal",
             Make.Step("set %in% = %!data%", Set(_root, "in", "%!data%")),
-            Make.Step("save the run", SavesTheRun()));
+            Make.Step("save the run", SavesTheRun()),
+            Make.Step("write %in.path% to out.txt", Make.Action(user, "file", "save", ("Path", "/out.txt"), ("Value", "%in.path%"))));
         await OnDisk(_root, At("app"), "/Work.goal",
             Make.Step("before a read, call Check", Before(_root, "%!app.module.file.read.on.start%", Make.Call(user, "Check"))),
             Make.Step("read secret.txt", Read(_root, At("app", "secret.txt"))));
@@ -132,13 +133,15 @@ public class SavedDataTests : GateFixture
         // the frame of Check is in the save, and no %!data% in it
         await Assert.That(saved).DoesNotContain("\"!data\"");
 
+        System.IO.File.Delete(At("app", "out.txt"));
+
         await using var other = global::PLang.Tests.Root.App(At("app"));
         var into = User(other);
         var resumed = await (await into.Snapshot(saved)).Resumed(into);
 
+        // a resumed run has its own memory, so what was kept is seen in what the step after the save writes
         await Assert.That(resumed.Success).IsTrue().Because(resumed.Error?.Message ?? "");
-        var path = new global::app.type.item.variable.parser.@this("%in.path%", other.type.list).Variable.Single();
-        await Assert.That((await (await path.Start(into)).Value())?.ToString() ?? "").Contains("secret.txt");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "out.txt"))).Contains("secret.txt");
     }
 
     // ── 58: a run saved while the last answer is a running program ──
