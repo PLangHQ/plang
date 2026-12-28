@@ -8,7 +8,7 @@
 - Stage 1 finding 1 (`v1/report.md`): `%!data%` for a before-event is built even when nothing reads it. The fix changes `before.Start`'s signature and waits for Ingi's yes.
 - `v1/allow.md`: the overwrite is fixed (425b57f0a, decision 19); `IsKept` in `pick/list` still reads `%!data%` by hand (small).
 
-Decision 21 (a goal's last answer in a private slot, never saved) is read and measured at d201c3e1d: clean, 14,656 bytes a goal start (15,456 before it). Left: `pick/list` reads the set's variable name by hand; decision 22 (never saved from any frame) to read when pushed.
+Decision 21 (a goal's last answer in a private slot, never saved) is read and measured at d201c3e1d: clean, 14,656 bytes a goal start (15,456 before it). Decisions 22 and 23 and the `pick/list` follow-ups (up to 9b0b0fb74) are clean. Left for the coder besides finding 1: `Documentation/v0.2/io-channels.md:242` still says `%message%`. Owed at the branch's end: `Tools/Bench` and the settings runs, after the tester.
 
 **Done**
 - `v1/suite-cost.md`: where the C# suite's time goes, and the 63 slow tests.
