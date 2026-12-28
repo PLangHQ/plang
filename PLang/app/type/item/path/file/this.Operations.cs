@@ -471,12 +471,15 @@ public partial class @this
         return at.Count == 0 && root == Absolute.TrimEnd(Separators) ? this : At(root + separator + string.Join(separator, at));
     }
 
-    public override async Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), async place =>
-        {
-            await context.Filesystem.Append(place, content);
-            return context.Ok<global::app.type.item.path.@this>(this);
-        }, context));
+    /// <summary>The value is written by the file's channel, as a save's is; where it is added is asked first, before the
+    /// value is opened.</summary>
+    public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
+        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
+            new global::app.channel.type.file.@this(this, context).Use(action.Value, content => action.Added(content, async text =>
+            {
+                await context.Filesystem.Append(place, text);
+                return context.Ok<global::app.type.item.path.@this>(this);
+            })), context));
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>

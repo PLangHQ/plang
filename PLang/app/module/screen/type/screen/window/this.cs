@@ -69,7 +69,8 @@ public sealed class @this : screen.@this
                 await (context.App.debug?.Write($"errors.jsonl: an error record wasn't written ({record}): {encoded.Error?.Message}", context) ?? Task.CompletedTask);
                 continue;
             }
-            var appended = await file.Append(System.Text.Encoding.UTF8.GetString(stream.ToArray()), context);
+            // the record as it is written already, so it goes as bytes
+            var appended = await file.Append(new(context) { Value = context.Ok(stream.ToArray()) }, context);
             if (!appended.Success)
                 await (context.App.debug?.Write($"errors.jsonl: an error record wasn't kept ({record}): {appended.Error?.Message}", context) ?? Task.CompletedTask);
         }
@@ -94,13 +95,13 @@ public sealed class @this : screen.@this
             {
                 var line = "{\"at\":\"" + at[..8] + "\"," + said[1..] + "\n";
                 var file = global::app.type.item.path.file.@this.Resolve(stats, context);
-                await (recorded++ % 10_000 == 0 ? file.WriteText(line, context) : file.Append(line, context));
+                await (recorded++ % 10_000 == 0 ? file.WriteText(line, context) : Add(file, line));
             }
             else if (said != null && said.StartsWith("{\"guest\":{\"media\":", StringComparison.Ordinal))
             {
                 var line = "{\"at\":\"" + at + "\"," + said[1..] + "\n";
                 var file = global::app.type.item.path.file.@this.Resolve(media, context);
-                await (heard++ % 50_000 == 0 ? file.WriteText(line, context) : file.Append(line, context));
+                await (heard++ % 50_000 == 0 ? file.WriteText(line, context) : Add(file, line));
             }
             var closed = ReferenceEquals(e, closedLine);
             var call = closed ? onClose : onInput;
@@ -108,6 +109,10 @@ public sealed class @this : screen.@this
                 await global::app.module.on.code.Gate.Call(call, new global::app.data.@this("!data", e, context: context), context);
             if (closed) break;
         }
+
+        // a line that is json already, so it goes as bytes: a text would be quoted in the file's format
+        Task<global::app.data.@this<global::app.type.item.path.@this>> Add(global::app.type.item.path.@this file, string line)
+            => file.Append(new(context) { Value = context.Ok(System.Text.Encoding.UTF8.GetBytes(line)) }, context);
     }
 
     private protected override bool IsClosed => _window.Closed;

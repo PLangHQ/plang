@@ -273,7 +273,7 @@ public class RealPathGateReCheckProbeTests : System.IAsyncDisposable
         if (!Unix) return;
         System.IO.Directory.CreateSymbolicLink(At("out"), outside);
         await (await user.File(At("out", "new-folder")).Mkdir(user)).IsFailure();
-        await (await user.File(At("out", "appended.txt")).Append("x", user)).IsFailure();
+        await (await user.File(At("out", "appended.txt")).Append(new(user) { Value = user.Ok("x") }, user)).IsFailure();
         await (await user.File(At("out", "secret.txt")).Delete(user)).IsFailure();
         await Assert.That(System.IO.Directory.Exists(System.IO.Path.Combine(outside, "new-folder"))).IsFalse();
         await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(outside, "appended.txt"))).IsFalse();

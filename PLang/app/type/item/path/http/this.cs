@@ -305,8 +305,10 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     /// <summary>HTTP append maps onto a second POST — servers that support
     /// appending interpret it; others overwrite or 405. "Let the server respond."</summary>
-    public override Task<data.@this<global::app.type.item.path.@this>> Append(string content, actor.context.@this context)
-        => Post(new StringContent(content, Encoding.UTF8), context);
+    public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
+        => data.@this<global::app.type.item.path.@this>.From(await Use(action.Value, async (content, holdsSecret) =>
+            await action.Added(await content.ReadAsByteArrayAsync(), async text =>
+                await Post(new StringContent(text, Encoding.UTF8), context, holdsSecret)), context));
 
     // A write: the content posted here, through the write gate; this location when the server takes it. Content that holds
     // a secret goes to no other origin.
@@ -328,24 +330,31 @@ public sealed partial class @this : global::app.type.item.path.@this
 
     /// <summary>
     /// Write the value to the resource: plain bytes POST as they are,
-    /// everything else POSTs as the text it writes itself as. The value is read first, so content nobody has read (a
-    /// plang file) is judged by what it holds; json is written again, not sent with the spaces it came with.
-    /// Authorization happens inside WriteBytes/WriteText.
+    /// everything else POSTs as the text it writes itself as.
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Save(data.@this? value, actor.context.@this context)
+        => value == null ? await WriteText("", context)
+            : data.@this<global::app.type.item.path.@this>.From(await Use(value, async (content, holdsSecret) =>
+                await Post(content, context, holdsSecret), context));
+
+    // The value as it is sent, and whether it holds a secret, handed to then: plain bytes as they are, anything else as the
+    // text it writes itself as. The value is read first, so content nobody has read (a plang file) is judged by what it
+    // holds; json is written again, not sent with the spaces it came with. A value its own open refuses is the answer, and
+    // nothing is sent.
+    private async Task<data.@this> Use(data.@this value, Func<HttpContent, bool, Task<data.@this>> then, actor.context.@this context)
     {
-        if (value == null) return await WriteText("", context);
-        // the save sends the value, so it opens it: a value its own open refuses is the answer, and nothing is sent
-        global::app.View view;
-        try { (value, view) = await global::app.View.Send.Judge(value, context); }
-        catch (global::app.error.AppException ex) { return data.@this<global::app.type.item.path.@this>.From(context.Error(ex.Error)); }
-        var item = await value.Value();
-        if (!value.Success) return data.@this<global::app.type.item.path.@this>.From(value);
-        if (item.Plain is { } plain) return await WriteBytes(plain, overwrite: true, context);
-        using var text = new System.IO.MemoryStream();
-        var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
-        if (!written.Success) return data.@this<global::app.type.item.path.@this>.From(written);
-        return await Post(new StringContent(Encoding.UTF8.GetString(text.ToArray()), Encoding.UTF8), context, view.HoldsSecret);
+        try
+        {
+            (value, var view) = await global::app.View.Send.Judge(value, context);
+            var item = await value.Value();
+            if (!value.Success) return value;
+            if (item.Plain is { } plain) return await then(new ByteArrayContent(plain), false);
+            using var text = new System.IO.MemoryStream();
+            var written = await context.App.type.list.Mime("text/plain").Encode(text, value, context, view);
+            if (!written.Success) return written;
+            return await then(new StringContent(Encoding.UTF8.GetString(text.ToArray()), Encoding.UTF8), view.HoldsSecret);
+        }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
     }
 
     // --- Destructive ---------------------------------------------------------

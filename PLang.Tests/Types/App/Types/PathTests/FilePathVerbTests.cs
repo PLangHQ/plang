@@ -82,7 +82,8 @@ public class FilePathVerbTests
         var (app, root) = MakeApp();
         var p = At(app, root, "ap.txt");
         await p.WriteText("abc", app.actor.list.User.Context);
-        await p.Append("def", app.actor.list.User.Context);
+        var context = app.actor.list.User.Context;
+        await p.Append(new(context) { Value = context.Ok("def") }, context);
         var r = await p.Touch(app.actor.list.User.Context);
         await Assert.That((await r.Value())?.ToString()).IsEqualTo("abcdef");
     }
