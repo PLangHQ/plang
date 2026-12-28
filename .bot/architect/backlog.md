@@ -59,6 +59,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **What is left of one writer at a time** (`json-append`, 2026-12-28; all by reading, except the last):
   - **A copy of a file that is being written** takes the lock of where it lands, not of the file it reads, so a backup taken during an append can hold half of it, with no error. A folder's copy, a download of the file and an archive read as they stream and have the same.
   - **A move to another disk** copies and then deletes: a row appended to the file in between is lost.
+  - **A hard link** has a lock of its own, since a file is known by its place: two steps that append to one file by two such names leave it broken (the tester, run, 3 of 3).
   - **A write to a pipe or a device** holds the lock while its content is still arriving, so a slow download to one holds the others.
   - **A `.json` file that begins with a byte order mark** isn't read by plang at all (`MaterializeFailed`), so `append` refuses it too. Windows editors write that mark (the codeanalyzer, run).
 - **A step that calls a goal by a name in a variable lists the goals it may call** (Ingi, 2026-12-28: "Yes, I think we have to define the allow list on the goal names"). `call %answer.goal%` with the text `DeleteDatabase` in it runs our own goal as the user today, and nothing stops it. The llm's tools already work this way. Two things, not one (Ingi: "One is sending the goal name, and one is sending a goal type, which then contains some steps"):
