@@ -1,0 +1,10 @@
+{
+  "bot": "codeanalyzer",
+  "branch": "read-memory",
+  "version": 1,
+  "verdict": "FAIL",
+  "next_bot": "coder",
+  "reviewed_head": "114f63daa",
+  "suites": { "csharp": "ReadIsLetGoTests 16/0; full run not done", "plang": "not run" },
+  "summary": "Production code is right. One line (copy._read = null) has no test; a stale comment, a guard test that is not the plan's row 7, two old comment smells in source.cs."
+}
