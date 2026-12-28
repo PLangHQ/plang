@@ -29,6 +29,8 @@ And when the json happens to have a `path`, something does come of it: `{"path":
 
 ## The rule
 
+**A file that is written in plang's format is opened first; what is written is the value, with its own type** (Ingi, 2026-12-28; decisions 5 to 9 in `../summary.md`, which replace what was built in v1 and v2 where they differ). It happens in plang's writer, at the edge. Saved in the format it already has, its bytes are copied.
+
 **Content is never written under the name of what refers to it** (`from-outside` 10). What is written is the content, with the content's own type. A type that makes nothing of what it is handed says so: today such a value reads as empty.
 
 ## To look into
@@ -52,6 +54,8 @@ And when the json happens to have a `path`, something does come of it: `{"path":
 | 2 | a json file that was read, never opened: saved to a `.plang` file, sent as plang, by itself and in a dict; read back; the same after one field was read | the value that was in the file, its type the content's (`schema` 131: S520b's ten rows with a file) | C# |
 | 3 | a text file and an image the same way | the text, the image | plang |
 | 4 | a value whose type makes nothing of it, in plang's own form | an error that names the type, never empty | C# |
+| 2b | what stands in `kept.plang` after a json file with an object, one with an array, an image and a text were saved | the type is `dict`, `list`, `image`, `text`, never `file` and never `item` of kind `json` | C# |
+| 2c | `order.json` saved to `orders2.json`, never opened | the same bytes | C# |
 | 5 | json lines, csv, yaml and a text, each read and never opened: kept in the store and in a snapshot, saved to a `.plang` file, sent as plang; read back | what was in the file, row by row | C# |
 | 6 | `{"path": "private-notes.txt"}` in a json file nobody opened, and the same from an address: saved to a `.plang` file, kept in plang's store and in a snapshot, sent to a second app; read back and looked into | the dict `{path: …}`; no file opened, in either app (security v5) | C#, two apps |
 | 7 | an identity sent by itself | arrives, the one it was | C#, two apps |
