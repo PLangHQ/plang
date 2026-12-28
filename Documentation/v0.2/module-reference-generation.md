@@ -158,7 +158,7 @@ against this. (Sources per part: see the fact-ownership table above.)
 
 ```markdown
 # File Module
-Read, write, add to the end of, copy, move, delete, list, and check whether files exist through the configured filesystem abstraction. A `%!x.setting%` is a setting, never a file: `save %!llm.setting%` saves a setting, which is the setting module.
+Read, write, append to, copy, move, delete, list, and check whether files exist through the configured filesystem abstraction. A file is one the step names (a file name or path, or the word file) or a variable the goal shows to be a path; adding to any other variable is not a file. A `%!x.setting%` is a setting, never a file: `save %!llm.setting%` saves a setting, which is the setting module.
 
 ## Paths can be URLs
 
@@ -249,9 +249,9 @@ ProcessFile
 Add Value at the end of a file, keeping everything the file already holds; a `.json` file holds a list, and Value joins it as one more entry (a list adds its rows; a file holding one value becomes a list with that value first). A file that isn't there is made, directories too.
 
 - append "started" to app.log
-- add %order.id% at the end of ids.txt
+- add %visit.id% to the end of the file ids.txt
 - append %order% to orders.jsonl
-- add %order% as a new line in orders.jsonl
+- append line %visit% to visits.jsonl
 - append %visit% to visits.json
 - append line "finished" to app.log
 - append %name% to names.txt, putting ", " in front
