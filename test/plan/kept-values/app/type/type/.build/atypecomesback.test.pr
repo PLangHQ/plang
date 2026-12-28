@@ -239,9 +239,53 @@
     },
     {
       "index": 4,
-      "text": "assert %back!type.name% equals \"type\"",
+      "text": "assert %back.name% equals \"number\"",
       "line": {
         "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "number"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%back.name%",
+              "variable": [
+                {
+                  "text": "%back.name%",
+                  "code": [
+                    {
+                      "variable": "back"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %back!type.name% equals \"type\"",
+      "line": {
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -272,50 +316,6 @@
                     },
                     {
                       "property": "!type"
-                    },
-                    {
-                      "property": "name"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 5,
-      "text": "assert %back.name% equals \"number\"",
-      "line": {
-        "number": 7,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "number"
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%back.name%",
-              "variable": [
-                {
-                  "text": "%back.name%",
-                  "code": [
-                    {
-                      "variable": "back"
                     },
                     {
                       "property": "name"
@@ -363,5 +363,5 @@
   ],
   "visibility": "Public",
   "file": "ATypeComesBack.test.goal",
-  "hash": "d86d193f7e204d2a7c0d5038f1c2eef8bbb687a44a622a4d81fd1bd0ca6adb2b"
+  "hash": "89215357a4c882b833ae2a956598ba0708487c2918bfa658c30ecf7ae7553864"
 }

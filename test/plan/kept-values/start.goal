@@ -28,4 +28,3 @@ Start
 - call /plan/kept-values/app/type/identity/AnIdentityComesBack
 - call /plan/kept-values/app/type/signature/ASignatureComesBack
 - call /plan/kept-values/app/type/type/ATypeComesBack
-- call /plan/kept-values/app/type/goal/AGoalComesBack

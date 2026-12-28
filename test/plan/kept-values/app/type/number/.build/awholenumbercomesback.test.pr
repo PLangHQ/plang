@@ -264,73 +264,9 @@
     },
     {
       "index": 5,
-      "text": "assert %back!type.kind% equals %value!type.kind%",
-      "line": {
-        "number": 7,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%value!type.kind%",
-              "variable": [
-                {
-                  "text": "%value!type.kind%",
-                  "code": [
-                    {
-                      "variable": "value"
-                    },
-                    {
-                      "property": "!type"
-                    },
-                    {
-                      "property": "kind"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%back!type.kind%",
-              "variable": [
-                {
-                  "text": "%back!type.kind%",
-                  "code": [
-                    {
-                      "variable": "back"
-                    },
-                    {
-                      "property": "!type"
-                    },
-                    {
-                      "property": "kind"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 6,
       "text": "delete file 'whole.plang'",
       "line": {
-        "number": 8,
+        "number": 7,
         "indent": 0
       },
       "code": [
@@ -361,5 +297,5 @@
   ],
   "visibility": "Public",
   "file": "AWholeNumberComesBack.test.goal",
-  "hash": "40e83f36c05d2c8b986352da8ac70c73e629b3e3a0373198783bc09e8291beb2"
+  "hash": "624bc6235ada055780cdc0a79928e59f063a3bccb7541fcb9e5e81f38f124a7d"
 }

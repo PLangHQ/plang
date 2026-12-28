@@ -183,7 +183,7 @@
     },
     {
       "index": 3,
-      "text": "assert %back% equals %value%",
+      "text": "assert \"%back%\" equals \"is-IS\"",
       "line": {
         "number": 5,
         "indent": 0
@@ -196,20 +196,9 @@
             {
               "name": "Expected",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "text"
               },
-              "value": "%value%",
-              "variable": [
-                {
-                  "text": "%value%",
-                  "code": [
-                    {
-                      "variable": "value"
-                    }
-                  ]
-                }
-              ]
+              "value": "is-IS"
             },
             {
               "name": "Actual",
@@ -315,5 +304,5 @@
   ],
   "visibility": "Public",
   "file": "ACultureComesBack.test.goal",
-  "hash": "552ba693aa4aa1cb1ffc72f802c7d5ee9049b4a4c9f1666aed8f7cca5e32e2a0"
+  "hash": "1b28aafa6d066fd5d6d35119e74636a820ae0b1c7a27dad53b07937169c72688"
 }

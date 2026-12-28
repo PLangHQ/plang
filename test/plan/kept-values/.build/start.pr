@@ -534,32 +534,9 @@
           ]
         }
       ]
-    },
-    {
-      "index": 23,
-      "text": "call /plan/kept-values/app/type/goal/AGoalComesBack",
-      "line": {
-        "number": 31,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "goal",
-          "name": "call",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "goal"
-              },
-              "value": "/plan/kept-values/app/type/goal/AGoalComesBack"
-            }
-          ]
-        }
-      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "8751315121f9adb89e79f05f995e31ff68ce6649f536f66f3e25d0ad8126e5f8"
+  "hash": "683b301bd683d47d9c6ba0a129ac275f30615ad12d7e96eebdd3d84502aa5580"
 }

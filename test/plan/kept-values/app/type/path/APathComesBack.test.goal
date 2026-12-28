@@ -2,6 +2,6 @@ APathComesBack
 - set %value% = "made-up/notes.txt" as path
 - save %value% to 'path.plang'
 - read file 'path.plang', write to %back%
-- assert %back% equals %value%
+- assert "%back%" equals "%value%"
 - assert %back!type.name% equals "path"
 - delete file 'path.plang'

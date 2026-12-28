@@ -210,9 +210,195 @@
     },
     {
       "index": 3,
-      "text": "assert %back!type.name% equals \"image\"",
+      "text": "set %original% = %picture% as base64",
       "line": {
         "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%original%",
+              "variable": [
+                {
+                  "text": "%original%",
+                  "code": [
+                    {
+                      "variable": "original"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%picture%",
+              "variable": [
+                {
+                  "text": "%picture%",
+                  "code": [
+                    {
+                      "variable": "picture"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "base64"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "set %kept% = %back% as base64",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%kept%",
+              "variable": [
+                {
+                  "text": "%kept%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%back%",
+              "variable": [
+                {
+                  "text": "%back%",
+                  "code": [
+                    {
+                      "variable": "back"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": "base64"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %kept% equals %original%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%original%",
+              "variable": [
+                {
+                  "text": "%original%",
+                  "code": [
+                    {
+                      "variable": "original"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%kept%",
+              "variable": [
+                {
+                  "text": "%kept%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %back!type.name% equals \"image\"",
+      "line": {
+        "number": 8,
         "indent": 0
       },
       "code": [
@@ -256,62 +442,10 @@
       ]
     },
     {
-      "index": 4,
-      "text": "assert %back% equals %picture%",
-      "line": {
-        "number": 6,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%picture%",
-              "variable": [
-                {
-                  "text": "%picture%",
-                  "code": [
-                    {
-                      "variable": "picture"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%back%",
-              "variable": [
-                {
-                  "text": "%back%",
-                  "code": [
-                    {
-                      "variable": "back"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 5,
+      "index": 7,
       "text": "delete file 'kept-picture.plang'",
       "line": {
-        "number": 7,
+        "number": 9,
         "indent": 0
       },
       "code": [
@@ -342,5 +476,5 @@
   ],
   "visibility": "Public",
   "file": "AReadImageIsKept.test.goal",
-  "hash": "f9f591968d0e857673f9da01fa5eafc06f835d60bd80bf29ba42f7d45721c53f"
+  "hash": "8fa222bdeb658158d89dfc2c297b3ef4b6d5dc38e5b014be3419f088f1514312"
 }

@@ -3,6 +3,6 @@ ATypeComesBack
 - set %value% = %number!type%
 - save %value% to 'type.plang'
 - read file 'type.plang', write to %back%
-- assert %back!type.name% equals "type"
 - assert %back.name% equals "number"
+- assert %back!type.name% equals "type"
 - delete file 'type.plang'

@@ -2,6 +2,8 @@ AReadImageIsKept
 - read file 'photo.png', write to %picture%
 - save %picture% to 'kept-picture.plang'
 - read file 'kept-picture.plang', write to %back%
+- set %original% = %picture% as base64
+- set %kept% = %back% as base64
+- assert %kept% equals %original%
 - assert %back!type.name% equals "image"
-- assert %back% equals %picture%
 - delete file 'kept-picture.plang'

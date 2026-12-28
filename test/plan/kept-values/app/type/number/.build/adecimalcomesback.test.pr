@@ -3,7 +3,7 @@
   "step": [
     {
       "index": 0,
-      "text": "set %value% = 3.10 as decimal",
+      "text": "set %value% = \"3.10\" as decimal",
       "line": {
         "number": 2,
         "indent": 0
@@ -33,9 +33,9 @@
             {
               "name": "Value",
               "type": {
-                "name": "number"
+                "name": "text"
               },
-              "value": 3.10
+              "value": "3.10"
             },
             {
               "name": "Type",
@@ -362,5 +362,5 @@
   ],
   "visibility": "Public",
   "file": "ADecimalComesBack.test.goal",
-  "hash": "116567922853ecc70f6d9ee450a06b6a35ab3e1cfb9e4bebf5e13fbb0c84d7c2"
+  "hash": "00fa134b23060bfb446b9fa71d791cb5c462793b782fdded0e358af52d1ba9f4"
 }

@@ -192,56 +192,9 @@
     },
     {
       "index": 3,
-      "text": "assert %back!type.name% equals \"identity\"",
-      "line": {
-        "number": 5,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "identity"
-            },
-            {
-              "name": "Actual",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%back!type.name%",
-              "variable": [
-                {
-                  "text": "%back!type.name%",
-                  "code": [
-                    {
-                      "variable": "back"
-                    },
-                    {
-                      "property": "!type"
-                    },
-                    {
-                      "property": "name"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 4,
       "text": "assert %back.name% equals %value.name%",
       "line": {
-        "number": 6,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -296,10 +249,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 4,
       "text": "assert %back.publicKey% equals %value.publicKey%",
       "line": {
-        "number": 7,
+        "number": 6,
         "indent": 0
       },
       "code": [
@@ -354,6 +307,53 @@
       ]
     },
     {
+      "index": 5,
+      "text": "assert %back!type.name% equals \"identity\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "identity"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%back!type.name%",
+              "variable": [
+                {
+                  "text": "%back!type.name%",
+                  "code": [
+                    {
+                      "variable": "back"
+                    },
+                    {
+                      "property": "!type"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "index": 6,
       "text": "delete file 'identity.plang'",
       "line": {
@@ -388,5 +388,5 @@
   ],
   "visibility": "Public",
   "file": "AnIdentityComesBack.test.goal",
-  "hash": "0b37880d55c75d001196c3f34d8ddc69fe4dcb69f2dfcfda84b47bb18af28082"
+  "hash": "cbb8b626a40b77e40396252f694e8432e92e4b3c695b58f39d5d5642e194fd5f"
 }

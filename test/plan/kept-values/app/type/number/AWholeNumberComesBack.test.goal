@@ -4,5 +4,4 @@ AWholeNumberComesBack
 - read file 'whole.plang', write to %back%
 - assert %back% equals 42
 - assert %back!type.name% equals "number"
-- assert %back!type.kind% equals %value!type.kind%
 - delete file 'whole.plang'

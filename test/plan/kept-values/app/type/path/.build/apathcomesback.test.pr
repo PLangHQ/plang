@@ -183,7 +183,7 @@
     },
     {
       "index": 3,
-      "text": "assert %back% equals %value%",
+      "text": "assert \"%back%\" equals \"%value%\"",
       "line": {
         "number": 5,
         "indent": 0
@@ -315,5 +315,5 @@
   ],
   "visibility": "Public",
   "file": "APathComesBack.test.goal",
-  "hash": "ee37408daba4c416fc7b1c19b4f04c646a4adaa0264c9e405faa33429f694b0b"
+  "hash": "6627b8ab00a90737f6e142d9ea7f20c11cfa432e1727db4823c3838b85a410aa"
 }
