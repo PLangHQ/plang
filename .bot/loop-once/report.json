@@ -7,13 +7,35 @@
       "timestamp_start": "2026-12-28T18:40:00Z",
       "timestamp_end": "2026-12-28T19:22:00Z",
       "intent": "Write the loop-once plan's tests before the code",
-      "before": { "assumptions": "The architect's plan is approved by Ingi", "risk": "Tests 7 and 8 were only read, not run" },
+      "before": {
+        "assumptions": "The architect's plan is approved by Ingi",
+        "risk": "Tests 7 and 8 were only read, not run"
+      },
       "plan": ".bot/loop-once/test-designer/v1/plan.md",
       "actions": [
-        { "paths": ["PLang.Tests/Modules/App/Modules/loop/LoopOnceTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "Rows 6-10; 9 of 10 red, row 6 green" },
-        { "paths": ["test/plan/loop-once/"], "type": "create", "category": "test", "confidence": "medium", "context": "Rows 1-5; not built, not run" }
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/loop/LoopOnceTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Rows 6-10; 9 of 10 red, row 6 green"
+        },
+        {
+          "paths": [
+            "test/plan/loop-once/"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Rows 1-5; not built, not run"
+        }
       ],
-      "after": { "status": "done, waiting on the builder for the plang tests", "notes": "Other sessions' work (allow-list, as-decimal) interrupted this one" }
+      "after": {
+        "status": "done, waiting on the builder for the plang tests",
+        "notes": "Other sessions' work (allow-list, as-decimal) interrupted this one"
+      }
     },
     {
       "id": "b0d6e3b7-52c1-4f0e-8a4d-93c7f1a26e58",
@@ -21,14 +43,72 @@
       "timestamp_start": "2026-12-28T21:25:30Z",
       "timestamp_end": "2026-12-28T21:37:17Z",
       "intent": "What follows a loop is run by the loop and by nobody else",
-      "before": { "assumptions": "The plan's cause: the loop marks its answer, and searches its step's code", "risk": "The chain's Start is on every step's path" },
+      "before": {
+        "assumptions": "The plan's cause: the loop marks its answer, and searches its step's code",
+        "risk": "The chain's Start is on every step's path"
+      },
       "plan": ".bot/loop-once/architect/plan/start.md",
       "actions": [
-        { "paths": ["PLang/app/goal/step/action/list/this.cs", "PLang/app/goal/step/action/loop/this.cs", "PLang/app/goal/step/action/this.cs", "PLang/app/goal/step/action/clause/this.cs", "PLang/app/module/loop/foreach.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "A loop holds its Body from its list's read; the chain steps over it" },
-        { "paths": ["PLang/app/goal/step/action/serializer/Reader.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "A recovery's list is attached (decision 5)" },
-        { "paths": ["PLang.Tests/Modules/App/Modules/on/RecoveryClauseTests.cs", "PLang.Tests/Modules/App/Modules/goal/CancelledChainTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "Decisions 5 and 6, each seen red" }
+        {
+          "paths": [
+            "PLang/app/goal/step/action/list/this.cs",
+            "PLang/app/goal/step/action/loop/this.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/clause/this.cs",
+            "PLang/app/module/loop/foreach.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A loop holds its Body from its list's read; the chain steps over it"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/serializer/Reader.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A recovery's list is attached (decision 5)"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/on/RecoveryClauseTests.cs",
+            "PLang.Tests/Modules/App/Modules/goal/CancelledChainTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Decisions 5 and 6, each seen red"
+        }
       ],
-      "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+      "after": {
+        "status": "ready for review",
+        "notes": "The full run comes on the commit after the review"
+      }
+    },
+    {
+      "id": "b6db507e-9b45-4fe1-b5ec-87a1f69a53f6",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T21:38:54Z",
+      "timestamp_end": "2026-12-28T21:38:54Z",
+      "intent": "Document loop-once",
+      "plan": ".bot/loop-once/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc/loops.md",
+            "docs/modules/error.md",
+            "Documentation/v0.2/execution-flow.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
     }
   ]
 }

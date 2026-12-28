@@ -38,7 +38,11 @@ A successful action's result is `%!data%`, which the next action or step can rea
 
 A condition's branch is the action's `Child`, a list of steps; steps indented under an `if` are placed there by the build (`build.fold`). A condition on one line has its body there too.
 
-A `foreach` runs, per item, the actions that follow it in its step's chain, through the step's own chain (`action.list.Start`, from the one after the loop up to the `write to` that keeps the loop's own answer). So a clause, an `if`'s branch and a nested loop behave in an item as they do anywhere. Each item's frame binds `%item%` (and `%key%`).
+A `foreach` runs, per item, the actions that follow it in its chain, up to the `write to` at the chain's end that keeps the loop's own answer. Which actions those are is the loop's `Body`, a chain of their own, taken when the chain is read (`action/list/this.cs` `Attach` and `Body`). The chain it stands in skips them however the loop ended (it went well, failed, was recovered or ignored by `on error`, was answered by a cache, or was cancelled by an event), so they never run a second time. So a clause, an `if`'s branch and a nested loop behave in an item as they do anywhere. Each item's frame binds `%item%` (and `%key%`).
+
+A recovery (`on error`'s own actions) is such a chain too: it is attached when it is read, so its clauses take effect and a loop in it has its body.
+
+A cancelled run starts no more actions, except one that belongs to the action just ended (its `write to`), which still keeps what that action answered.
 
 ## Errors
 

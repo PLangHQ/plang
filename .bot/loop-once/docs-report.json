@@ -1,0 +1,32 @@
+{
+  "reviewer": "docs",
+  "branch": "loop-once",
+  "timestamp": "2026-12-28T21:38:54Z",
+  "reviewed_version": "v1",
+  "summary": "loop-once documented.",
+  "stats": {
+    "gaps_found": 3,
+    "gaps_filled": 3,
+    "docs_updated": 3,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "consistency",
+      "action": "updated",
+      "file": "doc/loops.md, docs/modules/error.md",
+      "description": "a failing item; a loop in a recovery"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/execution-flow.md",
+      "description": "Body, recovery chains, cancel"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}
