@@ -28,9 +28,57 @@
     },
     {
       "index": 1,
-      "text": "call /plan/last-answer/module/on/event/ASavesPropertiesComeIn",
+      "text": "call /plan/last-answer/module/file/save/TheSaveWritesWhatTheEventSaw",
       "line": {
         "number": 7,
+        "indent": 0
+      },
+      "comment": "a save writes what the event before it saw, a value new at each read too",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/last-answer/module/file/save/TheSaveWritesWhatTheEventSaw"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/last-answer/module/file/save/AnEventSettingTheVariableDoesNotReachTheSave",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "a variable the event's goal sets doesn't reach the save it is before, and holds after it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/last-answer/module/file/save/AnEventSettingTheVariableDoesNotReachTheSave"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/last-answer/module/on/event/ASavesPropertiesComeIn",
+      "line": {
+        "number": 11,
         "indent": 0
       },
       "comment": "first in the goal of an event before a save, %!data% holds the save's path and its value",
@@ -57,10 +105,10 @@
       ]
     },
     {
-      "index": 2,
+      "index": 4,
       "text": "call /plan/last-answer/module/variable/set/WhatCameInIsKeptFirst",
       "line": {
-        "number": 9,
+        "number": 13,
         "indent": 0
       },
       "comment": "a goal that keeps what came in as its first step reads it in every later step",
@@ -81,10 +129,10 @@
       ]
     },
     {
-      "index": 3,
+      "index": 5,
       "text": "call /plan/last-answer/module/on/event/AfterAnActionItsAnswerComesIn",
       "line": {
-        "number": 11,
+        "number": 15,
         "indent": 0
       },
       "comment": "first in the goal of an event after a read, %!data% is what the read answered",
@@ -111,10 +159,10 @@
       ]
     },
     {
-      "index": 4,
+      "index": 6,
       "text": "call /plan/last-answer/module/channel/set/WhatIsWrittenComesIn",
       "line": {
-        "number": 13,
+        "number": 17,
         "indent": 0
       },
       "comment": "a goal that is the output channel gets what is written as %!data%",
@@ -135,10 +183,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 7,
       "text": "call /plan/last-answer/module/channel/set/TheErrorChannelGetsTheFailure",
       "line": {
-        "number": 15,
+        "number": 19,
         "indent": 0
       },
       "comment": "a goal that is the error channel reads the failure in %!data%",
@@ -159,10 +207,10 @@
       ]
     },
     {
-      "index": 6,
+      "index": 8,
       "text": "call /plan/last-answer/module/on/error/ARetrySavesWhatTheFirstTryWould",
       "line": {
-        "number": 17,
+        "number": 21,
         "indent": 0
       },
       "comment": "a retry after a recovery goal saves what the first try would have",
@@ -189,10 +237,10 @@
       ]
     },
     {
-      "index": 7,
+      "index": 9,
       "text": "call /plan/last-answer/module/permission/request/TheHandlerReadsWhatWasAsked",
       "line": {
-        "number": 19,
+        "number": 23,
         "indent": 0
       },
       "comment": "an app's own HandlePermissionDenied reads what was asked for in %!data%",
@@ -213,10 +261,10 @@
       ]
     },
     {
-      "index": 8,
+      "index": 10,
       "text": "call /plan/last-answer/module/on/event/WhatAGoalWasCalledWithComesIn",
       "line": {
-        "number": 21,
+        "number": 25,
         "indent": 0
       },
       "comment": "first in the goal of an event before a goal, %!data% holds what that goal was called with",
@@ -243,10 +291,10 @@
       ]
     },
     {
-      "index": 9,
+      "index": 11,
       "text": "call /plan/last-answer/module/math/add/ATotalAddedToIsWritten",
       "line": {
-        "number": 23,
+        "number": 27,
         "indent": 0
       },
       "comment": "adding to a variable changes it",
@@ -267,10 +315,10 @@
       ]
     },
     {
-      "index": 10,
+      "index": 12,
       "text": "call /plan/last-answer/module/variable/set/TwoVariablesInOneStep",
       "line": {
-        "number": 25,
+        "number": 29,
         "indent": 0
       },
       "comment": "one step sets two variables",
@@ -291,10 +339,10 @@
       ]
     },
     {
-      "index": 11,
+      "index": 13,
       "text": "call /plan/last-answer/module/output/write/AnEventWritingWhileAPermissionIsAsked",
       "line": {
-        "number": 27,
+        "number": 31,
         "indent": 0
       },
       "comment": "a write whose value needs a permission, while an event writes a line out: the app goes on",
@@ -315,10 +363,10 @@
       ]
     },
     {
-      "index": 12,
+      "index": 14,
       "text": "call /plan/last-answer/module/output/write/TheMakersHandlerWritingWhileItIsAsked",
       "line": {
-        "number": 29,
+        "number": 33,
         "indent": 0
       },
       "comment": "a sub app with no event, where the maker's handler writes a line out: the app goes on",
@@ -341,5 +389,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "42be6ac14f0351e099f1f36e4371e972bf8f3268d463ab30166fcb7adb321016"
+  "hash": "8165a6a780662844f33108ae7686373b7aa46018010f86a55ed1972c5805bc56"
 }
