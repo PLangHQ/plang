@@ -100,8 +100,8 @@
     {
       "id": "e92559d2-32e5-4c65-9fe8-40eb1525d2bd",
       "bot": "coder",
-      "timestamp_end": "2026-12-28T04:44:23Z",
-      "intent": "Build last-answer stages 1 to 3, the review fixes and decisions 16 to 22.",
+      "timestamp_end": "2026-12-28T05:03:44Z",
+      "intent": "Build last-answer stages 1 to 3, the review fixes and decisions 16 to 23.",
       "before": {
         "assumptions": "No new member on the locked core without a yes.",
         "risk": "The build may refuse answers the writer cannot repair."
@@ -156,10 +156,20 @@
           "category": "code",
           "confidence": "medium",
           "context": "the decider is asked whether the step changes the variable a kept calculation is set into; the builder measures it"
+        },
+        {
+          "paths": [
+            "PLang/app/call/list/this.cs",
+            "PLang/app/event/call/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "%!event!data% is read from what the frame was handed, so a saved run never holds it"
         }
       ],
       "after": {
-        "status": "Three questions wait for Ingi: before.Start, Key, decision 15; one for the architect: %!event!data% in a saved run",
+        "status": "Three questions wait for Ingi: before.Start, Key, decision 15",
         "health": "C# sweep: one older red and three Key rows",
         "notes": "timestamp_start was not recorded. The gate and the plang tests have not run since stage 1."
       }
