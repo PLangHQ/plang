@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "43a9b6b27",
+  "summary": "No blocking finding; the lock, the put-back and the read's wait each seen red; the bench shows nothing grown by this branch."
+}
