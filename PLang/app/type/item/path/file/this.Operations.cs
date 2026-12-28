@@ -472,14 +472,20 @@ public partial class @this
     }
 
     /// <summary>The value is written by the file's channel, as a save's is; where it is added is asked first, before the
-    /// value is opened.</summary>
+    /// value is opened. A <c>.json</c> file holds one value, so nothing is added to one.</summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Append(global::app.module.file.Append action, actor.context.@this context)
-        => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
+    {
+        if (Kind(context).kind.Name == "json")
+            return context.Error<global::app.type.item.path.@this>(new global::app.error.@this(
+                $"append can't add to a .json file yet ({Raw}): for a list that grows, use a .jsonl file, which holds one record a line",
+                "JsonNotAppended", 400));
+        return data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
             new global::app.channel.type.file.@this(this, context).Use(action.Value, content => action.Added(content, async text =>
             {
                 await context.Filesystem.Append(place, text);
                 return context.Ok<global::app.type.item.path.@this>(this);
             })), context));
+    }
 
     public override async Task<data.@this<global::app.type.item.path.@this>> Mkdir(actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(await Touch(await Authorize(Verb.write, context), place =>
