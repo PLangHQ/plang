@@ -1,0 +1,63 @@
+using PLang.Tests.App.Modules.llm;
+
+namespace PLang.Tests.App.Modules.on;
+
+// TEMPORARY auditor probe, never committed
+public class AuditorProbeTests : variable.NeverSetFixture
+{
+    private const string Read = "made-up-line-AAA";
+    private MockHttpMessageHandler _model = null!;
+
+    private async Task Ready()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "a.txt"), Read);
+        _model = LlmTestHelper.SetupMockHttp(App);
+        _model.Handler = _ => Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("an answer")));
+        await Goal("Check", "variable.set(Name=%seen%, Value=\"from-the-validator\")", "error.throw(Message=\"no\", Key=\"No\")");
+        await Goal("Fine", "variable.set(Name=%seen%, Value=\"from-the-validator\")");
+        Listen();
+    }
+
+    private const string Ask = "llm.query(Message=[{role: \"user\", content: %!data%}], Limit={retry: 0}, OnValidateResponse=goal.call(Name=\"Check\"))";
+
+    [Test]
+    public async Task Recovery()
+    {
+        await Ready();
+        var result = await Run("file.read(Path=\"a.txt\")",
+            Ask + "; on.error(Recovery=[output.write(Data=\"recovery:%!data%;\")])");
+        System.IO.File.AppendAllText("/tmp/claude-0/s/797034301345/scratchpad/probe.txt", "\n" + $"PROBE recovery: ok={result.Success} {Why(result)} output={Output}");
+    }
+
+    [Test]
+    public async Task Retry()
+    {
+        await Ready();
+        var result = await Run("file.read(Path=\"a.txt\")", Ask + "; on.error(RetryCount=1)");
+        var sent = new List<string>();
+        foreach (var request in _model.AllRequests) sent.Add(await request.Content!.ReadAsStringAsync());
+        System.IO.File.AppendAllText("/tmp/claude-0/s/797034301345/scratchpad/probe.txt", "\n" + $"PROBE retry: ok={result.Success} requests={sent.Count} "
+            + string.Join(" | ", sent.Select(body => $"file={body.Contains(Read)} validator={body.Contains("from-the-validator")}")));
+    }
+
+    // a step-called goal that fails: what does the retry of the call pass?
+    [Test]
+    public async Task RetryOfAGoalCall()
+    {
+        await Ready();
+        await Goal("Send", "output.write(Data=\"got:%body%;\")", "variable.set(Name=%x%, Value=\"from-inside\")",
+            "error.throw(Message=\"no\", Key=\"No\")");
+        var result = await Run("file.read(Path=\"a.txt\")",
+            "goal.call(Name=\"Send\", Parameter=[{body: item = %!data%}]); on.error(RetryCount=1)");
+        System.IO.File.AppendAllText("/tmp/claude-0/s/797034301345/scratchpad/probe.txt", "\n" + $"PROBE call: ok={result.Success} {Why(result)} output={Output}");
+    }
+
+    [Test]
+    public async Task PassingValidator_FirstData()
+    {
+        await Ready();
+        await Goal("Sees", "output.write(Data=\"callback-sees:%!data%;\")");
+        var result = await Run("file.read(Path=\"a.txt\")", Ask.Replace("\"Check\"", "\"Sees\""));
+        System.IO.File.AppendAllText("/tmp/claude-0/s/797034301345/scratchpad/probe.txt", "\n" + $"PROBE sees: ok={result.Success} {Why(result)} output={Output}");
+    }
+}
