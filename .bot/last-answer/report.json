@@ -333,6 +333,36 @@
         "status": "fail",
         "notes": "one stale assertion pre-merge; B2 minor"
       }
+    },
+    {
+      "id": "7c3a9f04-2d1b-4e8a-9b57-0f6e2a41c8d5",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T13:05:51Z",
+      "timestamp_end": "2026-12-28T13:05:51Z",
+      "intent": "Document on.error's Key and apply the CLAUDE.md proposal",
+      "plan": ".bot/last-answer/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/build-checks.md",
+            "docs/modules/error.md",
+            "doc/errors.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "no build or test run, as asked; checked against code"
+      }
     }
   ]
 }

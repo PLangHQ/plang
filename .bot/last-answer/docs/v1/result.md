@@ -17,3 +17,8 @@
 
 - An event made not to be waited for by a setting alone, not by its step, reads its options live (coder's note); the pages speak only of the step saying so.
 - `on.error`'s `Key`, `[Implied]` and `question.text`: untouched.
+
+
+## `on.error`'s `Key`
+
+CHANGELOG: a step can say which error `on error` means in its own words (`ignore if not found`); the builder writes plang's key. No build or test run for this pass: the claims are read from the code and the architect's decisions 31 and 32.

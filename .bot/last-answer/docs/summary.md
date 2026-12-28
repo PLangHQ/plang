@@ -6,7 +6,9 @@
 
 **Done.** `Documentation/v0.2/` events, io-channels, build-checks, build, snapshots, callbacks, goals-steps, execution-flow, variables; `doc/` events, variables, errors; `docs/modules/` error, http, llm, permission.
 
-**Open.** `on.error`'s `Key` docs wait for the builder's measuring. Merge waits for Ingi's go.
+**`on.error`'s `Key`.** `docs/modules/error.md` and `doc/errors.md` say a step can name the error in its own words; `build-checks.md` says what `[Implied]` means and when a kept set is asked about. The architect's CLAUDE.md proposal (read the whole prompt first) is applied.
+
+**Open.** Merge waits for the tester and Ingi's go.
 
 **Example**
 
