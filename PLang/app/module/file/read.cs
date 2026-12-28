@@ -47,7 +47,7 @@ public partial class Read : IContext
             ? await Type!.Use(async type =>
             {
                 var bytes = await path.Bytes(Context);
-                return bytes.Success
+                return bytes.Success && !bytes.Exits
                     ? await type.Create((await bytes.Value())?.Value, Context, path.Name.ToString(), path)
                     : bytes;
             })

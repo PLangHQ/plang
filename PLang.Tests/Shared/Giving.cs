@@ -10,6 +10,14 @@ namespace PLang.Tests;
 /// </summary>
 public static class Giving
 {
+    // a give that names no period is for the run; a test says which it means
+
+    /// <summary>The options that make a <c>give</c> last for good.</summary>
+    public static (string name, object? value)[] ForGood(this global::app.actor.context.@this context) => [("Always", true)];
+
+    /// <summary>The options that make a <c>give</c> last for the run alone: none.</summary>
+    public static (string name, object? value)[] ForTheRun(this global::app.actor.context.@this context) => [];
+
     /// <summary>Gives <paramref name="app"/> permission on <paramref name="path"/> for <paramref name="verbs"/> (none:
     /// every verb), and keeps it among the app's permissions.</summary>
     public static async Task Give(this global::app.@this app, global::app.type.item.path.@this path, params Verb[] verbs)
@@ -27,12 +35,15 @@ public static class Giving
         var refused = path.Relative(system.Context);
         var holder = app.App(refused).actor.list.System.Context;
         var named = (verbs.Length == 0 ? System.Enum.GetValues<Verb>() : verbs).Select(verb => verb.ToString()).ToList();
-        var given = await new global::app.goal.step.action.composed.@this(new global::app.module.permission.give(holder)
-        {
-            Identity = holder.Ok((global::app.module.identity.Identity)(await identity.Value())!),
-            Path = holder.Ok(refused),
-            Verbs = new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(named, holder), context: holder),
-        }, holder).Start(holder);
+        // each handed as the Data it is: a %variable% would have the path formed anew, in the holder's view. A ready
+        // Data keeps its own name, so each is born with its option's
+        var given = await global::PLang.Tests.Shared.Make.Action(holder, "permission", "give",
+        [
+            ("Identity", new global::app.data.@this<global::app.module.identity.Identity>("Identity", (global::app.module.identity.Identity)(await identity.Value())!, context: holder)),
+            ("Path", new global::app.data.@this<global::app.type.item.path.@this>("Path", refused, context: holder)),
+            ("Verbs", new global::app.data.@this<global::app.type.item.list.@this>("Verbs", global::PLang.Tests.Shared.Make.List(named, holder), context: holder)),
+            .. holder.ForGood(),
+        ]).Start(holder);
         if (!given.Success) throw new global::app.error.AppException(given.Error!);
         return given;
     }

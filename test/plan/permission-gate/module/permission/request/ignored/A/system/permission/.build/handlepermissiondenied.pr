@@ -1,0 +1,95 @@
+{
+  "name": "HandlePermissionDenied",
+  "comment": "A's own answer to a refusal of a place in its folder: it notes that it was asked, and refuses.",
+  "step": [
+    {
+      "index": 0,
+      "text": "write \"asked\" to file '/workspace/asked.txt'",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/workspace/asked.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "throw error key 'PermissionDenied', status 403, \"%verb% %path% was refused\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "error",
+          "name": "throw",
+          "property": [
+            {
+              "name": "Message",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%verb% %path% was refused",
+              "variable": [
+                {
+                  "text": "%verb%",
+                  "code": [
+                    {
+                      "variable": "verb"
+                    }
+                  ]
+                },
+                {
+                  "text": "%path%",
+                  "code": [
+                    {
+                      "variable": "path"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Status",
+              "type": {
+                "name": "status"
+              },
+              "value": 403
+            },
+            {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "PermissionDenied"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "HandlePermissionDenied.goal",
+  "hash": "66c41a507167452a9f5017c7fbd89b10f7b4a475d9cdb049bf35562a3a077b1f"
+}

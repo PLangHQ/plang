@@ -1,0 +1,3 @@
+/ a folder moved over one that holds a sub app's stores is refused, and nothing is gone
+AMoveOverASubAppsStoresIsRefused
+- run app '/plan/permission-gate/module/file/move/stores/A', goal=Start

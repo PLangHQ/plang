@@ -44,7 +44,6 @@ public sealed class Default : IHttp
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
-        // T? convention — plang-null pass converts these !/Clr reads (value-door-plang-null branch)
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var content = (await action.Content.Value())!;
@@ -128,7 +127,6 @@ public sealed class Default : IHttp
     public Task<data.@this> Download(download action) => Exchange(action, async url =>
     {
         var app = action.Context.App;
-        // T? convention — plang-null pass converts these (value-door-plang-null branch)
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var redirect = (await action.Redirect.Value())!;
@@ -159,10 +157,9 @@ public sealed class Default : IHttp
         if (expected != null && expected.Algorithm == null)
             return action.Context.Error(new global::app.error.@this(
                 "a download's Hash names its algorithm: sha256:<hex>", "HashInvalid", 400));
-        using var digest = expected?.Algorithm!.Digest();
 
         using var responseStream = await response.Content.ReadAsStreamAsync(cts.Token);
-        await using var body = new body(responseStream, totalBytes, maxDownloadSize, sent: false, report, digest, action.Context);
+        await using var body = new body(responseStream, totalBytes, maxDownloadSize, sent: false, report, expected, action.Context);
 
         var path = action.Path == null || !action.Path.IsInitialized ? null : await action.Path.Value();
         if (action.Path != null && action.Path.IsInitialized && !action.Path.Success) return action.Path;
@@ -170,39 +167,23 @@ public sealed class Default : IHttp
         {
             using var buffer = new MemoryStream();
             await body.CopyToAsync(buffer, cts.Token);
-            var refused = expected?.Mismatch(digest!.Hash);
-            await body.Done(refused);
-            return refused != null ? action.Context.Error(refused) : action.Context.Ok(buffer.ToArray());
+            await body.Done();
+            return action.Context.Ok(buffer.ToArray());
         }
 
-        // the body goes beside the path under a temporary name, and moves in only when it is whole and matches: a
-        // failed or mismatched download leaves nothing at the path
-        var part = global::app.type.item.path.@this.Resolve(path.Raw + ".part", action.Context);
-        data.@this written;
-        try { written = await part.Write(body, action.Context); }
-        catch (System.Exception)
-        {
-            // a body cut short (over its cap, too slow, cancelled) leaves no part behind; the failure is still the answer
-            await part.Delete(action.Context);
-            throw;
-        }
-        var mismatch = written.Success ? expected?.Mismatch(digest!.Hash) : written.Error;
-        await body.Done(mismatch);
-        if (!written.Success) return written;
-        if (mismatch != null)
-        {
-            await part.Delete(action.Context);
-            return action.Context.Error(mismatch);
-        }
-        var moved = await part.MoveTo(path, (global::app.type.item.@bool.@this)true, action.Context);
-        return moved.Success ? action.Context.Ok<global::app.type.item.path.@this>(path) : moved;
+        // a body that fails (over its cap, cut short, another hash) leaves the path as it was: the write puts it there
+        // whole or not at all
+        data.@this written = await path.Write(body, action.Context);
+        // a question that waits is the answer: nothing was written
+        if (written.Exits) return written;
+        await body.Done(written.Error);
+        return written;
     });
 
     public Task<data.@this> Upload(upload action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var app = action.Context.App;
-        // T? convention — plang-null pass converts these (value-door-plang-null branch)
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var encoding = (await action.Encoding.Value())!.Clr<string>()!;
@@ -212,8 +193,8 @@ public sealed class Default : IHttp
 
         // whatever the content goes as: a secret the step names is sent, one inside something bigger stops the upload
         var (judged, view) = await global::app.View.Send.Judge(action.Content, action.Context);
-        var (httpContent, contentErr) = await ResolveUploadContent(action, judged, view, app, encoding);
-        if (contentErr != null) return action.Context.Error(contentErr);
+        var (httpContent, unread) = await ResolveUploadContent(action, judged, view, app, encoding);
+        if (unread != null) return unread;
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
@@ -249,6 +230,7 @@ public sealed class Default : IHttp
             if (!target.url.Success) return target.url;
             return await operation(((await target.url.Value())!, shown));
         }
+        catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (HttpRequestException ex) when (ex.StatusCode == null && shown != null)
         {
             return context.Error(new failure(ex, shown));
@@ -772,8 +754,9 @@ public sealed class Default : IHttp
     // --- Upload content resolution ---
 
     // HttpContent is a transport artifact, never a PLang value — it rides as a plain
-    // (HttpContent?, error) tuple, not Data<HttpContent>.
-    private async Task<(HttpContent? Content, global::app.error.@this? Error)> ResolveUploadContent(
+    // tuple beside the answer to hand back whole when there is none (a read's failure, or its question that waits),
+    // not Data<HttpContent>.
+    private async Task<(HttpContent? Content, data.@this? Error)> ResolveUploadContent(
         upload action, data.@this judged, global::app.View view, global::app.@this app, string encoding)
     {
         var context = action.Context;
@@ -820,12 +803,13 @@ public sealed class Default : IHttp
         if (content is global::app.type.item.text.@this)
         {
             var str = content.ToString()!;
-            // Try as file path — gated through path.Exists (AuthGate(Read)).
+            // Try as file path — gated through path.Exists (Authorize(read)).
             // Out-of-root probes prompt or deny; in-root fast-passes. Any failure
-            // (including denial) falls through to "treat as a string body" —
-            // matches the prior "if not a file, send as string" shape.
+            // (including denial) falls through to "treat as a string body"; a
+            // question that waits is the answer, and nothing is sent.
             var p = global::app.type.item.path.@this.Resolve(str, context);
             var exists = await p.Exists(context);
+            if (exists.Exits) return (null, exists);
             if (exists.Success && await exists.ToBooleanAsync())
                 return await CreateFileContent(app, context, str);
 
@@ -842,15 +826,15 @@ public sealed class Default : IHttp
     // internal so HttpStaticFileDenialTests can invoke the handler's read
     // path directly (driving the full upload action requires a real HTTP
     // endpoint).
-    internal static async Task<(HttpContent? Content, global::app.error.@this? Error)> CreateFileContent(global::app.@this app, actor.context.@this context, string path)
+    internal static async Task<(HttpContent? Content, data.@this? Error)> CreateFileContent(global::app.@this app, actor.context.@this context, string path)
     {
-        // The file's raw bytes, through the gate — out-of-root paths the actor hasn't granted bubble up as Fail.
+        // The file's raw bytes, through the gate — its refusal, or its question that waits, is the answer.
         var resolved = global::app.type.item.path.@this.Resolve(path, context);
         var read = await resolved.Bytes(context);
-        if (!read.Success || await read.Value() == null)
-            return (null, read.Error
-                ?? new ServiceError($"Could not read file: {path}", "FileReadError", 500));
-        var content = new ByteArrayContent((await read.Value())!.Clr<byte[]>()!);
+        if (!read.Success || read.Exits) return (null, read);
+        if (await read.Value() is not { } bytes)
+            return (null, context.Error(new ServiceError($"Could not read file: {path}", "FileReadError", 500)));
+        var content = new ByteArrayContent(bytes.Clr<byte[]>()!);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         return (content, null);
     }
@@ -864,7 +848,7 @@ public sealed class Default : IHttp
     }
 
     // A form of the content's fields, each in the view the content is sent in; content that is no dict is its one field, data.
-    private async Task<(HttpContent? Content, global::app.error.@this? Error)> Form(data.@this content, global::app.View view, actor.context.@this context)
+    private async Task<(HttpContent? Content, data.@this? Error)> Form(data.@this content, global::app.View view, actor.context.@this context)
     {
         var form = new MultipartFormDataContent();
         var fields = await Fields(content, context) is { } dict
@@ -881,10 +865,10 @@ public sealed class Default : IHttp
                 // authorized get denied at the gate, not silently exfiltrated.
                 var fp = global::app.type.item.path.@this.Resolve(value[1..], context);
                 var read = await fp.Bytes(context);
-                if (!read.Success || await read.Value() == null)
-                    return (null, read.Error
-                        ?? new ServiceError($"Could not read form file: {value[1..]}", "FileReadError", 500));
-                var fileContent = new ByteArrayContent((await read.Value())!.Clr<byte[]>()!);
+                if (!read.Success || read.Exits) return (null, read);
+                if (await read.Value() is not { } bytes)
+                    return (null, context.Error(new ServiceError($"Could not read form file: {value[1..]}", "FileReadError", 500)));
+                var fileContent = new ByteArrayContent(bytes.Clr<byte[]>()!);
                 fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                 form.Add(fileContent, name, fp.Name.ToString());
             }

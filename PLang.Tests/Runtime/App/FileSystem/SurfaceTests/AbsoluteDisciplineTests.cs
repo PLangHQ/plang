@@ -38,7 +38,7 @@ public class AbsoluteDisciplineTests
             "plang-foreign-" + System.Guid.NewGuid().ToString("N")[..8], "db.sqlite");
         var p = app.actor.list.User.Context.File(outOfRoot);
         var auth = await p.Authorize(global::app.type.item.path.verb.write, app.actor.list.User.Context);
-        await auth.IsFailure();
+        await auth!.IsFailure();
     }
 
     [Test] public async Task TakeOverApi_AuthorizeFirst_InRootGrant_AllowsAbsoluteUse()
@@ -46,7 +46,7 @@ public class AbsoluteDisciplineTests
         var app = NewApp(out var root);
         var p = app.actor.list.User.Context.File(System.IO.Path.Combine(root, "db.sqlite"));
         var auth = await p.Authorize(global::app.type.item.path.verb.write, app.actor.list.User.Context);
-        await auth.IsSuccess();
+        await auth.IsAllowed();
         // .Absolute is now safe to read.
         await Assert.That(p.Absolute).IsNotNull();
     }

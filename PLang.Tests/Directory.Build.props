@@ -31,6 +31,8 @@
        Upstream: https://github.com/dotnet/runtime/issues/36028 -->
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.Diagnostics.Tracing.EventSource.IsSupported" Value="false" Trim="true" />
+    <!-- As plang's own (PLangConsole.csproj): compressed content cut short fails its read. -->
+    <RuntimeHostConfigurationOption Include="System.IO.Compression.UseStrictValidation" Value="true" />
   </ItemGroup>
 
   <!-- Test packages — every project except Shared (full TUnit injects a test

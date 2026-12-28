@@ -83,8 +83,8 @@ public class PermissionDeniedEventTests
         var outside = System.IO.Path.Combine(_dir, "outside", "a.txt");
         var system = _app.actor.list.System.Context;
         _app.goal.list.Add(Make.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
-            Make.Step("give %identity% permission to %path%",
-                Make.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"))),
+            Make.Step("give %identity% permission to %path% for good",
+                Make.Action(system, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. system.ForGood()])),
             Make.Step("return it", Make.Action(system, "goal", "return", ("Data", "%!data%")))));
         var caller = await Load("Caller",
             Make.Step("check permission, on error request permission for %!error%",
@@ -109,7 +109,7 @@ public class PermissionDeniedEventTests
         var system = _app.actor.list.System.Context;
         _app.goal.list.Add(Make.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
             Make.Step("give %identity% permission to %path% for this run",
-                Make.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true))),
+                Make.Action(system, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. system.ForTheRun()])),
             Make.Step("return it", Make.Action(system, "goal", "return", ("Data", "%!data%")))));
         var clause = Make.Action(Ctx, "on", "error", ("Key", "PermissionDenied"), ("RetryCount", 1), ("Order", "GoalFirst"),
             Make.Recovery(Ctx, Make.Action(Ctx, "permission", "request", ("Error", "%!error%"))));
@@ -148,7 +148,7 @@ public class PermissionDeniedEventTests
         _app.TestIdentity();
         await _app.Give(global::app.type.item.path.@this.Resolve(start, Ctx));
         await BindOnTheGate();
-        Holder(gives);
+        Holder(gives, "write");
         await Ctx.Variable.Set(new global::app.data.@this("saved", isSecret
             ? new global::app.type.item.sensitive.@this(password, _app.type.list[typeof(global::app.type.item.sensitive.@this)]) : "nothing secret", context: Ctx));
         var run = await Load("Run", Make.Step("save %saved% to the url",
@@ -173,13 +173,14 @@ public class PermissionDeniedEventTests
         await Assert.That(System.Text.Encoding.UTF8.GetString(written.ToArray())).DoesNotContain(password);
     }
 
-    // The holder's handler: gives for this run and returns what it gave, or refuses
-    private void Holder(bool gives)
+    // The holder's handler: gives verb for this run and returns what it gave, or refuses
+    private void Holder(bool gives, string verb = "read")
     {
         var system = _app.actor.list.System.Context;
         _app.goal.list.Add(Make.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal", gives
-            ? [Make.Step("give %identity% permission to %path% for this run",
-                   Make.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true))),
+            ? [Make.Step($"give %identity% permission to {verb} %path% for this run",
+                   Make.Action(system, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"),
+                       ("Verbs", new List<object?> { verb }), .. system.ForTheRun()])),
                Make.Step("return it", Make.Action(system, "goal", "return", ("Data", "%!data%")))]
             : [Make.Step("throw refused", Make.Action(system, "error", "throw", ("Key", "PermissionDenied"), ("Message", "refused"), ("Status", 403)))]));
     }

@@ -24,6 +24,8 @@ public class Default : IArchive
         if (!packing.Success) return packing;
         var to = action.To == null || !action.To.IsInitialized ? null : await action.To.Value();
         if (action.To != null && action.To.IsInitialized && !action.To.Success) return action.To;
+        if (to != null && to is not File)
+            return context.Error(new global::app.error.ServiceError($"{to} is no file on this machine: an archive is packed to a file", "PackNeedsFile", 400));
         var setting = await context.Setting.Get<global::app.module.archive.setting.@this>();
         var level = action.Level == null || !action.Level.IsInitialized ? setting.Level.Value : (await action.Level.Value())!.Value;
 
@@ -37,31 +39,41 @@ public class Default : IArchive
         {
             using var packed = new MemoryStream();
             var (result, held) = await format.Pack(packing, value!, packed, level, context);
-            return result.Success
-                ? context.Ok(new Archive(packed.ToArray(), held!, context.App.type.list["archive"].Kinded(format.Name)))
-                : result;
+            if (!result.Success || result.Exits) return result;
+            return context.Ok(new Archive(packed.ToArray(), held!, context.App.type.list["archive"].Kinded(format.Name)));
         }
 
-        // written to the path as it is packed, never held whole; a pack that fails leaves nothing there
+        // where it is written is asked first: only then is anything read, so one question is asked at a time
+        var allowed = await to.Authorize(global::app.type.item.path.verb.write, context);
+        if (!allowed.Success || allowed.Exits) return allowed;
+        // written to the path as it is packed, never held whole; a pack that stops ends the pipe with a failure, so the
+        // write puts nothing at the path and what was there stays
         var pipe = new System.IO.Pipelines.Pipe();
-        var writing = Write(to, pipe, context);
-        (data.@this result, global::app.module.archive.type.archive.held.@this? held) answer;
-        await using (var into = pipe.Writer.AsStream())
-            answer = await format.Pack(packing, value!, into, level, context);
-        var file = await writing;
-        if (answer.result.Success && file.Success) return context.Ok<global::app.type.item.path.@this>(to);
-        await to.Delete(context);
-        return answer.result.Success ? file : answer.result;
+        var writing = Write((File)to, (global::app.type.item.path.file.place.@this)allowed.Peek(), pipe, context);
+        data.@this answer;
+        try { (answer, _) = await format.Pack(packing, value!, pipe.Writer.AsStream(leaveOpen: true), level, context); }
+        catch (Exception ex)
+        {
+            await pipe.Writer.CompleteAsync(ex);
+            await writing;
+            throw;
+        }
+        var stopped = answer.Success && !answer.Exits ? null : new OperationCanceledException("the pack stopped");
+        await pipe.Writer.CompleteAsync(stopped);
+        data.@this file;
+        try { file = await writing; }
+        catch (OperationCanceledException) when (stopped != null) { return answer; }
+        return file;
     }
 
-    // the pipe's bytes written to the path as they come; once the path has them all — or refused them — the pipe's
-    // reading end is done, so the pack never waits on a reader that left
-    private async Task<data.@this> Write(global::app.type.item.path.@this to, System.IO.Pipelines.Pipe pipe, global::app.actor.context.@this context)
+    // the pipe's bytes written at the place allowed, as they come; once they all are — or the disk refused them — the
+    // pipe's reading end is done, so the pack never waits on a reader that left
+    private async Task<data.@this> Write(File to, global::app.type.item.path.file.place.@this place, System.IO.Pipelines.Pipe pipe, global::app.actor.context.@this context)
     {
         try
         {
             await using var from = pipe.Reader.AsStream();
-            return await to.Write(from, context);
+            return await to.Write(place, from, context);
         }
         finally
         {

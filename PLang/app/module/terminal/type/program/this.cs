@@ -4,6 +4,7 @@ using app.error;
 using Context = app.actor.context.@this;
 using Data = app.data.@this;
 using FilePath = app.type.item.path.file.@this;
+using Place = app.type.item.path.file.place.@this;
 using Sandbox = app.module.terminal.code.Sandbox;
 using Text = app.type.item.text.@this;
 using Verb = app.type.item.path.verb;
@@ -18,8 +19,11 @@ namespace app.module.terminal.type.program;
 /// </summary>
 public sealed partial class @this(IProgram asked)
 {
-    /// <summary>The program found: its file.</summary>
-    internal FilePath? File { get; private set; }
+    /// <summary>The program found: the place of its file, started by the name it was asked by.</summary>
+    internal Place? File { get; private set; }
+
+    /// <summary>The place of the folder it runs in; null when the step names none, and it runs in the app's.</summary>
+    internal Place? Folder { get; private set; }
 
     /// <summary>How it is started: its file, arguments, folder and environment.</summary>
     internal ProcessStartInfo? Info { get; private set; }
@@ -50,7 +54,7 @@ public sealed partial class @this(IProgram asked)
         // a start trusted by its origin runs by the terminal's defaults, none of the actor's settings
         Setting = Trusted ? new(context.App.type.list[typeof(setting.@this)]) : await context.Setting.Get<setting.@this>();
         if (!fence.Held) return null;
-        if (await fence.Hold(File!) is { Success: false } refused) return refused;
+        if (await fence.Hold(File!) is { } refused) return refused;
         Sandbox = fence;
         return null;
     }
@@ -104,21 +108,17 @@ public sealed partial class @this(IProgram asked)
 
         var name = (await app.Value())!.Clr<string>()!;
         // a name with a folder in it is a plang path; a bare name is the terminal's to find, on this machine's PATH
-        var program = name.Contains('/') || name.Contains('\\')
-            ? FilePath.Resolve(name, context) is var given && context.Filesystem.IsFile(given) ? given : null
-            : asked.Terminal.Find(name, context);
-        if (program == null)
+        var program = name.Contains('/') || name.Contains('\\') ? FilePath.Resolve(name, context) : asked.Terminal.Find(name, context);
+        // may it run comes before is it there: a refusal never says which files are outside
+        var allowed = program == null ? context.Ok() : await program.Authorize(Verb.execute, context, named);
+        if (!allowed.Success || allowed.Exits) return allowed;
+        if (program == null || !program.IsProgram(context.Filesystem))
             return context.Error(new ActionError($"Program not found: {name}. Not a path, and not on PATH.", "ProgramNotFound", 404));
-        var allowed = await program.Authorize(Verb.execute, context, named);
-        if (allowed.Exits || !allowed.Success) return allowed;
+        var inside = folder == null ? context.Ok() : await folder.Authorize(Verb.read, context);
+        if (!inside.Success || inside.Exits) return inside;
+        (File, Folder) = ((Place)allowed.Peek(), inside.Peek() as Place);
 
-        if (folder != null)
-        {
-            var readable = await folder.Authorize(Verb.read, context);
-            if (readable.Exits || !readable.Success) return readable;
-        }
-
-        var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = folder?.Absolute ?? context.App.filesystem.root.Absolute };
+        var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = (Folder ?? folder ?? context.App.filesystem.root).Absolute };
         if (parameter != null && await global::app.View.Send.Option(parameter, context) is ({ } line, var send))
         {
             // judged, and only then made the list it is taken as: a secret by itself is one argument
@@ -159,7 +159,7 @@ public sealed partial class @this(IProgram asked)
             foreach (var entry in dict.Entries(context))
                 info.Environment[entry.Name] = await (isStep ? view : global::app.View.Send).Text(entry, context);
         }
-        (File, Info, Trusted) = (program, info, trusted);
+        (Info, Trusted) = (info, trusted);
         return null;
     }
 
@@ -208,5 +208,5 @@ public sealed partial class @this(IProgram asked)
         return written && (await child.Setting.Get<global::app.channel.setting.@this>()).Format is { IsPlang: true };
     }
 
-    public override string ToString() => File?.Absolute ?? asked.App.Peek()?.ToString() ?? "a program";
+    public override string ToString() => File?.Written.Absolute ?? asked.App.Peek()?.ToString() ?? "a program";
 }

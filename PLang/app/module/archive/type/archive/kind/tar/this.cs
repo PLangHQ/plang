@@ -31,7 +31,7 @@ public class @this : bundle.@this
                 TarEntryType.SymbolicLink => bundle.entry.Kind.Link,
                 TarEntryType.HardLink => bundle.entry.Kind.HardLink,
                 _ => bundle.entry.Kind.Other,
-            }, entry.Mode, entry.LinkName, entry.DataStream);
+            }, entry.Mode, entry.LinkName, entry.DataStream, entry.Length);
     }
 
     protected override async Task Write(System.IO.Stream into, IAsyncEnumerable<bundle.entry.@this> entries,
@@ -46,9 +46,10 @@ public class @this : bundle.@this
                     bundle.entry.Kind.Folder => TarEntryType.Directory,
                     bundle.entry.Kind.Link => TarEntryType.SymbolicLink,
                     _ => TarEntryType.RegularFile,
-                }, entry.Kind == bundle.entry.Kind.Folder ? entry.Name + "/" : entry.Name) { Mode = entry.Mode, DataStream = entry.Content };
-                // only a link names what it leads to
+                }, entry.Kind == bundle.entry.Kind.Folder ? entry.Name + "/" : entry.Name) { Mode = entry.Mode };
+                // only a link names what it leads to, and only a file takes content (.NET refuses it on the others)
                 if (entry.Kind == bundle.entry.Kind.Link) tarred.LinkName = entry.Target ?? "";
+                if (entry.Content != null) tarred.DataStream = entry.Content;
                 await writer.WriteEntryAsync(tarred, ct);
             }
         if (!ReferenceEquals(stream, into)) await stream.DisposeAsync();

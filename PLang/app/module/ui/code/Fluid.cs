@@ -198,15 +198,11 @@ public class Fluid : ITemplate
         if (isFile)
         {
             var path = global::app.type.item.path.@this.Resolve(templateContent, action.Context);
-            if (!await path.AsBooleanAsync(action.Context))
-                return action.Context.Error(new ServiceError(
-                    $"Template file not found: {templateContent}", "NotFound", 404));
-
-            sourceFile = path.Relative(action.Context).Raw;
-            format = path.Kind(action.Context) is { kind.IsEmpty: false } formatted ? formatted : null;
             // a template file is UTF-8 text, whatever its extension
             var bytes = await path.Bytes(action.Context);
-            if (!bytes.Success) return action.Context.Error(bytes.Error!);
+            if (!bytes.Success || bytes.Exits) return bytes;
+            sourceFile = path.Relative(action.Context).Raw;
+            format = path.Kind(action.Context) is { kind.IsEmpty: false } formatted ? formatted : null;
             templateContent = System.Text.Encoding.UTF8.GetString((await bytes.Value())?.Value ?? []);
         }
 
@@ -559,7 +555,7 @@ public class Fluid : ITemplate
         }
 
         // The include's text — its key, or the name without the added extension; null when neither is there. The
-        // probe and the read go through AuthGate(Read): an out-of-root include (`{% include '../../etc/passwd' %}`)
+        // probe and the read go through Authorize(read): an out-of-root include (`{% include '../../etc/passwd' %}`)
         // is a prompt or a denial, never a silent read, and a failed probe or read fails the render; only "absent"
         // is not found. An include is UTF-8 text, whatever its extension.
         private async Task<string?> Text(string key)

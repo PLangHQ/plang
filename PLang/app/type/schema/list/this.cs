@@ -200,7 +200,8 @@ internal sealed class @this
     /// <summary>Whether <paramref name="word"/> names a schema's file: one by its path (<c>orders/line.schema.json</c>), or
     /// any of that name in the app (<c>line</c>), or a type that a file which was read has under <c>$defs</c>. One is
     /// looked for on the disk only for a word <paramref name="isStep"/>, the step itself, wrote: any other could come from
-    /// outside, and names only a file that was read.</summary>
+    /// outside, and names only a file that was read. One that isn't found, where folders of the app weren't looked in, can't
+    /// be told: the error names them.</summary>
     internal async System.Threading.Tasks.Task<bool> Has(string word, bool isStep, global::app.actor.context.@this context)
     {
         if (schema.@this.IsFile(word))
@@ -218,9 +219,15 @@ internal sealed class @this
         // an app whose folder isn't on disk has no file
         if (found.Error is { Status.IsNotFound: true }) return false;
         if (!found.Success) throw new global::app.error.AppException(found.Error!);
-        if (await found.Value() is not { CountRaw: > 0 } files || files.At(0, context)?.Peek() is not item.path.@this first) return false;
-        _found[file] = first;
-        return true;
+        if (await found.Value() is { CountRaw: > 0 } files && files.At(0, context)?.Peek() is item.path.@this first)
+        {
+            _found[file] = first;
+            return true;
+        }
+        if (found.Properties["skipped"] is not item.list.@this<item.path.@this> { CountRaw: > 0 } skipped) return false;
+        throw new global::app.error.AppException(new global::app.error.ServiceError(
+            $"Unknown type '{word}': no {file} was found, and these folders were not looked in, each one that can't be read, isn't allowed, or is a link that leads back to a folder it is in: "
+                + string.Join(", ", skipped.Items()), "UnknownType", 400));
     }
 
     private async System.Threading.Tasks.Task<bool> Exists(item.path.@this path, global::app.actor.context.@this context)

@@ -1,0 +1,320 @@
+{
+  "name": "AMoveOverAFolderOfTheAppsOwnGoesThrough",
+  "comment": "a folder moved over another of the app's own, with overwrite, replaces it",
+  "step": [
+    {
+      "index": 0,
+      "text": "save \"new\" to 'workspace/tmp/new.txt'",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/tmp/new.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "new"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "save \"old\" to 'workspace/old/old.txt'",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/old/old.txt"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "old"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "move folder 'workspace/tmp' to 'workspace/old', overwrite",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "move",
+          "property": [
+            {
+              "name": "Source",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/tmp"
+            },
+            {
+              "name": "Destination",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/old"
+            },
+            {
+              "name": "Overwrite",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "check file 'workspace/old/new.txt' exists, write to %moved%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/old/new.txt"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%moved%",
+              "variable": [
+                {
+                  "text": "%moved%",
+                  "code": [
+                    {
+                      "variable": "moved"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %moved% is true",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isTrue",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%moved%",
+              "variable": [
+                {
+                  "text": "%moved%",
+                  "code": [
+                    {
+                      "variable": "moved"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "check file 'workspace/old/old.txt' exists, write to %kept%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "exists",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "workspace/old/old.txt"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%kept%",
+              "variable": [
+                {
+                  "text": "%kept%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %kept% is false",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "isFalse",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%kept%",
+              "variable": [
+                {
+                  "text": "%kept%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AMoveOverAFolderOfTheAppsOwnGoesThrough.test.goal",
+  "hash": "b374cad4fc45e1c2d3bc7fdbb8f2b651babe052993e8f2c8a5522d25fefb6aa4"
+}

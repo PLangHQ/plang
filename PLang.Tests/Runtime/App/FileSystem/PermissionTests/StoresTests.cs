@@ -22,14 +22,14 @@ public class StoresTests
         try { System.IO.Directory.Delete(_root, true); } catch (System.IO.IOException) { }
     }
 
-    private static async Task<global::app.data.@this> Asked(global::app.@this app, string path, Verb verb)
+    private static async Task<global::app.data.@this?> Asked(global::app.@this app, string path, Verb verb)
     {
         var context = app.actor.list.User.Context;
         return await context.File(path).Authorize(verb, context);
     }
 
-    private static async Task Refused(global::app.data.@this asked)
-        => await Assert.That(asked.Error?.Key).IsEqualTo("PermissionDenied");
+    private static async Task Refused(global::app.data.@this? asked)
+        => await Assert.That(asked?.Error?.Key).IsEqualTo("PermissionDenied");
 
     [Test]
     public async Task AStoresPlace_WithNoAccess_IsRefused_HoweverItIsNamed()

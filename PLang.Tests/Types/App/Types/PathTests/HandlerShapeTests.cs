@@ -135,7 +135,7 @@ public class HandlerShapeTests
 
     [Test] public async Task FilePath_AsBooleanAsync_OutOfRoot_DeniedPermission_AnswersFalse()
     {
-        // FilePath.AsBooleanAsync must stay behind AuthGate.
+        // FilePath.AsBooleanAsync must stay behind the gate.
         // An out-of-root file that genuinely exists answers `false` when the Read
         // grant is denied — existence is gated, not a free filesystem oracle.
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-n1-" + System.Guid.NewGuid().ToString("N"));

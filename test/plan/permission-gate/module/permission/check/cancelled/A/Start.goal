@@ -1,0 +1,9 @@
+/ The holder: B, a sub app in its folder, answers the check itself and reads A's file; nothing is read.
+Start
+- set %refused% = false
+- run app '/B', goal=Start, write to %content%, on error call Refused
+- assert %refused% is true, "an event answering for the check opens nothing"
+
+Refused
+- assert %!error.Key% equals "PermissionDenied"
+- set %refused% = true

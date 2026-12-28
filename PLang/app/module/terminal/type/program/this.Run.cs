@@ -192,7 +192,7 @@ public sealed partial class @this
         result.Properties["ExitCode"] = exitCode;
         result.Properties["Error"] = error;
         result.Properties["Duration"] = duration.TotalSeconds;
-        result.Properties["Program"] = File!.Absolute;
+        result.Properties["Program"] = File!.Written.Absolute;
         result.Properties["TimedOut"] = stopped;
         return result;
     }

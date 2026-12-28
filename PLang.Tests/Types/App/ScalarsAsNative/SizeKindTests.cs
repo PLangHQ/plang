@@ -113,7 +113,7 @@ public class SizeKindTests : System.IAsyncDisposable
             await using var app = global::PLang.Tests.Parent.App(root).Testing();
             var context = app.actor.list.User.Context;
             var file = (global::app.type.item.path.file.@this)global::app.type.item.path.@this.Resolve("/a.bin", context);
-            await (await file.WriteBytes(new byte[2048], context)).IsSuccess();
+            await (await file.WriteBytes(new byte[2048], true, context)).IsSuccess();
 
             var size = await (await file.Size(context)).Value();
 

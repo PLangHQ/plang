@@ -1,4 +1,5 @@
 using app.Utils;
+using Place = global::app.type.item.path.file.place.@this;
 using StatInfo = global::app.type.item.path.@this.StatInfo;
 
 namespace app.type.item.path.file.filesystem.overlay;
@@ -35,7 +36,7 @@ public sealed class @this : filesystem.@this
 
     /// <summary>A link made here answers its target; a file or folder made here, or what was deleted here, is none;
     /// else what the one under holds.</summary>
-    public override string? Link(file.@this p)
+    protected internal override string? Link(file.@this p)
     {
         lock (_lock)
         {
@@ -46,7 +47,7 @@ public sealed class @this : filesystem.@this
     }
 
     /// <summary>A link is made here, in memory, over whatever was at <paramref name="p"/>: the disk is untouched.</summary>
-    public override void Link(file.@this p, string target)
+    protected internal override void Link(Place p, string target)
     {
         lock (_lock)
         {
@@ -57,67 +58,13 @@ public sealed class @this : filesystem.@this
 
     /// <summary>Puts a file at <paramref name="p"/> — with <paramref name="content"/>, or empty when what it
     /// holds is not known (a file a step will write at run).</summary>
-    public override void Add(file.@this p, byte[]? content = null)
+    protected internal override void Add(file.@this p, byte[]? content = null)
     {
         lock (_lock) _files[p.Absolute] = content ?? [];
     }
 
     /// <summary>Hides what is at <paramref name="p"/>, and all under it, as a delete here does.</summary>
-    public override void Remove(file.@this p) => Delete(p, recursive: true);
-
-    public override bool IsFile(file.@this p)
-    {
-        lock (_lock)
-        {
-            if (_files.ContainsKey(p.Absolute)) return true;
-            if (Gone(p.Absolute)) return false;
-        }
-        return _under.IsFile(p);
-    }
-
-    public override bool IsFolder(file.@this p)
-    {
-        lock (_lock)
-        {
-            if (Holds(p.Absolute)) return true;
-            if (Gone(p.Absolute)) return false;
-        }
-        return _under.IsFolder(p);
-    }
-
-    public override Task<byte[]> Read(file.@this p)
-    {
-        lock (_lock)
-        {
-            if (_files.TryGetValue(p.Absolute, out var content)) return Task.FromResult(content);
-            if (Gone(p.Absolute)) throw new System.IO.FileNotFoundException($"Not found: {p}", p.Absolute);
-        }
-        return _under.Read(p);
-    }
-
-    public override Task Write(file.@this p, byte[] content)
-    {
-        lock (_lock) _files[p.Absolute] = content;
-        return Task.CompletedTask;
-    }
-
-    /// <summary>A build's file is held in memory: the stream is read whole into it.</summary>
-    public override async Task Write(file.@this p, System.IO.Stream content, CancellationToken ct = default)
-    {
-        using var stream = new System.IO.MemoryStream();
-        await content.CopyToAsync(stream, ct);
-        await Write(p, stream.ToArray());
-    }
-
-    public override async Task<System.IO.Stream> Open(file.@this p) => new System.IO.MemoryStream(await Read(p), writable: false);
-
-    public override async Task Append(file.@this p, string text)
-    {
-        byte[] existing = IsFile(p) ? await Read(p) : [];
-        lock (_lock) _files[p.Absolute] = [.. existing, .. System.Text.Encoding.UTF8.GetBytes(text)];
-    }
-
-    public override void Delete(file.@this p, bool recursive)
+    protected internal override void Remove(file.@this p)
     {
         lock (_lock)
         {
@@ -128,55 +75,120 @@ public sealed class @this : filesystem.@this
         }
     }
 
-    public override void Create(file.@this p)
+    protected internal override bool IsFile(file.@this p)
+    {
+        lock (_lock)
+        {
+            if (_files.ContainsKey(p.Absolute)) return true;
+            if (Gone(p.Absolute)) return false;
+        }
+        return _under.IsFile(p);
+    }
+
+    protected internal override bool IsFolder(file.@this p)
+    {
+        lock (_lock)
+        {
+            if (Holds(p.Absolute)) return true;
+            if (Gone(p.Absolute)) return false;
+        }
+        return _under.IsFolder(p);
+    }
+
+    protected internal override Task<byte[]> Read(Place p)
+    {
+        lock (_lock)
+        {
+            if (_files.TryGetValue(p.Absolute, out var content)) return Task.FromResult(content);
+            if (Gone(p.Absolute)) throw new System.IO.FileNotFoundException($"Not found: {p}", p.Absolute);
+        }
+        return _under.Read(p);
+    }
+
+    protected internal override Task Write(Place p, byte[] content, bool overwrite)
+    {
+        if (!overwrite && IsFile(p)) throw new System.IO.IOException($"The file '{p}' already exists.");
+        lock (_lock) _files[p.Absolute] = content;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A build's file is held in memory: the stream is read whole into it.</summary>
+    protected internal override async Task Write(Place p, System.IO.Stream content, CancellationToken ct = default)
+    {
+        using var stream = new System.IO.MemoryStream();
+        await content.CopyToAsync(stream, ct);
+        await Write(p, stream.ToArray(), overwrite: true);
+    }
+
+    protected internal override async Task<System.IO.Stream> Open(Place p) => new System.IO.MemoryStream(await Read(p), writable: false);
+
+    protected internal override async Task Append(Place p, string text)
+    {
+        byte[] existing = IsFile(p) ? await Read(p) : [];
+        lock (_lock) _files[p.Absolute] = [.. existing, .. System.Text.Encoding.UTF8.GetBytes(text)];
+    }
+
+    protected internal override void Delete(Place p, bool recursive) => Remove(p);
+
+    protected internal override void Create(Place p)
     {
         lock (_lock) _folders.Add(p.Absolute);
     }
 
-    public override IEnumerable<file.@this> List(file.@this folder, string pattern, bool recursive)
+    protected internal override IEnumerable<file.@this> List(Place folder, string pattern, bool recursive, Entry? entry = null)
     {
         var entries = new HashSet<string>(StringComparer.FromComparison(global::app.type.item.path.@this.RootComparison));
         var prefix = folder.Absolute.TrimEnd(PathHelper.DirectorySeparatorChar) + PathHelper.DirectorySeparatorChar;
         lock (_lock)
         {
             // what was put here below the folder, and the folders it lies in
-            foreach (var entry in Own().Where(entry => Under(entry, folder.Absolute)))
+            foreach (var put in Own().Where(put => Under(put, folder.Absolute)))
             {
-                var segments = entry[prefix.Length..].Split(PathHelper.DirectorySeparatorChar);
+                var segments = put[prefix.Length..].Split(PathHelper.DirectorySeparatorChar);
                 for (int depth = 1; depth <= (recursive ? segments.Length : 1); depth++)
                     entries.Add(prefix + string.Join(PathHelper.DirectorySeparatorChar, segments[..depth]));
             }
-            entries.RemoveWhere(entry => !System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, PathHelper.GetFileName(entry)));
+            entries.RemoveWhere(put => !System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, PathHelper.GetFileName(put)));
         }
+        // what was put here is what it is here, whatever the one under holds in its place
+        var found = entries.Select(put => new file.@this(put, folder.Type)).Where(Is).ToList();
         bool hidden;
         lock (_lock) hidden = Gone(folder.Absolute);
         if (!hidden && _under.IsFolder(folder))
-            foreach (var entry in _under.List(folder, pattern, recursive))
-                lock (_lock) if (!Gone(entry.Absolute)) entries.Add(entry.Absolute);
-        return entries.Select(entry => new file.@this(entry, folder.Type)).ToList();
+            foreach (var at in _under.List(folder, pattern, recursive, entry))
+                lock (_lock) if (!Gone(at.Absolute) && entries.Add(at.Absolute)) found.Add(at);
+        return found;
+
+        // a link is what it leads to, as this filesystem reads it; one that leads nowhere is no folder
+        bool Is(file.@this put) => entry == null || (put.Location(this) is file.@this at && IsFolder(at)) == (entry == Entry.folder);
     }
 
-    public override async Task Move(file.@this from, file.@this to, bool overwrite)
+    protected internal override async Task Move(Place from, Place to, bool overwrite)
     {
         if (IsFolder(from))
         {
-            if (overwrite && IsFolder(to)) Delete(to, recursive: true);
             Create(to);
             foreach (var entry in List(from, "*", recursive: true).Where(IsFile).ToList())
-                await Copy(entry, new file.@this(to.Absolute + entry.Absolute[from.Absolute.Length..], to.Type), overwrite);
+            {
+                // what neither folder's yes covers (an app's stores) goes nowhere with it
+                if (from.Under(entry, this) is not { } source
+                    || to.Under(new file.@this(to.Absolute + entry.Absolute[from.Absolute.Length..], to.Type), this) is not { } target)
+                    throw new System.IO.IOException($"'{entry}' can't be moved with the folder it is in.");
+                await Copy(source, target, overwrite);
+            }
         }
         else await Copy(from, to, overwrite);
         Delete(from, recursive: true);
     }
 
-    public override async Task Copy(file.@this from, file.@this to, bool overwrite)
+    protected internal override async Task Copy(Place from, Place to, bool overwrite)
     {
         if (!overwrite && IsFile(to)) throw new System.IO.IOException($"The file '{to}' already exists.");
         var content = await Read(from);
         lock (_lock) _files[to.Absolute] = content;
     }
 
-    public override StatInfo Stat(file.@this p, actor.context.@this context)
+    protected internal override StatInfo Stat(Place p, actor.context.@this context)
     {
         lock (_lock)
         {
@@ -189,7 +201,8 @@ public sealed class @this : filesystem.@this
         return _under.Stat(p, context);
     }
 
-    private IEnumerable<string> Own() => _files.Keys.Concat(_folders);
+    // what was put here: files, folders and links
+    private IEnumerable<string> Own() => _files.Keys.Concat(_folders).Concat(_links.Keys);
 
     // a folder made here, or one what was put here lies in
     private bool Holds(string folder) => _folders.Contains(folder) || Own().Any(entry => Under(entry, folder));

@@ -34,10 +34,15 @@ public sealed class @this : browser.@this
     /// in <paramref name="format"/> to <paramref name="onFrame"/>.</summary>
     internal static async Task<global::app.data.@this<browser.@this>> Start(string url, int width, int height,
         string format, int quality, global::app.goal.step.action.@this? onFrame, global::app.actor.context.@this context)
+        => global::app.data.@this<browser.@this>.From(await (await Readable(url, context)).Use<global::app.type.item.@this>(readable =>
+            Start(url, readable, width, height, format, quality, onFrame, context)));
+
+    // started on url, which readable, what the caller may read, opens
+    private static async Task<global::app.data.@this> Start(string url, global::app.type.item.@this readable, int width, int height,
+        string format, int quality, global::app.goal.step.action.@this? onFrame, global::app.actor.context.@this context)
     {
-        if (await Readable(url, context) is { } refused) return global::app.data.@this<browser.@this>.From(refused);
         var (program, failed) = await Started("Headless", context);
-        if (program == null) return global::app.data.@this<browser.@this>.From(failed!);
+        if (program == null) return failed!;
         var cdp = new cdp.@this(program.pipe!);
         try
         {
@@ -49,7 +54,7 @@ public sealed class @this : browser.@this
             {
                 ["width"] = width, ["height"] = height, ["deviceScaleFactor"] = 1, ["mobile"] = false,
             });
-            await page.Ask("Page.navigate", new JsonObject { ["url"] = url });
+            await page.Ask("Page.navigate", new JsonObject { ["url"] = Address(url, readable, context) });
 
             // Newest frame only: a slow OnFrame skips frames rather than falling behind.
             var frames = System.Threading.Channels.Channel.CreateBounded<string>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
@@ -71,6 +76,11 @@ public sealed class @this : browser.@this
             }
             browser.Watched();
             return context.Ok<browser.@this>(browser);
+        }
+        catch (global::app.error.AppException ex)
+        {
+            program.Kill();
+            return context.Error(ex.Error);
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or InvalidOperationException)
         {

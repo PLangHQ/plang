@@ -98,7 +98,7 @@ public class EdgeCaseTests
                 _app.actor.list.User.Context.Choice(global::app.type.item.path.subfolder.include), context: _app.actor.list.User.Context)
         };
 
-        // Post-Stage-5: discover routes through path.List → AuthGate. An
+        // Post-Stage-5: discover routes through path.List → Authorize. An
         // out-of-root traversal either denies (Fail) or returns empty —
         // either way, no filesystem entries from outside leak.
         var result = await action.Start();

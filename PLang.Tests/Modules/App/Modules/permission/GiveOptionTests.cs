@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Modules.permission;
 
 /// <summary>
 /// An option `give permission` is given and that doesn't read fails the give with its own error: an end that doesn't read
-/// is never "for ever", a run that doesn't read never "stored for good", verbs that don't read never "read". Nothing is
+/// is never "for ever", an always that doesn't read never "stored for good", verbs that don't read never "read". Nothing is
 /// signed or given. An option the row writes as null is left out, as if the step hadn't said it.
 /// </summary>
 public class GiveOptionTests
@@ -77,23 +77,39 @@ public class GiveOptionTests
         await Assert.That(given.Signature!.Expires).IsNull();
     }
 
-    // Run=%once% where once holds no bool: refused, never given for good
+    // Always=%keep% where keep holds no bool: refused, never given for good
     [Test]
-    public async Task ARunThatIsNoBool_FailsTheGive()
+    public async Task AnAlwaysThatIsNoBool_FailsTheGive()
     {
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
-        await Set(app.actor.list.System.Context, "once", "maybe");
+        await Set(app.actor.list.System.Context, "keep", "maybe");
 
-        await Refused(await Given(app, ("Run", "%once%")), "BoolParseFailed");
+        await Refused(await Given(app, ("Always", "%keep%")), "BoolParseFailed");
     }
 
-    // Run=%once% where once is not set: refused
+    // Always=%keep% where keep is not set: refused
     [Test]
-    public async Task ARunNotSet_FailsTheGive()
+    public async Task AnAlwaysNotSet_FailsTheGive()
     {
         await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
 
-        await Refused(await Given(app, ("Run", "%once%")), "VariableNotFound");
+        await Refused(await Given(app, ("Always", "%keep%")), "VariableNotFound");
+    }
+
+    // for good and a length of time, where only the run can tell it is for good: refused, naming the two, nothing given
+    [Test]
+    public async Task ForGoodFromAVariable_WithALength_FailsTheGive()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Set(app.actor.list.System.Context, "keep", true);
+
+        var given = await Given(app, ("Always", "%keep%"), ("Expires", TimeSpan.FromDays(1)));
+
+        await Assert.That(given.Success).IsFalse().Because("for good and for a day can't both hold");
+        await Assert.That(given.Error!.Key).IsNotEqualTo("UnknownProperty").Because(given.Error.Message);
+        await Assert.That(given.Error.Message).Contains("Always");
+        await Assert.That(given.Error.Message).Contains("Expires");
+        await Assert.That(given.Signature).IsNull();
     }
 
     // a verb that is none, two verbs written as one text: refused, never another verb (the numbers of write and delete

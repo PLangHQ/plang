@@ -1,0 +1,4 @@
+/ this app has a folder, real, and a link to it, shortcut: a listing of the whole app gives its file once
+Start
+- list *.txt files in '/', recursive, write to %files%
+- assert %files.count% equals 1, "a file reached by a link too is listed once"

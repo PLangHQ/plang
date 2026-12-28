@@ -181,6 +181,25 @@ The last one works whether `%source%` holds a local path or a URL — the progra
 
 **A URL needs permission like any place outside the app.** The first time the app reads `https://api.example.com/users.json`, plang asks you: `y` allows it for this run, `a` always, `n` refuses the step (`PermissionDenied`), or say for how long. For an HTTP URL the path is canonicalized first — scheme and host lowercased, the default port (80 for http, 443 for https) dropped, query parameters sorted by key — so `HTTPS://API.example.com/u.json?b=2&a=1` and `https://api.example.com/u.json?a=1&b=2` count as the same resource.
 
+## Listing through folders and links
+
+A recursive listing goes through a link to a folder as through any folder, and gives each folder's files once, however many links lead to it. A link that leads outside the app asks about the folder it leads to. A link that leads nowhere isn't listed.
+
+The listing goes on past a folder it can't read, one you said no to, and a link that leads to a folder above the one listed. `%files!skipped%` names them, and is empty when every folder was listed. The folder the step names itself is an error when it can't be read.
+
+```plang
+- list files in //data recursive, write to %files%
+- write out "not looked in: %files!skipped%"
+```
+
+A copy, a move, a delete and a `pack` take a link as the link.
+
+## What a write does to the file that is there
+
+`save`, `append` and `copy` write into the file, so it keeps its owner. A download, an archive packed to a file and each file an unpack takes out of an archive are written whole: a new file is made beside it and moved into its place once everything has arrived, and a failure leaves the old one. On Linux that new file belongs to the user plang runs as, other hard links to the old file keep the old content, and a single file mounted by itself into a container can't be replaced this way.
+
+A `copy` or `move` from a URL onto a file that is there needs `overwrite`, as between files.
+
 **Errors come back as data.** A non-2xx response is not an exception — it arrives the way a permission denial or a disk-full error does, and you handle it with `on error`. The status maps to an error key: 404 is `NotFound`, 405 is `MethodNotAllowed`, and a network failure is `NetworkError`. See the [http](http.md) module for the full mapping.
 
 **When to use which.** `read %url%` is the shorthand for "GET this and give me the body." Reach for the [http](http.md) module (`- get %url%, write to %x%`) when you need to set the method, headers, or a request body — it exposes the full verb surface; this module is the one-liner.
@@ -297,10 +316,11 @@ Trace: %!trace.id%
 `%name%` is filled; `%!trace.id%` is left exactly as written.
 
 ## exists
-Check whether a file or directory exists at Path — what "if '<file>' exists" or "when the file is there" asks — returning the path, whose truthiness is its existence, to feed a condition
+Check whether a file or directory exists at Path — what "if '<file>' exists", "when the file is there" or an assert that a file is there asks — returning the path, whose truthiness is its existence, to feed a condition or an assert
 
 - check if file.txt exists, write to %fileInfo%
 - if 'list.json' exists, write out "there"
+- assert the file 'summary.csv' is there
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
@@ -323,6 +343,7 @@ List files in a directory matching an optional glob pattern, optionally recursin
 
 - list files in docs/ recursive, write to %files%
 - list files in %folder%
+- list files in photos/ recursive, write to %files%, then write out which folders were skipped
 
 | Property | How you say it | Type | Required | Default | What it changes |
 |----------|----------------|------|----------|---------|-----------------|
@@ -330,7 +351,7 @@ List files in a directory matching an optional glob pattern, optionally recursin
 | Pattern | `matching '<glob>'` | text | no | * | which files come back, as a glob |
 | Recursive | `recursive` | bool | no | false | whether sub-folders are searched too |
 
-**Returns:** a list of `path` values.
+**Returns:** a list of `path` values. On what a step wrote it to, `%files!skipped%` is the list of folders a recursive listing didn't look in (one that can't be read, one the person said no to, or a link that leads to a folder above the one listed), empty when there is none.
 
 ## move
 Move or rename a file from Source to Destination, optionally overwriting the target
@@ -610,8 +631,7 @@ Let PlangOS's screen take this app's input itself: each line the host sends (mou
    return type when absent.
 4. **Property order** follows the handler declaration order.
 5. **Orphans:** a `notes.md` property line with no matching handler property, or a
-   handler property with no `notes.md` line, is a warning — **reuse the existing
-   orphan scan** (`MarkdownTeaching.ScanOrphans` per CLAUDE.md), do not add a second.
+   handler property with no `notes.md` line, is a warning. The notes find them (`action.Note.Warning`) and `docs/Modules.goal` writes each one to the `error` channel.
 
 ## How it is built
 

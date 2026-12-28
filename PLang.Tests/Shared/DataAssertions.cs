@@ -21,6 +21,18 @@ public static class DataAssertions
             .Because($"Data failed: [{data.Error?.Key}] {data.Error?.Message}{stack}");
     }
 
+    /// <summary>Whether the path gate's answer is a yes: <c>Authorize</c> answers the path the app may act on.</summary>
+    public static bool IsYes(this global::app.data.@this answer)
+        => answer.Success && !answer.Exits && answer.Peek() is global::app.type.item.path.@this;
+
+    /// <summary>Assert the path gate's answer is a yes. On failure show what it handed back instead: a refusal's error, or
+    /// a question that waits for its answer.</summary>
+    public static async Task IsAllowed(this global::app.data.@this? answer)
+    {
+        await Assert.That(answer != null && answer.IsYes()).IsTrue()
+            .Because($"the gate answered: [{answer?.Error?.Key}] {answer?.Error?.Message ?? (answer?.Exits == true ? "a question that waits" : "not a yes")}");
+    }
+
     /// <summary>Assert the Data failed; on failure show the value that leaked through.</summary>
     public static async Task IsFailure(this global::app.data.@this data)
     {

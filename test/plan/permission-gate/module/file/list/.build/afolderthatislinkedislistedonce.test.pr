@@ -1,0 +1,39 @@
+{
+  "name": "AFolderThatIsLinkedIsListedOnce",
+  "comment": "a listing of an app with a link to one of its own folders gives each file once",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/permission-gate/module/file/list/linked', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/permission-gate/module/file/list/linked"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AFolderThatIsLinkedIsListedOnce.test.goal",
+  "hash": "aa5dcf815e42d49a1b0a61e320798517b2a734e9d6b19a4f2c16c1ecd5da7ed1"
+}

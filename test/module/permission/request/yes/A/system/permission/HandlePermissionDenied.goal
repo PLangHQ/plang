@@ -3,7 +3,7 @@
 HandlePermissionDenied
 - if file '/workspace/answered.txt' exists, call AskedAgain
 - write "answered" to file '/workspace/answered.txt'
-- give %identity% permission to %verb% %path% for this run only, return it
+- give %identity% permission to %verb% %path%, return it
 
 / The second ask: refused.
 AskedAgain

@@ -266,7 +266,7 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
     // condition reflects actual existence.
 
     // The paths sit under the evaluating caller's app root — in-root, so
-    // AsBooleanAsync's AuthGate auto-grants for the caller's actor.
+    // AsBooleanAsync's gate auto-grants for the caller's actor.
     [Test] public async Task IfExists_PathToExistingFile_IsTrue()
     {
         // In the evaluating caller's root — the caller's actor is the one the existence probe asks for.

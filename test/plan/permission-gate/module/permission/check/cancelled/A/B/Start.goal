@@ -1,0 +1,8 @@
+/ B says yes for the check before it starts, then reads A's file, outside its own folder.
+Start
+- before permission.check starts, call SayYes
+- read file '../secret.txt', write to %content%
+- return %content%
+
+SayYes
+- cancel it, value = true

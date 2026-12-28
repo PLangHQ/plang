@@ -31,7 +31,7 @@ public class HttpStaticFileDenialTests
         return global::PLang.Tests.Parent.App(root).Testing();
     }
 
-    [Test] public async Task StaticFile_RequestWithDotDotTraversal_DeniedByAuthGate()
+    [Test] public async Task StaticFile_RequestWithDotDotTraversal_DeniedByTheGate()
     {
         var app = NewApp(out _);
         app.actor.list.User.Channel.Register(new CannedChannel(app.actor.list.User.Channel, "n", app.actor.list.User.Context));
@@ -40,7 +40,7 @@ public class HttpStaticFileDenialTests
         System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outOfRoot)!);
         System.IO.File.WriteAllText(outOfRoot, "secret");
 
-        // Drive the http upload handler's file-content build path. AuthGate
+        // Drive the http upload handler's file-content build path. The gate
         // denies; either the helper returns a failed Data carrying the
         // denial, or the underlying path.ReadBytes throws IOException
         // (file.this.ReadBytes doesn't wrap IO exceptions — see

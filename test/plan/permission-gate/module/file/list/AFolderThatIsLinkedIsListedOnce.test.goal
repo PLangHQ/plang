@@ -1,0 +1,3 @@
+/ a listing of an app with a link to one of its own folders gives each file once
+AFolderThatIsLinkedIsListedOnce
+- run app '/plan/permission-gate/module/file/list/linked', goal=Start

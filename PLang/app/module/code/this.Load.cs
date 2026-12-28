@@ -19,7 +19,7 @@ public sealed partial class @this
         System.Func<System.Reflection.Assembly, data.@this, Task<data.@this>> then)
     {
         var loaded = await path.LoadAssemblyAsync(context);
-        if (!loaded.Success) return loaded;
+        if (!loaded.Success || loaded.Exits) return loaded;
         var assembly = (await loaded.Value()).Clr<System.Reflection.Assembly>()!;
         var types = context.App.type.list.Add(assembly, context);
         return types.Success ? await then(assembly, types) : types;

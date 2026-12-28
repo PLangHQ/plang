@@ -1,0 +1,682 @@
+{
+  "branch": "permission-gate",
+  "sessions": [
+    {
+      "id": "7b0c4f0e-6a57-4e0e-9a0b-2f4f1c9d5e31",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-27T13:00:00Z",
+      "timestamp_end": "2026-12-27T18:00:00Z",
+      "intent": "Tests for the permission-gate plan, rows 1 to 23",
+      "before": {
+        "assumptions": "The gate takes what comes back through the events",
+        "risk": "a test red for the wrong reason"
+      },
+      "plan": ".bot/permission-gate/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/GateFixture.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateEventTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateStaysTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateListingTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GiveBuildTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "rows 2 to 18 and 22"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Shared/Giving.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GiveOptionTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/PermissionCheckTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "row 23 and stage 3's named changes; assertions unchanged"
+        },
+        {
+          "paths": [
+            "test/plan/permission-gate/start.goal"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "rows 1, 5, 13, 16, 19, 20, 21 in words; not built yet"
+        },
+        {
+          "paths": [
+            ".bot/permission-gate/architect/plan/test.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Today column for rows 8, 10, 11, 12, 14, as the architect asked"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/permission/GateSweepTests.cs",
+            "PLang.Tests/Modules/App/Modules/permission/GateListingTests.cs",
+            "test/plan/permission-gate"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "test.md rows 28 to 34, run; row 33 green with stage 2, rows 28-32 and 34 red"
+        }
+      ],
+      "after": {
+        "status": "tests written; plang tests await the builder",
+        "health": "C# sweep: 27 expected reds, 1 failure from running as root",
+        "notes": "row 13e finding reported to the architect"
+      }
+    },
+    {
+      "id": "686874cd-80fb-45fa-89b2-64452f76f077",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T16:37:00Z",
+      "timestamp_end": "2026-12-27T16:47:46Z",
+      "intent": "Sweep compound method names for what each hides (reading only)",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/compound-names.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "467 declarations judged in four slices; bugs marked run were reproduced with throwaway probe tests, deleted"
+        }
+      ],
+      "after": {
+        "status": "reported",
+        "notes": "14 bugs ranked; folder move with overwrite deletes a store unasked (run)"
+      }
+    },
+    {
+      "id": "698604ca-a5fb-44f7-8644-1428f60517a2",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T16:37:05+00:00",
+      "timestamp_end": "2026-12-27T19:37:14Z",
+      "intent": "Build the five stages of the permission-gate plan",
+      "before": {
+        "assumptions": "What comes back through the events is taken as the answer",
+        "risk": "A caller that reads a waiting question as a yes"
+      },
+      "plan": ".bot/permission-gate/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/this.Authorize.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 1: Authorize answers null for a yes, and only the permission module opens"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/this.Operations.cs",
+            "PLang/app/goal/list/this.cs",
+            "PLang/app/type/schema/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 2 and 19: the listing goes folder by folder and names what it left out"
+        },
+        {
+          "paths": [
+            "PLang/app/module/permission"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 3: a permission lasts for the run unless the step says longer"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem",
+            "PLang/app/type/item/path/file/folder/this.cs",
+            "PLang.Generators/Diagnostics/Plng007.cs",
+            "PLang/app/module/archive",
+            "PLang/app/module/terminal"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stages 4 and 5: Clear, WriteBytes with overwrite, folder, and only the path reaches the disk"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file",
+            "PLang/app/module/archive",
+            "PLang/app/module/http/code",
+            "PLang/app/goal/list/this.cs",
+            "PLang/app/module/permission/give.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decisions 30-45: whole stream writes, unpack keeps the old file, listing through links, the review findings"
+        }
+      ],
+      "after": {
+        "status": "review findings fixed, waiting for the codeanalyzer",
+        "health": "full gate on the commits before the last rebase: one old red (ATeachingFileThatCantBeRead), plang 405 of 406, 1 skipped",
+        "notes": "GateCompressedTests came in after the gate, run alone: green"
+      }
+    },
+    {
+      "id": "63fee4ed-2792-48df-af48-f36591b55756",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T18:33:00Z",
+      "timestamp_end": "2026-12-27T19:19:15Z",
+      "intent": "Review permission-gate 3911f1222..6356cfa29",
+      "plan": ".bot/permission-gate/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes and mutations reverted; FAIL on the unpack clearing before the write"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "gate holds; unpack finding with the coder",
+        "notes": "bench row pending; List link handling to be reviewed from the decision 35 commit"
+      }
+    },
+    {
+      "id": "fa6896e0-ce57-4728-8023-21419afbb813",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T19:58:40.388245Z",
+      "timestamp_end": "2026-12-27T19:58:40.388245Z",
+      "intent": "Break the permission gate",
+      "before": {
+        "assumptions": "The second ask holds",
+        "risk": "Judged place and opened place differ"
+      },
+      "plan": ".bot/permission-gate/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/security/v1/result.md",
+            ".bot/permission-gate/security/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Link swap run on built goals"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "one high",
+        "notes": "re-run on the mend"
+      }
+    },
+    {
+      "id": "954dd369-7c6f-4630-be49-9065d963e215",
+      "bot": "tester",
+      "timestamp_start": "2026-12-27T19:51:00Z",
+      "timestamp_end": "2026-12-27T20:43:24Z",
+      "intent": "Gate, live llm, do the tests catch a broken gate, flaky tests, non-root cases",
+      "before": {
+        "assumptions": "codeanalyzer still on its last look",
+        "risk": "a gate fault no test sees"
+      },
+      "plan": ".bot/permission-gate/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "at cfc2f2c5d; temporary source faults all reverted"
+        }
+      ],
+      "after": {
+        "status": "waiting for the fix of decision 49",
+        "notes": "three of four flaky tests are test faults; S537 undecided"
+      }
+    },
+    {
+      "id": "cf0ac416-fd3a-4764-9293-855dcaff538c",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T19:50:00Z",
+      "timestamp_end": "2026-12-27T20:43:27Z",
+      "intent": "Review 6356cfa29..cfc2f2c5d",
+      "plan": ".bot/permission-gate/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v2/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probe deleted; FAIL on the listing through crossed links"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "listing blocks",
+        "notes": "bench waits for decision 49"
+      }
+    },
+    {
+      "id": "1c82b5a4-c520-4eba-a206-b239d0fe0235",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T17:00:00Z",
+      "timestamp_end": "2026-12-27T21:13:26Z",
+      "intent": "Build decisions 49 to 62: what the gate allowed is what is touched",
+      "before": {
+        "assumptions": "a link moved after the answer of the gate leads the disk elsewhere",
+        "risk": "every file verb goes through the change"
+      },
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file",
+            "PLang/app/module/archive",
+            "PLang/app/module/permission/give.cs",
+            "PLang.Generators/Diagnostics/Plng008.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the gate answers a place, and the disk takes only that"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 1 red, known (the container is root). plang: 406 pass, 1 skipped",
+        "notes": "the start time is approximate"
+      }
+    },
+    {
+      "id": "397f98a7-6582-49a3-872b-07a1420b0dac",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T21:13:00Z",
+      "timestamp_end": "2026-12-27T21:22:17Z",
+      "intent": "Review permission-gate decisions 49-62",
+      "plan": ".bot/permission-gate/codeanalyzer/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v3/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes deleted; FAIL on false PlaceMoved"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "gate holds; concurrent rewrite refused",
+        "notes": "bench follows"
+      }
+    },
+    {
+      "id": "543be831-e740-4bdf-82e6-94e72a694ede",
+      "bot": "security",
+      "timestamp_start": "2026-12-27T21:05:00Z",
+      "timestamp_end": "2026-12-27T21:46:04Z",
+      "intent": "Run the built permission-gate fix and measure the window",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/security/v3/result.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "race probes with a maker and a sub app"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "v1 high fixed; two medium, one low open"
+      }
+    },
+    {
+      "id": "c3b4a693-6f38-455e-9e90-439a47ffe3f0",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T21:15:00Z",
+      "timestamp_end": "2026-12-27T22:03:14Z",
+      "intent": "Build decisions 66 and 67: a file renamed away is opened again; what the disk does by name is done in the folder held open",
+      "before": {
+        "assumptions": ".NET calls work on /proc/self/fd/N/<name>",
+        "risk": "errors naming /proc, a move between two disks"
+      },
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs",
+            "PLang/app/type/item/path/file/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.Operations.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "private members only, the surface is unchanged"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/MoveToAnotherDiskTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "a move to another disk"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 2 red: the known one (the container is root), and S537, a flake under load, green 5 of 5 alone. plang: 406 pass, 1 skipped",
+        "notes": "the start time is approximate"
+      }
+    },
+    {
+      "id": "075dc56b-6d6b-4c6a-a106-31d54eaef41d",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T22:03:00Z",
+      "timestamp_end": "2026-12-27T22:10:44Z",
+      "intent": "Review permission-gate decisions 66 and 67",
+      "plan": ".bot/permission-gate/codeanalyzer/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v4/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes deleted; FAIL on two"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "two blockers in the held-folder code",
+        "notes": "bench after the fix"
+      }
+    },
+    {
+      "id": "10e50638-63e4-4a0f-ac92-3b4ddfa8360c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T22:00:00Z",
+      "timestamp_end": "2026-12-27T22:32:41Z",
+      "intent": "Build decisions 68 to 70: the folder held open is a class; a new file is written through its handle; a move is renameat2; a stat is asked in the held folder",
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "private members only, the surface is unchanged"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/PlaceTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "without overwrite a file put there meanwhile is never written over; red before the change"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 3 red in the full run: the known one (the container is root), a 2 s expiry under load, and a test of mine that filled /dev/shm, taken out. plang: 406 pass, 1 skipped",
+        "notes": "the start time is approximate"
+      }
+    },
+    {
+      "id": "415b876c-612b-454a-8c45-3d0ab3771872",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T22:33:00Z",
+      "timestamp_end": "2026-12-27T22:39:15Z",
+      "intent": "Re-read permission-gate 68-70",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v5/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probe deleted; PASS"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "v4 blockers fixed",
+        "notes": "bench follows"
+      }
+    },
+    {
+      "id": "2d3053b0-3ca7-4bf4-a9bf-d12426d6b600",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T22:44:00Z",
+      "timestamp_end": "2026-12-27T23:06:41Z",
+      "intent": "Bench permission-gate against runtime2; read 73",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Tools/Bench/record.md",
+            ".bot/permission-gate/codeanalyzer/v5/bench.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "context": "probes deleted; parent worktree removed"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "code passes; bytes per request grew",
+        "notes": "needs a decision row or a cut"
+      }
+    },
+    {
+      "id": "f4c78924-35b5-4f94-99b9-7571e0bddc04",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T23:10:00Z",
+      "timestamp_end": "2026-12-27T23:24:48Z",
+      "intent": "Profile a permission-gate ask for the architect",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v5/profile.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "temporary edits to the gate (logging) and bench, all reverted"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "cuts listed",
+        "notes": "architect rules"
+      }
+    },
+    {
+      "id": "5dcf020c-277d-4ea0-8c6e-a02d80ac0e3f",
+      "bot": "docs",
+      "timestamp_start": "2026-12-27T22:00:00Z",
+      "timestamp_end": "2026-12-27T23:00:00Z",
+      "intent": "Docs for permission-gate",
+      "before": {
+        "assumptions": "Code settled but for cost",
+        "risk": "a page claiming what the code doesn't do"
+      },
+      "plan": ".bot/permission-gate/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2",
+            "docs/modules/permission.md",
+            "doc",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "claims read in the code; save-in-place also run"
+        }
+      ],
+      "after": {
+        "status": "docs done, merge waits for the auditor"
+      }
+    },
+    {
+      "id": "01a8a2dc-2b19-4c57-9901-cdce0dd757f9",
+      "bot": "coder",
+      "timestamp_start": "2026-12-27T23:36:22Z",
+      "timestamp_end": "2026-12-27T23:36:22Z",
+      "intent": "Build decisions 73 and 74: a move on a libc without renameat2; what an ask of the gate costs is cut",
+      "plan": ".bot/permission-gate/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs",
+            "PLang/app/type/item/path/file/this.Authorize.cs",
+            "PLang/app/type/item/path/file/this.cs",
+            "PLang/app/type/item/path/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "private or bodies only, the surface is unchanged"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/FileSystem/PermissionTests/AuthorizeTests/PlaceTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "what is not there is said not to be, a name too long for the disk too"
+        }
+      ],
+      "after": {
+        "status": "built, in review",
+        "health": "C#: 1 red, known (the container is root). plang: 406 pass, 1 skipped",
+        "notes": "the start time was not kept"
+      }
+    },
+    {
+      "id": "38370e01-ebdb-4dbf-8f7a-ea54617b53c6",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-27T23:30:00Z",
+      "timestamp_end": "2026-12-27T23:42:00Z",
+      "intent": "Audit permission-gate before the merge",
+      "before": {
+        "assumptions": "read only; tester and bench on the machine",
+        "risk": "nothing checked by running"
+      },
+      "plan": ".bot/permission-gate/auditor/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/auditor/v1/report.md",
+            ".bot/permission-gate/auditor/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "by reading; decisions, locked core, docs, dead code, 115db7de7"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "notes": "minor findings only; tester verdict and bench still open"
+      }
+    },
+    {
+      "id": "295f771a-4d16-48f3-9cfe-9e9ed40a8aa5",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-27T23:36:00Z",
+      "timestamp_end": "2026-12-27T23:45:12Z",
+      "intent": "Re-read decision 74 and bench birth and request",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v5/cuts.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "probes deleted; PASS"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "request bytes under runtime2",
+        "notes": "76 not yet read"
+      }
+    },
+    {
+      "id": "55056605-4b4d-46ef-b105-5346bc6f5625",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T00:01:38Z",
+      "timestamp_end": "2026-12-28T00:01:38Z",
+      "intent": "Read decision 76",
+      "plan": ".bot/permission-gate/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/codeanalyzer/v5/small.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "context": "reading alone; PASS"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "nothing blocks",
+        "notes": "not built by me"
+      }
+    },
+    {
+      "id": "7a1f3c92-5e4b-4d8a-9c61-2b0e8f4a6d13",
+      "bot": "tester",
+      "timestamp_start": "2026-12-27T23:30:00Z",
+      "timestamp_end": "2026-12-28T01:05:00Z",
+      "intent": "Last full check of permission-gate after decisions 49-76",
+      "before": {
+        "assumptions": "the codeanalyzer's bench runs first",
+        "risk": "a guard on the disk that no test sees"
+      },
+      "plan": ".bot/permission-gate/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/permission-gate/tester/v2/result.md",
+            ".bot/permission-gate/test-report.json"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "gate at 0a4dbf503, faults at d221702b8, all reverted; no coverage run"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "the start time is approximate; Look has one test; Modules suite time not compared with runtime2"
+      }
+    }
+  ]
+}

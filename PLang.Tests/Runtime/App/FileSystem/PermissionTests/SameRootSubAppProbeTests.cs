@@ -53,7 +53,7 @@ public class SameRootSubAppProbeTests : System.IAsyncDisposable
 
     // a read/write/delete on the stores file as the given context: did the gate let it through, without an ask
     private static async Task<bool> Passes(global::app.actor.context.@this ctx, string path, Verb verb)
-        => (await ctx.File(path).Authorize(verb, ctx)).Success;
+        => (await ctx.File(path).Authorize(verb, ctx)).IsYes();
 
     // ── Q1 a sub app at its maker's own root ──────────────────────────────────
 

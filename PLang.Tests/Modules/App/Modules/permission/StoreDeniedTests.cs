@@ -43,12 +43,12 @@ public class StoreDeniedTests
         holder.goal.list.Add(Make.Goal(context, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
             Make.Step("mark the ask", Make.Action(context, "file", "save", ("Path", "/asked.txt"), ("Value", "asked"))),
             Make.Step("give %identity% permission to %path% for this run",
-                Make.Action(context, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"), ("Run", true))),
+                Make.Action(context, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. context.ForTheRun()])),
             Make.Step("return it", Make.Action(context, "goal", "return", ("Data", "%!data%")))));
     }
 
     private static async Task<bool> Passes(global::app.actor.context.@this context, Path place, Verb verb)
-        => (await place.Authorize(verb, context)).Success;
+        => (await place.Authorize(verb, context)).IsYes();
 
     [Test]
     public async Task AHolderSayingYes_GivesNothingInItsStores()
@@ -105,7 +105,7 @@ public class StoreDeniedTests
         foreach (var verb in new[] { Verb.read, Verb.write, Verb.delete })
         {
             var asked = await Place(app, place).Authorize(verb, app.actor.list.User.Context);
-            await Assert.That(asked.Error is global::app.error.StoreDenied).IsTrue().Because($"{verb} {place}: {asked.Error?.Message}");
+            await Assert.That(asked?.Error is global::app.error.StoreDenied).IsTrue().Because($"{verb} {place}: {asked?.Error?.Message}");
         }
     }
 
@@ -162,7 +162,7 @@ public class StoreDeniedTests
         var place = Place(app, Keys);
 
         bool trusted;
-        global::app.data.@this read;
+        global::app.data.@this? read;
         await using (context.call.Push(goal, await context.call.Setting()))
         {
             trusted = global::app.type.item.path.@this.AskedByOs(context);
@@ -170,7 +170,7 @@ public class StoreDeniedTests
         }
 
         await Assert.That(trusted).IsTrue().Because("the frame is a goal that ships with plang");
-        await Assert.That(read.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(read?.Error?.Key).IsEqualTo("PermissionDenied");
     }
 
     // the os folder is read and run by any app; its stores (a checkout's os/.data) are not

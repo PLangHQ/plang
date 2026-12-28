@@ -679,7 +679,9 @@ public class SchemaLlmTests : SchemaFixture
 
         var seen = await Text("seen");
         await Assert.That(seen).IsNotNull().And.IsNotEqualTo("");
-        await Assert.That(seen!).DoesNotContain("sent-7731").And.DoesNotContain("4411");
+        // every part of the record but its id and its time, which digits of their own may spell "4411" in
+        var searched = System.Text.RegularExpressions.Regex.Replace(seen!, "\"(id|createdUtc)\":\"[^\"]*\"", "");
+        await Assert.That(searched).DoesNotContain("sent-7731").And.DoesNotContain("4411");
     }
 
     [Test]

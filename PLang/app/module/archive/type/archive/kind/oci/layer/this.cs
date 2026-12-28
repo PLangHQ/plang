@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using File = global::app.type.item.path.file.@this;
+using Place = global::app.type.item.path.file.place.@this;
 
 namespace app.module.archive.type.archive.kind.oci.layer;
 
@@ -32,15 +33,38 @@ public sealed class @this : tar.@this
         if (folder == null) return refused!;
         if (entry.Leaf == Opaque)
         {
-            if (!context.Filesystem.IsFolder(folder)) return context.Ok();
-            var listed = await folder.List(context);
-            if (!listed.Success) return listed;
-            foreach (var child in (await listed.Value())!.Items())
-                if (child is File gone && await Clear(gone, context) is { } kept) return kept;
-            return context.Ok();
+            var stat = await folder.Stat(context);
+            if (!stat.Success || stat.Exits) return stat;
+            // no folder there holds nothing
+            if ((await stat.Value())!.IsFile != false) return context.Ok();
+            return await (await folder.Authorize(global::app.type.item.path.verb.read, context)).Use<Place>(place => Emptied(place, context));
         }
         var (removed, unfollowed) = await Under(folder, entry.Leaf[Whiteout.Length..], context);
         if (removed == null) return unfollowed ?? context.Ok();
-        return await Clear(removed, context) ?? context.Ok();
+        var taken = await removed.Delete((global::app.type.item.@bool.@this)true, context);
+        // one that names nothing there has nothing to remove
+        return taken.Error is { Key: "NotFound" } ? context.Ok() : taken;
+    }
+
+    // All the folder at place holds taken away, its links wherever they lead: each is asked as the delete it is.
+    private async Task<global::app.data.@this> Emptied(Place place, global::app.actor.context.@this context)
+    {
+        List<File> held;
+        try
+        {
+            held = place.Tree(context.Filesystem).Select(under => under.Entry)
+                .Where(entry => global::app.Utils.PathHelper.GetDirectoryName(entry.Absolute) == place.Absolute
+                    && !entry.IsStore(context.Filesystem)).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return context.Error(new global::app.error.ServiceError(ex.Message, "IOError", 500));
+        }
+        foreach (var entry in held)
+        {
+            var gone = await entry.Delete((global::app.type.item.@bool.@this)true, context);
+            if (!gone.Success || gone.Exits) return gone;
+        }
+        return context.Ok();
     }
 }

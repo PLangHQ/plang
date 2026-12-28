@@ -77,6 +77,31 @@ public class SchemaWordTests : SchemaRuleFixture
         }
     }
 
+    // ── permission-gate 39: a file that isn't found, where a folder wasn't looked in ──
+
+    [Test, ExcludeOn(TUnit.Core.Enums.OS.Windows)]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task G39_AWordNotFound_NamesTheFoldersNotLookedIn(bool linked)
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
+        System.IO.Directory.CreateDirectory(folder);
+        try
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "away.schema.json"), AnySchema);
+            if (linked) System.IO.Directory.CreateSymbolicLink(System.IO.Path.Combine(Dir, "shared"), folder);
+            await Rooted();
+
+            var result = await Run("variable.set(Name=%plain%, Value={n: 1})",
+                "condition.if(Left=%plain%, Operator=\"is\", Right=\"away\") { variable.set(Name=%is%, Value=true) }");
+
+            await Assert.That(result.Error?.Key).IsEqualTo("UnknownType").Because(result.Error?.Message ?? "it went on");
+            if (linked) await Assert.That(result.Error!.Message).Contains("not looked in").And.Contains("/shared");
+            else await Assert.That(result.Error!.Message).IsEqualTo("Unknown type 'away'");
+        }
+        finally { System.IO.Directory.Delete(folder, true); }
+    }
+
     // ── 45x: a file found in another folder is remembered ──
 
     // Through the folders once: the other 99 asks cost far less than searching again would. The bytes are the whole

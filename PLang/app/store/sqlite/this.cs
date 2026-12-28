@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using app.error;
+using Place = global::app.type.item.path.file.place.@this;
 
 namespace app.store.sqlite;
 
@@ -107,18 +108,28 @@ public sealed class @this : global::app.store.@this
         // Take-over API: authorize before passing .Absolute. Out-of-root paths the actor hasn't granted
         // fail the open — sqlite never sees them.
         // sqlite opens three more files by name beside it, and writes through a link at any of them: each is asked too
+        // where the file itself is, since sqlite finds them there
+        List<Place> places = [];
         foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
-            if (await _file.WithName(_file.Name + suffix).Authorize(global::app.type.item.path.verb.write, Context) is { Success: false } refused)
-                throw new global::app.error.AppException(refused.Error!);
+        {
+            var path = places.Count == 0 ? _file : places[0].At(places[0].Absolute + suffix);
+            var allowed = await path.Authorize(global::app.type.item.path.verb.write, Context);
+            if (!allowed.Success || allowed.Exits) throw Stopped(allowed);
+            places.Add((Place)allowed.Peek());
+        }
         // a folder that can't be made is the open's answer, as a refused file is — never a database that then can't open
-        if (_file.Parent is { } parent && await parent.Mkdir(Context) is { Success: false } made)
-            throw new global::app.error.AppException(made.Error!);
+        if (_file.Parent is { } parent && await parent.Mkdir(Context) is var made && (!made.Success || made.Exits)) throw Stopped(made);
         // The store's folder is its owner's alone (0700): a key saved in it is no other OS user's to read. Set on the
         // folder, so it holds from the first byte and covers the -wal and -shm files beside it; an older folder is set on
         // its next open. Windows sets nothing (its folders take ACLs), and a mode doesn't survive git or a zip.
         if (_file.Parent is global::app.type.item.path.file.@this folder
-            && await folder.Mode((System.IO.UnixFileMode)0b111_000_000, Context) is { Success: false } closed)   // 0700
-            throw new global::app.error.AppException(closed.Error!);
+            && await folder.Mode((System.IO.UnixFileMode)0b111_000_000, Context) is var closed   // 0700
+            && (!closed.Success || closed.Exits)) throw Stopped(closed);
+
+        // what stops the open: the refusal; a question that waits for its answer has no error, and an open can't wait for it
+        global::app.error.AppException Stopped(global::app.data.@this answer) => new(answer.Error ?? new global::app.error.@this(
+            $"the store '{_file}' needs a permission, and the question for it waits for its answer: a store can't wait to be opened, so it is refused",
+            "PermissionDenied", 403));
 
         // The file as a URI with the store's name as its query, `file:///…/data.sqlite?store=<name>`. The pool is keyed by
         // the connection string, so the name makes the pool the store's own: two apps on one file never share one, and the
@@ -130,10 +141,12 @@ public sealed class @this : global::app.store.@this
         // the one writer. Only a database in memory shares its cache, since that is how its connections reach it.
         var connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = new UriBuilder(new Uri(_file.Absolute)) { Query = "store=" + _name }.Uri.AbsoluteUri,
+            DataSource = new UriBuilder(new Uri(places[0].Absolute)) { Query = "store=" + _name }.Uri.AbsoluteUri,
             Mode = SqliteOpenMode.ReadWriteCreate,
             Cache = SqliteCacheMode.Private
         }.ToString();
+        // sqlite opens them by name itself, so they are looked at last of all
+        foreach (var place in places) Context.Filesystem.Look(place);
         Wal(connectionString);
         return connectionString;
     }

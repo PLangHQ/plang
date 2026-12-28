@@ -1,0 +1,27 @@
+/ permission-gate: an app can't open the permission gate for itself. This goal is the plan's index: each comment a
+/ behaviour, the step under it runs its test. The plan is .bot/permission-gate/architect/plan/start.md.
+Start
+/ an app's own event answers yes in the permission check's place: its read outside its folder is still refused
+- call /plan/permission-gate/module/permission/check/AnEventAnsweringForTheCheckOpensNothing
+/ the holder says no, and the asking app ignores that error: its read is still refused
+- call /plan/permission-gate/module/permission/request/AnIgnoredNoStaysNo
+/ one give answers every read of the run: the holder is asked once
+- call /plan/permission-gate/module/permission/give/AGiveAsksOnceInARun
+/ a give that names no period is for the run: a new run is asked again
+- call /plan/permission-gate/module/permission/give/AGiveWithNoPeriodIsForTheRun
+/ a give for good counts in a new run, asking nobody
+- call /plan/permission-gate/module/permission/give/AGiveForGoodCountsInANewRun
+/ a give for 1 day counts in a new run until it ends
+- call /plan/permission-gate/module/permission/give/AGiveForADayCountsInANewRun
+/ a listing that could read every folder says nothing was skipped
+- call /plan/permission-gate/module/file/list/AListingWithNothingSkippedSaysSo
+/ a folder moved over one that holds a sub app's stores is refused, and nothing is gone
+- call /plan/permission-gate/module/file/move/AMoveOverASubAppsStoresIsRefused
+/ a folder moved over another of the app's own, with overwrite, replaces it
+- call /plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough
+/ a step reads the app's folders, and each one's own, its stores' folder not among them
+- call /plan/permission-gate/app/filesystem/folder/TheAppsFoldersAreRead
+/ a folder packed and unpacked somewhere else still holds its empty folder
+- call /plan/permission-gate/module/archive/pack/APackKeepsAnEmptyFolder
+/ a listing of an app with a link to one of its own folders gives each file once
+- call /plan/permission-gate/module/file/list/AFolderThatIsLinkedIsListedOnce

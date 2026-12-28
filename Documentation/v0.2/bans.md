@@ -45,7 +45,7 @@ Action handlers and engine code under `PLang/app/**` must NOT call
 `app.type.path.@this` verb set (`Read`, `WriteText`,
 `WriteBytes`, `Append`, `Mkdir`, `Delete`, `List`, `Stat`, `MoveTo`,
 `CopyTo`, `ExistsAsync`, `AsBooleanAsync`). Every one of those methods
-passes through `FilePath.AuthGate(verb)` before touching the disk.
+asks `path.Authorize(verb, context)` before touching the disk, and acts on the place it answers (`filesystem-permission.md`).
 `Read` lands a reference (`file`, `url`, `directory`); its content is the
 reference's own value, and its raw bytes are `reference.Content` — both read
 through the path's gated internal `Bytes`.
@@ -73,32 +73,15 @@ action-handler property named `Path` / `PrPath` / `Source` /
 A clean build is the bar — the codebase has zero PLNG002 warnings as of
 the `purge-systemio-from-actions` branch landing.
 
-Allowlist (pure name math, separator constants — none touch the
-filesystem): `System.IO.Path.DirectorySeparatorChar` /
-`AltDirectorySeparatorChar` / `PathSeparator` / `VolumeSeparatorChar`,
-plus `Path.Combine` / `GetDirectoryName` / `GetFileName` /
-`GetFileNameWithoutExtension` / `GetExtension` / `GetRelativePath` /
-`ChangeExtension` / `GetInvalidFileNameChars` / `GetInvalidPathChars` /
-`HasExtension` / `IsPathRooted` / `IsPathFullyQualified` /
-`GetFullPath` / `Join` / `TrimEndingDirectorySeparator` / `GetPathRoot` /
-`EndsInDirectorySeparator`. These are string transformations, not IO.
+`System.IO.Path` (name math and the separator constants, no IO) is reached only through `app.Utils.PathHelper` (`PLang/app/Utils/PathHelper.cs`); a direct use anywhere else is PLNG002 too, inside `app.type.path.**` as well. A name math the helper lacks is added there.
 
 Exempt files / namespaces: `app.type.path.**` (the verb surface
-legitimately uses `System.IO` post-AuthGate); the `PLang.Generators`
-project; and `app.module.MarkdownTeaching` (bootstrap-time discovery of
-static repo-shipped teaching .md files — converting its sync utility
-shape to async-everywhere buys no security and lots of churn).
+legitimately uses `System.IO` after the gate) and the `PLang.Generators`
+project.
 
-**`.Absolute` discipline (D13).** `path.Absolute` is an easy-to-misuse
-escape hatch. Any reach for `.Absolute` outside `app.type.path.**`
-means a third-party API (sqlite, image library, `Assembly.LoadFrom`) is
-about to touch the filesystem with no gate. Handlers MUST `await
-path.Authorize(verb)` first and check `auth.Success` before reading
-`.Absolute`. The verb surface (`Read`, `WriteText`, `List`, `Stat`,
-...) does this automatically — reach for verbs first;
-only fall through to `.Absolute` + manual `Authorize` when a
-third-party API genuinely takes over the file (D9b — sqlite is the
-canonical case).
+**`.Absolute` discipline.** `path.Absolute` is an easy-to-misuse escape hatch. Any reach for `.Absolute` outside `app.type.path.**` means something that opens by name itself (sqlite, `Assembly.LoadFrom`, a program's start, Chromium) is about to touch the filesystem. It MUST ask `path.Authorize(verb, context)`, take the `Absolute` of the place it answers, and call `filesystem.Look(place)` right before the name is used. Never read the answer's `Success` alone: a question that still waits has it too. The verb surface (`Read`, `WriteText`, `List`, `Stat`, …) does all of this, so reach for verbs first.
+
+**Two more build errors (PLNG007, PLNG008).** A filesystem's methods (`Read`, `Write`, `List`, `Delete`, …) ask no permission, so only a path calls them: a use outside `PLang/app/type/item/path/` is PLNG007. A `path.file.place` is the gate's yes, so one made anywhere but by the gate or by a place itself is PLNG008.
 
 **Migration status (purge-systemio-from-actions branch — landed).**
 

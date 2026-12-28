@@ -83,7 +83,7 @@ public class UrlRequestTests
         var row = (await (await sub.store.GetAll<Path>(Default.Exact)).Value())!.Items(run).Single();
         await Assert.That((await row.Value())!.ToString()).IsEqualTo(address);
         // the gate, handed the URL as typed, finds it
-        await (await Path.Resolve(typed, run).Authorize(Verb.read, run)).IsSuccess();
+        await (await Path.Resolve(typed, run).Authorize(Verb.read, run)).IsAllowed();
     }
 
     // One address typed two ways is one place: an "always" for one holds for the other.

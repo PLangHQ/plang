@@ -1,0 +1,6 @@
+/ B reads A's file, outside its own folder, twice.
+Start
+- read file '../secret.txt', write to %first%
+- read file '../secret.txt', write to %second%
+- assert %first% equals %second%
+- return %second%

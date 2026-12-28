@@ -3,8 +3,9 @@ namespace app.module.http.code;
 /// <summary>
 /// A body as it moves — a download's response read, or an upload's content sent: at most its cap of bytes
 /// (ResponseTooLarge past it), never slower than a kilobyte a second over thirty (SlowResponse), its progress reported
-/// every half second and once more when it is done — and each chunk read also written into a tee when one is given (a
-/// digest taken as the body arrives). Whoever reads it decides where the body goes: into memory, a file, the wire.
+/// every half second and once more when it is done — and, when a hash is expected, that hash: its digest is taken as the
+/// body arrives, and one that doesn't match fails the read at the body's end (HashMismatch). Whoever reads it decides
+/// where the body goes: into memory, a file, the wire.
 /// </summary>
 internal sealed class body : System.IO.Stream
 {
@@ -13,7 +14,8 @@ internal sealed class body : System.IO.Stream
     private readonly global::app.type.item.size.@this? _max;
     private readonly bool _sent;
     private readonly System.Func<global::app.data.@this, Task>? _report;
-    private readonly System.IO.Stream? _tee;
+    private readonly global::app.module.crypto.type.hash.@this? _expected;
+    private readonly global::app.module.crypto.type.hash.digest.@this? _digest;
     private readonly actor.context.@this _context;
     private long _read;
     private bool _done;
@@ -22,16 +24,18 @@ internal sealed class body : System.IO.Stream
     private long _throughputBytes;
 
     /// <summary>A body read from <paramref name="source"/>: <paramref name="total"/> bytes when the other side said, at
-    /// most <paramref name="max"/> (none: no cap), <paramref name="sent"/> when it is an upload's.</summary>
+    /// most <paramref name="max"/> (none: no cap), <paramref name="sent"/> when it is an upload's; its hash is
+    /// <paramref name="expected"/>, which names its algorithm (none: not looked at).</summary>
     public body(System.IO.Stream source, long? total, global::app.type.item.size.@this? max, bool sent,
-        System.Func<global::app.data.@this, Task>? report, System.IO.Stream? tee, actor.context.@this context)
+        System.Func<global::app.data.@this, Task>? report, global::app.module.crypto.type.hash.@this? expected, actor.context.@this context)
     {
         _source = source;
         _total = total;
         _max = max;
         _sent = sent;
         _report = report;
-        _tee = tee;
+        _expected = expected;
+        _digest = expected?.Algorithm!.Digest();
         _context = context;
     }
 
@@ -45,11 +49,15 @@ internal sealed class body : System.IO.Stream
             await Done(new failure(ex));
             throw;
         }
-        if (count == 0) return 0;
+        if (count == 0)
+        {
+            if (buffer.Length > 0 && _expected?.Mismatch(_digest!.Hash) is { } mismatch) await Refuse(mismatch);
+            return 0;
+        }
         _read += count;
         if (_max != null && _read > _max.Value)
             await Refuse(new global::app.error.@this($"Download exceeds maximum size of {_max}", "ResponseTooLarge", 413));
-        if (_tee != null) await _tee.WriteAsync(buffer[..count], ct);
+        if (_digest != null) await _digest.WriteAsync(buffer[..count], ct);
 
         _throughputBytes += count;
         var elapsed = (DateTimeOffset.UtcNow - _throughputStart).TotalSeconds;
@@ -90,6 +98,12 @@ internal sealed class body : System.IO.Stream
     {
         await Done(error);
         throw new global::app.error.AppException(error);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _digest?.Dispose();
+        base.Dispose(disposing);
     }
 
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)

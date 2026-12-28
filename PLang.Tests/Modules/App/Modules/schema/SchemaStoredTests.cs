@@ -1207,7 +1207,11 @@ public class SchemaStoredTests : SchemaRuleFixture
         // another row, that somebody has read
         await Assert.That(await Text(list + "[0].id")).IsEqualTo("0");
         var held = await Weak("back", list, list + "[0]");
-        await Assert.That(held.TrueForAll(one => one.IsAlive)).IsTrue();
+        // out of a snapshot a row is made at each read and held by nobody, so a collection may have it gone already; the
+        // value and the list are held in every place, the row in the others
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        await Assert.That(held.Take(place == "snapshot" ? 2 : 3).All(one => one.IsAlive)).IsTrue();
 
         await Succeeds($"variable.set(Name=%one%, Value=%{list}[1]%)", "variable.set(Name=%back%, Value=0)",
             "variable.set(Name=%form%, Value=0)");

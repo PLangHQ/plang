@@ -28,7 +28,7 @@ public sealed class Default : ITerminal
             foreach (var extension in Extensions(name))
             {
                 var candidate = new global::app.type.item.path.file.@this(global::app.Utils.PathHelper.Combine(folder, name + extension), file);
-                if (context.Filesystem.IsFile(candidate)) return candidate;
+                if (candidate.IsProgram(context.Filesystem)) return candidate;
             }
         return null;
     }
@@ -44,10 +44,16 @@ public sealed class Default : ITerminal
     public async Task<data.@this<Process>> Start(type.program.@this program, global::app.actor.context.@this context)
     {
         var (info, file, sandbox, pipe) = (program.Info!, program.File!, program.Sandbox, program.Pipe);
-        child.@this Started() => pipe
-            ? child.spawned.@this.Start(info, pipe: true)
-            : new child.managed.@this(System.Diagnostics.Process.Start(info)
-                ?? throw new InvalidOperationException($"Could not start {info.FileName}"));
+        child.@this Started()
+        {
+            // the OS follows links to both by itself, so they are looked at last of all
+            context.Filesystem.Look(file);
+            if (program.Folder is { } folder) context.Filesystem.Look(folder);
+            return pipe
+                ? child.spawned.@this.Start(info, pipe: true)
+                : new child.managed.@this(System.Diagnostics.Process.Start(info)
+                    ?? throw new InvalidOperationException($"Could not start {info.FileName}"));
+        }
         try
         {
             var os = sandbox?.Start(Started) ?? Started();
@@ -60,11 +66,12 @@ public sealed class Default : ITerminal
                 : null;
             return context.Ok<Process>(new Process(context.App.type.list[typeof(Process)])
             {
-                Program = file.Absolute, Id = os.Id, Os = os, pipe = channel,
+                Program = file.Written.Absolute, Id = os.Id, Os = os, pipe = channel,
                 Plang = await program.IsPlang(context),
                 OutputEncoding = program.Setting.Encoding.Clr<string>() ?? "utf-8", StartedBy = context.Actor,
             });
         }
+        catch (AppException ex) { return data.@this<Process>.From(context.Error(ex.Error)); }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             return data.@this<Process>.From(context.Error(new ActionError("The user declined administrator rights.", "ElevationDeclined", 403)));
@@ -72,13 +79,13 @@ public sealed class Default : ITerminal
         catch (Exception ex) when (sandbox == null && ex is InvalidOperationException or PlatformNotSupportedException)
         {
             return data.@this<Process>.From(context.Error(new ActionError(
-                $"Could not start {file.Absolute}: {ex.Message}", "ProcessStartFailed", 500)));
+                $"Could not start {file.Written.Absolute}: {ex.Message}", "ProcessStartFailed", 500)));
         }
         // the kernel couldn't hold it: it isn't started, never started free
         catch (Exception ex) when (sandbox != null && ex is not (OutOfMemoryException or StackOverflowException))
         {
             return data.@this<Process>.From(context.Error(new ActionError(
-                $"Could not hold {file.Absolute} to its permissions: {ex.Message}", "PermissionNotEnforced", 500)));
+                $"Could not hold {file.Written.Absolute} to its permissions: {ex.Message}", "PermissionNotEnforced", 500)));
         }
     }
 }

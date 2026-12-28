@@ -55,7 +55,7 @@ public class JsonSourceContextTests : System.IAsyncDisposable
         var path = await leaf.Value<global::app.type.item.path.@this>();
         var auth = await path!.Authorize(global::app.type.item.path.verb.read, leaf.Context);
         await Assert.That(leaf.Context.Actor.Name).IsEqualTo(User.Actor.Name);
-        await Assert.That(auth.Success).IsFalse();
+        await auth!.IsFailure();
     }
 
     [Test]

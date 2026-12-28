@@ -70,7 +70,7 @@ app
 ├── Code                  → app/module/code/   // type-keyed provider registry
 ├── Navigator             → app/variable/Navigators/  // per-type Data navigation
 ├── Goal                  → app/goal/          // loaded goals + Setup
-├── filesystem            → app/type/item/path/file/filesystem/  // the disk: root (what "/" is), os (what ships with plang), store (.data) — %!app.filesystem.root%, %!app.filesystem.os%
+├── filesystem            → app/type/item/path/file/filesystem/  // the disk: root (what "/" is), os (what ships with plang), store (.data), folder (a path to look in: %!app.filesystem.folder.list%) — %!app.filesystem.root%, %!app.filesystem.os%
 ├── Cache                 → app/module/cache/  // pluggable step cache (default: memory)
 ├── Config                → app/config/        // goal-scoped strongly-typed module config
 ├── Settings              → app/module/settings/  // shared key/value, SQLite-backed

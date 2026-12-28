@@ -32,7 +32,7 @@ public class FileReadBuildTests
     {
         // file.read.Start() detects an image MIME from the ReadText result and
         // lifts to an image value with Type=image. Path inside the App root
-        // so AuthGate doesn't deny.
+        // so the gate doesn't deny.
         await using var app = NewApp();
         System.IO.Directory.CreateDirectory(app.filesystem.root.Absolute);
         var pngBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };

@@ -164,10 +164,16 @@ public sealed class @this : browser.@this
     /// page of plang's own says goes to <paramref name="onMessage"/>.</summary>
     internal static async Task<global::app.data.@this<browser.@this>> Start(Display display, string url,
         global::app.goal.step.action.@this? onMessage, global::app.actor.context.@this context)
+        // asked before Chromium starts; the desktop asks again as it goes there
+        => global::app.data.@this<browser.@this>.From(await (await Readable(url, context)).Use<global::app.type.item.@this>(_ =>
+            Run(display, url, onMessage, context)));
+
+    // started, and its desktop shown on display
+    private static async Task<global::app.data.@this> Run(Display display, string url,
+        global::app.goal.step.action.@this? onMessage, global::app.actor.context.@this context)
     {
-        if (await Readable(url, context) is { } refused) return global::app.data.@this<browser.@this>.From(refused);
         var (program, failed) = await Started("Screen", context);
-        if (program == null) return global::app.data.@this<browser.@this>.From(failed!);
+        if (program == null) return failed!;
         var cdp = new cdp.@this(program.pipe!);
         var browser = new @this(url, display, program, cdp, context.App.filesystem.root, context.App.filesystem.os,
             error => context.Actor.Channel.Report(context.Error(error)));
@@ -186,12 +192,21 @@ public sealed class @this : browser.@this
             // the desktop is the first page, its app window blank: shown as window 0, then sent where it goes
             var desktop = await FirstPage(cdp);
             await browser.window.ShowDesktop(desktop, url);
-            if (await browser.Desktop.Navigate(url, context) is { Success: false } refusedThere) return global::app.data.@this<browser.@this>.From(refusedThere);
+            if (await browser.Desktop.Navigate(url, context) is var sent && (!sent.Success || sent.Exits))
+            {
+                program.Kill();
+                return sent;
+            }
             display.Followed += browser.window.Follow;
             // the host's codecs, now (known already) or when it says them: pages' videos go to it from then on
             display.Wayland.CodecsKnown += codecs => _ = browser.Codecs(codecs, context);
             if (display.Wayland.Codecs.Length > 0) await browser.Codecs(display.Wayland.Codecs, context);
             await browser.Watch(desktop);
+        }
+        catch (global::app.error.AppException ex)
+        {
+            program.Kill();
+            return context.Error(ex.Error);
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or InvalidOperationException or KeyNotFoundException)
         {
@@ -215,8 +230,11 @@ public sealed class @this : browser.@this
     /// <summary>A page in a window of its own (<c>window.open</c>): an app window on plang's blank page handed to the running Chromium
     /// (<c>/system/browser/Window</c>), then sent to <paramref name="url"/> — read as the caller when it is a file.</summary>
     internal async Task<global::app.data.@this> Open(string url, global::app.actor.context.@this context)
+        => await (await Readable(url, context)).Use<global::app.type.item.@this>(readable => Open(url, readable, context));
+
+    // the window opened on url, which readable, what the caller may read, opens
+    private async Task<global::app.data.@this> Open(string url, global::app.type.item.@this readable, global::app.actor.context.@this context)
     {
-        if (await Readable(url, context) is { } refused) return refused;
         var before = (await Cdp.Pages()).Select(p => p.target).ToHashSet();
         var data = await context.App.goal.list.Find("/system/browser/Window", context.call.Goal);
         if (!data.Success || await data.Value() is not { } goal) return data;
@@ -228,7 +246,7 @@ public sealed class @this : browser.@this
             if ((await Cdp.Pages()).FirstOrDefault(p => !before.Contains(p.target)) is { target: { } fresh })
             {
                 var page = await Cdp.Attach(fresh);
-                try { await page.Ask("Page.navigate", new JsonObject { ["url"] = url }); }
+                try { await page.Ask("Page.navigate", new JsonObject { ["url"] = Address(url, readable, context) }); }
                 finally { await page.Detach(); }
                 return context.Ok();
             }

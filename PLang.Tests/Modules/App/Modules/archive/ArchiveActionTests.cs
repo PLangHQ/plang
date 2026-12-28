@@ -303,6 +303,55 @@ public class ArchiveActionTests : IDisposable
         await Assert.That(File.ReadAllText(OnDisk("/restored/2024/b.jpg"))).IsEqualTo("b");
     }
 
+    // ---- a folder packs whole, or not at all ----
+
+    // a disk one folder of which can't be read
+    private sealed class Closed(global::app.type.item.path.file.filesystem.@this disk, string closed)
+        : global::app.type.item.path.file.filesystem.@this(disk)
+    {
+        protected internal override IEnumerable<global::app.type.item.path.file.@this> List(global::app.type.item.path.file.place.@this at, string pattern, bool recursive, global::app.type.item.path.Entry? entry = null)
+            => at.Absolute == closed ? throw new UnauthorizedAccessException($"Access to the path '{closed}' is denied.")
+                : base.List(at, pattern, recursive, entry);
+    }
+
+    [Test]
+    public async Task AFolderHoldingOneThatCantBeRead_IsNotPacked_NamingIt()
+    {
+        Directory.CreateDirectory(OnDisk("/album/closed"));
+        File.WriteAllText(OnDisk("/album/a.txt"), "a");
+        File.WriteAllText(OnDisk("/album/closed/b.txt"), "b");
+        using var context = new global::app.actor.context.@this(_app, _app.actor.list.User, parent: Ctx,
+            filesystem: new Closed(_app.filesystem, OnDisk("/album/closed")));
+        var action = new global::app.module.archive.pack(context)
+        {
+            Value = context.Ok(global::app.type.item.path.@this.Resolve("/album", context)),
+            Format = Format("tar"),
+        };
+        await action.Attach(null, context);
+
+        var packed = await action.Start();
+
+        await packed.IsFailure();
+        await Assert.That(packed.Error!.Message).Contains("/album/closed");
+    }
+
+    [Test]
+    [Arguments("tar")]
+    [Arguments("zip")]
+    public async Task ALinkToAFolder_IsPackedAsTheLink(string format)
+    {
+        Directory.CreateDirectory(OnDisk("/album/real"));
+        File.WriteAllText(OnDisk("/album/real/a.txt"), "a");
+        File.CreateSymbolicLink(OnDisk("/album/linked"), "real");
+
+        var packed = await Pack(Ctx.Ok(global::app.type.item.path.@this.Resolve("/album", Ctx)), format);
+        await packed.IsSuccess();
+        await (await Unpack((await packed.Value())!, into: "/out")).IsSuccess();
+
+        await Assert.That(new FileInfo(OnDisk("/out/linked")).LinkTarget).IsEqualTo("real");
+        await Assert.That(File.ReadAllText(OnDisk("/out/real/a.txt"))).IsEqualTo("a");
+    }
+
     [Test]
     public async Task AFormatNoOneReads_IsRefused_NamingItsFirstBytes()
     {

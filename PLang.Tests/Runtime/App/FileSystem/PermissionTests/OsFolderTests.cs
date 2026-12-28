@@ -9,7 +9,7 @@ namespace PLang.Tests.App.FileSystem.PermissionTests;
 /// app's like the rest — the builder writes its .pr files there; anywhere else it is read and run only.
 public class OsFolderTests
 {
-    private static async Task<global::app.data.@this> Asked(global::app.@this app, string path, Verb verb)
+    private static async Task<global::app.data.@this?> Asked(global::app.@this app, string path, Verb verb)
     {
         var context = app.actor.list.User.Context;
         return await context.File(path).Authorize(verb, context);
@@ -27,7 +27,7 @@ public class OsFolderTests
         await Assert.That(app.filesystem.os.IsUnder(app.filesystem.root).Value).IsTrue();
 
         foreach (var verb in new[] { Verb.read, Verb.write, Verb.delete, Verb.execute })
-            await (await Asked(app, Built(app), verb)).IsSuccess();
+            await (await Asked(app, Built(app), verb)).IsAllowed();
     }
 
     [Test]
@@ -41,13 +41,13 @@ public class OsFolderTests
             foreach (var each in new[] { app, sub })
             {
                 await Assert.That(each.filesystem.os.IsUnder(each.filesystem.root).Value).IsFalse();
-                await (await Asked(each, Built(each), Verb.read)).IsSuccess();
-                await (await Asked(each, Built(each), Verb.execute)).IsSuccess();
+                await (await Asked(each, Built(each), Verb.read)).IsAllowed();
+                await (await Asked(each, Built(each), Verb.execute)).IsAllowed();
                 foreach (var verb in new[] { Verb.write, Verb.delete })
                 {
                     var refused = await Asked(each, Built(each), verb);
-                    await Assert.That(refused.Error?.Key).IsEqualTo("PermissionDenied");
-                    await Assert.That(((global::app.error.PermissionDenied)refused.Error!).Verb).IsEqualTo(verb);
+                    await Assert.That(refused?.Error?.Key).IsEqualTo("PermissionDenied");
+                    await Assert.That(((global::app.error.PermissionDenied)refused!.Error!).Verb).IsEqualTo(verb);
                 }
             }
         }

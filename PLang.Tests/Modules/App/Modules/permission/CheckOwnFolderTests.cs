@@ -55,8 +55,8 @@ public class CheckOwnFolderTests
             ("Action", Make.Call(Ctx, "CountAsked"))).Start(Ctx)).IsSuccess();
         var system = _app.actor.list.System.Context;
         _app.goal.list.Add(Make.Goal(system, "HandlePermissionDenied", "/system/permission/HandlePermissionDenied.goal",
-            Make.Step("give %identity% permission to %path%",
-                Make.Action(system, "permission", "give", ("Identity", "%identity%"), ("Path", "%path%"))),
+            Make.Step("give %identity% permission to %path% for good",
+                Make.Action(system, "permission", "give", [("Identity", "%identity%"), ("Path", "%path%"), .. system.ForGood()])),
             Make.Step("return it", Make.Action(system, "goal", "return", ("Data", "%!data%")))));
     }
 

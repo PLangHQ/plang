@@ -24,7 +24,7 @@ Each claim in `doc/contributor/` and `doc/decisions/`, how it was checked, and t
 | T4 | type-system | views: Store, Out (sensitive left out), Debug (sensitive masked) | `PLang/app/View.cs:7-14` | pass |
 | T5 | type-system | `IsTruthy` virtual `item/this.cs:653`; `Data.ToBoolean` asks it `data/this.cs:696`; `path` answers `AsBooleanAsync` | read | pass |
 | T6 | type-system | `duration` has `short` and `iso` kinds; `size` has `iec` | `ls type/item/duration type/item/size` | pass |
-| R1 | rules | `AuthGate` at `type/item/path/this.Operations.cs:48`; PLNG002 error at `Plng002.cs:48`; `Plng002SystemIoBanTests` 11 pass | read; `./dev.sh test Plng002SystemIoBanTests` | pass |
+| R1 | rules | `Authorize` at `type/item/path/this.Authorize.cs`; PLNG002 error at `Plng002.cs:48`; `Plng002SystemIoBanTests` 11 pass | read; `./dev.sh test Plng002SystemIoBanTests` | pass |
 | R2 | rules | PLNG002 (and PLNG001) fire only under `./dev.sh full`, because analyzers are off in `./dev.sh build` | first written from `dev.sh:31`, `:312-314`; ran a throwaway action with `System.IO.File.ReadAllText` and a `string` property under `./dev.sh build`: `error PLNG002` and `error PLNG001` | **fail** (the cold reader doubted it; the pages now say both fail `./dev.sh build`) |
 | R3 | rules | no `Console.Write`/`Console.Error` call in `PLang/app` | `grep -rn` returns one string literal in `type/code/this.Parse.cs:22` | pass |
 | R4 | rules | `AppException` at `error/Exceptions.cs:8`; `Error.FromException` at `error/this.cs:274` | read | pass |

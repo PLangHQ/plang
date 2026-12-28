@@ -1,0 +1,24 @@
+{
+  "tester": "tester",
+  "branch": "permission-gate",
+  "timestamp": "2026-12-28T01:00:00Z",
+  "tested_version": "v2",
+  "test_run": {
+    "csharp": { "total": 10829, "passed": 10794, "failed": 1, "skipped": 34 },
+    "plang": { "total": 407, "passed": 406, "failed": 0, "skipped": 1 }
+  },
+  "coverage": "not run",
+  "findings": [
+    { "id": 1, "severity": "major", "type": "missing-coverage",
+      "code_file": "PLang/app/type/item/path/file/filesystem/this.cs",
+      "issue": "Look turned off reddens one test case",
+      "impact": "a link moved before the sqlite, assembly, browser, screen, sandbox or program-folder open would go unseen",
+      "suggestion": "a test per caller that moves a link between the gate's yes and the open" },
+    { "id": 2, "severity": "minor", "type": "missing-coverage",
+      "code_file": "PLang/app/type/item/path/file/filesystem/this.cs",
+      "issue": "no test for: a folder link moved over a file with overwrite; Stat's link-by-now; Stat's look for a device or program; a copied folder entry turned link",
+      "impact": "each can be removed with every suite green" }
+  ],
+  "verdict": "approved",
+  "summary": "Gate and live llm green apart from the known root-only test; race tests green 14 times; non-root checks pass; 27 faults, 21 caught, 4 untested guards, 2 unreachable."
+}

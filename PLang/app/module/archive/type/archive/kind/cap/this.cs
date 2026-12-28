@@ -11,8 +11,9 @@ public sealed class @this
 
     public @this(global::app.type.item.size.@this max) => _max = max;
 
-    /// <summary><paramref name="content"/>, read through this cap.</summary>
-    public System.IO.Stream Over(System.IO.Stream content) => new counted(this, content);
+    /// <summary><paramref name="content"/>, read through this cap; one that ends before the <paramref name="length"/> its
+    /// bundle says fails its read at its end.</summary>
+    public System.IO.Stream Over(System.IO.Stream content, long? length = null) => new counted(this, content, length);
 
     // Counts what is read; past the cap the read fails, naming it.
     private void Add(int count)
@@ -23,12 +24,20 @@ public sealed class @this
                 $"the archive unpacks to more than {_max}", "ArchiveTooLarge", 413));
     }
 
-    private sealed class counted(@this cap, System.IO.Stream source) : System.IO.Stream
+    private sealed class counted(@this cap, System.IO.Stream source, long? length) : System.IO.Stream
     {
+        private long _read;
+
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+            => Count(await source.ReadAsync(buffer, ct), end: buffer.Length > 0);
+
+        // What was read, counted; nothing read of a buffer that asked is the content's end.
+        private int Count(int count, bool end)
         {
-            var count = await source.ReadAsync(buffer, ct);
             cap.Add(count);
+            _read += count;
+            if (count == 0 && end && _read < length)
+                throw new System.IO.InvalidDataException($"the archive is cut short: {_read} bytes of a file of {length} are in it");
             return count;
         }
 
@@ -36,11 +45,7 @@ public sealed class @this
             => ReadAsync(buffer.AsMemory(offset, count), ct).AsTask();
 
         public override int Read(byte[] buffer, int offset, int count)
-        {
-            var read = source.Read(buffer, offset, count);
-            cap.Add(read);
-            return read;
-        }
+            => Count(source.Read(buffer, offset, count), end: count > 0);
 
         public override bool CanRead => true;
         public override bool CanSeek => false;

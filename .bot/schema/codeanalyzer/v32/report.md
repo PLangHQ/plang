@@ -210,3 +210,17 @@ No row of a9fe0e380 existed, so it was measured here. Rows in `Tools/Bench/recor
 
 `schema.whole`'s private `Element` was `type.Element` (`type/this.cs:208`) word for word; the rest is words, and the doc's
 claims about the operators and `Settle` match the code. Added members in the locked core: none.
+
+## After the cuts (126a1111f): the sweep's row, the schema tests alone, the clean build
+
+- **C# sweep 152.6 s** (was 189.0), load 4.95, row `after-cuts`. Red: Modules, 1 of 5972,
+  `ATeachingFileThatCantBeRead_…` (older, red on runtime2 too).
+- **Schema tests alone 93.0 s and 89.4 s** (2,398 tests, 0 failed; load 4.3–4.4 at each start, ~16 at the end: the run's
+  own). The earlier 135 s was taken under load up to ~22.
+- **Ten slowest** (s, round 2, under the run's own crowding), 404 s of 2,282 summed: S531 whole files 52.8; S531 each
+  type 50.4; S212z 49.4; S531 each option 48.6; S308p 46.5; S308o 46.2; S212aa 35.4; S546 34.5;
+  S529 thousand kept orders store 20.4, snapshot 19.7.
+- **Clean build**, each project compiled alone, runtime2 → schema, two rounds: PLang 8.7/8.5 → 12.3/10.0 s,
+  Tests.Modules 8.1/7.8 → 15.6/9.9 s, Runtime 5.7/6.3 → 8.7/5.8, the others level. Sum 37.3/38.4 → 53.1/40.4 s: +16 in
+  the first round, +2 in the second. Generator: PLang 1.6 → 2.3 s, Tests.Modules 2.0 → 2.6 s. So not the generator
+  (under 1.5 s of it); the rest is more source, and its size alone isn't settled by these (the rounds disagree).

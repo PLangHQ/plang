@@ -416,7 +416,7 @@ public class SensitiveSentTests : SensitiveFixture
     {
         await Asking();
         var bytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
-        await global::app.type.item.path.@this.Resolve("pixel.png", Ctx).WriteBytes(bytes, Ctx);
+        await global::app.type.item.path.@this.Resolve("pixel.png", Ctx).WriteBytes(bytes, true, Ctx);
         if (isImage) await Succeeds("file.read(Path=\"pixel.png\"); variable.set(Name=%content%, Value=%!data%)");
         else await Ctx.Variable.Set(new global::app.data.@this("content", bytes, context: Ctx));
 

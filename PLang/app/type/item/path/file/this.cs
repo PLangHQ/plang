@@ -88,12 +88,13 @@ public partial class @this : global::app.type.item.path.@this
     // case (.DATA), without what follows a : (Windows opens .data::$INDEX_ALLOCATION as the folder) and without its
     // trailing dots and spaces (Windows drops them). Only the parts the os folder itself lies under don't count (plang
     // installed under one still reads its own goals; unpinned: no test filesystem can name its own os, so none lies
-    // under a .data ancestor; <os>/.data itself is a store).
+    // under a .data ancestor; <os>/.data itself is a store). A path that holds the name nowhere has no such part.
     internal override bool IsStore(global::app.type.item.path.file.filesystem.@this filesystem)
-        => (IsUnder(filesystem.os).Value ? Absolute[filesystem.os.Absolute.Length..] : Absolute)
-            .Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
-            .Select(part => part.Split(':')[0].TrimEnd('.', ' '))
-            .Contains(global::app.store.@this.Folder, StringComparer.OrdinalIgnoreCase);
+        => Absolute.Contains(global::app.store.@this.Folder, StringComparison.OrdinalIgnoreCase)
+            && (IsUnder(filesystem.os).Value ? Absolute[filesystem.os.Absolute.Length..] : Absolute)
+                .Split(PathHelper.DirectorySeparatorChar, PathHelper.AltDirectorySeparatorChar)
+                .Select(part => part.Split(':')[0].TrimEnd('.', ' '))
+                .Contains(global::app.store.@this.Folder, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>How big the file at this path is, as its asker may read it — through the gate; a size, written in the
     /// asker's standard; 0 when nothing is there.</summary>

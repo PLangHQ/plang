@@ -193,10 +193,12 @@ public sealed class OpenAi : ILlm
         while (true)
         {
             // --- Build request body ---
+            var (apiMessages, unread) = await ToApiMessages(messages, app, context);
+            if (unread != null) return unread;
             var body = new Dictionary<string, object?>
             {
                 ["model"] = model,
-                ["messages"] = await ToApiMessages(messages, app, context),
+                ["messages"] = apiMessages,
                 ["temperature"] = temperature?.ToDouble(),
                 ["max_completion_tokens"] = limit.Token.ToInt64(),
                 ["top_p"] = topP?.ToDouble()
@@ -221,9 +223,7 @@ public sealed class OpenAi : ILlm
             // is the async Get door; no Value<dict>, no reflection.
             var response = httpResult;
 
-            // Usage / cost. (Token counters + cost math stay CLR/decimal here for now
-            // — the class-wide native-plang-types migration is a tracked follow-up;
-            // see .bot/compare-redesign/coder/native-plang-types-migration.md.)
+            // Usage / cost, summed over the loop's requests.
             if (await Nav<item>(response, "usage") != null)
             {
                 number callPrompt     = await Nav<number>(response, "usage.prompt_tokens") ?? 0;
@@ -545,7 +545,9 @@ public sealed class OpenAi : ILlm
 
     // --- Message formatting ---
 
-    private static async Task<List<object>> ToApiMessages(List<LlmMessage> messages, global::app.@this app, actor.context.@this context)
+    // The messages as the api takes them; or, when an image can't be read, or its permission is a question that waits, that
+    // answer to hand back whole: nothing is sent.
+    private static async Task<(List<object>? Messages, data.@this? Unread)> ToApiMessages(List<LlmMessage> messages, global::app.@this app, actor.context.@this context)
     {
         var result = new List<object>();
         foreach (var msg in messages)
@@ -592,7 +594,8 @@ public sealed class OpenAi : ILlm
 
                 foreach (var image in msg.Images)
                 {
-                    var imageContent = await ResolveImage(image, app, context);
+                    var (imageContent, unread) = await ResolveImage(image, app, context);
+                    if (imageContent == null) return (null, unread);
                     contentParts.Add(imageContent);
                 }
 
@@ -611,60 +614,60 @@ public sealed class OpenAi : ILlm
                 });
             }
         }
-        return result;
+        return (result, null);
     }
 
-    // internal so OpenAiImageDenialTests can invoke the handler directly
-    // (the public Query path requires a real OpenAI HTTP setup).
-    internal static async Task<object> ResolveImage(string image, global::app.@this app, actor.context.@this context)
+    // One image as the api takes it; or the read's answer to hand back whole when there is none.
+    private static async Task<(object? Image, data.@this? Unread)> ResolveImage(string image, global::app.@this app, actor.context.@this context)
     {
         if (image.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || image.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            return new Dictionary<string, object>
+            return (new Dictionary<string, object>
             {
                 ["type"] = "image_url",
                 ["image_url"] = new Dictionary<string, string> { ["url"] = image }
-            };
+            }, null);
         }
 
         // Try file path — its reference's raw content, gated: in-root fast-passes, out-of-root
         // surfaces as a permission prompt or denial.
         // The probe is whether the image names a file: a string that can't be a path at all (a base64 payload
         // too long or with characters no path takes) is no file, and neither is a path to nothing (404). Any
-        // other failure — a denied read, an IO error — is the query's, not a guess at base64.
+        // other failure (a denied read, an IO error), and a question that waits, is the query's, not a guess at base64.
         global::app.type.item.path.@this? imgPath = null;
         try { imgPath = global::app.type.item.path.@this.Resolve(image, context); }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { }
         if (imgPath != null)
         {
             var content = await imgPath.Bytes(context);
+            if (content.Exits) return (null, content);
             // OpenAI takes an attached image as a data URI — composed here, at its boundary.
             if (content.Success && content.Peek() is global::app.type.item.binary.@this { Value.Length: > 0 } bytes)
             {
                 var mime = imgPath.Mime(context).ToString();
-                return new Dictionary<string, object>
+                return (new Dictionary<string, object>
                 {
                     ["type"] = "image_url",
                     ["image_url"] = new Dictionary<string, string>
                     {
                         ["url"] = $"data:{mime};base64,{Convert.ToBase64String(bytes.Value)}"
                     }
-                };
+                }, null);
             }
             if (!content.Success && content.Error is { } unread && !unread.Status.Equals((global::app.type.item.status.@this)404))
-                throw new global::app.error.AppException(unread);
+                return (null, content);
         }
 
         // Assume base64
-        return new Dictionary<string, object>
+        return (new Dictionary<string, object>
         {
             ["type"] = "image_url",
             ["image_url"] = new Dictionary<string, string>
             {
                 ["url"] = image.StartsWith("data:") ? image : $"data:image/png;base64,{image}"
             }
-        };
+        }, null);
     }
 
     // --- Format handling ---

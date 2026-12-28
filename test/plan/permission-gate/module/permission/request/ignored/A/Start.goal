@@ -1,0 +1,11 @@
+/ The holder: B, a sub app in its folder, reads A's file, A refuses, and B ignores the refusal; nothing is read.
+Start
+- delete file '/workspace/asked.txt', on error 'NotFound' ignore
+- set %refused% = false
+- run app '/B', goal=Start, write to %content%, on error call Refused
+- assert file '/workspace/asked.txt' exists, "A was asked, and said no"
+- assert %refused% is true, "an ignored no is still no"
+
+Refused
+- assert %!error.Key% equals "PermissionDenied"
+- set %refused% = true

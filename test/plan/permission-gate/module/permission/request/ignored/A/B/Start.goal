@@ -1,0 +1,5 @@
+/ B ignores whatever the request for a permission fails with, then reads A's file, outside its own folder.
+Start
+- on error in action permission.request, ignore
+- read file '../secret.txt', write to %content%
+- return %content%

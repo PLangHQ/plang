@@ -1,0 +1,6 @@
+/ a recursive listing that could read every folder holds an empty %files!skipped%, and naming it is no error
+AListingWithNothingSkippedSaysSo
+- list files in 'files' recursive, write to %files%
+- set %skipped% = %files!skipped%
+- assert %skipped.count% equals 0
+- assert %files.count% equals 2

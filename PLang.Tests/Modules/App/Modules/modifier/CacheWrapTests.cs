@@ -763,7 +763,7 @@ public class CacheWrapTests
             // the cases share the app's folder: each writes in its own
             var folder = global::app.type.item.path.@this.Resolve($"/{what}-{name}", Ctx);
             var path = global::app.type.item.path.@this.Resolve($"/{what}-{name}/i.png", Ctx);
-            await (await path.WriteBytes(new byte[] { 1, 2, 3 }, Ctx)).IsSuccess();
+            await (await path.WriteBytes(new byte[] { 1, 2, 3 }, true, Ctx)).IsSuccess();
             if (what == "image") return await Handing(new Data("x", Ctx.Image(path), context: Ctx));
             if (what == "bytes") return await Handing(new Data("x", Ctx.Image(path, [1, 2, 3]), context: Ctx));
             await (await path.Delete(Ctx)).IsSuccess();

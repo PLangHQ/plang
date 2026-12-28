@@ -77,7 +77,7 @@ public class SubAppStoresShapesProbeTests : System.IAsyncDisposable
     private static void Mute(global::app.actor.@this actor) => actor.Channel.Register(new Asking(actor.Channel, actor.Context));
 
     private static async Task<bool> Passes(global::app.actor.context.@this ctx, string path, Verb verb)
-        => (await ctx.File(path).Authorize(verb, ctx)).Success;
+        => (await ctx.File(path).Authorize(verb, ctx)).IsYes();
 
     // the maker's stores, as a sub app's two actors try to reach them: nothing passes
     private async Task AssertNoReachIntoTheMakersStores(global::app.@this sub)

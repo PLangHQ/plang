@@ -1,0 +1,81 @@
+{
+  "analyst": "security",
+  "branch": "permission-gate",
+  "timestamp": "2026-12-27T21:46:04Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "path gate",
+      "exposure": "Every file verb of a sub app",
+      "trust_boundary": "An app's own events and links",
+      "mitigations": [
+        "second ask with no events",
+        "stores refused"
+      ],
+      "gaps": [
+        "the time between the last look and the OS call for delete and move",
+        "a name differing in case alone"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "high",
+      "category": "path-traversal",
+      "vector": "A link moved between the gate's judgement and the verb's open",
+      "preconditions": "One permission outside, two links in the app's folder",
+      "impact": "Read, list, delete in places never given, the maker's stores included",
+      "affected_files": [
+        "PLang/app/type/item/path/this.Authorize.cs",
+        "PLang/app/type/item/path/file/this.Operations.cs"
+      ],
+      "exploit_sketch": "security/v1/result.md",
+      "proposed_fix": "The verb acts on the place the gate judged",
+      "status": "fixed"
+    },
+    {
+      "id": 2,
+      "severity": "medium",
+      "category": "path-traversal",
+      "vector": "IsAt takes a name differing in case alone when a walk after the open finds no link",
+      "preconditions": "A sub app with a parallel goal that moves its own folders",
+      "impact": "A write (and read) of a file never given, where a twin differs only in case",
+      "affected_files": [
+        "PLang/app/type/item/path/file/filesystem/this.cs"
+      ],
+      "exploit_sketch": "security/v3/result.md, case rows",
+      "proposed_fix": "Compare exactly; spell the judged place as the disk holds it",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "severity": "medium",
+      "category": "path-traversal",
+      "vector": "A folder swapped between the look and the delete or rename",
+      "preconditions": "A sub app with a parallel goal that moves its own folders",
+      "impact": "A file never given is deleted or moved into the app, about one try in thousands",
+      "affected_files": [
+        "PLang/app/type/item/path/file/filesystem/this.cs"
+      ],
+      "exploit_sketch": "security/v3/race.py delete, move",
+      "proposed_fix": "Look at a descriptor of the parent folder, then unlinkat/renameat on it",
+      "status": "open"
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "category": "path-traversal",
+      "vector": "The open makes a file through a link before the look",
+      "preconditions": "A sub app with a parallel goal that moves its own folders",
+      "impact": "An empty file in a place never given",
+      "affected_files": [
+        "PLang/app/type/item/path/file/filesystem/this.cs"
+      ],
+      "exploit_sketch": "security/v3/race.py create",
+      "proposed_fix": "openat on the checked parent folder",
+      "status": "open"
+    }
+  ],
+  "summary": "The v1 high is fixed on 313a6ba10. Two medium and one low remain, all races."
+}

@@ -22,7 +22,7 @@ public class ForeignSignedOwnRowTests
     private sealed class Attacker() : PLang.Tests.Shared.OneIdentity("attacker-identity", AttackerKeys.PublicKey, AttackerKeys.PrivateKey);
 
     // whether the gate lets the app read the file
-    private static async Task<global::app.data.@this> Read(global::app.@this app, string file)
+    private static async Task<global::app.data.@this?> Read(global::app.@this app, string file)
         => await app.actor.list.User.Context.File(file).Authorize(Verb.read, app.actor.list.User.Context);
 
     [Test]
@@ -39,13 +39,13 @@ public class ForeignSignedOwnRowTests
             shipped.Code.Register<global::app.module.identity.code.IIdentity>(new Attacker { IsBuiltIn = true });
             shipped.Code.SetDefault<global::app.module.identity.code.IIdentity>("attacker-identity");
             await shipped.Give(shipped.actor.list.User.Context.File(secret), Verb.read);
-            await (await Read(shipped, secret)).IsSuccess();
+            await (await Read(shipped, secret)).IsAllowed();
         }
 
         // the victim opens the cloned app with their own identity: the shipped row verifies, but its giver isn't the
         // app the path is in, so it opens nothing
         await using var victim = global::PLang.Tests.Root.App(root).TestIdentity();
         var read = await Read(victim, secret);
-        await Assert.That(read.Error?.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(read?.Error?.Key).IsEqualTo("PermissionDenied");
     }
 }

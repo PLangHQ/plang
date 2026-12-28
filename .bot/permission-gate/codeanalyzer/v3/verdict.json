@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "The blocker (a rewritten file refused as moved) is fixed in 313a6ba10; a file renamed away mid-open is still refused (not blocking); bench follows." }

@@ -14,7 +14,7 @@ namespace app.Utils;
 ///
 /// <para>Anything that touches the filesystem (<c>File.*</c>, <c>Directory.*</c>,
 /// <c>FileInfo</c>, <c>FileStream</c>, …) belongs on <c>app.type.item.path.@this</c>
-/// verbs (gated by <c>AuthGate</c>) — not here.</para>
+/// verbs (gated by <c>Authorize</c>) — not here.</para>
 /// </summary>
 internal static class PathHelper
 {

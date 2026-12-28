@@ -23,8 +23,12 @@ public sealed class @this
     /// <summary>A file's content, read once, in order.</summary>
     public System.IO.Stream? Content { get; }
 
-    public @this(string name, Kind kind, System.IO.UnixFileMode mode, string? target = null, System.IO.Stream? content = null)
+    /// <summary>How many bytes the bundle says the content is; null when it doesn't say.</summary>
+    public long? Length { get; }
+
+    public @this(string name, Kind kind, System.IO.UnixFileMode mode, string? target = null, System.IO.Stream? content = null, long? length = null)
     {
+        Length = length;
         Name = Root(name);
         Kind = kind;
         Mode = mode;

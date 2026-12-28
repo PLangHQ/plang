@@ -96,7 +96,7 @@ public class RealPathGateTests : System.IAsyncDisposable
     private sealed class Counting(global::app.type.item.path.file.filesystem.@this disk) : global::app.type.item.path.file.filesystem.@this(disk)
     {
         public int Links { get; set; }
-        public override string? Link(global::app.type.item.path.file.@this p) { Links++; return base.Link(p); }
+        protected internal override string? Link(global::app.type.item.path.file.@this p) { Links++; return base.Link(p); }
     }
 
     // one gate call reads where the OS lands for the path once: each part of it asked about once (the app's folders
@@ -106,10 +106,10 @@ public class RealPathGateTests : System.IAsyncDisposable
         var counting = new Counting(app.filesystem);
         var ctx = new global::app.actor.context.@this(app, app.actor.list.User, parent: user, filesystem: counting);
         var file = ctx.File(System.IO.Path.Combine(root, "a.txt"));
-        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsAllowed();
 
         counting.Links = 0;
-        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsSuccess();
+        await (await file.Authorize(global::app.type.item.path.verb.read, ctx)).IsAllowed();
         // one link read per part below the OS's root (a drive, on Windows, has none)
         var parts = file.Absolute[System.IO.Path.GetPathRoot(file.Absolute)!.Length..]
             .Split(System.IO.Path.DirectorySeparatorChar, System.StringSplitOptions.RemoveEmptyEntries).Length;
@@ -121,7 +121,8 @@ public class RealPathGateTests : System.IAsyncDisposable
     {
         var overlay = new global::app.type.item.path.file.filesystem.overlay.@this(app.filesystem);
         var at = user.File(System.IO.Path.Combine(root, "made"));
-        overlay.Link(at, "a.txt");
+        var place = (global::app.type.item.path.file.place.@this)(await at.Authorize(global::app.type.item.path.verb.write, user)).Peek();
+        overlay.Link(place, "a.txt");
         await Assert.That(overlay.Link(at)).IsEqualTo("a.txt");
         await Assert.That(app.filesystem.Link(at)).IsNull();
         await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(root, "made"))).IsFalse();
