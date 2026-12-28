@@ -44,7 +44,7 @@ public class ConfirmTemplateTests
         await Assert.That(asked["instructions"]!.GetValue<string>())
             .IsEqualTo("Step 1 is `call Flaky, on error retry once, ignore`. Its code writes on.error(RetryCount=1). Does step 1 give RetryCount the value 1?");
         await Assert.That(state).Contains("- step 1: call Flaky, on error retry once, ignore");
-        await Assert.That(state).Contains("- on.error: Answer when the action before it fails");
+        await Assert.That(state).Contains("- on.error: What the step says happens when the action before it can't be done");
     }
 
     private const string Pinned = "PLang.Tests/Wire/App/Decider/confirm_golden.json";
