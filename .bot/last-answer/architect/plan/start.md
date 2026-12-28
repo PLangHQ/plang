@@ -27,7 +27,18 @@ Check
 ```
 
 - `b.txt` holds what `a.txt` holds, whatever Check does.
-- The first `%!data%` in Check is what came in. After Check's own steps it's their last answer, as in any goal.
+- The first `%!data%` in Check is what came in: the save's properties, its path and its value. After Check's own steps it's their last answer, as in any goal.
+
+```plang
+Start
+- set output channel as LogIt
+- write out "hello"
+
+LogIt
+- append %!data% to log.txt
+```
+
+- `log.txt` holds `hello`.
 
 ```plang
 - ask llm %!data%, on error call Fix, then retry
@@ -41,10 +52,21 @@ Plang does this already for a line from a running program, a message from a brow
 
 | Who calls the goal | Where | First `%!data%` | Today |
 |---|---|---|---|
-| an event | `event/call/this.cs`, `Start` | what came in (question 1) | the program's last answer, and it is overwritten |
+| an event | `event/call/this.cs`, `Start` | what came in (below) | the program's last answer, and it is overwritten |
 | a recovery (`on error call Fix`) | `module/on/error.cs`, `Catch` | what the failed action found, so a retry finds it too | the same, and it is overwritten |
-| a channel's goal | `channel/type/goal/this.cs`, `Call` | the message, as `%message%` | the writer's last answer. `io-channels.md` says it's the message |
-| the permission handler | `module/permission/code/Default.cs` | what it was called with (question 2) | what was there |
+| a channel's goal | `channel/type/goal/this.cs`, `Call` | the message | the writer's last answer; the message is `%message%`. `io-channels.md` says already that it's `%!data%` |
+| the permission handler | `module/permission/code/Default.cs` | a dict of what it was called with: identity, verb, path, folder. The names stay | what was there |
+
+**What came in, for an event:**
+
+- **Before an action: all the action's properties,** a dict (Ingi, 2026-12-28: "it should be all the properties for the action"). Before a save: `%!data.path%`, `%!data.value%`, and one the step left out has its default. It is made when it's first read, so an event that never asks pays nothing.
+- **A property that is a variable is read where the step is, never in the event's goal.** `save %!data% to b.txt` has `Value=%!data%`: read in the event's goal it would be the dict itself, round and round. A binding settles it before the frame is pushed, as a channel does with its message; a file it names stays unread.
+- **A secret in it** is shown as `****`, as in anything written out.
+- **After an action:** its answer. A failure is `%!error%`, as today.
+- **Before a set, a channel's write, a type's create:** the value on its way in, as the event is handed it today.
+- **Before a goal:** what the goal was called with, a dict, by the same rule. **Before a step:** the step. The architect's, to be shown to Ingi with the plan.
+
+**The channel's `%message%` becomes `%!data%`** (Ingi, 2026-12-28: "I think we should change the channel message to !data"). `%message%` goes; nothing is called two things. The goal's first step replaces `%!data%` like any other step does, so a goal that needs the message later starts by keeping it: `set %message% = %!data%`. Who reads it today: `BuilderChannel.goal`, three plang tests under `test/channel/` and `test/module/channel/`, some C# channel tests, and `io-channels.md:242`. A failure's place, `%where.goal%` and `%where.step%`, is read by no goal: to look at whether the error answers that itself, so `%where%` goes too.
 
 A recovery that succeeds is the step's answer, so `%!data%` after the step is Fix's answer, as today: the action leaves it (`goal/step/action/this.cs`, `Leave`).
 
@@ -67,7 +89,7 @@ No check reads a word of the step's text; each reads the answer's code.
 1. **`%!data%` first in a block is refused,** unless the step names it (Ingi, "7. Yes"). Nothing came before it there. The count: 4 of 856 blocks have it, all 4 wrong. A recovery's block is one of these: after stage 1 its `%!data%` is what the failed action found, which the step didn't mean either.
 2. **An assert of a value written in the step** (`isTrue`, `isFalse`, `isNull`, `isNotNull`) is refused: it answers the same in every run. The count: 1 of 215, and that one was wrong.
 3. **The check of `Key`** refused a right answer, `Key="NotFound"` for "ignore if not found", since the step doesn't write that word. To be traced first.
-4. **An answer nobody takes** (question 3).
+4. **An answer nobody takes** (the question at the end).
 
 ## Left out
 
@@ -81,6 +103,4 @@ No check reads a word of the step's text; each reads the answer's code.
 
 ## Questions
 
-1. Before something happens there is often no value yet (before a goal, a step, an action). Is `%!data%` then the thing itself: for a save, the save with its path and value? The architect's suggestion: yes; the value when there is one, else what the event runs for (`%!event!item%`).
-2. When a goal is called with several things (the permission handler: identity, verb, path, folder), is `%!data%` a dict of them? Suggestion: yes.
-3. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.
+1. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.
