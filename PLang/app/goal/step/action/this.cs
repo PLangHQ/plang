@@ -258,13 +258,16 @@ public partial class @this
             data = answer;
         else
             data = await Dispatch(context, frame);
+        // A failure is the action's whoever caused it (an event before it, a clause, its handler, its result as it
+        // settles), and is put on its frame, where %!error% in its on.error reads it: here before the clauses after it,
+        // since one may answer another in its place or throw (a timeout, an outer deadline past), and what was cut off
+        // is said by this one; and below, what they and the settling answer. A frame keeps an error once.
+        if (data.Error is { } failure) frame.Record(failure, context);
         // The result leaves the attempt as it is here, inside the frame: a reference is bound to what it names,
         // read where it is written (`return %!goal%` is this goal, `%Now%` the moment of the return, a call
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
         // a value door, so a lazy source stays unread; a reference to nothing fails here, where on.error sees it.
         data = await (await Clauses.after.Start(this, data, context)).Settle();
-        // a failure is the action's whoever caused it (an event before it, a clause, its handler, its result as it
-        // settles): it is put on its frame here, where %!error% in its on.error reads it
         if (data.Error is { } error) frame.Record(error, context);
         return data;
     }
