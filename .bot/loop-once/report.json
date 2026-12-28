@@ -18,8 +18,8 @@
     {
       "id": "b0d6e3b7-52c1-4f0e-8a4d-93c7f1a26e58",
       "bot": "coder",
-      "timestamp_start": "2026-12-28T20:00:00Z",
-      "timestamp_end": "2026-12-28T21:30:00Z",
+      "timestamp_start": "2026-12-28T21:25:30Z",
+      "timestamp_end": "2026-12-28T21:37:17Z",
       "intent": "What follows a loop is run by the loop and by nobody else",
       "before": { "assumptions": "The plan's cause: the loop marks its answer, and searches its step's code", "risk": "The chain's Start is on every step's path" },
       "plan": ".bot/loop-once/architect/plan/start.md",
