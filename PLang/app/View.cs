@@ -301,27 +301,12 @@ public abstract class View
     /// the Data begins a layer of plang's own format.</summary>
     internal async System.Threading.Tasks.ValueTask Write(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
     {
-        // plang's own format names each value's type, and what is written there is the content, never what refers to it
-        if (writer is global::app.type.item.wire.kind.plang.Writer && data.Error == null
-            && data.Peek() is global::app.type.item.content.@this reference)
-            data = await Content(data, reference, writer.Context);
         if (data.Error == null && data.HasVariable)
         {
             await Template(data, writer, layer);
             return;
         }
         await Record(data, writer, layer);
-    }
-
-    /// <summary>What <paramref name="data"/>, holding <paramref name="reference"/> (a file, a url), is written as in plang's
-    /// own format: a Data of the content, unread, of the content's own type. Whoever reads it back may have no such file,
-    /// or another one of that name. Content that can't be read stops the write.</summary>
-    private protected virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data,
-        global::app.type.item.content.@this reference, global::app.actor.context.@this context)
-    {
-        var read = await reference.Decoded(context);
-        if (!read.Success) throw new global::app.error.AppException(read.Error!);
-        return new global::app.data.@this(data.Name, read.Peek(), context: context) { Attachment = (read.Carried ?? data.Carried)?.Copy() };
     }
 
     /// <summary>What a list or a dict holds, written as its entry: the Data; one that is null and says nothing more is
@@ -489,10 +474,6 @@ public abstract class View
             if (await value.Key(writer.Context) is { } key) await key.Output(writer);
             else await Whole(value, writer);
         }
-
-        // a run goes on in the app it stopped in, so what refers to a file is kept as what finds it, never read
-        private protected override System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data,
-            global::app.type.item.content.@this reference, global::app.actor.context.@this context) => new(data);
 
         // a row whose token already says its type is that token alone, read back as the same value; one that says more than its token (a kind, a template,
         // properties, a signature, an error, a typed null) and the signed layer keep their record
@@ -811,15 +792,6 @@ public abstract class View
             writer.String(secret.Whole);
         }
 
-        // the content of a file the step named goes by the file's name: a secret in it is said to be in that
-        private protected override async System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data,
-            global::app.type.item.content.@this reference, global::app.actor.context.@this context)
-        {
-            var content = await base.Content(data, reference, context);
-            if (_name.TryGetValue(reference, out var name) && content.Peek() is global::app.type.item.@this value) _name.TryAdd(value, name);
-            return content;
-        }
-
         // How far into a value the step named the write is, or into what is beside one: nothing there is named by the step,
         // the same secret named somewhere else among it.
         private int _inside;
@@ -903,10 +875,6 @@ public abstract class View
         // a dump never throws: what declares nothing is written by its name, never walked
         internal override void Undeclared(object value, global::app.type.format.IWriter writer)
             => writer.String(value.ToString() ?? value.GetType().Name);
-
-        // a dump shows what is held: what refers to a file is written as it is, never read for the dump
-        private protected override System.Threading.Tasks.ValueTask<global::app.data.@this> Content(global::app.data.@this data,
-            global::app.type.item.content.@this reference, global::app.actor.context.@this context) => new(data);
 
         // a member that fails to read shows its error: a dump never ends on one
         internal override async System.Threading.Tasks.ValueTask Unread(global::app.type.item.kind.reflection.Tagged.Entry member,
