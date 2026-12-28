@@ -29,7 +29,7 @@ A program keeps data in files with the [file module](../os/system/modules/file/s
 
 A list appended adds its rows. A step that read the one order still works on the list, since `%orders.id%` on a list is its first row's. A file that isn't valid JSON is an error (`NotAppended`) and is left alone; of a file that is a list, only how it begins and ends is looked at. What goes before and after the value must leave it one JSON value: a line break does, a dash or a comma is the same error.
 
-Steps that append to one file at the same moment all land, in `.json` and in any other file, within one running program. An append that breaks halfway leaves the file as it was, except in a power cut.
+Steps that append to one file at the same moment all land, in `.json` and in any other file, within one running program, and a `read` at the same moment gets the whole list, from before or after the append. An append that breaks halfway leaves the file as it was, except in a power cut.
 
 PLang itself keeps an app's settings in a SQLite file, `.data/setting/data.sqlite`, in the app's folder. That file is PLang's own, for settings. Whether a goal can query it was not tried.
 
