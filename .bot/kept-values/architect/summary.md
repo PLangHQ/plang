@@ -20,6 +20,7 @@ The plan is `plan/start.md`. Cut out of the first `from-outside` plan on 2026-12
 | 14 | Left out, to the backlog: a template file that is never the same twice (`%numbers.random%`) is signed as one text and written as another; two images with the same bytes aren't equal, so the image's test compares bytes | the coder's finds; the architect, 2026-12-28 |
 | 15 | **A table has its own write in plang's format** (`table`'s override of `Write(plang.Writer)`): the form in 11, so a table with no rows keeps its columns. Approved as a change to the locked core | Ingi, 2026-12-28: "Yes" |
 | 16 | **Two signatures are equal when they come from the same signing** (`signature`'s override of `Order`). Before, a signature only equalled itself, so one that was saved and read back never equalled the original. Approved as a change to the locked core | Ingi, 2026-12-28: "Yes" |
+| 17 | **What a signature is over counts when two are compared:** the claims and the signature's bytes as in 16, and then the digest of the Data under each, in the same view. Without it, a copied signature with a changed value equalled the original, which isn't the same signing. Not by the Data's own comparison, since two alike paths, cultures and images aren't equal today. A kept signature counts as there (`if %kept%`), never as checked; the developer docs say that | security's find; the architect, 2026-12-28 |
 
 ## Open
 
