@@ -118,7 +118,7 @@ Full code-interface roster:
 - `IHttp : ICode, IDisposable` — HTTP transport, disposable because it owns `HttpClient`
 - `ITemplate : ICode` — template rendering (default: `Fluid` using Liquid syntax)
 - `ILlm : ICode` — LLM queries (default: `OpenAi`)
-- `IBuilder : ICode` — build-time goal parsing, validation, merge, persistence (default: `Default` under `app/module/builder/code/`)
+- `IBuilder : ICode` — build-time goal parsing, validation, merge, persistence (default: `Default` under `app/module/build/code/`)
 
 PLang type name mapping: `"http"` / `"ihttp"` → `IHttp`, `"template"` / `"itemplate"` → `ITemplate`, `"llm"` / `"illm"` → `ILlm`.
 
@@ -126,41 +126,10 @@ PLang type name mapping: `"http"` / `"ihttp"` → `IHttp`, `"template"` / `"item
 
 ## IBuilder — Builder Implementation in app.module.code
 
-`IBuilder` follows the same `ICode` pattern as other module interfaces. Owns all build-time logic — action records are thin one-line delegates. The default implementation under `app/module/builder/code/Default.cs` handles goal parsing, `.pr` file merging, action validation, and persistence.
+`IBuilder` follows the same `ICode` pattern as other module interfaces (`app/module/build/code/IBuilder.cs`). The `build` actions are thin delegation to it; the default, `app/module/build/code/Default.cs`, does the work: finding and reading the goal files (`Goals`), folding indented steps under their condition (`Fold`), reading the decider's answers into each step's `Pick` (`Pick`), reading the LLM's answer lines (`Match`) and saving the `.pr` (`GoalsSave`, which refuses a goal that doesn't validate).
 
-**No per-action BuildingGuard.** Earlier revisions had a static `BuildingGuard(IContext)` called first in every method to gate builder actions on `App.Builder.IsEnabled`. That guard was deliberately removed (commit `4633674c`) — builder actions are callable at runtime as well as build time. The trust boundary is the goal signature: a signed `.pr` may legitimately invoke `builder.goals.save` and rewrite sibling `.pr` files, and the user is sovereign over which signatures to trust. `App.Builder.IsEnabled` is still consulted by the file module's default `IFile` on the read path for snapshot logic, but no per-action guard exists on the write path.
-**Goal.Parse() + MergeFrom()**: The builder module adds two key methods to the Goal entity:
-- `Goal.Parse(text, path)` — line-by-line parser for `.goal` text format. Produces `List<Goal>` with structural data (Name, Steps with Text/Index/Indent, Visibility, Comments). Supports multi-goal files, `/` and `/* */` comments, `\` escape, continuation lines.
-- `Goal.MergeFrom(existing)` — matches steps by `Text`, delegates to `Step.Merge()` for LLM field transfer. Unmatched steps keep empty Actions.
+**The `.pr` is the build's cache.** `Goal.Parse(text, path, context)` reads a `.goal` file, and `Goal.Merge(existing)` gives the steps whose text is unchanged the code they were built with (`Step.Merge` takes the code and the warnings). With `build.setting.cache` set to `skip` nothing is merged.
 
-**Step.Merge()**: Copies LLM-derived fields (Actions, Errors, Warnings) from source to target. Structural fields (Text, Index, Indent, LineNumber) are untouched. Only overwrites if source has data. Modifiers travel inside `Actions` — each action carries its own `Modifiers` collection.
-
-**File I/O pattern**: All file operations go through `app.RunAction` with file module actions — consistent with how the LLM module uses `http.request`. No direct `System.IO`.
-
----
-
-## ISettings → IConfig Rename
-
-`ISettings` was renamed to `IConfig` across all modules. The rationale: "config" better describes what these classes are — configuration with defaults, not mutable settings. Files:
-
-- `app/module/settings/ISettings.cs` → `app/config/IConfig.cs`
-- `app/module/settings/ModuleView.cs` → `app/config/ModuleView.cs`
-- `app/module/settings/this.cs` → `app/config/this.cs`
-- Module `Settings.cs` files → `Config.cs` (archive, signing, http)
-
-`app.Settings` → `app.Config`. `Settings.Apply` writes action properties to the scope chain via reflection.
-
----
-
-## IConfigure\<T\> — Build-Time Defaults Pattern
-
-`IConfigure<TConfig>` (in `app.modules`) marks a configure action and links it to its `IConfig` class. The builder uses this to reflect on `TConfig` for filling defaults instead of reflecting on the action record itself.
-
-```csharp
-[Action("configure", Cacheable = false)]
-public partial class configure : IContext, IConfigure<Config> { ... }
-```
-
-This separates the configure action's nullable properties (only non-null values are written to the scope chain) from the Config class's non-nullable defaults.
+Files are read and written through `path`, so the permission gate applies.
 
 ---

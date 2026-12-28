@@ -58,7 +58,7 @@ C# the steps go through:
 **How `%decider%` reaches the templates:**
 1. `file.read` answers a `file` reference: nothing is read at the step (`file/read.cs:43-57`).
 2. A template reads a variable when it names it, through the variable's own door (`Fluid.cs`, `Memory.GetValueAsync`).
-3. The file's value door reads the bytes and decodes them by their format (`type/item/content/this.cs:90-104`). json is item's `json` kind, which parses them once into plang values: an object a `dict`, an array a `list` (`type/item/kind/json/this.cs:76-99`).
+3. The file's value door reads the bytes and decodes them by their format (`type/item/content/this.cs:92-112`). json is item's `json` kind, which parses them once into plang values: an object a `dict`, an array a `list` (`type/item/kind/json/this.cs:76-99`).
 4. Fluid receives any plang container (an item that is not a leaf) through one value, `Fluid.Item`, which reads through the item's own doors: members and indexes through its `Get`, children through its `EnumerateItems`. A container that says it holds its children by position (`item.IsSequence`: a list, a table) reaches Fluid as an array (`join`, `sort`, `map`, `where` act on it); any other is a hash whose `{% for %}` yields `[key, value]` pairs. So `decider.common` iterates its pairs and `decider.popular | join` joins its names, whatever container carries them.
 
 **From the goal side,** `%decider.popular%` (`:23`, `:29`, `:35`) navigates in plang: the file reference narrows to its content on first touch (`type/item/file/this.cs:49-55`) and the dict answers `popular`, so `build.pick` gets its list.
