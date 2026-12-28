@@ -765,3 +765,4 @@ of one goal are 5 rows.
 | 2026-12-28 | read-signature | c5c3cc1ec | AChangedFile_NamesNobody rebuilt: its check is now 'is empty' | 7 | ? | 0 | ? | ? 'assert %config!signature% is empty' built assert.equals(Expected=""), as the assert teaching says; the signature is null, and null does not equal "", so the test fails. first answer |
 | 2026-12-28 | read-signature | b221ad15d | AChangedFile_NamesNobody back to 'is null', .goal and .pr taken from d11e64591 (not rebuilt); 3 of 3 pass | 0 | 0 | 0 | 0 | nothing built |
 | 2026-12-28 | own-names | 94fccfb98 | test/plan/own-names (4 goals and start), built before the code | 31 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-28 | own-names | ca4e93198 | APlangNameIsNotWritten rebuilt: the path goes into a text before contains; 4 of 4 pass | 12 | 0 | 0 | 0 | as worded, first answer |
