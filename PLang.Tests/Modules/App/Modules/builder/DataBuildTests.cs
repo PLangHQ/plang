@@ -84,7 +84,8 @@ public class DataBuildTests : RefusedAnswerBuildTests
             [test, "output.write(Data=%!data%)"], [test, "output.write(Data=\"a\")"]);
 
         await Assert.That(taken).IsFalse().Because("%!data% first in a block holds nothing the step meant");
-        await Assert.That(Steps()![1]!["code"]!.ToJsonString()).DoesNotContain("!data");
+        // the indented step is saved inside the condition's step, so the whole goal is looked at
+        await Assert.That(Steps()!.ToJsonString()).DoesNotContain("\"%!data%\"");
         await Assert.That(_requests[1]).Contains("the step names");
     }
 
@@ -94,6 +95,8 @@ public class DataBuildTests : RefusedAnswerBuildTests
         string[] answer = ["condition.if(Left=%x%)", "output.write(Data=%!data%)"];
 
         await Assert.That(await Taken(["if %x% is true\n    - write out %!data%"], answer, answer)).IsTrue();
+        // how it reads in the saved goal, which the refused one above must not hold
+        await Assert.That(Steps()!.ToJsonString()).Contains("\"%!data%\"");
     }
 
     // ── an assert of a written value ──
