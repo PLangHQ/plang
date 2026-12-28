@@ -34,6 +34,15 @@ The plang goals are built and run, and "Today" is filled for every row. Coder an
 
 **Left:** the architect's answer on 24/25; rebuild and rerun the plang rows when the coder is done.
 
+## Slow tests (commit 18ac1fab7)
+- `SchemaFixture.Together`: a class's `[Explicit]` tests that don't disturb each other run one after another in one
+  child process; each still passes or fails by its own line, and one never reported as passed fails. 41 children
+  became 10. A test needing a per-case value (`which`) still has its own (`Alone`).
+- The forced-collection tests of `SchemaWholeTests` (S212r) and `SchemaStoredTests` (S537) run in children of their
+  own, where a full collection has little to pay for.
+- Not changed: sizes (no evidence a smaller one still catches), the held-folder races (1,000 tries is needed), and no
+  test dropped as a duplicate.
+
 ## Code example
 A refused answer is asked again; the test reads that the writer was asked twice and what was saved:
 ```csharp
