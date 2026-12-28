@@ -85,6 +85,11 @@ public sealed class @this : global::app.@event.@this
         // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers.
         // This frame keeps what came in for as long as the call runs: %!event!data% reads it here
         var data = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
+        // a call that runs on its own reads beside the program: what is worked out as it is read (an action's options) is
+        // worked out now, as the call's parameters are, and none is opened
+        if (call["parallel"]?.Data(context) is { } option
+            && await option.Value<global::app.type.item.parallel.@this>() is { } parallel && parallel.IsTruthy()
+            && await data.Peek().Get(context) is { } whole) data = whole.Copy("!data");
         await using var frame = context.call.Push([data], await context.call.Setting());
         frame.Event = running;
         return await composed.Start(context);

@@ -3,8 +3,8 @@ namespace app.goal.step.action;
 /// <summary>
 /// The options one run of an action is given, as an event bound before it reads them (<c>%!data.path%</c>): each is worked
 /// out when it is read, and that one alone, with the variables where its step is, never those of whoever reads it. Read
-/// whole (<c>%!data%</c>) it is a dict of them all, as they are then. Nothing is worked out before a read. Stores no
-/// context: the Data it was handed over in is the step's, and passes its own.
+/// whole (<c>%!data%</c>) it is a dict of them all, as they are then. Nothing is worked out before a read; an event whose
+/// goal runs on its own reads it whole as it starts. Stores no context: the Data it was handed over in is the step's, and passes its own.
 /// </summary>
 internal sealed class option : global::app.type.item.@this
 {
