@@ -52,6 +52,95 @@ public class SavedDataTests : GateFixture
         await Assert.That(names).DoesNotContain("!data");
     }
 
+    // ── 61: nor what a goal is handed ──
+
+    // the split opens the file, and its answer holds the content, in no variable of the program's
+    private Make.StepDef Split()
+        => Make.Step("split %!data%", Make.Action(User(_root), "list", "split", ("Value", "%!data%"), ("Separator", "|")));
+
+    private global::app.goal.step.action.@this[] SavesTheRun() =>
+    [
+        Make.Action(User(_root), "snapshot", "save"),
+        Set(_root, "snap", "%!data%"),
+    ];
+
+    private async Task<string> Saved(global::app.data.@this result)
+    {
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        var user = User(_root);
+        var saved = await (await user.Variable.Get("snap")).Value() as global::app.snapshot.@this;
+        await Assert.That(saved).IsNotNull().Because("the run was never saved");
+        return await saved!.Text(user);
+    }
+
+    [Test]
+    public async Task ARunSavedInARecovery_HoldsNothingOfWhatTheFailedActionFound()
+    {
+        var user = User(_root);
+        var goal = await Load(_root, "Work", Make.Step("read secret.txt", Read(_root, At("app", "secret.txt"))), Split(),
+            Make.Step("fail, on error save the run", Make.Action(user, "error", "throw", ("Message", "no")),
+                Make.Action(user, "on", "error", Make.Recovery(user, SavesTheRun()))));
+
+        await Assert.That(await Saved(await goal.Start(user))).DoesNotContain(Held);
+    }
+
+    [Test]
+    public async Task ARunSavedInAnEventsGoalBeforeASave_HoldsNothingOfWhatIsToBeSaved()
+    {
+        var user = User(_root);
+        await Load(_root, "Check", Make.Step("save the run", SavesTheRun()));
+        var goal = await Load(_root, "Work",
+            Make.Step("before a save, call Check", Before(_root, "%!app.module.file.save.on.start%", Make.Call(user, "Check"))),
+            Make.Step("read secret.txt", Read(_root, At("app", "secret.txt"))), Split(),
+            Make.Step("save %!data% to b.txt", Make.Action(user, "file", "save", ("Path", "/b.txt"), ("Value", "%!data%"))));
+
+        await Assert.That(await Saved(await goal.Start(user))).DoesNotContain(Held);
+    }
+
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task ARunSavedInTheGoalForAProgramsLine_HoldsNothingOfTheLine()
+    {
+        await _root.GivePrograms();
+        var user = User(_root);
+        await Load(_root, "Heard", Make.Step("save the run", SavesTheRun()));
+        // the program puts the line together: its two halves are in the step, the line isn't
+        var goal = await Load(_root, "Work", Make.Step("run it, on output call Heard",
+            Make.Action(user, "terminal", "start", ("App", "//bin/sh"),
+                ("Parameter", new List<object?> { "-c", "a=made; b=up-line; echo \"$a-$b\"" }),
+                ("OnOutput", Make.Call(user, "Heard")))));
+
+        await Assert.That(await Saved(await goal.Start(user))).DoesNotContain("made-up-line");
+    }
+
+    // ── 22: gone on in a new app, what was kept is there and %!data% is not ──
+
+    [Test]
+    public async Task ARunSavedInAnEventsGoal_GoneOnInANewApp_HasWhatWasKept_AndNoData()
+    {
+        var user = User(_root);
+        await OnDisk(_root, At("app"), "/Check.goal",
+            Make.Step("set %in% = %!data%", Set(_root, "in", "%!data%")),
+            Make.Step("save the run", SavesTheRun()));
+        await OnDisk(_root, At("app"), "/Work.goal",
+            Make.Step("before a read, call Check", Before(_root, "%!app.module.file.read.on.start%", Make.Call(user, "Check"))),
+            Make.Step("read secret.txt", Read(_root, At("app", "secret.txt"))));
+        await _root.goal.Load("/Check.goal");
+        var goal = (global::app.goal.@this)(await (await _root.goal.Load("/Work.goal")).Value())!;
+
+        var saved = await Saved(await goal.Start(user));
+
+        // the frame of Check is in the save, and no %!data% in it
+        await Assert.That(saved).DoesNotContain("\"!data\"");
+
+        await using var other = global::PLang.Tests.Root.App(At("app"));
+        var into = User(other);
+        var resumed = await (await into.Snapshot(saved)).Resumed(into);
+
+        await Assert.That(resumed.Success).IsTrue().Because(resumed.Error?.Message ?? "");
+        var path = new global::app.type.item.variable.parser.@this("%in.path%", other.type.list).Variable.Single();
+        await Assert.That((await (await path.Start(into)).Value())?.ToString() ?? "").Contains("secret.txt");
+    }
+
     // ── 58: a run saved while the last answer is a running program ──
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
