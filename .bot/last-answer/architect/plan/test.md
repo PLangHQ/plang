@@ -37,6 +37,9 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 54 | `call CheckAll item=%!data%, on error call Fix, then retry`, where CheckAll has steps of its own and fails once: the second try gets the same item | | C# |
 | 55 | A goal's answers never reach its caller's `%!data%` while it runs, whoever started it: a step, a template's `callGoal`, a page in PlangOS's shell | | C# |
 | 56 | `run program …, on output call X`: first in X, `%!data%` is the line, and the program's own is as it was after a failed run | | C# |
+| 57 | `read a.txt`, then `save %!data%` to a place that waits for a permission: saved, resumed in a new app and answered yes, the file holds what `a.txt` holds | | C# |
+| 58 | A run saved while the goal's last answer is a running program is saved as before; a step that reads `%!data%` after the resume gets the error for a variable never set | | C# |
+| 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 
