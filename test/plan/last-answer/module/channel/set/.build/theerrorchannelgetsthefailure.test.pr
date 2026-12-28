@@ -37,6 +37,13 @@
           "name": "error",
           "property": [
             {
+              "name": "Key",
+              "type": {
+                "name": "text"
+              },
+              "value": "NotFound"
+            },
+            {
               "name": "Ignore",
               "type": {
                 "name": "bool"
