@@ -1,0 +1,12 @@
+/ a loop after on error runs what it calls once for each item: each admin is notified
+ALoopInARecovery_RunsOncePerItem
+- set %log% = []
+- set %admins% = ["anna", "bob"]
+- call Pay, on error foreach %admins%, call Notify admin=%item%
+- assert %log% equals ["anna", "bob"]
+
+Pay
+- throw "no money"
+
+Notify
+- add %admin% to %log%

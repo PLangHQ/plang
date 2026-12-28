@@ -1,0 +1,16 @@
+/ %item% holds 9 before the loop: it is never shipped, and it is 9 after
+TheItemBeforeTheLoop_IsNotShippedAfterIt
+- set %log% = []
+- set %orders% = [1, 2, 3]
+- set %item% = 9
+- foreach %orders%, call Ship order=%item%, on error call Noted
+- assert %log% equals [1, 2, "noted"]
+- assert %item% equals 9
+
+Ship
+- add %order% to %log%
+- if %order% equals 2 then
+    - throw "no ship"
+
+Noted
+- add "noted" to %log%

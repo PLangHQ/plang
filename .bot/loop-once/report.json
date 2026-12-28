@@ -1,0 +1,19 @@
+{
+  "branch": "loop-once",
+  "sessions": [
+    {
+      "id": "6c1f4a0e-9b3d-4e57-a2c8-1f7d5b904e21",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T18:40:00Z",
+      "timestamp_end": "2026-12-28T19:22:00Z",
+      "intent": "Write the loop-once plan's tests before the code",
+      "before": { "assumptions": "The architect's plan is approved by Ingi", "risk": "Tests 7 and 8 were only read, not run" },
+      "plan": ".bot/loop-once/test-designer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang.Tests/Modules/App/Modules/loop/LoopOnceTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "Rows 6-10; 9 of 10 red, row 6 green" },
+        { "paths": ["test/plan/loop-once/"], "type": "create", "category": "test", "confidence": "medium", "context": "Rows 1-5; not built, not run" }
+      ],
+      "after": { "status": "done, waiting on the builder for the plang tests", "notes": "Other sessions' work (allow-list, as-decimal) interrupted this one" }
+    }
+  ]
+}

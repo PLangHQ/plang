@@ -1,0 +1,14 @@
+/ a failure the loop ignores ends the loop, and the next step runs
+AFailingItemIgnored_RunsNothingAfter
+- set %log% = []
+- set %orders% = [1, 2, 3]
+- set %item% = 9
+- foreach %orders%, call Ship order=%item%, on error ignore
+- set %after% = true
+- assert %log% equals [1, 2]
+- assert %after% equals true
+
+Ship
+- add %order% to %log%
+- if %order% equals 2 then
+    - throw "no ship"

@@ -1,0 +1,15 @@
+/ what the loop's step writes after a recovery is what the recovery answered
+ARecoveredLoop_KeepsTheRecoverysAnswer
+- set %log% = []
+- set %orders% = [1, 2, 3]
+- foreach %orders%, call Ship order=%item%, on error call Noted, write to %result%
+- assert %result% equals "noted"
+- assert %log% equals [1, 2]
+
+Ship
+- add %order% to %log%
+- if %order% equals 2 then
+    - throw "no ship"
+
+Noted
+- return "noted"
