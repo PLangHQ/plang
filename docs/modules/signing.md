@@ -52,6 +52,8 @@ Check a signed value.
 
 A signed value that comes from outside (a `.plang` file, a request, an answer on a channel) is checked by the read that brings it, so a bad one fails that read and no variable is set: `DataHashMismatch` (the value changed), `SignatureInvalid` (the signature doesn't hold), `Expired`, or `NonceReplay` (the same signed thing arrived before). A value you hold has a signature that was checked; a change to the value drops it.
 
+`%x!signature%` only ever answers with the signature that was checked. A property named `signature` that came with the value is ignored, and `set %x!signature% = …` is an error: only signing a value says who signed it.
+
 A file read that is meant to see the same signed file again says so:
 
 ```plang

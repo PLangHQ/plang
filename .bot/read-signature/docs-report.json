@@ -1,0 +1,32 @@
+{
+  "reviewer": "docs",
+  "branch": "read-signature",
+  "timestamp": "2026-12-28T22:35:59Z",
+  "reviewed_version": "v1",
+  "summary": "read-signature documented.",
+  "stats": {
+    "gaps_found": 2,
+    "gaps_filled": 2,
+    "docs_updated": 2,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "consistency",
+      "action": "updated",
+      "file": "docs/modules/signing.md",
+      "description": "!signature is only the checked one"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/variables.md",
+      "description": "! lookup and the signature exception"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}
