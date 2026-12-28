@@ -167,6 +167,8 @@ public sealed class @this : filesystem.@this
     {
         if (IsFolder(from))
         {
+            // in place of the folder there
+            if (overwrite && IsFolder(to)) Remove(to);
             Create(to);
             foreach (var entry in List(from, "*", recursive: true).Where(IsFile).ToList())
             {

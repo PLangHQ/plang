@@ -85,4 +85,86 @@ public class MoveToAnotherDiskTests
         await Assert.That(System.IO.File.ReadAllText(Other("b"))).IsEqualTo("old");
         await Assert.That(System.IO.File.Exists(At("a"))).IsTrue();
     }
+
+    private const System.IO.UnixFileMode Private = System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite | System.IO.UnixFileMode.UserExecute;
+
+    // a folder with a file, a closed folder holding one, and a link; and leave to delete at the other end
+    private async Task Folder()
+    {
+        System.IO.Directory.CreateDirectory(At("a/sub"));
+        System.IO.File.WriteAllText(At("a/f"), "new");
+        System.IO.File.WriteAllText(At("a/sub/g"), "deep");
+        System.IO.File.CreateSymbolicLink(At("a/link"), "f");
+        System.IO.File.SetUnixFileMode(At("a/sub"), Private);
+        await _app.Give(User.File("/" + _other + "/**"), Verb.write, Verb.delete);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AFolder_GoesWhole_InPlaceOfTheOneThere(bool isThere)
+    {
+        await Folder();
+        if (isThere)
+        {
+            System.IO.Directory.CreateDirectory(Other("b"));
+            System.IO.File.WriteAllText(Other("b/old"), "old");
+        }
+
+        await (await Move("a", "b", overwrite: isThere)).IsSuccess();
+
+        await Assert.That(System.IO.File.ReadAllText(Other("b/f"))).IsEqualTo("new");
+        await Assert.That(System.IO.File.ReadAllText(Other("b/sub/g"))).IsEqualTo("deep");
+        await Assert.That(System.IO.File.GetUnixFileMode(Other("b/sub"))).IsEqualTo(Private);
+        await Assert.That(new System.IO.FileInfo(Other("b/link")).LinkTarget).IsEqualTo("f");
+        await Assert.That(System.IO.File.Exists(Other("b/old"))).IsFalse();
+        await Assert.That(System.IO.Directory.Exists(At("a"))).IsFalse();
+        // nothing is left beside it
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(_other).Length).IsEqualTo(1);
+    }
+
+    // a disk that can't take one file
+    private sealed class Full(global::app.type.item.path.file.filesystem.@this disk) : global::app.type.item.path.file.filesystem.@this(disk)
+    {
+        protected internal override Task Copy(global::app.type.item.path.file.place.@this from, global::app.type.item.path.file.place.@this to, bool overwrite)
+            => from.Absolute.EndsWith("/g") ? throw new System.IO.IOException("No space left on device") : base.Copy(from, to, overwrite);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AFolderThatCantBeMoved_LeavesWhatWasThere_AndItself(bool isThere)
+    {
+        await Folder();
+        if (isThere)
+        {
+            System.IO.Directory.CreateDirectory(Other("b/kept"));
+            System.IO.File.WriteAllText(Other("b/kept/old"), "old");
+        }
+        var context = new global::app.actor.context.@this(_app, _app.actor.list.User, parent: User, filesystem: new Full(_app.filesystem));
+
+        var moved = await context.File(At("a")).MoveTo(context.File("/" + Other("b")), (Bool)true, context);
+
+        await moved.IsFailure();
+        await Assert.That(moved.Error!.Message).Contains("No space left");
+        if (isThere) await Assert.That(System.IO.File.ReadAllText(Other("b/kept/old"))).IsEqualTo("old");
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(_other).Length).IsEqualTo(isThere ? 1 : 0);
+        await Assert.That(System.IO.File.Exists(Other("b/f"))).IsFalse();
+        await Assert.That(System.IO.File.ReadAllText(At("a/sub/g"))).IsEqualTo("deep");
+        await Assert.That(System.IO.File.ReadAllText(At("a/f"))).IsEqualTo("new");
+    }
+
+    [Test]
+    public async Task AFolder_WithoutOverwrite_LeavesTheOneThere()
+    {
+        await Folder();
+        System.IO.Directory.CreateDirectory(Other("b"));
+        System.IO.File.WriteAllText(Other("b/old"), "old");
+
+        await (await Move("a", "b", overwrite: false)).IsFailure();
+
+        await Assert.That(System.IO.File.ReadAllText(Other("b/old"))).IsEqualTo("old");
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(Other("b")).Length).IsEqualTo(1);
+        await Assert.That(System.IO.File.Exists(At("a/f"))).IsTrue();
+    }
 }

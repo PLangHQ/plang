@@ -514,22 +514,31 @@ public partial class @this
                 if (recursive.Value)
                 {
                     List<Place> entries = [];
-                    foreach (var (entry, _, _) in place.Tree(filesystem).ToList())
-                    {
-                        var answer = await entry.Authorize(place, entry, context);
-                        if (!answer.Success || answer.Exits) return answer;
-                        entries.Add((Place)answer.Peek());
-                    }
+                    if (await Entries(place, entries, context) is { } stopped) return stopped;
                     foreach (var entry in Enumerable.Reverse(entries)) filesystem.Delete(entry, recursive: false);
                 }
                 filesystem.Delete(place, recursive: false);
                 return context.Ok<global::app.type.item.path.@this>(this);
             }, context));
 
+    // Every entry the folder at place holds, asked of the gate as the folder was, its place put in entries. Null when all
+    // may be; else the answer that stopped it.
+    private async Task<data.@this?> Entries(Place place, List<Place> entries, actor.context.@this context)
+    {
+        foreach (var (entry, _, _) in place.Tree(context.Filesystem).ToList())
+        {
+            var answer = await entry.Authorize(place, entry, context);
+            if (!answer.Success || answer.Exits) return answer;
+            entries.Add((Place)answer.Peek());
+        }
+        return null;
+    }
+
     // --- Same-scheme fast paths for Move/Copy --------------------------------
 
     /// <summary>
-    /// Same-scheme move with action-level options: each end through the gate, then one rename (<see cref="Transfer"/>).
+    /// Same-scheme move with action-level options: each end through the gate, then one rename (<see cref="Transfer"/>), or a
+    /// copy taken away here when it is another disk.
     /// Cross-scheme moves fall through to the base default (Bytes → WriteBytes → Delete).
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> MoveTo(global::app.type.item.path.@this destination, global::app.type.item.@bool.@this overwrite, actor.context.@this context)
@@ -641,8 +650,14 @@ public partial class @this
                 if (source.IsUnder(target).Value || target.IsUnder(source).Value)
                     return context.Error(new global::app.error.ServiceError(
                         $"{Raw} can't be moved over {destination.Raw}: one holds the other", "MoveOverItself", 400));
-                // what a move takes away is asked as a delete, every entry, before anything is touched
-                if (await Clear(target, context) is { } kept) return kept;
+                // what a move takes away is asked as a delete, every entry, before anything is touched; the move takes it
+                // away once it is done. A link is replaced itself, a write
+                if (filesystem.Link(target) == null)
+                {
+                    var asked = await (await target.Authorize(Verb.delete, target.Spot(filesystem), context))
+                        .Use<Place>(async place => await Entries(place, [], context) ?? context.Ok());
+                    if (!asked.Success || asked.Exits) return asked;
+                }
             }
             await filesystem.Move(source, target, overwrite);
         }

@@ -587,9 +587,10 @@ public class @this
         return entries;
     }
 
-    /// <summary>Moves the file — over the one at <paramref name="to"/> when <paramref name="overwrite"/> — or the folder
-    /// whole, to where nothing is: what was there is the path's to take away. A link is moved as the link, to another disk
-    /// too, never what it leads to.</summary>
+    /// <summary>Moves the file, or the folder whole, over what is at <paramref name="to"/> when <paramref name="overwrite"/>:
+    /// a file over a file, a folder in place of a folder, whose entries the path has asked about. One that can't be moved
+    /// leaves the folder that was there as it was. A link is moved as the link, to another disk too, never what it leads
+    /// to.</summary>
     protected internal virtual async Task Move(Place from, Place to, bool overwrite)
     {
         Parent(to);
@@ -599,20 +600,88 @@ public class @this
         // what the OS says may name either folder
         await folder.Do(() => into.Do(async () =>
         {
-            var isFile = System.IO.File.Exists(at);
-            var link = OperatingSystem.IsLinux() ? LinkAt(at) : null;
-            if (!isFile && link == null) { System.IO.Directory.Move(at, lands); return; }
-            if (!OperatingSystem.IsLinux()) { System.IO.File.Move(at, lands, overwrite); return; }
-            // a link to a folder, or to nothing, goes where nothing is, as a folder does
-            overwrite &= isFile;
-            if (folder.Move(from, into, to, overwrite)) return;
-            // made on the other disk, then taken away here; .NET's own way there opens by name, through a link
-            if (overwrite && LinkAt(lands) != null) System.IO.File.Delete(lands);
-            if (link == null) await Copy(from, to, overwrite);
-            else if (overwrite) Link(to, link);
-            else System.IO.File.CreateSymbolicLink(lands, link);
-            System.IO.File.Delete(at);
+            // the folder there is kept beside its place until the other is in it
+            var kept = overwrite && System.IO.Directory.Exists(at) && System.IO.Directory.Exists(lands) ? into[Beside(to)] : null;
+            if (kept != null) System.IO.Directory.Move(lands, kept);
+            try { await Move(from, folder, to, into, overwrite); }
+            catch
+            {
+                if (kept != null) System.IO.Directory.Move(kept, lands);
+                throw;
+            }
+            if (kept != null) System.IO.Directory.Delete(kept, recursive: true);
         }));
+    }
+
+    // The move, each end's folder held.
+    private async Task Move(Place from, Folder folder, Place to, Folder into, bool overwrite)
+    {
+        var (at, lands) = (folder[from], into[to]);
+        var isFile = System.IO.File.Exists(at);
+        var link = OperatingSystem.IsLinux() ? LinkAt(at) : null;
+        if (!OperatingSystem.IsLinux())
+        {
+            if (isFile) System.IO.File.Move(at, lands, overwrite); else System.IO.Directory.Move(at, lands);
+            return;
+        }
+        // a folder, and a link to one or to nothing, goes where nothing is
+        overwrite &= isFile;
+        if (folder.Move(from, into, to, overwrite)) return;
+        // made on the other disk, then taken away here; .NET's own way there opens by name, through a link
+        if (!isFile && link == null)
+        {
+            if (to.IsUnder(from).Value) throw new System.IO.IOException($"'{from.Absolute}' can't be moved into itself.");
+            if (System.IO.Directory.Exists(lands) || System.IO.File.Exists(lands) || LinkAt(lands) != null) throw new System.IO.IOException($"'{to.Absolute}' already exists.");
+            // out of its place in one step, so it is gone from there whole or not at all
+            var moved = folder[Beside(from)];
+            try
+            {
+                await Copy(from, to);
+                System.IO.Directory.Move(at, moved);
+            }
+            catch
+            {
+                if (System.IO.Directory.Exists(lands)) System.IO.Directory.Delete(lands, recursive: true);
+                throw;
+            }
+            System.IO.Directory.Delete(moved, recursive: true);
+            return;
+        }
+        if (overwrite && LinkAt(lands) != null) System.IO.File.Delete(lands);
+        if (link == null) await Copy(from, to, overwrite);
+        else if (overwrite) Link(to, link);
+        else System.IO.File.CreateSymbolicLink(lands, link);
+        System.IO.File.Delete(at);
+    }
+
+    // A folder copied whole to where nothing is, each folder in it with who may read, write and run it and when it was
+    // written, and each link as the link. Linux only.
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    private async Task Copy(Place from, Place to)
+    {
+        System.IO.UnixFileMode mode;
+        DateTime written;
+        using (var held = new Folder(this, from, from))
+        {
+            mode = System.IO.File.GetUnixFileMode(held.At) & (System.IO.UnixFileMode)0b111_111_111;
+            written = System.IO.Directory.GetLastWriteTimeUtc(held.At);
+        }
+        Create(to);
+        // as closed as the one it is from before anything is in it, and open to its owner until all is
+        Mode(to, mode | System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite | System.IO.UnixFileMode.UserExecute);
+        foreach (var entry in List(from, "*", recursive: false))
+        {
+            // what neither folder's yes covers (an app's stores) goes nowhere with it
+            if (from.Under(entry, this) is not { } source
+                || to.Under(new file.@this(PathHelper.Combine(to.Absolute, PathHelper.GetFileName(entry.Absolute)), to.Type), this) is not { } target)
+                throw new System.IO.IOException($"'{entry}' can't be moved with the folder it is in.");
+            if (Link(entry) is { } link) Link(target, link);
+            else if (IsFolder(entry)) await Copy(source, target);
+            else await Copy(source, target, overwrite: false);
+        }
+        Mode(to, mode);
+        using var made = new Folder(this, to, to);
+        System.IO.Directory.SetLastWriteTimeUtc(made.At, written);
     }
 
     /// <summary>Copies the file, with who may read, write and run it and when it was written.</summary>
