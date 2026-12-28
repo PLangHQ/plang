@@ -1,9 +1,9 @@
 namespace PLang.Tests.App.actions.EventTests;
 
 /// <summary>
-/// An action's options are worked out once an attempt, before its before events, and the events and the action share
-/// them: what an event saw is what the action uses, and an event that only looks changes nothing. A retry works them out
-/// again. The steps are formal, run as a goal's.
+/// What an action's before events see of its options. Nothing is worked out for an event before it asks, and then with
+/// the step's variables; the action reads its options itself, after its events. An event that only looks changes
+/// nothing. The steps are formal, run as a goal's.
 /// </summary>
 public class ActionOptionsTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixture
 {
@@ -28,40 +28,98 @@ public class ActionOptionsTests : PLang.Tests.App.Modules.sensitive_.SensitiveFi
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
 
-    private static string Many => "[" + string.Join(", ", Enumerable.Range(1000, 500).Select(n => $"\"pick-{n}\"")) + "]";
+    // ── nothing is worked out for an event before it asks ──
 
-    // ── the same value for the event and the action ──
-
-    [Test]
-    public async Task AnOptionNewAtEachRead_IsTheSameForTheEventAndTheAction()
+    // a value whose member `next` is new at each read, and counts its reads
+    private sealed class counted(global::app.type.@this type) : global::app.type.item.@this(type)
     {
-        await Goal("Check", "variable.set(Name=%seen%, Value=%!data.value%)");
-        var save = await Goal("Save", "file.save(Path=\"/pick.txt\", Value=%many.random%)");
-        await Succeeds($"variable.set(Name=%many%, Value={Many})", Before("file.save", "Check"));
+        public int Asked { get; private set; }
 
-        for (var run = 0; run < 20; run++)
+        public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
+            => key.Equals("next", StringComparison.OrdinalIgnoreCase)
+                ? new(new global::app.data.@this(key, $"read-{++Asked}", context: parent.Context))
+                : base.Get(parent, key);
+    }
+
+    private async Task<counted> Counted()
+    {
+        var probe = new counted(App.type.list["item"]);
+        await Ctx.Variable.Set("probe", probe);
+        return probe;
+    }
+
+    private const string Save = "file.save(Path=\"/counted.txt\", Value=\"at %probe.next%\")";
+
+    // no event, one that reads nothing, one that reads another option: the action's read is the only one.
+    // The last is the control: an event that reads the value reads it itself, and the action again
+    [Test]
+    [Arguments(null, 1)]
+    [Arguments("\"checked\"", 1)]
+    [Arguments("%!data.path%", 1)]
+    [Arguments("%!data.value%", 2)]
+    public async Task AnOption_IsReadForTheEventOnlyWhenItAsks(string? shown, int reads)
+    {
+        var probe = await Counted();
+        Listen();
+        if (shown != null)
         {
-            var result = await save.Start(Ctx);
-            await Assert.That(result.Success).IsTrue().Because(Why(result));
-            var saved = System.IO.File.ReadAllText(At("pick.txt"));
-            await Assert.That(saved).StartsWith("pick-");
-            await Assert.That(await Held("seen")).IsEqualTo(saved).Because($"run {run}");
+            await Goal("Check", $"output.write(Data={shown})");
+            await Succeeds(Before("file.save", "Check"));
         }
+
+        await Succeeds(Save);
+
+        await Assert.That(probe.Asked).IsEqualTo(reads);
+        await Assert.That(System.IO.File.ReadAllText(At("counted.txt"))).IsEqualTo($"at read-{reads}");
     }
 
     [Test]
-    public async Task TwoEventsBeforeOneAction_SeeWhatTheActionUses()
+    public async Task AnOption_IsNotReadForAnEventInCode()
     {
-        await Goal("First", "variable.set(Name=%first%, Value=%!data.value%)");
-        await Goal("Second", "variable.set(Name=%second%, Value=%!data.value%)");
+        var probe = await Counted();
+        var ran = 0;
+        var user = App.actor.list.User;
+        await user.@event.Add(new global::app.@event.code.@this(App.Module("file")["save"]!, "start",
+            global::app.@event.When.before, (_, _, context) => { ran++; return Task.FromResult(context.Ok()); },
+            user, global::app.@event.code.@this.Always));
 
-        await Succeeds($"variable.set(Name=%many%, Value={Many})", Before("file.save", "First"), Before("file.save", "Second"),
-            "file.save(Path=\"/pick.txt\", Value=%many.random%)");
+        await Succeeds(Save);
 
-        var saved = System.IO.File.ReadAllText(At("pick.txt"));
-        await Assert.That(await Held("first")).IsEqualTo(saved);
-        await Assert.That(await Held("second")).IsEqualTo(saved);
+        await Assert.That(ran).IsEqualTo(1);
+        await Assert.That(probe.Asked).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task AnOption_IsReadWithTheStepsVariables_NeverTheEventsCalls()
+    {
+        await Goal("Check", "variable.set(Name=%seen%, Value=%!data.value%)", "output.write(Data=\"own %text%;\")");
+        Listen();
+
+        await Succeeds("variable.set(Name=%text%, Value=\"the step's\")",
+            "on.event(Event=%!app.module.file.save.on.start%, When=before, Action=goal.call(Name=\"Check\", Parameter=[{text: \"mine\"}]))",
+            "file.save(Path=\"/own.txt\", Value=%text%)");
+
+        await Assert.That(Output).Contains("own mine;");
+        await Assert.That(await Held("seen")).IsEqualTo("the step's");
+        await Assert.That(System.IO.File.ReadAllText(At("own.txt"))).IsEqualTo("the step's");
+    }
+
+    [Test]
+    [Arguments("%text%", "as-saved")]
+    [Arguments("\"at %text%\"", "at as-saved")]
+    public async Task WhatAGoalKeptOfData_StaysAsItWas(string value, string saved)
+    {
+        await Goal("Check", "variable.set(Name=%file%, Value=%!data%)");
+
+        await Succeeds("variable.set(Name=%text%, Value=\"as-saved\")", Before("file.save", "Check"),
+            $"file.save(Path=\"/kept.txt\", Value={value})", "variable.set(Name=%text%, Value=\"changed-after\")",
+            "variable.set(Name=%kept%, Value=%file.value%)");
+
+        await Assert.That(System.IO.File.ReadAllText(At("kept.txt"))).IsEqualTo(saved);
+        await Assert.That(await Held("kept")).IsEqualTo(saved);
+    }
+
+    // ── a retry ──
 
     [Test]
     public async Task ARetry_WorksTheOptionsOutAgain_AndItsEventSeesTheNewOne()

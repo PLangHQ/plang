@@ -1,9 +1,11 @@
-TheSaveWritesWhatTheEventSaw
+AGuidIsNewForTheEventAndForTheSave
 - delete file 'once.txt', ignore if not found
 - before saving a file, call Check
 - save %GUID% to 'once.txt'
 - read file 'once.txt', write to %written%
-- assert %written% equals %seen%
+- assert %written% contains "-"
+- assert %seen% contains "-"
+- assert %written% does not equal %seen%
 
 Check
 - set %seen% = %!data.value%
