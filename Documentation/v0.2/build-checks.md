@@ -8,7 +8,7 @@ The list of steps reads the answer and gathers the verdicts (`goal.step.list.Rea
 2. **Body** — a body the line writes over the steps indented under it is a copy of them (dropped) or invented (refused).
 3. **Validate** — the code judges itself.
 4. **Cover** — the code holds what the step's words say.
-5. **Unwritten** — numbers the words give without digits become questions.
+5. **Unwritten** — numbers the words give without digits, and texts an `[Implied]` property takes in other words, become questions.
 6. **Build** — the handlers build their own code (only if Validate passed).
 7. **Agree** — the code agrees with the decider's picks: refusals, questions, warnings.
 
@@ -29,7 +29,7 @@ After the step is judged, the list checks its variables against the settings sto
 | a quoted literal | one of the answer's values **holds** it (`value.Holds(text)`): each value answers for itself, so a `separator` named `comma` holds `","`, and a `dict` holds a name and its value in one text: `{Authorization: "Bearer %key%"}` holds `"Authorization: Bearer %key%"`, `{TOKEN: %key%}` holds `"TOKEN=%key%"` (the entry's exact name, `:` or `=`, then what its value holds) |
 | a bare path (`/photos`, `./x`) | the same: held by one of the answer's values |
 | a number written as digits | it stands in the answer on its own, or a value holds it (`value.Holds(number)`): a `duration` written `1s` holds the step's `1000` from `1000 ms` |
-| — | a `text` the answer writes that the step's words don't contain is invented; one with variables in it is judged by its pieces, each text before, between and after them (`"%note% world"` for `add " world" to %note%` is the step's own); a choice option, a number and a dict's keys are not texts |
+| — | a `text` the answer writes that the step's words don't contain is invented; one with variables in it is judged by its pieces, each text before, between and after them (`"%note% world"` for `add " world" to %note%` is the step's own); a choice option, a number and a dict's keys are not texts; one in an `[Implied]` property (`on.error`'s `Key`) is asked, not refused |
 
 A literal whose backslashes the answer **doubled** (`\\n` for the step's `\n`) is told so by name, so the retry writes the escape as the step does. Cover runs after the code dropped the defaults it didn't need to write, so a default left out never counts as missing.
 
@@ -59,6 +59,7 @@ Some answers can't be judged by code, because only the step's sentence tells, in
 | Question | Asked when | The code stands when the yes is |
 |---|---|---|
 | `number` | the code writes a number the words don't write as digits (`retry once` → `RetryCount=1`) | 0.5 or more |
+| `text` | the code writes a text the words don't hold, in a property marked `[Implied]` (`ignore if not found` → `Key="NotFound"`) | 0.5 or more |
 | `action`, in the main work or a recovery | the code runs an action the decider didn't list | 0.9 or more |
 | `action`, left out | the code leaves out an action certain only through its module | under 0.5 (the question asks whether the step asks for it) |
 

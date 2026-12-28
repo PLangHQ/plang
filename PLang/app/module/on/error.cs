@@ -15,6 +15,9 @@ public partial class OnError : IContext, IClause, IAction
 {
     /// <summary>The status the failure must have — <c>on error status 404</c>; matched by its code.</summary>
     public partial global::app.data.@this<global::app.type.item.status.@this>? Status { get; init; }
+    /// <summary>The key the failure must have — <c>on error key "NotFound"</c>, or in other words, <c>ignore if not
+    /// found</c>.</summary>
+    [global::app.Attributes.Implied]
     public partial global::app.data.@this<global::app.type.item.text.@this>? Key { get; init; }
     public partial global::app.data.@this<global::app.type.item.text.@this>? Message { get; init; }
     public partial global::app.data.@this<global::app.type.item.number.@this>? RetryCount { get; init; }

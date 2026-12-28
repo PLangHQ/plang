@@ -155,19 +155,20 @@ public sealed partial class @this
         }
     }
 
-    /// <summary>The numbers the code writes that the step's words don't write as digits, each with the action and
-    /// property writing it — a value the words may give in any language ("retry once"), or an invented one. Only
-    /// digits are read: whether the words give it is the decider's to say (<see cref="question.number.@this"/>).
-    /// <paramref name="line"/> is the code as the answer writes it.</summary>
-    public async System.Threading.Tasks.Task<List<question.number.@this>> Unwritten(string line, global::app.actor.context.@this context)
+    /// <summary>What the code writes that the step's words don't, but may give in any language, each with the action and
+    /// property writing it: a number they don't write as digits ("retry once"), and a text in a property that takes one
+    /// in other words ("ignore if not found") — or an invented one. Only digits and the text itself are looked for:
+    /// whether the words give it is the decider's to say (<see cref="question.number.@this"/>,
+    /// <see cref="question.text.@this"/>). <paramref name="line"/> is the code as the answer writes it.</summary>
+    public async System.Threading.Tasks.Task<List<question.@this>> Unwritten(string line, global::app.actor.context.@this context)
     {
         var said = Number.Matches(Text).Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
         // only a number the answer's own text writes is the answer's: a member its type filled by default (a record's
         // other fields) is no number it wrote
         var answered = Number.Matches(Quoted.Replace(line, "")).Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
-        var numbers = new List<question.number.@this>();
+        var questions = new List<question.@this>();
         await Walk(Code.Items());
-        return numbers.Distinct().ToList();
+        return questions.Distinct().ToList();
 
         async System.Threading.Tasks.Task Walk(IEnumerable<global::app.goal.step.action.@this> actions)
         {
@@ -181,13 +182,21 @@ public sealed partial class @this
                     foreach (var n in Number.Matches(Quoted.Replace(writer.ToString(), "")).Select(m => m.Value))
                         if (double.Parse(n, System.Globalization.CultureInfo.InvariantCulture) is var number
                             && !said.Contains(number) && answered.Contains(number))
-                            numbers.Add(new question.number.@this(Index, $"{a.Module.Name}.{a.Name}", p.Name, n, Text, line));
+                            questions.Add(new question.number.@this(Index, $"{a.Module.Name}.{a.Name}", p.Name, n, Text, line));
+                    if (IsImplied(a, p) && await Meant(writer.ToString(), context) is { Length: > 0 } text
+                        && !Text.Contains(text, System.StringComparison.OrdinalIgnoreCase))
+                        questions.Add(new question.text.@this(Index, $"{a.Module.Name}.{a.Name}", p.Name, text, Text, line));
                 }
                 await Walk(a.Action.Select(held => held.Action));
                 foreach (var child in a.Child.Items()) await Walk(child.Code.Items());
             }
         }
     }
+
+    // Whether a step may give this property's text in other words; one with a variable in it is judged by what stands
+    // between, as any text.
+    private bool IsImplied(global::app.goal.step.action.@this action, global::app.type.property.@this property)
+        => action.Module[action.Name]?.Property[property.Name] is { IsImplied: true } && property.Value is { HasVariable: false };
 
     // Every value the built program holds (an action held as a value is walked as an action): the actions' properties,
     // their default rows — those frozen already and those the build will freeze (`100` for a Max that defaults to 100
@@ -210,7 +219,7 @@ public sealed partial class @this
 
     // Every text property value the code writes, as written (its own Store writer — a template is not
     // rendered): the actions (their clauses among them), the actions they hold (a callback, a recovery), their
-    // bodies.
+    // bodies. One a step may give in other words is Unwritten's.
     private async System.Threading.Tasks.Task<List<string>> Texts(
         IEnumerable<global::app.goal.step.action.@this> actions, global::app.actor.context.@this context)
     {
@@ -220,7 +229,7 @@ public sealed partial class @this
             texts.AddRange(await Texts(a.Action.Select(held => held.Action), context));
             foreach (var p in a.Property)
             {
-                if (p.Type?.Name != "text" || p.Value is null) continue;
+                if (p.Type?.Name != "text" || p.Value is null || IsImplied(a, p)) continue;
                 var writer = new global::app.goal.step.action.formal.Writer(context);
                 await p.Value.Output(writer);
                 if (await Meant(writer.ToString(), context) is { } s) texts.Add(s);

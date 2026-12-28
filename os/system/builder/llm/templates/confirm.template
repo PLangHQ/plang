@@ -3,6 +3,8 @@ The decider's questions for what build.match leaves for the decider (BuildGoal/S
 question (goal.step.question), under its Id, each written by its Kind's own words.
 - Number: a number a step's code writes that its words don't write as digits. A no refuses it as invented; the check
   that found it reads no human language — the decider does the reading.
+- Text: a text a step's code writes that its words don't hold, in a property a step may give in other words
+  (on.error's Key: "ignore if not found" gives NotFound). Asked as a number is.
 - Action: an action a step's code holds or uses that the decider didn't list for it (Place Main, or Recovery), or
   leaves out although the decider was certain of it (Place Left). It asks where the code puts the action, never only
   whether the step uses it: a sentence that only names an action ("on error in permission.check, ...") scores a yes to
@@ -16,7 +18,7 @@ Needs: questions (what build.match answered), modules (%!app.module.list%).
 {%- assign sep = "" -%}
 {%- for n in questions -%}
 {%- case n.Kind -%}
-{%- when "Number" -%}
+{%- when "Number", "Text" -%}
 {%- capture ask %}Step {{ n.Step }} is `{{ n.Text }}`. Its code writes {{ n.Action }}({{ n.Property }}={{ n.Value }}). Does step {{ n.Step }} give {{ n.Property }} the value {{ n.Value }}?{% endcapture %}
 {{ sep }}
   {{ n.Id | json }}: {
