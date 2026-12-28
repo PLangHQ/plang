@@ -1,16 +1,14 @@
 # decider-model, codeanalyzer
 
-**Version:** v1. **Verdict: FAIL**, coder next.
+**Version:** v2. **Verdict: PASS**, tester next.
 
 ## What this is
 The decider asks with its own model (`%!llm.decider.setting.model%`), so a saved or set `llm.setting.model` no longer
 reaches it.
 
 ## What was done
-Reviewed the whole branch (`v1/report.md`). Production code is right. Tests 1 and 2 seen red against the old option.
-Test 4 (`ASavedModel_IsReadBack`) stays green when `Model` is not persisted: it reads from the same app, in memory.
-Also small stale paths in `Decide.code.md` and `code-modules.md`. All mutations and probes reverted; only `.bot/` and
-the bench rows are committed.
+v1 failed on a saved-setting test that never read from disk, and stale doc lines (`v1/report.md`). Both are fixed
+(`v2/report.md`): the two saved tests go red with `Store` removed, and the doc's references match the source.
 
 ## Code example
 ```csharp
