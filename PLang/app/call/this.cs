@@ -319,11 +319,19 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// Case-insensitive.</summary>
     public bool TryGet(string name, out global::app.data.@this value)
     {
+        var isAnswer = IsAnswer(name);
         for (var frame = this; frame != null; frame = frame.Caller)
-            if (frame._parameter?[name] is { } variable) { value = variable; return true; }
+            if (((isAnswer ? frame._answer : null) ?? frame._parameter?[name]) is { } variable) { value = variable; return true; }
         value = null!;
         return false;
     }
+
+    // The last answer given in a goal's frame, its %!data%: no variable of the goal's, so it is not among them
+    // (Parameter), and a snapshot, which may leave the machine, never holds it. Removed, it is held as not set, so a read
+    // stops here. Null until the first answer, and on any other frame.
+    private global::app.data.@this? _answer;
+
+    private bool IsAnswer(string name) => string.Equals(name, "!data", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The names this frame was born with — a goal call's own arguments, not its callers'.</summary>
     internal IEnumerable<string> Arguments => _arguments;
@@ -363,10 +371,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>Writes <paramref name="value"/> into this frame under <paramref name="name"/> (the frame
     /// <see cref="Keeper"/> chose).</summary>
-    public void Set(string name, global::app.data.@this value) => Parameter.Add(name, value);
+    public void Set(string name, global::app.data.@this value)
+    {
+        if (IsGoal && IsAnswer(name)) _answer = value;
+        else Parameter.Add(name, value);
+    }
 
     /// <summary>True if this frame itself (not its callers) holds <paramref name="name"/>.</summary>
-    public bool Holds(string name) => _parameter?[name] != null;
+    public bool Holds(string name) => _answer != null && IsAnswer(name) || _parameter?[name] != null;
 
     /// <summary>
     /// A change of <paramref name="store"/>: when it is the store this frame captures, the diff lands here —
