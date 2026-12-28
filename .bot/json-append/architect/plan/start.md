@@ -49,7 +49,7 @@ Plang's file system holds a lock for each file that is being written: a step tha
 - All of it, the look and the write, is under stage 1's lock.
 - To a url it stays a POST: the server decides.
 
-**On the locked core,** with Ingi's yes ("Okay, let's go for it", 2026-12-28), told to him as: a method on the JSON format that says how a value is added to a file, a method on the disk class that writes over the end of a file, and the lock on plang's file system. Anything beyond these three is asked first.
+**On the locked core,** with Ingi's yes ("Okay, let's go for it", 2026-12-28), told to him as: a method on the JSON format that says how a value is added to a file (then `Append` on every kind, decision 7), a method on the disk class that writes over the end of a file, and the lock on plang's file system. Anything beyond these three is asked first.
 
 ## Tests
 
