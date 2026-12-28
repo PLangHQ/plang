@@ -37,8 +37,8 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 54 | `call CheckAll item=%!data%, on error call Fix, then retry`, where CheckAll has steps of its own and fails once: the second try gets the same item | red: the second try gets another item | C# |
 | 55 | A goal's answers never reach its caller's `%!data%` while it runs, whoever started it: a step, a template's `callGoal`, a page in PlangOS's shell | red: a step's goal and a template's both leave their answers | C# |
 | 56 | `run program …, on output call X`: first in X, `%!data%` is the line | green | C# |
-| 57 | `read a.txt`, then a step that asks with `%!data%`, saved while it waits and resumed in a new app: the question shows what `a.txt` holds | | C# |
-| 58 | A run saved while the goal's last answer is a running program: the save goes through, whether a variable holds it or not | | C# |
+| 57 | `read a.txt`, then a step that asks with `%!data%`, saved while it waits and resumed in a new app: the question shows what `a.txt` holds | green | C# |
+| 58 | A run saved while the goal's last answer is a running program: the save goes through, whether a variable holds it or not | green | C# |
 | 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | red: the parameter is still there after the remove | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
 | 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
@@ -61,7 +61,7 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 30 | The same answer for a step that does name `%!data%` is taken | green | C# |
 | 48 | Row 29 with the block written as indented steps: refused the same | red: the indented block is taken | C# |
 | 49 | `add 1 and 2`, then `write out "b"`, where the first answer leaves the second step out: the retry asks for both, and the writer is told why the first is refused | red: step 0 is refused after the last round, and the goal is saved broken | C# |
-| 60 | `add %price% and %tax%`, where the second answer sets `%price%`: the decider is asked whether the step changes `%price%`, and the step is refused on a no. `divide %price% by 2` is asked the same, and taken on a yes | | C# |
+| 60 | `add %price% and %tax%`, where the second answer sets `%price%`: the decider is asked whether the step changes `%price%`, and the step is refused on a no. `divide %price% by 2` is asked the same, and taken on a yes | red: the decider isn't asked | C# |
 | 31 | `%!data%` in the second action of a block is taken | green | C# |
 | 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | refusals red; the taken ones green | C# |
 | 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is asked of the decider, and taken when it says yes | red: `your answer writes "NotFound"` | C# |

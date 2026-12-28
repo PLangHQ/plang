@@ -156,17 +156,36 @@ public class DataBuildTests : RefusedAnswerBuildTests
         await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
     }
 
-    // the decider picked no variable.set for the step: the refusal asks for one, so the answer that adds it is taken, and
-    // the decider isn't asked about it
+    // ── 60: the set the refusal asks for ──
+
+    // what the decider is asked about it, in the words of its template
+    private const string Changes = "to be different after the step";
+
+    // the decider picked no variable.set for the step: the refusal asks for one, so the decider is asked whether the step
+    // changes what that set writes
     [Test]
-    public async Task TheSetTheRefusalAsksFor_IsTaken_ThoughTheDeciderDidNotPickIt()
+    public async Task TheSetTheRefusalAsksFor_IsAskedOfTheDecider_AndTakenOnAYes()
     {
+        _yesTo = Changes;
+
         var taken = await Taken(["divide %price% by 2", "write out \"b\""], [Divide, Said], [Kept, Said]);
 
         await Assert.That(taken).IsFalse();
         await Assert.That(_written).IsEqualTo(2);
+        await Assert.That(_says.Any(says => says.Contains("`%price%` " + Changes))).IsTrue();
+        await Assert.That(Steps()![0]!["error"]).IsNull();
         await Assert.That(Steps()![0]!["code"]!.AsArray().Count).IsEqualTo(2);
-        await Assert.That(_asked.Any(ids => ids.Any(id => id.Contains("variable.set") && id.Contains('@')))).IsFalse();
+    }
+
+    // "add %price% and %tax%" changes neither: a second answer that sets one of them is refused
+    [Test]
+    public async Task ASetOfAVariableTheStepOnlyReads_IsAskedOfTheDecider_AndRefusedOnANo()
+    {
+        await Taken(["add %price% and %tax%", "write out \"b\""], ["math.add(A=%price%, B=%tax%)", Said],
+            ["math.add(A=%price%, B=%tax%); variable.set(Name=%price%, Value=%!data%)", Said]);
+
+        await Assert.That(_says.Any(says => says.Contains("`%price%` " + Changes))).IsTrue();
+        await Assert.That(Steps()![0]!["error"]).IsNotNull();
     }
 
     [Test]
