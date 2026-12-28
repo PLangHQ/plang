@@ -486,14 +486,16 @@ public class @this
     protected internal virtual void Delete(Place p, bool recursive)
     {
         using var folder = new Folder(this, p.Parent, p);
-        folder.Do(() =>
-        {
-            var at = folder[p];
-            // a link to a folder (a junction too) is removed as a folder is, alone: a file's delete refuses it on Windows
-            if (LinkAt(at) != null) { if (System.IO.Directory.Exists(at)) System.IO.Directory.Delete(at, recursive: false); else System.IO.File.Delete(at); }
-            else if (System.IO.File.Exists(at)) System.IO.File.Delete(at);
-            else System.IO.Directory.Delete(at, recursive);
-        });
+        folder.Do(() => Delete(folder[p], recursive));
+    }
+
+    // the delete, by the name the OS is handed
+    private void Delete(string at, bool recursive)
+    {
+        // a link to a folder (a junction too) is removed as a folder is, alone: a file's delete refuses it on Windows
+        if (LinkAt(at) != null) { if (System.IO.Directory.Exists(at)) System.IO.Directory.Delete(at, recursive: false); else System.IO.File.Delete(at); }
+        else if (System.IO.File.Exists(at)) System.IO.File.Delete(at);
+        else System.IO.Directory.Delete(at, recursive);
     }
 
     /// <summary>What the link at <paramref name="p"/> leads to, as it is written — the link itself read, never followed;
@@ -603,18 +605,47 @@ public class @this
             // the folder there is kept beside its place until the other is in it
             var kept = overwrite && System.IO.Directory.Exists(at) && System.IO.Directory.Exists(lands) ? into[Beside(to)] : null;
             if (kept != null) System.IO.Directory.Move(lands, kept);
-            try { await Move(from, folder, to, into, overwrite); }
+            global::app.type.item.path.@this? rest;
+            try { rest = await Move(from, folder, to, into, overwrite); }
             catch
             {
                 if (kept != null) System.IO.Directory.Move(kept, lands);
                 throw;
             }
             if (kept != null) System.IO.Directory.Delete(kept, recursive: true);
+            // the other is in its place, so the move is done whatever is left of where it was
+            if (rest != null)
+                throw new System.IO.IOException($"it is moved, but something came to where it was meanwhile, or can't be taken away: that is in '{Written(rest)}'");
         }));
     }
 
-    // The move, each end's folder held.
-    private async Task Move(Place from, Folder folder, Place to, Folder into, bool overwrite)
+    // a location as a step writes it
+    private string Written(global::app.type.item.path.@this at) => Relative((file.@this)at).Raw;
+
+    // Takes away the folder at, which stood at to when its entries were named: only what is on the list, children first,
+    // each alone with its own folder held where it is by now, a link as the link. False when something is left, which stays:
+    // an entry not on the list, what is in a folder that is a link by now, or what the OS refuses.
+    private bool Take(global::app.type.item.path.@this at, Place to, IReadOnlyList<Place> entries)
+    {
+        try
+        {
+            foreach (var entry in entries.Reverse())
+            {
+                var under = new file.@this(at.Absolute + entry.Absolute[to.Absolute.Length..], to.Type);
+                using var folder = new Folder(this, under.Parent, to);
+                Delete(folder[under], recursive: false);
+            }
+            return true;
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or global::app.error.AppException)
+        {
+            return false;
+        }
+    }
+
+    // The move, each end's folder held. It answers where the rest of from is when not all of it could be taken away once it
+    // was at to; one that throws has nothing at to.
+    private async Task<global::app.type.item.path.@this?> Move(Place from, Folder folder, Place to, Folder into, bool overwrite)
     {
         var (at, lands) = (folder[from], into[to]);
         var isFile = System.IO.File.Exists(at);
@@ -622,42 +653,48 @@ public class @this
         if (!OperatingSystem.IsLinux())
         {
             if (isFile) System.IO.File.Move(at, lands, overwrite); else System.IO.Directory.Move(at, lands);
-            return;
+            return null;
         }
         // a folder, and a link to one or to nothing, goes where nothing is
         overwrite &= isFile;
-        if (folder.Move(from, into, to, overwrite)) return;
+        if (folder.Move(from, into, to, overwrite)) return null;
         // made on the other disk, then taken away here; .NET's own way there opens by name, through a link
         if (!isFile && link == null)
         {
-            if (to.IsUnder(from).Value) throw new System.IO.IOException($"'{from.Absolute}' can't be moved into itself.");
-            if (System.IO.Directory.Exists(lands) || System.IO.File.Exists(lands) || LinkAt(lands) != null) throw new System.IO.IOException($"'{to.Absolute}' already exists.");
-            // out of its place in one step, so it is gone from there whole or not at all
-            var moved = folder[Beside(from)];
+            if (to.IsUnder(from).Value) throw new System.IO.IOException($"'{from.Written.Raw}' can't be moved into itself.");
+            if (System.IO.Directory.Exists(lands) || System.IO.File.Exists(lands) || LinkAt(lands) != null) throw new System.IO.IOException($"'{to.Written.Raw}' already exists.");
+            var moved = Beside(from);
+            List<Place> made = [];
             try
             {
-                await Copy(from, to);
-                System.IO.Directory.Move(at, moved);
+                await Copy(from, to, made);
+                // out of its place in one step, so it is gone from there whole or not at all
+                System.IO.Directory.Move(at, folder[moved]);
             }
-            catch
+            catch (System.Exception failed)
             {
-                if (System.IO.Directory.Exists(lands)) System.IO.Directory.Delete(lands, recursive: true);
-                throw;
+                if (made.Count == 0) throw;
+                // what was copied is out of the way in one step too, and only that is taken away
+                var part = Beside(to);
+                System.IO.Directory.Move(lands, into[part]);
+                if (Take(part, to, made)) throw;
+                throw new System.IO.IOException($"{failed.Message}; what couldn't be taken away of its copy is in '{Written(part)}'", failed);
             }
-            System.IO.Directory.Delete(moved, recursive: true);
-            return;
+            return Take(moved, to, made) ? null : moved;
         }
         if (overwrite && LinkAt(lands) != null) System.IO.File.Delete(lands);
         if (link == null) await Copy(from, to, overwrite);
         else if (overwrite) Link(to, link);
         else System.IO.File.CreateSymbolicLink(lands, link);
         System.IO.File.Delete(at);
+        return null;
     }
 
     // A folder copied whole to where nothing is, each folder in it with who may read, write and run it and when it was
-    // written, and each link as the link. Linux only.
+    // written, and each link as the link: what is made there is put on the list as it is, a folder before what it holds.
+    // Linux only.
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
-    private async Task Copy(Place from, Place to)
+    private async Task Copy(Place from, Place to, List<Place> made)
     {
         System.IO.UnixFileMode mode;
         DateTime written;
@@ -667,6 +704,7 @@ public class @this
             written = System.IO.Directory.GetLastWriteTimeUtc(held.At);
         }
         Create(to);
+        made.Add(to);
         // as closed as the one it is from before anything is in it, and open to its owner until all is
         Mode(to, mode | System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite | System.IO.UnixFileMode.UserExecute);
         foreach (var entry in List(from, "*", recursive: false))
@@ -674,14 +712,19 @@ public class @this
             // what neither folder's yes covers (an app's stores) goes nowhere with it
             if (from.Under(entry, this) is not { } source
                 || to.Under(new file.@this(PathHelper.Combine(to.Absolute, PathHelper.GetFileName(entry.Absolute)), to.Type), this) is not { } target)
-                throw new System.IO.IOException($"'{entry}' can't be moved with the folder it is in.");
+                throw new System.IO.IOException($"'{Written(entry)}' can't be moved with the folder it is in.");
+            if (Link(entry) == null && IsFolder(entry))
+            {
+                await Copy(source, target, made);
+                continue;
+            }
             if (Link(entry) is { } link) Link(target, link);
-            else if (IsFolder(entry)) await Copy(source, target);
             else await Copy(source, target, overwrite: false);
+            made.Add(target);
         }
         Mode(to, mode);
-        using var made = new Folder(this, to, to);
-        System.IO.Directory.SetLastWriteTimeUtc(made.At, written);
+        using var folder = new Folder(this, to, to);
+        System.IO.Directory.SetLastWriteTimeUtc(folder.At, written);
     }
 
     /// <summary>Copies the file, with who may read, write and run it and when it was written.</summary>
@@ -702,7 +745,13 @@ public class @this
             Access = System.IO.FileAccess.Write, Share = System.IO.FileShare.None, BufferSize = 0, UnixCreateMode = mode
         });
         Empty(target);
-        await source.CopyToAsync(target);
+        try { await source.CopyToAsync(target); }
+        catch when (!overwrite)
+        {
+            // the part of it that this made
+            Delete(to, recursive: false);
+            throw;
+        }
         if (IsDevice(from) || IsDevice(to)) return;
         try
         {
