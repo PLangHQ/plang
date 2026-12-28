@@ -4,11 +4,11 @@ namespace app.channel.type.goal;
 
 /// <summary>
 /// Concrete goal-backed channel. It holds a <c>goal.call</c> action; WriteAsync runs that call with
-/// the written Data as its argument (<c>%message%</c> inside the goal) — the call runs as itself,
+/// the written value as the goal's first <c>%!data%</c> — the call runs as itself,
 /// so its own arguments and modifiers apply. Returns the call's result Data.
 ///
 /// Recursion rule: while the goal body is running on the current async context, the channel is not
-/// <see cref="Available"/> and the registry's <c>Get</c> finds no channel under its name. A body like <c>- write out %message%</c> on a channel
+/// <see cref="Available"/> and the registry's <c>Get</c> finds no channel under its name. A body like <c>- write out %!data%</c> on a channel
 /// named <c>"output"</c> can't loop back into itself; sibling and late-registered
 /// channels stay visible.
 /// </summary>
@@ -57,12 +57,6 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
 
     /// <summary>The goal this channel runs for each write — a <c>goal.call</c> action.</summary>
     public global::app.goal.step.action.@this Goal { get; }
-
-    /// <summary>The argument the written value reaches the goal as: <c>%message%</c>.</summary>
-    private const string MessageName = "message";
-
-    /// <summary>Beside a written failure, where it failed: <c>%where.goal%</c>, <c>%where.step%</c>.</summary>
-    private const string WhereName = "where";
 
     private readonly AsyncLocal<bool> _executing = new();
 
@@ -130,32 +124,23 @@ public class @this : global::app.channel.type.session.@this, global::app.type.it
     // The goal run for one write, in the context the channel's actor runs it in.
     private async Task<global::app.data.@this> Call(global::app.data.@this data, global::app.actor.context.@this context)
     {
-        // The written value is the call's argument %message% — bound as goal.call binds its own
-        // arguments, in a frame that ends with the run. (%!data% is the action before's
-        // result; the call's own run replaces it before the goal's first step reads it.)
-        // read where it is written, in the writer's step: a template renders there, with the writer's variables. A
-        // failure written here (an error channel's message) had failed before: its error is the message
-        // (%message.message%, %message.key%), never this write's own failure; a value that fails as it is read is.
+        // The written value is the goal's %!data% as it starts, in a frame that ends with the run: the writer's own is
+        // left as it was. It is read where it is written, in the writer's step: a template renders there, with the
+        // writer's variables. A failure written here (an error channel's message) had failed before: its error is the
+        // message (%!data.message%, %!data.key%, where it failed %!data.goal.name%, %!data.step.text%), never this
+        // write's own failure; a value that fails as it is read is.
         var failed = data.Error;
         var value = await data.Settle();
         if (failed == null && !value.Success) return value;
         var message = failed != null
-            ? new data.@this(MessageName, failed, context: context)
-            : new data.@this(MessageName, value.Peek(), value.Type, context: context);
-        var bound = new List<global::app.data.@this> { message };
-        // a failure's place beside it — %where.goal%, %where.step% — the frame it failed in
-        if (failed is { } error && (error.Goal ?? error.Step?.Goal) is { } goal)
-            bound.Add(new global::app.data.@this(WhereName, global::app.type.item.@this.Create(new Dictionary<string, object?>
-            {
-                ["goal"] = goal.Name,
-                ["step"] = error.Step?.Text,
-            }, context), context: context));
+            ? new data.@this("!data", failed, context: context)
+            : new data.@this("!data", value.Peek(), value.Type, context: context);
 
         var prev = _executing.Value;
         _executing.Value = true;
         try
         {
-            await using (context.call.Push(bound, await context.call.Setting())) return await Goal.Start(context);
+            await using (context.call.Push([message], await context.call.Setting())) return await Goal.Start(context);
         }
         catch (AppException ex)
         {

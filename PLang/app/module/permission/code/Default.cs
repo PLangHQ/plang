@@ -129,15 +129,17 @@ public sealed class Default : IPermission
             var goal = await holder.goal.list.Find(Handler);
             if (!goal.Success) return goal;
             using var asking = system.Context.Child(system, context.CancellationToken);
+            var asked = new global::app.type.item.dict.@this(holder.type.list[typeof(global::app.type.item.dict.@this)])
+                .Set(asking.Ok(identity).Copy("identity")).Set(path.Copy("path")).Set(verb.Copy("verb"))
+                // where the asking app is, which it can't choose as it does its name: the whole place, never the / it is
+                // to itself
+                .Set(asking.Ok<global::app.type.item.path.@this>(context.App.filesystem.root.Full).Copy("folder"));
+            // the goal reads what is asked by name, and whole as its first %!data%
+            await using var frame = asking.call.Push([asking.Ok(asked).Copy("!data")], await asking.call.Setting());
             var given = await new global::app.goal.step.action.composed.@this(new global::app.module.goal.Call(asking)
             {
                 Name = goal,
-                Parameter = new global::app.type.item.list.@this(
-                    new List<global::app.data.@this> { asking.Ok(identity).Copy("identity"), path.Copy("path"), verb.Copy("verb"),
-                        // where the asking app is, which it can't choose as it does its name: the whole place, never
-                        // the / it is to itself
-                        asking.Ok<global::app.type.item.path.@this>(context.App.filesystem.root.Full).Copy("folder") },
-                    holder.type.list["list"]),
+                Parameter = new global::app.type.item.list.@this(asked.Entries(asking).ToList(), holder.type.list["list"]),
             }, asking).Start(asking);
             if (!given.Success) return given;
             return await Keep(given.As<global::app.type.item.path.@this>(), context);

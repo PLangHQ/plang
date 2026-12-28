@@ -376,7 +376,10 @@ public partial class @this
         catch (global::app.error.AppException ex) { return context.Error(ex.Error); }
         catch (System.OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled(context)); }
         // its steps, a return made in them ending as the frame counts it down
-        var answer = await on.before.Start(this, context);
+        // what is bound before it is handed what it was called with: a dict, empty when that was nothing
+        var answer = on.before.Count == 0 ? null : await on.before.Start(this, context, context.Ok(
+            (parameters ?? []).Aggregate(new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]),
+                (sent, parameter) => sent.Set(parameter))));
         var result = answer is { Success: false } or { Handled: true } ? answer : frame.Leave(await Step.Start(context));
         return await on.after.Start(this, result, context);
     }

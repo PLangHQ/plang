@@ -3,10 +3,12 @@ namespace app.@event.call;
 /// <summary>
 /// An event a program made (<c>on.event</c>): it holds the <c>on.event</c> action that bound it, and runs that action's
 /// <c>Action</c> (a goal call) when its moment comes. The call reads <c>%!event%</c> — the running event, with
-/// <c>!item</c> (what it ran for) and <c>!data</c> (the value so far; a failure is <c>%!error%</c>) — held on the frame
-/// the moment came in for exactly as long as the call runs: gone when it returns, each parallel run (its own frame) sees
-/// its own, and a nested event's call its own. No frame (a C#-only run): no <c>%!event%</c>. A snapshot keeps it: it
-/// writes whose it is and the action that bound it, and is made again from that.
+/// <c>!item</c> (what it ran for) and <c>!data</c> (what came in; a failure is <c>%!error%</c>) — and a <c>%!data%</c> of
+/// its own, first what came in: an action's properties or what a goal was called with (a dict of them), the step, the
+/// value on its way in, or after the moment its answer. Both are held on a frame that lives for exactly as long as the
+/// call runs: gone when it returns, each parallel run sees its own, a nested event's call its own, and the program's
+/// <c>%!data%</c> is as it was. A snapshot keeps the event: it writes whose it is and the action that bound it, and is
+/// made again from that.
 /// </summary>
 public sealed class @this : global::app.@event.@this
 {
@@ -82,12 +84,11 @@ public sealed class @this : global::app.@event.@this
         running.Properties.Set("item", item);
         running.Properties.Set("data", result.Peek());
 
-        var frame = context.call.Current;
-        if (frame == null) return await composed.Start(context);
-        var outer = frame.Event;
+        // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers
+        var came = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
+        await using var frame = context.call.Push([came], await context.call.Setting());
         frame.Event = running;
-        try { return await composed.Start(context); }
-        finally { frame.Event = outer; }
+        return await composed.Start(context);
     }
 
     /// <summary>It writes whose it is, the action that bound it and whether a sub app takes it in: <c>{actor, action,
