@@ -32,21 +32,50 @@
       "plan": ".bot/read-memory/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/loop/foreach.cs"],
+          "paths": [
+            "PLang/app/module/loop/foreach.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "The loop holds each item's answer to its end; one that went well answers of the loop's context"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/file/ReadIsLetGoTests.cs", "PLang.Tests/Modules/App/Modules/loop/ForeachChainTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/file/ReadIsLetGoTests.cs",
+            "PLang.Tests/Modules/App/Modules/loop/ForeachChainTests.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "Counted while one item still runs, seen red; a guard for a failing item"
         }
       ],
-      "after": { "status": "built", "health": "The tests around it are green; no full gate run" }
+      "after": {
+        "status": "built",
+        "health": "The tests around it are green; no full gate run"
+      }
+    },
+    {
+      "id": "ac6b73a9-eb7c-4287-af9c-8d0461c13bb3",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T18:15:40Z",
+      "timestamp_end": "2026-12-28T18:15:40Z",
+      "intent": "Document read-memory",
+      "plan": ".bot/read-memory/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
     }
   ]
 }
