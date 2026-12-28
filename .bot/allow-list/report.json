@@ -98,6 +98,28 @@
         "status": "pass",
         "notes": "not built or run"
       }
+    },
+    {
+      "id": "e2d7cdcc-34db-439a-a7b0-65370950813e",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T18:50:05Z",
+      "timestamp_end": "2026-12-28T18:50:05Z",
+      "intent": "allow-list: full gate and developer cases",
+      "plan": ".bot/allow-list/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/allow-list/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, live llm, three apps"
+        }
+      ],
+      "after": {
+        "status": "FAIL"
+      }
     }
   ]
 }

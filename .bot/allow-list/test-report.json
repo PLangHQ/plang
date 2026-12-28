@@ -1,0 +1,42 @@
+{
+  "tester": "tester",
+  "branch": "allow-list",
+  "timestamp": "2026-12-28T18:50:05Z",
+  "tested_version": "v1",
+  "test_run": {
+    "csharp": {
+      "total": 11126,
+      "failed": 10
+    },
+    "plang": {
+      "total": 443,
+      "passed": 442,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "findings": [
+    {
+      "id": 1,
+      "severity": "critical",
+      "type": "missing-coverage",
+      "test_file": "PLang.Tests/Modules/App/Modules/sensitive/SensitiveLeavingTests.cs",
+      "code_file": "PLang/app/module/goal/call.cs",
+      "issue": "6 tests that call by variable now stop with AllowMissing",
+      "impact": "red gate",
+      "suggestion": "add allow or rule the case"
+    },
+    {
+      "id": 2,
+      "severity": "major",
+      "type": "edge-case",
+      "test_file": "PLang.Tests/Runtime/App/Context/ItemsHoldNoContextTests.cs",
+      "code_file": "PLang/app/goal/pattern/this.cs",
+      "issue": "goal.pattern declares a context field",
+      "impact": "breaks the rule that no item holds context",
+      "suggestion": "take the context per call"
+    }
+  ],
+  "verdict": "needs-fixes",
+  "summary": "8 new reds; developer cases hold."
+}
