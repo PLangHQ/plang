@@ -22,7 +22,7 @@ public sealed partial class @this
             // the next action that runs takes the answer when it reads %!data%, whole, by member or by index; after it,
             // %!data% is its own. A clause runs in its action's turn and leaves %!data% as it is.
             var next = chain.Skip(a + 1).FirstOrDefault(after => after is not clause.@this);
-            var read = next == null ? taken : ReadsData(next);
+            var read = next == null ? taken : Data(next).Any();
             // a body taken ends this chain, so its answer is this chain's
             foreach (var body in action.Child.Items()) await body.Code.Route(body, context, taken);
             foreach (var property in action.Property)
@@ -44,15 +44,13 @@ public sealed partial class @this
             // the action (keep.Anchor).
             Insert(IndexOf(action) + 1, (@this)set.Peek()!);
         }
-
-        bool ReadsData(Action action) => Data(action).Any();
     }
 
     /// <summary>Each <c>%!data%</c> read by the first action of a block in this chain (a condition's body, a recovery,
     /// what a loop runs for each item): nothing in the block has answered yet, so it holds what came before the block.
     /// What belongs to the action before it is not a block's first: a keep after a loop keeps the loop's answer.</summary>
     /// <param name="block">Whether this chain is itself a block.</param>
-    internal IEnumerable<global::app.type.item.variable.@this> Unanswered(bool block = false)
+    internal IEnumerable<global::app.type.item.variable.@this> Unanswered(bool block)
     {
         Action? before = null;
         foreach (var action in Items())
@@ -75,7 +73,7 @@ public sealed partial class @this
     /// answer is used by the next action that runs, when that reads <c>%!data%</c> or calls a goal (which may read it),
     /// and by an <c>on.error</c> of its own, which is after its failure.</summary>
     /// <param name="used">Whether what runs after this chain uses its last answer (<see cref="Uses"/>).</param>
-    internal IEnumerable<Action> Unused(bool used, actor.context.@this context)
+    internal IEnumerable<Action> Unused(bool used)
     {
         var chain = Items().ToList();
         for (var at = 0; at < chain.Count; at++)
@@ -88,21 +86,17 @@ public sealed partial class @this
 
             var body = action.Child.Items().ToList();
             for (var step = 0; step < body.Count; step++)
-                foreach (var unused in body[step].Code.Unused(step + 1 < body.Count ? body[step + 1].Code.Uses() : taken, context))
+                foreach (var unused in body[step].Code.Unused(step + 1 < body.Count ? body[step + 1].Code.Uses() : taken))
                     yield return unused;
             // a recovery's answer is its action's
             foreach (var property in action.Property)
                 if (property.Value is @this recovery)
-                    foreach (var unused in recovery.Unused(taken, context)) yield return unused;
+                    foreach (var unused in recovery.Unused(taken)) yield return unused;
 
+            // a clause that takes a Recovery answers its action's failure
             if (!taken && action.Module?[action.Name]?.IsCalculation == true
-                && !after.TakeWhile(a => a is clause.@this).Any(clause => Recovers(clause, action))) yield return action;
+                && !after.TakeWhile(a => a is clause.@this).Any(a => a.Module?[a.Name]?.Property["Recovery"] != null)) yield return action;
         }
-
-        // whether a clause answers its action's failure
-        bool Recovers(Action clause, Action action)
-            => clause.Module.Create(clause.Name, context) is global::app.module.IClause handler
-               && handler.Event(clause, action, "error", global::app.@event.When.before) != null;
     }
 
     /// <summary>Whether this chain uses the answer of what ran before it: its first action reads <c>%!data%</c>, or calls a

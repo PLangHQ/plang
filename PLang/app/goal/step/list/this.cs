@@ -206,16 +206,17 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
             var declined = await step.Scope(scratch);
             if (step.Code.Count == 0) return;
             declined.ForEach(cause => Refuse(i, cause));
-            // the step after it is answered now: what this one calculates may be used by nothing any more
-            if (read.ContainsKey(i + 1)) Unused(i, step.Code);
+            // the step after it is answered now, or still open: what this one calculates may be used by nothing any more
+            if (i + 1 < CountRaw && (read.ContainsKey(i + 1) || this[i + 1].Code.Count == 0)) Unused(i, step.Code);
         }
 
-        // Refuses each calculation in step i's code whose answer nothing uses. A goal's last step answers its caller, and
-        // a next step with no code yet can't be asked.
+        // Refuses each calculation in step i's code whose answer nothing uses. A goal's last step answers its caller. A
+        // next step with no code uses nothing yet, so the two are asked again together: once that one is answered, the
+        // writer may not be asked about this one any more.
         void Unused(int i, global::app.goal.step.action.list.@this code)
         {
             var next = i + 1 < CountRaw ? read.GetValueOrDefault(i + 1) ?? this[i + 1].Code : null;
-            foreach (var action in code.Unused(used: next is not { CountRaw: > 0 } || next.Uses(), check))
+            foreach (var action in code.Unused(used: next == null || next.Uses()))
                 Refuse(i, new global::app.error.@this(
                     $"what {action.Module.Name}.{action.Name} answers is used by nothing: a step that changes a variable, or says where the answer goes, "
                     + "keeps it with a variable.set(Name=…, Value=%!data%) right after it. Never set a variable the step only reads", "AnswerUnused", 400));
