@@ -318,16 +318,6 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     public bool Polymorphic => kind.IsEmpty && !Strict
         && string.Equals(Name, "item", System.StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The type-system value factory: a raw CLR value → its plang value (the one
-    /// owner of "what plang type is this"). The CLR→plang family map lives HERE in
-    /// the type system, not on Data — Data only USES it. null→the null citizen, an
-    /// already-plang value passes through, a sequence of values narrows to a native
-    /// list, a foreign container narrows to list/dict, a scalar borns to its family
-    /// wrapper (via <c>convert.OwnerOf</c>), an enum→choice, anything unowned rides
-    /// as the <c>item</c> apex. A TYPE-SYSTEM concern, not serialization — json
-    /// converts its own tokens then calls here for the leaves.
-    /// </summary>
     // The bound birth thunk, closed on first use — a non-ICreate entity (primitive/host name) binds the decline, so the
     // collection perimeter falls to the next rung.
     private System.Func<object?, @this, global::app.data.@this, item.@this?>? _lift;
@@ -547,30 +537,22 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         // A built leaf (text/number/… carrying its raw):
         if (raw is item.@this leaf)
         {
-            // Already this type → hold; a kindless leaf declared a kind is made into this type by its own Create,
-            // handed this declaration (its courier re-births a value of its class holding it).
-            var minted = leaf.Type;
-            if (string.Equals(Name, minted.Name, System.StringComparison.OrdinalIgnoreCase))
-            {
-                if (kind.IsEmpty || !minted.kind.IsEmpty) return leaf;
-                var data = new global::app.data.@this("", context: context);
-                if (Make(leaf, data) is { } value) return value;
-                if (data.Error != null) throw Failed(data.Error);
-                return leaf;
-            }
+            // Already this type, of this kind (or none asked for) → hold.
+            if (Same(leaf.Type)) return leaf;
             // The value's type history already contains this type (an image born from a path
             // satisfies a path slot) → hold it, don't downgrade.
             if (leaf.Is(this)) return leaf;
-            // A different type → re-typed EAGERLY via the family courier, handed the leaf whole (kind-aware
-            // build — path parses a text, number parses a token, binary takes a text's bytes). A decline lands
-            // its reason on the carrier's Error — this door is the throw boundary (rides MaterializeFailed).
+            // A different type, or this type of another kind → made EAGERLY via the family courier, handed the leaf whole
+            // and this declaration (kind-aware build — path parses a text, number parses a token, binary takes a text's
+            // bytes, a text is born again holding its new kind). A decline lands its reason on the carrier's Error — this
+            // door is the throw boundary (rides MaterializeFailed).
             var carrier = new global::app.data.@this("", context: context);
             if (Make(leaf, carrier) is { } instance) return instance;
             if (carrier.Error != null) throw Failed(carrier.Error);
             // Nothing in this type builds it from that value (`set %x% as dict = "hello"`): the type refuses the
             // conversion, as its own answer.
             throw Failed(new global::app.error.@this(
-                $"cannot make a '{Name}' from a {leaf.Type.Name} value", "TypeConversionFailed", 400));
+                $"cannot make a '{(kind.IsEmpty ? Name : ToString())}' from a {leaf.Type.Name} value", "TypeConversionFailed", 400));
         }
 
         // A raw CLR scalar (int, DateOnly, …) → born through THIS family's own lift, then refine to the

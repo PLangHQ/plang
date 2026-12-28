@@ -39,6 +39,8 @@ Store a value in a variable.
 - validate %data% as createUser.schema.json
 ```
 
+A kind named with `as` is the kind the value gets (`set %price% = 3.10 as decimal`), or the step stops: see [math](math.md#type-preservation).
+
 `validate %data% as …` is the same as `set %data% = %data% as …`. A later write is checked too: with `%form%` a createUser whose schema asks for an age of at least 18, `set %form.age% = 12` stops and `%form%` is as it was. What a schema is: [schema](../../Documentation/v0.2/schema.md).
 
 **Parameters:**

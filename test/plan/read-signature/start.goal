@@ -1,0 +1,9 @@
+/ read-signature: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/read-signature/architect/plan/start.md.
+Start
+/ a signed file just read says who signed it, before anything has used it
+- call /plan/read-signature/app/type/file/AFileJustRead_SaysWhoSignedIt
+/ a copy of it says the same
+- call /plan/read-signature/app/type/file/ACopyOfAFileJustRead_SaysWhoSignedIt
+/ a value changed right after the read names nobody
+- call /plan/read-signature/app/type/file/AChangedFile_NamesNobody

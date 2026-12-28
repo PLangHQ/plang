@@ -15,6 +15,20 @@ public class @this : global::app.goal.step.action.@this
     internal override global::app.goal.step.action.@this Program(global::app.goal.step.@this? step)
         => new @this(Module.App.type.list) { Module = Module, Name = Name, Step = step };
 
+    /// <summary>What it runs for each item, as the chain it stands in — a step's, a condition's body, a recovery — says
+    /// the first time it is asked: at the loop's first run, when a build has put in the last of the chain's
+    /// actions.</summary>
+    internal override global::app.goal.step.action.list.@this? Body => _body ??= _code?.Body(this);
+    private global::app.goal.step.action.list.@this? _body;
+    private global::app.goal.step.action.list.@this? _code;
+
+    /// <summary>Takes <paramref name="code"/>, the chain it stands in.</summary>
+    internal override void Attach(global::app.goal.step.action.@this? before, global::app.goal.step.action.list.@this code)
+    {
+        _code = code;
+        _body = null;
+    }
+
     /// <summary>What follows a loop runs once for each item, so perhaps never.</summary>
     internal override bool IsGate => true;
 

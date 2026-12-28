@@ -13,8 +13,8 @@ namespace app.type.item.number;
 /// (<c>BigInteger</c> for integers, <c>double</c> for binary floats,
 /// <c>decimal</c> for base-10), then narrows the result to the smallest kind
 /// that fits — so <c>3000000000u + 2000000000u</c> lands as <c>5000000000</c>
-/// (a <c>long</c>) rather than wrapping. <c>double ⊕ decimal</c> requires an
-/// explicit precision choice (see <see cref="Precision"/>).</para>
+/// (a <c>long</c>) rather than wrapping. <c>double ⊕ decimal</c> is a decimal
+/// unless the calculation says otherwise (see <see cref="Precision"/>).</para>
 ///
 /// <para>Storage is a single boxed CLR numeric (<see cref="BoxedValue"/>) — no
 /// tagged union, and a float stays a float.</para>
@@ -27,8 +27,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     /// <summary>The storage kind — its type's kind (<c>{number, int}</c>'s <c>int</c>): stateless behavior the value
     /// asks, so <c>Write</c>/arithmetic never look it up.</summary>
-    // One narrowing, kept for the kind's arithmetic (precision, the climb) — it goes with the kinds item, where
-    // number's kinds become the app's registered kinds.
     public kind.@this Kind => (kind.@this)Type.kind;
 
     // The operator's birth (the 15 CLR lifts, Parse with no type in hand, a kind's Create/Read, a result whose kind
@@ -81,8 +79,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         }
         return default;
     }
-
-    /// <summary>Catalog example — read via reflection by the schema builder.</summary>
 
     /// <summary>Catalog shape — number's wire form is a string-shaped scalar.</summary>
     public static string Shape => "string";
@@ -166,7 +162,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         var asked = (type ?? data.Type).kind;
         var named = asked is { IsEmpty: false } k ? k.Name : null;
         // Pass-through — a number already of the declared kind (or with none declared) rides out as it is.
-        if (raw is @this same && (named is null || string.Equals(same.Kind.Name, named, System.StringComparison.OrdinalIgnoreCase)))
+        if (raw is @this same && (named is null || same.Kind.Names(named)))
             return same;
         if (named is not null)
         {
@@ -198,7 +194,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
                 data.Fail(e.Error);
                 return null;
             }
-            catch (System.Exception e) when (e is System.InvalidCastException or System.FormatException or System.OverflowException)
+            catch (System.OverflowException e)
+            {
+                data.Fail(new global::app.error.@this($"{value} doesn't fit in a number of kind '{named}'", "NumberOutOfRange", 400) { Exception = e });
+                return null;
+            }
+            catch (System.Exception e) when (e is System.InvalidCastException or System.FormatException)
             {
                 data.Fail(new global::app.error.@this(e.Message, "NumberConversionFailed", 400) { Exception = e });
                 return null;
@@ -217,6 +218,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             : number;
     }
 
+    // The decimal the characters this number was read from say (a step's 3.10; the double they read as holds fewer
+    // digits); null when it was read from none, or a decimal can't hold what they say.
+    private decimal? Written
+    {
+        get
+        {
+            foreach (var prior in history.list)
+                if (decimal.TryParse(prior.RawText, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var written)) return written;
+            return null;
+        }
+    }
+
     /// <summary>The CLR exit door — number hands its own boxed backing; the
     /// tower's loss policy applies first: a fractional value narrowing to an
     /// integral target is an ERROR (state intent with math.round/floor), never
@@ -227,7 +241,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
              || target == typeof(byte) || target == typeof(sbyte) || target == typeof(uint)
              || target == typeof(ulong) || target == typeof(ushort) || target == typeof(BigInteger))
             && HasFraction) throw Fractional();
-        return ClrConvert(_value, target);
+        return target == typeof(decimal) || target == typeof(decimal?) ? ToDecimal() : ClrConvert(_value, target);
     }
 
     private bool HasFraction => Cat switch
@@ -295,12 +309,21 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         _ => double.IsNaN(AsDouble()) || double.IsInfinity(AsDouble()) ? throw NotFinite("long") : checked((long)AsDouble()),
     };
 
-    public decimal ToDecimal() => Cat switch
+    /// <summary>A decimal: of the characters the number was read from, when it is a double that has them, else of its value;
+    /// one no decimal holds (NaN, Infinity, too large) is refused.</summary>
+    public decimal ToDecimal()
     {
-        Category.Integer => (decimal)AsBigInteger(),
-        Category.Decimal => AsDecimal(),
-        _ => double.IsNaN(AsDouble()) || double.IsInfinity(AsDouble()) ? throw NotFinite("decimal") : (decimal)AsDouble(),
-    };
+        if (Cat == Category.BinaryFloat)
+        {
+            if (Written is { } written) return written;
+            if (!double.IsFinite(AsDouble())) throw NotFinite("decimal");
+        }
+        try { return AsDecimal(); }
+        catch (System.OverflowException ex)
+        {
+            throw new global::app.error.AppException($"number {ToString()} is too large for a decimal", ex, "NumberOutOfRange", 400);
+        }
+    }
 
     // NaN and ±Infinity have no integer or decimal form — the program's value, keyed.
     private global::app.error.AppException NotFinite(string target)

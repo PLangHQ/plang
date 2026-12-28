@@ -13,8 +13,8 @@ using PChoice = global::app.type.item.choice.@this<global::app.type.item.number.
 /// </summary>
 public static class NumberOps
 {
-    public static readonly (number.Overflow o, number.Precision p) Lenient = (number.Overflow.Promote, number.Precision.Error);
-    public static readonly (number.Overflow o, number.Precision p) Strict  = (number.Overflow.Throw,   number.Precision.Error);
+    public static readonly (number.Overflow o, number.Precision p) Lenient = (number.Overflow.Promote, number.Precision.Decimal);
+    public static readonly (number.Overflow o, number.Precision p) Strict  = (number.Overflow.Throw,   number.Precision.Decimal);
 
     public static number Add(number a, number b, (number.Overflow o, number.Precision p) x) => a.Add(b, (OChoice)x.o, (PChoice)x.p);
     public static number Subtract(number a, number b, (number.Overflow o, number.Precision p) x) => a.Subtract(b, (OChoice)x.o, (PChoice)x.p);

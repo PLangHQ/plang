@@ -183,7 +183,8 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         };
     }
 
-    // A list<action> slot (on.error's Recovery): each action read by this reader, born holding the step.
+    // A list<action> slot (on.error's Recovery): each action read by this reader, born holding the step. It is a chain as
+    // a step's code is, so its clauses and its loops are attached in it.
     private global::app.goal.step.action.list.@this Actions<TReader>(ref TReader reader)
         where TReader : global::app.type.format.IReader, allows ref struct
     {
@@ -192,6 +193,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
         while (reader.NextElement())
             if (Read(ref reader, null) is global::app.goal.step.action.@this action) actions.Add(action);
         reader.EndArray();
+        actions.Attach();
         return actions;
     }
 }

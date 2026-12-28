@@ -56,6 +56,8 @@ Because a clause belongs to a **single action**, two actions in the same step ge
     on error ignore
 ```
 
+What `on error` runs is a chain of actions like a step's own: a loop in it runs what follows it once for each item (`on error foreach %admins%, call Notify admin=%item%`), and a clause on one of its actions takes effect there, so an `on error` of its own answers that action's error.
+
 ### Match filters
 
 By default `on error` catches every error from the action. You can narrow the match by status code, key, or message substring:

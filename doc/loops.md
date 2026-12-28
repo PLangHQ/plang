@@ -33,6 +33,24 @@ AddUp
 
 (`test/module/loop/foreach/BodyWritesReachTheCaller.test.goal`, passes.)
 
+## An item that fails
+
+What follows the loop in its step runs once for each item, and never after the loop, however it ended. An item that fails stops the loop:
+
+```plang
+- foreach %orders%, call Ship order=%item%, on error call Noted
+```
+
+With three orders and the second failing, `Ship` runs for 1 and 2, `Noted` runs once, and that is all. `on error ignore` stops the loop the same way, and the next step runs.
+
+A `write to %result%` at the end of the step holds what the loop answered (`{count, complete}`), or what `Noted` answered when it took an error.
+
+A loop can also be what an `on error` runs. Here each admin is notified when `Pay` fails:
+
+```plang
+- call Pay, on error foreach %admins%, call Notify admin=%item%
+```
+
 ## A dict
 
 Each entry has a key and an item:

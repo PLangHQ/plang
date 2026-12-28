@@ -5,7 +5,8 @@ namespace app.type.item.variable.code;
 /// starting with <c>!</c> (<c>!cost</c>, <c>!type</c>, <c>!path</c>) reads the binding instead of
 /// the value's content: its Properties, then Data's own members, then the value's members, then the
 /// value's members that need the asker's context — whether <c>cost</c> is a Property is only known
-/// at run, so that order is this step's own lookup.
+/// at run, so that order is this step's own lookup. Who signed the value (<c>!signature</c>) is never a
+/// Property's to say, and isn't written.
 /// </summary>
 public sealed class Property : Hop
 {
@@ -19,6 +20,10 @@ public sealed class Property : Hop
     protected override System.Threading.Tasks.ValueTask Piece(global::app.type.format.IWriter writer) { writer.String(Name); return default; }
 
     internal bool IsBinding => Name.StartsWith('!');
+
+    // Whether it asks who signed the value (`!signature`).
+    private bool IsSignature => IsBinding
+        && Name.AsSpan(1).Equals(nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A member is the value's own content; a binding (<c>%x!context%</c>) reaches past the value into
     /// what holds it.</summary>
@@ -42,6 +47,8 @@ public sealed class Property : Hop
             return read;
         }
 
+        if (IsSignature) return await Signature(previous);
+
         var key = Name[1..];
         if (previous.Properties.ContainsKey(key))
             return new global::app.data.@this(key, previous.Properties[key], parent: previous);
@@ -59,6 +66,16 @@ public sealed class Property : Hop
         if (await previous.Peek().history.Fact(key, previous) is { } origin) return origin;
 
         return previous.Context?.NotFound(key) ?? context.NotFound(key);
+    }
+
+    // Who signed the value: the binding's own signature, else, for content nobody has used yet, the reference's to say.
+    // Never the properties, which came with the value from whoever sent it, nor what the value came from: a value
+    // changed since isn't what was signed.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Signature(global::app.data.@this previous)
+    {
+        var key = Name[1..];
+        if (previous.Signature == null && await previous.Peek().Fact(key, previous) is { } signature) return signature;
+        return new global::app.data.@this(key, previous.Signature, parent: previous);
     }
 
     /// <summary>A member's slot is the parent's child by that name, kept by the parent for the write; a <c>!</c> name's is
@@ -86,6 +103,9 @@ public sealed class Property : Hop
     {
         if (parent is null) return context.NotFound(Name);
         if (!IsBinding) return await Put(parent, Name, isIndex: false, value, context, binding, asked);
+        if (IsSignature)
+            return context.Error(new global::app.error.@this(
+                $"%{parent.Name}!signature% can't be written: only signing a value says who signed it (`sign %{parent.Name}%`)", "VariableNotWritable", 400));
         if (!parent.IsInitialized)
             return context.Error(new global::app.error.VariableNotFound(parent.Name));
 

@@ -340,8 +340,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public override System.Threading.Tasks.ValueTask<string> Debug(global::app.actor.context.@this context) => new($"\"{_value}\"");
 
     /// <summary>The CLR exit door — text hands its own backing string; the
-    /// shared converter (strict, loud on junk) carries it to the target.</summary>
-    internal override object? Clr(System.Type target) => ClrConvert(_value, target);
+    /// shared converter (strict, loud on junk) carries it to the target. A comma is
+    /// in no number: .NET drops it (<c>1,50</c> would be 150).</summary>
+    internal override object? Clr(System.Type target)
+    {
+        if (_value.Contains(',') && (System.Nullable.GetUnderlyingType(target) ?? target) is var number
+            && (number == typeof(decimal) || number == typeof(double) || number == typeof(float)))
+            throw new System.FormatException($"'{_value}' is no number: a number has no comma in it, and its decimal point is a dot (1.50).");
+        return ClrConvert(_value, target);
+    }
 
     // ---- Ops (the behavioral targets of the `is string` sweep) ----
 

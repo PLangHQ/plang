@@ -1,0 +1,9 @@
+/ a value changed right after the read isn't what was signed, so it names nobody
+AChangedFile_NamesNobody
+- set %order% = {"total": 5}
+- save %order% to 'changed.plang'
+- read file 'changed.plang', write to %config%
+- set %config.total% = 9
+- assert %config!signature% is null
+- assert %config.total% equals 9
+- delete file 'changed.plang'

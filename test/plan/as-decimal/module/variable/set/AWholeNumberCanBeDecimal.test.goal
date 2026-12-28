@@ -1,0 +1,3 @@
+AWholeNumberCanBeDecimal
+- set %amount% = 5 as decimal
+- assert %amount!type.kind.name% equals "decimal"

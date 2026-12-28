@@ -52,6 +52,8 @@ Check a signed value.
 
 A signed value that comes from outside (a `.plang` file, a request, an answer on a channel) is checked by the read that brings it, so a bad one fails that read and no variable is set: `DataHashMismatch` (the value changed), `SignatureInvalid` (the signature doesn't hold), `Expired`, or `NonceReplay` (the same signed thing arrived before). A value you hold has a signature that was checked; a change to the value drops it.
 
+`%x!signature%` only ever answers with the signature that was checked. A property named `signature` that came with the value is ignored, and `set %x!signature% = …` is an error: only signing a value says who signed it.
+
 A file read that is meant to see the same signed file again says so:
 
 ```plang
@@ -71,7 +73,7 @@ A file read that is meant to see the same signed file again says so:
 - `verify %kept%` checks the kept signature itself: that it hasn't ended, that it is over the value it holds, and that `%kept.identity%` made it. The signature of the file it was read from doesn't count. It fails with `Expired`, `DataHashMismatch` or `SignatureInvalid`, and can be asked as often as you like.
 - Before a `verify`, `%kept.identity%` is only a claim.
 - A yes says who signed it, not when it was sent or who gave it to you: anybody who has the kept signature can send it again. To limit that, sign with an end (`sign %data%, expires in 30 days`), or look at `%kept.created%`, the time it was signed, once `verify` has said yes.
-- There can be two signers at once. When a signed file or message holds a signature as its value, `verify %kept%` and `%kept.identity%` are about the signature inside, and `%kept!signature.identity%` is who signed the file or message around it. Ask for that one after `verify %kept%`: straight after a `read file`, before anything has used the value, it is empty. Use `.identity` for the one you kept.
+- There can be two signers at once. When a signed file or message holds a signature as its value, `verify %kept%` and `%kept.identity%` are about the signature inside, and `%kept!signature.identity%` is who signed the file or message around it. Use `.identity` for the one you kept.
 - `if %kept%` asks only whether there is one.
 - Two signatures are equal when they come from the same signing over the same content, so a copy with another value doesn't equal the original.
 

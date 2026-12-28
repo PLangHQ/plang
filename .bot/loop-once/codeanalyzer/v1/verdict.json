@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "a step's code written from formal is never attached, so its loop runs nothing per item and the actions run once after it" }

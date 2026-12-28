@@ -164,6 +164,8 @@ Two operators, two stores on the same Data. The Value-namespace and the Properti
 | `%x!key%`        | `x.Properties[key]`                            |
 | `%x!key.path%`   | `x.Properties[key]`, then dot-navigate within  |
 
+A `!` name with no such Property reads the Data's own members and then the value's facts. `!signature` is the exception: it is never read from Properties, which came with the value from whoever sent it, and it can't be written (`variable/code/Property.cs`). It is the signature the read checked; on a `file` or `url` nobody has used, asking decodes the content to answer it.
+
 ```plang
 - llm system "you are a translator", user "%text%", write to %resp%
 - log "translation: %resp.text%"           / Value.text
