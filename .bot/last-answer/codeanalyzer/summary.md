@@ -4,7 +4,7 @@
 
 **What this is:** `%!data%` becomes the last data given to the goal you're in. Plan: `.bot/last-answer/architect/plan/start.md`.
 
-**Verdict: PASS** on what has been read. `Tools/Bench` is still owed.
+**Verdict: PASS** on what has been read. `Tools/Bench` run at 67aaeae0b (`v1/bench.md`): nothing has grown.
 
 - Stage 1 finding 1 (options built for events that read nothing): closed by decision 25. A before event costs 176 bytes
   over an after event; a run with no event is unchanged.
@@ -23,7 +23,5 @@
 `v1/goal-frame.md`, `v1/options.md`, `v1/record.md`.
 
 **Still to do**
-- `Tools/Bench`, on the architect's word that the builder's runs are over and the machine is quiet, with a note in
-  `Tools/Bench/record.md` that the C# sweep now runs with server GC.
 - Not reviewed by me: 9191e669b (rebuilt `.pr`s), the docs commit 8da21f1d1, the test designer's later tests.
 - `Documentation/v0.2/io-channels.md:242` (`%message%`) is on docs' list.
