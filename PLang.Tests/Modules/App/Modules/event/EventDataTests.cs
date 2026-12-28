@@ -103,9 +103,10 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Stops(result, "%nme%");
     }
 
-    // C# breaking while the event's %!data% is made is the action's failure, as in its own run: its on error takes it
+    // an option the event's goal doesn't read isn't worked out for it: the goal runs, and C# breaking on the option is
+    // the action's own failure, taken by its on error
     [Test]
-    public async Task ACSharpFaultAsTheEventsDataIsMade_IsTakenByTheActionsOnError()
+    public async Task ACSharpFaultInAnOptionTheEventDoesNotRead_IsTheActionsOwn()
     {
         await Goal("Check", "output.write(Data=\"checked;\")");
         Listen();
@@ -114,7 +115,7 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Succeeds(Before("file.save", "Check"),
             "file.save(Path=\"/out.txt\", Value=%bad.part%); on.error(Recovery=[output.write(Data=%!error.message%)])");
 
-        await Assert.That(Output).Contains("made-up fault").And.DoesNotContain("checked;");
+        await Assert.That(Output).Contains("checked;").And.Contains("made-up fault");
         await Assert.That(Ctx.call.Audit.Any(error => error.Message.Contains("made-up fault"))).IsTrue();
     }
 

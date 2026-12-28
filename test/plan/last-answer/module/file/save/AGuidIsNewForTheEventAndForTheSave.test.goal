@@ -3,9 +3,10 @@ AGuidIsNewForTheEventAndForTheSave
 - before saving a file, call Check
 - save %GUID% to 'once.txt'
 - read file 'once.txt', write to %written%
+- set %file% = "saw %written%"
 - assert %written% contains "-"
 - assert %seen% contains "-"
-- assert %written% does not equal %seen%
+- assert %seen% does not equal %file%
 
 Check
-- set %seen% = %!data.value% as text
+- set %seen% = "saw %!data.value%"
