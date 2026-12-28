@@ -61,7 +61,8 @@ public sealed class OpenAi : ILlm
         var llm = await context.Setting.Get<global::app.module.llm.setting.@this>();
         var (answer, error) = app.Code.Get<IAnswer>();
         if (answer == null) return context.Error(error!);
-        var model = ((action.Model == null ? null : await action.Model.Value())?.ToString()) is { Length: >0 } __m ? __m : llm.Model.ToString();
+        var model = action.Model == null ? null : (await action.Model.Value())?.ToString();
+        if (string.IsNullOrEmpty(model)) model = llm.Model.ToString();
 
         // --- Validate ---
         // Message is there: the [IsNotNull] guard refused it before the run if a variable it holds held nothing. An empty

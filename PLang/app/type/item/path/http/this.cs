@@ -302,10 +302,10 @@ public sealed partial class @this : global::app.type.item.path.@this
     private async Task<data.@this<global::app.type.item.path.@this>> Post(HttpContent content, actor.context.@this context,
         bool holdsSecret = false)
         => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.write, context)).Use<global::app.type.item.path.@this>(_ =>
-            Send(HttpMethod.Post, content, resp => Task.FromResult(Taken(resp, context)), Verb.write, context, holdsSecret ? this : null)));
+            Send(HttpMethod.Post, content, resp => Task.FromResult(Answer(resp, context)), Verb.write, context, holdsSecret ? this : null)));
 
     // This location when the server took what it was asked, else its status.
-    private data.@this Taken(HttpResponseMessage resp, actor.context.@this context)
+    private data.@this Answer(HttpResponseMessage resp, actor.context.@this context)
         => resp.IsSuccessStatusCode ? context.Ok<global::app.type.item.path.@this>(this) : context.Error(MapStatus(resp.StatusCode));
 
     /// <summary>
@@ -353,7 +353,7 @@ public sealed partial class @this : global::app.type.item.path.@this
     /// </summary>
     public override async Task<data.@this<global::app.type.item.path.@this>> Delete(global::app.type.item.@bool.@this recursive, actor.context.@this context)
         => data.@this<global::app.type.item.path.@this>.From(await (await Authorize(Verb.delete, context)).Use<global::app.type.item.path.@this>(_ =>
-            Send(HttpMethod.Delete, content: null, resp => Task.FromResult(Taken(resp, context)), Verb.delete, context)));
+            Send(HttpMethod.Delete, content: null, resp => Task.FromResult(Answer(resp, context)), Verb.delete, context)));
 
     // --- HTTP plumbing -------------------------------------------------------
 

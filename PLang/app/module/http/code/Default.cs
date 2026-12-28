@@ -674,7 +674,7 @@ public sealed class Default : IHttp
                             "SSEBufferOverflow", 413);
 
                     await context.Actor.Channel.Report(context.Error(new ServiceError(
-                            $"SSE message exceeds maximum buffer size of {maxBufferSize / (1024 * 1024)}MB",
+                            $"SSE message exceeds maximum buffer size of {(global::app.type.item.size.@this.Create(maxBufferSize, context))}",
                             "SSEBufferOverflow", 413)));
                     dataBuffer.Clear();
                     continue;

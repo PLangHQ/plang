@@ -59,9 +59,17 @@ public class Default : ICrypto
 
         // The hash type reads its own text, in each form a digest is written in
         var written = await action.Hash.Value();
-        var read = action.Context.Ok();
-        if (global::app.module.crypto.type.hash.@this.Create(written is global::app.module.crypto.type.hash.@this ? written
-                : (global::app.type.item.text.@this)(written?.ToString() ?? ""), null, read) is not { } expected)
+        // holds the name the step gave the hash, for the error that says what it isn't
+        var read = new data.@this((await action.Hash.Follow(action.Context)).Name, context: action.Context);
+        if (written is not global::app.module.crypto.type.hash.@this)
+        {
+            try { written = (global::app.type.item.text.@this)(written == null ? "" : await written.Letters(action.Context)); }
+            catch (global::app.type.item.sensitive.InsideException secret)
+            {
+                return action.Context.Error<global::app.type.item.@bool.@this>(secret.Of(read.Name).Error);
+            }
+        }
+        if (global::app.module.crypto.type.hash.@this.Create(written, null, read) is not { } expected)
             return action.Context.Error<global::app.type.item.@bool.@this>(new ActionError(
                 "Hash is no digest: one is written as hex or base64, or <algorithm>:<digest> (sha256:<hex>)", "InvalidHash", 400)
                 { list = [read.Error!] });

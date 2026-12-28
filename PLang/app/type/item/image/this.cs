@@ -61,15 +61,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     // Imprinted strict-kind requirement (from `as image/<kind> strict`). When
     // set, the content must sniff to this kind the moment bytes are present —
-    // checked at the set for an already-loaded image, or at BytesAsync for a
-    // lazy path-backed one (which throws).
+    // checked at the set for an already-loaded image, or at Value for a lazy
+    // path-backed one, whose data then holds the error.
     private string? _requiredKind;
 
     /// <summary>
     /// The in-memory image bytes. For a path-backed image this is empty until
-    /// <see cref="BytesAsync"/> has loaded the content (the lazy load is async
+    /// <see cref="Value"/> has loaded the content (the lazy load is async
     /// because path reads pass through the actor permission gate — a sync getter
-    /// must not block on I/O). Use <see cref="BytesAsync"/> to load-then-read.
+    /// must not block on I/O).
     /// </summary>
     [global::app.Out, global::app.Store]
     public byte[] Bytes => _bytes ?? System.Array.Empty<byte>();
@@ -100,11 +100,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         await Value(loading);
         return loading.Error;
     }
-
-    /// <summary>
-    /// The image writes its bytes; each writer shows them in its own way. An image not read yet writes its
-    /// path.
-    /// </summary>
 
     /// <summary>
     /// Source path. Set for a path-backed image (content lazy-loads from here)
@@ -162,7 +157,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // The strict kind the bytes break, as the program's error; null when they match, nothing is required, or there
     // are none.
     private global::app.error.@this? Mismatch(byte[]? bytes)
-        => _requiredKind != null && bytes is { Length: > 0 } && ValidateKind(bytes, _requiredKind) is { ok: false } mismatch
+        => CheckStrictKind(bytes) is { ok: false } mismatch
         ? new global::app.error.@this(
             $"Strict kind mismatch: declared kind '{_requiredKind}'"
             + (mismatch.actualKind != null ? $" but content is '{mismatch.actualKind}'." : "."),
@@ -238,13 +233,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>
     /// Sniff the loaded bytes against the imprinted kind. Null when no strict
     /// kind was required or the bytes are not loaded yet (a lazy path-backed
-    /// image defers enforcement to <see cref="BytesAsync"/>).
+    /// image defers enforcement to <see cref="Value"/>).
     /// </summary>
-    public (bool ok, string? actualKind)? CheckStrictKind()
-    {
-        if (_requiredKind == null || _bytes == null || _bytes.Length == 0) return null;
-        return ValidateKind(_bytes, _requiredKind);
-    }
+    public (bool ok, string? actualKind)? CheckStrictKind() => CheckStrictKind(_bytes);
+
+    private (bool ok, string? actualKind)? CheckStrictKind(byte[]? bytes)
+        => _requiredKind == null || bytes is not { Length: > 0 } ? null : ValidateKind(bytes, _requiredKind);
 
     public override async System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
     {
