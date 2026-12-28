@@ -130,14 +130,46 @@ public class AllowListTests : variable.NeverSetFixture
         await Assert.That(up.Single()).Contains("Claude");
     }
 
+    // whoever sends the name can't learn which goals the app has: one that is there and one that isn't answer the same
     [Test]
-    public async Task AGoalMadeByAsGoal_NeedsTheList()
+    [Arguments("%name%")]
+    [Arguments("%!app.goal[%name%]%")]
+    public async Task ANameOffTheList_AnswersTheSame_WhetherItsGoalIsThereOrNot(string written)
     {
         await Target("/Target.goal", "ran");
+        await Target("/DeleteDatabase.goal", "ranDelete");
 
-        var result = await Run("variable.set(Name=%g%, Value=\"Target\", Type=\"goal\")", "goal.call(Name=%g%)");
+        foreach (var name in new[] { "DeleteDatabase", "NoSuchGoal" })
+        {
+            await Set("name", name);
+            var result = await Run($"goal.call(Name=\"{written}\", Allow=[\"Target\"])");
+            await Assert.That(result.Error?.Key).IsEqualTo("GoalNotAllowed").Because(Why(result));
+        }
+        await Assert.That(await IsSet("ranDelete")).IsFalse();
+    }
 
-        await Refused(result, "allow", "ran");
+    // a list names this app's goals, so it can't help here: the step says to write the parent's goal by name, with a list
+    // or without
+    [Test]
+    [Arguments("")]
+    [Arguments(", Allow=[\"Claude\"]")]
+    public async Task AParentsGoalPickedByAVariable_IsToldToWriteItsName(string list)
+    {
+        await Set("name", "Claude");
+
+        var result = await Run($"goal.call(Name=\"%!app.parent.goal[%name%]%\"{list})");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("ParentGoalNotWritten").Because(Why(result));
+        await Assert.That(Said(result.Error)).Contains("%!app.parent.goal[\"Claude\"]%");
+        await Assert.That(Said(result.Error)).DoesNotContain("add `allow`");
+    }
+
+    [Test]
+    public async Task AGoalHeldInAVariable_NeedsTheList()
+    {
+        await Ctx.Variable.Set("g", await Target("/Target.goal", "ran"));
+
+        await Refused(await Run("goal.call(Name=%g%)"), "allow", "ran");
     }
 
     [Test]

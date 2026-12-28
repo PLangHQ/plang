@@ -23,6 +23,32 @@
         }
       ],
       "after": { "status": "written", "notes": "Not compiled, built or run" }
+    },
+    {
+      "id": "d61a6f04-1572-4843-9afe-b98638529b16",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T16:41:00Z",
+      "timestamp_end": "2026-12-28T17:45:00Z",
+      "intent": "Build goal.call's allow list",
+      "before": { "assumptions": "The name can be read as a text before a goal is looked up, with nothing new on the locked core", "risk": "A second place that finds a call's goal goes around the list" },
+      "plan": ".bot/allow-list/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/goal/call.cs", "PLang/app/goal/step/action/this.Callee.cs", "PLang/app/goal/this.Callee.cs", "PLang/app/goal/pattern/this.cs", "PLang/app/event/call/this.cs", "PLang/app/module/build/unreached.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The pick lives on the action, so goal.call and an event's call ask the same one. Allow is list<text>: a list<goal> writes errors in place of names"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs", "PLang.Tests/Runtime/App/Goals/CallFindsItsAppTests.cs", "PLang.Tests/Wire/App/Decider/PickOptionTests.cs", "PLang.Tests/Wire/App/Decider/pick_golden.json", "PLang.Tests/Wire/App/Surface/surface_golden.txt"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Three tests added, the as goal one holds the goal itself on the architect's word, three pins moved by the new option"
+        }
+      ],
+      "after": { "status": "built", "health": "The tests around it are green; no full gate run", "notes": "Teaching and the plang tests are the builder's" }
     }
   ]
 }
