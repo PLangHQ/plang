@@ -1,9 +1,10 @@
 # two-answers, test-designer, v1
 
 **What this is:** `file.append` is new (`.bot/two-answers/architect/plan/start.md`): it adds to the end of a file where
-`append` built as `file.save` and replaced it. `append line` adds a line break after the text.
+`append` built as `file.save` and replaced it. It has a `Prefix` and a `Postfix`; `append line` is a line break after
+the text.
 
-**Done:** six plang goals in `test/plan/two-answers/module/file/append/`, indexed by `test/plan/two-answers/start.goal`.
+**Done:** seven plang goals in `test/plan/two-answers/module/file/append/`, indexed by `test/plan/two-answers/start.goal`.
 The files they write are ignored in `.gitignore`.
 
 **Not done:** not built and not run: the action doesn't exist yet. The builder builds them when the coder has it in.

@@ -1,0 +1,5 @@
+ADashBeforeWhatIsAdded
+- save "started" to 'dash.txt'
+- append "done" to 'dash.txt', with " - " before it
+- read 'dash.txt', write to %content%
+- assert %content% equals "started - done"
