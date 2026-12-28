@@ -25,7 +25,8 @@ A `Prefix` and `Postfix` are part of what is added, and all of it must be one js
 error (decision 6). The error names the file (`NotAppended`), its cause says why (`JsonNotAppended`).
 
 ## Known
-- A write over a list's end that breaks halfway (a full disk) can leave the list without its `]`.
+- An append that breaks halfway (a full disk) puts the file back as it was, and a file it made is deleted again (on Linux;
+  elsewhere an empty one can be left). A power cut in the middle isn't covered: a list can then be without its `]`.
 - Two plangs on one folder don't see each other's locks (not in the plan).
 
 ## Next

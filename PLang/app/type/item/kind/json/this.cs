@@ -117,7 +117,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         System.Func<System.Threading.Tasks.Task<System.IO.Stream>> file)
     {
         try { Whole(value); }
-        catch (JsonException) { throw Unadded("what is to be added is no json value"); }
+        catch (JsonException) { throw NotAppended("what is to be added is no json value"); }
         var rows = value.AsSpan().Trim(Space).ToArray();
         if (rows[0] == '[') rows = rows.AsSpan(1, rows.Length - 2).Trim(Space).ToArray();
 
@@ -137,7 +137,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         await content.CopyToAsync(whole);
         var row = whole.ToArray();
         try { Whole(row); }
-        catch (JsonException) { throw Unadded("the file holds no valid json"); }
+        catch (JsonException) { throw NotAppended("the file holds no valid json"); }
         return (0, rows.Length == 0 ? [(byte)'[', .. row, (byte)']'] : [(byte)'[', .. row, (byte)',', .. rows, (byte)']']);
     }
 
@@ -170,14 +170,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
             await content.ReadExactlyAsync(end);
 
             var close = end.AsSpan().LastIndexOfAnyExcept(Space);
-            if (close >= 0 && end[close] != ']') throw Unadded("the file holds no valid json: it begins as a list and doesn't end as one");
+            if (close >= 0 && end[close] != ']') throw NotAppended("the file holds no valid json: it begins as a list and doesn't end as one");
             var last = close < 0 ? -1 : end.AsSpan(0, close).LastIndexOfAnyExcept(Space);
             if (last >= 0) return (from + last, end[(last + 1)..]);
         }
     }
 
     // the message never holds what the file or the value does
-    private global::app.error.AppException Unadded(string reason)
+    private global::app.error.AppException NotAppended(string reason)
         => new(new global::app.error.@this(reason, "JsonNotAppended", 400));
 
     /// <summary>json characters opened: the json value they are, or why they don't read — MaterializeFailed, naming

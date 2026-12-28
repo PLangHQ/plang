@@ -492,17 +492,43 @@ public class @this
     protected internal virtual Task<System.IO.Stream> Open(Place p) => Task.FromResult<System.IO.Stream>(Opened(p, new()));
 
     /// <summary>Adds <paramref name="end"/> to the file, making it, and its folder, when there is none: at its end, or over
-    /// what it holds from <paramref name="from"/> on, and that is then its end.</summary>
+    /// what it holds from <paramref name="from"/> on, and that is then its end. One that breaks halfway (a full disk) leaves
+    /// the file as it was.</summary>
     protected internal virtual async Task Append(Place p, byte[] end, long? from = null)
     {
         Parent(p);
+        var isThere = System.IO.File.Exists(p.Absolute);
+        // unbuffered, so what the disk refuses is refused by the write itself
         await using var file = Opened(p, new()
         {
-            Mode = from == null ? System.IO.FileMode.Append : System.IO.FileMode.OpenOrCreate, Access = System.IO.FileAccess.Write
+            Mode = from == null ? System.IO.FileMode.Append : System.IO.FileMode.OpenOrCreate,
+            Access = from == null ? System.IO.FileAccess.Write : System.IO.FileAccess.ReadWrite, BufferSize = 0
         });
-        if (from is { } at) file.Position = at;
-        await file.WriteAsync(end);
-        if (from != null) file.SetLength(file.Position);
+        var length = file.CanSeek ? file.Length : 0;
+        var old = new byte[from is { } start ? length - start : 0];
+        if (from is { } at)
+        {
+            file.Position = at;
+            await file.ReadExactlyAsync(old);
+            file.Position = at;
+        }
+        try
+        {
+            await file.WriteAsync(end);
+            if (from != null) file.SetLength(file.Position);
+        }
+        catch
+        {
+            // its old end fits where it was, on a full disk too
+            if (file.CanSeek && file.Length > length) file.SetLength(length);
+            if (old.Length > 0)
+            {
+                file.Position = length - old.Length;
+                await file.WriteAsync(old);
+            }
+            if (!isThere && OperatingSystem.IsLinux()) Delete(p, recursive: false);
+            throw;
+        }
     }
 
     /// <summary>Removes the file, or the folder — with what it holds when <paramref name="recursive"/>. A link is

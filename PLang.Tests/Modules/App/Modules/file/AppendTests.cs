@@ -87,6 +87,39 @@ public class AppendTests : sensitive_.SensitiveFixture
         await Assert.That(await System.IO.File.ReadAllTextAsync(File("orders.json"))).IsEqualTo("[1]");
     }
 
+    // the file is four bytes from the largest its disk takes (none of it is there but its ends), so the first bytes of what
+    // is added land and the rest is refused
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("log.jsonl", "", "1\n")]
+    [Arguments("log.txt", "", "one")]
+    [Arguments("orders.json", "[", "1 ] \n")]
+    public async Task AnAppendThatBreaksHalfway_LeavesTheFileAsItWas(string name, string start, string end)
+    {
+        long length;
+        await using (var file = System.IO.File.Create(File(name)))
+        {
+            long most = 0;
+            for (var step = 1L << 62; step > 0; step /= 2)
+            {
+                try { file.SetLength(most + step); most += step; }
+                catch (Exception ex) when (ex is System.IO.IOException or ArgumentException) { }
+            }
+            length = most - 4;
+            file.SetLength(length);
+            file.Write(System.Text.Encoding.UTF8.GetBytes(start));
+            file.Position = length - end.Length;
+            file.Write(System.Text.Encoding.UTF8.GetBytes(end));
+        }
+
+        var broke = await Run($"file.append(Path=\"{name}\", Value=\"a text of more than four bytes\")");
+
+        await Assert.That(broke.Success).IsFalse();
+        await using var after = System.IO.File.OpenRead(File(name));
+        await Assert.That(after.Length).IsEqualTo(length);
+        after.Position = length - end.Length;
+        await Assert.That(await new System.IO.StreamReader(after).ReadToEndAsync()).IsEqualTo(end);
+    }
+
     // a stream that says how much of it was read
     private sealed class Counted(byte[] content) : System.IO.MemoryStream(content)
     {
