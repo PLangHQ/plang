@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "!type reads cost 1,192 B against 184; a note beside a member write is still lost (one line fixes it)" }

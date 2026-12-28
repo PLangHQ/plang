@@ -15,6 +15,20 @@
         { "paths": ["Documentation/v0.2/variables.md", "doc/variables.md"], "type": "modify", "category": "doc", "confidence": "high" }
       ],
       "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+    },
+    {
+      "id": "3f1b7a92-6c4d-4e08-b9d5-2a81c0f6e743",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T23:14:00Z",
+      "timestamp_end": "2026-12-28T23:45:00Z",
+      "intent": "The one code review of own-names, at c3dcc04ef",
+      "before": { "assumptions": "A property lands on what the variable carries", "risk": "A lost or shared property, and bytes on a ! read" },
+      "plan": ".bot/own-names/codeanalyzer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang/app/type/item", "PLang/app/data"], "type": "review", "category": "code", "confidence": "high", "context": "Race probes, byte comparison with the parent, mutations and two tried fixes, all reverted" },
+        { "paths": [".bot/own-names/codeanalyzer/v1/report.md", ".bot/own-names/codeanalyzer/v1/verdict.json"], "type": "create", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "fail", "health": "Two fixes, one question", "notes": "Coder next" }
     }
   ]
 }
