@@ -45,6 +45,31 @@
         }
       ],
       "after": { "status": "built", "health": "C# green but the root-only test; three plang tests red: two wait for the builder, one for the architect", "notes": "dev.sh full waits for the last commit" }
+    },
+    {
+      "id": "7c2a9e14-5b3d-4f86-a1c0-9d4e2b6f8a53",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T20:25:00Z",
+      "timestamp_end": "2026-12-28T20:45:00Z",
+      "intent": "The one review of as-decimal at 10f4bb937 against runtime2 11cb7c7a9",
+      "before": { "assumptions": "The code is complete; the full run is still to come", "risk": "A caller relying on getting the old value back" },
+      "plan": ".bot/as-decimal/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type", "PLang/app/module/math"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes, six mutations and three tried fixes, all reverted; Release allocation comparison with the parent"
+        },
+        {
+          "paths": [".bot/as-decimal/codeanalyzer/v1/report.md", ".bot/as-decimal/codeanalyzer/v1/verdict.json"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high"
+        }
+      ],
+      "after": { "status": "fail", "health": "Two breaks of the branch's own decisions, with no error", "notes": "Coder next" }
     }
   ]
 }
