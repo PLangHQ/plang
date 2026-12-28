@@ -4,6 +4,14 @@
 
 Cut from `last-answer` while its last test run was going. The plan is `plan/start.md`: eleven small bugs in order, two hours, the first branch worked the lighter way.
 
+**Replaced decisions** (read through before the merge, 2026-12-28)
+
+| Was | Replaced by | What changed |
+|---|---|---|
+| 3, the flag `Line` | 4 | `Prefix` and `Postfix`; the default (nothing is added) stays |
+| the first 9, an argument on the disk's `Move` | 9 as it stands | the disk makes the list itself, nothing is added to the core |
+| the plan's item 4, the culture | struck in the plan | the coder ran it, and there is no bug |
+
 | # | Decision | From |
 |---|---|---|
 | 1 | **The waiting question leaves the branch.** It was first on the list, and the architect had told Ingi that it loses files today. It can't: only `channel/type/message` makes an ask that waits, and nothing in plang is such a channel. It goes with the web's channel | the architect, by reading; told to Ingi 2026-12-28 |
