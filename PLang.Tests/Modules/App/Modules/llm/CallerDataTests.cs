@@ -158,7 +158,8 @@ public class CallerDataTests : NeverSetFixture
         await Goal("Noise", "output.write(Data=\"noise;\")", "error.throw(Message=\"no good\")");
         Listen();
 
-        await Succeeds(ReadA, "goal.call(Name=\"Noise\"); on.error(Ignore=true)", "output.write(Data=%!data%)");
+        // a recovery starts with the caller's %!data% as it was
+        await Succeeds(ReadA, "goal.call(Name=\"Noise\"); on.error(Recovery=[output.write(Data=%!data%)])");
 
         await Assert.That(Output).Contains("noise;").And.Contains(Before);
     }
@@ -199,19 +200,26 @@ public class CallerDataTests : NeverSetFixture
             Content = new System.Net.Http.StringContent(body, System.Text.Encoding.UTF8, "text/plain"),
         });
 
-    // a body that gives its bytes and then drops: the request fails after its goal has run, and, the failure ignored,
-    // the next step reads what the program's %!data% is
-    private void AnswersThenDrops(string body) => LlmTestHelper.SetupMockHttp(App).Handler = _ =>
+    // a body that gives its bytes and then drops: the request fails after its goal has run, and its recovery starts
+    // with the program's %!data% as it was
+    private const string Recovered = "; on.error(Recovery=[output.write(Data=%!data%)])";
+
+    private void AnswersThenDrops(string body, int after = 0) => LlmTestHelper.SetupMockHttp(App).Handler = _ =>
     {
-        var content = new System.Net.Http.StreamContent(new Drops(System.Text.Encoding.UTF8.GetBytes(body)));
+        var content = new System.Net.Http.StreamContent(new Drops(System.Text.Encoding.UTF8.GetBytes(body), after));
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/plain");
         return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = content });
     };
 
-    private sealed class Drops(byte[] body) : System.IO.MemoryStream(body)
+    // its bytes come <paramref name="after"/> this many milliseconds
+    private sealed class Drops(byte[] body, int after) : System.IO.MemoryStream(body)
     {
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
-            => Position < Length ? base.ReadAsync(buffer, ct) : throw new System.IO.IOException("dropped");
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            if (Position >= Length) throw new System.IO.IOException("dropped");
+            if (Position == 0) await Task.Delay(after, ct);
+            return await base.ReadAsync(buffer, ct);
+        }
 
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
             => ReadAsync(buffer.AsMemory(offset, count), ct).AsTask();
@@ -225,8 +233,7 @@ public class CallerDataTests : NeverSetFixture
         Listen();
 
         await Succeeds(ReadA,
-            "http.request(Url=\"https://service.example/ask\", OnStream=goal.call(Name=\"Keep\"), Unsigned=true); on.error(Ignore=true)",
-            "output.write(Data=%!data%)");
+            "http.request(Url=\"https://service.example/ask\", OnStream=goal.call(Name=\"Keep\"), Unsigned=true)" + Recovered);
 
         await Assert.That(Output).Contains("first-chunk").And.Contains("second-chunk").And.Contains(Before);
     }
@@ -234,13 +241,14 @@ public class CallerDataTests : NeverSetFixture
     [Test]
     public async Task FirstInTheGoalForProgress_DataIsTheProgress_AndTheProgramsIsAsItWas()
     {
-        AnswersThenDrops("0123456789");
+        // progress is reported every half second and at the end: the end's carries the failure, so the bytes come late
+        // enough for one before it
+        AnswersThenDrops("0123456789", after: 700);
         await Goal("Progressed", "output.write(Data=%!data.received%)");
         Listen();
 
         await Succeeds(ReadA,
-            "http.download(Url=\"https://service.example/layer\", OnProgress=goal.call(Name=\"Progressed\"), Unsigned=true); on.error(Ignore=true)",
-            "output.write(Data=%!data%)");
+            "http.download(Url=\"https://service.example/layer\", OnProgress=goal.call(Name=\"Progressed\"), Unsigned=true)" + Recovered);
 
         await Assert.That(Output).Contains("10").And.Contains(Before);
     }
