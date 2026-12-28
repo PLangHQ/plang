@@ -58,3 +58,22 @@ measuring, so I ran nothing. NOT RUN: any probe of an inherited event on a sub a
 
 ## Verdict
 Pass. No critical/high open. One medium (3), two info.
+
+## Addendum: decision 13 run for real (48b7ce2f7 built, a local http server counting what arrives)
+Setup: M binds `on.event(... http.request.on.start, When=before, Action=goal.call(Name="Check"))` whose goal sleeps 400 ms;
+the sub app B takes it in; B starts a parallel goal that rewrites its own `host.txt` at 150 ms; B then runs `http.request`.
+Probes: `ev.py`..`ev7.py` (scratchpad, not committed).
+
+| What the address is made of | Event was shown | Request went to | Result |
+|---|---|---|---|
+| `%GUID%` in the url, no flip (control) | .../4689... | .../6f41... | differs, 1/1 |
+| `%Now%` in the url | .../03:40:52.18 | .../03:40:52.69 | differs, 1/1 |
+| a variable the parallel goal sets (plain, and `%!app.setting.name%`) | /safe | /safe | does NOT flip: variables and settings never cross flows (3 tries) |
+| a file the option names, read late (`file.read` lands a reference) | `/host.txt` (the reference, not an address) | `/evil` (what the file held when the action read it) | **differs, 2/2** (also the form that looked early) |
+
+So a hostile sub app alone can send the request to an address the event never saw: its own file, rewritten while a slow
+event runs. The event sees the reference, not its content. A policy would have to open the file itself, and then the file
+can change after that read. Not shown: an event that reads the file and judges its content then loses the race (my probe's
+event read failed, so that form is not measured). Decision 15 (the action runs with exactly what the event was shown)
+stays needed, and a reference an event is shown stays a reference: the docs must say an event doesn't judge what a
+reference holds. Rating: medium for an event used as a policy; no effect on the file gate.
