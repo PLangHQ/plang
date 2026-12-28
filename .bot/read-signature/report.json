@@ -7,14 +7,49 @@
       "timestamp_start": "2026-12-28T22:00:46Z",
       "timestamp_end": "2026-12-28T22:15:01Z",
       "intent": "A file just read says who signed it",
-      "before": { "assumptions": "The content is decoded and kept at the read, and nobody asks it", "risk": "Naming a signer for a value that was changed" },
+      "before": {
+        "assumptions": "The content is decoded and kept at the read, and nobody asks it",
+        "risk": "Naming a signer for a value that was changed"
+      },
       "plan": ".bot/read-signature/architect/plan/start.md",
       "actions": [
-        { "paths": ["PLang/app/type/item/variable/code/Property.cs", "PLang/app/type/item/content/this.cs", "PLang/app/type/item/file/this.cs", "PLang/app/type/item/source.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "The value's own Fact answers when Data holds no signature; no new member" },
-        { "paths": ["PLang.Tests/Modules/App/Modules/file/JustReadSignatureTests.cs", "PLang.Tests/Modules/App/Modules/signing/KeptSignatureTests.cs", "test/plan/read-signature"], "type": "create", "category": "test", "confidence": "high", "context": "The plan's ten rows, and a content that was changed" },
-        { "paths": ["docs/modules/signing.md", "doc/identity-and-signing.md"], "type": "modify", "category": "doc", "confidence": "high" }
+        {
+          "paths": [
+            "PLang/app/type/item/variable/code/Property.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/type/item/file/this.cs",
+            "PLang/app/type/item/source.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The value's own Fact answers when Data holds no signature; no new member"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/file/JustReadSignatureTests.cs",
+            "PLang.Tests/Modules/App/Modules/signing/KeptSignatureTests.cs",
+            "test/plan/read-signature"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "The plan's ten rows, and a content that was changed"
+        },
+        {
+          "paths": [
+            "docs/modules/signing.md",
+            "doc/identity-and-signing.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high"
+        }
       ],
-      "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+      "after": {
+        "status": "ready for review",
+        "notes": "The full run comes on the commit after the review"
+      }
     },
     {
       "id": "8a2f6c14-3b9e-4d71-b5a0-e4c71d92f358",
@@ -22,13 +57,58 @@
       "timestamp_start": "2026-12-28T22:15:36Z",
       "timestamp_end": "2026-12-28T22:40:00Z",
       "intent": "The one code review of read-signature at 7b679f053",
-      "before": { "assumptions": "The reference answers from what it decoded", "risk": "A signer named for something that wasn't signed" },
+      "before": {
+        "assumptions": "The reference answers from what it decoded",
+        "risk": "A signer named for something that wasn't signed"
+      },
       "plan": ".bot/read-signature/codeanalyzer/v1/plan.md",
       "actions": [
-        { "paths": ["PLang/app/type/item"], "type": "review", "category": "code", "confidence": "high", "context": "Probes and mutations, all reverted; Release allocation comparison with the parent" },
-        { "paths": [".bot/read-signature/codeanalyzer/v1/report.md", ".bot/read-signature/codeanalyzer/v1/verdict.json"], "type": "create", "category": "doc", "confidence": "high" }
+        {
+          "paths": [
+            "PLang/app/type/item"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Probes and mutations, all reverted; Release allocation comparison with the parent"
+        },
+        {
+          "paths": [
+            ".bot/read-signature/codeanalyzer/v1/report.md",
+            ".bot/read-signature/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high"
+        }
       ],
-      "after": { "status": "pass", "health": "Nothing blocking", "notes": "Decision 4 is not in the reviewed commit" }
+      "after": {
+        "status": "pass",
+        "health": "Nothing blocking",
+        "notes": "Decision 4 is not in the reviewed commit"
+      }
+    },
+    {
+      "id": "8c90e088-e8f3-4020-b3c5-56d8dc0d7ccc",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T22:35:59Z",
+      "timestamp_end": "2026-12-28T22:35:59Z",
+      "intent": "Document read-signature",
+      "plan": ".bot/read-signature/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "docs/modules/signing.md",
+            "Documentation/v0.2/variables.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
     }
   ]
 }
