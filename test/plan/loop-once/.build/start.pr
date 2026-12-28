@@ -1,0 +1,129 @@
+{
+  "name": "Start",
+  "comment": "loop-once: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/loop-once/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/loop-once/module/loop/foreach/AFailingItemRecovered_RunsNothingAfter",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a failing item the loop recovers from: nothing runs after the loop",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/loop-once/module/loop/foreach/AFailingItemRecovered_RunsNothingAfter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/loop-once/module/loop/foreach/TheItemBeforeTheLoop_IsNotShippedAfterIt",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "the item held before the loop is not run after it",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/loop-once/module/loop/foreach/TheItemBeforeTheLoop_IsNotShippedAfterIt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/loop-once/module/loop/foreach/AFailingItemIgnored_RunsNothingAfter",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "a failure ignored: the same, and the next step runs",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/loop-once/module/loop/foreach/AFailingItemIgnored_RunsNothingAfter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "what is written after a recovery is the recovery's answer",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/loop-once/module/loop/foreach/ALoopInARecovery_RunsOncePerItem",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "a loop in a recovery runs once for each item",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/loop-once/module/loop/foreach/ALoopInARecovery_RunsOncePerItem"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "45c45ba89862ebe19f6a82823b45c2117f44b0a4cdbb531519a8337b94d1d1ba"
+}

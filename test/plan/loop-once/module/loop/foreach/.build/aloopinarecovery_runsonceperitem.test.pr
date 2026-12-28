@@ -1,0 +1,379 @@
+{
+  "name": "ALoopInARecovery_RunsOncePerItem",
+  "comment": "a loop after on error runs what it calls once for each item: each admin is notified",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %log% = []",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%log%",
+              "variable": [
+                {
+                  "text": "%log%",
+                  "code": [
+                    {
+                      "variable": "log"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": []
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %admins% = [\"anna\", \"bob\"]",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%admins%",
+              "variable": [
+                {
+                  "text": "%admins%",
+                  "code": [
+                    {
+                      "variable": "admins"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": ["anna","bob"]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call Pay, on error foreach %admins%, call Notify admin=%item%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Pay"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Order",
+              "type": {
+                "name": "choice",
+                "kind": "errororder"
+              },
+              "value": "GoalFirst"
+            },
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "loop",
+                  "name": "foreach",
+                  "property": [
+                    {
+                      "name": "Collection",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%admins%",
+                      "variable": [
+                        {
+                          "text": "%admins%",
+                          "code": [
+                            {
+                              "variable": "admins"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "item",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%item%",
+                      "variable": [
+                        {
+                          "text": "%item%",
+                          "code": [
+                            {
+                              "variable": "item"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "Notify"
+                    },
+                    {
+                      "name": "Parameter",
+                      "type": {
+                        "name": "list"
+                      },
+                      "value": [{"name":"admin","type":{"name":"item","template":"plang"},"value":"%item%","variable":[{"text":"%item%","code":[{"variable":"item"}]}]}]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %log% equals [\"anna\", \"bob\"]",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "list"
+              },
+              "value": ["anna","bob"]
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%log%",
+              "variable": [
+                {
+                  "text": "%log%",
+                  "code": [
+                    {
+                      "variable": "log"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Pay",
+      "step": [
+        {
+          "index": 0,
+          "text": "throw \"no money\"",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "error",
+              "name": "throw",
+              "property": [
+                {
+                  "name": "Message",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "no money"
+                }
+              ],
+              "default": [
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "status"
+                  },
+                  "value": 400
+                },
+                {
+                  "name": "key",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "error"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "6b8edec9e0b8fc993ba6ee75eaefd15fb1e1ef90615b1f81302a489ef727e012"
+    },
+    {
+      "name": "Notify",
+      "step": [
+        {
+          "index": 0,
+          "text": "add %admin% to %log%",
+          "line": {
+            "number": 12,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "file",
+              "name": "append",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path",
+                    "template": "plang"
+                  },
+                  "value": "%log%",
+                  "variable": [
+                    {
+                      "text": "%log%",
+                      "code": [
+                        {
+                          "variable": "log"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%admin%",
+                  "variable": [
+                    {
+                      "text": "%admin%",
+                      "code": [
+                        {
+                          "variable": "admin"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 0 uses file.append, which the decider was not sure of (0.92)"
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "0d5d80069aa190981265a05e57b9e34e884d701ad7312a8bd6bf9c29de3579b8"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ALoopInARecovery_RunsOncePerItem.test.goal",
+  "hash": "14000381e2d089e42f0e560d1d6889794f31a44173b1841ab8fee7444b706d8e"
+}
