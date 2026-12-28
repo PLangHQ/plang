@@ -32,7 +32,25 @@ The plang goals are built and run, and "Today" is filled for every row. Coder an
 - Row 22 reads what `Check` kept first: after a save, `%!data%` is the save's answer.
 - A file inside a text is written as its path; to see content, write the value alone.
 
-**Left:** the architect's answer on 24/25; rebuild and rerun the plang rows when the coder is done.
+## Rows 48-60 (from the reviews, decisions 14-19)
+| Rows | Where |
+|---|---|
+| 48, 49, 60 | `builder/DataBuildTests.cs` |
+| 50-56 | `llm/CallerDataTests.cs` |
+| 57, 58 | `snapshot/SavedDataTests.cs` |
+| 59 | `goal/CalledGoalDataTests.cs` |
+
+Also a signed-variable guard in `channel/StreamWriteTests.cs`, and one row each repaired in `ScopeTests` and
+`ReturnTests` after the coder's changes.
+
+- A step whose error is ignored leaves an empty `%!data%`: read what a goal left in a recovery, not after an ignore.
+- Progress is reported every half second and at the end, and the end's report carries a failure.
+- Row 60 finds the decider's question by the template's words, not by its id.
+
+**Red at 13fe23140:** rows 33/34 (the Key question) and row 60 (the set isn't asked of the decider). The other rows
+in `DataBuildTests`, `SavedDataTests` pass. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
+
+**Left:** rerun the plang rows and rows 33/34/60 when the coder has built them.
 
 ## Slow tests (commit 18ac1fab7)
 - `SchemaFixture.Together`: a class's `[Explicit]` tests that don't disturb each other run one after another in one
