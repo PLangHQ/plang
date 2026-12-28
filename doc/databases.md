@@ -6,6 +6,16 @@ This runtime has no database module. `PLang/app/module/` holds these modules: ar
 
 A program keeps data in files with the [file module](../os/system/modules/file/start.md), and keeps its own configuration with `save` on a setting (`os/system/modules/setting/save.description.md`).
 
+`save` replaces what a file holds; `append` adds at its end and makes the file when it isn't there.
+
+```plang
+- append "started" to 'app.log'
+- append line "done" to 'app.log'
+- append %order% to 'orders.jsonl'
+```
+
+`append` adds exactly what is given, with no line break of its own: two of the first step give `startedstarted`. Say `append line` for a line break after it, or say what goes before or after (`with " - " before it`). A `.jsonl` file gets a line for each value by itself, so it is the file for a list that grows. `append` to a `.json` file is an error (`JsonNotAppended`), and the file isn't touched.
+
 PLang itself keeps an app's settings in a SQLite file, `.data/setting/data.sqlite`, in the app's folder. That file is PLang's own, for settings. Whether a goal can query it was not tried.
 
 A step such as `select * from users` was not tried either. This page claims only that no database module exists, so there is no action written for it.

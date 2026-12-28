@@ -8,7 +8,7 @@ Bugs where a step gives a wrong result, or loses something, and says nothing. Mo
 
 1. Only what's here. Another find goes to the backlog in one line, unless this branch caused it.
 2. The test designer writes `append`'s plang tests first. The rest are small: the coder writes each one's test, and sees it red before the fix.
-3. One review, at the end. No permission, key or signature is touched, so security and the auditor aren't called.
+3. One review, at the end. The auditor isn't called. Security reads two places, since items 2 and 9 turned out to touch the permission gate: a folder moved over another, and the redirects of `exists` and `stat`.
 4. The builder measures `append` before its teaching is settled.
 
 ## The list

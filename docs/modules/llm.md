@@ -175,7 +175,7 @@ Multiple images per message are supported. File paths are automatically read and
 
 ## Caching
 
-Responses are cached by default (persistent, hash-based). The cache key includes messages, model, temperature, schema, and format. Caching is automatically skipped when tools are used. `%!llm.setting.cache%` set to `skip` (or `--module.llm.setting.cache=skip` on the command line) skips it for the whole run.
+Responses are cached by default (persistent, hash-based). The cache key includes messages, model, temperature, top-p, the token limit, schema, and format, so a step that raises its token limit asks again. Caching is automatically skipped when tools are used. `%!llm.setting.cache%` set to `skip` (or `--module.llm.setting.cache=skip` on the command line) skips it for the whole run.
 
 ```plang
 / This will be cached

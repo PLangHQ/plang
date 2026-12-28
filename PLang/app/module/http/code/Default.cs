@@ -236,9 +236,9 @@ public sealed class Default : IHttp
     private const long MaxErrorBodySize = 4 * 1024; // 4KB for error messages
 
     /// <summary>
-    /// Reads HTTP content as byte array with a size cap and slow-loris guard.
-    /// Returns Data so the size/throughput failures carry their own keys instead
-    /// of being laundered through the outer catch.
+    /// Reads HTTP content as byte array with a size cap; how long it may take is the step's timeout, in
+    /// <paramref name="ct"/>. Returns Data so the size failure carries its own key instead of being laundered
+    /// through the outer catch.
     /// </summary>
     private static async Task<data.@this<global::app.type.item.binary.@this>> ReadLimitedBytes(
         HttpContent content, long maxBytes, actor.context.@this context, CancellationToken ct = default)
@@ -248,8 +248,6 @@ public sealed class Default : IHttp
         var buffer = new byte[8192];
         long totalRead = 0;
         int bytesRead;
-        var throughputStart = DateTimeOffset.UtcNow;
-        long throughputBytes = 0;
 
         while ((bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, ct)) > 0)
         {
@@ -257,18 +255,6 @@ public sealed class Default : IHttp
             if (totalRead > maxBytes)
                 return context.Error<global::app.type.item.binary.@this>(TooLarge("Response body", maxBytes, context));
             limited.Write(buffer, 0, bytesRead);
-
-            throughputBytes += bytesRead;
-            var elapsed = (DateTimeOffset.UtcNow - throughputStart).TotalSeconds;
-            if (elapsed >= 30)
-            {
-                if (throughputBytes / elapsed < 1024)
-                    return context.Error<global::app.type.item.binary.@this>(new ServiceError(
-                        "Response too slow — possible slow-loris attack",
-                        "SlowResponse", 408));
-                throughputStart = DateTimeOffset.UtcNow;
-                throughputBytes = 0;
-            }
         }
 
         return context.Ok<global::app.type.item.binary.@this>(limited.ToArray());
@@ -687,8 +673,7 @@ public sealed class Default : IHttp
                             $"SSE stream disconnected after {maxConsecutiveOverflows} consecutive buffer overflows — possible attack",
                             "SSEBufferOverflow", 413);
 
-                    await context.App.actor.list.System.Channel[global::app.channel.list.@this.Error].WriteAsync(
-                        context.Error(new ServiceError(
+                    await context.Actor.Channel.Report(context.Error(new ServiceError(
                             $"SSE message exceeds maximum buffer size of {maxBufferSize / (1024 * 1024)}MB",
                             "SSEBufferOverflow", 413)));
                     dataBuffer.Clear();

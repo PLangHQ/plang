@@ -154,6 +154,108 @@ public class MoveToAnotherDiskTests
         await Assert.That(System.IO.File.ReadAllText(At("a/f"))).IsEqualTo("new");
     }
 
+    // a disk where something happens once the whole folder is copied, before it is taken away where it was: another
+    // program writes there, or the disk is full
+    private sealed class Meanwhile(global::app.type.item.path.file.filesystem.@this disk, System.Action act) : global::app.type.item.path.file.filesystem.@this(disk)
+    {
+        private int _asked;
+
+        // the new folder is opened for the copy, and closed as its source is when all is in it
+        protected internal override void Mode(global::app.type.item.path.file.place.@this p, System.IO.UnixFileMode mode)
+        {
+            base.Mode(p, mode);
+            if (p.Absolute.EndsWith("/b") && ++_asked == 2) act();
+        }
+    }
+
+    private async Task<global::app.data.@this> MoveWhile(System.Action act)
+    {
+        var context = new global::app.actor.context.@this(_app, _app.actor.list.User, parent: User, filesystem: new Meanwhile(_app.filesystem, act));
+        return await context.File(At("a")).Relative(context).MoveTo(context.File("/" + Other("b")), (Bool)true, context);
+    }
+
+    // the only one of its name below a folder, wherever it is by now
+    private static string Held(string folder, string name)
+        => System.IO.File.ReadAllText(System.IO.Directory.GetFiles(folder, name, System.IO.SearchOption.AllDirectories).Single());
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AFileAddedWhileItsFolderIsCopied_IsNeverTakenAway(bool isThere)
+    {
+        await Folder();
+        if (isThere) System.IO.Directory.CreateDirectory(Other("b/old"));
+
+        var moved = await MoveWhile(() => System.IO.File.WriteAllText(At("a/sub/late"), "late"));
+
+        await moved.IsFailure();
+        await Assert.That(Held(_root, "late")).IsEqualTo("late");
+        // the move is done, and the answer names where the rest is, as a step writes it
+        await Assert.That(System.IO.Directory.Exists(Other("b/old"))).IsFalse();
+        await Assert.That(System.IO.File.ReadAllText(Other("b/sub/g"))).IsEqualTo("deep");
+        await Assert.That(System.IO.Directory.Exists(At("a"))).IsFalse();
+        var rest = System.IO.Directory.GetDirectories(_root, "*.part").Single();
+        await Assert.That(moved.Error!.Message).Contains("'/" + System.IO.Path.GetFileName(rest) + "'").And.DoesNotContain(_root);
+    }
+
+    [Test]
+    public async Task AFileAddedToTheNewFolder_StaysWhenTheMoveFails_AndWhatWasThereIsBack()
+    {
+        await Folder();
+        System.IO.Directory.CreateDirectory(Other("b"));
+        System.IO.File.WriteAllText(Other("b/old"), "old");
+
+        var moved = await MoveWhile(() =>
+        {
+            System.IO.File.WriteAllText(Other("b/sub/late"), "late");
+            throw new System.IO.IOException("No space left on device");
+        });
+
+        await moved.IsFailure();
+        await Assert.That(moved.Error!.Message).Contains("No space left").And.Contains(".part");
+        await Assert.That(Held(_other, "late")).IsEqualTo("late");
+        await Assert.That(System.IO.File.ReadAllText(Other("b/old"))).IsEqualTo("old");
+        await Assert.That(System.IO.File.ReadAllText(At("a/sub/g"))).IsEqualTo("deep");
+    }
+
+    // a folder that is a link by the time it is taken away: what it leads to is nobody's to take
+    [Test]
+    public async Task ACopiedFolderSwappedForALink_NothingWhereItLeadsIsTakenAway()
+    {
+        await Folder();
+        System.IO.Directory.CreateDirectory(At("outside"));
+        System.IO.File.WriteAllText(At("outside/g"), "outside");
+
+        var moved = await MoveWhile(() =>
+        {
+            System.IO.Directory.Move(At("a/sub"), At("aside"));
+            System.IO.File.CreateSymbolicLink(At("a/sub"), At("outside"));
+        });
+
+        await moved.IsFailure();
+        await Assert.That(System.IO.File.ReadAllText(At("outside/g"))).IsEqualTo("outside");
+        await Assert.That(System.IO.File.ReadAllText(Other("b/sub/g"))).IsEqualTo("deep");
+    }
+
+    [Test]
+    public async Task AnEmptyFolderSwappedForALink_GoesAsTheLink_AndNothingWhereItLeads()
+    {
+        await Folder();
+        System.IO.Directory.CreateDirectory(At("a/empty"));
+        System.IO.Directory.CreateDirectory(At("outside"));
+        System.IO.File.WriteAllText(At("outside/g"), "outside");
+
+        var moved = await MoveWhile(() =>
+        {
+            System.IO.Directory.Delete(At("a/empty"));
+            System.IO.File.CreateSymbolicLink(At("a/empty"), At("outside"));
+        });
+
+        await moved.IsSuccess();
+        await Assert.That(System.IO.File.ReadAllText(At("outside/g"))).IsEqualTo("outside");
+        await Assert.That(System.IO.Directory.GetFileSystemEntries(_root, "*.part").Length).IsEqualTo(0);
+    }
+
     [Test]
     public async Task AFolder_WithoutOverwrite_LeavesTheOneThere()
     {

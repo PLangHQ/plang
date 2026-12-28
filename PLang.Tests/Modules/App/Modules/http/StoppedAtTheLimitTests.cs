@@ -90,6 +90,23 @@ public class StoppedAtTheLimitTests : variable.NeverSetFixture
         await Assert.That(System.Text.Encoding.UTF8.GetString(system.ToArray())).DoesNotContain("the chunk is no good");
     }
 
+    // a message over its size is left out, and said where the step's own errors are; the stream goes on
+    [Test]
+    public async Task AStreamsMessageOverItsSize_IsReportedOnTheStepsOwnErrorChannel()
+    {
+        Answers(new StringContent($"data: {new string('a', 200)}\n\ndata: small\n\n", System.Text.Encoding.UTF8, "text/event-stream"));
+        using var user = Listening(App.actor.list.User);
+        using var system = Listening(App.actor.list.System);
+        await Goal("Chunk", "variable.set(Name=%seen%, Value=%chunk%)");
+
+        var result = await Run("http.request(Url=\"http://api.test/events\", Unsigned=true, MaxSSEBufferSize=100, OnStream=goal.call(Name=\"Chunk\"))");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That((await (await Ctx.Variable.Get("seen")).Value()).ToString()).IsEqualTo("small");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(user.ToArray())).Contains("maximum buffer size");
+        await Assert.That(system.Length).IsEqualTo(0);
+    }
+
     // what the actor's error channel is told
     private static System.IO.MemoryStream Listening(global::app.actor.@this actor)
     {
