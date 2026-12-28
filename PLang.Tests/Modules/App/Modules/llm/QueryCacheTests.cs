@@ -93,6 +93,32 @@ public class QueryCacheTests
         await Assert.That((await answered.Opened("Cached"))).IsEqualTo(false);
     }
 
+    // a short answer kept under a small token limit is no answer to the same question with a bigger one
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Query_WithAnotherTokenLimitOrTopP_IsAsked(bool isLimit)
+    {
+        _handler.Handler = _ => Task.FromResult(
+            LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("answer")));
+        var first = LlmTestHelper.MakeQuery(Ctx, userText: "limits apart");
+        await first.Attach(null, Ctx);
+        await (await first.Start()).IsSuccess();
+
+        var message = new List<LlmMessage>
+        {
+            new LlmMessage { Role = "system", Content = "You are helpful" },
+            new LlmMessage { Role = "user", Content = "limits apart" }
+        }.ToListData<LlmMessage>(Ctx);
+        var second = isLimit
+            ? new query(Ctx) { Message = message, Limit = new global::app.module.llm.type.limit.@this(32000, 10, 1) }
+            : new query(Ctx) { Message = message, TopP = (global::app.type.item.number.@this)0.5 };
+        await second.Attach(null, Ctx);
+        await (await second.Start()).IsSuccess();
+
+        await Assert.That(_handler.CallCount).IsEqualTo(2);
+    }
+
     [Test]
     public async Task Query_CachedAnswerHoldingAVariable_StaysText()
     {
