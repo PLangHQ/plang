@@ -24,6 +24,22 @@ public class AppendTests : sensitive_.SensitiveFixture
         => await Assert.That(await Added("log.jsonl", "file.append(Path=\"log.jsonl\", Value={\"a\": 1})",
             "file.append(Path=\"log.jsonl\", Value={\"a\": 2})")).IsEqualTo("{\"a\":1}\n{\"a\":2}\n");
 
+    // a .json file holds one value: whatever is there, or nothing, it is as it was
+    [Test]
+    [Arguments("[1, 2]")]
+    [Arguments("")]
+    [Arguments(null)]
+    public async Task ToAJsonFile_IsAnError_ThatNamesJsonl(string? held)
+    {
+        if (held != null) await System.IO.File.WriteAllTextAsync(File("orders.json"), held);
+
+        var refused = await Run("file.append(Path=\"orders.json\", Value={\"a\": 1})");
+
+        await Assert.That(refused.Error?.Key).IsEqualTo("JsonNotAppended").Because(Why(refused));
+        await Assert.That(refused.Error!.Message).Contains("orders.json").And.Contains(".jsonl");
+        await Assert.That(System.IO.File.Exists(File("orders.json")) ? await System.IO.File.ReadAllTextAsync(File("orders.json")) : null).IsEqualTo(held);
+    }
+
     [Test]
     public async Task BytesThatAreText_AreAdded_AndOthersRefused()
     {

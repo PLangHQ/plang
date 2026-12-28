@@ -7,12 +7,107 @@
       "timestamp_start": "2026-12-28T13:35:41Z",
       "timestamp_end": "2026-12-28T13:38:00Z",
       "intent": "Write file.append's six plang tests",
-      "before": { "assumptions": "the action does not exist yet", "risk": "low" },
+      "before": {
+        "assumptions": "the action does not exist yet",
+        "risk": "low"
+      },
       "plan": ".bot/two-answers/test-designer/v1/plan.md",
       "actions": [
-        { "paths": ["test/plan/two-answers/module/file/append", "test/plan/two-answers/start.goal", ".gitignore"], "type": "create", "category": "test" }
+        {
+          "paths": [
+            "test/plan/two-answers/module/file/append",
+            "test/plan/two-answers/start.goal",
+            ".gitignore"
+          ],
+          "type": "create",
+          "category": "test"
+        }
       ],
-      "after": { "status": "written, not built or run", "health": "unknown", "notes": "waits for file.append and the builder" }
+      "after": {
+        "status": "written, not built or run",
+        "health": "unknown",
+        "notes": "waits for file.append and the builder"
+      }
+    },
+    {
+      "id": "7a836ec3-211b-4f60-9592-a983f46ed748",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T13:32:00Z",
+      "timestamp_end": "2026-12-28T14:20:00Z",
+      "intent": "Items 1 to 11 of the plan, each with its test seen red first",
+      "before": {
+        "assumptions": "items marked read may not happen: struck when their test is green",
+        "risk": "locked core: behaviour only"
+      },
+      "plan": ".bot/two-answers/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/file/append.cs",
+            "PLang/app/channel/type/file/this.cs",
+            "PLang/app/type/item/path/this.Operations.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "file.append; decisions 5 and 6"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/file/filesystem/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a folder moved to another disk"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/number/this.cs",
+            "PLang/app/type/item/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a fraction is refused where a whole number is needed"
+        },
+        {
+          "paths": [
+            "PLang/app/module/llm/code/OpenAi.cs",
+            "PLang/app/module/crypto/code/Default.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/image/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "items 5 to 8"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/path/http/this.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "items 9 to 11"
+        },
+        {
+          "paths": [
+            ".bot/two-answers/architect/plan/start.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "item 4 struck: green on the code as it was"
+        }
+      ],
+      "after": {
+        "status": "items 1 to 3 and 5 to 11 done, 4 struck",
+        "health": "see .bot/two-answers/coder/summary.md",
+        "notes": "append to a .json is an error until json-append (decision 7)"
+      }
     }
   ]
 }
