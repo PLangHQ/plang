@@ -44,3 +44,12 @@ Not done: a deletion test per caller. Rows 50 to 59 are the tests; I ran none of
 - Saved as before: a `!data` a goal is handed (event, recovery, line, channel), and what a recovery that is no goal call answers into its frame. The coder has asked the architect about the recovery.
 - Leftover, `pick/list/this.cs`: `IsKept` is gone, but the set's variable is still `a["Name"]?.Value?.ToString()?.Trim('%', '"')`. Ask the value's reference.
 - `Uses` also answers yes for a set that only mentions `%!data%` in a text; such a set is now asked by its variable too, which is the question that guards the overwrite.
+
+## bd0727d10 (decision 22) and e0c047b98
+
+Read from the diff, not probed or run.
+
+- 22: **CLEAN**. Every frame keeps `!data` in the slot, `Born` goes through `Set`, so a handed one is never in `Parameter`. One thing that follows: a frame come back from a snapshot no longer has `!data` among its born names, so it doesn't keep a later answer, which lands in the frame beyond it. A goal's frame keeps its own as before.
+- The `%!event!data%` leak (test designer's red row) is with the architect; its fix is to read.
+- e0c047b98: the kept set's variable is asked of its value. Fine.
+- `Writes()`'s comparison (same method, `a["Name"]?.Value?.ToString()?.Trim('%', '"')`): yes, in the same pass. It is the same smell in a file the branch touches.
