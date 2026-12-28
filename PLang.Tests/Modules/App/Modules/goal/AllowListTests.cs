@@ -174,6 +174,28 @@ public class AllowListTests : variable.NeverSetFixture
         await Assert.That(Said(error).ToLowerInvariant()).Contains("allow");
     }
 
+    // ── 15, 17: a list is always held to ──
+
+    [Test]
+    public async Task AGoalWrittenOut_IsHeldToAListTheStepHas()
+    {
+        await Target("/ShowPrice.goal", "ran");
+        await Target("/ShowStock.goal", "ranStock");
+
+        await Refused(await Run("goal.call(Name=\"ShowPrice\", Allow=[\"ShowStock\"])"), "ShowPrice", "ran");
+        await Ran(await Run("goal.call(Name=\"ShowPrice\", Allow=[\"ShowPrice\", \"ShowStock\"])"), "ran");
+    }
+
+    [Test]
+    public async Task AListedNameWhoseGoalIsntThere_IsNotFound()
+    {
+        await Set("name", "Missing");
+
+        var result = await Run("goal.call(Name=%name%, Allow=[\"Missing\"])");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("GoalNotFound").Because(Why(result));
+    }
+
     // ── 11: the name is read once ──
 
     [Test]

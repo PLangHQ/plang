@@ -99,12 +99,15 @@ public class UnreachedTests : System.IAsyncDisposable
         await Assert.That(await file.Unreached(Ctx)).IsEmpty();
     }
 
-    [Test] public async Task AFileWithADynamicCall_WarnsAboutNothing()
+    // a step that calls by a name in a variable and lists nothing: what it may call isn't known, so the missing list is
+    // said, and no goal of the file is said to be unreached
+    [Test] public async Task AFileWithADynamicCallAndNoList_WarnsAboutTheList_AndAboutNoGoal()
     {
         var file = await File(Steps(Make.Step("call %which%", Make.Call(Ctx, "%which%"))), "Lonely");
 
         await Assert.That(await file.Unreached(Ctx)).IsEmpty();
         await Unreached();
+        await Assert.That(Written.ToLowerInvariant()).Contains("allow");
         await Assert.That(Written).DoesNotContain("GoalUnreached");
     }
 

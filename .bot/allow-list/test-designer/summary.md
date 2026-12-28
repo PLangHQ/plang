@@ -15,12 +15,11 @@ await Refused(await Run("goal.call(Name=\"Show%suffix%\")"), "allow", "ran");
 await Ran(await Run("goal.call(Name=\"Show%suffix%\", Allow=[\"ShowPrice\"])"), "ran");
 ```
 
-**Open:**
-- `test/module/goal/dynamic` calls `%goalName%` with no list: goes red, the builder gives it a list.
-- `OnEventTests` calls `%target%` with no list (its recovered case): expected to go red.
-- `SchemaSentTests.S520a`, `PlangGoalAnswerTests.S433_TheSameBytes…` and `test/plan/schema/.../ASentGoal_IsNotRun` call a
-  sent goal with no list: they would stay green for the list, not for the goal being data.
-- `UnreachedTests.AFileWithADynamicCall_WarnsAboutNothing`: the plan doesn't say what a file with an unlisted dynamic call warns.
-- The plan doesn't say what `call A, allow B` does (a name written out, with a list).
+**After the architect's rulings (decisions 7 to 9):** rows 15 and 17 added; row 16 in `UnreachedTests` (renamed
+`AFileWithADynamicCallAndNoList_WarnsAboutTheList_AndAboutNoGoal`); a list given in `OnEventTests`, `SchemaSentTests.S520a`,
+`PlangGoalAnswerTests.S433_TheSameBytes…`, `ASentGoal_IsNotRun` and `test/module/goal/dynamic`. The two `.goal` files
+need the builder; their `.pr` is stale until then.
+
+**Open:** `AGoalMadeByAsGoal_NeedsTheList` stays red after the code if `as goal` declines a text: tell the architect.
 
 **Next:** coder.
