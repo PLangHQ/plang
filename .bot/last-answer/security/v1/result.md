@@ -103,3 +103,19 @@ snapshot, read back as not set), so a goal's own parameter no longer deletes its
 old hole was a goal destroying its caller's state). A name no frame keeps goes the same way as before (`_variables`). It
 can't remove another frame's row, nor a system name (`!app`, the identity) which no frame keeps; `remove %!data%` only
 ends this frame's. A real null value keeps its own record, so it isn't taken for a removed name.
+
+## Addendum 3: the snapshot on cb2d8924c (decisions 22, 23), read, and `SavedDataTests` run (9 of 9 pass)
+Is anything left in a snapshot of what a goal was handed or answered that no variable holds? Nothing found.
+- `!data` is the frame's private `_answer`, never in `Parameter`; `Set`/`Holds`/`TryGet` route it; a frame's `_arguments`
+  still lists the name `!data` (a name only, no value).
+- `!event!data` is read from the event frame's `!data` (`call/list/this.cs` `Event`); `Properties.Set("data", ...)` is gone from
+  the event, so the saved event holds `item` (a program item: step, action, goal, a variable's name), never a value.
+- The other saved members of a frame: `property`, `Tags`, `Caller`, `Event`, `Error`, `Parameter`. An error writes flat
+  (`error/this.cs` `Write`: id, message, key, status, time, fix, links, causes); no subclass overrides `WriteSpecific`, so
+  `Params` (each option's final value), `Detail` (raw llm/http bodies) and `Data` are not written. `Variables` is set only
+  under `--debug`/an assertion and isn't a snapshot member.
+- Notes, not findings: (1) an error's `Message` is text a producer wrote and can quote a value (`%x% (a text) has no
+  'content'`): it rides with the snapshot as before this branch. (2) A parameter a caller binds for a goal (a validator's
+  `%response%`, a tool call's state, a channel's chunk) is a named variable of that frame, saved like any variable: by design.
+  (3) A resumed event frame has no `!event!data` (null), as the coder wrote.
+Run: `./dev.sh test SavedDataTests`, 9 total, 0 failed.
