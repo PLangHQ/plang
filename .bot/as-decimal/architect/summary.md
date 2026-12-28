@@ -2,6 +2,19 @@
 
 The plan is `plan/start.md`.
 
+**Done, 2026-12-28**, once its full run is green. What is left over is in the backlog.
+
+**Replaced decisions**
+
+| Replaced | By | What changed |
+|---|---|---|
+| 6, a schema's decimal field from json fixed here if it's small | 9 | it wasn't small: from json a decimal is exact up to 15 digits |
+| the plan's cause 2, that the set opens the literal too early | 9 | the number takes the written characters itself, and the set stays as it was |
+| 9, the written characters for `as` alone | 15 | a calculation takes them too, so there is one decimal of a number |
+| 14, `Clr` asks for the written digits | 15 | `ToDecimal` asks, and `Clr` calls it |
+| the plan, that `2 ^ -1` stays as it is | 10 | a double, also where `Precision=decimal` gave a decimal |
+| the plan, that 3.10 is written out as `3.10` | 12 | `3.1` in a text, as Ingi's rule for every number says |
+
 | # | Decision | From |
 |---|---|---|
 | 1 | What a step declares as decimal is a decimal. A small branch of its own, before `db` | Ingi, 2026-12-28: "On the decimal issue, yes. Let's fix this. If it's defined as decimal, it should be decimal" |

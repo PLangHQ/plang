@@ -2,7 +2,7 @@
 
 A value a step declares as a kind is that kind.
 
-**Status:** the tests are written (05469771f): 17 of 22 in C# seen red, the 7 in plang being built. Ingi, 2026-12-28: "If it's defined as decimal, it should be decimal." Made from runtime2 288a7d819. It goes in before `db`, which stores amounts.
+**Status:** built, reviewed and documented, 2026-12-28. Ingi: "If it's defined as decimal, it should be decimal." The log, `../summary.md`, holds what was decided on the way, with what replaced what at its top. It goes in before `db`, which stores amounts.
 
 **The lighter way:** small, no new member in the locked core, no permission or key touched. One review at the end.
 
@@ -19,6 +19,8 @@ A value a step declares as a kind is that kind.
 **`as` gives the kind it names, whatever the value was before, or an error that says why it can't.** A literal is made from the characters the step wrote, never from the double they were read as.
 
 **A decimal wins** (Ingi, 2026-12-28: "Yes, decimal should win"). A decimal and a double in one calculation give a decimal, in either order. It stops today (`PrecisionMixRequiresChoice`), so without this the fix would break `%price% * 0.24`, since `0.24` written in a step is a double. A step may still say another way (`Precision`).
+
+**The same for a list, a hash and a text with a comma** (13, 16, 17): the rows of a `list of int` are ints, a hash by one algorithm is none by another, and `"1,50"` is no number.
 
 ## What the developer sees
 
@@ -46,7 +48,7 @@ New to a developer, and to be in the docs: a number that doesn't fit the kind st
 Two places, both needed:
 
 1. **The type's birth answers in the class's place.** `PLang/app/type/this.cs`, `Make`, "a built leaf": a value of the same type that has a kind already is held as it is, whatever kind is declared. Each class's own `Create` knows what to do with a value of another kind: number builds it by the kind, text and binary are born again holding the declaration, duration and size hand it to the standard asked for. They are never asked. So it isn't only number: `%wait% as iso duration` should be the same bug.
-2. **The number doesn't use the characters it came from.** The set opens the literal, which makes a double of it, and the double is what is converted. But the double still has the literal in its history, with the characters the step wrote (`source.Value` puts it there). Asked for a decimal, `number.Create` takes those characters when a value it came from has them, else the value. So it's one place, in `number`, and it doesn't matter whether something opened the variable first. The set and the build's check stay as they are (decision 9, the coder's find that the set is the wrong place).
+2. **The number doesn't use the characters it came from.** The set opens the literal, which makes a double of it, and the double is what is converted. But the double still has the literal in its history, with the characters the step wrote (`source.Value` puts it there). Asked for a decimal, by `as` or in a calculation, the number takes those characters when it has them, else its value (`ToDecimal`). So it's one place, in `number`, and it doesn't matter whether something opened the variable first. The set and the build's check stay as they are (decision 9, the coder's find that the set is the wrong place).
 
 By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on the element ("what am I as this kind?" is the class's); and the value answers (the number knows what it came from, the set doesn't).
 
