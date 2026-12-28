@@ -402,7 +402,7 @@
       "step": [
         {
           "index": 0,
-          "text": "set %seen% = %!data.value%",
+          "text": "set %seen% = \"%!data.value%\"",
           "line": {
             "number": 11,
             "indent": 0
@@ -432,7 +432,7 @@
                 {
                   "name": "Value",
                   "type": {
-                    "name": "item",
+                    "name": "text",
                     "template": "plang"
                   },
                   "value": "%!data.value%",
@@ -465,7 +465,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "82939278d92a6e346904b2aa6d33e14c70d6b205e9f44ee71b96bb8921a17eac"
+      "hash": "b385aeeed6c2e9c333e00460314666d70eb9613febec6e69ea5beee5d8915ce8"
     }
   ],
   "visibility": "Public",
