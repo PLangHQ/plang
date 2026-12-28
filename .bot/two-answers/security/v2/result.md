@@ -20,3 +20,12 @@ Notes: a hidden `.GUID.part` can be left beside the target after a stopped move,
 the answer can't tell: it is not a security point, the files stay.
 
 Verdict: **pass** (no critical/high open). The one finding of this branch (high) is fixed.
+
+## Addendum: the failed copy at the target (`lands`), run on 54bbe1310 (`mv4.py`)
+`/dev/shm` (63 MB) was filled to leave 30 MB; B moves a source of 7 sub folders of 12,000 empty files and a sub folder of 17
+files of 4 MB to it. The copy stopped when the disk was full (sub folders 0 to 3 and 6 complete, 5 partly copied, 4 and 7
+not made); its part was renamed aside and deleted entry by entry (`Delete(targetPart, to, entries)`). A harness flipper,
+once the delete was inside one sub folder, swapped the five complete sub folders for a link to `M/private`.
+Result: **private 300 of 300 kept, 3 of 3.** The copy at the target was gone, and the filler and the test folders are deleted.
+(A first version of the harness swapped nothing: the aside folder was on another disk, so the rename failed; fixed.)
+Verdict stands: **pass**. Still not run: a plang goal swapping during the delete walk, a non-root user.
