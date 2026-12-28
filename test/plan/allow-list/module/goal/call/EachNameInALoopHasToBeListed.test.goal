@@ -1,0 +1,26 @@
+EachNameInALoopHasToBeListed
+- set %price% = "not run"
+- set %stock% = "not run"
+- set %names% = ["ShowPrice", "ShowStock"]
+- foreach %names%, call %item%, allow ShowPrice, ShowStock
+- assert %price% equals "ran"
+- assert %stock% equals "ran"
+- set %stock% = "not run"
+- set %deleted% = "not run"
+- set %names% = ["ShowPrice", "DeleteDatabase", "ShowStock"]
+- foreach %names%, call %item%, allow ShowPrice, ShowStock, on error call Noted
+- assert %message% contains "DeleteDatabase"
+- assert %deleted% equals "not run"
+- assert %stock% equals "not run"
+
+ShowPrice
+- set %price% = "ran"
+
+ShowStock
+- set %stock% = "ran"
+
+DeleteDatabase
+- set %deleted% = "ran"
+
+Noted
+- set %message% = %!error.message%

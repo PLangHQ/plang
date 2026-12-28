@@ -1,0 +1,13 @@
+AListedNameRuns
+- set %name% = "ShowPrice"
+- call %name%, allow ShowPrice, ShowStock
+- assert %ran% equals "price"
+- set %name% = "ShowStock"
+- call %name%, allow ShowPrice, ShowStock
+- assert %ran% equals "stock"
+
+ShowPrice
+- set %ran% = "price"
+
+ShowStock
+- set %ran% = "stock"

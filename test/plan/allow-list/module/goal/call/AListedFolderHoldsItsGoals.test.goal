@@ -1,0 +1,16 @@
+AListedFolderHoldsItsGoals
+- set %ran% = "nothing"
+- set %name% = "ShowPrice"
+- call %name%, allow shop/*
+- assert %ran% equals "price"
+- set %ran% = "nothing"
+- set %name% = "DeleteDatabase"
+- call %name%, allow shop/*, on error call Noted
+- assert %message% contains "DeleteDatabase"
+- assert %ran% equals "nothing"
+
+DeleteDatabase
+- set %ran% = "deleted"
+
+Noted
+- set %message% = %!error.message%

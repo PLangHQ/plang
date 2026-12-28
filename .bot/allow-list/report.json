@@ -1,0 +1,28 @@
+{
+  "branch": "allow-list",
+  "sessions": [
+    {
+      "id": "2766e274-d478-47f4-b9fe-b37ae676e721",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T16:20:00Z",
+      "timestamp_end": "2026-12-28T16:36:15Z",
+      "intent": "Write the plan's tests for goal.call's allow list",
+      "before": { "assumptions": "Nothing built; the option is named Allow", "risk": "Not compiled or run: the machine is taken" },
+      "plan": ".bot/allow-list/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs",
+            "test/plan/allow-list/start.goal",
+            "test/plan/allow-list/module/goal/call"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Rows 1-14 of the plan, plus one for a goal value that isn't the listed one"
+        }
+      ],
+      "after": { "status": "written", "notes": "Not compiled, built or run" }
+    }
+  ]
+}
