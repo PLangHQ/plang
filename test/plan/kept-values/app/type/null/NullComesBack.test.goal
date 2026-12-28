@@ -1,0 +1,7 @@
+NullComesBack
+- set %value% = null
+- save %value% to 'null.plang'
+- set %back% = "not read yet"
+- read file 'null.plang', write to %back%
+- assert %back% is null
+- delete file 'null.plang'

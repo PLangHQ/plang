@@ -108,10 +108,13 @@ public class PlangGoalAnswerTests : NeverSetFixture
     public async Task S433_TheSameBytes_AsJson_AreADict_AndCallRefusesIt()
     {
         Answers(await AGoal(), "application/json");
+        // the step lists a goal that is there, so it stops because what was sent is data, not for a missing list
+        await Goal("There", "variable.set(Name=%there%, Value=true)");
 
         var result = await Run(Request + "); variable.set(Name=%sent%, Value=%!data%)",
-            "variable.set(Name=%name%, Value=%sent.name%)", "goal.call(Name=%sent%)");
+            "variable.set(Name=%name%, Value=%sent.name%)", "goal.call(Name=%sent%, Allow=[\"There\"])");
 
+        await Assert.That(await IsSet("there")).IsFalse();
         await Assert.That(await Held("name")).IsEqualTo("Sent");
         await Assert.That(result.Success).IsFalse();
         await Assert.That(Ran).IsFalse();

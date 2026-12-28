@@ -1,0 +1,164 @@
+{
+  "branch": "allow-list",
+  "sessions": [
+    {
+      "id": "2766e274-d478-47f4-b9fe-b37ae676e721",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-28T16:20:00Z",
+      "timestamp_end": "2026-12-28T16:36:15Z",
+      "intent": "Write the plan's tests for goal.call's allow list",
+      "before": {
+        "assumptions": "Nothing built; the option is named Allow",
+        "risk": "Not compiled or run: the machine is taken"
+      },
+      "plan": ".bot/allow-list/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs",
+            "test/plan/allow-list/start.goal",
+            "test/plan/allow-list/module/goal/call"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Rows 1-14 of the plan, plus one for a goal value that isn't the listed one"
+        }
+      ],
+      "after": {
+        "status": "written",
+        "notes": "Not compiled, built or run"
+      }
+    },
+    {
+      "id": "d61a6f04-1572-4843-9afe-b98638529b16",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T16:41:00Z",
+      "timestamp_end": "2026-12-28T17:45:00Z",
+      "intent": "Build goal.call's allow list",
+      "before": {
+        "assumptions": "The name can be read as a text before a goal is looked up, with nothing new on the locked core",
+        "risk": "A second place that finds a call's goal goes around the list"
+      },
+      "plan": ".bot/allow-list/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/goal/step/action/this.Callee.cs",
+            "PLang/app/goal/this.Callee.cs",
+            "PLang/app/goal/pattern/this.cs",
+            "PLang/app/event/call/this.cs",
+            "PLang/app/module/build/unreached.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The pick lives on the action, so goal.call and an event's call ask the same one. Allow is list<text>: a list<goal> writes errors in place of names"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/goal/AllowListTests.cs",
+            "PLang.Tests/Runtime/App/Goals/CallFindsItsAppTests.cs",
+            "PLang.Tests/Wire/App/Decider/PickOptionTests.cs",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Three tests added, the as goal one holds the goal itself on the architect's word, three pins moved by the new option"
+        }
+      ],
+      "after": {
+        "status": "built",
+        "health": "The tests around it are green; no full gate run",
+        "notes": "Teaching and the plang tests are the builder's"
+      }
+    },
+    {
+      "id": "9b593ef3-4240-4a67-88c0-f0a1cc1a5895",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T18:27:22Z",
+      "timestamp_end": "2026-12-28T18:27:22Z",
+      "intent": "Document allow-list",
+      "plan": ".bot/allow-list/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules/goal.md",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    },
+    {
+      "id": "e2d7cdcc-34db-439a-a7b0-65370950813e",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T18:50:05Z",
+      "timestamp_end": "2026-12-28T18:50:05Z",
+      "intent": "allow-list: full gate and developer cases",
+      "plan": ".bot/allow-list/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/allow-list/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, live llm, three apps"
+        }
+      ],
+      "after": {
+        "status": "FAIL"
+      }
+    },
+    {
+      "id": "19656d05-3f4e-41f2-b1d4-a475bfd03952",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T17:55:00Z",
+      "intent": "Review allow-list at c8768c0d3",
+      "before": {
+        "assumptions": "goal.call Allow holds a variable-named call to listed goals",
+        "risk": "a way past the list"
+      },
+      "plan": ".bot/allow-list/codeanalyzer/v1/plan.md",
+      "actions": [],
+      "after": {
+        "status": "pass at 36f45f9e7",
+        "notes": "root request +12 KB over parent, unexplained by measurement"
+      },
+      "timestamp_end": "2026-12-28T19:14:00Z"
+    },
+    {
+      "id": "52697308-912d-41c0-9109-147ecfcfbd05",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T19:27:32Z",
+      "timestamp_end": "2026-12-28T19:27:32Z",
+      "intent": "allow-list: gate again and the two new cases",
+      "plan": ".bot/allow-list/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/allow-list/tester/v2/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, live llm, parent and child apps"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    }
+  ]
+}

@@ -8,6 +8,8 @@ A program keeps data in files with the [file module](../os/system/modules/file/s
 
 `save` replaces what a file holds; `append` adds at its end and makes the file when it isn't there.
 
+A step adds to a file when it names one (a file name, a path, or the word file) or when the goal shows that the variable is a path. `add %x% to %y%` with any other variable adds to a [list](../docs/modules/list.md#add).
+
 ```plang
 - append "started" to 'app.log'
 - append line "done" to 'app.log'
@@ -30,6 +32,15 @@ A program keeps data in files with the [file module](../os/system/modules/file/s
 A list appended adds its rows. A step that read the one order still works on the list, since `%orders.id%` on a list is its first row's. A file that isn't valid JSON is an error (`NotAppended`) and is left alone; of a file that is a list, only how it begins and ends is looked at. What goes before and after the value must leave it one JSON value: a line break does, a dash or a comma is the same error.
 
 Steps that append to one file at the same moment all land, in `.json` and in any other file, within one running program, and a `read` at the same moment gets the whole list, from before or after the append. An append that breaks halfway leaves the file as it was, except in a power cut.
+
+A value saved in a `.plang` file comes back as the value it was: a number as a number, a date as a date, a table with its columns. A file you have read is opened first, so what is kept is its content and not a reference to the file.
+
+```plang
+- read file 'order.json', write to %order%
+- save %order% to 'kept.plang'
+```
+
+`kept.plang` holds a `dict`. Saved under a name of the file's own format (`save %order% to 'orders2.json'`), its bytes are written as they are. A csv file, once opened, is a `table`.
 
 PLang itself keeps an app's settings in a SQLite file, `.data/setting/data.sqlite`, in the app's folder. That file is PLang's own, for settings. Whether a goal can query it was not tried.
 

@@ -17,6 +17,16 @@ No step reaches the member by navigation either: plang reaches only `[LlmBuilder
 
 The attribute marks a member. A secret that is a value is `sensitive`, and what comes out of it is the view's: [`sensitive.md`](sensitive.md).
 
+## A file or a url is written as its value
+
+A `file` or a `url` refers to content. In plang's own format (a `.plang` file, a store, a request, a channel) it is opened as its record begins and written as the value it holds, with that value's type (`dict`, `list`, `image`, `table`), since whoever reads it back may have no such file, or another one of that name. It sits in plang's writer (`BeginRecord`, `PLang/app/type/item/wire/kind/plang/writer.cs`), so it holds for a value inside a list or a dict too.
+
+- The writer holds what it opened until the record ends; the program's Data is left as it was.
+- Content that can't be read stops the write: the read's error, or `PermissionDenied` where the read would have to ask.
+- Opening parses, so a big json file is parsed to be saved, and json nested deeper than plang's format takes is an error.
+- Debug output (`View.Debug`) and a paused program (`View.Snapshot`) keep what refers to the content and never read it.
+- Saved in the format it already has (`order.json` to `orders2.json`), a file's bytes are written as they are: that is the format's writer, not plang's.
+
 ## Domain types ride the wire as property bags, not bespoke JSON converters
 
 **Rule.** A new C# type that needs to ship through the `application/plang`

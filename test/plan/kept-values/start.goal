@@ -1,0 +1,30 @@
+/ kept-values: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/kept-values/architect/plan/start.md.
+Start
+/ a json file that was read, saved and read back, is the order it was
+- call /plan/kept-values/module/file/save/AReadJsonFileIsKept
+/ a text file comes back as the text
+- call /plan/kept-values/module/file/save/AReadTextFileIsKept
+/ an image comes back as the image
+- call /plan/kept-values/module/file/save/AReadImageIsKept
+/ a value of each type comes back as the same value and the same type
+- call /plan/kept-values/app/type/text/TextComesBack
+- call /plan/kept-values/app/type/number/AWholeNumberComesBack
+- call /plan/kept-values/app/type/number/ADecimalComesBack
+- call /plan/kept-values/app/type/bool/ABoolComesBack
+- call /plan/kept-values/app/type/datetime/ADatetimeComesBack
+- call /plan/kept-values/app/type/date/ADateComesBack
+- call /plan/kept-values/app/type/time/ATimeComesBack
+- call /plan/kept-values/app/type/duration/ADurationComesBack
+- call /plan/kept-values/app/type/guid/AGuidComesBack
+- call /plan/kept-values/app/type/path/APathComesBack
+- call /plan/kept-values/app/type/list/AListComesBack
+- call /plan/kept-values/app/type/dict/ADictComesBack
+- call /plan/kept-values/app/type/binary/BytesComeBack
+- call /plan/kept-values/app/type/base64/Base64ComesBack
+- call /plan/kept-values/app/type/size/ASizeComesBack
+- call /plan/kept-values/app/type/culture/ACultureComesBack
+- call /plan/kept-values/app/type/null/NullComesBack
+- call /plan/kept-values/app/type/identity/AnIdentityComesBack
+- call /plan/kept-values/app/type/signature/ASignatureComesBack
+- call /plan/kept-values/app/type/type/ATypeComesBack

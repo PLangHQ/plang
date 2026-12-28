@@ -34,12 +34,39 @@ public sealed class Writer : global::app.type.format.IWriter
     public global::app.View View { get; }
     public global::app.actor.context.@this Context { get; }
 
+    // The records being written whose value refers to content (a file, a url), the innermost last, each with the Data it is
+    // written as: the value the content opens to. Made by the first; most writes have none.
+    private System.Collections.Generic.Stack<(global::app.data.@this Record, global::app.data.@this Opened)>? _content;
+
     /// <summary>A value written in plang's format: its plang look (characters that already are json pasted), else its
-    /// own write.</summary>
-    public System.Threading.Tasks.ValueTask Write(global::app.type.item.@this value) => value.Write(this);
+    /// own write. What refers to content is the value its record opened to.</summary>
+    public System.Threading.Tasks.ValueTask Write(global::app.type.item.@this value)
+        => _content != null && _content.TryPeek(out var content) && ReferenceEquals(content.Record.Peek(), value)
+            ? content.Opened.Peek().Output(this) : value.Write(this);
+
+    // What a record holding `reference` is written as: the value it opens to, with its own type and what came with it, since
+    // who reads it back may have no such file, or another one of that name. It is opened as the Data itself would be, in its
+    // own context: plang's own store writes as the app, which holds none of the variables a program's template names. The
+    // Data is a program's, so it is left as it is. Content that can't be read stops the write.
+    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Open(global::app.data.@this record,
+        global::app.type.item.content.@this reference)
+    {
+        var read = new global::app.data.@this(record.Name, reference, context: record.Context);
+        var value = await read.Value();
+        if (!read.Success) throw new global::app.error.AppException(read.Error!);
+        return new global::app.data.@this(record.Name, value, context: Context) { Attachment = (read.Carried ?? record.Carried)?.Copy() };
+    }
 
     public async System.Threading.Tasks.ValueTask BeginRecord(global::app.data.@this record, bool layer)
     {
+        // a dump and a run at rest keep what refers to the content, and never read it
+        if (record.Error == null && record.Peek() is global::app.type.item.content.@this reference
+            && !ReferenceEquals(View, global::app.View.Debug) && !ReferenceEquals(View, global::app.View.Snapshot))
+        {
+            var opened = await Open(record, reference);
+            (_content ??= new()).Push((record, opened));
+            record = opened;
+        }
         _json.BeginObject();
         // the layer marker (data, beside signature/encryption/compression) — only where a layer begins
         if (layer)
@@ -65,6 +92,7 @@ public sealed class Writer : global::app.type.format.IWriter
 
     public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
     {
+        if (_content != null && _content.TryPeek(out var content) && ReferenceEquals(content.Record, record)) record = _content.Pop().Opened;
         // a value kept as written names its variables beside it, as the view keeps them
         await View.Variables(record.Peek(), this);
         if (record.HasProperties)

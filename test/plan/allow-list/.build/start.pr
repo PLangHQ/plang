@@ -1,0 +1,153 @@
+{
+  "name": "Start",
+  "comment": "allow-list: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/allow-list/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/allow-list/module/goal/call/AListedNameRuns",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a name on the list runs",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/allow-list/module/goal/call/AListedNameRuns"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/allow-list/module/goal/call/ANameOffTheListStops",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "a name that isn't on the list stops the step, and its goal doesn't run",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/allow-list/module/goal/call/ANameOffTheListStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/allow-list/module/goal/call/ANameWithNoListStops",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "a name in a variable with no list stops the step, which says to add allow",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/allow-list/module/goal/call/ANameWithNoListStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/allow-list/module/goal/call/AGoalWrittenInTheStepNeedsNoList",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "a goal written in the step needs no list",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/allow-list/module/goal/call/AGoalWrittenInTheStepNeedsNoList"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/allow-list/module/goal/call/EachNameInALoopHasToBeListed",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "in a loop each name has to be on the list",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/allow-list/module/goal/call/EachNameInALoopHasToBeListed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/allow-list/module/goal/call/AListedFolderHoldsItsGoals",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "comment": "a listed folder holds its goals, and no other",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/allow-list/module/goal/call/AListedFolderHoldsItsGoals"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "2a94bb535ccdea6c14d22c107c4cc0a1e2a07194d95a05e66d57d1037fb9b475"
+}

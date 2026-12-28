@@ -210,6 +210,7 @@ public class StartTests
     [Arguments(new[] { "--test.enabled=false" }, "Run")]
     [Arguments(new[] { "--test.enabled=null" }, "Run")]
     [Arguments(new[] { "--test.enabled=5" }, "Run")]
+    [Arguments(new[] { "--test.enabled=abc" }, "Run")]
     [Arguments(new[] { "--test", "--test.enabled=false" }, "Run")]
     [Arguments(new[] { "--test.enabled=false", "--test.setting.format=junit" }, "Run")]
     [Arguments(new[] { "--test={}" }, "Run")]

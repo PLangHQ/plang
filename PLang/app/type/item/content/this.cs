@@ -136,9 +136,14 @@ public abstract class @this : global::app.type.item.@this
     private async System.Threading.Tasks.Task<global::app.data.@this> Decode(global::app.actor.context.@this context)
     {
         var sample = await Content(context);
-        if (!sample.Success) return sample;
+        if (Refusal(sample) is { } refusal) return context.Error(refusal);
         return await _format!.Decode(Bytes, context, template: Type.Template, origin: Path);
     }
+
+    // Why the content isn't here: the read's error, or a question that waits for its answer. A use of the value can't hand
+    // a question on, so it is refused as the gate refuses. Null when the content was read.
+    private global::app.error.@this? Refusal(global::app.data.@this sample)
+        => sample.Error ?? (sample.Exits ? new global::app.error.PermissionDenied(Path, global::app.type.item.path.verb.read) : null);
 
     /// <summary>The raw bytes, sampled once through the path's gate with their format; a later ask serves them
     /// from memory.</summary>
@@ -167,20 +172,32 @@ public abstract class @this : global::app.type.item.@this
     /// <summary>Display is the location — content never leaks through ToString.</summary>
     public override string ToString() => Path.ToString();
 
+    // Whether the sampled bytes are a whole Data (plang's own format): the content is the value in it, and the signed
+    // document around that is only how it was kept.
+    private bool IsData => _format is global::app.type.item.wire.kind.plang.@this;
+
     /// <summary>Opened to be written out: the content is sampled through the location's gate, so its write is
     /// the content, not the location.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
     {
         var sample = await Content(context);
-        return sample.Success ? null : sample.Error;
+        if (Refusal(sample) is { } refusal) return refusal;
+        return IsData ? (await Decoded(context)).Error : null;
     }
 
     /// <summary>A reference writes its content once sampled, as what its format makes of its bytes, unread (json
-    /// content pastes into json; any other is bytes of its format, the writer deciding how they look); unsampled, its
-    /// location.</summary>
+    /// content pastes into json; any other is bytes of its format, the writer deciding how they look); a whole Data, as
+    /// the value it holds; unsampled, its location.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         if (!IsLoaded) { writer.String(ToString()); return; }
+        if (IsData)
+        {
+            var read = await Decoded(writer.Context);
+            if (!read.Success) throw new global::app.error.AppException(read.Error!);
+            await read.Output(writer);
+            return;
+        }
         var format = _format ?? Type.kind;
         await format.Make(Bytes, writer.Context.App.type.list.Of(format, writer.Context), Path).Output(writer);
     }

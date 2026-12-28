@@ -1,0 +1,9 @@
+AddInACalledGoalIsAList
+- set %log% = []
+- set %order% = 7
+- call Keep
+- assert %log% equals [7]
+
+/ nothing here shows what %log% holds: adding to a variable is adding to a list
+Keep
+- add %order% to %log%

@@ -22,7 +22,7 @@ An identity is a name and an Ed25519 key pair. Each app has its own, kept in the
 - verify %signed%, write to %isValid%
 ```
 
-The signature covers a hash of the value, a nonce, a time, the signer and the contracts. A signed value that arrives from elsewhere is checked by the read that brings it, so a changed one fails the read. `%signed!signature.identity%` says who signed. A change to the value drops the signature. How long a signature is good is in [signing](../docs/modules/signing.md#expiry).
+The signature covers a hash of the value, a nonce, a time, the signer and the contracts. A signed value that arrives from elsewhere is checked by the read that brings it, so a changed one fails the read. `%signed!signature.identity%` says who signed; for a value read from a file, ask after something has used the value (`verify %signed%` does), since straight after `read file` it is empty. A change to the value drops the signature. How long a signature is good is in [signing](../docs/modules/signing.md#expiry).
 
 ## The private key does not leave
 

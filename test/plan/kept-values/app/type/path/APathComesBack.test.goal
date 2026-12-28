@@ -1,0 +1,9 @@
+APathComesBack
+- set %value% = "made-up/notes.txt" as path
+- save %value% to 'path.plang'
+- read file 'path.plang', write to %back%
+- assert "back: %back%" equals "back: %value%"
+/ a file that was read is what it holds once something uses it
+- if %back%, set %used% = true
+- assert %back!type.name% equals "path"
+- delete file 'path.plang'

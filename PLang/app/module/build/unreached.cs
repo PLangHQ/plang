@@ -3,8 +3,9 @@ namespace app.module.build;
 /// <summary>
 /// After a build: each private goal of the app that nothing reaches is written as a <c>GoalUnreached</c>
 /// warning on the build's "builder" channel, and each call to a goal that isn't there as a <c>GoalNotFound</c> (or
-/// <c>GoalNameClimbs</c>) one. Only the goals under the app's own root are asked, so an app's
-/// build leaves <c>/system</c> out and a build of the os itself takes it in. A public goal is never warned
+/// <c>GoalNameClimbs</c>) one, each call that needs a list of the goals it may call and has none as an <c>AllowMissing</c>
+/// one, a list with a variable in it as an <c>AllowNotWritten</c> one, and a parent's goal picked by a variable as a
+/// <c>ParentGoalNotWritten</c> one. Only the goals under the app's own root are asked, so an app's build leaves <c>/system</c> out and a build of the os itself takes it in. A public goal is never warned
 /// as unreached: any file can be run. Never a refusal: a goal may be made while the app runs. When a goal is
 /// unreached, each folder the walk didn't go into is a <c>FolderSkipped</c> warning: a goal in it may be the caller.
 /// </summary>
