@@ -1,0 +1,6 @@
+/ a number has no place for a property, so the variable keeps it beside the number
+APropertyOnANumber_IsKept
+- set %weight% = 80
+- set %weight.unit% = "kg"
+- assert %weight.unit% equals "kg"
+- assert %weight% equals 80

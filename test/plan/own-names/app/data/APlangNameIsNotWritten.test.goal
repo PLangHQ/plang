@@ -1,0 +1,15 @@
+/ `!path` on a file is plang's to say: setting it is the error, naming it, and nothing is written
+APlangNameIsNotWritten
+- set %order% = {"total": 5}
+- save %order% to 'written.plang'
+- read file 'written.plang', write to %config%
+- set %config!path% = "elsewhere.plang", on error call Caught
+- assert %caught% equals "VariableNotWritable"
+- assert %message% contains "path"
+- assert %config!path% contains "written.plang"
+- assert %config.total% equals 5
+- delete file 'written.plang'
+
+Caught
+- set %caught% = %!error.key%
+- set %message% = %!error.message%

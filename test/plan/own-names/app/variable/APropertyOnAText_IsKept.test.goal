@@ -1,0 +1,6 @@
+/ a text has no place for a property, so the variable keeps it beside the text
+APropertyOnAText_IsKept
+- set %name% = "Ingi"
+- set %name.lang% = "is"
+- assert %name.lang% equals "is"
+- assert %name% equals "Ingi"
