@@ -1,0 +1,5 @@
+ADecimalTimesADoubleIsADecimal
+- set %price% = 3.10 as decimal
+- set %vat% = %price% * 0.24
+- assert %vat!type.kind.name% equals "decimal"
+- assert %vat% equals 0.744

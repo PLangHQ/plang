@@ -2,5 +2,6 @@ DecimalsAddExactly
 - set %a% = 0.1 as decimal
 - set %b% = 0.2 as decimal
 - add %a% and %b%, write to %sum%
+- assert %sum!type.kind.name% equals "decimal"
 - set %text% = "sum %sum%"
 - assert %text% equals "sum 0.3"

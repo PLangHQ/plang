@@ -15,3 +15,5 @@ Start
 - call /plan/as-decimal/module/variable/set/AFractionIsNoInt
 / the standard asked for is the one written
 - call /plan/as-decimal/module/variable/set/AStandardAskedForIsTheOneWritten
+/ a decimal and a double give a decimal
+- call /plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal
