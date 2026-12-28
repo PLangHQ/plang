@@ -1,1 +1,1 @@
-Add Value at the end of a file, keeping everything the file already holds; a file that isn't there is made, directories too.
+Add Value at the end of a file, keeping everything the file already holds; a `.json` file holds a list, and Value joins it as one more entry (a list adds its rows; a file holding one value becomes a list with that value first). A file that isn't there is made, directories too.

@@ -1,140 +1,176 @@
 # from-outside
 
-What another plang app sends comes in with its types, and only the types that have said they may.
+What somebody else sends can neither pick a goal of ours nor point at a file of ours.
 
-**Status:** a plan, nothing built (2026-12-26). Ingi went through it type by type and said yes; a small branch of its own after `schema`, before `option-read`. Plain json isn't part of it: that holds no types at all, and is fixed on `schema` (123, 126, 129). What was run: `.bot/schema/security/v4/result.md`.
+**Status:** a plan, nothing built. Rewritten 2026-12-28 after a talk with Ingi and the coder's check of the first one (`../code-check.md`). The next branch after `json-append`. The log is `../summary.md`.
+
+**How it's worked:** the lighter way, two hours, one review at the end. Security reads this plan before the code, and the diff after it.
+
+**Cut out of the first plan:** a value that is saved or sent and comes back as another one, or as nothing. That is `kept-values`, a branch of its own right after this one (`.bot/kept-values/architect/plan/start.md`).
 
 ## Why
 
 ```plang
-- get https://friend.com/order, write to %answer%
-- call %answer.next%
+- get https://friend.com/next, write to %answer%
+- call %answer.goal%
 ```
 
-An answer in plang's own format says what each value is, and that's right: a number arrives as a number, a date as a date. But a goal is a type too, and so is a file. The friend's app can send a goal, and `call` runs its steps here, with this app's rights. It can send a `file` with only a path, and it's **this** app's file that is read and sent on. The signature doesn't help: it says who wrote the message, and any app's is taken.
+There are two things the friend can put in `goal`, and both are open today:
 
-No type has to be named in the data for it. `read https://friend.com/x.pr` is a goal, by the ending of the address, and any address is when its content type is `application/plang-goal`, the one a `.pr` has. `call` runs it (the codeanalyzer, run on runtime2, 2026-12-26). It is even read as the build's own work, which may fill in every variable of the program. An answer to `get` had the same door for a day on `schema`, and it is closed there (133).
+- **A name.** The text `DeleteDatabase` finds our own goal of that name and runs it, as the user.
+- **A goal with its own steps.** In plang's own format an answer says what each value is, so a goal arrives as a goal, and `call` runs the friend's steps with this app's rights.
 
-The other direction loses data, and needs no other app (the coder, run on `schema`, 2026-12-26):
+And there is a third, where no code of the friend's runs at all:
 
 ```plang
-- read file 'order.json', write to %order%
-- save %order% to 'kept.plang'
-- read file 'kept.plang', write to %back%
-- write out %back.total%
+- write out %answer.invoice%
 ```
 
-This writes nothing, with no error. The file was saved as its content under the name `file`, and a `file` is made from a path, so nothing comes of it when it is read.
-
-And when the json happens to have a `path`, something does come of it: `{"path": "private-notes.txt"}`, sent by somebody, saved or sent on unopened and read back, is this app's own `private-notes.txt`, shown and sent. In a second app that gets it, it is that app's file (security v5, run). So whoever wrote the json picks the file.
-
-A number is the whole value. A goal, a file or a variable is code or a pointer, and it works on whatever app it lands in.
+`invoice` is sent as a `file` holding only a path, `private.txt`. It's our own step that opens it, so it's **our** `private.txt` that is read, and sent on by the next step. A signature doesn't help: it says who wrote the message, and any app's is taken.
 
 ## What the developer sees
 
-| Sent by another app | In this app |
+**A goal called by a name in a variable is one the step lists:**
+
+```plang
+- call %answer.goal%, allow ShowPrice, ShowStock
+- call %answer.goal%, allow /shop/*
+```
+
+The second allows every goal in the folder `shop`, also one that is added there later; `/shop/**` takes the folders under it too. So a folder is for goals that are made to be called from outside.
+
+| `%answer.goal%`, with the first list | |
 |---|---|
-| a number, a date, an image, a list, a dict | what was sent, with its type, as today |
-| a `path` or a `url` (a path on the web) | a text with the address. Nothing is read or fetched until a step says so |
-| a `goal`, `file`, `directory`, `variable`, `setting`, `code`, or any other type | the step that uses it stops: "a goal can't come from another app" |
-| a list or a dict with one of those in it | the rest of it works; only the one that may not come in stops, when it's used |
-| the friend wants to give a file | sends its content: a text, an image, bytes |
+| `ShowPrice` | runs |
+| `DeleteDatabase` | the step stops: `DeleteDatabase` isn't one of the goals it may call |
+| any name, and the step has no list | the step stops, and the error says to add `allow` and how |
+| a goal with its own steps | the step stops, naming goal. It opens with the service actor, in a branch of its own |
 
-The same goes for a `.plang` file, the app's own too: it's the same format, and nobody has to ask where the file came from.
+`call ShowPrice` and `call goal Claude in %!app.parent%` need no list: the step's own words name the goal.
 
-**What keeps every type, as today:** plang's own store, a `.pr`, and a snapshot that `resume` would take (saved by this app). A snapshot from somebody else can be looked into, and its values are held to the same rule.
+**What another app sends comes in with its type, when the type has said it may:**
 
-## The rule
+| Sent | In this app |
+|---|---|
+| a number, a date, an image, a list, a dict | what was sent, as today |
+| a `path` or a `url` | a text with the address. Nothing is read until a step says so |
+| a `goal`, `file`, `directory`, `variable`, `setting` or any other type | the step that uses it stops: "a goal can't come from another app" |
+| a list or a dict with one of those in it | the rest works; only the one that may not come in stops, when it's used |
 
-**An allow list, and each type says it itself.** A type that may come in has `[In]` on its class, beside its name:
+The same goes for a `.plang` file, the app's own too: it's the same format, and nobody has to ask where the file came from. plang's own store, a `.pr` and the app's own snapshot keep every type.
+
+`read https://friend.com/x.pr` is a goal by the ending of the address or by the content type it's sent with. It's refused, as an http answer is since `schema`.
+
+## Part 1: the list on `call`
+
+- **`goal.call` gets `Allow`,** the goals the step may call. `Name` is the only option in plang that takes a goal (`module/goal/call.cs`); an error's `call`, an event's, a stream's and an llm's tools each hold a `goal.call`, so they get the list with it.
+- **Each name on the list is found as `Name` is,** from the goal the step sits in. A name that finds no goal is said at build as a call's is today (`goal.Missed`). The goals on the list count as called, so `goal.Unreached` no longer has to give up on a file with such a call in it.
+- **When a list is needed:** when what names the goal isn't written out in the step. `%goalName%`, `%!data%` and `%!app.goal[%name%]%` need one. `%!app.parent.goal["Claude"]%` doesn't.
+- **A folder** is a name with a wildcard, which already stands for the goals it matches (`goal/pattern/this.cs`; an event's `each goal in api/*` is one). Nothing new is made for it.
+- **The name picks from the list,** as an llm picks one of its tools: `ShowPrice` finds the listed goal of that name, or the one in a listed folder, and no other goal is looked at. So whoever sends the name needs to know nothing of our folders, and can't learn which goals we have. A full address (`/shop/ShowPrice`) works when that goal is on the list. A name two of them have is the first one listed.
+- **A goal instead of a name** has to be one of those on the list itself. So a goal the friend sent under a listed name isn't the listed one, and neither is one read from a file.
+- **The name is read once.** What is found on the list is what runs: `%names.random%` is another one at each read, so a second read could run what was never looked for.
+- **The list is written in the step.** A variable in it (`allow %answer.names%`, `/%folder%/*`) would let the sender write it, and is refused at build.
+- **Written out or not is asked of the name's own parts,** its hops and its variables, never of its text. `Show%suffix%`, `goal[%name%]` and `%answer.app%` all hold a variable, and need the list.
+- **When:** at run. The builder can't know whether the variable will hold a name or a goal.
+- **Teaching:** `allow`, `only`, `one of`, and the same in Icelandic, all mean the list. The builder measures it, 20 of each.
+
+`test/module/goal/dynamic` calls `%goalName%` with no list. It gets one, and a twin without one that stops.
+
+## Part 2: a type says that it may come in
+
+**Each type says it itself,** by `[In]` on its class, beside its name:
 
 ```csharp
 [PlangType("number"), In]
 ```
 
-The list is every type that has the mark. A new type stays out until whoever writes it says yes, in the same file, and a module says it for its own types.
-
 | Has the mark | |
 |---|---|
-| values | text, number, bool, date, datetime, time, duration, guid, hash, size, status, tag, culture |
+| values | text, number, bool, date, datetime, time, duration, guid, hash, size, status, tag, culture, code |
 | bytes | binary, base64, image |
-| hold others, each one asked for itself | list, dict, item |
+| hold others, each one asked for itself | list, dict, item, table |
 | other | null, sensitive, identity, error |
+| come in as a text | path, url, type |
 
-**The door decides, never who signed.** A message this app signed can be sent back to it by anyone who got it. What decides is the view the bytes are read in: what is written for others (`View.Out`) is held to the rule; `Store` isn't, and `Snapshot` isn't when `resume` would take it.
+New against the first plan: `table` (csv is read as one), `code` (the source of an html, css or js file, a text with its language that nothing runs, `type/code/this.cs`) and `type`, which comes in as its name. An `identity` that is sent is a claim, never a proof: who sent something is what its signature says.
 
-**A content type names a type too.** Somebody else's content type (`application/plang-goal`) is asked as a row's type is: has the type it stands for the mark? With none, the answer is refused, naming it. A `.pr` is read as the build's own only by the one who loads this app's goals: that is said by the reader, never by the format.
+**The type answers, for all it's made of.** A `list` of kind `goal` makes goals of its rows, a `binary` of kind `pr` is read as a goal, and a schema's field can be a file, though `list`, `binary` and `dict` have the mark. So the type is asked one thing, what a value of it comes in as: itself, `text` for a path and a url, or nothing. It asks its element, its kind and its schema's fields the same.
 
-**What is asked is the type that gets made,** not the name written on the row (security, by reading; checked). A `list` of kind `goal` makes goals of its rows, and a `binary` of kind `pr` is read as a goal, and both `list` and `binary` have the mark. So the question stands where a value's reader is chosen (`View.Reader`), which a list's rows go through too, and it is asked of the type the reader makes.
+**It's asked where a slice written for others is first opened** (`type/item/wire/this.cs`, which holds the view it was written for), and nowhere else. The first plan had it in `View.Reader`, but the program's own values are read there in the same view, and would be refused.
 
-**Lazy.** A type is asked when its value is read. Nothing walks an answer when it arrives.
+- **Lazy:** nothing walks an answer when it arrives. The signature is checked over the bytes as they came, before any type is asked.
+- **No way around it** (by reading). Every row is captured as such a slice (`type.Read`), except a type that is read at once (`variable`, `error`, `snapshot`: `IsEager`) and a row marked a template, which is held without its view. From outside, a type that is read at once and may not come in is captured as a slice too, and the template mark counts for nothing: such a row holds no variables today either (`source`, "anything else: none"). So there is still one place. A slice also opens by more than one way (its kind's `Parse`, its reader, a nested type's), and the question comes before all of them.
+- **A record's own members** (`error`, `identity`) are read as what their class says, which no sender picks. Whoever puts the mark on a class answers for them.
+- **Passed on unopened,** a slice goes on as it came, with nothing of this app in it.
+- **A snapshot can always be taken,** also with such an answer in a variable, or a program that fails couldn't save its run. The snapshot is written in its own view, so it opens the slice, which is when it's asked; what may not come in is kept as its refusal, and is refused after a resume as before it. The store reads every type back, so there it stops the save.
+
+**An address that is a `.pr`:** an http answer asks its format whether it's one plang keeps things in (`module/http/code/Default.cs`, `Refused`). A `url` asks the same (`type/item/url/this.cs`, `Format`).
+
+**A snapshot from somebody else isn't opened,** by the check `resume` makes. Its slices are written in the snapshot's own view, which holds every type, so the rule wouldn't reach them. The app's own works as today.
 
 ## What the locked core gets
 
 | | Ingi |
 |---|---|
-| `[In]` on a class. The attribute exists (`View.cs:968`), says it is for what arrives, and nothing uses it; today it can only stand on a property | yes, 2026-12-26: each type says it itself |
+| `[In]` can stand on a class (`View.cs`). It exists, says it is for what arrives, and nothing uses it | yes, 2026-12-26: each type says it itself |
+| **NEW**, one internal member on `type`, `In`: what a value of this type comes in as | **to ask** |
 
-Nothing else is expected. The shape is the coder's, and the question is asked in one place.
+`Allow` is an option on a module's action, no part of the core.
 
-## To look into first
+## Not here
 
-1. **What a file is written as.** Opened, it is written as its content under the type `file` (run); one nobody has opened, inside something bigger, as its path (by reading). What is written has to be the content, with the content's own type. And a type that makes nothing of what it is handed says so: today such a value reads as empty.
-2. **`DataHashMismatch`.** A goal, a file or an identity sent honestly, by itself, is refused at the receiver today (run). An identity has the mark, so it has to work.
-3. **An address that ends in `.plang`** fails with "cannot make a 'wire' from a text value" (run).
-4. **Unread and passed on.** An answer nobody opened, kept in the store or in a snapshot: what was refused before must be refused after, though it is this app's own store that is read then, which asks no type. So what is kept has to say that it came from outside (security). Unread plain json does that already: it is kept under its own format, `{item, json}`, and is read back by that format's rules. What came as plang and was never opened could be kept the same way; opening it only to judge it would cost what lazy saves.
-5. **Which programs and tests** keep a path, a file or a goal in a `.plang` file. The plang tests found keep dicts and snapshots only.
-6. **Who takes a format from what a sender says.** A `url`, by its content type and, with none, by the ending of its address (run). A channel, whose format somebody set (by reading). An http answer is refused on `schema` by asking the format whether it is one plang keeps things in (its own view is `Store`): look whether that question does for all of them, before anything new. A program that reads a `.pr` of its own (`read file`) is a case to decide with the coder's list.
-7. **A file's place out of a dict.** A `file` and a `url` are made from `{path: …}`, "as a snapshot keeps it". The mark doesn't cover that: plang's store and its own snapshots keep every type. It holds only when a file's content is never written under the type `file` (stage 1), so rows 13 and 16 ask the store and a snapshot too.
-8. **Json lines nobody opened** come back wrong when kept: two lines as a list of one text from the store, and `DataHashMismatch` from a `.plang` file (the coder, run on `schema`, 2026-12-26). Its kind is handed the quoted text where it needs the characters. The coder sees one private member on `source` for it. Look first at how unread json got by without one (`schema` 138), and whether any other format (csv, yaml) has the same.
-9. **Json nested 32 to 64 deep** can be read, and once it is read it can't be saved to a `.plang` file, sent as plang or kept in the store (`ValueTooDeep`); a snapshot stops from 56 (the test designer, run on `schema`, 2026-12-26). By the numbers each level of a read value takes two in plang's form, its row and what is in it. Unread it saves at every depth (`schema` 145). An error, and nothing is lost, but who sends it decides whether the program can save its run. Two ways to look at: what is read from outside may be less deep than what plang can write, or plang's readers and writers go deeper for plang's own form.
-10. **Json held as a text with a lone surrogate** (half of a character pair) stops a save with .NET's own `ArgumentException` (the codeanalyzer, run on `schema`, 2026-12-26). It should be plang's error, or be kept. First: can what is sent make one? Bytes that are no UTF-8 can't, they are replaced when they are read.
-11. **Who signed a value inside another is lost when it is kept.** A program collects signed answers from others in a list. Neither plang's store nor a snapshot writes the signature of a value inside another, with or without a schema (the coder, built by hand in C# and run on `schema`, 2026-12-26; older than that branch). By reading, plang's format writes one signature, round the whole, so a `.plang` file and what is sent to another app would be the same. `Documentation/Runtime2/data-spec.md` (§ on sign-if-missing) still says that it is kept. First whether a program can hold such a value at all, then to Ingi: should `%answers[0]!signature%` still be there after a save?
+- **Running a sent goal:** the service actor, a branch of its own, worked the heavier way (backlog, "service-actor").
+- **A file saved or sent under the type `file`:** `kept-values`. Until then a `.plang` file with one in it gives an error when it's read, where today it gives nothing.
+- **What a step itself takes from the sender:** `read %answer.name%`, `as %answer.type%`, `run app '/shop', goal=%answer.goal%`. There the developer hands the choice over in the step, as `call` did. The last one is the same danger as `call`'s and goes to the backlog. The docs say it in a line.
+- **A `.pr` that a program reads by itself** (`read file 'x.pr'`): read as today. Calling it needs the list, and it isn't on it.
 
-## The stages
+## Which patterns
 
-1. **What is sent and kept:** a file goes as its content, with the content's type; an identity by itself arrives (2 above). First, since it loses data today and needs none of the rest.
-2. **The mark and the rule:** the types above, and the one place that asks. An allowed type nobody listed shows up as a red test here.
-3. **A path as its text,** on the web or not.
-4. **A snapshot from somebody else,** looked into.
+| Pattern | Where |
+|---|---|
+| The value answers | the type says what it comes in as; no list of types somewhere else |
+| One door | the slice, where it's opened; `goal.call`, the one place a goal is called |
+| The first asker loads it | a row is asked when it's opened |
+| One question, one answer | `In` for a type, its element, its kind and its fields; the format's own question for http and url |
 
 ## Tests
 
-| # | What | Expected | Kind |
-|---|---|---|---|
-| 1 | another app sends a dict with a goal in it, `call %answer.next%` | stops, naming goal; none of its steps ran | C#, two apps |
-| 2 | the same with `file`, `directory`, `variable`, `setting`, `code`, and the answer sent on with http | what may not come in stops the send, naming it; nothing of this app is in what goes out | C# |
-| 3 | `%answer.total%` in the same answer | the number | C# |
-| 4 | each at the top, in a dict, in a list, three deep | the same | C# |
-| 5 | a url: `if %answer.invoice% is empty`, then `get %answer.invoice%` | no request and no question for the `if`; one request for the `get` | C# |
-| 6 | every type plang has, sent by another app: as a row's type, as a list's kind, a dict's kind and a `binary`'s kind (a format's name, `pr`, and a type's), and in a value's properties | in when it has the mark, refused when it hasn't. Walked over the app's types, so a new type is in it from its first day | C# |
-| 7 | a value with each allowed type, saved to a `.plang` file and read back | the same value, the same type | plang |
-| 8 | a goal kept in a `.plang` file and read back | stops, naming goal | plang |
-| 9 | a message this app signed, sent back to it, with a `file` in it | refused as any other | C# |
-| 10 | a snapshot saved by this app, in a `.plang` file, resumed | goes on, as today | plang |
-| 11 | another app's snapshot, `call %snap.app…%` on a goal in it | stops | C# |
-| 12 | an answer nobody opened, kept in a snapshot and resumed, then `call %answer.next%` | stops, as before the snapshot; the resume itself works | C# |
-| 13 | a json file that was read, never opened: saved to a `.plang` file, sent as plang, by itself and in a dict; read back; the same after one field was read | the value that was in the file, its type the content's (`schema` 131: S520b's ten rows with a file) | C#, and the four steps above in plang |
-| 14 | a text file and an image the same way | the text, the image | plang |
-| 15 | a value whose type makes nothing of it, in plang's own form | an error that names the type, never empty | C# |
-| 15a | json lines, csv, yaml and a text, each read and never opened: kept in the store and in a snapshot, saved to a `.plang` file, sent as plang; read back | what was in the file, row by row | C# |
-| 16 | `{"path": "private-notes.txt"}` in a json file nobody opened, and the same from an address: saved to a `.plang` file, kept in plang's store and in a snapshot, sent to a second app; read back and looked into | the dict `{path: …}`; no file opened, in either app (security v5) | C#, two apps |
-| 17 | an http answer with the content type `application/plang-goal` | as `schema` leaves it (its row 33), the error naming goal | C# |
-| 18 | `read https://friend.com/x.pr`, with that content type, with none, and with `application/json` | the first two stop, naming goal; the last is a dict | C# |
-| 19 | this app's own goals, called and loaded | as today | the suites |
+**plang, in words, in `test/plan/from-outside/`:**
 
-## Decided
-
-| # | Decision | Whose |
+| # | What | Expected |
 |---|---|---|
-| 1 | A goal from another app doesn't run | Ingi: "Yes you are correct, exclude goal" |
-| 2 | A file, and a directory with it, is refused; its content is what one sends | Ingi: "Ok" |
-| 3 | A url comes in as a text with its address | Ingi: "Ok on url" |
-| 4 | A path does the same | the architect; Ingi: "url is also path just fyi" |
-| 5 | An allow list, not a ban list | Ingi's idea |
-| 6 | Each type says it itself | Ingi: "Yes" |
-| 7 | The door decides, never the signer; `.plang` files are held to the rule too | security's find (`a9ed7dad7`); Ingi was shown it as the line for `createUser` |
-| 8 | The types in the table above | security's list; shown to Ingi |
-| 9 | A content type names a type as a row does, and is held to the same rule | the architect, from 1 and 5; the codeanalyzer's find |
-| 10 | Content is never written under the name of what refers to it, so nobody's json picks a file | the architect; security's rule (v5) |
-| 11 | The type that gets made is asked, where its reader is chosen | the architect; security's find (`b9ad242c1`) |
+| 1 | `call %name%, allow A, B` with `A`, then with `B` | each runs |
+| 2 | the same with `C`, a goal of ours | the step stops and names `C`; `C` didn't run |
+| 3 | `call %name%` with no list | the step stops, and the error shows `allow` |
+| 4 | `call A` | runs with no list |
+| 5 | `foreach %names%, call %item%, allow A, B` | each runs; one not on the list stops the loop |
+| 5a | `call %name%, allow /shop/*` with the name of a goal in `shop`, then of one of ours outside it | runs; the step stops |
+| 6 | a dict with a file in it, saved to a `.plang` file and read back: its number, then its file | the number; the file's step stops, naming file |
+| 7 | the same with a goal, `call %back.next%, allow A` | stops, none of its steps ran |
+| 8 | a url saved to a `.plang` file and read back | a text with the address |
+
+**C#:**
+
+| # | What | Expected |
+|---|---|---|
+| 9 | a name on the list that finds no goal; a private goal reached only through a list | said at build; counted as reached |
+| 10 | `%!app.goal[%name%]%`, `%!data%`, `Show%suffix%`, `%!app.parent.goal[%name%]%`, and a goal made by `as goal` | need the list |
+| 10a | a variable in the list | refused at build |
+| 10b | `call %names.random%, allow A` over `[A, C]`, 20 times | `C` never runs |
+| 11 | `%!app.parent.goal["X"]%` | needs none |
+| 12 | a sent goal with a listed name | stops |
+| 12a | a goal in a folder under the listed one, with `*` and with `**`; `../DeleteDatabase`; the address of a goal in the folder; two listed goals of one name | stops, runs; stops; runs; the first |
+| 13 | **every type plang has,** sent by another app: as a row's type, as a list's kind, a dict's, a `binary`'s, as a schema's field, in a value's properties, and marked a template | in when it has the mark, else refused. Walked over the app's types, so a new type is in it from its first day |
+| 13a | a row of type `file`, sent with a template mark and without | the same answer |
+| 13b | a sent identity with a `secret` in it; a sent error whose key is that of a refused permission | no secret in it; a plain error |
+| 13c | an action that runs a value of type `code` | none exists: the test goes red when one is made, so `code`'s mark is thought through again |
+| 14 | each of file, goal and variable: at the top, in a dict, in a list, three deep | the step that uses it stops; the rest works |
+| 15 | the top value refused | our error, never `DataHashMismatch` |
+| 16 | a message this app signed, sent back to it, with a file in it | refused as any other |
+| 17 | an answer nobody opened: sent on; in a variable when a snapshot is taken, and resumed; saved to the store | goes on as it came; the snapshot and the resume work, and the value is still refused; the save stops, naming the type |
+| 18 | `read https://friend.com/x.pr`: with that content type, with none, and with `application/json` | the first two stop; the last is a dict |
+| 19 | another app's snapshot opened; the app's own, from a `.plang` file, resumed | refused; goes on, as today |
+| 20 | a web page, a css, a csv, a yaml and an xml from an address | as today, and no value in them is of a type without the mark |
+
+Each is red before its part is built, except 4, 11, 20 and the first half of 17, which guard what works.
