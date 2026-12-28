@@ -2,6 +2,8 @@
 
 The plan is `plan/start.md`.
 
+**Done, 2026-12-28.** No decision replaces another. What was left goes to `own-names`: the other names a sender's property can answer for, and a `!` property written on a file nothing has used.
+
 | # | Decision | Who |
 |---|---|---|
 | 1 | Asking who signed a file right after reading it opens the file, so it always answers | Ingi, 2026-12-28: "Yes" |

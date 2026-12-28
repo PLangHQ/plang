@@ -1,6 +1,6 @@
 # read-signature: a file just read says who signed it
 
-**Status:** planned 2026-12-28. Ingi: "Yes", to asking for `%config!signature.identity%` right after a read opening the file, so it always answers. The lighter way: tests first, one review at the end, and security reads it too, since signatures are touched.
+**Status:** built, reviewed, tried by security and documented, 2026-12-28. What was decided on the way is in the log, `../summary.md`: decision 4 is not in this plan. Ingi: "Yes", to asking for `%config!signature.identity%` right after a read opening the file, so it always answers. The lighter way: tests first, one review at the end, and security reads it too, since signatures are touched.
 
 ## Why
 
