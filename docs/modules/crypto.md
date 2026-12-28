@@ -47,7 +47,7 @@ Verify data against a known hash.
 | Hash | string | yes | — | Expected hash: hex, base64, or `<algorithm>:<digest>` (`sha256:ab12…`) |
 | Algorithm | string | no | keccak256 | Hash algorithm to use. A hash that names its own algorithm is checked with that one |
 
-**Returns:** `true` if the data matches the hash, `false` otherwise. A `Hash` that is no digest in any of these forms stops the step (`InvalidHash`).
+**Returns:** `true` if the data matches the hash, `false` otherwise. A `Hash` that is no digest in any of these forms stops the step (`InvalidHash`). The data may be a [secret](../../doc/secrets.md), so a password can be checked against its stored hash; a secret given as the `Hash` stops the step (`SecretInside`).
 
 ## Supported Algorithms
 

@@ -33,7 +33,7 @@ Send an HTTP request.
 
 **Returns:** Parsed response body as the appropriate type (object for JSON, string for text, etc.).
 
-An answer larger than `MaxResponseSize` (100 MiB unless the step says otherwise) is stopped at the limit with `ResponseTooLarge`; `upload` has the same. A plain request may be as slow as it likes within its timeout.
+An answer larger than `MaxResponseSize` (100 MiB unless the step says otherwise) is stopped at the limit with `ResponseTooLarge`; `upload` has the same. A plain request may be as slow as it likes within its timeout. A connection that is refused is `HttpError`; an answer that breaks off midway is `IOError`, for a request as for a download.
 
 ### download
 

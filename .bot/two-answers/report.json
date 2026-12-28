@@ -155,9 +155,61 @@
         }
       ],
       "after": {
-        "status": "waiting",
-        "health": "no blocking finding in what is final",
-        "notes": "kept (decision 9) and the bench wait for the last hash"
+        "status": "pass at 54bbe1310",
+        "health": "no blocking finding",
+        "notes": "bench left out, Ingi 2026-12-28 (passed on by the architect)"
+      }
+    },
+    {
+      "id": "38d4fb39-23c0-4d47-9969-bba22382f26f",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T14:51:33Z",
+      "timestamp_end": "2026-12-28T14:51:33Z",
+      "intent": "Document decisions 9, 11, 12 and apply the naming proposal",
+      "plan": ".bot/two-answers/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules",
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
+    },
+    {
+      "id": "ade299c0-6682-42d3-8b6d-05ee8b67a29a",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T15:29:20Z",
+      "timestamp_end": "2026-12-28T15:29:20Z",
+      "intent": "two-answers: the whole gate",
+      "plan": ".bot/two-answers/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/two-answers/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, parent counts, append tests read"
+        }
+      ],
+      "after": {
+        "status": "PASS"
       }
     }
   ]
