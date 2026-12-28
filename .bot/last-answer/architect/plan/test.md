@@ -37,7 +37,7 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 54 | `call CheckAll item=%!data%, on error call Fix, then retry`, where CheckAll has steps of its own and fails once: the second try gets the same item | red: the second try gets another item | C# |
 | 55 | A goal's answers never reach its caller's `%!data%` while it runs, whoever started it: a step, a template's `callGoal`, a page in PlangOS's shell | red: a step's goal and a template's both leave their answers | C# |
 | 56 | `run program …, on output call X`: first in X, `%!data%` is the line | green | C# |
-| 57 | `read a.txt`, then a run saved in the same goal and in one it calls: the snapshot holds nothing of what `a.txt` holds, and `%!call.scope.parameter%` doesn't list `!data` | | C# |
+| 57 | `read a.txt`, then a run saved in the same goal and in one it calls: the snapshot holds nothing of what `a.txt` holds, and `%!call.scope.parameter%` doesn't list `!data` | red: the snapshot holds the content, and !data is listed | C# |
 | 58 | A run saved while the goal's last answer is a running program: the save goes through, whether a variable holds it or not | green | C# |
 | 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | red: the parameter is still there after the remove | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |

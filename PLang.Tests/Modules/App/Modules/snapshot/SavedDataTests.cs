@@ -3,40 +3,53 @@ using Make = global::PLang.Tests.Shared.Make;
 
 namespace PLang.Tests.App.Modules.snapshot;
 
-/// <summary>A run saved in the middle keeps the goal's <c>%!data%</c>: the step it waits in runs again, and may read it.</summary>
+/// <summary>A saved run can leave the machine, so a goal's <c>%!data%</c> is never in it.</summary>
 public class SavedDataTests : GateFixture
 {
-    // ── 57: a step that asks with %!data%, saved while it waits ──
+    // ── 57: a goal's last answer is never saved ──
+
+    // read secret.txt, then save the run: in the same goal, or in a goal it calls
+    private async Task<global::app.goal.@this> ReadsThen(bool isCalled, params Make.StepDef[] then)
+    {
+        var user = User(_root);
+        var read = Make.Step("read secret.txt", Read(_root, At("app", "secret.txt")));
+        if (!isCalled) return await Load(_root, "Work", [read, .. then]);
+        await Load(_root, "Inner", then);
+        return await Load(_root, "Work", read,
+            Make.Step("call Inner", Make.Call(user, "Inner", ("item", "an item"))));
+    }
 
     [Test]
-    public async Task ARunSavedWhileItAsksWithData_ResumedInANewApp_ShowsWhatTheFileHeld()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ARunSavedAfterARead_HoldsNothingOfWhatWasRead(bool isCalled)
     {
-        await AsksLater();
         var user = User(_root);
-        await OnDisk(_root, At("app"), "/Work.goal",
-            Make.Step("read secret.txt", Read(_root, At("app", "secret.txt"))),
-            Make.Step("ask %!data%, write to %answer%", Make.Action(user, "output", "ask", ("Question", "%!data%")),
-                Set(_root, "answer", "%!data%")),
-            Make.Step("save %answer% to b.txt", Make.Action(user, "file", "save", ("Path", "/b.txt"), ("Value", "%answer%"))));
-        var goal = (global::app.goal.@this)(await (await _root.goal.Load("/Work.goal")).Value())!;
+        // the split opens the file, and its answer holds the content, in no variable of the program's
+        var goal = await ReadsThen(isCalled,
+            Make.Step("split %!data%", Make.Action(user, "list", "split", ("Value", "%!data%"), ("Separator", "|"))),
+            Make.Step("save the run, write to %snap%", Make.Action(user, "snapshot", "save"), Set(_root, "snap", "%!data%")));
 
-        var waits = await goal.Start(user);
-        await Assert.That(waits.Exits).IsTrue().Because(waits.Error?.Message ?? "it went on");
-        var saved = await waits.Snapshot!.Text(user);
+        var result = await goal.Start(user);
 
-        await using var other = global::PLang.Tests.Root.App(At("app"));
-        var into = User(other);
-        var channels = other.actor.list.User.Channel;
-        var shown = new MemoryStream();
-        channels.Register(new global::app.channel.type.stream.@this(channels, global::app.channel.list.@this.Output, shown,
-            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "text/plain" });
-        Input(channels, "typed-later");
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        var saved = await (await user.Variable.Get("snap")).Value() as global::app.snapshot.@this;
+        await Assert.That(await saved!.Text(user)).DoesNotContain(Held);
+    }
 
-        var resumed = await (await into.Snapshot(saved)).Resumed(into);
+    [Test]
+    public async Task ACalledGoalsOwnVariables_AreItsParameters_NotItsData()
+    {
+        var goal = await ReadsThen(isCalled: true,
+            Make.Step("set %listed% = %!call.scope.parameter%", Set(_root, "listed", "%!call.scope.parameter%")));
 
-        await Assert.That(resumed.Success).IsTrue().Because(resumed.Error?.Message ?? "");
-        await Assert.That(System.Text.Encoding.UTF8.GetString(shown.ToArray())).Contains(Held);
-        await Assert.That(await System.IO.File.ReadAllTextAsync(At("app", "b.txt"))).IsEqualTo("typed-later");
+        var result = await goal.Start(User(_root));
+
+        await Assert.That(result.Success).IsTrue().Because(result.Error?.Message ?? "");
+        var listed = (global::app.type.item.property.list.@this)(await (await User(_root).Variable.Get("listed")).Value())!;
+        var names = listed.Members.Select(member => member.Key).ToList();
+        await Assert.That(names).Contains("item");
+        await Assert.That(names).DoesNotContain("!data");
     }
 
     // ── 58: a run saved while the last answer is a running program ──
