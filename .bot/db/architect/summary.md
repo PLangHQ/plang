@@ -17,7 +17,14 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 11 | A transaction ends with its goal, and can be over several data sources | Ingi: "When the goal ends, it should end the transaction" |
 | 12 | Over several SQLite files the fast mode is used, though a crash in the middle of a save can leave one file without it. The docs say so | Ingi, asked: "Yes, it should be fine" |
 | 13 | The step says what is meant, and the builder writes the SQL: `select everything from user where the age is larger than 10` | Ingi: "the builder should fix the SQL from the user" |
-| 14 | `upsert` is an action, a whole list is inserted at once, `return 1` with one column is the value, and the rest under "What v0.1 has that was missing here" | the architect, told to Ingi |
+| 14 | `upsert` is an action; a whole list is inserted at once; `return 1` gives the row, or the value itself when it's one column | the architect, from v0.1; Ingi, 2026-12-28: "I agree with that", "That's really, really nice" |
+| 15 | `update` that changes no row stops the step, `delete` doesn't | Ingi, asked: "Keep it for update and let's not have it for delete" |
+| 16 | A setup step that fails is loud. A table or column that is there already is only a warning | Ingi |
+| 17 | SQL in a file of its own, read when the step runs: a change to it needs no new build | Ingi: "It just changes the SQL file. That's really, really good" |
+| 18 | SQL out of a variable, with a list of the tables it may touch; an update from what was sent, with a list of its fields | Ingi: "Yes, so we need that", "that's good" |
+| 19 | `on rollback call goal X` belongs to `begin transaction` | Ingi |
+| 20 | The history of every change isn't in this branch: runtime2 will do it differently | Ingi: "let's wait with that" |
+| 21 | `contains` in words for `like`. An escape character is asked about | Ingi: "either, like you do there, where name contains apple, or we have some escape character" |
 
 ## Replaced
 
@@ -28,5 +35,5 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 
 ## Open
 
-- Does `update` or `delete` that changed no row stop the step? Asked; my suggestion is `update` yes, `delete` no.
+- An escape character for `%`, for all of plang: asked, my suggestion is `\%` in a small branch of its own.
 - Which other database first.

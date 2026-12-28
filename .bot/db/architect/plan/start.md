@@ -89,7 +89,7 @@ AddOrder
 
 - A table is made and changed only in Setup. Elsewhere the build refuses it, as v0.1 does.
 - What a step did and that it ran are written together, or neither is. Today they're two writes. So each database keeps for itself which setup steps have run on it, and a new one runs when that database is next opened. v0.1 ran a user's whole setup file again after each change; here only the new steps run.
-- An error is taken as fine today when its text holds "already exists" (`IsTolerableError`). The database says which error it is, never its text.
+- **A table or a column that is there already is a warning, never an error** (Ingi, 2026-12-28: "it should just note that it's a warning, basically"). The step counts as run, and Setup goes on. When the table that is there lacks a column the step names, the warning names that column, since nothing else would tell. Today `IsTolerableError` looks for "already exists" in the error's text. The provider answers instead whether it's there; SQLite gives no error code of its own for it, so its provider looks at the tables it has.
 - v0.1's warning when a step that has run is changed, moved or removed comes along. A change is always a new step at the end.
 
 **The build's check:**
@@ -102,26 +102,28 @@ AddOrder
 
 **What v0.1 has that was missing here** (read 2026-12-28: its docs, its code and what was fixed in it):
 
-- `insert or update` (upsert): an action of its own, `db.upsert`, so it's as well defined as the others (the architect's). It answers the row's id.
+- `insert or update` (upsert): an action of its own, `db.upsert` (Ingi: "Insert or update is its own action. I agree with that"). It answers the row's id.
 - **A whole list at once:** `insert %products% into products`. The fields go to the columns of the same name, and all the rows are saved or none.
-- **No row was changed:** in v0.1 `update` and `delete` stop with `NoRowsAffected`, unless the step says that's fine (asked).
+- **No row was changed:** `update` stops with `NoRowsAffected`, unless the step says that's fine; `delete` doesn't (Ingi, 2026-12-28). In v0.1 both did.
 - `return 1` with one column gives the value itself: `select count(*) from users, return 1, write to %count%` is a number.
 - A list where SQL takes a list (`in (%ids%)`) is a parameter for each; an empty one finds nothing. Anywhere else a list or a dict is one value, its json.
-- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes the `like`.
+- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes the `like`. What is looked for is always a parameter (`like '%' || @name || '%'`), so the SQL never holds a `%apple%`. In a `.sql` file a `%` is only a `%`. An escape character for all of plang (`\%`, as v0.1 has) is asked about: it's in the variable's parser, so in the locked core, and a branch of its own.
 - **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a setup step makes a table again.
 - **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
 - Two steps that use a new user's database at the same moment: one makes it, the other waits.
 - A data source's name is the same in upper and lower case, so it never gets two folders.
-- **A setup step that fails is loud,** and nothing of that run is saved. In v0.1 a failed change to a user's database went unseen for nine months.
+- **A setup step that fails is loud,** and nothing of that run is saved (Ingi: "they should fail out loud"), apart from what is there already. In v0.1 a failed change to a user's database went unseen for nine months.
 - Setup files are built first, so the build knows the tables before any other goal needs them.
 - The build warns when the step names a column the SQL doesn't use: the llm dropped it.
 
 **What SQL can do on its own** (the architect's, for security): `attach`, `vacuum into` and a loaded extension open files by themselves and would go round plang's permission gate. `query` and `execute` refuse them; the provider asks SQLite what the statement is about to do. A copy of a database is a thing plang does itself, through the gate. And a value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`).
 
-## Stage 2: columns, and SQL in a file
+## Stage 2: columns, and SQL from a file or a variable
 
 - `get columns in users` answers each column: its name, its plang type, whether it may be empty, whether it's the key. `get tables` the same way.
-- `query sql/report.sql, minPrice=9`: long SQL in a file of its own, with `@minPrice` in it. The build reads the file, checks it as any other SQL, and stops when the step gives no value for a name in it.
+- **SQL in a file of its own:** `query sql/report.sql, minPrice=9`, with `@minPrice` in the file. **The file is read when the step runs, so it can be changed with no new build** (Ingi, 2026-12-28: "It just changes the SQL file. That's really, really good"). The `.pr` holds the file's name, never its SQL. The build checks the file as it is then, and stops when the step gives no value for a name in it; a name added later with no value in the step is the step's error at run.
+- **SQL out of a variable,** with the tables it may touch: `query %sql%, allow users, products` (Ingi: "Yes, so we need that"). With no list the step stops, and the build warns, as `call` does in `allow-list`. The database says which tables a statement touches, never a look at its text. A file whose name is a variable needs the list too.
+- **An update from what was sent:** `update users with %form% where id=%id%, allow name, phone` (Ingi: "that's good"). A field that isn't on the list is refused.
 - A select's answer knows its columns, so `%user.nmae%` stops the build. That's what a schema does for a value today (`Documentation/v0.2/schema.md`), so a row's type should be one, and nothing new.
 
 ## Stage 3: transactions, and several databases together
@@ -134,7 +136,7 @@ MoveOrder
 ```
 
 - **The goal's end ends it** (Ingi, 2026-12-28: "the user doesn't really need to close the transaction"). The goal went well: everything is saved. An error nobody handled: all of it is undone. `end transaction` can still be written, to end it sooner.
-- `begin transaction, on rollback call goal Refund`, and a `rollback` step, as v0.1 has.
+- `begin transaction, on rollback call goal Refund`: it belongs to `begin transaction` (Ingi, 2026-12-28). And a `rollback` step, as v0.1 has.
 - What the goal has already written out has left before the save. `end transaction` before that step, when whoever gets the answer reads the data at once.
 - **The goals it calls take part in it.** One of them that says `begin transaction` on the same data source joins the one that is open, where v0.1 gave an error. A call in parallel has a run of its own and isn't part of it.
 - **What closes it** (Ingi: "dispose method should close the transaction if it's open"): the transaction is disposable, and lies on its goal's frame (`call.SetItem<T>`, which is there). A dispose can't know how the goal went and can't answer an error, so the two are told apart: the goal's end saves, and its error, if the save fails, is the goal's answer; the dispose undoes whatever is still open (a cancel, an exception, the app stopping). A frame doesn't dispose what lies on it today (`call/this.cs`, `DisposeAsync`), which is behaviour inside the locked core, with no new member.
@@ -156,9 +158,7 @@ MoveOrder
 
 ## Later, from v0.1, each to be asked for
 
-- **The history of every change** (`keepHistory`, on by default for `data` in v0.1): each write is kept, so the data can be made again or sent to another device. plang then makes the ids itself, since two databases that both count from 1 can't be put together.
-- **SQL out of a variable,** with a list of the tables it may touch: `query %sql%, allow users, products`. The word is the one `call` gets in `allow-list`.
-- **An update from what was sent:** `update users with %form% where id=%id%, allow name, phone`. It belongs with the web server.
+- **The history of every change:** not here. Ingi, 2026-12-28: "I think we will implement this differently in ... runtime 2. So let's wait with that."
 - SQLite extensions, running all of Setup again while an app is being made, and a list of the data sources there are.
 
 ## Which patterns
@@ -175,7 +175,7 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 ## Open
 
-1. Does `update` or `delete` that changed no row stop the step? (asked)
+1. An escape character for `%` in all of plang? (asked; a branch of its own)
 2. Which other database first?
 3. The id of a new row: v0.1 makes its own when it keeps history, else the database counts up. The first version lets the database count, unless Ingi says otherwise.
 4. Tests for each stage are written when it's agreed.
