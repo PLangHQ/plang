@@ -121,6 +121,71 @@ public class FileLockTests
         await Assert.That(Locks).IsEqualTo(0);
     }
 
+    // every read of a list that is added to, or saved, is a whole list
+    [Test]
+    [Arguments("append")]
+    [Arguments("save")]
+    public async Task AReadWhileTheFileIsWritten_IsNeverHalfAFile(string write)
+    {
+        // long enough that a write takes a while
+        var rows = System.Text.Encoding.UTF8.GetBytes("[" + string.Join(",", Enumerable.Repeat("\"" + new string('a', 100) + "\"", 5_000)) + "]");
+        System.IO.File.WriteAllBytes(At("a.json"), rows);
+        var isWriting = true;
+        var writing = Task.Run(async () =>
+        {
+            for (var i = 0; i < 300; i++)
+                await (write == "save"
+                    ? await User.File(At("a.json")).WriteBytes(rows, (Bool)true, User)
+                    : await User.File(At("a.json")).Append(new global::app.module.file.Append(User) { Value = User.Ok("x") }, User)).IsSuccess();
+        }).ContinueWith(done => { System.Threading.Volatile.Write(ref isWriting, false); return done; }).Unwrap();
+
+        var half = 0;
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+        {
+            while (System.Threading.Volatile.Read(ref isWriting))
+            {
+                var read = (await (await User.File(At("a.json")).Bytes(User)).Value())!.Value;
+                try { using var json = System.Text.Json.JsonDocument.Parse(read); }
+                catch (System.Text.Json.JsonException) { System.Threading.Interlocked.Increment(ref half); }
+            }
+        })));
+        await writing;
+
+        await Assert.That(half).IsEqualTo(0);
+        await Assert.That(Locks).IsEqualTo(0);
+    }
+
+    // whoever writes into a pipe holds its lock until somebody reads it
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    public async Task APipe_IsReadWhileItIsWrittenTo()
+    {
+        using (var made = System.Diagnostics.Process.Start("mkfifo", [At("pipe.txt")])) await made.WaitForExitAsync();
+        var writing = Task.Run(() => Append("pipe.txt"));
+        await Task.Delay(100);
+
+        var read = await Task.Run(() => User.File(At("pipe.txt")).Bytes(User)).WaitAsync(System.TimeSpan.FromSeconds(20));
+
+        await Assert.That((await read.Value())!.Value).IsEquivalentTo("x"u8.ToArray());
+        await (await writing).IsSuccess();
+    }
+
+    // a file over another (a build's) is added to and copied under one lock, its disk's
+    [Test]
+    public async Task AnOverlay_AddsToAFileOfItsDisk_AndCopiesIt()
+    {
+        System.IO.File.WriteAllText(At("a.json"), "[1]");
+        var overlay = new global::app.type.item.path.file.filesystem.overlay.@this(_app.filesystem);
+        var place = await Asked(User, At("a.json"));
+        using (await overlay.@lock.Wait(place, default))
+        {
+            await overlay.Append(place, ",2]"u8.ToArray(), 2).WaitAsync(System.TimeSpan.FromSeconds(20));
+            await overlay.Copy(place, await Asked(User, At("b.json")), true).WaitAsync(System.TimeSpan.FromSeconds(20));
+        }
+
+        await Assert.That(System.Text.Encoding.UTF8.GetString(await overlay.Read(await Asked(User, At("b.json"))))).IsEqualTo("[1,2]");
+        await Assert.That(System.IO.File.ReadAllText(At("a.json"))).IsEqualTo("[1]");
+    }
+
     [Test]
     public async Task AWriteThatFails_GivesItBack()
     {

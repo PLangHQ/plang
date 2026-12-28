@@ -133,12 +133,12 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.@t
         }
 
         content.Position = 0;
-        using var whole = new System.IO.MemoryStream();
-        await content.CopyToAsync(whole);
-        var row = whole.ToArray();
-        try { Whole(row); }
+        using var stream = new System.IO.MemoryStream();
+        await content.CopyToAsync(stream);
+        var one = stream.ToArray();
+        try { Whole(one); }
         catch (JsonException) { throw NotAppended("the file holds no valid json"); }
-        return (0, rows.Length == 0 ? [(byte)'[', .. row, (byte)']'] : [(byte)'[', .. row, (byte)',', .. rows, (byte)']']);
+        return (0, rows.Length == 0 ? [(byte)'[', .. one, (byte)']'] : [(byte)'[', .. one, (byte)',', .. rows, (byte)']']);
     }
 
     // what json calls space

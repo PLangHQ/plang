@@ -121,11 +121,28 @@ public sealed class @this : filesystem.@this
         await Write(p, stream.ToArray(), overwrite: true);
     }
 
-    protected internal override async Task<System.IO.Stream> Open(Place p) => new System.IO.MemoryStream(await Read(p), writable: false);
+    protected internal override Task<System.IO.Stream> Open(Place p)
+    {
+        lock (_lock)
+        {
+            if (_files.TryGetValue(p.Absolute, out var content)) return Task.FromResult<System.IO.Stream>(new System.IO.MemoryStream(content, writable: false));
+            if (Gone(p.Absolute)) throw new System.IO.FileNotFoundException($"Not found: {p}", p.Absolute);
+        }
+        return _under.Open(p);
+    }
+
+    // the file's bytes, for a write here, which holds a lock already: Read would wait for one
+    private async Task<byte[]> Content(Place p)
+    {
+        await using var file = await Open(p);
+        using var content = new System.IO.MemoryStream();
+        await file.CopyToAsync(content);
+        return content.ToArray();
+    }
 
     protected internal override async Task Append(Place p, byte[] end, long? from = null)
     {
-        byte[] existing = IsFile(p) ? await Read(p) : [];
+        byte[] existing = IsFile(p) ? await Content(p) : [];
         lock (_lock) _files[p.Absolute] = [.. existing.AsSpan(0, (int)(from ?? existing.Length)), .. end];
     }
 
@@ -187,7 +204,7 @@ public sealed class @this : filesystem.@this
     protected internal override async Task Copy(Place from, Place to, bool overwrite)
     {
         if (!overwrite && IsFile(to)) throw new System.IO.IOException($"The file '{to}' already exists.");
-        var content = await Read(from);
+        var content = await Content(from);
         lock (_lock) _files[to.Absolute] = content;
     }
 

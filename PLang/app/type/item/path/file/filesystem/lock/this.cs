@@ -1,8 +1,8 @@
 namespace app.type.item.path.file.filesystem.@lock;
 
 /// <summary>
-/// The lock of one file that is being written: held by the one who writes it, given back when it is disposed. Others wait
-/// for it, and it is off its list once nobody does.
+/// The lock of one file that is being written or read whole: held by the one who does, given back when it is disposed.
+/// Others wait for it, and it is off its list once nobody does.
 /// </summary>
 internal sealed class @this(list.@this locks, string at) : IDisposable
 {
