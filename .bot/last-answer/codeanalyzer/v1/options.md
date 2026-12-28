@@ -15,6 +15,11 @@ So for `ignore if not found`, the case decision 26 is for, `llm.decider` sends `
 section, no `on.error` description, no `Key` notes. A number asked the same way gets all three. When a number or an
 action is asked in the same goal, the state is about them and not about the key.
 
+It does not stop the good case: the builder's rebuild (9191e669b, `Tools/Build/record.md`) has seven
+`ignore if not found` steps holding `Key="NotFound"`, so the live decider takes an empty state and said yes. What
+nobody has measured is the other half, the one the question exists for: that it says **no** to a key the words don't
+give, judging with nothing about what `Key` is.
+
 No test holds it: `ConfirmTemplateTests` pins numbers only, and nothing under `PLang.Tests` names `question.text`,
 `IsImplied` or `UnwrittenText`. Not run against the live decider (no key spent), so what it answers with an empty state
 is unmeasured. Row 71's plang test goes through this.
