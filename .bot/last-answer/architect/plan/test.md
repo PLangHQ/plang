@@ -15,23 +15,23 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 7 | `save %!data% to …, on error call MakeRoom, then retry`: the first try fails, MakeRoom has steps of its own, and the retry saves what the first try would have | | plang |
 | 8 | `/system/permission/HandlePermissionDenied` of an app's own: `%!data.verb%` and `%!data.path%` say what was asked for, and `%verb%` and `%path%` do still | | plang |
 | 9 | `set %name% = "Ann", %age% = 5` in one step sets both | | plang |
-| 10 | S827 and S828, no longer skipped | | C# |
-| 11 | `save %!data% to b.txt`: in Check, `%!data.value%` is what the read answered, never the properties themselves | | C# |
-| 12 | A property the step left out has its default in `%!data%`; one with no default is empty | | C# |
-| 13 | A step's secret in a property: `write out %!data%` and `write out %!data.value%` show `****` | | C# |
-| 14 | A property that names a variable never set: Check reads the other properties, and reading that one is the error the step itself gives | | C# |
-| 15 | A property that is a file: an event whose goal doesn't read it opens no file | | C# |
-| 16 | An event's goal that itself saves a file, with another event on that: each has its own `%!data%`, and the outer goal's is its own again after | | C# |
-| 17 | Two parallel runs of a goal with an event each: each Check reads its own | | C# |
-| 18 | A goal a step calls reads the caller's last answer first, and its last answer is the caller's `%!data%` when it returns: as today | | C# |
-| 19 | A recovery that succeeds with no retry: `%!data%` after the step is the recovery's answer, as today | | C# |
-| 20 | First in a recovery's goal, `%!data%` is what the failed action found, as today | | C# |
-| 21 | `%message%` in a channel's goal is a variable never set: an error, as any other | | C# |
-| 22 | A run saved inside Check and gone on in a new app reads the same `%!data%` there | | C# |
-| 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | | C# |
+| 10 | S827 and S828, no longer skipped | red: S827 saves "", S828 sends no content | C# |
+| 11 | `save %!data% to b.txt`: in Check, `%!data.value%` is what the read answered, never the properties themselves | red: `%!data%` is the text read, it has no `value` | C# |
+| 12 | A property the step left out has its default in `%!data%`; one with no default is empty | red: `%!data%` is the event, it has no `path` | C# |
+| 13 | A step's secret in a property: `write out %!data%` and `write out %!data.value%` show `****` | red: `%!data%` is the event (`ValueTooDeep`, no `value`) | C# |
+| 14 | A property that names a variable never set: Check reads the other properties, and reading that one is the error the step itself gives | red: the event goal reads no property | C# |
+| 15 | A property that is a file: an event whose goal doesn't read it opens no file | green: nothing opens it | C# |
+| 16 | An event's goal that itself saves a file, with another event on that: each has its own `%!data%`, and the outer goal's is its own again after | red | C# |
+| 17 | Two parallel runs of a goal with an event each: each Check reads its own | red: `%!data%` is not set in the run | C# |
+| 18 | A goal a step calls reads the caller's last answer first, and its last answer is the caller's `%!data%` when it returns: as today | green | C# |
+| 19 | A recovery that succeeds with no retry: `%!data%` after the step is the recovery's answer, as today | green | C# |
+| 20 | First in a recovery's goal, `%!data%` is what the failed action found, as today | green | C# |
+| 21 | `%message%` in a channel's goal is a variable never set: an error, as any other | red: `%message%` reads | C# |
+| 22 | A run saved inside Check and gone on in a new app reads the same `%!data%` there | green (a frame holding `!data`, pushed by the test) | C# |
+| 23 | Before a variable is set, and before a channel is written: `%!data%` is the value on its way in | red: the last answer, both | C# |
 | 40 | `before goal CreateUser, call Check`, `call CreateUser name="Ann", age=5`: first in Check, `%!data.name%` is Ann and `%!data.age%` is 5 | | plang |
-| 41 | The same for a goal called with nothing: `%!data%` is empty, and never the caller's last answer | | C# |
-| 42 | Before a step: `%!data.text%` is the step's text | | C# |
+| 41 | The same for a goal called with nothing: `%!data%` is empty, and never the caller's last answer | red: the caller's file | C# |
+| 42 | Before a step: `%!data.text%` is the step's text | red: the event has no `text` | C# |
 
 ## Stage 2: a write never waits for itself
 
@@ -39,32 +39,32 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 |---|---|---|---|
 | 24 | `write out %r.exists%`, where the path needs a permission and an event before the check writes a line out: both lines come, and the app goes on | | plang |
 | 25 | The same in a sub app with no event, where the maker's handler writes a line out | | plang |
-| 26 | Many tasks write lines at once: each line is whole, as today | | C# |
-| 27 | A value that fails as it's written answers its own error, and the next write goes through | | C# |
-| 28 | A large file written to a channel is never held whole: a byte pin between the two states | | C# |
+| 26 | Many tasks write lines at once: each line is whole, as today | green | C# |
+| 27 | A value that fails as it's written answers its own error, and the next write goes through | green | C# |
+| 28 | A large file written to a channel is never held whole: a byte pin between the two states | red: 33.6 MB allocated writing a 32 MB binary file (reading it alone stays under 16 MB); a .txt 134 MB | C# |
 
 ## Stage 3: the build's checks
 
 | # | What holds | Today | Where |
 |---|---|---|---|
-| 29 | `%!data%` in the first action of a block (an `if`'s, an `on error`'s, a loop's) is refused when the step doesn't name it, and the refusal says to write the value the step names | | C# |
-| 30 | The same answer for a step that does name `%!data%` is taken | | C# |
-| 31 | `%!data%` in the second action of a block is taken | | C# |
-| 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | | C# |
-| 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is taken | | C# |
-| 34 | A key plang doesn't have, that the step doesn't write, is refused | | C# |
-| 43 | `divide %price% by 2` answered with `math.divide` alone, and a next step that doesn't read `%!data%`: refused, and the refusal names what is lost | | C# |
-| 44 | The same is taken when the set follows, when the next step reads `%!data%`, when it is the goal's last step, when the next step calls a goal, and when the step has an `on error` | | C# |
-| 45 | `check if file 'a.txt' exists` answered with `file.exists` alone and used by nothing: refused | | C# |
-| 46 | `file.save`, `output.write`, `signing.verify` and `sort %people%` are never refused by it | | C# |
+| 29 | `%!data%` in the first action of a block (an `if`'s, an `on error`'s, a loop's) is refused when the step doesn't name it, and the refusal says to write the value the step names | red: all three taken | C# |
+| 30 | The same answer for a step that does name `%!data%` is taken | green | C# |
+| 31 | `%!data%` in the second action of a block is taken | green | C# |
+| 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | refusals red; the taken ones green | C# |
+| 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is taken | red: `your answer writes "NotFound"` | C# |
+| 34 | A key plang doesn't have, that the step doesn't write, is refused | green | C# |
+| 43 | `divide %price% by 2` answered with `math.divide` alone, and a next step that doesn't read `%!data%`: refused, and the refusal names what is lost | red: taken | C# |
+| 44 | The same is taken when the set follows, when the next step reads `%!data%`, when it is the goal's last step, when the next step calls a goal, and when the step has an `on error` | green | C# |
+| 45 | `check if file 'a.txt' exists` answered with `file.exists` alone and used by nothing: refused | red: taken | C# |
+| 46 | `file.save`, `output.write`, `signing.verify` and `sort %people%` are never refused by it | green | C# |
 | 47 | `add 5 to %total%`, then `write out %total%`: the new total is written | | plang |
 
 ## What `permission-gate` left (its decision 80)
 
 | # | What holds | Today | Where |
 |---|---|---|---|
-| 35 | A link moved between the gate's yes and the opening, one case each: the database file, a DLL's load, the browser's profile, the screen's display, a sandbox's folder: `PlaceMoved`, and nothing outside is opened | | C# |
-| 36 | A folder link moved over a file with `overwrite` | | C# |
-| 37 | A stat of an entry that becomes a link as it's asked: asked again, never answered for what it leads to | | C# |
-| 38 | A stat of what goes by its name (a device, a program) is looked at after | | C# |
-| 39 | A copy of a folder where an entry has become a link since: refused | | C# |
+| 35 | A link moved between the gate's yes and the opening, one case each: the database file, a DLL's load, the browser's profile, the screen's display, a sandbox's folder: `PlaceMoved`, and nothing outside is opened | green; red with each look taken away (five cases) | C# |
+| 36 | A folder link moved over a file with `overwrite` | green; red with the guard taken away | C# |
+| 37 | A stat of an entry that becomes a link as it's asked: asked again, never answered for what it leads to | green; red with the guard taken away | C# |
+| 38 | A stat of what goes by its name (a device, a program) is looked at after | green; red with the guard taken away | C# |
+| 39 | A copy of a folder where an entry has become a link since: refused | green; red with the guard taken away | C# |
