@@ -53,3 +53,9 @@ Read from the diff, not probed or run.
 - The `%!event!data%` leak (test designer's red row) is with the architect; its fix is to read.
 - e0c047b98: the kept set's variable is asked of its value. Fine.
 - `Writes()`'s comparison (same method, `a["Name"]?.Value?.ToString()?.Trim('%', '"')`): yes, in the same pass. It is the same smell in a file the branch touches.
+
+## cb2d8924c (decision 23), 521924587, 9b0b0fb74: CLEAN
+
+- 23: `%!event!data%` read from the event frame's slot. Probed: the same answer before and after, in a goal the event waits for and one it doesn't. A composed call leaves no `%!data%`, so nothing overwrites the slot. `Copy` copies the properties, so the saved `Event` stays without the data.
+- 521924587: fine.
+- 9b0b0fb74: probed a set of a variable read only as an index (`%items[%i%]%`, set `%i%`) and of a plainly read one: both refused, before and after.
