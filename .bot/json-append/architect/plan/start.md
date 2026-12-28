@@ -45,7 +45,7 @@ Plang's file system holds a lock for each file that is being written: a step tha
 - **One value,** whatever it is: the file is read, and written whole as a list with the value first. Once in a file's life.
 - **Which it is:** its first character that isn't a space. One that begins as a list and doesn't end as one is the error, and nothing is touched.
 - **A list appended** adds its rows, as it does in `.jsonl`.
-- **`Prefix` and `Postfix`** would break the file, so they're an error there. The builder measures that `append line %order% to orders.json` doesn't give one.
+- **`Prefix` and `Postfix`:** all of what's added, they and the value, must be one JSON value. A line break is only a space in JSON, so `append line %order% to orders.json` adds the order; a dash or a comma is an error, and the file is as it was.
 - All of it, the look and the write, is under stage 1's lock.
 - To a url it stays a POST: the server decides.
 
