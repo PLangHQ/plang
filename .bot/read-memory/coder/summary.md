@@ -1,6 +1,6 @@
 # read-memory — coder
 
-**Version:** v1, on the architect's plan (`.bot/read-memory/architect/plan/start.md`).
+**Version:** v2, after the codeanalyzer's review of v1. On the architect's plan (`.bot/read-memory/architect/plan/start.md`).
 
 **What this is:** a json file that was read and looked into stayed in memory until the program ended, though its variable
 was written over. Now it is let go when nothing holds it.
@@ -32,17 +32,27 @@ unread bytes saved to a file, a step that succeeds (they land as `Plain`, and th
 **Not chosen:** the copy for both tables (one more object for every value read, and a kept parse would get another prior
 each time it is asked); the context holding the parses (a new member on the locked core).
 
+## After the review (v2)
+
+The review found the code right and one line of it untested. No behaviour changed; the production diff is comments in
+`source.cs` (`_read` holds its value strongly, and why; the parse's summary now stands on `Value`; one stale comment gone).
+
+- **`copy._read = null` has its test**, `OpenedInTwoContextsForNoWrite_IsLetGo`: two contexts open one value and neither
+  writes. Without the line 40 of 40 opened values stay alive, with it none.
+- **Row 7's guard shows row 7**, `AskedWhetherItIsEmptyThenRead_IsParsedOnce`: truth is asked first, then the value is read.
+  Red when the parse isn't kept. It replaces `AParseStillHeld_IsTheOneTheNextAskGets`.
+- `Retype` taking a source's tables with it is in `.bot/architect/backlog.md`.
+
 ## Tests
 
-`PLang.Tests/Modules/App/Modules/file/ReadIsLetGoTests.cs`, 16 cases, all green. 11 are red with both changes undone (20 of
-20 alive). 5 are guards. Row 3's tasks side by side is one of them, not a red as the plan expected: a task's context ends
-with the task, so its tables hold nothing.
+`PLang.Tests/Modules/App/Modules/file/ReadIsLetGoTests.cs`, 17 cases, all green. In v1 11 of the then 16 were red with both
+changes undone (20 of 20 alive). Row 3's tasks side by side is a guard, not a red as the plan expected: a task's context
+ends with the task, so its tables hold nothing.
 
-Classes around it, on the final production code: Modules 2882, Types 214, Wire 235, Data 250, Runtime 503 passed, 0 failed,
-7 skipped. The class filter was wide and took in most of Modules. The full run (`dev.sh full`) and the plang tests were not
-run, as the task said.
+Classes around it, v2, by filter: Modules 1139, Wire 93 (3 skipped), Runtime 132, Types 43, Data 21 passed, 0 failed. The
+full run (`dev.sh full`) and the plang tests were not run, as the task said.
 
-400 reads one after another of a 1.09 MB file, 1 GB cap (own program after the tester's, sequential):
+Measured in v1, not repeated: 400 reads one after another of a 1.09 MB file, 1 GB cap (own program after the tester's, sequential):
 
 | | result | peak |
 |---|---|---|
@@ -54,4 +64,4 @@ A url's content isn't opened by a step into it: `read https://…, write to %ord
 VariableNotFound ("a url has no '[0]'"), where a file's works. In `.bot/architect/backlog.md`.
 
 ## Next
-The review (codeanalyzer).
+The codeanalyzer again (round 2). The full run is still owed before the branch lands.

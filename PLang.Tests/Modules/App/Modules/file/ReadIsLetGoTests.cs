@@ -199,6 +199,32 @@ public class ReadIsLetGoTests : variable.NeverSetFixture
         await Assert.That(await Alive(all, 0)).IsEqualTo(0);
     }
 
+    // opened by two contexts, neither of which writes: what the second read must not hold what the first one did
+    [Test]
+    public async Task OpenedInTwoContextsForNoWrite_IsLetGo()
+    {
+        var all = new System.Collections.Generic.List<System.WeakReference>();
+        for (var i = 0; i < Rounds; i++) all.AddRange(await OpenedTwice());
+
+        await Assert.That(all.Count).IsEqualTo(2 * Rounds).Because("each context opened its own");
+        await Assert.That(await Alive(all, 0)).IsEqualTo(0);
+    }
+
+    // what each context opened, off a value nothing holds afterwards
+    private async Task<System.WeakReference[]> OpenedTwice()
+    {
+        var value = Unread("""{"id": 1}""", "dict");
+        await Assert.That(await value.Open(Ctx)).IsNull();
+        await Assert.That(await value.Open(App.actor.list.System.Context)).IsNull();
+        return Table<Item>(typeof(source), "_read", value).Select(one => new System.WeakReference(one.Value)).ToArray();
+    }
+
+    // the table a source keeps what it opened in, one entry for each context
+    private static System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, T> Table<T>(
+        System.Type type, string name, source value) where T : class
+        => (System.Runtime.CompilerServices.ConditionalWeakTable<global::app.actor.context.@this, T>)type
+            .GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(value)!;
+
     // guard: what a write opened is there when the write comes, whatever the collector did in between
     [Test]
     public async Task OpenedForAWrite_IsThereWhenTheWriteComes()
@@ -221,14 +247,20 @@ public class ReadIsLetGoTests : variable.NeverSetFixture
         System.Text.Encoding.UTF8.GetBytes(Json), Ctx))!.Peek()!;
 
     [Test]
-    public async Task AParseStillHeld_IsTheOneTheNextAskGets()
+    public async Task AskedWhetherItIsEmptyThenRead_IsParsedOnce()
     {
         var content = await Content();
-        var parsed = await new Data("orders", content, context: Ctx).Value();
 
-        await content.AsBooleanAsync(Ctx);
+        // the truth is asked first, and its parse taken hold of; one collected before that is asked for again
+        Item? parsed = null;
+        for (var i = 0; i < 10 && parsed == null; i++)
+        {
+            await Assert.That(await content.AsBooleanAsync(Ctx)).IsTrue();
+            Table<System.WeakReference<Item>>(typeof(json), "_opened", content).Single().Value.TryGetTarget(out parsed);
+        }
 
-        await Assert.That(ReferenceEquals(await new Data("again", content, context: Ctx).Value(), parsed)).IsTrue();
+        await Assert.That(parsed).IsNotNull();
+        await Assert.That(ReferenceEquals(await new Data("orders", content, context: Ctx).Value(), parsed)).IsTrue();
     }
 
     [Test]
