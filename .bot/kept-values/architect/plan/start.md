@@ -2,7 +2,7 @@
 
 A value that is saved or sent comes back as the value it was.
 
-**Status:** a plan, nothing built, and not gone through with Ingi. Cut out of the first `from-outside` plan on 2026-12-28; it comes right after that branch. Everything marked "run" was run on `schema`, 2026-12-26, and is run again when the branch starts.
+**Status:** a plan, nothing built, and not gone through with Ingi in detail. Cut out of the first `from-outside` plan on 2026-12-28. Its place is after `allow-list` and `read-memory`, before `option-read` (Ingi, 2026-12-28: "Yes, you can put them there"). `from-outside` comes later than this branch, so where the text below says what holds after it, that isn't there yet. Everything marked "run" was run on `schema`, 2026-12-26, and is run again when the branch starts.
 
 ## Why
 
