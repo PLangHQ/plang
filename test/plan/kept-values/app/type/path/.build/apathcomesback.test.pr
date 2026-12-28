@@ -183,7 +183,7 @@
     },
     {
       "index": 3,
-      "text": "assert \"%back%\" equals \"%value%\"",
+      "text": "assert \"back: %back%\" equals \"back: %value%\"",
       "line": {
         "number": 5,
         "indent": 0
@@ -196,10 +196,10 @@
             {
               "name": "Expected",
               "type": {
-                "name": "item",
+                "name": "text",
                 "template": "plang"
               },
-              "value": "%value%",
+              "value": "back: %value%",
               "variable": [
                 {
                   "text": "%value%",
@@ -214,10 +214,10 @@
             {
               "name": "Actual",
               "type": {
-                "name": "item",
+                "name": "text",
                 "template": "plang"
               },
-              "value": "%back%",
+              "value": "back: %back%",
               "variable": [
                 {
                   "text": "%back%",
@@ -315,5 +315,5 @@
   ],
   "visibility": "Public",
   "file": "APathComesBack.test.goal",
-  "hash": "6627b8ab00a90737f6e142d9ea7f20c11cfa432e1727db4823c3838b85a410aa"
+  "hash": "a33f76d403a563c914b90488a5d6f1970a84fbd1d678a353d0336dce5225b486"
 }
