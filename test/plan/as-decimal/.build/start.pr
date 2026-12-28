@@ -1,0 +1,177 @@
+{
+  "name": "Start",
+  "comment": "as-decimal: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/as-decimal/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsWrittenAsWritten",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a number declared decimal is one, and is written out as it was written",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsWrittenAsWritten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/as-decimal/module/variable/set/DecimalsAddExactly",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "decimals add exactly",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/DecimalsAddExactly"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/as-decimal/module/variable/set/ALargeDecimalKeepsEveryDigit",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "a large decimal keeps every digit",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/ALargeDecimalKeepsEveryDigit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/as-decimal/module/variable/set/AWholeNumberCanBeDecimal",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "a whole number can be a decimal",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/AWholeNumberCanBeDecimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/as-decimal/module/variable/set/AVariablesNumberBecomesDecimal",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "a variable's number becomes a decimal",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/AVariablesNumberBecomesDecimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/as-decimal/module/variable/set/AFractionIsNoInt",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "comment": "a fraction is no int: the step stops and sets nothing",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/AFractionIsNoInt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call /plan/as-decimal/module/variable/set/AStandardAskedForIsTheOneWritten",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "comment": "the standard asked for is the one written",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/as-decimal/module/variable/set/AStandardAskedForIsTheOneWritten"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "c555fa508eb2327f77cceced3ab51854c165faa32c0b7e6b9ebca6a2a0b13893"
+}

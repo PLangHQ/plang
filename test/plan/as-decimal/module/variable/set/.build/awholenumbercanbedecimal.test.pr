@@ -1,0 +1,114 @@
+{
+  "name": "AWholeNumberCanBeDecimal",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %amount% = 5 as decimal",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%amount%",
+              "variable": [
+                {
+                  "text": "%amount%",
+                  "code": [
+                    {
+                      "variable": "amount"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 5
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {"name":"number","kind":"decimal"}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %amount!type.kind.name% equals \"decimal\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "decimal"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%amount!type.kind.name%",
+              "variable": [
+                {
+                  "text": "%amount!type.kind.name%",
+                  "code": [
+                    {
+                      "variable": "amount"
+                    },
+                    {
+                      "property": "!type"
+                    },
+                    {
+                      "property": "kind"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AWholeNumberCanBeDecimal.test.goal",
+  "hash": "f29e442ce8b5a05eea72ed5e0c24f36a70d003da0cc6bfafb19e378e93aaa2b7"
+}
