@@ -36,6 +36,7 @@ The plan is `plan/start.md`. Cut out of the first `from-outside` plan on 2026-12
 | 18 | **`verify` on a value that is a signature checks that signature:** its end, its hash against the Data under it, and its signer's math. Never the signature of the file it was read from, and with no nonce and no message window, which belong to the arrival. So yes means that `%kept.identity%` really signed it. Until this, a file signed by one person with a signature in it that claims to be another's got a yes | the coder's find; security (it held the merge); the architect, 2026-12-28 |
 | 19 | **`verify` opens its value before it asks for the signature.** A signed file that was just read answered `NoSignature` until something else opened it. Older than this branch, and in the same line as 18 | the architect, 2026-12-28 |
 | 20 | For 18, `signature` gets a second `Check`, internal, for a signature that is a value: `Check(context)`, called by `verify` alone. The one a read asks, `Check(bearer)`, also takes the nonce and the window. The hash and the math are one private method under both | the coder's proposal; the architect, 2026-12-28 |
+| 21 | An empty value of type `signature` isn't a signature: `verify` answers for the Data that holds it, as for any empty value somebody signed. It names nobody, so there's no claim to believe. No rule of its own; a test pins it | security's find, low; the architect, 2026-12-28 |
 
 ## Open
 
