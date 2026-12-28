@@ -1,0 +1,8 @@
+AReadTextFileIsKept
+- read file 'note.txt', write to %note%
+- save %note% to 'kept-note.plang'
+- read file 'kept-note.plang', write to %back%
+- assert %back% equals %note%
+- assert %back% contains "made-up words"
+- assert %back!type.name% equals "text"
+- delete file 'kept-note.plang'

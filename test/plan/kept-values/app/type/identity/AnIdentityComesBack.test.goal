@@ -1,0 +1,8 @@
+AnIdentityComesBack
+- get identity, write to %value%
+- save %value% to 'identity.plang'
+- read file 'identity.plang', write to %back%
+- assert %back!type.name% equals "identity"
+- assert %back.name% equals %value.name%
+- assert %back.publicKey% equals %value.publicKey%
+- delete file 'identity.plang'

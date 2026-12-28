@@ -1,0 +1,7 @@
+ABoolComesBack
+- set %value% = false
+- save %value% to 'bool.plang'
+- read file 'bool.plang', write to %back%
+- assert %back% equals false
+- assert %back!type.name% equals "bool"
+- delete file 'bool.plang'

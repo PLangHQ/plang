@@ -1,0 +1,7 @@
+ADurationComesBack
+- set %value% = "PT90S" as duration
+- save %value% to 'duration.plang'
+- read file 'duration.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "duration"
+- delete file 'duration.plang'

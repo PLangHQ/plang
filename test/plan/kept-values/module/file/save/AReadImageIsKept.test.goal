@@ -1,0 +1,7 @@
+AReadImageIsKept
+- read file 'photo.png', write to %picture%
+- save %picture% to 'kept-picture.plang'
+- read file 'kept-picture.plang', write to %back%
+- assert %back!type.name% equals "image"
+- assert %back% equals %picture%
+- delete file 'kept-picture.plang'

@@ -1,0 +1,8 @@
+AListComesBack
+- set %value% = [1, "two", true]
+- save %value% to 'list.plang'
+- read file 'list.plang', write to %back%
+- assert %back% equals %value%
+- assert %back!type.name% equals "list"
+- assert %back[1]!type.name% equals "text"
+- delete file 'list.plang'

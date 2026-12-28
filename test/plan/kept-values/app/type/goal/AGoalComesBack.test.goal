@@ -1,0 +1,7 @@
+AGoalComesBack
+- set %value% = %!app.goal.current%
+- save %value% to 'goal.plang'
+- read file 'goal.plang', write to %back%
+- assert %back!type.name% equals "goal"
+- assert %back.name% equals "AGoalComesBack"
+- delete file 'goal.plang'
