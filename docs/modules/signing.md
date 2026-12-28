@@ -58,6 +58,22 @@ A file read that is meant to see the same signed file again says so:
 - read file 'config.plang', ignore nonce, write to %config%
 ```
 
+## A signature kept as a value
+
+`%signed!signature%` can be saved and read back like any value. What comes back is only what its characters say: nobody has checked it.
+
+```plang
+- sign %data%, write to %signed%
+- save %signed!signature% to 'signature.plang'
+- read file 'signature.plang', write to %kept%
+```
+
+- `verify %kept%` answers `NoSignature`: it is no proof of anything.
+- `if %kept%` asks only whether there is one.
+- Two signatures are equal when they come from the same signing over the same content, so a copy with another value doesn't equal the original.
+
+To keep a signed value that is checked when it comes back, save the value itself (`save %signed% to …`).
+
 ## Expiry
 
 A signature ends when its signer said it ends (`sign %data%, expires in 30 days`).
