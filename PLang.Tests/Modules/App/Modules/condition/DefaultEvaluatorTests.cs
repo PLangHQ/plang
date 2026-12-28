@@ -196,6 +196,19 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
         await Assert.That(IsFalse(await EvalIf(Sum, "==", global::app.type.item.number.@this.Parse("0.3")))).IsTrue();
     }
 
+    // More digits than an int holds overflow in the comparison itself: the failure names each side by its plang type.
+    // The sides are of two types, so neither can stand in for the other.
+    [Test] public async Task AComparisonThatOverflows_NamesEachSidesPlangType()
+    {
+        await (_app.actor.list.User.Setting.Set("app.module.math.setting.equal.digits", _app.actor.list.User.Context.Ok(3000000000L))).IsSuccess();
+
+        var result = await EvalIf("0.5", ">", 0.25);
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("EvaluationError");
+        await Assert.That(result.Error.Message).Contains("'0.5' (text) > '0.25' (number)");
+    }
+
     [Test] public async Task ASort_OfNumbersEqualAtTheDigits_KeepsTheirOrder()
     {
         var ctx = _app.actor.list.User.Context;

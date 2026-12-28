@@ -59,8 +59,8 @@ public sealed class Default : IEvaluator
 
     private static data.@this<global::app.type.item.@bool.@this> EvaluationError(global::app.actor.context.@this ctx, data.@this? left, Operator op, data.@this? right, Exception ex)
     {
-        var leftType = left?.Peek()?.GetType().Name ?? "null";
-        var rightType = right?.Peek()?.GetType().Name ?? "null";
+        var leftType = left?.Peek()?.Type.Name ?? "null";
+        var rightType = right?.Peek()?.Type.Name ?? "null";
 
         return ctx.Error<global::app.type.item.@bool.@this>(new ValidationError(
             $"Condition evaluation failed: '{left?.Peek()}' ({leftType}) {op.Value} '{right?.Peek()}' ({rightType}) — {ex.Message}",

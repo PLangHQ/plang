@@ -159,7 +159,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
                 return context.Error(read.Error ?? new global::app.error.@this($"Failed to read goal file: {pr}"));
             if (content is not goal.@this goal)
                 return context.Error(read.Error ?? new global::app.error.@this(
-                    $"Failed to parse goal file: {pr} — read produced {content.GetType().Name}, not a goal"));
+                    $"Failed to parse goal file: {pr} — read produced {content.Type.Name}, not a goal"));
 
             // the stamp holds the .pr the goal itself has
             Add(goal, stat.Success && await stat.Value() is { } info && goal.Pr is { } path
