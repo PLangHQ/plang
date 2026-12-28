@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %modules% = %!app.module.list%",
       "line": {
-        "number": 16
+        "number": 16,
+        "indent": 0
       },
       "code": [
         {
@@ -71,7 +72,8 @@
       "index": 1,
       "text": "read \"/system/builder/llm/decider.json\", write to %decider%",
       "line": {
-        "number": 17
+        "number": 17,
+        "indent": 0
       },
       "code": [
         {
@@ -153,7 +155,8 @@
       "index": 2,
       "text": "set %stage% = 1",
       "line": {
-        "number": 19
+        "number": 19,
+        "indent": 0
       },
       "code": [
         {
@@ -201,7 +204,8 @@
       "index": 3,
       "text": "render template \"/system/builder/llm/templates/decider.state.template\", write to %state%",
       "line": {
-        "number": 20
+        "number": 20,
+        "indent": 0
       },
       "code": [
         {
@@ -273,7 +277,8 @@
       "index": 4,
       "text": "render template \"/system/builder/llm/templates/decider1.template\", write to %questions%",
       "line": {
-        "number": 21
+        "number": 21,
+        "indent": 0
       },
       "code": [
         {
@@ -339,19 +344,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 4 uses variable.set, which the decider was not sure of (0.89)"
-        }
       ]
     },
     {
       "index": 5,
       "text": "llm.decider State=%state%, Question=%questions%, write to %answer%",
       "line": {
-        "number": 22
+        "number": 22,
+        "indent": 0
       },
       "code": [
         {
@@ -393,15 +393,6 @@
                   ]
                 }
               ]
-            }
-          ],
-          "default": [
-            {
-              "name": "model",
-              "type": {
-                "name": "text"
-              },
-              "value": "jev-latest"
             }
           ]
         },
@@ -455,19 +446,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 5 uses variable.set, which the decider was not sure of (0.84)"
-        }
       ]
     },
     {
       "index": 6,
       "text": "build.pick Goal=%goal%, Answer=%answer%, Popular=%decider.popular%",
       "line": {
-        "number": 23
+        "number": 23,
+        "indent": 0
       },
       "code": [
         {
@@ -539,7 +525,8 @@
       "index": 7,
       "text": "set %stage% = 2",
       "line": {
-        "number": 25
+        "number": 25,
+        "indent": 0
       },
       "code": [
         {
@@ -587,7 +574,8 @@
       "index": 8,
       "text": "render template \"/system/builder/llm/templates/decider.state.template\", write to %state%",
       "line": {
-        "number": 26
+        "number": 26,
+        "indent": 0
       },
       "code": [
         {
@@ -653,19 +641,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 8 uses variable.set, which the decider was not sure of (0.86)"
-        }
       ]
     },
     {
       "index": 9,
       "text": "render template \"/system/builder/llm/templates/decider2.template\", write to %questions%",
       "line": {
-        "number": 27
+        "number": 27,
+        "indent": 0
       },
       "code": [
         {
@@ -731,19 +714,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 9 uses variable.set, which the decider was not sure of (0.86)"
-        }
       ]
     },
     {
       "index": 10,
       "text": "llm.decider State=%state%, Question=%questions%, write to %answer%",
       "line": {
-        "number": 28
+        "number": 28,
+        "indent": 0
       },
       "code": [
         {
@@ -785,15 +763,6 @@
                   ]
                 }
               ]
-            }
-          ],
-          "default": [
-            {
-              "name": "model",
-              "type": {
-                "name": "text"
-              },
-              "value": "jev-latest"
             }
           ]
         },
@@ -847,19 +816,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 10 uses variable.set, which the decider was not sure of (0.82)"
-        }
       ]
     },
     {
       "index": 11,
       "text": "build.pick Goal=%goal%, Answer=%answer%, Popular=%decider.popular%",
       "line": {
-        "number": 29
+        "number": 29,
+        "indent": 0
       },
       "code": [
         {
@@ -931,7 +895,8 @@
       "index": 12,
       "text": "set %stage% = 3",
       "line": {
-        "number": 31
+        "number": 31,
+        "indent": 0
       },
       "code": [
         {
@@ -979,7 +944,8 @@
       "index": 13,
       "text": "render template \"/system/builder/llm/templates/decider3.template\", write to %questions%",
       "line": {
-        "number": 32
+        "number": 32,
+        "indent": 0
       },
       "code": [
         {
@@ -1045,19 +1011,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 13 uses variable.set, which the decider was not sure of (0.85)"
-        }
       ]
     },
     {
       "index": 14,
       "text": "if %questions% contains \"@strict\"",
       "line": {
-        "number": 33
+        "number": 33,
+        "indent": 0
       },
       "code": [
         {
@@ -1147,15 +1108,6 @@
                         }
                       ]
                     }
-                  ],
-                  "default": [
-                    {
-                      "name": "model",
-                      "type": {
-                        "name": "text"
-                      },
-                      "value": "jev-latest"
-                    }
                   ]
                 },
                 {
@@ -1207,12 +1159,6 @@
                       "value": false
                     }
                   ]
-                }
-              ],
-              "warning": [
-                {
-                  "key": "Unsure",
-                  "message": "step 15 uses variable.set, which the decider was not sure of (0.88)"
                 }
               ]
             },
@@ -1297,7 +1243,8 @@
       "index": 17,
       "text": "call /system/builder/EmitBuildEvent kind=\"goal-decided\", goal=%goal%",
       "line": {
-        "number": 37
+        "number": 37,
+        "indent": 0
       },
       "code": [
         {
@@ -1320,16 +1267,9 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 17 uses goal.call, which the decider was not sure of (0.89)"
-        }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "Decide.goal",
   "hash": "897d264932d246fe0bdb07a5b3a6eba0b508babf8568b7dbac41f80b917d85f6"
