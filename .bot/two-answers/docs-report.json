@@ -1,13 +1,13 @@
 {
   "reviewer": "docs",
   "branch": "two-answers",
-  "timestamp": "2026-12-28T14:16:32Z",
+  "timestamp": "2026-12-28T14:51:33Z",
   "reviewed_version": "v1",
   "summary": "two-answers documented.",
   "stats": {
-    "gaps_found": 10,
-    "gaps_filled": 10,
-    "docs_updated": 9,
+    "gaps_found": 14,
+    "gaps_filled": 14,
+    "docs_updated": 10,
     "docs_created": 0
   },
   "changes": [
@@ -24,6 +24,13 @@
       "action": "updated",
       "file": "Documentation/v0.2",
       "description": "limits table, folder move, strict image"
+    },
+    {
+      "id": 3,
+      "type": "consistency",
+      "action": "updated",
+      "file": "Documentation/v0.2/filesystem-permission.md, docs/modules, doc/secrets.md",
+      "description": "what a move leaves behind, IOError, secret as the hash"
     }
   ],
   "findings": [
@@ -33,10 +40,17 @@
       "category": "inconsistency",
       "file": "http module, ReadLimitedBytes",
       "issue": "still refuses a slow plain request, against decision 8",
-      "resolution": "flagged-for-coder",
-      "detail": "docs follow decision 8"
+      "resolution": "filled",
+      "detail": "decision 8 is in the code at 54bbe1310"
     }
   ],
-  "claude_md_proposals": [],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Ingi's correction; holds for every branch"
+    }
+  ],
   "character_proposals": []
 }

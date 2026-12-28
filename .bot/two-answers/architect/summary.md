@@ -4,6 +4,14 @@
 
 Cut from `last-answer` while its last test run was going. The plan is `plan/start.md`: eleven small bugs in order, two hours, the first branch worked the lighter way.
 
+**Replaced decisions** (read through before the merge, 2026-12-28)
+
+| Was | Replaced by | What changed |
+|---|---|---|
+| 3, the flag `Line` | 4 | `Prefix` and `Postfix`; the default (nothing is added) stays |
+| the first 9, an argument on the disk's `Move` | 9 as it stands | the disk makes the list itself, nothing is added to the core |
+| the plan's item 4, the culture | struck in the plan | the coder ran it, and there is no bug |
+
 | # | Decision | From |
 |---|---|---|
 | 1 | **The waiting question leaves the branch.** It was first on the list, and the architect had told Ingi that it loses files today. It can't: only `channel/type/message` makes an ask that waits, and nothing in plang is such a channel. It goes with the web's channel | the architect, by reading; told to Ingi 2026-12-28 |
@@ -18,3 +26,4 @@ Cut from `last-answer` while its last test run was going. The plan is `plan/star
 | 10 | **Appends that run at the same time lose some of what's written, and that is `json-append`'s to fix,** not this branch's: its lock is one writer at a time for a file, and its test 5 is red for it | plang-builder and plang-codeanalyzer, both run; the architect, 2026-12-28 |
 | 11 | **A file written to after its copy goes with the folder it was in,** when a folder moves to another disk: the list is by name. `mv` does the same | plang-codeanalyzer (v1, 2), by reading; the architect, 2026-12-28 |
 | 12 | **A request whose answer breaks off midway is `IOError`,** where it was `HttpError`: its body is read as it arrives now, and a download answers the same. A connection that is refused is still `HttpError` | plang-codeanalyzer (v1, 3), run; the architect, 2026-12-28 |
+| 13 | **No bench on this branch.** `json-append` is cut from it and gets its bench as usual, so its row covers these changes too | Ingi, 2026-12-28 ("I think we can skip it for this, can't we?") |

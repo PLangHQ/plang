@@ -1,6 +1,8 @@
-# two-answers — code review (at 146a4d986)
+# two-answers — code review: PASS (at 54bbe1310)
 
-Patterns: one question, one answer, on the element (12); one concept, one name. No blocking finding in what is final. **Open: `kept` in the folder move (decision 9) and the bench**, so no `verdict.json` yet.
+Bench left out, Ingi 2026-12-28 (as the architect passed it on). The review's first part was written at 146a4d986; "The last three commits" below closes it, and its open items with it.
+
+Patterns: one question, one answer, on the element (12); one concept, one name. No blocking finding.
 
 ## Locked core: non-private, non-override members added
 
@@ -55,6 +57,22 @@ Each mutation was announced and reverted; nothing committed.
 | `Take` is a recursive delete | MoveToAnotherDiskTests, 4 |
 
 Not covered: the two lines in the overlay's `Move` (I found no test that names it; not mutated), and decision 8 (the slow rule's removal would take a 30 s test).
+
+## The last three commits (up to 54bbe1310)
+
+`kept` (`targetPart` now) is read: the list is made by the disk right before the old folder is renamed aside (`Entries`), each entry covered by the folder's own yes, and an app's store in it stops the move before anything changes. `Tree` doesn't go into a link. Findings 1, 5, 6, 7, 8, 9 and 10 are fixed. No new non-private member.
+
+Seen red, each announced and reverted:
+
+| Broken on purpose | Red |
+|---|---|
+| the old target deleted recursively | MoveOverAFolderTests, 1 |
+| one entry that can't go stops the rest | MoveToAnotherDiskTests, 3 |
+| verify takes the hash's text by `ToString` | SensitiveHashTests, 1 (a secret) |
+
+New, neither blocking (to the backlog):
+- `crypto.verify` with a written-out text that is no digest says `%Hash% is no digest` (run): the slot's name reads as a variable the program doesn't have.
+- In the inner `catch` of the move to another disk, the rename of the half copy (`Directory.Move(target, into[targetPart])`) can itself throw and then hides why the move failed (by reading).
 
 ## Backlog (not caused here)
 
