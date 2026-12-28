@@ -1,0 +1,4 @@
+AMissingFileIsIgnored
+- delete file 'gone.txt', ignore if not found
+- set %went% = true
+- assert %went% is true

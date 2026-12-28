@@ -7,6 +7,8 @@ Start
 - call /plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave
 / a variable the event's goal sets is what the save it is before writes
 - call /plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave
+/ deleting a file that isn't there, ignoring if not found, goes on
+- call /plan/last-answer/module/file/delete/AMissingFileIsIgnored
 / first in the goal of an event before a save, %!data% holds the save's path and its value
 - call /plan/last-answer/module/on/event/ASavesPropertiesComeIn
 / a goal that keeps what came in as its first step reads it in every later step

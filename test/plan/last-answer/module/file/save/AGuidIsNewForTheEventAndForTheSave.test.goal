@@ -8,4 +8,4 @@ AGuidIsNewForTheEventAndForTheSave
 - assert %written% does not equal %seen%
 
 Check
-- set %seen% = "%!data.value%"
+- set %seen% = %!data.value% as text
