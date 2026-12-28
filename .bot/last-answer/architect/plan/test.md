@@ -39,13 +39,15 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 56 | `run program …, on output call X`: first in X, `%!data%` is the line | green | C# |
 | 57 | `read a.txt`, then a run saved in the same goal and in one it calls: the snapshot holds nothing of what `a.txt` holds, and `%!call.scope.parameter%` doesn't list `!data` | red: the snapshot holds the content, and !data is listed | C# |
 | 61 | Row 57 for what is handed over: a run saved inside a recovery, an event's goal before a save, and a goal called for a program's line. The snapshot holds nothing of it that no variable holds | green | C# |
-| 62 | `before saving a file, call Check`, `save %GUID% to a.txt`, and Check keeps `%!data.value%` in `%seen%`: `a.txt` holds what `%seen%` holds | red on the branch: the save draws another GUID | plang |
-| 63 | An option that is new at each read (a list's `random`), 20 runs with an event that keeps what it saw: the action used the same each time. Two events before one action see the same too | red on the branch: the action draws its own | C# |
-| 64 | `save %text% to a.txt`, and the event's goal sets `%text%`: `a.txt` holds what `%text%` was before, and after the step `%text%` is what the goal set | red on the branch: the save writes what the event set | plang |
+| 62 | `before saving a file, call Check`, `save %GUID% to a.txt`, and Check keeps `%!data.value%` in `%seen%`: both are GUIDs, and not the same one | | plang |
+| 63 | Nothing is worked out before the event asks. A value that counts its reads, in a text with variables: with an event that reads nothing it's read once, by the action; with one that reads only `%!data.path%` the value is still read once; the same for a C# event, such as debug's | | C# |
+| 64 | `save %text% to a.txt`, and the event's goal sets `%text%`: `a.txt` holds what the goal set | | plang |
 | 65 | `on error call Fix, then retry`, where Fix sets the variable the option names: the second attempt uses the new value, and its event sees the new one | green on the branch | C# |
 | 66 | An action with an event that only looks does and answers what it does with none: a set of a text with variables in it, a call's parameters, a condition, a loop, an option left out, one naming a variable never set (the same error), a secret, a signed value (its signature follows), a file not yet read (it stays unread until the action reads it) | green on the branch | C# |
 | 67 | A file an option names, opened by the event and changed on the disk before the action runs: the action uses what the event read | green on the branch | C# |
 | 68 | `before goal CreateUser, call Check`, `call CreateUser id=%GUID%`: the goal gets the id Check saw | green on the branch | C# |
+| 69 | An option is read with the step's variables, never the event's: `before saving a file, call Check text="mine"`, `save %text% to a.txt`: `%!data.value%` in Check is the step's text | | C# |
+| 70 | Check does `set %file% = %!data%`, and the program changes `%text%` after the save: `%file.value%` is still what was saved | | C# |
 | 58 | A run saved while the goal's last answer is a running program: the save goes through, whether a variable holds it or not | green | C# |
 | 59 | `remove %order%` of a goal's own parameter removes it, and a read after it never finds the caller's `%order%` | red: the parameter is still there after the remove | C# |
 | 41 | The same for a goal called with nothing: `%!data%` is an empty dict, `{}`, and never the caller's last answer | red: the caller's file, not `{}` | C# |
