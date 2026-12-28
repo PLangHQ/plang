@@ -31,3 +31,15 @@ Same machine and `nice -n 10`, one after another, each started at load under 3. 
 Against the mean default (131 s, 560 CPU-s): server GC −31% wall, gen0 −24% wall, cap 8 −7% wall and −21% CPU.
 
 Each setting ran once; the two default runs differ by 3 s. No combination was tried, and memory use was not measured (server GC takes more of it, on a machine five bots share).
+
+## Peak memory (Modules at 0a4014d11, one run each, RSS sampled 4 times a second)
+
+| run | test process's high-water | its whole process tree, at once | secs |
+|---|---|---|---|
+| default | 2.86 GB | 3.73 GB | 138 |
+| server GC | 3.05 GB | 4.87 GB | 96 |
+| gen0 256 MB | 3.18 GB | 3.97 GB | 107 |
+
+The load was 11 to 28 (other bots), so the times are not comparable with the table above. The tree's figure adds each process's RSS, so shared pages count twice; its peaks depend on which child processes happen to overlap. Server GC was switched on in the built `runtimeconfig.json` (what the project line writes; restored after).
+
+**The gen0 size can't be set from a project.** A small program allocating 2 GB: 408 gen0 collections by default, 19 with `DOTNET_GCgen0size`, 408 with `System.GC.Gen0Size` or `GCgen0size` in `runtimeconfig.json`. Only the environment variable works.
