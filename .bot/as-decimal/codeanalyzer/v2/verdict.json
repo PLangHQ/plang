@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "the three findings are fixed and tested (path stays by decision 16); one error message is off for an unknown hash kind, not blocking" }
