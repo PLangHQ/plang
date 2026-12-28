@@ -24,6 +24,20 @@ No way to stand still for good: no holder of a lock reads through `Read`, and `R
 - **To confirm with a probe:** disk `Copy` opens its target `FileShare.None` (an exclusive flock on Linux). `Read` now opens before it waits, so a read during a copy onto the file would fail rather than wait, and a copy onto a file a reader has open would fail. Fix: `Share = ReadWrite`.
 - `Read` waits with `default`, so a cancelled or timed-out step keeps waiting (the plan's "The end"). Not blocking.
 
+## The copy fix, 43a9b6b27
+
+The target is open for others, the copy writes over it and cuts afterwards, and the same place is refused by name. A hard link onto itself keeps its content.
+
+- Not blocking (by reading): a copy over a file that breaks halfway now leaves the new beginning with the old file's tail, where it left a short file before. The step still errors. Fix: cut at the position reached when it fails.
+
+## Tests seen red (each reverted)
+
+| Broken on purpose | Red |
+|---|---|
+| `Read` doesn't wait | FileLockTests, 3 (read during append, save, copy) |
+| the put-back and the cut taken out | AppendTests, 3 (halfway: `.json`, `.jsonl`, `.txt`) |
+| the lock holds nobody back | FileLockTests, 13 |
+
 ## Backlog (not caused here)
 
 - plang doesn't read a `.json` file that begins with a byte order mark (run: `read` fails `MaterializeFailed`), so `append` refuses it as "no valid json", and appending a value read from one fails `JsonSerializeError`. Windows editors write that mark.
