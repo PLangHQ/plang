@@ -1,0 +1,8 @@
+/ a copy of a file just read names the same signer
+ACopyOfAFileJustRead_SaysWhoSignedIt
+- set %order% = {"total": 5}
+- save %order% to 'copied.plang'
+- read file 'copied.plang', write to %config%
+- set %same% = %config%
+- assert %same!signature.identity% equals %MyIdentity%
+- delete file 'copied.plang'
