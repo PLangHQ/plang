@@ -12,7 +12,7 @@
 
 Sub — whether the app's sub apps take the event in: `inherit` (the default, left out) or `none` · say: `not in sub apps`, `only in this app`, `just here` · builder: → `Sub="none"`; left out when the step says nothing about sub apps.
 
-The called goal reads `%!event%` (the event: `%!event.name%`, `%!event.when%`), `%!event!item%` (what it fired for) and `%!event!data%` (the value so far, after it; a failure is `%!error%`). A call bound before an event can cancel it with `on.cancel`.
+The called goal's first `%!data%` is what came in: before an action a dict of its properties (`%!data.path%`, `%!data.value%`), before a goal a dict of what it was called with, before a step the step, before a set or a channel's write the value on its way in, and after any of them its answer; a failure is `%!error%`. The goal's first step replaces `%!data%`, so a goal that needs it later keeps it first: `set %file% = %!data%`. It also reads `%!event%` (the event: `%!event.name%`, `%!event.when%`), `%!event!item%` (what it fired for) and `%!event!data%` (the same value as that first `%!data%`, there while the event runs). A call bound before an event can cancel it with `on.cancel`.
 
 `on input call X` — "input" with no channel, event or "before/after" — is `on.input` (listen to this app's input line by line), not this.
 
