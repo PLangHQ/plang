@@ -287,10 +287,7 @@ public class KeptFileTests : schema.SchemaFixture
     {
         await Succeeds("signing.sign(Data=\"made-up words\"); variable.set(Name=%signed%, Value=%!data%)",
             "variable.set(Name=%value%, Value=%signed!signature%)");
-        var signed = (global::app.type.item.signature.@this)(await Ctx.Variable.Get("value")).Peek();
-        var other = new global::app.data.@this("", new global::app.type.item.text.@this("other words", App.type.list["text"]), context: Ctx);
-        await Ctx.Variable.Set("forged", new global::app.data.@this("forged", new global::app.type.item.signature.@this(signed.Type, other,
-            signed.Algorithm, signed.Nonce, signed.Created, signed.Identity, signed.Hash, signed.Signature), context: Ctx));
+        await Ctx.Variable.Set("forged", await Over("value", new global::app.type.item.text.@this("other words", App.type.list["text"])));
 
         await Succeeds("file.save(Path=\"forged.plang\", Value=%forged%)",
             "file.read(Path=\"forged.plang\"); variable.set(Name=%back%, Value=%!data%)");
@@ -300,6 +297,82 @@ public class KeptFileTests : schema.SchemaFixture
 
         var verified = await Run("signing.verify(Data=%words%)");
         await Assert.That(verified.Error?.Key).IsEqualTo("NoSignature");
+        await Ctx.Variable.Set("kept", new global::app.data.@this("kept", back, context: Ctx));
+        await Assert.That((await Run("signing.verify(Data=%kept%)")).Error?.Key).IsEqualTo("NoSignature");
+    }
+
+    // The signature the variable holds, claims and bytes as they are, over another value
+    private async Task<global::app.data.@this> Over(string variable, global::app.type.item.@this value)
+    {
+        var signed = (global::app.type.item.signature.@this)(await (await Ctx.Variable.Get(variable)).Value())!;
+        return new global::app.data.@this("", new global::app.type.item.signature.@this(signed.Type,
+            new global::app.data.@this("", value, context: Ctx), signed.Algorithm, signed.Nonce, signed.Created, signed.Identity,
+            signed.Hash, signed.Signature), context: Ctx);
+    }
+
+    private const string Same = "condition.if(Left=%back%, Operator=\"==\", Right=%value%) { variable.set(Name=%same%, Value=\"yes\") }";
+
+    // what a signature is over is a part of it: a real one over another value is not the same signing
+    [Test]
+    public async Task ASignatureOverAnotherValue_IsNotEqualToTheOriginal()
+    {
+        await Succeeds("signing.sign(Data=\"made-up words\"); variable.set(Name=%signed%, Value=%!data%)",
+            "variable.set(Name=%value%, Value=%signed!signature%)");
+        await Ctx.Variable.Set("forged", await Over("value", new global::app.type.item.text.@this("other words", App.type.list["text"])));
+
+        await Succeeds("file.save(Path=\"forged.plang\", Value=%forged%)",
+            "file.read(Path=\"forged.plang\"); variable.set(Name=%back%, Value=%!data%)", "variable.set(Name=%same%, Value=\"no\")", Same);
+
+        await Assert.That(await Text("same")).IsEqualTo("no");
+    }
+
+    // two alike paths or images aren't equal themselves; what they are written as is what was signed
+    [Test]
+    [Arguments("variable.set(Name=%over%, Value=\"made-up/notes.txt\", Type=\"path\")")]
+    [Arguments("file.read(Path=\"dot.png\"); variable.set(Name=%over%, Value=%!data%)")]
+    [Arguments("variable.set(Name=%over%, Value=\"is-IS\", Type=\"culture\")")]
+    public async Task ASignatureOverAPathOrAnImage_KeptAndReadBack_EqualsTheOriginal(string over)
+    {
+        System.IO.File.WriteAllBytes(At("dot.png"), Png);
+
+        await Succeeds(over, "signing.sign(Data=%over%); variable.set(Name=%signed%, Value=%!data%)",
+            "variable.set(Name=%value%, Value=%signed!signature%)", "file.save(Path=\"signature.plang\", Value=%value%)",
+            "file.read(Path=\"signature.plang\"); variable.set(Name=%back%, Value=%!data%)", "variable.set(Name=%same%, Value=\"no\")", Same);
+
+        await Assert.That(await Text("same")).IsEqualTo("yes");
+    }
+
+    // a secret is never compared as the **** it is shown as
+    [Test]
+    public async Task TwoSignaturesOverDifferentSecrets_AreNeverEqual()
+    {
+        await Succeeds("signing.sign(Data=\"made-up words\"); variable.set(Name=%signed%, Value=%!data%)",
+            "variable.set(Name=%claims%, Value=%signed!signature%)", "variable.set(Name=%same%, Value=\"no\")");
+        foreach (var (name, secret) in new[] { ("value", "made-up-one"), ("back", "made-up-two") })
+            await Ctx.Variable.Set(name, await Over("claims", new global::app.type.item.dict.@this(App.type.list["dict"])
+                .Set("v", new global::app.type.item.sensitive.@this(secret, App.type.list["sensitive"]))));
+
+        var compared = await Run(Same);
+
+        await Assert.That(await Text("same")).IsEqualTo("no");
+        await Assert.That(compared.Success ? "" : Why(compared)).DoesNotContain("made-up-");
+    }
+
+    // what a kept signature is made of arrives from outside: one that can't be read says so in plang's own error
+    [Test]
+    [Arguments("nosuchhash", 1, "SignatureInvalid")]
+    [Arguments("keccak256", 100, "PlangDeserializeError")]
+    public async Task AKeptSignatureThatCantBeRead_AnswersAnError(string hash, int deep, string key)
+    {
+        var over = new string('[', deep) + new string(']', deep);
+        var json = "{\"@schema\":\"data\",\"type\":{\"name\":\"signature\"},\"value\":{\"@schema\":\"signature\",\"type\":\"ed25519\","
+            + "\"nonce\":\"n\",\"created\":\"2026-12-28T00:00:00+00:00\",\"identity\":\"AAAA\",\"hash\":{\"type\":\"" + hash
+            + "\",\"value\":\"AAAA\"},\"signature\":\"AAAA\",\"value\":{\"@schema\":\"data\",\"type\":{\"name\":\"list\"},\"value\":" + over + "}}}";
+
+        var data = await Plang.Decode(System.Text.Encoding.UTF8.GetBytes(json), Ctx, global::app.View.Store, "back");
+        if (data.Success) await data.Value();
+
+        await Assert.That(data.Error?.Key).IsEqualTo(key).Because(Why(data));
     }
 
     // ── a text file and an image ──

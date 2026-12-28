@@ -133,9 +133,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         };
     }
 
-    /// <summary>Who signed: <c>%x!signature.identity%</c>, read only after the Data it signs verifies (as every member
-    /// plang reads is). The Identity
-    /// itself, so it compares by its key: just signed, the one that signed; read off the wire, the one its key names,
+    /// <summary>Who signed: <c>%x!signature.identity%</c>. On a Data that holds it, checked by the read that brought it; on a
+    /// signature that is a value itself (kept, and read back), only what its characters say. The Identity itself, so it compares by its key: just signed, the one that signed; read off the wire, the one its key names,
     /// holding no private key. A signature points at its signer, written by its key (<see cref="Write"/>).</summary>
     [global::app.LlmBuilder]
     public global::app.module.identity.Identity Identity { get; }
@@ -265,16 +264,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Structural — the inner value is a nested record, not a leaf.</summary>
     public override bool IsLeaf => false;
 
-    /// <summary>A signature is always a present, truthy attestation.</summary>
+    /// <summary>A signature is there: <c>if %x%</c> asks only that, never whether it holds.</summary>
     public override bool IsTruthy() => true;
 
-    /// <summary>Two are equal when they are the same signing: the same bytes signed (who, when, over which hash) and the
-    /// same signature over them. They have no order.</summary>
-    protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other,
+    /// <summary>Two are equal when they are the same signing: the same bytes signed (who, when, over which hash), the same
+    /// signature over them, and the same Data under each, by its digest in the view a signature is made in. The claims alone
+    /// would let a copy with another value pass for the original: a signature that is a value was checked by nobody. A
+    /// secret in either stops the question. They have no order.</summary>
+    protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other,
         global::app.actor.context.@this context)
-        => new(other is @this signature && ToSigningBytes().AsSpan().SequenceEqual(signature.ToSigningBytes())
-               && Signature.Value.AsSpan().SequenceEqual(signature.Signature.Value)
-            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+    {
+        if (other is not @this signature || Hash.Algorithm is not { } kind
+            || !ToSigningBytes().AsSpan().SequenceEqual(signature.ToSigningBytes())
+            || !Signature.Value.AsSpan().SequenceEqual(signature.Signature.Value)) return global::app.data.Comparison.NotEqual;
+        var digest = await Data.Digest(Data.Type?.View ?? global::app.View.Use, kind, context);
+        return digest.DigestEquals(await signature.Data.Digest(signature.Data.Type?.View ?? global::app.View.Use, kind, context))
+            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual;
+    }
 
     /// <summary>The CLR exit door hands back the attested inner Data.</summary>
     internal override object? Clr(System.Type target)
