@@ -22,11 +22,17 @@ in `architect/plan/test.md` (1-47).
 
 Older channel tests (C# and plang) read `%!data%` where they read `%message%` / `%where%`.
 
-"Today" is filled for the C# rows. **Left:** the builder builds the plang goals, then run them, fill their "Today",
-and send the coder the hash and tell the architect.
+The plang goals are built and run, and "Today" is filled for every row. Coder and architect are told.
 
-For the coder: rows 29 and 43 expect the refusal to say "the step names" and "used by nothing". Row 28 is red today:
-a stream channel's write reads a file's content whole.
+- Rows 29 and 43 expect the refusal to say "the step names" and "used by nothing".
+- Row 28 only holds the line: a file written to a channel is held once, not twice.
+- **Rows 24 and 25 can't go red under `plang --test`:** a test's output channel holds nothing while it writes. Row 24
+  has a C# test on a stream channel (times out). Row 25 shows only in a real run of
+  `module/output/write/asked/A`; no test reproduces it.
+- Row 22 reads what `Check` kept first: after a save, `%!data%` is the save's answer.
+- A file inside a text is written as its path; to see content, write the value alone.
+
+**Left:** the architect's answer on 24/25; rebuild and rerun the plang rows when the coder is done.
 
 ## Code example
 A refused answer is asked again; the test reads that the writer was asked twice and what was saved:
