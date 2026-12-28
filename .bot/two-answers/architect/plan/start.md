@@ -43,7 +43,9 @@ Start
 - `Path` and `Value`, as `file.save` has them. It answers the path.
 - A file that isn't there is made. The value is written as `save` writes it into that file, at the end of what is there.
 - To a url it's a POST, as the path's `Append` is today.
-- `path.Append` takes a `string` today and no action calls it. It takes the action whole, as a channel's `Ask` does, in place of the string: a change on the locked core, with Ingi's yes (2026-12-28, decision 5). The disk's own `Append`, under it, stays as it is and takes text, so a value that is plain bytes (a picture) is refused with an error that says so.
+- `path.Append` takes a `string` today and no action a step can call uses it. It takes the action whole, as a channel's `Ask` does, in place of the string: a change on the locked core, with Ingi's yes (2026-12-28, decision 5). The disk's own `Append`, under it, stays as it is and takes text, so bytes that aren't text (a picture) are refused with an error that says so.
+- What `save` does to a value before it lands (a secret judged, the value opened and written in the file's format) is private in the file's channel, `channel/type/file/this.cs`. `append` needs the same, so the channel gets one internal member both go through: **the locked core again, asked of Ingi 2026-12-28; not built before his yes.**
+- The screen's window calls the string `Append` for three `.jsonl` files (`module/screen/type/screen/window/this.cs`); what lands in them stays the same.
 - **`Prefix` and `Postfix`, each a text, on the action** (Ingi, 2026-12-28): what is written before and after the value, any text: a line break, a dash, an emoji. Neither is given by default, so `append "done" to log.txt` adds exactly the text, and two in a row give `starteddone`. `append line "done" to log.txt` is `Postfix="\n"`, and `append "done" to log.txt, with " - " before it` is `Prefix=" - "`. Both are `[Implied]`, since the step says "line" and not the break itself.
 - Prefix, value and postfix land in one write. A secret in the value is judged as the value alone.
 - `file.save`'s description says that it replaces what the file holds.
