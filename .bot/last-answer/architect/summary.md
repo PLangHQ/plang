@@ -4,10 +4,10 @@ The plan: `plan/start.md`, the tests: `plan/test.md`. Cut from runtime2 fd2306a4
 
 | Stage | Status |
 |---|---|
-| 1, a `%!data%` of its own | tests |
-| 2, a write never waits for itself | tests |
-| 3, the build's checks | tests |
-| What `permission-gate` left | tests |
+| 1, a `%!data%` of its own | complete |
+| 2, a write never waits for itself | complete |
+| 3, the build's checks | complete |
+| What `permission-gate` left | complete |
 
 ## Decisions
 
@@ -45,6 +45,7 @@ The plan: `plan/start.md`, the tests: `plan/test.md`. Cut from runtime2 fd2306a4
 | 30 | **An event that isn't waited for gets its options as they are when it starts,** by the rule every call that isn't waited for has: what is sent along is worked out at the call. Its goal runs beside the program and would read them later: the codeanalyzer ran a save of `one` whose event wrote `two`, a value that was never saved. They are worked out as it is sent off, as the parameters of a call that isn't waited for are; none is opened, so a file stays unread. Only such an event pays for it. Row 74 | the codeanalyzer's run on 5fd89412a (options.md); the architect; Ingi, 2026-12-28: "Okay, I agree". He also confirmed how such a call's memory works, as it does today: a context of its own, whose changes go on its own stack and never on the original |
 | 31 | **The writer's word is taken for `on.error`'s `Key`; the decider isn't asked** (the asking half of 11 and 26 goes). The builder's counts: the writer writes the right key in its first answer in 20 of 20 for "not found" and nearly always for permission, and never one on a step that names none, 0 of 80 and then 0 of 354 over 59 steps in both languages. Every key that was lost, the decider's no had taken. And the two mistakes aren't equal: a right key refused leaves a step that ignores every error in silence, an invented one leaves it ignoring too little, and the error is seen. `[Implied]` stays and means that a text there isn't refused as invented; `question.text` goes | the builder's counts (b89a5efc4); the architect, 2026-12-28, told to Ingi, who left the mapping to the architect |
 | 32 | **A kept set is asked about only where the decider didn't list `variable.set`; one it listed is trusted,** as every action it lists is, and as the same set is in a first answer. 19's words, "the set the build asks for is asked", were wider than what's needed and than what's built. What it leaves open: `add %price% and %tax%` with `variable.set` listed and a second answer that sets `%price%` would be taken; the builder's 1,200 step builds hold no such set, and asking about each listed one gives the decider a new place to refuse a right answer, as it did with `Key` | plang-auditor's B2 (38e1b980f), by reading; the architect, 2026-12-28 |
+| 33 | **The merge goes ahead.** The codeanalyzer passes (0079408e8, the bench 2f8a7c529: nothing has grown), the auditor (250aff7a7), security (closed under 25), the tester's whole gate against the parent (882c691cf: C# 10,968 run, plang 422 of 423 with 1 skipped, one red on both sides), and the llm tests live. The decisions are read for collisions: the plan's words on when an option is worked out (25) and on `Key` (31) are put right | Ingi, 2026-12-28: "You can merge and you don't need to ask every time"; the architect |
 
 ### Replaced decisions
 
