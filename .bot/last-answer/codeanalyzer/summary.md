@@ -1,14 +1,13 @@
-# codeanalyzer — last-answer
+# codeanalyzer: last-answer
 
 **Version:** v1
 
-**What this is:** reviews of the coder's stages on `last-answer`, and a side question: where the Modules suite's
-time goes.
+**What this is:** `%!data%` becomes the last data given to the goal you're in. Plan: `.bot/last-answer/architect/plan/start.md`.
 
-**Done:** first answer on the suite (`v1/suite-cost.md`): 693 CPU-s in parallel against 317 one at a time;
-schema classes 55 % of test CPU; app births 5–8 %.
+**Done**
+- `v1/suite-cost.md`: where the C# suite's time goes (Modules), and the 63 slow tests.
+- `v1/report.md`: review of stages 1 (5858f17e0) and 2 (ee78a0338). **FAIL** → coder: `%!data%` for a before-event is built even when nothing reads it and is read twice; `stream/this.cs:72` has no test.
 
-**Next:** the parallelism and GC runs on a quiet machine; then each stage's review as its hash arrives. No code
-stage has been reviewed yet.
-
-The probes used (a per-test recorder and a birth timer) were throwaway, in a worktree since removed.
+**Still to do**
+- Review stage 3 (9b0f9a6ec).
+- Modules before and after the slow-test cuts (5858f17e0 against 18ac1fab7), then 4-5 settings runs. Ask coder, builder and test designer before starting.

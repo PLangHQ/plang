@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Stages 1-2: Given is built for every bound before-event (--debug too) and read twice; the stream channel's signature line has no test." }

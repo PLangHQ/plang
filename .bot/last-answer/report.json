@@ -42,7 +42,7 @@
       "id": "a96047d5-7ee1-40f9-8f70-2a7a744755ff",
       "bot": "codeanalyzer",
       "timestamp_start": "2026-12-28T01:31:00Z",
-      "timestamp_end": "2026-12-28T01:50:56Z",
+      "timestamp_end": "2026-12-28T02:35:00Z",
       "intent": "Where the Modules suite time goes",
       "before": {
         "assumptions": "runtime2 fd2306a4c",
@@ -67,12 +67,22 @@
           "category": "test",
           "confidence": "medium",
           "context": "The 63 tests listed with what makes each slow; corrected: child test processes, not idle waits. Settings runs still to do."
+        },
+        {
+          "paths": [
+            ".bot/last-answer/codeanalyzer/v1/report.md",
+            ".bot/last-answer/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Stages 1 and 2: FAIL, next bot coder. Probes and one mutation in a spare worktree, all removed."
         }
       ],
       "after": {
-        "status": "first answer sent",
-        "health": "tree clean",
-        "notes": "parallelism and GC runs still to do"
+        "status": "FAIL",
+        "health": "stages 1-2 reviewed; stage 3 and the measurements pending",
+        "notes": "next: coder"
       }
     }
   ]
