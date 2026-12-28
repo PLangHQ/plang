@@ -5,8 +5,6 @@ public enum Kind
 {
     /// <summary>A number the code writes (<see cref="number.@this"/>).</summary>
     Number,
-    /// <summary>A text the code writes where a step may give it in other words (<see cref="text.@this"/>).</summary>
-    Text,
     /// <summary>An action the code holds, uses or leaves out (<see cref="action.@this"/>).</summary>
     Action,
     /// <summary>A variable the code keeps the step's calculation in (<see cref="variable.@this"/>).</summary>

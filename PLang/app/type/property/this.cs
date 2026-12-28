@@ -203,7 +203,7 @@ public sealed class @this : global::app.type.item.note.IAbout
     public bool IsInput { get; init; }
 
     /// <summary>A step may give this property's text in other words than the text itself (its class marks it
-    /// <c>[Implied]</c>, <c>on.error</c>'s Key): one the step's words don't hold is the decider's to judge.</summary>
+    /// <c>[Implied]</c>, <c>on.error</c>'s Key): one the step's words don't hold isn't refused as invented.</summary>
     public bool IsImplied { get; init; }
 
     /// <summary>What this slot holds is bound on a moment, not started where it is held (its class marks it
