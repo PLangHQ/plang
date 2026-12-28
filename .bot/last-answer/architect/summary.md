@@ -1,0 +1,25 @@
+# last-answer
+
+The plan: `plan/start.md`, the tests: `plan/test.md`. Cut from runtime2 fd2306a4c (`permission-gate` merged).
+
+| Stage | Status |
+|---|---|
+| 1, a `%!data%` of its own | tests |
+| 2, a write never waits for itself | tests |
+| 3, the build's checks | tests |
+| What `permission-gate` left | tests |
+
+## Decisions
+
+| # | Decision | From |
+|---|---|---|
+| 1 | **`%!data%` is the last data given to the goal you're in: first what came in, then each answer.** An event doesn't change the program's | Ingi, 2026-12-26 (`schema` 203); 2026-12-27: "Yes on !data" |
+| 2 | **A channel's goal gets its message as `%!data%`, and `%message%` goes** | Ingi, 2026-12-28: "I think we should change the channel message to !data" |
+| 3 | **Before an action, `%!data%` is all the action's properties** | Ingi, 2026-12-28: "it should be all the properties for the action" |
+| 4 | **Every action's answer overwrites `%!data%`, a set's too.** A goal that needs what came in more than once keeps it first, `set %file% = %!data%`. Dropped: a set that leaves it alone (the architect's), and only an action that isn't void changing it | Ingi, 2026-12-28: "we can't do only void, so all !data is overwritten each time" |
+| 5 | **What came in is bound as a call's parameters are:** each property settled where the step is, none opened. So `Value=%!data%` is the program's last answer there, never the properties themselves | the architect, 2026-12-28 |
+
+### Replaced decisions
+
+| What | By | Now |
+|---|---|---|

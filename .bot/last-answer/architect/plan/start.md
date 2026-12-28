@@ -1,8 +1,8 @@
 # last-answer
 
-`%!data%` is the last data given to the goal you're in: first what came in, then each answer. A small branch, cut from runtime2 once `permission-gate` is merged.
+`%!data%` is the last data given to the goal you're in: first what came in, then each answer. A small branch, cut from runtime2 fd2306a4c (`permission-gate` merged).
 
-**Status, 2026-12-28:** a draft, by reading. Nobody has it. Open: the questions at the end.
+**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Open: the questions at the end; what waits for them is marked.
 
 ## Why
 
@@ -59,12 +59,12 @@ Plang does this already for a line from a running program, a message from a brow
 
 **What came in, for an event:**
 
-- **Before an action: all the action's properties,** a dict (Ingi, 2026-12-28: "it should be all the properties for the action"). Before a save: `%!data.path%`, `%!data.value%`, and one the step left out has its default. It is made when it's first read, so an event that never asks pays nothing.
-- **A property that is a variable is read where the step is, never in the event's goal.** `save %!data% to b.txt` has `Value=%!data%`: read in the event's goal it would be the dict itself, round and round. A binding settles it before the frame is pushed, as a channel does with its message; a file it names stays unread.
+- **Before an action: all the action's properties,** a dict (Ingi, 2026-12-28: "it should be all the properties for the action"). Before a save: `%!data.path%`, `%!data.value%`, and one the step left out has its default.
+- **A property that is a variable is read where the step is, never in the event's goal.** `save %!data% to b.txt` has `Value=%!data%`: read in the event's goal it would be the dict itself, round and round. So it is bound as a call's parameters are, before the frame is pushed: each property settled, none opened, and a file it names stays unread.
 - **A secret in it** is shown as `****`, as in anything written out.
 - **After an action:** its answer. A failure is `%!error%`, as today.
 - **Before a set, a channel's write, a type's create:** the value on its way in, as the event is handed it today.
-- **Before a goal:** what the goal was called with, a dict, by the same rule. **Before a step:** the step. The architect's, to be shown to Ingi with the plan.
+- **Before a goal:** what the goal was called with, a dict, by the same rule. **Before a step:** the step. The architect's suggestion; waits for Ingi (question 1).
 
 **The channel's `%message%` becomes `%!data%`** (Ingi, 2026-12-28: "I think we should change the channel message to !data"). `%message%` goes; nothing is called two things. The goal's first step replaces `%!data%` like any other step does, so a goal that needs the message later starts by keeping it: `set %message% = %!data%`. Who reads it today: `BuilderChannel.goal`, three plang tests under `test/channel/` and `test/module/channel/`, some C# channel tests, and `io-channels.md:242`. A failure's place, `%where.goal%` and `%where.step%`, is read by no goal: to look at whether the error answers that itself, so `%where%` goes too.
 
@@ -97,6 +97,10 @@ No check reads a word of the step's text; each reads the answer's code.
 3. **The check of `Key`** refused a right answer, `Key="NotFound"` for "ignore if not found", since the step doesn't write that word. To be traced first.
 4. **An answer nobody takes** (the question at the end).
 
+## What `permission-gate` left
+
+Its tester found that five of the looks right before something opens by name have no test, and four smaller guards neither (`permission-gate` 80, rows 35 to 39). Tests alone. The C# suite may have grown slower with that branch: the codeanalyzer measures it, and the tests that race a link are cut to the tries they need.
+
 ## Left out
 
 - A step-called goal's `%!data%` as a dict of its parameters: it knows their names.
@@ -105,8 +109,9 @@ No check reads a word of the step's text; each reads the answer's code.
 
 ## Tests
 
-`test/plan/last-answer/`, one plang test for each line under "What the developer sees", in words. `S827` and `S828` in `SchemaDataTests` are written and skipped; they are let run with stage 1. `test.md` comes with the plan's go.
+`test/plan/last-answer/`, one plang test for each line under "What the developer sees", in words. `S827` and `S828` in `SchemaDataTests` are written and skipped; they are let run with stage 1. The rows are in `test.md`.
 
 ## Questions
 
-1. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.
+1. Before a goal starts, is `%!data%` what the goal was called with, and before a step, the step? Suggestion: yes.
+2. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.
