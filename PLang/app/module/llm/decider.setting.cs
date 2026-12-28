@@ -3,8 +3,8 @@ namespace app.module.llm;
 public partial class decider
 {
     /// <summary>
-    /// The decider's own settings — <c>%!app.module.llm.decider.setting%</c>: where its questions go and the key they go
-    /// with. <c>save %!app.module.llm.decider.setting%</c> keeps them on the actor's row.
+    /// The decider's own settings — <c>%!app.module.llm.decider.setting%</c>: where its questions go, the key they go
+    /// with and the model that answers them. <c>save %!app.module.llm.decider.setting%</c> keeps them on the actor's row.
     /// </summary>
     // A nested settings class (declared inside the decider it configures): it says its own name —
     // the owner rule's — so discovery's existing gate admits it and it never collides with llm's own setting.
@@ -38,5 +38,9 @@ public partial class decider
         [Out, Store] public global::app.type.item.text.@this Endpoint { get; set; }
             = System.Environment.GetEnvironmentVariable("TYPESAFE_ENDPOINT") is { Length: > 0 } endpoint
                 ? endpoint : "https://api.typesafe.ai/v1/systemone";
+
+        /// <summary>The model the decider asks with — <c>%!app.module.llm.decider.setting.model%</c>; llm's own is
+        /// another service's.</summary>
+        [Out, Store] public global::app.type.item.text.@this Model { get; set; } = "jev-latest";
     }
 }

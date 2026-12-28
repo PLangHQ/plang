@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "ea027a1cc8a89a41b67a6f963b26ce3cfac60658", "summary": "Production code matches the plan; the saved-and-read-back test stays green with Model not persisted (it never reads from disk). Plus small stale paths in touched docs.", "fix": "coder"}
