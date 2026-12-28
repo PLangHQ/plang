@@ -51,6 +51,50 @@ public class VariablesSnapshotTests : System.IAsyncDisposable
         await Assert.That(ReferenceEquals(restored.Type, (await (await memory.Get("set")).Value())!.Type)).IsTrue();
     }
 
+    // A variable holding a goal comes back as the goal of that name in the fresh app; one holding a goal's name nobody has
+    // looked up (a call's Name, as an event before the call is given it) comes back as that name, in a dict too.
+    [Test]
+    [Arguments("goal")]
+    [Arguments("name")]
+    [Arguments("dict")]
+    public async Task ARestoredVariable_HoldingAGoal_OrAGoalsName_ReadsAsBefore(string held)
+    {
+        await using var src = global::PLang.Tests.Parent.App("/app").Testing();
+        var context = src.actor.list.User.Context;
+        var goal = Check(src);
+        var call = Make.Call(context, "Check").In(new Step(src.type.list) { Goal = goal, List = goal.Step, Index = 0, Text = "call Check" });
+        var name = (await call["Name"]!.Data(context).As<Goal>().Settle()).Copy("name");
+        await context.Variable.Set("x", held switch
+        {
+            "goal" => goal,
+            "name" => name,
+            _ => new global::app.type.item.dict.@this(src.type.list[typeof(global::app.type.item.dict.@this)]).Set(name),
+        });
+        var snap = await src.Snapshot(context).Saved();
+        await using var dst = global::PLang.Tests.Parent.App("/app").Testing();
+        var there = Check(dst);
+        var fresh = dst.actor.list.User.Context;
+
+        await dst.Restore(snap, fresh);
+
+        await Assert.That(await snap.Text(context)).Contains("\"name\":\"goal\"");
+        var restored = await (await fresh.Variable.Get("x")).Value();
+        if (held == "goal") await Assert.That(ReferenceEquals(restored, there)).IsTrue();
+        else
+        {
+            var read = held == "name" ? restored : await ((global::app.type.item.dict.@this)restored!).Get("name", fresh)!.Value();
+            await Assert.That(read!.ToString()).IsEqualTo("Check");
+        }
+
+        static Goal Check(global::app.@this app)
+        {
+            var goal = new Goal(app.type.list) { Name = "Check",
+                Path = global::app.type.item.path.@this.Resolve("/Check.goal", app.actor.list.User.Context) };
+            app.goal.list.Add(goal);
+            return goal;
+        }
+    }
+
     // One actor restores the whole app, and each actor's variables answer as that actor: a number of a kind its token
     // can't say is written with its type, so it is read back as a Data of the actor restoring.
     [Test]
