@@ -68,6 +68,18 @@ public class JustReadSignatureTests : schema.SchemaFixture
         await Assert.That(config.Signature).IsNull();
     }
 
+    // the variable's signature is the answer when it has one; the file's is asked for only when it has none
+    [Test]
+    public async Task ASignatureTheVariableHolds_AnswersBeforeTheFiles()
+    {
+        await Saved();
+        await Succeeds("file.save(Path=\"other.plang\", Value=%order%)", "file.read(Path=\"other.plang\"); variable.set(Name=%other%, Value=%!data%)", Read());
+        var signature = (global::app.type.item.signature.@this)(await (await Asked("other!signature")).Value())!;
+        (await Ctx.Variable.Get("config")).Signature = signature;
+
+        await Assert.That(ReferenceEquals(await (await Asked("config!signature")).Value(), signature)).IsTrue();
+    }
+
     // ── 3, the edges: a changed value ──
 
     [Test]
