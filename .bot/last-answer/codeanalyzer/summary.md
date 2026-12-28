@@ -7,7 +7,8 @@
 **Verdict: FAIL** (coder). Open:
 - Stage 1 finding 1 (`v1/report.md`): `%!data%` for a before-event is built even when nothing reads it. The fix changes `before.Start`'s signature and waits for Ingi's yes.
 - `v1/allow.md`: a set the build asked for could overwrite a variable the step only reads. Ruled as decision 19, fix not yet read.
-- `v1/goal-frame.md`: a goal's parameters list `!data` once a step has answered. Waits for the architect's ruling.
+
+`v1/goal-frame.md`'s one question (`!data` among a goal's parameters) is ruled kept (decision 20).
 
 **Done**
 - `v1/suite-cost.md`: where the C# suite's time goes, and the 63 slow tests.
