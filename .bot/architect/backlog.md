@@ -8,6 +8,14 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - (Done: `schema` was merged into runtime2 on 2026-12-27, 3911f1222, and the fix with it.) **runtime2 can't build `call X, on error call Y`** (plang-builder, 2026-12-26; `schema` 98), since `sensitive` was merged on 2026-12-25. Goals built before still run. The fix is one commit of its own, 4b0313b71 on `schema`; the files it changes are the same on runtime2. **Reviewed by itself on top of runtime2 (d43003b13): PASS**, no conflict, C# green but the one red that is always there when the tests run as root, plang 345 of 346 with one skipped. Ingi's to say: into runtime2 now by itself (the architect's suggestion, since every app built with runtime2 has it), or with `schema`.
 - **`prompt-cleanup`, a branch of its own: the text sent to the decider and the writer** (Ingi, 2026-12-28: it should be its own branch somewhere, and he doesn't know whether right after `two-answers`; **its place isn't decided**, the name is the architect's). For a goal of 11 steps the decider is sent some 145,000 characters and the writer some 35,000 (the pinned prompts, 2026-12-28).
   - **Wrong or out of date:** the state said that error handling is the module `error`'s, while `on.error` lives in `on` (from September; fixed on `last-answer`). The builder reads the whole state once and lists what else is.
+  - **The builder's list, from the decider's state read whole** (2026-12-28, stage 1 and 2 as pinned):
+    1. The `if`/`elseif` examples describe a body as `child` JSON, while those beside them write `condition.if(…) { … }`.
+    2. Two formats in one text: `Formal:` lines and `Properties: {json}` lines (a parallel `goal.call`, `list.query`).
+    3. Stage 2 carries the writer's worked examples to a model that only picks actions.
+    4. "Is it there at all: `variable.exists`/`file.exists` first" is said twice, in the state's long rule and in condition's module description.
+    5. `variable.set`'s one-line description is a paragraph of the writer's teaching about calculations.
+    6. "Handler" means two things: an error handler that runs now, an event handler registered for later.
+    7. `decider.json`'s yes for `on.error` knows only the words `on error …`.
   - **Repeated:** each step is asked the same 12 questions with the same explanations, about 6,000 characters a step; `on.error` is explained to the writer in `Properties.llm`, its notes and its examples.
   - **Grown by patches:** a sentence added after each miss, some a paragraph by now; "never" 95 times in the actions' notes.
   - **Left over:** `StepInformationSystem.llm`, `StepPropertiesSystem.llm` and `MapVariablesSystem.llm` in `os/system/modules`, with nothing naming them.
