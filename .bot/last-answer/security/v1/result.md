@@ -77,3 +77,29 @@ can change after that read. Not shown: an event that reads the file and judges i
 event read failed, so that form is not measured). Decision 15 (the action runs with exactly what the event was shown)
 stays needed, and a reference an event is shown stays a reference: the docs must say an event doesn't judge what a
 reference holds. Rating: medium for an event used as a policy; no effect on the file gate.
+
+## Addendum 2 (read only): a frame's `%!data%` in a snapshot (1162a07bc, decisions 17, 18) and `remove` (468992b24)
+Where a snapshot goes: a `.plang` file or a db row the developer keeps; a message channel's ask, serialised to the wire
+for whoever answers (`channel/type/message/this.cs`, a browser once a web channel ships); an error's `%!error.callback%`.
+It is signed (integrity), not encrypted: whoever holds the bytes reads them. Its view (`View.Snapshot`) drops what is typed
+secret (null) and the app's `!` variables (`variable/list/this.Snapshot.cs:25`), but keeps each frame's own rows, which
+now include `!data`.
+- Before: `!data` lived in the context's memory (a `!` name), so it was never saved. Now it is a frame's parameter, so it
+  is: the content of the file just read, a db result, an http body, an llm answer, in every frame of the stack.
+- A developer chooses variables, not the answer of the last step; nothing there is marked secret unless the type says so.
+  A multi-tenant app that `select`s another user's rows and then asks the user a question sends those rows in the ask.
+  Rate: medium, latent (the wire ask needs a web channel; a file/db snapshot stays with the developer).
+- Smaller than leaving `!data` out: **only the innermost frame needs its `!data`.** The stopped step runs again after
+  the resume and may read the last answer. An outer frame's `!data` is overwritten when its call action returns
+  (decision 4: every action's answer overwrites it), and the resume goes on "the action after each call", so it is
+  never read. So write `!data` of the outer frames as null, and for a snapshot that leaves the machine (the ask, the
+  error callback) say in `snapshots.md` that the innermost `!data` goes with it, or write it as null there too if the
+  asking step is `output.ask` (it reads nothing of the last answer). Verify by a test: resume from an ask whose outer
+  frames' `!data` was nulled, and the run ends the same.
+- Not run.
+
+`remove` (468992b24): read, nothing found. A name a frame keeps is set in that frame as not-there (a bare null in the
+snapshot, read back as not set), so a goal's own parameter no longer deletes its caller's variable of that name (the
+old hole was a goal destroying its caller's state). A name no frame keeps goes the same way as before (`_variables`). It
+can't remove another frame's row, nor a system name (`!app`, the identity) which no frame keeps; `remove %!data%` only
+ends this frame's. A real null value keeps its own record, so it isn't taken for a removed name.
