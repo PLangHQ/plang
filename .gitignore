@@ -52,6 +52,9 @@ test/plan/last-answer/module/variable/set/kept.txt
 test/module/cache/**/%*%/
 
 
+# a bot's saved diff: git holds it already
+.bot/**/*.patch
+
 # dev.sh: last successful build (whole, and per test project)
 .devsh-stamp*
 .devsh-sweep*
