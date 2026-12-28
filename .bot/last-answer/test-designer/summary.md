@@ -56,8 +56,8 @@ the run inside `Check` instead.
 
 A resumed run has its own memory: see what it kept in what a later step does, never in the asker's variables.
 
-**Red at 0f502ee56:** row 61's event-before-a-save (the content is saved in `%!event!data%`; the coder has asked the
-architect), and rows 33/34 (the Key question). My other classes pass. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
+**At 2038edf47:** the plang plan tests pass (13/13). In my C# classes the only reds are the three Key tests (rows
+33/34); row 61 is green. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
 
 **Left:** rerun the plang rows and rows 33/34/60 when the coder has built them.
 
