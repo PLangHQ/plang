@@ -22,12 +22,17 @@ public class ReadIsLetGoTests : variable.NeverSetFixture
         private readonly global::app.actor.context.@this _context;
         public System.Collections.Concurrent.ConcurrentBag<System.WeakReference> Content { get; } = new();
 
+        // the first write waits for this, when it is set
+        public TaskCompletionSource? Gate { get; init; }
+        private int _written;
+
         public Watching(global::app.actor.context.@this context) : base(context.Actor.Channel)
         { _context = context; Name = "output"; Direction = global::app.channel.ChannelDirection.Output; }
 
         public override async Task<Data> Write(Data data, CancellationToken ct = default)
         {
             Take((await data.Settle(global::app.View.Out)).Peek());
+            if (Gate != null && Interlocked.Increment(ref _written) == 1) await Gate.Task;
             return _context.Ok();
         }
 
@@ -41,9 +46,9 @@ public class ReadIsLetGoTests : variable.NeverSetFixture
         public override Task<Data> Ask(global::app.module.output.ask action, CancellationToken ct = default) => Task.FromResult(_context.Ok((object?)null));
     }
 
-    private Watching Watched()
+    private Watching Watched(TaskCompletionSource? gate = null)
     {
-        var watching = new Watching(Ctx);
+        var watching = new Watching(Ctx) { Gate = gate };
         App.actor.list.User.Channel.Register(watching);
         return watching;
     }
@@ -116,6 +121,32 @@ public class ReadIsLetGoTests : variable.NeverSetFixture
             .. parallel == "" ? new[] { loop } : [loop + "; variable.set(Name=%task%, Value=%!data%)", "task.wait(Task=%task%)"]]);
 
         await OnlyTheLast(watching);
+    }
+
+    // an item of a loop side by side that has ended well leaves nothing behind while another still runs: neither the content
+    // it read nor the variables it set, a field of it among them. The item still running holds its own
+    [Test]
+    [Arguments("")]
+    [Arguments("; goal.return(Data=%orders%)")]
+    public async Task AnItemThatHasEnded_IsLetGo_WhileTheLoopGoesOn(string end)
+    {
+        Orders();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var watching = Watched(gate);
+        await Repeat(1, $"list.range(From=1, To={Rounds}); variable.set(Name=%rounds%, Value=%!data%)",
+            "loop.foreach(Collection=%rounds%, Item=%round%, Parallel={cpu: 4}); file.read(Path=\"orders.json\"); "
+            + "variable.set(Name=%orders%, Value=%!data%); variable.set(Name=%c%, Value=%orders.count%); " + Watch + end);
+
+        try
+        {
+            // the loop's task and the item that waits are the two still running
+            for (var i = 0; i < 400 && (watching.Content.Count < Rounds || Ctx.Actor.Task.list.Count() > 2); i++) await Task.Delay(25);
+            await Assert.That(Ctx.Actor.Task.list.Count()).IsEqualTo(2);
+
+            await OnlyTheLast(watching);
+        }
+        finally { gate.SetResult(); }
+        await Ctx.Actor.Task.Wait();
     }
 
     // ── 4: an address, and a value set as json ──

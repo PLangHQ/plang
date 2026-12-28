@@ -43,6 +43,21 @@ The review found the code right and one line of it untested. No behaviour change
   Red when the parse isn't kept. It replaces `AParseStillHeld_IsTheOneTheNextAskGets`.
 - `Retype` taking a source's tables with it is in `.bot/architect/backlog.md`.
 
+## Reads side by side (after the tester's run)
+
+400 files read by `foreach … in parallel` still ran out of memory: the loop holds every item's answer until the last item
+has ended, and an item that went well answered with a Data of its own context, so all its variables stayed. Such an item now
+answers with one of the loop's context (`PLang/app/module/loop/foreach.cs`, `Started`):
+
+```csharp
+return result.Success ? Context.Ok() : result;
+```
+
+An item that failed answers as before. Tests: `AnItemThatHasEnded_IsLetGo_WhileTheLoopGoesOn` (two cases, one returning the
+value; 20 of 20 alive before, at most the running item's now), and a guard,
+`ForeachChainTests.AFailureInAnItemSideBySide_IsTheLoopsAnswer_WithWhereItHappened`. Run on this change: ReadIsLetGoTests 19,
+the foreach classes, the task classes in Runtime 48. The tester's 400 side by side and the full run come after it.
+
 ## Tests
 
 `PLang.Tests/Modules/App/Modules/file/ReadIsLetGoTests.cs`, 17 cases, all green. In v1 11 of the then 16 were red with both
