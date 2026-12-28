@@ -1,0 +1,27 @@
+{
+  "branch": "add-to-list",
+  "sessions": [
+    {
+      "id": "94cb9268-9246-4523-974e-ed932482ecee",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T21:00:28Z",
+      "timestamp_end": "2026-12-28T21:00:28Z",
+      "intent": "add-to-list: full gate and by-hand cases",
+      "plan": ".bot/add-to-list/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/add-to-list/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "full gate, live llm, goals built by plang-builder"
+        }
+      ],
+      "after": {
+        "status": "PASS"
+      }
+    }
+  ]
+}
