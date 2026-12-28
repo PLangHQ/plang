@@ -26,9 +26,9 @@ or says why it can't.
 
 Things to know:
 - A changed cache key means an llm answer kept before this is asked once more.
-- `ReadLimitedBytes` refuses an answer slower than 1 KB a second over 30 seconds (`Documentation/v0.2/bans.md`). A plain
-  request never reached that rule before, since its body was taken whole first. It does now, when a step's timeout is over
-  30 seconds.
+- Only a download has a lowest speed (1 KB a second over 30 seconds, `http/code/body.cs`). Any other request is stopped by
+  its step's timeout (decision 8).
+- A stream's message over `MaxSSEBufferSize` is reported on the actor's own error channel too.
 - On Windows and macOS a folder still can't be moved to another drive, but what was at the target stays.
 
 - `append` to a `.json` file is an error (`JsonNotAppended`) that names `.jsonl`, and the file isn't touched (decision 7).
