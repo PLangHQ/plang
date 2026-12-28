@@ -14,8 +14,8 @@ public abstract class @this : global::app.type.item.@this
     public static bool Internal => true;
 
     /// <summary>A reference's facts are its own public members, read without reading its content (<c>!path</c>,
-    /// <c>!size</c>, <c>!host</c>); one that needs the asker's context (<c>!kind</c>, <c>!mimetype</c>) is asked with
-    /// the binding's own. Who signed the content (<c>!signature</c>) is the one fact in it: it is decoded for the ask, once
+    /// <c>!size</c>, <c>!host</c>), one that needs the asker's context asked with the binding's own, and its format
+    /// (<c>!kind</c>), which the value it narrows to doesn't have. Who signed the content (<c>!signature</c>) is the one fact in it: it is decoded for the ask, once
     /// for every later use, and nothing of it lands on <paramref name="parent"/>. Content that can't be read, or whose
     /// signature doesn't hold, answers its error; content that carries none, null.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
@@ -26,6 +26,8 @@ public abstract class @this : global::app.type.item.@this
             if (!read.Success) return parent.Context.Error(read.Error!);
             return read.Signature is { } signature ? new global::app.data.@this(key, signature, parent: parent) : null;
         }
+        if (string.Equals(key, nameof(global::app.data.@this.Kind), System.StringComparison.OrdinalIgnoreCase))
+            return Type.kind is { IsEmpty: false } kind ? new global::app.data.@this(key, kind.Name, parent: parent) : null;
         const System.Reflection.BindingFlags Public = System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase;
         if (GetType().GetProperty(key, Public) is { } property)
@@ -106,6 +108,9 @@ public abstract class @this : global::app.type.item.@this
         if (!read.Success) { data.Fail(read.Error!); return data.Empty; }
         // the binding takes what came with the read (a whole Data's format brings its signature and properties)
         data.Carry(read);
+        // each binding its own copy of what came with it: the read is every holder's of this reference, and a property
+        // set on one variable is that variable's
+        if (read.Carried is { } carried) data.Attachment = carried.Copy();
         if (answer == null || ReferenceEquals(answer, this)) return this;
         answer.history.Add(this);
         return answer;

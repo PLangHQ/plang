@@ -16,21 +16,23 @@ namespace app.data;
 /// </para>
 ///
 /// <para>
-/// Keys are unconstrained — any string works, including the reserved wire-
-/// field names <c>name</c>/<c>type</c>/<c>value</c>/<c>signature</c>/<c>properties</c>,
-/// because Properties live inside their own JSON object on the wire and can
-/// never collide with the top-level reserved fields.
+/// Any key is held, the wire's own field names (<c>name</c>/<c>type</c>/<c>value</c>/
+/// <c>signature</c>/<c>properties</c>) too: Properties live inside their own JSON object on
+/// the wire, so they never collide with those.
 /// </para>
 ///
 /// <para>
 /// Navigation: <c>%x.field%</c> reads <c>data.Value</c>'s structural shape;
-/// <c>%x!key%</c> reads <c>data.Properties[key]</c>. The two namespaces are
-/// disjoint — <c>%user.kind%</c> and <c>%user!kind%</c> can coexist with
-/// different values.
+/// <c>%x!key%</c> reads what plang says of the value (<c>%x!type%</c>, a file's <c>%x!path%</c>),
+/// and <c>data.Properties[key]</c> only where plang has nothing: they came with the value, from
+/// whoever sent it. A program can't set a key plang answers.
 /// </para>
+///
+/// <para>Properties written at once all land; an enumeration walks what was there when it began.</para>
 /// </summary>
 public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
 {
+    // every read and write of it under its lock
     private readonly Dictionary<string, object?> _items = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The value at <paramref name="key"/> as held — an item read off the wire may be unopened (a source), so
@@ -38,19 +40,22 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
     /// Null when the key is absent.</summary>
     public object? this[string key]
     {
-        get => _items.TryGetValue(key, out var value) ? value : null;
+        get { lock (_items) return _items.TryGetValue(key, out var value) ? value : null; }
         set
         {
             EnsureSupportedValue(value);
-            if (value == null) _items.Remove(key);
-            else _items[key] = value;
+            lock (_items)
+            {
+                if (value == null) _items.Remove(key);
+                else _items[key] = value;
+            }
         }
     }
 
     public void Add(string key, object? value)
     {
         EnsureSupportedValue(value);
-        _items.Add(key, value);
+        lock (_items) _items.Add(key, value);
     }
 
     /// <summary>Reads the bag off the reader — its own <c>"properties": {…}</c> object. Values are
@@ -100,9 +105,9 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
         return props;
     }
 
-    public bool Remove(string key) => _items.Remove(key);
-    public bool ContainsKey(string key) => _items.ContainsKey(key);
-    public bool Contains(string key) => _items.ContainsKey(key);
+    public bool Remove(string key) { lock (_items) return _items.Remove(key); }
+    public bool ContainsKey(string key) { lock (_items) return _items.ContainsKey(key); }
+    public bool Contains(string key) => ContainsKey(key);
 
     /// <summary>
     /// Sets a property value. Equivalent to <c>this[name] = value</c> — the verb form
@@ -110,17 +115,20 @@ public sealed class Properties : IEnumerable<KeyValuePair<string, object?>>
     /// </summary>
     public void Set(string name, object? value) => this[name] = value;
 
-    public void Clear() => _items.Clear();
+    public void Clear() { lock (_items) _items.Clear(); }
 
-    public int Count => _items.Count;
+    public int Count { get { lock (_items) return _items.Count; } }
 
-    public IEnumerator<KeyValuePair<string, object?>> GetEnumerator() => _items.GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => _items.GetEnumerator();
+    public IEnumerator<KeyValuePair<string, object?>> GetEnumerator()
+    {
+        lock (_items) return ((IEnumerable<KeyValuePair<string, object?>>)_items.ToArray()).GetEnumerator();
+    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     public Properties Clone()
     {
         var clone = new Properties();
-        foreach (var kvp in _items) clone._items[kvp.Key] = kvp.Value;
+        lock (_items) foreach (var kvp in _items) clone._items[kvp.Key] = kvp.Value;
         return clone;
     }
 

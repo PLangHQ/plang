@@ -6,7 +6,8 @@ APlangNameIsNotWritten
 - set %config!path% = "elsewhere.plang", on error call Caught
 - assert %caught% equals "VariableNotWritable"
 - assert %message% contains "path"
-- assert %config!path% contains "written.plang"
+- set %where% = "it is at %config!path%"
+- assert %where% contains "written.plang"
 - assert %config.total% equals 5
 - delete file 'written.plang'
 

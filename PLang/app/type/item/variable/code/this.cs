@@ -97,19 +97,27 @@ public sealed class @this : global::app.type.item.list.bare.@this<Hop>
     // The one write that lands where it stands: one that left the root's value as it was (a domain object's member, a
     // program's structure, a member kept in the binding's properties) changed `held` itself. `held` is the store's own
     // binding, so a change to its properties is the store's, as a binding's properties and a program's structure are
-    // written where they stand; there is no newer value for it to lose to.
+    // written where they stand; there is no newer value for it to lose to. What the binding carries is one for every write
+    // on it, so properties written at once all land.
     private async System.Threading.Tasks.ValueTask<(global::app.data.@this Answer, bool Lost)> Rebind(
         global::app.data.@this held, object? value, global::app.actor.context.@this context, Hop.Asked asked)
     {
+        var carried = held.Carried;
         var next = held.Copy(context);
+        next.Attachment = carried;
         var written = await Root.Write(next, value, context, asked: asked);
         // refused, or not there to be written: nothing changed
         if (!written.Success || written.Handled || !written.IsInitialized) return (written, false);
-        // the write ran once, on `next`: the binding takes what it carries now (its properties), and what it covers
-        // changed, as `next`'s did
         if (ReferenceEquals(next.Peek(), held.Peek()))
         {
-            held.Carry(next);
+            // the binding's first property: it was put on `next` alone, so it is written again where it stands, on what
+            // the binding carries, made here once for every write at once
+            if (carried == null && (next.HasProperty || next.HasProperties))
+            {
+                _ = held.Attachment;
+                return await Rebind(held, value, context, asked);
+            }
+            // the write ran once, where it stands: what the binding covers changed
             held.Changed();
             return (written, false);
         }

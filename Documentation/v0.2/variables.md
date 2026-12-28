@@ -161,10 +161,10 @@ Two operators, two stores on the same Data. The Value-namespace and the Properti
 | Expression       | Reads                                          |
 |------------------|------------------------------------------------|
 | `%x.field%`      | `x.Value` navigation                           |
-| `%x!key%`        | `x.Properties[key]`                            |
-| `%x!key.path%`   | `x.Properties[key]`, then dot-navigate within  |
+| `%x!key%`        | what plang says of `x`, else `x.Properties[key]` |
+| `%x!key.path%`   | the same, then dot-navigate within             |
 
-A `!` name with no such Property reads the Data's own members and then the value's facts. `!signature` is the exception: it is never read from Properties, which came with the value from whoever sent it, and it can't be written (`variable/code/Property.cs`). It is the signature the read checked; on a `file` or `url` nobody has used, asking decodes the content to answer it.
+A `!` name reads what plang says first: Data's own members (`!type`, `!name`, `!success`), the value's facts (a file's `!path`, `!size`, `!kind`), then the facts of what the value came from. The first that holds something is the answer. Properties came with the value, from whoever sent it, so they answer only a name plang has nothing for: `%answer!cost%`, and `%run!error%` when the result has no error of its own (a program's error text). Asking never opens a raw value (`variable/code/Property.cs`). `!signature` is never read from Properties, also when there is no signature. It is the signature the read checked; on a `file` or `url` nobody has used, asking decodes the content to answer it.
 
 ```plang
 - llm system "you are a translator", user "%text%", write to %resp%
@@ -173,7 +173,7 @@ A `!` name with no such Property reads the Data's own members and then the value
 - log "model name:   %resp!Model%"         / Properties["Model"]
 ```
 
-**Writing Properties.** `set %x!key% = value` writes through `variable.set` to `Properties[key]`. The value goes through the insertion gate above; supported primitives round-trip faithfully through the wire (numbers may promote `int → long` via JSON; `string`/`bool`/`DateTime` survive intact).
+**Writing Properties.** `set %x!key% = value` writes through `variable.set` to `Properties[key]`. A name plang has an answer for (`set %config!path% = …`), and `!signature`, is refused with `VariableNotWritable`: it could never be read back. The write reads the variable's content first if nobody has, so what came with it is there, and it drops the signature: nobody signed the property. Content that can't be read is the write's error. The value goes through the insertion gate above; supported primitives round-trip faithfully through the wire (numbers may promote `int → long` via JSON; `string`/`bool`/`DateTime` survive intact).
 
 **Malformed shapes.** These flag `Variable.IsMalformed` and surface `InvalidVariableReference` 400 before any property write:
 

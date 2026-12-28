@@ -1,0 +1,20 @@
+{
+  "branch": "own-names",
+  "sessions": [
+    {
+      "id": "8113df1b-d393-4740-9191-b0b8d3d100ba",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T22:57:56Z",
+      "timestamp_end": "2026-12-28T23:13:28Z",
+      "intent": "What plang says about a value comes before its properties",
+      "before": { "assumptions": "The order of the read turns, and the write opens the value first", "risk": "Opening a raw answer for a name it has no fact for" },
+      "plan": ".bot/own-names/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang/app/type/item/variable/code", "PLang/app/type/item/content/this.cs", "PLang/app/type/item/source.cs", "PLang/app/data/Properties.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "One private Fact on the hop, asked by the read and the write; a property lands on what the binding carries" },
+        { "paths": ["PLang.Tests/Modules/App/Modules/variable/PlangAnswersFirstTests.cs", "test/plan/own-names"], "type": "create", "category": "test", "confidence": "high" },
+        { "paths": ["Documentation/v0.2/variables.md", "doc/variables.md"], "type": "modify", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+    }
+  ]
+}
