@@ -6,7 +6,8 @@
 
 **Verdict: FAIL** (coder).
 - `v1/record.md`, ac465ae7c: a timeout's throw leaves an attempt with nothing recorded (one-line fix).
-- `v1/record.md`, 4848e80b6 (decision 30): clean; a goal sent off from inside a waited event still reads late (architect).
+- `v1/record.md`, 4848e80b6 (decision 30): clean; a goal sent off from inside a waited event still reads late, which stays (the
+  architect: an unwaited call reads through to its caller's stack, confirmed by Ingi; 30 covers what plang hands over).
 
 `v1/options.md` (the state template is with the builder, and the architect may drop the question instead):
 - 830daee19: `os/system/builder/llm/templates/confirm.state.template` has no `Text` section, so for a key question alone
