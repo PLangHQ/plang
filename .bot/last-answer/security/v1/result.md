@@ -135,3 +135,32 @@ and decision 15 (the action runs with the value the event was shown) is what clo
 `random`, `%GUID%` and `%Now%` are new at each read, for the event and for the action. The medium of finding 3 is closed as
 **accepted risk**: an event can't check a value that is new at each read, in an app someone else wrote (the docs say it).
 A file never was the problem. Verdict stays pass.
+
+## Addendum 5 (two-answers f2d9a7e42, asked by the architect; separate branch, recorded here for want of a folder)
+1. **A folder moved over a folder (`file.move Overwrite=true`): FAIL, high — run.** The old target is renamed to `.GUID.part`
+   and later removed with `System.IO.Directory.Delete(kept, recursive: true)` (and `lands`/`moved` the same). .NET's
+   recursive delete lists a folder, takes each entry's kind from the listing and opens a sub folder by its name, so a sub
+   folder swapped for a link to somewhere else after the listing is walked into and emptied. The entries the path "asked
+   about first" are not the ones deleted. A sub app owns its folders and sees the `.GUID.part` name in a listing.
+   Run (`mv.py` in the scratchpad): maker M with `private/` (300 files), sub app B with `dst/` (8 sub folders of 2,500 files)
+   and `src/`; B runs one step `file.move(Source="src", Destination="dst", Overwrite=true)`. A flipper (outside, in the
+   harness: it waits until the walk is inside one sub folder, then swaps the full ones for a link to `M/private`)
+   emptied **M/private: 0 of 300 left, in 4 of 4 tries.** The same flipper swapping before the walk began (all 8 at once)
+   deleted nothing: a link is unlinked as a link, so it is the swap *during* the walk that wins. A plang flipper would be
+   slower, but the app chooses the window (more files, deeper tree). Not run: a plang flipper.
+   Before the branch each entry was deleted through its judged place with its folder held; this brings back the
+   permission-gate v1 finding for delete.
+   Close: no recursive delete by name. Remove the kept folder with a walk that holds each folder: `openat(fd, name,
+   O_DIRECTORY|O_NOFOLLOW)` for a sub folder (ENOTDIR/ELOOP: it is a link or a file, `unlinkat(fd, name, 0)` removes it as it
+   is), recurse on the new fd, then `unlinkat(fd, name, AT_REMOVEDIR)`. That is the `Folder` class's own way (`O_PATH` +
+   `/proc/self/fd`), extended to a tree; every `Directory.Delete(.., recursive: true)` in the file (the kept folder, the
+   failure's `lands`, the other disk's `moved`) goes through it. A smaller closing: move the kept folder where the app cannot
+   reach it (the runtime's own temp, not beside the target) before the delete, and still walk by fd.
+   What the copy leaves readable: a file is created with its source's mode (`UnixCreateMode`), so closed from birth; a folder
+   is made, closed to its source's mode plus owner rwx before anything is in it, and set to the source's mode at the end.
+   The only open moment is the empty folder at `Create` before `Mode` (umask 0755 of nothing). Nothing found.
+2. **`exists`/`stat` on a url follow redirects (`path/http/this.cs`): read only, nothing found.** Each hop builds a new
+   `path.http` for the `Location`, asks `nextPath.Authorize(verb, context)` and runs `SendWithHops` on it, which signs
+   the request for its own `_uri`; the cap is 5; a body is re-sent only to the same origin (`step.IsOrigin`). Same as `read`
+   (`Bytes` shares `Send`). Notes: an answer for a refused hop is the refusal (an error), not false, so `exists` tells a
+   denied hop from a missing one; a redirect from https to http is allowed if the gate says yes. Not run.
