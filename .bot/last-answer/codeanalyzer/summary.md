@@ -4,7 +4,11 @@
 
 **What this is:** `%!data%` becomes the last data given to the goal you're in. Plan: `.bot/last-answer/architect/plan/start.md`.
 
-**Verdict: FAIL** (coder), `v1/options.md`:
+**Verdict: FAIL** (coder).
+- `v1/record.md`, ac465ae7c: a timeout's throw leaves an attempt with nothing recorded (one-line fix).
+- `v1/record.md`, 4848e80b6 (decision 30): clean; a goal sent off from inside a waited event still reads late (architect).
+
+`v1/options.md` (the state template is with the builder, and the architect may drop the question instead):
 - 830daee19: `os/system/builder/llm/templates/confirm.state.template` has no `Text` section, so for a key question alone
   the decider is sent an empty state (rendered: 0 characters). No test renders a `Text` question.
 - Minor, 5fd89412a: `set %e% = %!event%` keeps the options live.

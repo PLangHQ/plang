@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "830daee19: confirm.state.template has no Text section, so the decider is asked about an implied key with an empty state. 5fd89412a: cost and Found hold; two minor live-value cases." }
+{ "status": "fail", "summary": "ac465ae7c: a timeout throwing out of the after clauses leaves the attempt with nothing on the frame; 830daee19's state template still open; decision 30 clean" }
