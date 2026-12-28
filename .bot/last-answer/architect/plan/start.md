@@ -2,7 +2,7 @@
 
 `%!data%` is the last data given to the goal you're in: first what came in, then each answer. A small branch, cut from runtime2 fd2306a4c (`permission-gate` merged).
 
-**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Open: the questions at the end; what waits for them is marked.
+**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Nothing in it waits for Ingi.
 
 ## Why
 
@@ -95,7 +95,11 @@ No check reads a word of the step's text; each reads the answer's code.
 1. **`%!data%` first in a block is refused,** unless the step names it (Ingi, "7. Yes"). Nothing came before it there. The count: 4 of 856 blocks have it, all 4 wrong. A recovery's block is one of these: after stage 1 its `%!data%` is what the failed action found, which the step didn't mean either.
 2. **An assert of a value written in the step** (`isTrue`, `isFalse`, `isNull`, `isNotNull`) is refused: it answers the same in every run. The count: 1 of 215, and that one was wrong.
 3. **The check of `Key`** refused a right answer, `Key="NotFound"` for "ignore if not found", since the step doesn't write that word. To be traced first.
-4. **An answer nobody takes** (the question at the end).
+4. **A calculation nobody uses the answer of is refused** (Ingi, 2026-12-28: "Yes"). `divide %price% by 2` built as `math.divide` alone does nothing, and builds today without a word.
+   - **What is asked:** does the next action that runs read `%!data%`, in the same step or first in the next one. The build asks it already inside one step, for `sort` (`Route`, `ReadsData`). It counts as used too when the calculation is the last of its goal, since the caller gets it; when the next action calls a goal, which may read it; and when the action has an `on error` of its own, since its failure is what the step is after.
+   - **Which actions:** those that change nothing and only answer say so themselves, with a mark beside `[Question]` on the class, asked through the catalog's action. The math actions, the questions (`file.exists`, `variable.exists`, `list.contains`), the list actions that only read, `crypto.hash`. Not `signing.verify`, which is asked for its failure, nor `sort` and the others the build writes back. Ingi's yes covers the mark, which is on the locked catalog. .NET has one that says just this, `System.Diagnostics.Contracts.Pure`: the coder says whether it serves before a new one is made.
+   - **What the refusal says:** what the step calculates is used by nothing; if the step changes a variable, write the set that keeps it. It must not make the writer change a variable the step only reads (`add %price% and %tax%`): the builder measures it, 20 builds of each kind, before the branch goes on.
+   - **The count,** over the 659 built files: 187 such answers, and none of them would be refused wrongly. (Five `signing.verify` and one compare with an `on error` are the ones asked for their failure.)
 
 ## What `permission-gate` left
 
@@ -111,6 +115,3 @@ Its tester found that five of the looks right before something opens by name hav
 
 `test/plan/last-answer/`, one plang test for each line under "What the developer sees", in words. `S827` and `S828` in `SchemaDataTests` are written and skipped; they are let run with stage 1. The rows are in `test.md`.
 
-## Questions
-
-1. Should the build refuse a calculation when nobody uses the answer? Asked 2026-12-27. Suggestion: yes.

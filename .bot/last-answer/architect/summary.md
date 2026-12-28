@@ -19,6 +19,7 @@ The plan: `plan/start.md`, the tests: `plan/test.md`. Cut from runtime2 fd2306a4
 | 4 | **Every action's answer overwrites `%!data%`, a set's too.** A goal that needs what came in more than once keeps it first, `set %file% = %!data%`. Dropped: a set that leaves it alone (the architect's), and only an action that isn't void changing it | Ingi, 2026-12-28: "we can't do only void, so all !data is overwritten each time" |
 | 5 | **What came in is bound as a call's parameters are:** each property settled where the step is, none opened. So `Value=%!data%` is the program's last answer there, never the properties themselves | the architect, 2026-12-28 |
 | 6 | **Before a goal, `%!data%` is all the data sent to it,** a dict of what it was called with; empty when nothing was. Before a step, where nothing is sent, it's the step (the architect's) | Ingi, 2026-12-28: "Yes, it should contain all the data that is being sent" |
+| 7 | **The build refuses a calculation nobody uses the answer of, and the writer is asked again.** Actions that only answer carry a mark that says so. Talked over and dropped: the action updating its variable itself, and the build adding the set, since `add %tax% to %total%` and `add %price% and %tax%` build the same and only the words tell them apart | Ingi, 2026-12-28: "Yes", to building it and to the mark |
 
 ### Replaced decisions
 

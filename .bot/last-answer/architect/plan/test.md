@@ -53,6 +53,11 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | | C# |
 | 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is taken | | C# |
 | 34 | A key plang doesn't have, that the step doesn't write, is refused | | C# |
+| 43 | `divide %price% by 2` answered with `math.divide` alone, and a next step that doesn't read `%!data%`: refused, and the refusal names what is lost | | C# |
+| 44 | The same is taken when the set follows, when the next step reads `%!data%`, when it is the goal's last step, when the next step calls a goal, and when the step has an `on error` | | C# |
+| 45 | `check if file 'a.txt' exists` answered with `file.exists` alone and used by nothing: refused | | C# |
+| 46 | `file.save`, `output.write`, `signing.verify` and `sort %people%` are never refused by it | | C# |
+| 47 | `add 5 to %total%`, then `write out %total%`: the new total is written | | plang |
 
 ## What `permission-gate` left (its decision 80)
 
@@ -63,7 +68,3 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 37 | A stat of an entry that becomes a link as it's asked: asked again, never answered for what it leads to | | C# |
 | 38 | A stat of what goes by its name (a device, a program) is looked at after | | C# |
 | 39 | A copy of a folder where an entry has become a link since: refused | | C# |
-
-## Waiting for Ingi
-
-- The build refuses a calculation nobody uses the answer of.
