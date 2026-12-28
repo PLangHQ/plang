@@ -15,6 +15,8 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
     // what the decider scores at 0.99, what it chooses, and the questions it is down for
     protected string[] _certain = [];
     protected Dictionary<string, string> _choice = new();
+    // a yes to each question whose id holds this, for one whose whole id the test doesn't say
+    protected string? _yesTo;
     private string[] _down = [];
     // the writer's answers in the order it is asked, the last repeated as often as it is asked after
     protected string[] _answer = [];
@@ -51,7 +53,7 @@ public class RefusedAnswerBuildTests : System.IAsyncDisposable
         var answers = new JsonObject();
         foreach (var (id, question) in questions)
             answers[id] = question!["type"]!.GetValue<string>() == "noul"
-                ? new JsonObject { ["type"] = "noul", ["noul"] = _certain.Contains(id) ? 0.99 : 0.03 }
+                ? new JsonObject { ["type"] = "noul", ["noul"] = _certain.Contains(id) || _yesTo != null && id.Contains(_yesTo) ? 0.99 : 0.03 }
                 : new JsonObject { ["type"] = "choice", ["choice"] = _choice.GetValueOrDefault(id, "none"), ["confidence"] = 0.99 };
         return LlmTestHelper.JsonResponse(new JsonObject { ["answers"] = answers, ["usage"] = new JsonObject() }.ToJsonString());
     }

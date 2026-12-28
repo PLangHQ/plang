@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Modules.builder;
 
 /// <summary>
 /// What the build refuses in an answer, by its code alone: <c>%!data%</c> first in a block when the step doesn't name it,
-/// an assert of a value written in the step, a key the step doesn't write that plang doesn't have. A refused answer is
+/// an assert of a value written in the step. A key the step doesn't write is asked of the decider. A refused answer is
 /// asked again: here the writer's second answer is right, and is what is saved.
 /// </summary>
 public class DataBuildTests : RefusedAnswerBuildTests
@@ -181,20 +181,46 @@ public class DataBuildTests : RefusedAnswerBuildTests
 
     // ── the key of an on error ──
 
+    // whether the words give a key they don't write is the decider's to say, as for a number not written as digits
+    private const string KeyQuestion = "on.error.Key";
+
+    private bool AskedForTheKey => _asked.Any(ids => ids.Any(id => id.Contains(KeyQuestion)));
+
     [Test]
-    public async Task AKeyPlangHas_ThatTheStepSaysInOtherWords_IsTaken()
+    public async Task AKeyTheStepSaysInOtherWords_IsAskedOfTheDecider_AndTakenOnAYes()
     {
         const string answer = "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Key=\"NotFound\", Ignore=true)";
+        _yesTo = KeyQuestion;
 
         await Assert.That(await Taken("delete 'workspace', recursive, ignore if not found", answer, answer)).IsTrue();
+
+        await Assert.That(AskedForTheKey).IsTrue();
+        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).Contains("NotFound");
     }
 
     [Test]
-    public async Task AKeyPlangDoesNotHave_ThatTheStepDoesNotWrite_IsRefused()
+    [Arguments("delete 'workspace', recursive, ignore if not found",
+        "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Key=\"WorkspaceGone\", Ignore=true)",
+        "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Ignore=true)")]
+    [Arguments("delete 'workspace', on error call Missing",
+        "[0] file.delete(Path=\"workspace\"); on.error(Key=\"NotFound\", Recovery=[goal.call(Name=\"Missing\")])",
+        "[0] file.delete(Path=\"workspace\"); on.error(Recovery=[goal.call(Name=\"Missing\")])")]
+    public async Task AKeyTheWordsDoNotGive_IsAskedOfTheDecider_AndRefusedOnANo(string step, string wrong, string right)
     {
-        const string right = "[0] file.delete(Path=\"workspace\", Recursive=true); on.error(Ignore=true)";
+        await Assert.That(await Taken(step, wrong, right)).IsFalse();
 
-        await Assert.That(await Taken("delete 'workspace', recursive, ignore if not found",
-            right.Replace("Ignore=true", "Key=\"WorkspaceGone\", Ignore=true"), right)).IsFalse();
+        await Assert.That(AskedForTheKey).IsTrue();
+        await Assert.That(_requests[1]).Contains("which the step");
+        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).DoesNotContain("Key");
+    }
+
+    [Test]
+    public async Task AKeyTheStepWrites_MakesNoQuestion()
+    {
+        const string answer = "[0] file.delete(Path=\"workspace\"); on.error(Key=\"NotFound\", Ignore=true)";
+
+        await Assert.That(await Taken("delete 'workspace', on error key NotFound ignore", answer, answer)).IsTrue();
+
+        await Assert.That(AskedForTheKey).IsFalse();
     }
 }
