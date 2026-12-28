@@ -2,6 +2,18 @@
 
 The plan is `plan/start.md`. It says only what holds now.
 
+## Replaced decisions
+
+| Replaced | By | What changed |
+|---|---|---|
+| 8: overriding `Given()` is the one place | 10 | `Value()` is overridden too, so an option that has failed stops every read of it |
+
+## 2026-12-28: read against the code on planghost, and corrected
+
+The architect on planghost has the branch now. Part 1's chain had just started and was stopped before the coder changed any code. The shape stands. Corrected: a second read of a failed option was silent, `Parse` opens a selected option past `Given()`, the build's `Scope` reads options too, and seven of part 1's tests are guards that can't be red first. All of it is from reading; nothing was run.
+
+Seen beside it, not this branch's: `data.As<T>()` is internal and the generated code calls it, so by reading, a module in a DLL of its own can't be built with the generator today.
+
 ## 2026-12-28: brought up to date and sent to planghost
 
 The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape holds. What moved: 19 places ask an option without reading it (12 were counted then), `Given()` needs an override on the option, `%!data%` in a `before` event reads options too, and an internal class has taken the name `option`. The work is in two parts with a review after each.
@@ -24,6 +36,9 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 7 | Two parts, a review after each. Every action's options go through part 1, so a mistake there would be built on | the architect, 2026-12-28 |
 | 8 | The option overrides `Given()`, the one place that takes its stop | the architect, by reading, 2026-12-28 |
 | 9 | The internal class that holds all the options of one run becomes `option.list`, so one name doesn't mean two things | the architect, 2026-12-28 |
+| 10 | An option that holds an error throws it at every read: it overrides `Value()` beside `Fail` and `Given()`. An action's first run judges its literals on the handler that then runs, so the error can be there before the action reads | the architect, by reading, 2026-12-28 |
+| 11 | `Scope` asks quietly as `Validate` and `Build` do, and `Parse` reads a selected option through its `Copy()` | the architect, by reading, 2026-12-28 |
+| 12 | A test of what stays as today is a guard. It is seen red against the bare type, not against runtime2 | the architect, 2026-12-28 |
 
 ## Checked against what has been merged since 2026-12-26
 

@@ -2,7 +2,7 @@
 
 An option that the step gave and that can't be read stops the step, at the moment the action reads it. No action has to check for it.
 
-**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
+**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 10 to 12). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
 
 ## How it is worked
 
@@ -13,7 +13,7 @@ In two parts, each its own chain on planghost, since every action's options go t
 | 1 | stage 1: the type, and those who ask quietly | codeanalyzer. The architect reads it whole before part 2 starts |
 | 2 | stages 2 and 3 | codeanalyzer, security, docs |
 
-Tests first, seen red. The builder builds the plang tests. The coder's full run comes once, on the last commit of each part. The llm tests run live at the architect's gate before the merge. The architect merges.
+Tests first. Which are red before the change and which are guards stands under Tests. The builder builds the plang tests. The coder's full run comes once, on the last commit of each part. The llm tests run live at the architect's gate before the merge. The architect merges.
 
 ## Why
 
@@ -44,7 +44,11 @@ It was fixed one action at a time on `cleanup-errors`, `never-set` and `schema`,
 
 **Who reads it.** The action, as before: `await Name.Value()`, `await Name.Clr<string>("default")`, `Name.Use(…)`. An action's property is still declared `data<T>`.
 
-**Who asks without stopping.** Whoever checks a step instead of running it uses `Given()`: it answers the option, and the option's `Success` says whether it could be read. `data<T>.Given()` reads the value itself (`PLang/app/data/this.cs:847`), so the option overrides it and takes its own stop there. That is the one place. The option knows nothing of a build.
+**Who asks without stopping.** Whoever checks a step instead of running it uses `Given()`: it answers the option, and the option's `Success` says whether it could be read. `data<T>.Given()` reads the value itself (`PLang/app/data/this.cs:847`), so the option overrides it, takes its own stop there and keeps the error. The option knows nothing of a build.
+
+**Every read stops, not only the first.** A `data` that has failed answers nothing when it is read again, and doesn't call `Fail` (`PLang/app/data/this.cs:374`). So the option overrides `Value()` too: one that holds an error throws it. Every action's first run needs this. `Stale` judges the step's literals quietly on the same handler that then runs (`PLang/app/goal/step/action/this.cs:379`), and leaves the error on the option. `set %!llm.setting.temperature% = "warm"` is such a value. A module's setting keeps it unjudged (`PLang/app/type/item/setting/module/this.cs:38`) and `llm.query` takes no temperature for none given (`llm/code/OpenAi.cs:149`), so the first run would go on without it and the second would stop.
+
+So the option is three overrides, `Fail`, `Value()` and `Given()`, and no member of its own.
 
 **Why not `data<T>` itself.** Tried: a `data<T>` is also what holds the reason when a conversion fails, and code goes on from there. About 50 C# tests went red, and http showed the secret in a url, because the line that puts `****` in its place was skipped.
 
@@ -57,7 +61,7 @@ It was fixed one action at a time on `cleanup-errors`, `never-set` and `schema`,
 | `data.option<T>`, public, since a module in its own DLL has options too | yes, 2026-12-26: "Yes on . option" |
 | `virtual` on `data.Fail` | the type can't work without it. Shown to him with the code; named here so the re-pin says it |
 
-Nothing else. If more is needed on `data`, the coder stops and asks with a `question` verdict. The surface golden is re-pinned with this table as its reason.
+Nothing else. `Value()` and `Given()` are virtual today, so overriding them adds nothing. If more is needed on `data`, the coder stops and asks with a `question` verdict. The surface golden is re-pinned with this table as its reason.
 
 **The name.** `goal/step/action/option.cs` is an internal class called `option` that holds all the options of one run (`%!data%` in a `before` event). With `data.option<T>` beside it, one name would mean two things. It holds many, so it becomes `option.list` (`goal/step/action/option/list/this.cs`), as every collection is named. Nothing outside the core sees it.
 
@@ -68,10 +72,11 @@ Nothing else. If more is needed on `data`, the coder stops and asks with a `ques
 | Place | What holds |
 |---|---|
 | the generated `Check` and `Parse` | they gather every problem, so they ask with `Given()`. "Rebuild the goal" (`Stale`) is still what an old `.pr` answers, and a kept step is still opened again |
-| an action's own `Validate` and `Build` | the same. `on.error` reads three options there |
-| a clause's options (`on.timeout`, `on.cache`, `on.error`'s filters) | the step's own `on error` still takes a refused clause. When the action has failed, the clause's trouble is one more error in that failure's list, as a missing variable is today (`PLang/app/event/clause/this.cs`) |
+| `Parse` of an option whose value is selected (a goal by its name) | it opens the option through the untyped door, so that nothing is selected (`EmitParse` in the generator). `Given()` would select, so that read is asked of the option's `Copy()`, a plain `data`, which is quiet |
+| an action's own `Validate`, `Build` and `Scope` (the build's walk) | the same as `Check`. By reading, these may hold a variable the build doesn't know: `on.error` Recovery, RetryCount, Ignore; `goal.call` Parameter (`call X name=%name%`); `file.read` Type; and in `Scope`, `variable.set` Type and Default, `llm.query` Format, `loop.foreach` Item. The coder counts once more |
+| a clause's options (`on.timeout`, `on.cache`, `on.error`'s filters) | the step's own `on error` still takes a refused clause. When the action has failed, the clause's trouble is one more error in that failure's list, as a missing variable is today. Both end the same way, so they end in one place: `Answer` in `PLang/app/event/clause/this.cs` |
 | `on.cache`'s key | it still says in its own words that the key can't be read, with the reason in its list |
-| `%!data%` in a `before` event | one option that can't be read holds why, and the others are read as today |
+| `%!data%` in a `before` event | one option that can't be read holds why, and the others are read as today. By reading, nothing has to change there: each option is settled, which reads a copy. Test 13 guards it |
 
 A filter that holds something empty still matches nothing (`on.error`, `Matches`). Only one that can't be read is new.
 
@@ -121,6 +126,11 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 12 | 1 | what stops and what the app does where no action is around: its start, an event, a task in the background | the error is said; the app doesn't end in silence | C# |
 | 13 | 1 | a `before` event reads `%!data%` of a step with one option that can't be read | the others are there; only a read of that one fails | C# |
 | 14 | 1 | an option naming a file the app has to ask the person about | the question goes out, and the answer lets the step go on, as today | C# |
+| 15 | 1 | a module's setting holds what the option's type can't read (`set %!llm.setting.temperature% = "warm"`), and the same action runs twice | both runs stop, with the same error, and no call is made. Not with an http timeout: that one ends in a C# fault today, which already answers the read's error | C# |
+
+**Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today.
+
+**Guards,** which pass today: 1, 5, 6, 8, 9, 13, 14. Each is run once against the bare type, when the option throws and nobody asks with `Given()` yet, and the report says which went red there. 9 and 13 are expected to stay green: http makes the url in a `data<T>` of its own, and `%!data%` reads a copy.
 
 Row 10 keeps the fault from coming back. Row 12 is what the trial couldn't answer: `PLang/app/this.cs` catches only some C# errors at the app's start.
 

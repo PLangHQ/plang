@@ -1,0 +1,46 @@
+{
+  "branch": "option-read",
+  "sessions": [
+    {
+      "id": "3f8c1b52-9d47-4a6e-b1c3-72e05a9d64f8",
+      "bot": "architect",
+      "timestamp_start": "2026-12-28T23:46:00Z",
+      "timestamp_end": "2026-12-28T23:55:00Z",
+      "intent": "Take over option-read on planghost: read the plan against the code and correct it before part 1 is built.",
+      "before": {
+        "assumptions": "the plan's shape holds, and its places were found by reading runtime2 d26355f4e",
+        "risk": "part 1's chain had already started, so a fault in the plan would be built on"
+      },
+      "plan": ".bot/option-read/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs",
+            "PLang/app/event/clause/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read, not run: a failed data answers a second read with nothing and never calls Fail, and an action's first run judges its literals on the handler that then runs"
+        },
+        {
+          "paths": [
+            ".bot/option-read/architect/plan/start.md",
+            ".bot/option-read/architect/summary.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "decisions 10 to 12, test 15, and which tests are guards; decision 8 is replaced"
+        }
+      ],
+      "after": {
+        "status": "corrected, part 1 ready to start again",
+        "health": "nothing built or run",
+        "notes": "the coder's container holds an unpushed report.json and coder/v1 of the stopped run; its session is added to this file, not written over it"
+      }
+    }
+  ]
+}
