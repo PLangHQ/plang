@@ -39,7 +39,8 @@ AddOrder
 
 | | |
 |---|---|
-| `select nmae from users` | the build stops and names the columns `users` has |
+| `select everything from user where the age is larger than 10` | the builder writes `select * from users where age > 10` |
+| `select birthday from users`, and there's no such column | the build stops and names the columns `users` has |
 | `write out %user.nmae%` | the build stops: a row of `users` has no `nmae` (stage 2) |
 | `%name%` holds `'; drop table users` | it's a name like any other: a value never becomes SQL |
 | a row that isn't there, `return 1` | `%user%` is empty |
@@ -65,7 +66,7 @@ AddOrder
 - `create`, `alter` and `drop` are SQL's own words, and each takes whatever SQL lets it: a table, an index, a view, a column, a foreign key. So there's no action for each thing that can be made, and a new one needs no new action. The rule that only a setup file changes the structure is then about three actions.
 - **An action holds what it says.** SQL that deletes, under `db.select`, is refused, and so is SQL that creates something under `db.execute`. The provider says what a statement does, never a look at its text. For SQLite that's to be tried first: SQLite itself can say whether a statement only reads, and what it's about to do (its authorizer), and whether we reach that from C# isn't checked yet.
 - SQLite can't add a foreign key to a table that is there; the table has to be made again and its rows moved. What the llm is told about that is SQLite's provider's to say.
-- The llm writes the SQL, as in v0.1.
+- **The step says what is meant, and the llm writes the SQL** (Ingi, 2026-12-28: "the builder should fix the SQL from the user ... which is not a valid SQL statement, but the intent is there"). It sees the tables and columns, so `user` becomes `users` and `larger than` becomes `>`. It never makes up a column: one that nothing in the table fits stops the build. The build shows the SQL it wrote, so a wrong guess is seen. It's taught and measured, in English and Icelandic, and no code looks for a word in the step.
 
 - **`Sql` holds no variable.** Each `%variable%` is a named parameter beside it, and goes to the database as a value. A variable in `Sql` is refused by the step's check. A list in `in (%ids%)` is a parameter for each.
 - **Each database is one class,** a `[Code]` provider under `module/db/code/`, as `http` and `archive` have. It answers for itself: open, run, which tables and columns, and whether a piece of SQL is right. The actions never ask which database it is.
@@ -99,9 +100,28 @@ AddOrder
 - **Better than answering again is knowing first:** the writer is shown the app's tables and columns when a db action is listed for the goal, as it's shown the app's `*.schema.json` files today (`BuildGoal/Properties.goal`).
 - A Setup that isn't built yet is said as that, not as bad SQL.
 
-## Stage 2: columns
+**What v0.1 has that was missing here** (read 2026-12-28: its docs, its code and what was fixed in it):
+
+- `insert or update` (upsert): an action of its own, `db.upsert`, so it's as well defined as the others (the architect's). It answers the row's id.
+- **A whole list at once:** `insert %products% into products`. The fields go to the columns of the same name, and all the rows are saved or none.
+- **No row was changed:** in v0.1 `update` and `delete` stop with `NoRowsAffected`, unless the step says that's fine (asked).
+- `return 1` with one column gives the value itself: `select count(*) from users, return 1, write to %count%` is a number.
+- A list where SQL takes a list (`in (%ids%)`) is a parameter for each; an empty one finds nothing. Anywhere else a list or a dict is one value, its json.
+- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes the `like`.
+- **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a setup step makes a table again.
+- **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
+- Two steps that use a new user's database at the same moment: one makes it, the other waits.
+- A data source's name is the same in upper and lower case, so it never gets two folders.
+- **A setup step that fails is loud,** and nothing of that run is saved. In v0.1 a failed change to a user's database went unseen for nine months.
+- Setup files are built first, so the build knows the tables before any other goal needs them.
+- The build warns when the step names a column the SQL doesn't use: the llm dropped it.
+
+**What SQL can do on its own** (the architect's, for security): `attach`, `vacuum into` and a loaded extension open files by themselves and would go round plang's permission gate. `query` and `execute` refuse them; the provider asks SQLite what the statement is about to do. A copy of a database is a thing plang does itself, through the gate. And a value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`).
+
+## Stage 2: columns, and SQL in a file
 
 - `get columns in users` answers each column: its name, its plang type, whether it may be empty, whether it's the key. `get tables` the same way.
+- `query sql/report.sql, minPrice=9`: long SQL in a file of its own, with `@minPrice` in it. The build reads the file, checks it as any other SQL, and stops when the step gives no value for a name in it.
 - A select's answer knows its columns, so `%user.nmae%` stops the build. That's what a schema does for a value today (`Documentation/v0.2/schema.md`), so a row's type should be one, and nothing new.
 
 ## Stage 3: transactions, and several databases together
@@ -114,10 +134,12 @@ MoveOrder
 ```
 
 - **The goal's end ends it** (Ingi, 2026-12-28: "the user doesn't really need to close the transaction"). The goal went well: everything is saved. An error nobody handled: all of it is undone. `end transaction` can still be written, to end it sooner.
+- `begin transaction, on rollback call goal Refund`, and a `rollback` step, as v0.1 has.
+- What the goal has already written out has left before the save. `end transaction` before that step, when whoever gets the answer reads the data at once.
 - **The goals it calls take part in it.** One of them that says `begin transaction` on the same data source joins the one that is open, where v0.1 gave an error. A call in parallel has a run of its own and isn't part of it.
 - **What closes it** (Ingi: "dispose method should close the transaction if it's open"): the transaction is disposable, and lies on its goal's frame (`call.SetItem<T>`, which is there). A dispose can't know how the goal went and can't answer an error, so the two are told apart: the goal's end saves, and its error, if the save fails, is the goal's answer; the dispose undoes whatever is still open (a cancel, an exception, the app stopping). A frame doesn't dispose what lies on it today (`call/this.cs`, `DisposeAsync`), which is behaviour inside the locked core, with no new member.
 - **Several databases:** SQLite's `attach`. In v0.1 only the first could hold a variable in its name; here any can. What SQL calls each one is its name up to the variable (`users`). They have to be of the same kind: a transaction over SQL Server and SQLite is refused.
-- **A crash in the middle of a save** (asked): in the fast journal mode (WAL, which v0.1 and plang's store use), a transaction over several files is saved whole in each file, but if the machine dies in the middle of the save, one file may have it and the other not (sqlite.org/lang_attach.html). The older mode saves all or nothing, and there readers wait for writers.
+- **A crash in the middle of a save:** the fast mode is fine (Ingi, 2026-12-28), and the docs say what it can do. In the fast journal mode (WAL, which v0.1 and plang's store use), a transaction over several files is saved whole in each file, but if the machine dies in the middle of the save, one file may have it and the other not (sqlite.org/lang_attach.html). The older mode saves all or nothing, and there readers wait for writers.
 - **A transaction holds the one place there is to write in SQLite** until its goal ends. So a goal that asks an llm in the middle of one keeps every other writer waiting. The build could warn.
 
 ## Stage 4: other databases
@@ -134,7 +156,10 @@ MoveOrder
 
 ## Later, from v0.1, each to be asked for
 
-The history of every change (`keepHistory`); SQL in a file of its own; SQL out of a variable, with a list of the tables it may touch.
+- **The history of every change** (`keepHistory`, on by default for `data` in v0.1): each write is kept, so the data can be made again or sent to another device. plang then makes the ids itself, since two databases that both count from 1 can't be put together.
+- **SQL out of a variable,** with a list of the tables it may touch: `query %sql%, allow users, products`. The word is the one `call` gets in `allow-list`.
+- **An update from what was sent:** `update users with %form% where id=%id%, allow name, phone`. It belongs with the web server.
+- SQLite extensions, running all of Setup again while an app is being made, and a list of the data sources there are.
 
 ## Which patterns
 
@@ -150,7 +175,7 @@ Nothing, as far as I can see. The provider's line in `module/code/this.cs` is th
 
 ## Open
 
-1. A transaction over several SQLite files: the fast mode, or the one that also holds in a crash? (asked)
+1. Does `update` or `delete` that changed no row stop the step? (asked)
 2. Which other database first?
 3. The id of a new row: v0.1 makes its own when it keeps history, else the database counts up. The first version lets the database count, unless Ingi says otherwise.
 4. Tests for each stage are written when it's agreed.
