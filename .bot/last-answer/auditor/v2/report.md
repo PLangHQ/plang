@@ -1,8 +1,8 @@
-# last-answer, auditor v2 (67aaeae0b, e6198dc42): FAIL → coder, on B2 alone
+# last-answer, auditor v2 (67aaeae0b, e6198dc42, 12c9dffec): PASS → docs
 
-B1 was fixed by e6198dc42 while this was written. What is left is B2: a one-condition change, or a recorded ruling. **If
-the architect rules that a listed set is trusted, this is a PASS** and nothing else is asked. Everything here is **by
-reading**: no build, no test run.
+B1 was fixed by e6198dc42. B2 is ruled intended by decision 32 (12c9dffec): a listed set is trusted. B3 is in the
+backlog. Nothing is left before merge from this audit; the tester's gate and the codeanalyzer's bench are still to run.
+Everything here is **by reading**: no build, no test run.
 
 ## Previous reviews
 - **codeanalyzer**: agree (PASS at ca3314068). It hasn't read d284640a2 and 67aaeae0b, which came after. `Tools/Bench` owed.
@@ -16,7 +16,7 @@ reading**: no build, no test run.
 no later commit touches the test (the builder's commit message says it is red). Missed by: none (the builder said it).
 Fix: assert the new first words. No prompt or golden changes.
 
-**B2 — minor, contract, pre-merge (by reading, not run).** `PLang/app/goal/step/pick/list/this.cs:263`: the kept set is asked about
+**B2 — minor, contract. Closed by decision 32, as intended** (found by reading, not run). `PLang/app/goal/step/pick/list/this.cs:263`: the kept set is asked about
 only when the decider did not list `variable.set` for the step. Listed means a score of 0.5 or more. So for
 `add %price% and %tax%` with `variable.set` listed: refused `AnswerUnused`, the second answer sets `%price%`, taken
 unasked. That is the silent change decision 19 names, and 19 says the set the build asks for is asked. The test at

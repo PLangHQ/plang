@@ -1,1 +1,1 @@
-{ "status": "fail", "summary": "B1 closed by e6198dc42; left is minor B2: a listed variable.set skips decision 19's question (by reading). A ruling that a listed set is trusted makes this a pass", "next_bot": "coder", "next_scope": "B2, or the architect's ruling; then the tester's gate" }
+{ "status": "pass", "summary": "B1 closed by e6198dc42, B2 ruled intended (decision 32), nit in the backlog; by reading only", "next_bot": "docs", "next_scope": "docs for last-answer; the tester's gate and the codeanalyzer's bench are still to run" }
