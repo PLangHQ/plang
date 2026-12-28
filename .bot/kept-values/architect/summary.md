@@ -13,6 +13,7 @@ The plan is `plan/start.md`. Cut out of the first `from-outside` plan on 2026-12
 | 7 | Two costs are accepted: a big json file is parsed to be saved, and json nested deeper than plang's format takes stops with an error | Ingi, 2026-12-28: "Deep JSON and big files, it's fine" |
 | 8 | Debug output and a paused program keep what refers to the file, as in v2 | told to Ingi 2026-12-28 with 5; "this is all okay" |
 | 9 | A csv table that was opened can't be read back after it is saved or sent (the coder's find, v1). With 5 every csv file goes that way, so it's fixed in this branch. If it's more than small, it comes to the architect first | the architect, 2026-12-28 |
+| 10 | **An opened csv is a `table`, with no kind.** `csv` is a format: it says how to read characters nobody has opened. Once they're a table, nothing in the type says csv, as an opened json is a `dict`. A `table` reads the rows it writes, which settles 9 | Ingi, 2026-12-28: "Why isn't it just tables?", then "yes, I think CSV, when it's converted into a table, it's just a table. CSV is just a format" |
 
 ## Open
 
