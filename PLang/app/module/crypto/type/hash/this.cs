@@ -19,6 +19,8 @@ namespace app.module.crypto.type.hash;
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
     public static string Shape => "string";
+    /// <summary>A hash declared another kind is asked whether it can be one (<see cref="Create"/>).</summary>
+    public static bool Takes(global::app.type.@this other) => other.Is("hash");
 
     /// <summary>The raw digest bytes.</summary>
     [global::app.Out, global::app.Store]
@@ -97,10 +99,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         kind.@this? algorithm = null;
         if (characters.IndexOf(':') is > 0 and var colon && characters[..colon].All(char.IsLetterOrDigit))
         {
-            var type = context.App.type.list[typeof(@this)];
-            algorithm = type.kind[characters[..colon]] as kind.@this
-                ?? throw new System.FormatException($"'{characters[..colon]}' is no kind of hash. Valid: "
-                    + string.Join(", ", type.kind.list(context).Items().Select(t => t.kind.Name).Where(n => n.Length > 0)));
+            algorithm = Named(characters[..colon], context);
             characters = characters[(colon + 1)..];
         }
         // born holding the asker's {hash, <algorithm>}
@@ -113,13 +112,28 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             : null;
     }
 
+    // The kind of hash `name` names, among the asker's; a name that is none is a FormatException naming the kinds.
+    private static kind.@this Named(string name, global::app.actor.context.@this context)
+    {
+        var type = context.App.type.list[typeof(@this)];
+        return type.kind[name] as kind.@this
+            ?? throw new System.FormatException($"'{name}' is no kind of hash. Valid: "
+                + string.Join(", ", type.kind.list(context).Items().Select(t => t.kind.Name).Where(n => n.Length > 0)));
+    }
+
     /// <summary>The birth: a digest passes through; a text is read as a digest's text — hex (two characters a byte),
     /// else base64, an algorithm it names a kind of hash (one that names no kind, <c>md5:…</c>, is refused, naming the
-    /// kinds); a digest whose text names no algorithm has none, and a comparison asks by bytes.</summary>
+    /// kinds); a digest whose text names no algorithm is of the kind asked for, or of none, and a comparison asks by
+    /// bytes. A digest by one algorithm is none by another, so it is refused where another is asked for.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
         @this? digest;
-        try { digest = Digest(raw, length: null, data.Context); }
+        kind.@this? algorithm;
+        try
+        {
+            digest = Digest(raw, length: null, data.Context);
+            algorithm = type is { kind.IsEmpty: false } ? Named(type.kind.Name, data.Context) : null;
+        }
         catch (System.FormatException unknown)
         {
             data.Fail(new global::app.error.@this(unknown.Message, "HashInvalid", 400));
@@ -132,7 +146,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                 "CreateItemDeclined", 400));
             return null;
         }
-        return digest;
+        if (algorithm is null || digest.Algorithm?.Names(algorithm.Name) == true) return digest;
+        if (digest.Algorithm is null)
+            return new @this(digest.Bytes, algorithm, data.Context.App.type.list["hash"].Kinded(algorithm.Name));
+        data.Fail(new global::app.error.@this(
+            $"a {digest.Algorithm.Name} hash can't be made a {algorithm.Name} hash", "TypeConversionFailed", 400));
+        return null;
     }
 
     /// <summary>The digest written as <c>&lt;algorithm&gt;:&lt;hex&gt;</c> — how a mismatch names it.</summary>

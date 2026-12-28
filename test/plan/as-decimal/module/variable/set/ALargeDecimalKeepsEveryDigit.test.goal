@@ -1,0 +1,4 @@
+ALargeDecimalKeepsEveryDigit
+- set %total% = 12345678901234567.89 as decimal
+- set %text% = "total %total%"
+- assert %text% equals "total 12345678901234567.89"

@@ -1,0 +1,5 @@
+ANumberDeclaredDecimalIsADecimal
+- set %price% = 3.10 as decimal
+- assert %price!type.kind.name% equals "decimal"
+- set %text% = "price %price%"
+- assert %text% equals "price 3.1"

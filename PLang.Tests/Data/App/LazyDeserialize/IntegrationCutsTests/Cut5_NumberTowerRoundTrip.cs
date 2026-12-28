@@ -9,7 +9,7 @@ namespace PLang.Tests.App.LazyDeserialize.IntegrationCutsTests;
 
 // Cut 5 — values across the full tower (sbyte/uint/ulong/Int128/
 // BigInteger/Half/float/decimal) round-trip with their exact kind
-// preserved. Arithmetic promotes-then-narrows; double⊕decimal raises.
+// preserved. Arithmetic promotes-then-narrows; double⊕decimal is decimal.
 public class Cut5_NumberTowerRoundTrip : System.IAsyncDisposable
 {
     private readonly global::app.@this app = global::PLang.Tests.Parent.App("/app").Testing();
@@ -50,11 +50,11 @@ public class Cut5_NumberTowerRoundTrip : System.IAsyncDisposable
         await Assert.That(r.ToInt64()).IsEqualTo(5000000000L);
     }
 
-    // Negative — the explicit-cast wall. double⊕decimal raises rather than
-    // silently picking one carrier.
-    [Test] public async Task Cut5_DoubleDecimal_RaisesExplicitCastError()
+    // double⊕decimal: the decimal wins.
+    [Test] public async Task Cut5_DoubleDecimal_IsDecimal()
     {
-        var ex = await Assert.That(() => NumberOps.Add(((number)(1.5d)), ((number)(0.1m)), NumberOps.Lenient)).Throws<global::app.error.AppException>();
-        await Assert.That(ex!.Error.Key).IsEqualTo("PrecisionMixRequiresChoice");
+        var r = NumberOps.Add(((number)(1.5d)), ((number)(0.1m)), NumberOps.Lenient);
+        await Assert.That(r.Kind.Name).IsEqualTo("decimal");
+        await Assert.That((decimal)r.BoxedValue).IsEqualTo(1.6m);
     }
 }

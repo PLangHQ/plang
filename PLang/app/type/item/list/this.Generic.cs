@@ -68,7 +68,8 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     /// (<c>row.Value&lt;T&gt;()</c>) — O(1) here, no per-element conversion.</summary>
     public static new @this<T>? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (value is @this<T> already) return already;
+        // a list whose rows are of another kind (a list of int asked as a list of decimal) is re-tagged as any other
+        if (value is @this<T> already && (type?.Element is not { kind.IsEmpty: false } || already.Type.Is(type))) return already;
         // the app's {list, T} type, or the one asked for where T's class doesn't say all of it (a list of lists of number),
         // with the template a re-tagged list carries
         global::app.type.@this Of(global::app.type.item.template.kind.@this? template)
@@ -95,12 +96,13 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
     /// <summary>A raw slot is made a <typeparamref name="T"/> at each read (<c>"a.txt"</c> in a <c>list&lt;path&gt;</c>
     /// is a path; a dict in a <c>list&lt;permission&gt;</c> a permission), through <typeparamref name="T"/>'s own birth, as
     /// the type the list says its rows are (a <c>duration&lt;iso&gt;</c>). Nothing fires: the list's birth is the event, its
-    /// elements are part of it. A slot that is already a <typeparamref name="T"/>, or a Data that carries its own type, is the
+    /// elements are part of it. A slot that is already a <typeparamref name="T"/> of the rows' kind, or a Data that carries its own type, is the
     /// plain list's element; a value that makes no <typeparamref name="T"/> fails where it is read. A list of any item makes
     /// nothing of its own.</summary>
     private protected override global::app.data.@this Element(object? slot, global::app.actor.context.@this context)
     {
-        if (typeof(T) == typeof(global::app.type.item.@this) || slot is null or T or global::app.data.@this) return base.Element(slot, context);
+        if (typeof(T) == typeof(global::app.type.item.@this) || slot is null or global::app.data.@this || slot is T row && IsOfKind(row))
+            return base.Element(slot, context);
         // a raw value is its plang value first (a string is a text), which T is made from
         var value = slot as global::app.type.item.@this ?? global::app.type.item.@this.Create(slot, context);
         var born = new global::app.data.@this("", value, context: context);
@@ -113,6 +115,9 @@ public class @this<T> : @this, global::app.type.item.ICreate<@this<T>>
             ? context.Error(new global::app.error.@this(
                 $"{value} is no {(global::app.type.item.@this.NameOf(typeof(T)))}: the list holds only those.", "CreateItemDeclined", 400))
             : born;
+
+        // a leaf is of the kind the list says its rows are (a long in a list of int is not); any other value is held as it is
+        bool IsOfKind(T row) => !row.IsLeaf || Type.Element is not { kind.IsEmpty: false } element || row.Type.Is(element);
     }
 
     /// <summary>A row that is a plang value but no <typeparamref name="T"/> yet is made one by the birth T has with no type

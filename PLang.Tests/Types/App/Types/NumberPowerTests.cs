@@ -63,12 +63,9 @@ public class NumberPowerTests
 
     [Test] public async Task Power_NegativeExponentBeyondCap_DecimalPrecision_TypedFailure()
     {
-        // Negative integer exponent on integer base lands in the Decimal loop
-        // path only when Precision == Decimal. (Way 3: Strict's precision is now
-        // Error, so the explicit Precision=Decimal override selects the loop.)
-        // Other precision modes route through Math.Pow which is constant-time
-        // and skips the cap.
-        var ex = await Assert.That(() => NumberOps.Power(((number)(2)), ((number)(-number.MaxPowerExponent - 1)),
+        // A decimal base goes through the loop, for a negative exponent too, so
+        // the cap holds for it.
+        var ex = await Assert.That(() => NumberOps.Power(((number)(2m)), ((number)(-number.MaxPowerExponent - 1)),
             (number.Overflow.Promote, number.Precision.Decimal))).Throws<global::app.error.AppException>();
         await Assert.That(ex!.Error.Key).IsEqualTo("PowerExponentTooLarge");
     }

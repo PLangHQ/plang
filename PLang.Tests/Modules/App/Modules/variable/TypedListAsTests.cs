@@ -25,6 +25,7 @@ public class TypedListAsTests : schema.SchemaFixture
         ("culture", null, "\"is-IS\"", "\"no such culture at all\""),
         ("tag", null, "\"urgent\"", "\"   \""),
         ("number", "int", "5", "\"two\""),
+        ("number", "decimal", "3.1", "\"two\""),
     ];
 
     private static string One((string name, string? kind, string right, string wrong) row)

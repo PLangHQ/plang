@@ -1,0 +1,7 @@
+/ a double and a decimal give a decimal
+Start
+- set %a% = 1.5
+- set %b% = "0.1" as number/decimal
+- set %sum% = %a% + %b%
+- assert %sum!type.kind.name% equals "decimal"
+- assert %sum% equals 1.6

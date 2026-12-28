@@ -1,0 +1,9 @@
+AStandardAskedForIsTheOneWritten
+- set %wait% = "30s" as duration
+- set %iso% = %wait% as iso duration
+- set %text% = "wait %iso%"
+- assert %text% equals "wait PT30S"
+- set %disk% = "100 MB" as si size
+- set %memory% = %disk% as iec size
+- set %text% = "size %memory%"
+- assert %text% equals "size 95.4 MiB"

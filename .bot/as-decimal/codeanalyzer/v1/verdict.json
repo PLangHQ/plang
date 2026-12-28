@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "as keeps the old kind for a typed list (list of int as list of decimal) and for hash and path; a decimal from a written number differs between as and arithmetic" }
