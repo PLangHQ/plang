@@ -103,7 +103,8 @@ public sealed partial class @this
     /// goal, which may.</summary>
     internal bool Uses() => Items().FirstOrDefault() is { } first && Uses(first);
 
-    private bool Uses(Action action) => action.IsCaller || Data(action).Any();
+    /// <summary>Whether <paramref name="action"/> uses the answer of what runs before it.</summary>
+    internal bool Uses(Action action) => action.IsCaller || Data(action).Any();
 
     // what an action reads of %!data%: whole, by member or by index
     private IEnumerable<global::app.type.item.variable.@this> Data(Action action)

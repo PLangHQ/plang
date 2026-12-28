@@ -149,11 +149,6 @@ public sealed class @this
     /// (<see cref="global::app.goal.step.question.variable.@this"/>).</summary>
     internal void Keep() => _keeps = true;
 
-    // Whether a main action is a set that keeps the answer of the one before it.
-    private bool IsKept(global::app.goal.step.action.@this action)
-        => action.Module.Name == "variable" && action.Name == "set"
-           && string.Equals(action["Value"]?.Value?.ToString()?.Trim('%', '"'), "!data", StringComparison.OrdinalIgnoreCase);
-
     // Every action in the code, wherever it sits: the step's actions, the actions they hold, their
     // clauses' recovery, their bodies.
     private IEnumerable<global::app.goal.step.action.@this> Every(IEnumerable<global::app.goal.step.action.@this> actions)
@@ -265,7 +260,8 @@ public sealed class @this
         // other is asked about
         var body = code.Items().SelectMany(a => a.Child.Items()).SelectMany(c => c.Code.Own);
         // a set the writer was told to add is asked about by the variable it writes
-        var kept = _keeps && _listed.All(l => l.Name != "variable.set") ? code.Items().Where(IsKept).ToList() : [];
+        var kept = _keeps && _listed.All(l => l.Name != "variable.set") ? code.Items()
+            .Where(a => a.Module.Name == "variable" && a.Name == "set" && code.Uses(a)).ToList() : [];
         foreach (var name in kept.Select(a => a["Name"]?.Value?.ToString()?.Trim('%', '"')).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
             question.Add(new global::app.goal.step.question.variable.@this(i, $"%{name}%", _step.Text, line));
         var placed = code.Items().Except(kept).Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
