@@ -211,15 +211,23 @@ public sealed class @this : global::app.type.item.list.bare.@this<Step>
         }
 
         // Refuses each calculation in step i's code whose answer nothing uses. A goal's last step answers its caller. A
-        // next step with no code uses nothing yet, so the two are asked again together: once that one is answered, the
-        // writer may not be asked about this one any more.
+        // next step with no code uses nothing yet, so the two are asked again together, and the writer is told it isn't
+        // known: once that one is answered, the writer may not be asked about this one any more.
         void Unused(int i, global::app.goal.step.action.list.@this code)
         {
             var next = i + 1 < CountRaw ? read.GetValueOrDefault(i + 1) ?? this[i + 1].Code : null;
+            // what nothing uses whatever the next step is
+            var unused = code.Unused(used: true).ToList();
             foreach (var action in code.Unused(used: next == null || next.Uses()))
+            {
+                var answer = $"what {action.Module.Name}.{action.Name} answers";
                 Refuse(i, new global::app.error.@this(
-                    $"what {action.Module.Name}.{action.Name} answers is used by nothing: a step that changes a variable, or says where the answer goes, "
+                    (next is { CountRaw: 0 } && !unused.Any(known => ReferenceEquals(known, action))
+                        ? $"step {i + 1}, right after it, has no code yet: answer both. Leave step {i} as it is if step {i + 1} uses {answer} (%!data%). If not, it"
+                        : answer)
+                    + " is used by nothing: a step that changes a variable, or says where the answer goes, "
                     + "keeps it with a variable.set(Name=…, Value=%!data%) right after it. Never set a variable the step only reads", "AnswerUnused", 400));
+            }
         }
 
         // One read step checked: it judges its code, its questions are gathered or answered, and it leaves its
