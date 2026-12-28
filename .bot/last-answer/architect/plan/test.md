@@ -51,8 +51,8 @@ One row, one test. "Plang" is a test in words under `test/plan/last-answer/`, bu
 | 30 | The same answer for a step that does name `%!data%` is taken | green | C# |
 | 31 | `%!data%` in the second action of a block is taken | green | C# |
 | 32 | `isTrue`, `isFalse`, `isNull` and `isNotNull` of a written value are refused; of a variable they're taken; `equals` of a written value is taken | refusals red; the taken ones green | C# |
-| 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is taken | red: `your answer writes "NotFound"` | C# |
-| 34 | A key plang doesn't have, that the step doesn't write, is refused | green | C# |
+| 33 | `delete 'workspace', recursive, ignore if not found` answered with `Key="NotFound"` is asked of the decider, and taken when it says yes | red: `your answer writes "NotFound"` | C# |
+| 34 | A key the step doesn't write (`WorkspaceGone`, or `NotFound` on a plain `on error call X`) is asked too, and refused when the decider says no | green | C# |
 | 43 | `divide %price% by 2` answered with `math.divide` alone, and a next step that doesn't read `%!data%`: refused, and the refusal names what is lost | red: taken | C# |
 | 44 | The same is taken when the set follows, when the next step reads `%!data%`, when it is the goal's last step, when the next step calls a goal, and when the step has an `on error` | green | C# |
 | 45 | `check if file 'a.txt' exists` answered with `file.exists` alone and used by nothing: refused | red: taken | C# |
