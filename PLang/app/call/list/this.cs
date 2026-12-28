@@ -144,15 +144,21 @@ public sealed partial class @this : global::app.type.item.@this
 
     /// <summary>
     /// The event in play — what PLang reads as <c>%!event%</c>: the nearest frame outward whose event's bound
-    /// call is running. Null outside any such call.
+    /// call is running, its <c>!data</c> what that frame was handed. A resumed frame was handed nothing, so there it has
+    /// none. Null outside any such call.
     /// </summary>
     public global::app.data.@this? Event
     {
         get
         {
-            for (var node = _current.Value; node != null; node = node.Caller)
-                if (node.Event is { } running) return running;
-            return null;
+            var node = _current.Value;
+            while (node != null && node.Event == null) node = node.Caller;
+            if (node?.Event is not { } running) return null;
+            if (!node.Holds("!data") || !node.TryGet("!data", out var data)) return running;
+            // a property holds a value, never a Data
+            var @event = running.Copy(running.Name);
+            @event.Properties.Set("data", data.Peek());
+            return @event;
         }
     }
 

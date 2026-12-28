@@ -79,12 +79,11 @@ public sealed class @this : global::app.@event.@this
             Default = call.Default,
         };
 
-        // a property holds a value, never a Data — the value so far; a failed result is %!error%
         var running = new global::app.data.@this("!event", this, context: context);
         running.Properties.Set("item", item);
-        running.Properties.Set("data", result.Peek());
 
-        // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers
+        // %!data% is the call's own: first what came in (nothing for a failure, which is %!error%), then what it answers.
+        // This frame keeps what came in for as long as the call runs: %!event!data% reads it here
         var data = result.Success ? result.Copy("!data") : new global::app.data.@this("!data", null, context: context);
         await using var frame = context.call.Push([data], await context.call.Setting());
         frame.Event = running;
