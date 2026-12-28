@@ -17,6 +17,13 @@ Patterns: the value answers (the kind says how it is added to), one door (the di
 5. **Names:** in `lock/list/this.cs` the variable `file` holds a lock. `_maker` holds, for an overlay, the disk under it, which made nothing. In `kind/json/this.cs`, `row` is the file's one value, `whole` a stream and `Whole()` a check.
 6. **`kind.Append` answers an error by throwing**, and the path wraps it again. Its `catch (AppException)` also turns a `PlaceMoved` from opening the file into `NotAppended` (kept as its cause). The signature has Ingi's yes; noted, not asked for.
 
+## The change to 4160ecc32 (read, nothing run)
+
+No way to stand still for good: no holder of a lock reads through `Read`, and `Read` takes nothing under its own. Findings 1, 2 and 5 are done.
+
+- **To confirm with a probe:** disk `Copy` opens its target `FileShare.None` (an exclusive flock on Linux). `Read` now opens before it waits, so a read during a copy onto the file would fail rather than wait, and a copy onto a file a reader has open would fail. Fix: `Share = ReadWrite`.
+- `Read` waits with `default`, so a cancelled or timed-out step keeps waiting (the plan's "The end"). Not blocking.
+
 ## Backlog (not caused here)
 
 - plang doesn't read a `.json` file that begins with a byte order mark (run: `read` fails `MaterializeFailed`), so `append` refuses it as "no valid json", and appending a value read from one fails `JsonSerializeError`. Windows editors write that mark.
