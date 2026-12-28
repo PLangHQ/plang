@@ -135,6 +135,28 @@
         "health": "no blocking finding in the code",
         "notes": "lock and put-back tests not yet seen red"
       }
+    },
+    {
+      "id": "e6efe19d-0f27-4576-9176-daf8e0a0e927",
+      "bot": "tester",
+      "timestamp_start": "2026-12-28T16:30:19Z",
+      "timestamp_end": "2026-12-28T16:30:19Z",
+      "intent": "json-append: four checks with real programs",
+      "plan": ".bot/json-append/tester/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/json-append/tester/v1/result.md"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "programs on the built binary"
+        }
+      ],
+      "after": {
+        "status": "FAIL"
+      }
     }
   ]
 }
