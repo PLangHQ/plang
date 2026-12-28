@@ -1,0 +1,12 @@
+ANameWithNoListStops
+- set %ran% = "nothing"
+- set %name% = "ShowPrice"
+- call %name%, on error call Noted
+- assert %message% contains "allow"
+- assert %ran% equals "nothing"
+
+ShowPrice
+- set %ran% = "price"
+
+Noted
+- set %message% = %!error.message%

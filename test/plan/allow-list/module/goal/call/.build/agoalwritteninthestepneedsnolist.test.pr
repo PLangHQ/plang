@@ -1,0 +1,130 @@
+{
+  "name": "AGoalWrittenInTheStepNeedsNoList",
+  "step": [
+    {
+      "index": 0,
+      "text": "call ShowPrice",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "ShowPrice"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %ran% equals \"price\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "price"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%ran%",
+              "variable": [
+                {
+                  "text": "%ran%",
+                  "code": [
+                    {
+                      "variable": "ran"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "ShowPrice",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %ran% = \"price\"",
+          "line": {
+            "number": 6,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%ran%",
+                  "variable": [
+                    {
+                      "text": "%ran%",
+                      "code": [
+                        {
+                          "variable": "ran"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "price"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "f015c26a481a46ecb4979c0c23dacb2b569f68f5ac84f4797a450a26a68e125e"
+    }
+  ],
+  "visibility": "Public",
+  "file": "AGoalWrittenInTheStepNeedsNoList.test.goal",
+  "hash": "d3fe4fc549b7676e237765019acfcac7a9f7c30321ab0c6105f48f1a3cb141f9"
+}

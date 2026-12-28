@@ -1,0 +1,18 @@
+ANameOffTheListStops
+- set %ran% = "nothing"
+- set %name% = "DeleteDatabase"
+- call %name%, allow ShowPrice, ShowStock, on error call Noted
+- assert %message% contains "DeleteDatabase"
+- assert %ran% equals "nothing"
+
+ShowPrice
+- set %ran% = "price"
+
+ShowStock
+- set %ran% = "stock"
+
+DeleteDatabase
+- set %ran% = "deleted"
+
+Noted
+- set %message% = %!error.message%

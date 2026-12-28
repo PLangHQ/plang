@@ -19,6 +19,8 @@ PLang works in two phases, and they are separate commands.
 
 A run never builds. A goal that has not been built answers `GoalNotBuilt (404)` and tells you to run `plang build`.
 
+A step that calls a goal by a name in a variable (`call %name%`) must say which goals it may call, or it stops with `AllowMissing`: see [what to write](calling-goals.md#call-a-goal-by-a-name-in-a-variable).
+
 ## Where to go next
 
 1. [Install](install.md) gets a `plang` command on your machine.

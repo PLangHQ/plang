@@ -1,0 +1,6 @@
+AGoalWrittenInTheStepNeedsNoList
+- call ShowPrice
+- assert %ran% equals "price"
+
+ShowPrice
+- set %ran% = "price"

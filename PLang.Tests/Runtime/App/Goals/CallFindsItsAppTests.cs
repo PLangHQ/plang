@@ -62,6 +62,66 @@ public class CallFindsItsAppTests
     [Test] public async Task APlatformsMeter_InItsOwnSystemFolder_StillCallsThePlatformsRecord()
         => await Assert.That(await Metered("/system/platform/Meter", "/Record")).IsEqualTo("platform");
 
+    // the platform binds `before each goal, call %meter%, allow Meter`, and an uploaded sub app with a Meter of its own runs
+    // a goal while its own %meter% holds a name: the list names the platform's Meter, never the sub app's
+    [Test]
+    [Arguments("Meter", "platform")]
+    [Arguments("Other", null)]
+    public async Task AnEventsCallHeldToAList_InASubApp_PicksFromTheGoalsOfTheAppThatBoundIt(string meter, string? recorded)
+    {
+        var root = Root();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
+        await OnDisk(root, "/Meter.goal", Records("platform"));
+        await OnDisk(root, "/Start.goal", Make.Step("before each goal, call %meter%, allow Meter", Make.Action(Built, "on", "event",
+            ("Event", "%!app.type.goal.on.start%"), ("When", "before"), ("Action", Make.Action(Built, "goal", "call",
+                ("Name", "%meter%"), ("Allow", new List<object> { "Meter" }))))));
+        await (await (await Load(platform, "/Start")).Start(platform.actor.list.User.Context)).IsSuccess();
+
+        var uploaded = System.IO.Path.Combine(root, "uploaded");
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
+        await OnDisk(uploaded, "/Meter.goal", Records("uploaded"));
+        await OnDisk(uploaded, "/Other.goal", Records("uploaded"));
+        await OnDisk(uploaded, "/Work.goal", Make.Step("set %worked% = yes",
+            Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "worked", "variable"), ("Value", "yes"))));
+        var context = sub.actor.list.User.Context;
+        await context.Variable.Set("meter", meter);
+        var result = await (await Load(sub, "/Work")).Start(context);
+
+        await Assert.That((await context.Variable.GetValue("recorded"))?.ToString()).IsEqualTo(recorded);
+        await Assert.That(result.Error?.Key).IsEqualTo(recorded == null ? "GoalNotAllowed" : null);
+    }
+
+    // the same with a folder on the list: the platform's /meters/, never the uploaded sub app's /meters/, which has a goal
+    // of the same name and one of its own
+    [Test]
+    [Arguments("Meter", "platform")]
+    [Arguments("Only", null)]
+    [Arguments("Other", null)]
+    public async Task AnEventsCallHeldToAFolder_InASubApp_PicksFromTheFolderOfTheAppThatBoundIt(string meter, string? recorded)
+    {
+        var root = Root();
+        await using var platform = global::PLang.Tests.Parent.App(root).Testing();
+        await OnDisk(root, "/meters/Meter.goal", Records("platform"));
+        await OnDisk(root, "/Start.goal", Make.Step("before each goal, call %meter%, allow /meters/*", Make.Action(Built, "on", "event",
+            ("Event", "%!app.type.goal.on.start%"), ("When", "before"), ("Action", Make.Action(Built, "goal", "call",
+                ("Name", "%meter%"), ("Allow", new List<object> { "/meters/*" }))))));
+        await (await (await Load(platform, "/Start")).Start(platform.actor.list.User.Context)).IsSuccess();
+
+        var uploaded = System.IO.Path.Combine(root, "uploaded");
+        await using var sub = platform.actor.list.User.Sub(uploaded).Testing();
+        await OnDisk(uploaded, "/meters/Meter.goal", Records("uploaded"));
+        await OnDisk(uploaded, "/meters/Only.goal", Records("uploaded"));
+        await OnDisk(uploaded, "/Other.goal", Records("uploaded"));
+        await OnDisk(uploaded, "/Work.goal", Make.Step("set %worked% = yes",
+            Make.Action(Built, "variable", "set", Make.Param(Built, "Name", "worked", "variable"), ("Value", "yes"))));
+        var context = sub.actor.list.User.Context;
+        await context.Variable.Set("meter", meter);
+        var result = await (await Load(sub, "/Work")).Start(context);
+
+        await Assert.That((await context.Variable.GetValue("recorded"))?.ToString()).IsEqualTo(recorded);
+        await Assert.That(result.Error?.Key).IsEqualTo(recorded == null ? "GoalNotAllowed" : null);
+    }
+
     // an os goal (read from the os's folder: no app's) calling /system/Record in a sub app finds the sub app's own system/
     // copy, never its maker's
     [Test] public async Task AnOsGoalsCall_InASubApp_FindsTheSubAppsOwnSystemCopy()
