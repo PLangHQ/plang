@@ -2,7 +2,7 @@
 
 `%!data%` is the last data given to the goal you're in: first what came in, then each answer. A small branch, cut from runtime2 fd2306a4c (`permission-gate` merged).
 
-**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Three things wait for Ingi: whether an action runs with exactly what its before event was shown (decision 15), and two on the locked core, the mark `[Implied]` on `on.error`'s `Key` (stage 3, point 3), and an optional last argument on an event's `before.Start`, the function that makes what came in (decision 13).
+**Status, 2026-12-28:** the test designer has it (`test.md` beside this file). Two things wait for Ingi, both on the locked core: the mark `[Implied]` on `on.error`'s `Key` (stage 3, point 3), and an optional last argument on an event's `before.Start`, the function that makes what came in (decision 13).
 
 ## Why
 
@@ -69,6 +69,7 @@ Plang does this already for a line from a running program, a message from a brow
 
 - **Before an action: all the action's properties,** a dict (Ingi, 2026-12-28: "it should be all the properties for the action"). Before a save: `%!data.path%`, `%!data.value%`, and one the step left out has its default.
 - **A property that is a variable is read where the step is, never in the event's goal.** `save %!data% to b.txt` has `Value=%!data%`: read in the event's goal it would be the dict itself, round and round. So it is bound as a call's parameters are, before the frame is pushed: each property settled, none opened, and a file it names stays unread.
+- **The action uses the same values** (Ingi, 2026-12-28: "Events and the step itself shouldn't have separate values"; decision 24). An action's options are worked out once an attempt, before its events, and the events and the action share them: `get %addresses.random%` goes to the address the event saw. A variable the event's goal sets no longer reaches that action; the event can stop it or answer in its place. A retry works them out again, and its events see them again. An event that only looks changes nothing: the action does and answers what it would with no event bound.
 - **A secret in it** is shown as `****`, as in anything written out.
 - **After an action:** its answer. A failure is `%!error%`, as today.
 - **Before a set, a channel's write, a type's create:** the value on its way in, as the event is handed it today.
