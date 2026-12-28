@@ -54,7 +54,10 @@ Rows 22 and 61 (decision 22, no `%!data%` is saved, a handed one neither) are in
 An ask inside a goal that an event calls doesn't make the run wait (seen with a literal question too), so row 22 saves
 the run inside `Check` instead.
 
-**Red at d50bb7246:** rows 33/34 (the Key question), 22 and 61 (decision 22). Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
+A resumed run has its own memory: see what it kept in what a later step does, never in the asker's variables.
+
+**Red at 0f502ee56:** row 61's event-before-a-save (the content is saved in `%!event!data%`; the coder has asked the
+architect), and rows 33/34 (the Key question). My other classes pass. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
 
 **Left:** rerun the plang rows and rows 33/34/60 when the coder has built them.
 
