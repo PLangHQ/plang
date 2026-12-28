@@ -70,6 +70,7 @@ A file read that is meant to see the same signed file again says so:
 
 - `verify %kept%` checks the kept signature itself: that it hasn't ended, that it is over the value it holds, and that `%kept.identity%` made it. The signature of the file it was read from doesn't count. It fails with `Expired`, `DataHashMismatch` or `SignatureInvalid`, and can be asked as often as you like.
 - Before a `verify`, `%kept.identity%` is only a claim.
+- A yes says who signed it, not when it was sent or who gave it to you: anybody who has the kept signature can send it again. To limit that, sign with an end (`sign %data%, expires in 30 days`), or look at `%kept.created%`, the time it was signed, once `verify` has said yes.
 - `if %kept%` asks only whether there is one.
 - Two signatures are equal when they come from the same signing over the same content, so a copy with another value doesn't equal the original.
 
