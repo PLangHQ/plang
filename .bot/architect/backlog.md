@@ -37,6 +37,13 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
 - **`action-event-path` is dropped, unmerged** (2026-12-22): with gpt-6-luna, runtime2 builds the same wordings right without its teaching, 26 of 27 (November, gpt-5.4-nano: 6 of 27) and the docs' example 5 of 5; the one miss had the right moment and `after` for `before`, and didn't repeat in 12 more builds. The branch stays on the server with its record (`builder/result-luna.md`).
 - **Finished plans' tests move into the concept tree** (CLAUDE.md, "Running plang Tests"), each rebuilt by plang-builder; `start.md` and `start.goal` stay as the plan's record. identity's 11 are done (`build-checks`, 2026-12-23). Left: build-checks' own, never-set 6, fast-apps 4, item-doors 9, json-lines 3, kind-is-type 18, snapshot 6, windows 1, sensitive 4, schema 46 (its folder has no `start.md` yet, the plan's record). They go with the last cleanup branch.
 
+## New modules, on planghost (Ingi, 2026-12-28)
+
+"I think it might be time to start writing some new modules and actions." They are built on planghost beside the branches here, since a module lives in a folder of its own.
+
+1. **The database module, `db`,** first ("We can start with DB module first"). No longer "future". A draft of the plan: `.bot/db/architect/plan/start.md`. The builder is being set up on planghost for it.
+2. **The web server.** Not held back by what was said in October (Ingi: "I don't think we need to pause the WebStorage module because of something we said in October"; he means the web server). What each request may see is still to be designed with him: item 2 under the next heading.
+
 ## Ingi's order (2026-10-25: "I agree on the order")
 
 1. ~~JSON Lines~~ (493b157df), ~~decider-key~~ (b4a549d1c), ~~bugs~~ (0a178687b), ~~windows~~ (d72538402), ~~snapshot~~ (6cfe782d7): merged.
@@ -650,7 +657,6 @@ From drawing `app` and `app.actor` from `PLang/app/this.cs` and `PLang/app/actor
 
 - **main becomes runtime1, and runtime2 becomes main** (738, Ingi: "we will rename main into runtime1 in the future, when we rename runtime2 into main"). The rename only; main's own commits don't matter (739).
 - **Agents started through plang** (Ingi, 2026-10-13: "wait with that as an idea"): `terminal.open` runs `claude`, and each output event goes to a file that the architect watches.
-- A database module (2026-10-26: "3 future").
 - **System events that run but print nothing** (event-action 15, 2026-10-29: "event.setting.system.output = false … or am I extending to much now and we can just have it future feature?"): with `event.setting.system` on, a second setting keeps the system events' output quiet.
 - **Changing plang's own system files without editing them** (Ingi, 2026-12-27: "core system files that come with each version of plang and allowing developer to overwrite those without changing them, some layer, not needed now"). The case it came from: a developer wants every app to reach any path without being asked, and today edits `os/system/permission/HandlePermissionDenied.goal` itself, which the next plang version can overwrite.
   - **Today:** an app has this layer for itself, since its own `/system/x` comes before the one that ships with plang (`path/file/filesystem/this.cs`, `system`). The root app has none: it sits at the top of the drive, where it reads `/system/` from the os folder alone, because others may write in a `/system` folder there.
