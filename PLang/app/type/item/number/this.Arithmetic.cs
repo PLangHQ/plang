@@ -7,7 +7,7 @@ namespace app.type.item.number;
 /// integers compute on a <c>BigInteger</c> carrier and narrow to the smallest
 /// kind that fits (Promote) or stay strict-width (Throw); binary floats compute
 /// in <c>double</c>; decimals in <c>decimal</c>; the <c>double ⊕ decimal</c> mix
-/// is resolved by <see cref="Precision"/> (Error by default). Each method
+/// is resolved by <see cref="Precision"/> (a decimal by default). Each method
 /// returns the <see cref="@this"/> VALUE and THROWS a keyed AppException on error
 /// (no context here to born a Data); the context-ful <c>math.*</c> handler turns the
 /// throw into a native plang Data error.
@@ -66,13 +66,12 @@ public sealed partial class @this
         public PowerExponentTooLargeException(string message) : base(message) { }
     }
 
-    /// <summary>The double⊕decimal mix with no precision choice — Way 3's "correct, not easy" edge.</summary>
+    /// <summary>The double⊕decimal mix in a calculation that asks to be stopped by one.</summary>
     private sealed class PrecisionMixException : System.ArithmeticException
     {
         public PrecisionMixException()
-            : base("Mixing a double and a decimal needs an explicit precision choice — "
-                   + "neither represents the other exactly. Set math.number.precision = double | decimal "
-                   + "(or pass precision on the step).") { }
+            : base("A double and a decimal are in one calculation, neither holds the other exactly, and the step asks "
+                   + "to be stopped (precision error). Say decimal or double for what it should give.") { }
     }
 
     internal enum ArithOp { Add, Sub, Mul, Mod }
@@ -121,10 +120,10 @@ public sealed partial class @this
 
     private static @this DecimalOp(@this a, @this b, ArithOp op) => op switch
     {
-        ArithOp.Add => (@this)(a.AsDecimal() + b.AsDecimal()),
-        ArithOp.Sub => (@this)(a.AsDecimal() - b.AsDecimal()),
-        ArithOp.Mul => (@this)(a.AsDecimal() * b.AsDecimal()),
-        ArithOp.Mod => b.AsDecimal() == 0m ? throw new System.DivideByZeroException() : (@this)(a.AsDecimal() % b.AsDecimal()),
+        ArithOp.Add => (@this)(a.ToDecimal() + b.ToDecimal()),
+        ArithOp.Sub => (@this)(a.ToDecimal() - b.ToDecimal()),
+        ArithOp.Mul => (@this)(a.ToDecimal() * b.ToDecimal()),
+        ArithOp.Mod => b.ToDecimal() == 0m ? throw new System.DivideByZeroException() : (@this)(a.ToDecimal() % b.ToDecimal()),
         _ => throw new System.InvalidOperationException(),
     };
 
@@ -162,9 +161,9 @@ public sealed partial class @this
 
     private static @this DivDecimal(@this a, @this b)
     {
-        decimal bd = b.AsDecimal();
+        decimal bd = b.ToDecimal();
         if (bd == 0m) throw new System.DivideByZeroException();
-        return (@this)(a.AsDecimal() / bd);
+        return (@this)(a.ToDecimal() / bd);
     }
 
     private static @this DoIntDivide(@this a, @this b, Overflow overflow)
@@ -182,26 +181,33 @@ public sealed partial class @this
 
     private static @this DoPower(@this a, @this exp, Overflow overflow, Precision precision)
     {
-        // Fractional exponent ⇒ double IEEE math.
+        // a decimal in it gives a decimal; beside a double, what the precision says
+        bool isDecimal = a.Cat == Category.Decimal || exp.Cat == Category.Decimal;
+        if (isDecimal && (a.Cat == Category.BinaryFloat || exp.Cat == Category.BinaryFloat))
+            isDecimal = precision == Precision.Error ? throw new PrecisionMixException() : precision == Precision.Decimal;
+
+        // Fractional exponent ⇒ double IEEE math, its answer a decimal when a decimal is asked of it.
         bool exponentIsFractional =
             (exp.Cat == Category.Decimal && exp.AsDecimal() != System.Math.Truncate(exp.AsDecimal()))
             || (exp.Cat == Category.BinaryFloat && exp.AsDouble() != System.Math.Truncate(exp.AsDouble()));
         if (exponentIsFractional)
-            return (@this)(System.Math.Pow(a.AsDouble(), exp.AsDouble()));
+        {
+            var power = (@this)(System.Math.Pow(a.AsDouble(), exp.AsDouble()));
+            return isDecimal ? (@this)(power.ToDecimal()) : power;
+        }
 
         long expL = exp.ToInt64();
 
-        if (expL < 0)
+        // Whole exponent — repeated decimal multiply, or divide for a negative one.
+        if (isDecimal)
         {
-            if (precision == Precision.Decimal && a.Cat != Category.BinaryFloat)
-            {
-                EnsureExponentInRange(expL);
-                decimal acc = 1m, baseD = a.AsDecimal();
-                for (long i = 0; i < -expL; i++) acc /= baseD;
-                return (@this)(acc);
-            }
-            return (@this)(System.Math.Pow(a.AsDouble(), expL));
+            EnsureExponentInRange(expL);
+            decimal acc = 1m, baseD = a.ToDecimal();
+            for (long i = 0; i < System.Math.Abs(expL); i++) acc = expL < 0 ? acc / baseD : acc * baseD;
+            return (@this)(acc);
         }
+
+        if (expL < 0) return (@this)(System.Math.Pow(a.AsDouble(), expL));
 
         // Non-negative integer exponent on an integer base — BigInteger carrier, narrow per the overflow setting.
         if (a.Cat == Category.Integer)
@@ -212,16 +218,7 @@ public sealed partial class @this
             return overflow == Overflow.Throw ? NarrowStrict(r, floor) : Narrow(r, floor);
         }
 
-        // Decimal base, non-negative integer exponent — repeated decimal multiply.
-        if (a.Cat == Category.Decimal)
-        {
-            EnsureExponentInRange(expL);
-            decimal acc = 1m, baseD = a.AsDecimal();
-            for (long i = 0; i < expL; i++) acc *= baseD;
-            return (@this)(acc);
-        }
-
-        // Binary-float base — Math.Pow is constant-time.
+        // A double asked for (a binary-float base or exponent) — Math.Pow is constant-time.
         return (@this)(System.Math.Pow(a.AsDouble(), expL));
     }
 

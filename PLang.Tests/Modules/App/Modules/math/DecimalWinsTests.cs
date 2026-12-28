@@ -109,11 +109,11 @@ public class DecimalWinsTests : variable.NeverSetFixture
 
     // ── 16: power ──
 
-    private async Task<global::app.data.@this> Power(number @base, number exponent)
+    private async Task<global::app.data.@this> Power(number @base, number exponent, string option = "")
     {
         await Ctx.Variable.Set("a", @base);
         await Ctx.Variable.Set("b", exponent);
-        return await Run("math.power(Base=%a%, Exponent=%b%); variable.set(Name=%r%, Value=%!data%)");
+        return await Run($"math.power(Base=%a%, Exponent=%b%{option}); variable.set(Name=%r%, Value=%!data%)");
     }
 
     [Test]
@@ -145,9 +145,11 @@ public class DecimalWinsTests : variable.NeverSetFixture
     }
 
     [Test]
-    public async Task ANegativeExponent_WithNoDecimal_StaysADouble()
+    [Arguments("")]
+    [Arguments(", Precision=\"Decimal\"")]
+    public async Task ANegativeExponent_WithNoDecimal_StaysADouble(string option)
     {
-        var result = await Power(2, -1);
+        var result = await Power(2, -1, option);
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         var answer = await Answer();

@@ -187,10 +187,20 @@ Math operations preserve your input types:
 - `int + int` → `int`
 - `long + long` → `long`
 - `int + long` → `long` (widens to the larger type)
-- `double + anything` → `double`
-- `decimal + anything` → `decimal` (except double)
+- `double + int` → `double`
+- `decimal + anything` → `decimal`, a double too
 
-This prevents accidental type widening in your calculations.
+A number with a decimal point written in a step (`0.24`) is a `double`. For exact amounts, say decimal once, and what is calculated with it is a decimal:
+
+```plang
+- set %price% = 3.10 as decimal
+- set %vat% = %price% * 0.24
+/ 0.744, a decimal
+```
+
+(`test/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal.test.goal`)
+
+`as` gives the kind it names, or it stops: `set %n% = 3.5 as int` stops with `FractionalToInteger` (round it first), and a number too large for the kind stops with `NumberTooLarge`. A number written in the step is refused when it is built, one in a variable when it runs. Written in a step, a decimal keeps every digit; read from json it is exact up to 15 digits.
 
 ## Number Policy
 
@@ -203,8 +213,11 @@ Two axes — `Overflow` and `Precision` — control what math does in edge cases
 
 ### Precision (Decimal × Double mix)
 
-- **Double** *(default)* — promote to `double`; IEEE-754 wins, decimal precision lost past ~15 digits.
-- **Decimal** — stay `decimal`; throws if the double operand is NaN / Infinity / out-of-range.
+- **Decimal** *(default)* — a `decimal`; stops if the double is NaN or Infinity (`NumberNotFinite`), or too large for a decimal (`NumberTooLarge`).
+- **Double** — a `double`, which holds about 15 digits.
+- **Error** — stops with `PrecisionMixRequiresChoice`.
+
+A power with no decimal in it is not a mix: `2` to the power `-1` is a `double`.
 
 ### Setting policy
 
