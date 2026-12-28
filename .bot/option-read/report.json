@@ -41,6 +41,43 @@
         "health": "nothing built or run",
         "notes": "the coder's container holds an unpushed report.json and coder/v1 of the stopped run; its session is added to this file, not written over it"
       }
+    },
+    {
+      "id": "b7d04c1e-5a92-4f3b-8e66-1c9f27ad53e0",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T23:55:58Z",
+      "timestamp_end": "2026-12-28T23:59:00Z",
+      "intent": "Build part 1 of option-read: data.option<T> and those who ask quietly.",
+      "before": {
+        "assumptions": "data.option<T> can override Fail, Value() and Given()",
+        "risk": "every action's options go through the type"
+      },
+      "plan": ".bot/option-read/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/data/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "data<T>.Value() hides the virtual one and isn't virtual, so option<T> can't override it: CS0506, seen in a small program of the same shape outside the repo. Four shapes compared there; none tried in plang."
+        },
+        {
+          "paths": [
+            ".bot/option-read/coder/v1/plan.md",
+            ".bot/option-read/coder/v1/verdict.json",
+            ".bot/option-read/coder/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "the question, its choices and the recommended one"
+        }
+      ],
+      "after": {
+        "status": "blocked, question verdict",
+        "health": "no production code or test changed; no suite run in this session",
+        "notes": "both timestamps are approximate"
+      }
     }
   ]
 }
