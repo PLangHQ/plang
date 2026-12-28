@@ -1,10 +1,14 @@
 {
   "bot": "codeanalyzer",
   "branch": "read-memory",
-  "version": 1,
-  "verdict": "FAIL",
-  "next_bot": "coder",
-  "reviewed_head": "114f63daa",
-  "suites": { "csharp": "ReadIsLetGoTests 16/0; full run not done", "plang": "not run" },
-  "summary": "Production code is right. One line (copy._read = null) has no test; a stale comment, a guard test that is not the plan's row 7, two old comment smells in source.cs."
+  "version": 2,
+  "verdict": "PASS",
+  "next_bot": "tester",
+  "reviewed_head": "30a6ea54c",
+  "suites": { "csharp": "ReadIsLetGoTests 17/0; full run not done", "plang": "not run" },
+  "summary": "v1's points answered; both new tests go red without the line they pin. Older stale crefs left in source.cs. Full run still owed.",
+  "sessions": [
+    { "version": 1, "reviewed_head": "114f63daa", "verdict": "FAIL", "summary": "Code right; copy._read = null had no test; small comment and test-naming points." },
+    { "version": 2, "reviewed_head": "30a6ea54c", "verdict": "PASS", "summary": "All points answered." }
+  ]
 }
