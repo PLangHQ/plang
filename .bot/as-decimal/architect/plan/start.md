@@ -2,7 +2,7 @@
 
 A value a step declares as a kind is that kind.
 
-**Status:** planned 2026-12-28, tests first. Ingi, 2026-12-28: "If it's defined as decimal, it should be decimal." Made from runtime2 288a7d819. It goes in before `db`, which stores amounts.
+**Status:** the tests are written (05469771f): 17 of 22 in C# seen red, the 7 in plang being built. Ingi, 2026-12-28: "If it's defined as decimal, it should be decimal." Made from runtime2 288a7d819. It goes in before `db`, which stores amounts.
 
 **The lighter way:** small, no new member in the locked core, no permission or key touched. One review at the end.
 
@@ -50,6 +50,7 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 - A value that already is the declared kind stays the same object: nothing read, nothing copied.
 - An action's option that declares a kind goes through the same birth. An option given a number of another kind may now be converted, or refused where it passed. The sweep says; a red test there comes to the architect before it's changed.
 - `%x% is decimal` asks whether a number fits a kind, and stays as it is.
+- **Json read into a schema's decimal field** has lost its last digits before the field is asked (seen red). If json has to be read another way for it, it comes to the architect before it's built (decision 6).
 - The error is plang's, with a key, also for a number too large for a decimal: never .NET's own.
 
 ## Tests
@@ -66,7 +67,7 @@ By pattern (`Documentation/v0.2/obp-patterns.md`): one question, one answer, on 
 | 8 | the step of 1 run twice, in one run and in two | a decimal both times, from the same characters | C# |
 | 9 | a literal too large for a decimal, and `3.5 as int` as a literal | refused at build with plang's own error; the same at run from a variable | C# |
 | 10 | a schema's field declared decimal: given json, given a variable that holds a double | a decimal; from json with every digit | C# |
-| 11 | each type that has kinds (number, text, binary, base64, duration, size, choice, status, image): a value of one kind declared another | what its class makes of it, or its error; never the old kind without a word | C# |
+| 11 | each type that has kinds (number, text, binary, base64, duration, size, choice; not image, decision 5): a value of one kind declared another | what its class makes of it, or its error; never the old kind without a word | C# |
 | 12 | a value already of the declared kind | the same object | C# |
 
 ## Open, Ingi's

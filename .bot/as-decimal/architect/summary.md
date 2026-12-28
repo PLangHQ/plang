@@ -8,6 +8,8 @@ The plan is `plan/start.md`.
 | 2 | The same for every kind, not only decimal: `as` gives the kind it names, or an error that says why it can't | the architect, 2026-12-28: it's the same line of code, and the same promise |
 | 3 | A literal is made from the characters the step wrote, never from the double they were read as | the architect, told to Ingi 2026-12-28 |
 | 4 | A number that doesn't fit the kind stops (`3.5 as int`), where it stayed as it was without a word | follows from 2; number's own rule already for a text |
+| 5 | An image is left as it is: `as image/png` on a gif stays a gif, and says so only when the step is strict. An image's kind is checked by `strict` today, and whether plain `as` should stop there too is a question of its own, for the backlog | the test designer's find; the architect, 2026-12-28 |
+| 6 | A schema's decimal field given json gets the double the json was read as, so the last digits are lost before the field sees them (seen red, row 10). It's fixed here if it's small; if json has to be read another way for it, it comes to the architect first | the test designer's find; the architect, 2026-12-28 |
 
 ## Open
 
