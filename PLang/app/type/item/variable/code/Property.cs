@@ -50,7 +50,14 @@ public sealed class Property : Hop
         var member = typeof(global::app.data.@this).GetProperty(key, Public)
                      ?? previous.GetType().GetProperty(key, Public);
         if (member != null)
-            return new global::app.data.@this(key, member.GetValue(previous), parent: previous);
+        {
+            var value = member.GetValue(previous);
+            // who signed content nobody has used yet is the reference's to say. Never what the value came from: a value
+            // changed since isn't what was signed
+            if (value == null && member.Name == nameof(global::app.data.@this.Signature)
+                && await previous.Peek().Fact(key, previous) is { } signature) return signature;
+            return new global::app.data.@this(key, value, parent: previous);
+        }
 
         // A fact about the thing the value is — a reference's own (a file's !path, !size, !kind; a url's !host), never
         // its content's. A plain value has none: its members are read with a dot.

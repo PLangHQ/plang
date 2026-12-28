@@ -127,6 +127,18 @@ public class KeptSignatureTests
         await Assert.That(await Text("back.identity.publickey")).IsEqualTo(await Text("anna.publickey"));
     }
 
+    // two signers at once, asked right after the read: Bob's of the file, Anna's of what it holds
+    [Test]
+    public async Task InAFileJustRead_TheFilesSignerAndItsOwnAreBothNamed()
+    {
+        await Anna();
+        await Back(await Signed(), File);
+
+        await Assert.That(await Text("back!signature.identity.publickey")).IsEqualTo(await Text("bob.publickey"));
+        await Assert.That(await Text("back.identity.publickey")).IsEqualTo(await Text("anna.publickey"));
+        await Assert.That(await Text("back!signature.identity.publickey")).IsEqualTo(await Text("bob.publickey"));
+    }
+
     [Test]
     [Arguments("variable.set(Name=%over%, Value=\"made-up/notes.txt\", Type=\"path\")")]
     [Arguments("variable.set(Name=%over%, Value=\"is-IS\", Type=\"culture\")")]

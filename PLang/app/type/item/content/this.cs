@@ -15,16 +15,24 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>A reference's facts are its own public members, read without reading its content (<c>!path</c>,
     /// <c>!size</c>, <c>!host</c>); one that needs the asker's context (<c>!kind</c>, <c>!mimetype</c>) is asked with
-    /// the binding's own.</summary>
-    internal override System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
+    /// the binding's own. Who signed the content (<c>!signature</c>) is the one fact in it: it is decoded for the ask, once
+    /// for every later use, and nothing of it lands on <paramref name="parent"/>. Content that can't be read, or whose
+    /// signature doesn't hold, answers its error; content that carries none, null.</summary>
+    internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
+        if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase))
+        {
+            var read = await Decoded(parent.Context);
+            if (!read.Success) return parent.Context.Error(read.Error!);
+            return read.Signature is { } signature ? new global::app.data.@this(key, signature, parent: parent) : null;
+        }
         const System.Reflection.BindingFlags Public = System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase;
         if (GetType().GetProperty(key, Public) is { } property)
-            return new(new global::app.data.@this(key, property.GetValue(this), parent: parent));
+            return new global::app.data.@this(key, property.GetValue(this), parent: parent);
         if (GetType().GetMethod(key, Public, binder: null, types: [typeof(global::app.actor.context.@this)], modifiers: null) is { } asks)
-            return new(new global::app.data.@this(key, asks.Invoke(this, [parent.Context]), parent: parent));
-        return default;
+            return new global::app.data.@this(key, asks.Invoke(this, [parent.Context]), parent: parent);
+        return null;
     }
 
     /// <summary>The location — owns scheme, auth gate, stat and fetch.</summary>

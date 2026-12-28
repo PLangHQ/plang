@@ -1,0 +1,20 @@
+{
+  "branch": "read-signature",
+  "sessions": [
+    {
+      "id": "27fa56fe-835d-412d-9989-aef1e7449d63",
+      "bot": "coder",
+      "timestamp_start": "2026-12-28T22:00:46Z",
+      "timestamp_end": "2026-12-28T22:15:01Z",
+      "intent": "A file just read says who signed it",
+      "before": { "assumptions": "The content is decoded and kept at the read, and nobody asks it", "risk": "Naming a signer for a value that was changed" },
+      "plan": ".bot/read-signature/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang/app/type/item/variable/code/Property.cs", "PLang/app/type/item/content/this.cs", "PLang/app/type/item/file/this.cs", "PLang/app/type/item/source.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "The value's own Fact answers when Data holds no signature; no new member" },
+        { "paths": ["PLang.Tests/Modules/App/Modules/file/JustReadSignatureTests.cs", "PLang.Tests/Modules/App/Modules/signing/KeptSignatureTests.cs", "test/plan/read-signature"], "type": "create", "category": "test", "confidence": "high", "context": "The plan's ten rows, and a content that was changed" },
+        { "paths": ["docs/modules/signing.md", "doc/identity-and-signing.md"], "type": "modify", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+    }
+  ]
+}
