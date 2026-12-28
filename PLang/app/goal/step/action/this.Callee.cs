@@ -12,7 +12,7 @@ public partial class @this
         var callee = new System.Collections.Generic.List<global::app.goal.@this>();
         await foreach (var (_, found) in Called(context))
             if (found.Peek() is global::app.goal.@this goal)
-                await foreach (var each in goal.Each()) callee.Add(each);
+                await foreach (var each in goal.Each(found.Context)) callee.Add(each);
         return callee;
     }
 
@@ -58,24 +58,23 @@ public partial class @this
 
     /// <summary>Why this action, or an action it holds, has no list its call can be held to: what names the goal isn't
     /// written out in the step and the step lists no goals, or the list holds a variable. Such a call always stops, and
-    /// <see cref="Callee"/> cannot name what it calls. None for a call that can be held to its list, or needs none.</summary>
+    /// <see cref="Callee"/> cannot name what it calls. None for a call that can be held to its list, or needs none, nor
+    /// for one that may turn out to need none when the step runs (<c>%container.goal["Question"]%</c>, a goal of another
+    /// plang): <see cref="Pick"/> asks what stands there.</summary>
     internal System.Collections.Generic.IEnumerable<global::app.error.@this> Unlisted(global::app.actor.context.@this context)
     {
         foreach (var property in Property)
         {
             if (!Declares(property)) continue;
             if (Keyed(property, context) is { IsParent: true } && Written(property, context) == null)
-                yield return new global::app.error.@this(
-                    $"{property.Value?.RawText} picks a goal of the parent's by a variable, and `allow` lists only this app's goals: write the goal's name in the step (`%!app.parent.goal[\"Claude\"]%`)",
-                    "ParentGoalNotWritten", 400);
+                yield return NotWritten(property, "the parent's", "%!app.parent.goal[\"Claude\"]%");
             else if (Allow?.Variable(context).FirstOrDefault() is { } variable)
                 yield return new global::app.error.@this(
                     $"the goals after `allow` are written in the step: {variable.Text} is a variable, so whoever fills it could choose which goals may be called. Write their names, or a folder of them (`allow ShowPrice, /shop/*`)",
                     "AllowNotWritten", 400);
-            else if (Allow == null && Written(property, context) == null)
-                yield return new global::app.error.@this(
-                    $"which goal {property.Value?.RawText} calls is known only when the step runs, so the step says which goals it may call: add `allow` and their names, or a folder of them (`call {property.Value?.RawText}, allow ShowPrice, /shop/*`)",
-                    "AllowMissing", 400);
+            else if (Allow == null && Written(property, context) == null
+                     && Keyed(property, context) is not { IsParent: null, Key.HasVariable: false })
+                yield return Unallowed(property);
         }
 
         foreach (var (_, action) in Action)
@@ -85,6 +84,16 @@ public partial class @this
                 foreach (var unlisted in branch.Unlisted(context)) yield return unlisted;
     }
 
+    // The refusal of a call that picks a goal of another plang (whose, and how the step writes it) by a variable.
+    private global::app.error.@this NotWritten(global::app.type.property.@this property, string whose, string example)
+        => new($"{property.Value?.RawText} picks a goal of {whose} by a variable, and `allow` lists only this app's goals: write the goal's name in the step (`{example}`)",
+            "ParentGoalNotWritten", 400);
+
+    // The refusal of a call whose goal is known only when the step runs, in a step that lists none.
+    private global::app.error.@this Unallowed(global::app.type.property.@this property)
+        => new($"which goal {property.Value?.RawText} calls is known only when the step runs, so the step says which goals it may call: add `allow` and their names, or a folder of them (`call {property.Value?.RawText}, allow ShowPrice, /shop/*`)",
+            "AllowMissing", 400);
+
     /// <summary>The goal this action calls: with a list, the first goal on it the name is a name of, or, when the name
     /// holds a goal, that goal itself; with none, the one the step's own words name. The name is read once, in
     /// <paramref name="context"/>, as the text or the goal it is, so a text looks up no goal but those on the list, each
@@ -93,12 +102,12 @@ public partial class @this
     internal async System.Threading.Tasks.Task<global::app.data.@this<global::app.goal.@this>> Pick(
         global::app.actor.context.@this context, global::app.goal.list.@this goals, global::app.goal.@this? caller)
     {
-        if (Property.FirstOrDefault(Declares)?.Value is not { } item)
+        if (Property.FirstOrDefault(Declares) is not { Value: { } item } property)
             return context.Error<global::app.goal.@this>(new global::app.error.@this($"{Module}.{Name} names no goal to call", "GoalNotNamed", 400));
         // one of the app's goals picked by a key (`%!app.goal[%name%]%`) is the key's name: read as written, it would look
         // up any goal of the app, and answer whether it is there
-        if (Keyed(Property.First(Declares), context) is { IsParent: false } keyed && (Allow != null || keyed.Key.HasVariable))
-            item = keyed.Key;
+        var picked = Keyed(property, context);
+        if (picked is { IsParent: false } keyed && (Allow != null || keyed.Key.HasVariable)) item = keyed.Key;
         // a name written with a variable in it (`Show%suffix%`) is a text: read as the goal it is declared, it would look
         // for one
         else if (item is { IsVariable: false, HasVariable: true, RawText: { } text })
@@ -106,10 +115,16 @@ public partial class @this
         var data = new global::app.data.@this("name", item, context: context);
         var value = await data.Value();
         if (!data.Success || data.Exits) return global::app.data.@this<global::app.goal.@this>.From(data);
+        var goal = value as global::app.goal.@this;
+        // whose goal such a path picks is what stands there: another plang's is called by the name the step writes, and
+        // needs no list; anything else there (json somebody sent, of the same shape) is as any variable's
+        if (picked is { IsParent: null, Key.HasVariable: true } && goal is { IsRemote: true })
+            return context.Error<global::app.goal.@this>(NotWritten(property, "another plang's", "%container.goal[\"Question\"]%"));
         if (Unlisted(context).FirstOrDefault() is { } unlisted) return context.Error<global::app.goal.@this>(unlisted);
+        if (Allow == null && picked is { IsParent: null } && goal is not { IsRemote: true })
+            return context.Error<global::app.goal.@this>(Unallowed(property));
 
         // a value that is neither a goal nor a name says so as it is made one
-        var goal = value as global::app.goal.@this;
         var name = (value as global::app.type.item.text.@this)?.Clr<string>();
         if (goal == null && name == null) return context.Ok(value).As<global::app.goal.@this>();
         if (Allow == null) return goal != null ? context.Ok(goal) : await goals.Find(name!, caller);
@@ -120,7 +135,7 @@ public partial class @this
             allow.Add(allowed);
             if (found.Peek() is global::app.goal.@this listed)
             {
-                await foreach (var each in listed.Each())
+                await foreach (var each in listed.Each(found.Context))
                     if (goal != null ? ReferenceEquals(each, goal) : each.IsNamed(name!)) return context.Ok(each);
             }
             // the one the name picks isn't there, or can't be read: its own error is the answer
@@ -144,22 +159,25 @@ public partial class @this
     private string? Written(global::app.type.property.@this property, global::app.actor.context.@this context)
     {
         if (!property.Variable(context).Any()) return property.Value?.RawText ?? "";
-        if (Keyed(property, context) is not { } keyed || keyed.Key.HasVariable) return null;
-        return keyed.IsParent ? "" : keyed.Key.ToString();
+        if (Keyed(property, context) is not { IsParent: { } isParent } keyed || keyed.Key.HasVariable) return null;
+        return isParent ? "" : keyed.Key.ToString();
     }
 
-    // The key a variable picks one of the app's goals by (`%!app.goal[…]%`), or one of its parent's
-    // (`%!app.parent.goal[…]%`): that path and nothing after the key; null for any other value. A key is a variable or a
-    // text, and a text may have a variable in it (`["Show%s%"]`), as a name written alone may.
-    private (global::app.type.item.@this Key, bool IsParent)? Keyed(global::app.type.property.@this property,
+    // The key a variable picks a goal by: one of the app's (`%!app.goal[…]%`), one of its parent's
+    // (`%!app.parent.goal[…]%`), or one of whatever a variable holds (`%container.goal[…]%`), whose IsParent is null: only
+    // the value there says. That path and nothing after the key; null for any other value. A key is a variable or a text,
+    // and a text may have a variable in it (`["Show%s%"]`), as a name written alone may.
+    private (global::app.type.item.@this Key, bool? IsParent)? Keyed(global::app.type.property.@this property,
         global::app.actor.context.@this context)
     {
         if (property.Value is not { IsVariable: true, Variable: [var variable] } value
-            || variable.Code.Items().Last() is not global::app.type.item.variable.code.Index index) return null;
-        var path = variable.Paths.ToList();
-        if (path.Count == 0 || variable.Code.CountRaw != path.Count + 1) return null;
-        var isParent = string.Equals(path[^1], "app.parent.goal", System.StringComparison.OrdinalIgnoreCase);
-        if (!isParent && !string.Equals(path[^1], "app.goal", System.StringComparison.OrdinalIgnoreCase)) return null;
+            || variable.Code.Items().ToList() is not [.., global::app.type.item.variable.code.Property { IsBinding: false } member,
+                global::app.type.item.variable.code.Index index]
+            || !string.Equals(member.Name, "goal", System.StringComparison.OrdinalIgnoreCase)) return null;
+        // the whole path up to the key, when it is one of the app's; null for one that starts in a variable
+        var path = variable.Paths.ToList() is { Count: > 0 } paths && variable.Code.CountRaw == paths.Count + 1 ? paths[^1] : null;
+        bool? isParent = string.Equals(path, "app.parent.goal", System.StringComparison.OrdinalIgnoreCase) ? true
+            : string.Equals(path, "app.goal", System.StringComparison.OrdinalIgnoreCase) ? false : null;
 
         var key = index.Key;
         if (key is global::app.type.item.text.@this text

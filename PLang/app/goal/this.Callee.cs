@@ -47,8 +47,12 @@ public partial class @this
                 }
     }
 
-    /// <summary>The goals this one stands for: itself; a pattern's are the goals it names.</summary>
-    internal virtual async System.Collections.Generic.IAsyncEnumerable<@this> Each()
+    /// <summary>Whether this is a goal of another plang, run there over the link to it: none of this app's.</summary>
+    internal virtual bool IsRemote => false;
+
+    /// <summary>The goals this one stands for: itself; a pattern's are the goals it names in the app of
+    /// <paramref name="context"/>, the one it was found in.</summary>
+    internal virtual async System.Collections.Generic.IAsyncEnumerable<@this> Each(global::app.actor.context.@this context)
     {
         yield return this;
         await System.Threading.Tasks.Task.CompletedTask;

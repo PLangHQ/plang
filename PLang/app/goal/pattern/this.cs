@@ -10,15 +10,11 @@ public sealed class @this : global::app.goal.@this
 {
     private readonly global::app.type.item.path.Glob _glob;
 
-    // the app whose goals it names, as the app itself asks
-    private readonly global::app.actor.context.@this _context;
-
     /// <summary>The goals <paramref name="glob"/> names, rooted as a plang path is: <c>/api/*</c> from the app's root,
     /// <c>api/*</c> in <paramref name="folder"/>, the folder of the goal whose step names it (the root when none does).</summary>
     internal @this(string glob, global::app.type.item.path.@this? folder, global::app.type.list.@this types,
         global::app.actor.context.@this context) : base(types)
     {
-        _context = context;
         Path = !glob.StartsWith('/') && folder is { } at ? at.Combine(glob)
             : global::app.type.item.path.@this.Resolve(glob.StartsWith('/') ? glob : "/" + glob, context);
         // its name, and the glob the matcher reads, are the path as written
@@ -31,11 +27,11 @@ public sealed class @this : global::app.goal.@this
 
     /// <summary>The goals this glob names now: the app's own public ones. A private goal is its file's to call, and
     /// plang's own (<c>/system/</c>) are in no folder of the app's.</summary>
-    internal override async IAsyncEnumerable<global::app.goal.@this> Each()
+    internal override async IAsyncEnumerable<global::app.goal.@this> Each(global::app.actor.context.@this context)
     {
-        var setting = new global::app.type.item.dict.@this(_context.App.type.list[typeof(global::app.type.item.dict.@this)])
+        var setting = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)])
             .Set("os", false);
-        await foreach (var goal in _context.App.goal.list.Walk(setting, _context))
+        await foreach (var goal in context.App.goal.list.Walk(setting, context))
             if (goal.Parent == null && Matches(goal)) yield return goal;
     }
 
