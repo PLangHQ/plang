@@ -47,8 +47,10 @@ Also a signed-variable guard in `channel/StreamWriteTests.cs`, and one row each 
 - Progress is reported every half second and at the end, and the end's report carries a failure.
 - Row 60 finds the decider's question by the template's words, not by its id.
 
-**Red at 13fe23140:** rows 33/34 (the Key question) and row 60 (the set isn't asked of the decider). The other rows
-in `DataBuildTests`, `SavedDataTests` pass. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
+Row 57 turned round (decision 21): a goal's last answer is **never** saved. A test of it must open the content first
+(a `list.split` of `%!data%`), or the snapshot holds only an unread file and the test passes for nothing.
+
+**Red:** rows 33/34 (the Key question), 57 (never saved) and 60 (the set isn't asked of the decider). Row 58 passes. Plang rows were last run at 5f1e771ae (13/13), before decisions 16/17.
 
 **Left:** rerun the plang rows and rows 33/34/60 when the coder has built them.
 
