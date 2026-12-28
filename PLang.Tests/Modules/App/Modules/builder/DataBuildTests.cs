@@ -112,6 +112,8 @@ public class DataBuildTests : RefusedAnswerBuildTests
         var right = $"assert.equals(Expected={value}, Actual={value})";
 
         await Assert.That(await Taken(step, "[0] " + wrong, "[0] " + right)).IsFalse();
+        // refused for the written value: a pick that chooses equals would refuse the first answer too
+        await Assert.That(_requests[1]).Contains("written in the step");
         await Assert.That(Steps()![0]!["code"]!.ToJsonString()).Contains("equals");
     }
 
