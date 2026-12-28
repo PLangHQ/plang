@@ -2,7 +2,7 @@
 
 An app can't open the permission gate for itself. A small branch, cut from runtime2 3911f1222.
 
-**Status, 2026-12-28:** the six stages are built, the audit's small ones too (76). Security, the audit and the bench pass, and docs are written. Left: the codeanalyzer's reading of 76 and the tester's last full run, then the merge, which has Ingi's go (48).
+**Status, 2026-12-28:** the six stages are built, the audit's small ones too (76). Security, the audit and the bench pass, and docs are written. The codeanalyzer and the tester pass the head too (80). It is merged into runtime2 on Ingi's go (48).
 
 ## Why
 
