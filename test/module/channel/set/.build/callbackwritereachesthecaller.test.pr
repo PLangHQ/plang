@@ -1,12 +1,12 @@
 {
   "name": "Start",
-  "comment": "A goal channel calls back into a goal for each message: its writes reach the writer, while %message% ends\nwith the callback.",
+  "comment": "A goal channel calls back into a goal for each message: its writes reach the writer.",
   "step": [
     {
       "index": 0,
       "text": "set channel \"log\" call Log",
       "line": {
-        "number": 4,
+        "number": 3,
         "indent": 0
       },
       "code": [
@@ -54,7 +54,7 @@
       "index": 1,
       "text": "write \"hello\" to \"log\" channel",
       "line": {
-        "number": 5,
+        "number": 4,
         "indent": 0
       },
       "code": [
@@ -84,7 +84,7 @@
       "index": 2,
       "text": "assert %logged% equals \"hello\", \"the callback's write reaches the caller\"",
       "line": {
-        "number": 6,
+        "number": 5,
         "indent": 0
       },
       "code": [
@@ -127,140 +127,6 @@
           ]
         }
       ]
-    },
-    {
-      "index": 3,
-      "text": "check if variable %message% exists, write to %messageThere%",
-      "line": {
-        "number": 7,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "variable",
-          "name": "exists",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%message%",
-              "variable": [
-                {
-                  "text": "%message%",
-                  "code": [
-                    {
-                      "variable": "message"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "module": "variable",
-          "name": "set",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%messageThere%",
-              "variable": [
-                {
-                  "text": "%messageThere%",
-                  "code": [
-                    {
-                      "variable": "messageThere"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%!data%",
-              "variable": [
-                {
-                  "text": "%!data%",
-                  "code": [
-                    {
-                      "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
-            {
-              "name": "default",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            }
-          ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 3 uses variable.exists, which the decider was not sure of (0.79)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 3 uses variable.set, which the decider was not sure of (0.72)"
-        }
-      ]
-    },
-    {
-      "index": 4,
-      "text": "assert %messageThere% is false, \"the message ends with the callback\"",
-      "line": {
-        "number": 8,
-        "indent": 0
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "isFalse",
-          "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%messageThere%",
-              "variable": [
-                {
-                  "text": "%messageThere%",
-                  "code": [
-                    {
-                      "variable": "messageThere"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Message",
-              "type": {
-                "name": "text"
-              },
-              "value": "the message ends with the callback"
-            }
-          ]
-        }
-      ]
     }
   ],
   "child": [
@@ -269,9 +135,9 @@
       "step": [
         {
           "index": 0,
-          "text": "set %logged% = %message%",
+          "text": "set %logged% = %!data%",
           "line": {
-            "number": 11,
+            "number": 8,
             "indent": 0
           },
           "code": [
@@ -302,13 +168,13 @@
                     "name": "item",
                     "template": "plang"
                   },
-                  "value": "%message%",
+                  "value": "%!data%",
                   "variable": [
                     {
-                      "text": "%message%",
+                      "text": "%!data%",
                       "code": [
                         {
-                          "variable": "message"
+                          "variable": "!data"
                         }
                       ]
                     }
@@ -329,10 +195,10 @@
         }
       ],
       "visibility": "Private",
-      "hash": "47ac22d279bdbb94822f4f3e2ede40a1c9fa0e1a08f2d44419d76550b0b485c3"
+      "hash": "beef7798eb427c97b6acd7f2333f9b583da6e2e29491b05e5c0bf191dd040a09"
     }
   ],
   "visibility": "Public",
   "file": "CallbackWriteReachesTheCaller.test.goal",
-  "hash": "b62987de94d548da01577812f063da419c563856576a8fcc05b817f1b1f165d0"
+  "hash": "b9127c771a1fa84b5c6b8ad34808794994d94e9c302acb38b171ef4b41dfef6f"
 }

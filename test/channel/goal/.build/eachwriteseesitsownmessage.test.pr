@@ -427,7 +427,7 @@
       "step": [
         {
           "index": 0,
-          "text": "set %seen% = %message%",
+          "text": "set %seen% = %!data%",
           "line": {
             "number": 13,
             "indent": 0
@@ -460,13 +460,13 @@
                     "name": "item",
                     "template": "plang"
                   },
-                  "value": "%message%",
+                  "value": "%!data%",
                   "variable": [
                     {
-                      "text": "%message%",
+                      "text": "%!data%",
                       "code": [
                         {
-                          "variable": "message"
+                          "variable": "!data"
                         }
                       ]
                     }
@@ -553,7 +553,7 @@
         }
       ],
       "visibility": "Private",
-      "hash": "86424e288ab84bb83f567d4ef9d55aad5eeca1e781cc24b5c17f5496c06c3b29"
+      "hash": "8297bd27c329bdab3a9da58de8b7ddebea736ff4ad51db238ddbeed2b0f47494"
     }
   ],
   "visibility": "Public",

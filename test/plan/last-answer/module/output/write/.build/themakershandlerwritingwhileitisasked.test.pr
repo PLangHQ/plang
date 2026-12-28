@@ -1,0 +1,39 @@
+{
+  "name": "TheMakersHandlerWritingWhileItIsAsked",
+  "comment": "a sub app with no event: the maker's handler writes a line out while it is asked, and the app goes on",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/last-answer/module/output/write/asked/A', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/last-answer/module/output/write/asked/A"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheMakersHandlerWritingWhileItIsAsked.test.goal",
+  "hash": "a3e478c8e666f9525203fa73b13543f4157a2946ce286463a67ff42521cc346b"
+}
