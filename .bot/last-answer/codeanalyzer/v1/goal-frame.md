@@ -33,3 +33,14 @@ Saved after the step that answered, then resumed: `file.read`, `file.list`, `fil
 - The callers in `http`, `llm` (validator, tool, tool call), terminal line, shell page.
 
 Not done: a deletion test per caller. Rows 50 to 59 are the tests; I ran none of them.
+
+## 5d34bbbb4 (decision 21) and d201c3e1d
+
+**CLEAN** but for one leftover. Read at d201c3e1d, probed the same way as above.
+
+- A goal's parameters are `{"order":7}` before and after a step answers. Eleven saved runs resume, none holds `!data`.
+- Bytes: one answering step 14,656 a goal start (14,632 before 17, 15,456 with the list); two 27,896. What is left is the field itself, 8 bytes on every frame (three frames for one step, five for two).
+- `_answer`, `IsAnswer` are private; `Set`, `Holds`, `TryGet` keep their signatures. A removed answer is held in the slot.
+- Saved as before: a `!data` a goal is handed (event, recovery, line, channel), and what a recovery that is no goal call answers into its frame. The coder has asked the architect about the recovery.
+- Leftover, `pick/list/this.cs`: `IsKept` is gone, but the set's variable is still `a["Name"]?.Value?.ToString()?.Trim('%', '"')`. Ask the value's reference.
+- `Uses` also answers yes for a set that only mentions `%!data%` in a text; such a set is now asked by its variable too, which is the question that guards the overwrite.
