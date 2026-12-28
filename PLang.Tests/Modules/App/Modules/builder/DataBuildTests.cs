@@ -121,6 +121,9 @@ public class DataBuildTests : RefusedAnswerBuildTests
     [Test]
     public async Task ACalculationNothingReads_IsRefused_AndTheRefusalSaysSo()
     {
+        // the decider offers the set the writer is told to add
+        _possible = ["s0_variable.set"];
+
         var taken = await Taken(["divide %price% by 2", "write out \"b\""], [Divide, Said], [Kept, Said]);
 
         await Assert.That(taken).IsFalse();
@@ -165,10 +168,13 @@ public class DataBuildTests : RefusedAnswerBuildTests
     {
         const string asked = "file.exists(Path=\"a.txt\")";
 
-        var taken = await Taken(["check if file 'a.txt' exists", "write out \"b\""],
+        _possible = ["s0_variable.set"];
+
+        var taken = await Taken(["check if file 'a.txt' exists, write to %there%", "write out \"b\""],
             [asked, Said], [asked + "; variable.set(Name=%there%, Value=%!data%)", Said]);
 
         await Assert.That(taken).IsFalse();
+        await Assert.That(_requests[1]).Contains("used by nothing");
     }
 
     [Test]

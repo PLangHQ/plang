@@ -64,6 +64,29 @@ public class StreamWriteTests : variable.NeverSetFixture
         finally { System.IO.File.Delete(outside); }
     }
 
+    // whoever writes it out signs it: the signature the variable holds was made for what it was then
+    [Test]
+    public async Task ASignedVariableWrittenToAPlangChannel_GoesOutUnderAFreshSignature()
+    {
+        App.Code.Register(new global::PLang.Tests.Shared.TestIdentity { IsBuiltIn = true });
+        App.Code.SetDefault<global::app.module.identity.code.IIdentity>("test-identity");
+        var written = new MemoryStream();
+        var channels = Ctx.Actor.Channel;
+        channels.Register(new global::app.channel.type.stream.@this(channels, "sink", written,
+            global::app.channel.ChannelDirection.Output, ownsStream: false) { Mime = "application/plang" });
+        var signed = await Run("variable.set(Name=%order%, Value=\"an order\")",
+            "signing.sign(Data=%order%); variable.set(Name=%signed%, Value=%!data%)");
+        await Assert.That(signed.Success).IsTrue().Because(Why(signed));
+        var held = (await Ctx.Variable.Get("signed")).Signature?.Nonce.ToString();
+        await Assert.That(held).IsNotNull().Because("the variable holds a signature");
+
+        var went = await (await Goal("Send", "output.write(Data=%signed%, Channel=\"sink\")")).Start(Ctx);
+
+        await Assert.That(went.Success).IsTrue().Because(Why(went));
+        var sent = System.Text.Encoding.UTF8.GetString(written.ToArray());
+        await Assert.That(sent).Contains("\"signature\"").And.DoesNotContain(held!);
+    }
+
     [Test]
     public async Task ALargeFileWrittenToAChannel_IsHeldOnceAtMost()
         => await SchemaFixture.Alone<StreamWriteTests>(nameof(Measured));
