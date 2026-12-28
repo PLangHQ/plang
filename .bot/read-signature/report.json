@@ -15,6 +15,20 @@
         { "paths": ["docs/modules/signing.md", "doc/identity-and-signing.md"], "type": "modify", "category": "doc", "confidence": "high" }
       ],
       "after": { "status": "ready for review", "notes": "The full run comes on the commit after the review" }
+    },
+    {
+      "id": "8a2f6c14-3b9e-4d71-b5a0-e4c71d92f358",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-28T22:15:36Z",
+      "timestamp_end": "2026-12-28T22:40:00Z",
+      "intent": "The one code review of read-signature at 7b679f053",
+      "before": { "assumptions": "The reference answers from what it decoded", "risk": "A signer named for something that wasn't signed" },
+      "plan": ".bot/read-signature/codeanalyzer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang/app/type/item"], "type": "review", "category": "code", "confidence": "high", "context": "Probes and mutations, all reverted; Release allocation comparison with the parent" },
+        { "paths": [".bot/read-signature/codeanalyzer/v1/report.md", ".bot/read-signature/codeanalyzer/v1/verdict.json"], "type": "create", "category": "doc", "confidence": "high" }
+      ],
+      "after": { "status": "pass", "health": "Nothing blocking", "notes": "Decision 4 is not in the reviewed commit" }
     }
   ]
 }
