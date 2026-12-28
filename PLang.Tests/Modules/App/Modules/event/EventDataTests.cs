@@ -48,6 +48,22 @@ public class EventDataTests : PLang.Tests.App.Modules.sensitive_.SensitiveFixtur
         await Assert.That(Output).Contains("<false>");
     }
 
+    // the set names %x%: what %x% holds, or that it holds nothing yet, is no part of the name
+    [Test]
+    [Arguments("variable.set(Name=%x%, Value=\"new\")")]
+    [Arguments("variable.set(Name=%x%, Value=\"old\")", "variable.set(Name=%x%, Value=\"new\")")]
+    [Arguments("variable.set(Name=%x%, Value=\"two words: /\")", "variable.set(Name=%x%, Value=\"new\")")]
+    public async Task APropertyThatNamesAVariable_IsItsName(params string[] sets)
+    {
+        await Goal("Check", "output.write(Data=\"<%!data.name%>\")");
+        Listen();
+
+        await Succeeds([Before("variable.set", "Check"), .. sets, "output.write(Data=%x%)"]);
+
+        await Assert.That(Output.Split("<%x%>").Length - 1).IsEqualTo(sets.Length).Because(Output);
+        await Assert.That(Output.TrimEnd()).EndsWith("new");
+    }
+
     [Test]
     public async Task APropertyLeftOutThatHasNoDefault_IsEmpty()
     {

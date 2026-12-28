@@ -264,8 +264,9 @@ public partial class @this
     }
 
     // What this run is given, for what is bound before it: a dict of all its properties, each settled here, where the step
-    // is, as a call's parameters are, and none opened. One left out is its setting or its default, else null; one that
-    // can't be read holds why, so only a read of it fails. Null when the action can't be bound: its dispatch says why.
+    // is, as a call's parameters are, and none opened. One that names a variable is its name as the step writes it, never
+    // what the variable holds. One left out is its setting or its default, else null; one that can't be read holds why, so
+    // only a read of it fails. Null when the action can't be bound: its dispatch says why.
     private async Task<global::app.data.@this?> Given(actor.context.@this context)
     {
         var (handler, _) = await Bind(context);
@@ -273,7 +274,9 @@ public partial class @this
         var given = new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]);
         foreach (var option in handler.SnapshotParams())
             given = given.Set(option.Name, option.FinalValue is not global::app.data.@this data ? option.FinalValue
-                : data is { IsInitialized: false, Success: true } ? null : await data.Settle());
+                : data is { IsInitialized: false, Success: true } ? null
+                : Module[Name]?.Property[option.Name] is { IsName: true } && data.Peek().Variable is [var name, ..] ? name.Text
+                : await data.Settle());
         return context.Ok(given);
     }
 
