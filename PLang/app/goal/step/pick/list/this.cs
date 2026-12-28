@@ -275,7 +275,7 @@ public sealed class @this
         }
         // the variable the step's words write is written by a variable.set somewhere in the step's code
         if (Writes() is { } variable && !every.Any(a => a.Module.Name == "variable" && a.Name == "set"
-                && string.Equals(a["Name"]?.Value?.ToString()?.Trim('%', '"'), variable.Trim('%'), StringComparison.OrdinalIgnoreCase)))
+                && a["Name"]?.Value is { IsVariable: true } name && string.Equals(name.Variable[0].Text, variable, StringComparison.OrdinalIgnoreCase)))
             refused.Add($"step {i} says it writes {variable}, but no action writes it: end the step with variable.set(Name={variable}, Value=%!data%)");
         var warnings = new List<global::app.warning.@this>();
         foreach (var l in _listed.Where(l => used.Contains(l.Name)))
