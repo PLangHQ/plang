@@ -181,11 +181,19 @@ public class DataBuildTests : RefusedAnswerBuildTests
     [Test]
     public async Task ASetOfAVariableTheStepOnlyReads_IsAskedOfTheDecider_AndRefusedOnANo()
     {
-        await Taken(["add %price% and %tax%", "write out \"b\""], ["math.add(A=%price%, B=%tax%)", Said],
-            ["math.add(A=%price%, B=%tax%); variable.set(Name=%price%, Value=%!data%)", Said]);
+        const string sum = "math.add(A=%price%, B=%tax%)", into = sum + "; variable.set(Name=%price%, Value=%!data%)";
+        Certain([sum, Said], [into, Said]);
+        _answer = [$"[0] {sum}\n[1] {Said}", $"[0] {into}\n[1] {Said}"];
 
+        // the writer is left no right answer, so the build ends with that step not fixed
+        var built = await Build("Start\n- add %price% and %tax%\n- write out \"b\"\n");
+
+        await built.IsFailure();
         await Assert.That(_says.Any(says => says.Contains("`%price%` " + Changes))).IsTrue();
+        await Assert.That(Causes(built.Error!).Any(cause => cause.Message.Contains("changes %price%, which the step only reads"))).IsTrue();
         await Assert.That(Steps()![0]!["error"]).IsNotNull();
+        await Assert.That(Steps()![0]!.ToJsonString()).DoesNotContain("\"variable.set");
+        await Assert.That(Steps()![0]!["code"]?.ToJsonString() ?? "").DoesNotContain("\"set\"");
     }
 
     [Test]
