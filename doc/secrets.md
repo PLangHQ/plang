@@ -63,7 +63,7 @@ A request that is redirected takes a secret only to the origin the step named (t
 
 ## What a step can ask of a secret
 
-A secret answers whether it is empty and whether it is equal to another value. `hash` and `verify` take its characters, so a password can be checked against its stored hash. Everything else about its letters stops the step: `contains`, `starts with`, `ends with`, `join`, `base64`, grouping and indexing by it, and `sign`. A secret has no order. `hash`, `verify` and `sign` of a value that only holds a secret stop and name the field.
+A secret answers whether it is empty and whether it is equal to another value. `hash` and `verify` take its characters, so a password can be checked against its stored hash (a secret given as the stored hash itself stops the step). Everything else about its letters stops the step: `contains`, `starts with`, `ends with`, `join`, `base64`, grouping and indexing by it, and `sign`. A secret has no order. `hash`, `verify` and `sign` of a value that only holds a secret stop and name the field.
 
 ```plang
 - if %password% is %again%, write out "same"

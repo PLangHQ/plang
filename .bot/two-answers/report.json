@@ -159,6 +159,36 @@
         "health": "no blocking finding in what is final",
         "notes": "kept (decision 9) and the bench wait for the last hash"
       }
+    },
+    {
+      "id": "38d4fb39-23c0-4d47-9969-bba22382f26f",
+      "bot": "docs",
+      "timestamp_start": "2026-12-28T14:51:33Z",
+      "timestamp_end": "2026-12-28T14:51:33Z",
+      "intent": "Document decisions 9, 11, 12 and apply the naming proposal",
+      "plan": ".bot/two-answers/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc",
+            "docs/modules",
+            "Documentation/v0.2"
+          ],
+          "type": "modify",
+          "category": "doc"
+        },
+        {
+          "paths": [
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "config"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "not built or run"
+      }
     }
   ]
 }
