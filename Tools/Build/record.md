@@ -721,3 +721,6 @@ of one goal are 5 rows.
 | 2026-12-28 | last-answer | 4f56a97af (scratch app) | the same step followed by a `split … on ","` step, 5 builds | 15 | 5 | 0 | 5 | silent: the same plain goal.call in all five. the other two steps right |
 | 2026-12-28 | last-answer | 4f56a97af (scratch app) | control: `before saving a file, call Check` alone, 5 builds | 5 | 0 | 0 | 0 | all on.event on %!app.module.file.save.on.start%, first answers |
 | 2026-12-28 | last-answer | 4f56a97af (scratch app) | formal `on.event(Event=%!app.module.list.split.on.start%, …)`, 1 build | 1 | 0 | 0 | 0 | what the step says, so not wrong for the builder; the build lets through a path that reaches nothing: no refusal, no warning |
+| 2026-12-28 | last-answer | cf013dccc | test/plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave.test.goal | 8 | 0 | 1 | 0 | caught: Key="NotFound" on `ignore if not found`, the retry was right. the test fails on `assert %seen% contains "-"`: %seen% is a guid, built as worded |
+| 2026-12-28 | last-answer | cf013dccc | test/plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave.test.goal | 8 | 0 | 1 | 0 | caught: the same Key="NotFound", the retry was right. passes |
+| 2026-12-28 | last-answer | cf013dccc | test/plan/last-answer/start.goal | 15 | 0 | 0 | 0 | two call steps changed, first answer |

@@ -1,5 +1,5 @@
 {
-  "name": "AnEventSettingTheVariableDoesNotReachTheSave",
+  "name": "AnEventSettingTheVariableReachesTheSave",
   "step": [
     {
       "index": 0,
@@ -48,7 +48,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses on.error, which the decider was not sure of (0.70)"
+          "message": "step 0 uses on.error, which the decider was not sure of (0.65)"
         }
       ]
     },
@@ -312,7 +312,7 @@
     },
     {
       "index": 5,
-      "text": "assert %written% equals \"made-up line 5521\"",
+      "text": "assert %written% equals \"set by the event\"",
       "line": {
         "number": 7,
         "indent": 0
@@ -327,7 +327,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "made-up line 5521"
+              "value": "set by the event"
             },
             {
               "name": "Actual",
@@ -452,6 +452,6 @@
     }
   ],
   "visibility": "Public",
-  "file": "AnEventSettingTheVariableDoesNotReachTheSave.test.goal",
-  "hash": "34dfe6dddb8be84ade75ee79e3810cace4875d34000b5876b4ba1bfa753752b4"
+  "file": "AnEventSettingTheVariableReachesTheSave.test.goal",
+  "hash": "e2877d27fc252e2bff6ec2b3ccb32e13877b6c9acd9efdfc6d780398ce70b13e"
 }

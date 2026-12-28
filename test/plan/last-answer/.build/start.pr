@@ -28,12 +28,12 @@
     },
     {
       "index": 1,
-      "text": "call /plan/last-answer/module/file/save/TheSaveWritesWhatTheEventSaw",
+      "text": "call /plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave",
       "line": {
         "number": 7,
         "indent": 0
       },
-      "comment": "a save writes what the event before it saw, a value new at each read too",
+      "comment": "a GUID is a new one for the event before a save and for the save",
       "code": [
         {
           "module": "goal",
@@ -44,7 +44,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/plan/last-answer/module/file/save/TheSaveWritesWhatTheEventSaw"
+              "value": "/plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave"
             }
           ]
         }
@@ -52,12 +52,12 @@
     },
     {
       "index": 2,
-      "text": "call /plan/last-answer/module/file/save/AnEventSettingTheVariableDoesNotReachTheSave",
+      "text": "call /plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave",
       "line": {
         "number": 9,
         "indent": 0
       },
-      "comment": "a variable the event's goal sets doesn't reach the save it is before, and holds after it",
+      "comment": "a variable the event's goal sets is what the save it is before writes",
       "code": [
         {
           "module": "goal",
@@ -68,7 +68,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/plan/last-answer/module/file/save/AnEventSettingTheVariableDoesNotReachTheSave"
+              "value": "/plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave"
             }
           ]
         }
@@ -389,5 +389,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "8165a6a780662844f33108ae7686373b7aa46018010f86a55ed1972c5805bc56"
+  "hash": "ddcff182ee986e9c8a2376b07ca8437c4b470b077d0d4c78b3b61ab0bffa64d9"
 }
