@@ -57,5 +57,14 @@ Removed `if (data.Signature == null) settled.Signature = null;` and ran Modules:
 ## Locked core
 Non-private members added by stages 1 and 2: **none** (two private constants removed in the channel; `Recover` and `Given` are private). Behaviour changes, all the plan's: a before-event is handed a result, and `%!event.data%` before an action or a goal is now that dict.
 
-## Not checked
-A run saved while paused inside an event's goal now keeps the whole dict on the binding frame. I did not probe what that saves or whether every property value can be written.
+## Probed after the review: a run saved inside an event's goal (41f88ed24)
+Pause as the first step of a before-action event's goal, save to a file, resume from the file. Read back as `%!event!data.<property>%`; `%!data%` itself can't be read after a resume here, since the paused save runs again and overwrites it. The written `!data` entry on the frame holds every property.
+
+| before | properties | after resume |
+|---|---|---|
+| `file.delete`, `file.read`, `timer.sleep`, `condition.if`, `variable.set` | path, bool, template, duration, choice, name, dict value | come back |
+| `file.save` of a secret | value | written as null, as a snapshot never keeps a secret |
+| `goal.call` | `name` (type goal) | **does not**: reading it fails with `MaterializeFailed failed to read %% as goal: json.Reader.BeginObject: expected StartObject, got String` |
+
+### 8. A goal in the dict is written as its name and can't be read back
+The run resumes as long as nothing reads `name` (checked). The error surfaces only at the read, and names neither the variable nor the goal. On fd2306a4c the same run resumes and there is no such property, so this arrives with the dict. The producer is how a goal value is written and read in the snapshot view; a special case in `Given` would be the wrong place.
