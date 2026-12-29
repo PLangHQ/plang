@@ -1,6 +1,31 @@
 # equal-and-empty — coder
 
-**Version:** v1, part 1 (`\%` is a plain `%`) and part 2A (equal and empty). Parts 2B and 3 are not started. The plan is `../architect/plan/start.md`.
+**Version:** v1, part 1 (`\%` is a plain `%`), part 2A (equal and empty) and part 2B's action (`assert.compare`). The ten old asserts are still there. The plan is `../architect/plan/start.md`.
+
+# Part 2B: one assert
+
+## What this is
+
+Ten assert actions compared values in their own ways, not always as an `if` does. `assert.compare(Left, Operator?, Right?, Message?)` asks the same operator an `if` asks, so the two answer alike.
+
+## What was done
+
+- `module/assert/compare.cs` and `Compare` in `module/assert/code/Default.cs`: `Operator.Evaluate`, or `Operator.Truth` when the step gives no operator. Which operands an operator takes is asked of the condition module (`IEvaluator.Operands`).
+- Each side is read once, and the failure shows that read. An operator's own error is answered as it is.
+- The build refuses one with no variable on either side (`Unvarying.cs`).
+- Found by part 3's tests and fixed: an image is read to know whether it is empty, `code.list` with no Type lists all, a screen's view reads the frame it draws.
+
+```
+assert %x% is at least 0   →  assert.compare(Left=%x%, Operator=">=", Right=0)
+                              Expected: >= 0, Actual: -1
+```
+
+## Open
+
+- The ten old actions go last, when every goal is built anew: until then `CompareTests.TheAssertModule_HasCompare_AndNoneOfTheTen` is red. Their `Message` lines in `OptionStopsTests` go with them.
+- `!=` between two kinds of value (a dict and 5) is an error, as in an `if`; `assert.notEquals` said yes.
+- `ARemovedProviderIsGone.test` is red: its `.pr` lists providers of every kind, not signing's.
+- The full gate last ran on ef985e40c, before the three fixes above.
 
 # Part 2A: equal and empty
 
@@ -10,8 +35,8 @@
 
 ## What was done
 
-- **Empty:** `data.IsEmpty()` (`data/this.cs`) opens what it holds once (`Held`) and asks `item.IsEmpty(context)`, which is false unless the type says otherwise: null, text, tag, prose, sensitive, list, dict, binary, base64, directory. `isempty` / `isnotempty` (`data/Operator.cs`) ask it. A file has no answer of its own; one of 0 bytes reads as an empty value in every format but `.pr`, which gives its error.
-- **Equal:** each ordered type has one private `CompareTo`, asked by `Order` (a step) and `Equals` (.NET). `AreEqual` is gone from every type but text (`on error key=` asks it). `Equals` takes only a value of the same type.
+- **Empty:** `data.IsEmpty()` (`data/this.cs`) opens what it holds once (`Held`) and asks `item.IsEmpty(context)`, which is false unless the type says otherwise: null, text, tag, prose, sensitive, list, dict, binary, base64, directory, table (no rows, whatever its headers), code (no characters), image (no bytes). `isempty` / `isnotempty` (`data/Operator.cs`) ask it. A file has no answer of its own; one of 0 bytes reads as an empty value in every format but `.pr`, which gives its error.
+- **Equal:** each ordered type has one private `CompareTo`, asked by `Order` (a step) and `Equals` (.NET). `AreEqual` is gone from every type. `Equals` takes only a value of the same type.
 - **A choice** is its name, capitals or not. **A path** compares itself, and reads a text beside it as a path. **Two images** are equal in a step when their bytes are. **A path and a guid** answer `contains` by their letters.
 - `item`'s own `Order` asks `Equals`.
 
@@ -22,7 +47,6 @@ public bool Equals(@this? other) => other is not null && CompareTo(other) == 0; 
 
 ## Open
 
-- **For Ingi:** whether a table with no rows, code with no characters and an image with no bytes are empty. Until then a `.csv`, `.html` or `.png` of 0 bytes is not.
 - The builder commits the `is null` teaching with its pins, and builds the eleven plang tests.
 
 ## Where else values are compared by their text (for the backlog)

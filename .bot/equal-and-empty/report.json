@@ -179,6 +179,58 @@
       }
     },
     {
+      "id": "d0d689e8-d3c9-4fe5-ba3e-7abd1fb7943c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T14:00:00Z",
+      "timestamp_end": "2026-12-29T14:35:00Z",
+      "intent": "Table, code and image say whether they are empty; assert.compare asks the operator an if asks",
+      "before": {
+        "assumptions": "The condition module's operators and operand rule can be asked as they are",
+        "risk": "An assert and an if answer differently"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/code/this.cs",
+            "PLang/app/type/item/image/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "IsEmpty, decision 38; an image is read to know"
+        },
+        {
+          "paths": [
+            "PLang/app/module/assert/compare.cs",
+            "PLang/app/module/assert/code/Default.cs",
+            "PLang/app/module/assert/code/IAssert.cs",
+            "PLang/app/module/assert/Unvarying.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "assert.compare beside the ten, which go last"
+        },
+        {
+          "paths": [
+            "PLang/app/module/code/list.cs",
+            "PLang/app/module/screen/type/screen/view/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "two faults part 3's tests found"
+        }
+      ],
+      "after": {
+        "status": "in and pushed; the ten old asserts remain",
+        "health": "gate on ef985e40c: 3 C# red, 4 plang red, each named to the architect; not run again after 13beb186e",
+        "notes": "timestamps approximate"
+      }
+    },
+    {
       "id": "682a262a-c124-4e0b-9f9e-deca6515b5a5",
       "bot": "test-designer",
       "timestamp_start": "2026-12-29T13:00:00Z",
