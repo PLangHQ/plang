@@ -74,6 +74,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-29 | db-stage1 | 440ef7a83 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus) | 2.89 | 0.07 ms, 39 KB | 9.45 ms, 2138 KB | 0.69 ms, 209 KB | 15.09 ms, 3590 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.3 s (529 pass, 0 fail) | 76.1 s (red: Modules) | 16.5 s | 6.7 s |
 | 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.07 | 0.16 ms, 39 KB | 14.44 ms, 2129 KB | 1.05 ms, 211 KB | 26.03 ms, 3576 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.72 | 0.22 ms, 39 KB | 14.79 ms, 2135 KB | 1.18 ms, 211 KB | 28.83 ms, 3574 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | equal-and-empty base | c8e643a0e (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty base) | 2.49 | 0.12 ms, 39 KB | 14.81 ms, 2196 KB | 1.06 ms, 208 KB | 27.18 ms, 3625 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
