@@ -4,5 +4,5 @@
 / path, on the path days the top-level isn't list.
 AsListOfPathKeepsTheElement
 - set %files% = ["a.txt", "b.txt"] as list of path
-- assert.equals(Expected="list", Actual=%files!type.name%, Message="type.name is list")
-- assert.equals(Expected="path", Actual=%files[0]!type.name%, Message="[0] is born a path")
+- assert.compare(Left=%files!type.name%, Operator="==", Right="list", Message="type.name is list")
+- assert.compare(Left=%files[0]!type.name%, Operator="==", Right="path", Message="[0] is born a path")

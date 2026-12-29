@@ -13,4 +13,4 @@ PassedOnUnread
 - crypto.hash(Data=%origPath%, Algorithm="sha256"); variable.set(Name=%origHash%, Value=%!data%)
 - crypto.hash(Data=%copyPath%, Algorithm="sha256"); variable.set(Name=%copyHash%, Value=%!data%)
 - file.delete copy.json
-- assert.equals(Expected=%origHash%, Actual=%copyHash%, Message="file bytes match (sha256)")
+- assert.compare(Left=%copyHash%, Operator="==", Right=%origHash%, Message="file bytes match (sha256)")

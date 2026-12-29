@@ -4,4 +4,4 @@
 / AsTextKeepsText can't see this: its capture carries Type=text and converts a file reference too.
 AsTextLandsTextUncaptured
 - read notes.md as text
-- assert.equals(Expected="text", Actual=%!data!type.name%, Message="the read itself lands a text, not a file reference")
+- assert.compare(Left=%!data!type.name%, Operator="==", Right="text", Message="the read itself lands a text, not a file reference")

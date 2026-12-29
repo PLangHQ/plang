@@ -2,4 +2,4 @@
 / after (the lookup answered the same through the old root), it must stay green through the node moving to app/type/node.
 AppTypeIndexesByName
 - set %t% = %!app.type["text"]%
-- assert.equals(Expected="text", Actual=%t.name%, Message="a type picked by name is that type")
+- assert.compare(Left=%t.name%, Operator="==", Right="text", Message="a type picked by name is that type")
