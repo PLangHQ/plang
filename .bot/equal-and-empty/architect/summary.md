@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are built and green; 541 more are too (Ingi's yes; $0.55); nine are left (decision 56), then the ten old actions go |
+| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are built and green; 541 more are too (Ingi's yes; $0.55); one is left (Cut3, decision 59), then the ten old actions go |
 | 3 | tests for eight modules | 16 of 20 green, 4 wait for decision 49 and 2B; before 2B if `option-read` isn't merged |
 
 ### Replaced decisions
@@ -104,6 +104,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 56. **541 goals are built with `assert.compare`, with nothing red; nine were left, and are ruled one by one.** Built again as they come: Audit (on.error after the loop is what is taught), AnEmptyFolder, LlmSchema (its answer recorded anew). Teaching: two `on error` lines with one filter are one clause. Words: addonask says "after", ProviderSwap names its provider. Code, with the coder: a written `Right=null` refused in `compare`, a duration that loses its standard when the `.pr` holds it as a duration, `%dir% is directory` that fails for a folder.
 57. **`"PT5M"` is written down as `duration<iso>` where it's recognised as one,** in the formal reader. Before, it was known by its iso form and only "duration" was kept, so `!type.kind` was empty (since 27 October). The coder's first fix read the value when `!type` was asked; it came out, since what `!type` says of a value nobody has read is Ingi's open question.
 58. **The build keeps a written `null` for whatever has an `Operator`,** `assert.compare` as well as `if`; it named the condition module before.
+59. **`read 'x'` is file.read also when x is a folder;** `list files in x` is file.list. The decider took a name with no extension for a folder and chose the list 8 times of 10. Said in file.read's description, and counted.
 
 ### Checked against each other
 
