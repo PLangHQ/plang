@@ -200,12 +200,13 @@ public static class @this
             var isWhole = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "WholeAttribute");
             // [IsNotNull] — the step stops when nobody gives the parameter a value.
             var isNotNull = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute");
-            // what the action's own list says of the option: [Input], [Implied], [Binds]
+            // what the action's own list says of the option: [Input], [Implied], [Binds], [Records]
             var isInput = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "InputAttribute");
             var isImplied = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "ImpliedAttribute");
             var binds = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "BindsAttribute");
+            var records = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "RecordsAttribute");
             return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName,
-                isWhole, isNotNull, isInput, isImplied, binds);
+                isWhole, isNotNull, isInput, isImplied, binds, records, ReadDefaultType(prop));
         }
 
         // No leaf matches — PLNG001 has already flagged this property; emit nothing
@@ -229,6 +230,12 @@ public static class @this
             return arg.Value.ToString();
         return arg.Value.ToString()!.ToLowerInvariant();
     }
+
+    // The C# type the [Default] is written in (long for 5L, the enum for a member), or null without one.
+    private static string? ReadDefaultType(IPropertySymbol prop)
+        => prop.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "DefaultAttribute")
+            ?.ConstructorArguments.FirstOrDefault() is { Value: not null, Type: { } type }
+            ? type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : null;
 
 }
 

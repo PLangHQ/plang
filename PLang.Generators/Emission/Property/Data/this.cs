@@ -23,9 +23,34 @@ public sealed record @this(
     bool IsNotNull = false, // [IsNotNull] — given by nobody, or a null, the step stops (ValueRequired)
     bool IsInput = false,   // [Input] — a step that names no destination writes the answer back here
     bool IsImplied = false, // [Implied] — the step may give its text in other words
-    bool Binds = false)     // [Binds] — what it holds is bound on a moment, not started where it is held
+    bool Binds = false,     // [Binds] — what it holds is bound on a moment, not started where it is held
+    bool Records = false,   // [Records] — its elements are records, each a name, a type and a value
+    string? DefaultType = null) // the C# type [Default] is written in; null when absent
     : Base(Name, TypeName)
 {
+    /// <summary>This option's row in what the class says its options are (<c>ICodeGenerated.Property</c>): only what it
+    /// has is written, the rest is the row's own default.</summary>
+    public void EmitRow(StringBuilder sb)
+    {
+        var type = IsPlainData ? "Context.App.type.list[\"item\"]" : $"Context.App.type.list[typeof({InnerType})]";
+        sb.Append($"            new global::app.type.property.@this {{ Name = \"{Name}\", Type = {type}");
+        if (IsNullable) sb.Append(", Nullable = true");
+        if (DefaultValue != null) sb.Append($", Default = {RowDefault(type)}");
+        if (IsInput) sb.Append(", IsInput = true");
+        if (IsImplied) sb.Append(", IsImplied = true");
+        if (Binds) sb.Append(", Binds = true");
+        if (Records) sb.Append(", Records = true");
+        sb.AppendLine(" },");
+    }
+
+    // The row's default: as [Default] is written, in its own C# type; a choice's is born by the choice, so it names
+    // itself, never its number or a bare string. A type's own default is asked of the type.
+    private string RowDefault(string type)
+        => DefaultType == null ? DefaultValue!
+            : InnerType?.StartsWith("global::app.type.item.choice.@this<", System.StringComparison.Ordinal) == true
+                ? $"{InnerType}.Create((object)({DefaultType})({DefaultValue}), {type})"
+                : $"({DefaultType})({DefaultValue})";
+
     public override void EmitProperty(StringBuilder sb)
     {
         var nullable = IsNullable ? "?" : "";

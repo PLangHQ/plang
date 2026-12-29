@@ -51,7 +51,6 @@ public sealed class @this : global::app.type.item.note.IAbout
         IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
         IsImplied = prop.GetCustomAttribute<global::app.Attributes.ImpliedAttribute>() != null;
         Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
-        _isMoment = value == typeof(global::app.@event.on.@this);
     }
 
     /// <summary>A property built by hand — a type's field, the synthetic channel property, a .pr row, a builder's.</summary>
@@ -210,12 +209,13 @@ public sealed class @this : global::app.type.item.note.IAbout
     /// <c>[Binds]</c>, <c>on.event</c>'s Action): a clause may stand alone in it.</summary>
     public bool Binds { get; init; }
 
-    /// <summary>This slot takes a name: its type is one (where a set writes, a loop's item; read by it, the variable
-    /// answers whether it is there), or it takes the path of a moment (what an <c>on.event</c> listens to).</summary>
-    internal bool IsName => Type.IsName || _isMoment;
+    /// <summary>This slot's elements are records, each a name, a type and a value (its class marks it <c>[Records]</c>,
+    /// <c>goal.call</c>'s Parameter); a list in any other slot is what the step wrote.</summary>
+    public bool Records { get; init; }
 
-    // it takes a moment (event.on), reached by its item's path
-    private readonly bool _isMoment;
+    /// <summary>This slot takes a name: its type is one (where a set writes, a loop's item; read by it, the variable
+    /// answers whether it is there), or it takes a moment by its item's path (what an <c>on.event</c> listens to).</summary>
+    internal bool IsName => Type.IsName || Type.ClrType == typeof(global::app.@event.on.@this);
 
     /// <summary>The variables this property's value names: its own, and its rows' (a call's named arguments, whose
     /// names stand on the rows), however deep. An action held as a value names none: it is asked when it runs. A slice the

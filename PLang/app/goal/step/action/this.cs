@@ -35,11 +35,17 @@ public partial class @this
     /// wants the qualified form composes the two objects (<c>$"{a.Module}.{a.Name}"</c>).</summary>
     public override string ToString() => Name;
 
-    /// <summary>The action's properties. A program action's are what its step set (the .pr's
-    /// <c>"property"</c>); a catalog action's (<c>module[name]</c>) are its handler class's, reflected.
-    /// Which one is decided by the list's constructor — the catalog element is born with its own.</summary>
+    /// <summary>The action's options. The module's action (<c>module[name]</c>), which holds its <see cref="Class"/>, asks
+    /// it what they are, at the first need, and keeps one list, whoever asks at once; a step's action holds none, and
+    /// has what its step set (the .pr's <c>"property"</c>).</summary>
     [JsonIgnore, LlmBuilder]
-    public global::app.type.property.list.@this Property { get; init; } = new();
+    public global::app.type.property.list.@this Property
+    {
+        get => _property ?? System.Threading.Interlocked.CompareExchange(ref _property,
+            (Class == null ? null : Resolver?.Property) ?? new(), null) ?? _property;
+        init => _property = value;
+    }
+    private global::app.type.property.list.@this? _property;
 
     /// <summary>What the build froze for the properties the step did not set (the .pr's
     /// <c>"default"</c>) — frozen so a later runtime that changes a <c>[Default]</c> runs the built

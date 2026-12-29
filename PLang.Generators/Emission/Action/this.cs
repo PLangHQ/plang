@@ -50,6 +50,7 @@ public static class @this
         EmitCtors(sb, info);
         EmitRawArgsCtor(sb, info);
         EmitDataAndErrorHelpers(sb, info);
+        EmitRows(sb, info);
         EmitResolve(sb, info);
         EmitAttach(sb, info);
         EmitLive(sb, info);
@@ -177,6 +178,21 @@ public static class @this
 
                 """);
         }
+        sb.AppendLine();
+    }
+
+    /// <summary>
+    /// What the class's options are (<c>ICodeGenerated.Property</c>), a row each in the order the class declares them. An
+    /// action that writes to a channel takes its name as an option too, though the class has no such slot.
+    /// </summary>
+    private static void EmitRows(StringBuilder sb, ActionClassInfo info)
+    {
+        sb.AppendLine("    global::app.type.property.list.@this global::app.module.ICodeGenerated.Property => new()");
+        sb.AppendLine("        {");
+        foreach (var prop in info.Properties.OfType<DataProperty>()) prop.EmitRow(sb);
+        if (info.ImplementsIChannel)
+            sb.AppendLine("            new global::app.type.property.@this { Name = \"channel\", Type = Context.App.type.list[\"string\"], Nullable = true },");
+        sb.AppendLine("        };");
         sb.AppendLine();
     }
 
