@@ -8,8 +8,8 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | tests written (c8d757738); `runtime2` is taken in (062d4c76e) |
-| 3 | tests for eight modules | in progress; before 2B if `option-read` isn't merged |
+| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are being built for the price |
+| 3 | tests for eight modules | 16 of 20 green, 4 wait for decision 49 and 2B; before 2B if `option-read` isn't merged |
 
 ### Replaced decisions
 
@@ -94,6 +94,9 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 46. **The teaching for `as list of path` was wrong, not the code:** it showed the type as the text `list<path>`, which isn't read as a type. It's written `{name, kind}` as in the examples beside it.
 47. **`option-read` is in runtime2** (c8e643a0e). This branch takes it in now; `text.AreEqual` goes with its last asker, and 2B can start.
 48. **An assert with no variable on either side is refused by the build,** whatever its operator: it gives the same answer every run. Today only `isTrue`, `isFalse`, `isNull` and `isNotNull` are refused, and `equals(5, 5)` goes through. Of 1,064 built asserts five have no variable: four in assert's own tests and one in a test made to fail; each gets a variable. Told to Ingi.
+49. **Part 3's tests found three faults, fixed here since the tests need them:** `code.list` with no type never listed anything (it asks whether the option is null, and an option left out never is); a screen's view refuses a frame just read from a file, because it doesn't open it; the decider takes `wait for %program%` as waiting for a task, which terminal's description settles.
+50. **An image not yet read is read to know whether it's empty,** as a file is (Ingi's rule for files), through the same read its comparison uses.
+51. **`!=` between two kinds of value is an error in `assert.compare`, as in an `if`.** The old `notEquals` said yes. The builder looks for it in the goals built anew.
 
 ### Checked against each other
 
