@@ -265,6 +265,17 @@ public class OptionEmptyTests : NeverSetFixture
     }
 
     [Test]
+    public async Task AChannelsBuffer_IsWhatItsVariableHolds()
+    {
+        var result = await Run("variable.set(Name=%b%, Value=4321)",
+            "channel.set(Name=\"log\", Goal=output.write(Data=\"a\"), Buffer=%b%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        var channel = (global::app.channel.type.goal.@this)App.actor.list.User.Channel.Get("log")!;
+        await Assert.That(channel.Buffer.ToInt64()).IsEqualTo(4321);
+    }
+
+    [Test]
     public async Task ACachesEmptyKey_IsTheSetting()
     {
         Ctx.Setting.Set($"{App.Module("on")!["cache"]!.Address}.key", "kept");
