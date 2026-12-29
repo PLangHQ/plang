@@ -10,7 +10,7 @@
 | c72844e09 | what goes: checks after a read, null guards on options, `Refusal(given)` in the dispatch |
 | e5221c881 | `OpenAi.cs`'s private helpers, names only (decision 40) |
 
-Held, not committed: `channel.set` reads its options itself, and the generated `Given()` goes (decisions 39, 47). The surface golden loses 17 lines, all that member, and gains none. It waits for Ingi.
+Then: b553e83d4, a start as administrator and the last null checks (54); 95ff7678e, `channel.set` reads its options itself and the generated `Given()` goes, the surface golden 17 lines fewer and none added (39, 47, and 53, Ingi's yes); and the commit after it, security's F1: a clean start of an os goal that writes `Environment=null` took the setting's environment, unasked (red first).
 
 ## Seen red first, or by a mutation
 

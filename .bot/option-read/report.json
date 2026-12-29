@@ -282,8 +282,8 @@
         }
       ],
       "after": {
-        "status": "part 2 pushed but for channel.set and the generated Given(), which wait for Ingi's yes to the surface golden",
-        "health": "last whole C# sweep, before OpenAi's renames and with channel.set in the tree: 2 red, the baseline's and the golden; Modules again after the renames, 1 red, the baseline's; plang tests not run on part 2",
+        "status": "part 2 pushed whole, security's F1 fixed; the codeanalyzer's review and the one full run are left",
+        "health": "C# 11,577, 1 red (the baseline's); plang tests not run on part 2",
         "notes": "a run saved inside a recovery's own action can't be resumed, as before the branch"
       }
     },
