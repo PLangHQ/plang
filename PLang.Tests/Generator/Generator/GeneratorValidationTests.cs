@@ -140,11 +140,11 @@ public class GeneratorValidationTests
         var intPlainSrc = File.ReadAllText(Path.Combine(GeneratedDir,
             "app.module.matrix.plain.IntPlain.Action.g.cs"));
 
-        // Lazy resolution: the property resolves its slot to this run's typed VIEW
+        // Lazy resolution: the property resolves its slot to this run's option
         // (conversion/errors surface later, at the value door) — not an eager
         // materialize-and-clone. The step's row is read once, made only when the step holds it.
-        await Assert.That(stringPlainSrc).Contains("= action?[\"path\"]?.Data(context).As<global::app.type.item.text.@this>();");
-        await Assert.That(intPlainSrc).Contains("?.Data(context).As<global::app.type.item.number.@this>();");
+        await Assert.That(stringPlainSrc).Contains("= action[\"path\"]?.Data(context).Option<global::app.type.item.text.@this>(\"path\");");
+        await Assert.That(intPlainSrc).Contains("?.Data(context).Option<global::app.type.item.number.@this>(\"count\");");
     }
 
     [Test]
@@ -152,9 +152,9 @@ public class GeneratorValidationTests
     {
         var generated = File.ReadAllText(Path.Combine(GeneratedDir, "app.module.matrix.plain.StringPlain.Action.g.cs"));
         // The program holds properties: each run makes its own first Data from one, born with the
-        // run's context — the step's property, then (a separate read) the frozen default; neither when it isn't there.
-        await Assert.That(generated).Contains("action?[\"path\"]?.Data(context).As<");
-        await Assert.That(generated).Contains("action?.Default[\"path\"]?.Data(context).As<");
+        // run's context — the step's property, then the setting, then the frozen default.
+        await Assert.That(generated).Contains("action[\"path\"]?.Data(context).Option<");
+        await Assert.That(generated).Contains("action.Default[\"path\"]?.Data(context).As<");
         await Assert.That(generated.Contains("data.Context = context")).IsFalse();
     }
 

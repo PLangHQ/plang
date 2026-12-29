@@ -179,15 +179,13 @@ public class Fluid : ITemplate
 
     public async Task<global::app.data.@this> Render(Render action)
     {
-        // Null-safe: [IsNotNull] guards the .pr path, but direct C# composition can
-        // init Template to null — fail gracefully rather than throw.
-        if (action.Template == null || (await action.Template.Value()) is not { } template)
+        if (await action.Template.Value() is not { } template)
             return action.Context.Error(new global::app.error.ValidationError(
                 "ui.render requires a template", "MissingTemplate"));
         // the template's characters, handed to Fluid's parser (the .NET boundary)
         var templateContent = template.Clr<string>() ?? "";
         // an IsFile the step didn't give leaves it to the template's own form: a path is a file
-        var isFile = action.IsFile is { HasValue: true } given ? await given.ToBooleanAsync() : IsPath(templateContent);
+        var isFile = (await action.IsFile.Value())?.IsTruthy() ?? IsPath(templateContent);
         string? sourceFile = null;
         // What the render is: the content-kind entity the template file's extension names (a .json template is
         // {item, json}) — the format whose own birth the rendered characters go through. An inline template, or a
@@ -228,9 +226,9 @@ public class Fluid : ITemplate
         fluidContext.AmbientValues["context"] = action.Context;
 
         // Override with explicit parameters
-        if ((action.Parameter == null ? null : await action.Parameter.Value()) != null)
+        if (await action.Parameter.Value() is { } parameters)
         {
-            foreach (var param in (await action.Parameter.Value())!.Items(action.Context))
+            foreach (var param in parameters.Items(action.Context))
             {
                 fluidContext.SetValue(param.Name, FluidValue.Create(await param.Value(), options));
             }

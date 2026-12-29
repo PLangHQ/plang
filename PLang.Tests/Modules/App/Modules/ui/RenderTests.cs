@@ -200,13 +200,12 @@ public class RenderTests : IDisposable
     }
 
     [Test]
-    public async Task Render_NullTemplate_ReturnsValidationError()
+    public async Task Render_TemplateLeftOut_ReturnsValidationError()
     {
-        // [IsNotNull] is enforced by the source generator before Run() is called.
-        // At the provider level, null would cause issues — test that the provider
-        // handles it gracefully if somehow invoked with null.
+        // A step without one is refused before the action starts ([IsNotNull]); the provider, asked directly,
+        // answers an error too.
         var context = _app.actor.list.User.Context;
-        var action = new Render(context) { Template = null!, IsFile = (global::app.type.item.@bool.@this)false };
+        var action = new Render(context) { IsFile = (global::app.type.item.@bool.@this)false };
 
         var result = await _provider.Render(action);
 

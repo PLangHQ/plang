@@ -59,6 +59,7 @@ public class Default : ICrypto
 
         // The hash type reads its own text, in each form a digest is written in
         var written = await action.Hash.Value();
+        if (action.Hash.Error is { } unread) return action.Context.Error<global::app.type.item.@bool.@this>(unread);
         // holds the name the step gave the hash, for the error that says what it isn't
         var read = new data.@this((await action.Hash.Follow(action.Context)).Name, context: action.Context);
         if (written is not global::app.module.crypto.type.hash.@this)

@@ -1,0 +1,8 @@
+/ a separator that is there and holds nothing is as none named: the text is split at its commas
+Start
+- set %by% = null
+- set %line% = "apple,pear;plum"
+- split %line% by %by%, write to %pieces%
+- assert %pieces.count% equals 2
+- assert %pieces[0]% equals "apple"
+- assert %pieces[1]% equals "pear;plum"

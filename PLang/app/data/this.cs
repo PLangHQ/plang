@@ -371,7 +371,8 @@ public partial class @this
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
-        if (!Success) return Empty;
+        // a read of one that has failed fails as the first did: an option stops again, any other holds the error already
+        if (Error is { } error) { Fail(error); return Empty; }
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
         // channel catch narrowly: the typed ask (slot error surfaced by the
@@ -534,9 +535,7 @@ public partial class @this
         var walked = value.IsInitialized ? value : this;
         // Content not yet read (a {item, kind: json} holding its raw, a template container still a wire slice) is read
         // first: its value is the real list/dict, so foreach walks its elements — not the one unread source. A list or
-        // dict already read is walked as it is, each element read when the loop reaches it. Temporary: a type check in
-        // data, until the backlog's "each type's foreach is async" (.bot/architect/backlog.md) lets the value answer
-        // its own walk.
+        // dict already read is walked as it is, each element read when the loop reaches it.
         if (walked._item is global::app.type.item.source)
             return (await walked.Value()).EnumerateItems(_context);
         return walked._item.EnumerateItems(_context);
@@ -585,16 +584,21 @@ public partial class @this
         // deep-renders, and the resolved value's own type then converts to T.
         if (T.IsName && Peek() is T name)
             return T.Create(name, null, this);
-        // a Data that holds plang's null (set, holding nothing) is no T: nothing is made from it, nothing declined —
-        // whoever needs a value says so (Use: ValueRequired). One nobody gave (an option its step left out) makes nothing
-        // either, and leaves no error: it is never why an action failed. A variable that isn't set is no null here, and is
-        // asked. Read before the open, which rebinds this Data to what it opened to
+        // One nobody gave (an option its step left out) makes nothing, and leaves no error: it is never why an action
+        // failed. A variable that isn't set is no null here, and is asked
         if (Success && !IsInitialized && Peek().IsNull) return null;
-        var held = IsInitialized && Peek().IsNull;
-        var value = await Value();
+        return await Made<T>(await Value());
+    }
+
+    // The T that value, what this Data was read as, is made into.
+    private protected async System.Threading.Tasks.ValueTask<T?> Made<T>(global::app.type.item.@this value)
+        where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
+    {
         // a read that failed has said why — nothing is made from it
         if (!Success) return null;
-        if (held && value.IsNull && value is not T) return null;
+        // plang's null, held or read through a variable, is no T: nothing is made from it, nothing declined — whoever
+        // needs a value says so (Use: ValueRequired)
+        if (value.IsNull && value is not T) return null;
         // a type selected by key answers the one the value names (a goal by its name), as this Data's asker sees it;
         // one it names but can't hand (a goal not built) says why; a key naming none goes on to the type's birth
         if (T.IsSelected && value is not T && Context != null && await T.Select(value, Context) is { IsInitialized: true } chosen)
@@ -640,8 +644,13 @@ public partial class @this
     internal @this<T> As<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
         => this is @this<T> already ? already : Face<T>(_context);
 
+    /// <summary>This binding as an action's option <paramref name="name"/>, typed as the action takes it and unread
+    /// (<see cref="option{T}"/>): a read that fails stops the step.</summary>
+    internal option<T> Option<T>(string name)
+        where T : global::app.type.item.@this, global::app.type.item.ICreate<T> => new(this, name);
+
     // The typed face over this binding's value, born under the given context.
-    private @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
+    internal @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
     {
         // the same binding: what it carries is shared, and its result (the signature it arrived in too) is the face's
         var view = new @this<T>(Name, default, null, Parent, context) { Attachment = Attachment, IsInitialized = IsInitialized };
@@ -702,7 +711,7 @@ public partial class @this
     /// </summary>
     public async ValueTask<global::app.type.item.@this> Held()
     {
-        if (!Success) return Peek();
+        if (Error is { } error) { Fail(error); return Peek(); }
         var named = await Follow(_context);
         var value = await named.Value();
         if (ReferenceEquals(named, this) || named.Success) return value;
@@ -803,9 +812,45 @@ public class @this<T> : @this
     /// <typeparamref name="T"/>: the same one-line typed ask (the TARGET
     /// constructs itself via its Create), answering the instance directly.
     /// A decline lands its typed error on THIS binding (the slot the handler
-    /// observes), answer null.
+    /// observes), answer null. An option of the action running that holds nothing answers its setting; with no
+    /// setting, its default; one that is required and has neither stops the step.
     /// </summary>
-    public new ValueTask<T?> Value() => Value<T>();
+    public new async ValueTask<T?> Value()
+    {
+        // a name slot takes the name, never what it names; one nobody gave answers nothing at once
+        if (T.IsName || !IsInitialized) return await Value<T>();
+        var item = await base.Value();
+        var value = await Made<T>(item);
+        if (!Success || !item.IsNull) return value;
+
+        // the action running, whose option this is when it has one of this name
+        if (Context?.call.Current?.Action is not { } action
+            || action.Module[action.Name]?.Property[Name] is not { } property) return value;
+
+        if (await Read(await Context.Setting.Get(action, Name)) is { IsNull: false } setting) return setting;
+        if (!Success) return null;
+
+        // the default the build froze, else the class's
+        var @default = action.Default[Name] ?? property;
+        if (await Read(new global::app.data.@this(Name,
+                @default.Value ?? @default.Type.Make(@default.Default, Context), context: Context)) is { IsNull: false } answer)
+            return answer;
+        if (!Success) return null;
+
+        // an open slot takes the null itself
+        if (value == null && action.Refusal(Name) is { } refusal) Fail(refusal);
+        return value;
+    }
+
+    // A setting or a default, read as this slot's type; why it can't be is this option's failure, which stops it.
+    private async ValueTask<T?> Read(@this given)
+    {
+        if (!given.IsInitialized) return null;
+        var typed = given.Face<T>(Context);
+        var value = await typed.Value<T>();
+        if (typed.Error is { } error) Fail(error);
+        return value;
+    }
 
     /// <summary>This slot holds a type selected by key (a goal by its name) — one that exists, known only at run.</summary>
     public bool IsSelected => T.IsSelected;
@@ -864,10 +909,10 @@ public class @this<T> : @this
     /// <summary>This carrier's value, handed whole to <paramref name="then"/> — or, when it didn't resolve
     /// (an unset %var%, a bad scheme) or exits the goal (an ask), this carrier itself, its error the answer;
     /// when it resolved to nothing, a ValueRequired error. Only this carrier is resolved, and one that
-    /// already failed is not asked again (a second ask would replace its first error).</summary>
+    /// already failed answers the error it holds: an option stops the step with it, any other is the answer.</summary>
     public async System.Threading.Tasks.Task<@this> Use(System.Func<T, System.Threading.Tasks.Task<@this>> then)
     {
-        var value = Success ? await Value() : default;
+        var value = await Value();
         if (!Success || Exits) return this;
         if (value is null)
             return Context.Error(new global::app.error.@this($"'{Name}' has no value", "ValueRequired", 400));

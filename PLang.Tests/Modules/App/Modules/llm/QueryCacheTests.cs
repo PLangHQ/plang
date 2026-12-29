@@ -258,7 +258,7 @@ public class QueryCacheTests
         var result1 = await action.Start();
         await result1.IsSuccess();
 
-        // Cache hit — goes through RestoreFromCache which deserializes cached value + metadata
+        // Cache hit — goes through Restore which deserializes cached value + metadata
         var action2 = LlmTestHelper.MakeQuery(Ctx, userText: "props test");
         await action2.Attach(null, Ctx);
         var result2 = await action2.Start();

@@ -1,0 +1,255 @@
+{
+  "name": "Start",
+  "comment": "\"soon\" is no length of time: the step's own `on error` takes it, and nothing is written out. Fill sets it, since the\nbuild refuses a \"soon\" it can see.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Fill",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Fill"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "write out \"made-up words\", timeout after %wait%, on error set %key% = %!error.key%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "output",
+          "name": "write",
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "text"
+              },
+              "value": "made-up words"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "timeout",
+          "property": [
+            {
+              "name": "After",
+              "type": {
+                "name": "duration",
+                "template": "plang"
+              },
+              "value": "%wait%",
+              "variable": [
+                {
+                  "text": "%wait%",
+                  "code": [
+                    {
+                      "variable": "wait"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%key%",
+                      "variable": [
+                        {
+                          "text": "%key%",
+                          "code": [
+                            {
+                              "variable": "key"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.key%",
+                      "variable": [
+                        {
+                          "text": "%!error.key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %key% equals \"DurationParseFailed\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "DurationParseFailed"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%key%",
+              "variable": [
+                {
+                  "text": "%key%",
+                  "code": [
+                    {
+                      "variable": "key"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Fill",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %wait% = \"soon\"",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%wait%",
+                  "variable": [
+                    {
+                      "text": "%wait%",
+                      "code": [
+                        {
+                          "variable": "wait"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "soon"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "d931e503da1c3e4ac2c812e88c32e9d515f5ee134afeb126b7ae541888e55809"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ATimeoutThatCantBeReadIsTakenByOnError.test.goal",
+  "hash": "466b0d9ee717a7411d7c46231e37165e7555d03cef53f31841bd56d45c8a24d7"
+}

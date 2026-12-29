@@ -1,0 +1,20 @@
+/ "banana" doesn't say whether to run in parallel: the step stops, and Report never runs. Fill sets it, since the build
+/ refuses a "banana" it can see.
+Start
+- set %ran% = "no"
+- call Fill
+- call CallIt, on error call Caught
+- assert %key% equals "ParallelInvalid"
+- assert %ran% equals "no"
+
+Fill
+- set %p% = "banana"
+
+CallIt
+- call Report in parallel=%p%
+
+Report
+- set %ran% = "yes"
+
+Caught
+- set %key% = %!error.key%

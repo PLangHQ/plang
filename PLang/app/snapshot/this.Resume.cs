@@ -15,6 +15,7 @@ public sealed partial class @this
     /// answer, before any task starts.</summary>
     internal async Task<data.@this> Resume(actor.context.@this context, data.@this<global::app.type.item.parallel.@this>? parallel)
     {
+        var side = parallel == null ? null : await parallel.Value();
         global::app.@this app;
         // an app nested past the deepest one may be (a run that resumes itself without end) is refused at its making
         try { app = new global::app.@this(context.App.filesystem.root, context.Actor); }
@@ -29,7 +30,7 @@ public sealed partial class @this
             return started.Copy(context);
         }
         // a snapshot that held no call has no goal to run as a task: going on answers that there is no frame
-        if (parallel == null || !await parallel.ToBooleanAsync() || run.call.Resumed?.Goal is not { } goal)
+        if (side?.IsTruthy() != true || run.call.Resumed?.Goal is not { } goal)
             return await On(app, run, context);
         return context.Ok(context.Actor.Task.Start(goal, async token =>
         {

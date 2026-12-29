@@ -55,8 +55,8 @@ that failure is the answer.
 ## Entry points
 
 ```
-data.ToBooleanAsync()                                 data/this.cs:681 — THE door
-└─ Held()                                              :703 — what this holds, read as a question asks it
+data.ToBooleanAsync()                                 data/this.cs:690 — THE door
+└─ Held()                                              :712 — what this holds, read as a question asks it
    ├─ failed already → Peek() (not read again; the failure stays the answer's)
    ├─ Follow(Context)                                  :126 — a reference: the Data it names. One that names nothing is
    │                                                         failed with VariableNotFound; a field a schema has that
@@ -65,9 +65,9 @@ data.ToBooleanAsync()                                 data/this.cs:681 — THE d
    │                                                         a file's content is read
    └─ a failure on the way (nothing named, a parse, a read, a variable holding one) → this Data's, answer the absent item
    then item.AsBooleanAsync(context)                  type/item/this.cs:771 — default IsTruthy (:682)
-data.IsEmpty()                                        data/this.cs:689 — Held() as above, then item.IsEmpty(context);
+data.IsEmpty()                                        data/this.cs:698 — Held() as above, then item.IsEmpty(context);
                                                              a failure on the way answers false
-data.ToBoolean()                                      :673 — sync: Peek().IsTruthy(), no read
+data.ToBoolean()                                      :682 — sync: Peek().IsTruthy(), no read
 data.HasValue                                         :549 — presence ("was it given"), a different question:
                                                              "", 0 and false are present
 ```

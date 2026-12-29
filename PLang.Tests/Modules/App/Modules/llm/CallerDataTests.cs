@@ -102,7 +102,7 @@ public class CallerDataTests : NeverSetFixture
                 .ToListData<global::app.module.llm.type.message.@this>(Ctx),
             Tool = new List<global::app.goal.step.action.@this> { global::PLang.Tests.Shared.Make.Call(Ctx, "GetData", ("id", 0)) }
                 .ToListData(Ctx),
-            OnToolCall = onToolCall == null ? (global::app.data.@this<global::app.goal.step.action.@this>?)null :global::PLang.Tests.Shared.Make.Call(Ctx, onToolCall),
+            OnToolCall = onToolCall == null ? new global::app.module.llm.query(Ctx).OnToolCall : global::PLang.Tests.Shared.Make.Call(Ctx, onToolCall),
         };
         await action.Attach(null, Ctx);
         var result = await action.Start();

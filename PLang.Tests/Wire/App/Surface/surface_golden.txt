@@ -70,6 +70,13 @@ class app.call.child.list.this : System.Collections.Generic.IEnumerable<app.call
   Item[System.Int32] : app.call.this { get; }
   Remove(app.call.this child) : System.Void
 
+class app.call.clause.this : app.call.this, app.type.item.ICreate<app.call.clause.this>
+  override Action : app.goal.step.action.this { get; } [Debug, Out]
+  override Goal : app.goal.this { get; }
+  override Step : app.goal.step.this { get; }
+  static Create(System.Object raw, app.type.this type, app.data.this data) : app.call.clause.this
+  static Internal : System.Boolean { get; }
+
 class app.call.composed.this : app.call.this, app.type.item.ICreate<app.call.composed.this>
   override Action : app.goal.step.action.this { get; } [Debug, Out]
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.call.composed.this
@@ -387,6 +394,10 @@ interface app.data.code.IGrep : app.module.code.ICode
   abstract Grep(app.data.this data, System.String pattern, System.Int32 contextLines = …) : app.data.this
   abstract GrepCount(app.data.this data, System.String pattern) : app.data.this
 
+class app.data.option<T> : app.data.this<T>
+  override Fail(app.error.this error) : System.Void
+  override Given() : System.Threading.Tasks.ValueTask<app.data.this>
+
 class app.data.reader.UntypedValueException : System.Text.Json.JsonException
   ctor(System.String name, System.Byte[] raw)
 
@@ -424,7 +435,6 @@ class app.data.this
   EnumerateItems() : System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>>
   Error : app.error.this { get; set; } [Out, Store]
   Exits : System.Boolean { get; }
-  Fail(app.error.this error) : System.Void
   Follow(app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.data.this>
   Get(System.String path) : System.Threading.Tasks.ValueTask<app.data.this>
   Given(System.Func<app.data.this, System.Threading.Tasks.Task<app.data.this>> then) : System.Threading.Tasks.Task<app.data.this>
@@ -467,6 +477,7 @@ class app.data.this
   static const WireSchema : System.String
   static const WireSchemaData : System.String
   virtual Clone() : app.data.this
+  virtual Fail(app.error.this error) : System.Void
   virtual Given() : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Peek() : app.type.item.this
   virtual Properties : app.data.Properties { get; set; } [LlmIgnore, Out, Store]
@@ -658,7 +669,6 @@ class app.module.list.Add : app.module.IClass, app.module.ICodeGenerated, app.mo
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -676,7 +686,6 @@ class app.module.list.Any : app.module.IClass, app.module.ICodeGenerated, app.mo
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   Key : app.data.this<app.type.item.text.this> { get; init; } [IsNotNull]
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Operator : app.data.this<app.type.item.choice.this<app.data.Operator>> { get; init; } [IsNotNull]
@@ -696,7 +705,6 @@ class app.module.list.Contains : app.module.IClass, app.module.ICodeGenerated, a
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -714,7 +722,6 @@ class app.module.list.Count : app.module.IClass, app.module.ICodeGenerated, app.
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -731,7 +738,6 @@ class app.module.list.First : app.module.IClass, app.module.ICodeGenerated, app.
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -748,7 +754,6 @@ class app.module.list.Flatten : app.module.IClass, app.module.ICodeGenerated, ap
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -765,7 +770,6 @@ class app.module.list.Get : app.module.IClass, app.module.ICodeGenerated, app.mo
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   Index : app.data.this<app.type.item.number.this> { get; init; }
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
@@ -783,7 +787,6 @@ class app.module.list.IndexOf : app.module.IClass, app.module.ICodeGenerated, ap
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -801,7 +804,6 @@ class app.module.list.Join : app.module.IClass, app.module.ICodeGenerated, app.m
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -819,7 +821,6 @@ class app.module.list.Last : app.module.IClass, app.module.ICodeGenerated, app.m
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -837,7 +838,6 @@ class app.module.list.Range : app.module.IClass, app.module.ICodeGenerated, app.
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
   From : app.data.this<app.type.item.number.this> { get; init; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
   SnapshotParams() : System.Collections.Generic.List<app.error.ParamSnapshot>
@@ -856,7 +856,6 @@ class app.module.list.Remove : app.module.IClass, app.module.ICodeGenerated, app
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -874,7 +873,6 @@ class app.module.list.Reverse : app.module.IClass, app.module.ICodeGenerated, ap
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
@@ -891,7 +889,6 @@ class app.module.list.Set : app.module.IClass, app.module.ICodeGenerated, app.mo
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   Index : app.data.this<app.type.item.number.this> { get; init; }
   ListName : app.data.this<app.type.item.variable.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
@@ -911,7 +908,6 @@ class app.module.list.Split : app.module.IClass, app.module.ICodeGenerated, app.
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
   Empty : app.data.this<app.type.item.choice.this<app.type.item.text.empty>> { get; init; } [Default]
-  Given() : System.Threading.Tasks.Task<app.data.this>
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
   Separator : app.data.this<app.type.item.separator.this> { get; init; } [Default]
@@ -930,7 +926,6 @@ class app.module.list.query : app.module.IClass, app.module.ICodeGenerated, app.
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
   Execution : app.data.this<app.type.item.choice.this<app.module.list.type.query.execution>> { get; init; } [Default]
-  Given() : System.Threading.Tasks.Task<app.data.this>
   List : app.data.this<app.type.item.list.this> { get; init; } [Input, IsNotNull]
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Query : app.data.this<app.module.list.type.query.this> { get; init; } [IsNotNull]
@@ -948,7 +943,6 @@ class app.module.start : app.module.IClass, app.module.ICodeGenerated, app.modul
   Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
   Check() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Context : app.actor.context.this { get; set; }
-  Given() : System.Threading.Tasks.Task<app.data.this>
   Goal : app.data.this<app.type.item.text.this> { get; init; }
   Parse() : System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<app.error.this>>
   Path : app.data.this<app.type.item.path.this> { get; init; } [IsNotNull]
@@ -3444,6 +3438,19 @@ type app.call.binding
   .step : step
   .property : app.type.item.property.list
   .action : action
+  .caller : app.call
+  .errors : list<error>
+  .diffs : list<clr>
+  .tags : dict
+  .parameter : app.type.item.property.list
+  .list : list<app.call>
+  .depth : number
+
+type app.call.clause
+  .action : action
+  .goal : goal
+  .step : step
+  .property : app.type.item.property.list
   .caller : app.call
   .errors : list<error>
   .diffs : list<clr>

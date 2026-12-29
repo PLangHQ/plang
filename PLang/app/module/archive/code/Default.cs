@@ -22,18 +22,17 @@ public class Default : IArchive
         var packing = await action.Value.Peek().Get(context) ?? action.Value;
         var value = await packing.Value();
         if (!packing.Success) return packing;
-        var to = action.To == null || !action.To.IsInitialized ? null : await action.To.Value();
-        if (action.To != null && action.To.IsInitialized && !action.To.Success) return action.To;
+        var to = await action.To.Value();
         if (to != null && to is not File)
             return context.Error(new global::app.error.ServiceError($"{to} is no file on this machine: an archive is packed to a file", "PackNeedsFile", 400));
         var setting = await context.Setting.Get<global::app.module.archive.setting.@this>();
-        var level = action.Level == null || !action.Level.IsInitialized ? setting.Level.Value : (await action.Level.Value())!.Value;
+        // none named, or an empty one, is the setting's
+        var level = (await action.Level.Value())?.Value ?? setting.Level.Value;
 
         // the format named, else the one the archive's path ends in, else gzip
-        var format = action.Format == null || !action.Format.IsInitialized ? null : (await action.Format.Value())?.Value;
-        if (action.Format != null && action.Format.IsInitialized && !action.Format.Success) return action.Format;
-        format ??= (to is File at ? new Archive(at, null, context).Format : null)
-                   ?? (Format)context.App.type.list["archive"].kind["gzip"]!;
+        var format = (await action.Format.Value())?.Value
+                     ?? (to is File at ? new Archive(at, null, context).Format : null)
+                     ?? (Format)context.App.type.list["archive"].kind["gzip"]!;
 
         if (to == null)
         {
@@ -85,15 +84,12 @@ public class Default : IArchive
     {
         var context = action.Context;
         var archive = await action.Value.Value();
-        if (!action.Value.Success) return action.Value;
-        var into = action.Into == null || !action.Into.IsInitialized ? null : await action.Into.Value();
-        if (action.Into != null && action.Into.IsInitialized && !action.Into.Success) return action.Into;
+        var into = await action.Into.Value();
         if (into != null && into is not File)
             return context.Error(new global::app.error.ServiceError($"{into} is no folder on this machine: an archive unpacks into a folder", "UnpackNeedsFolder", 400));
-        var max = action.Max == null || !action.Max.IsInitialized ? (await context.Setting.Get<global::app.module.archive.setting.@this>()).Max : (await action.Max.Value())!;
-        if (action.Max != null && action.Max.IsInitialized && !action.Max.Success) return action.Max;
-        var named = action.Format == null || !action.Format.IsInitialized ? null : (await action.Format.Value())?.Value;
-        if (action.Format != null && action.Format.IsInitialized && !action.Format.Success) return action.Format;
+        // none named, or an empty one, is the setting's
+        var max = await action.Max.Value() ?? (await context.Setting.Get<global::app.module.archive.setting.@this>()).Max;
+        var named = (await action.Format.Value())?.Value;
 
         var (stream, refused) = await archive!.Open(context);
         if (stream == null) return refused!;

@@ -37,11 +37,13 @@ public class ArchiveActionTests : IDisposable
 
     private async Task<global::app.data.@this> Pack(global::app.data.@this value, string? format = null, string? to = null)
     {
+        // an option not given is as the action has it when it is left out
+        var left = new global::app.module.archive.pack(Ctx);
         var action = new global::app.module.archive.pack(Ctx)
         {
             Value = value,
-            Format = format == null ? null : Format(format),
-            To = to == null ? null : At(to),
+            Format = format == null ? left.Format : Format(format),
+            To = to == null ? left.To : At(to),
         };
         await action.Attach(null, Ctx);
         return await action.Start();
@@ -49,12 +51,13 @@ public class ArchiveActionTests : IDisposable
 
     private async Task<global::app.data.@this> Unpack(object archive, string? into = null, string? format = null, long? max = null)
     {
+        var left = new global::app.module.archive.unpack(Ctx);
         var action = new global::app.module.archive.unpack(Ctx)
         {
             Value = global::app.data.@this<Archive>.From(new global::app.data.@this("archive", archive, context: Ctx)),
-            Into = into == null ? null : At(into),
-            Format = format == null ? null : Format(format),
-            Max = max == null ? global::app.data.@this<global::app.type.item.size.@this>.Uninitialized("max", Ctx) : global::app.type.item.size.@this.Create(max.Value, Ctx),
+            Into = into == null ? left.Into : At(into),
+            Format = format == null ? left.Format : Format(format),
+            Max = max == null ? left.Max : global::app.type.item.size.@this.Create(max.Value, Ctx),
         };
         await action.Attach(null, Ctx);
         return await action.Start();
