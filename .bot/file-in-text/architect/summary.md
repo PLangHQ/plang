@@ -34,7 +34,7 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 10. **`exists` gives a refusal whole;** a check that couldn't be made is not a no. `file.exists` and a path's own truth answer no as before (backlog).
 11. **The one evaluator is `Evaluate(operator, left, right, context)`,** beside `Operands`; no operator is Left's own truth. `if`, `elseif`, `compare` and `assert.compare` ask it.
 
-12. **An image and a value nobody has read answer `exists` themselves too:** the image asks its path while it's unread; an unread value (a path inside a `.plang` file) answers as what it reads into. Without it the same question answers yes before a read and no after. Two overrides, no new member; to tell Ingi.
+12. **An image and a value nobody has read answer `exists` themselves too:** the image asks its path while it's unread; an unread value (a path inside a `.plang` file) answers as what it reads into. Without it the same question answers yes before a read and no after. json content says yes itself, unparsed: no json stands for a place. Three overrides, no new member; Ingi is told.
 13. **Row 2's `%t%` line goes from its two tests.** The plan speaks of the variable that is read. That a failed `set` leaves its own variable holding the failure is older than the branch (backlog).
 14. **`MadeOfNothingTests`' row `("directory", "/")` goes:** 8 turned it around, and `FolderIsItsPathTests` claims the new answer.
 15. **The core's surface is re-pinned** for `Exists` on `item` and its overrides (3, 12), for `directory` without `Listed`, `Open` and `Value` (2), and for the action `variable.defined` (6).

@@ -76,6 +76,11 @@ public class source : global::app.type.item.source
     public override System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
         => default;
 
+    /// <summary>json content is there: no json stands for a place, so there is nothing to parse.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => System.Threading.Tasks.Task.FromResult(context.Ok<global::app.type.item.@bool.@this>(true));
+
     protected internal override System.Threading.Tasks.ValueTask Write(Writer writer)
     {
         writer.Raw(Characters);
