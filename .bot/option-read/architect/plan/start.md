@@ -148,7 +148,7 @@ A filter that holds something empty still matches nothing (`on.error`, `Matches`
 
 `timer/end` looks with `Peek()` and reads instead. `timer/start` reads its name with `Name.Clr<string>("default")`, which goes past the typed `Value()`, so a setting for the name isn't seen when its variable is empty; it reads through `Value()` instead.
 
-Part 1 did five of the 19 already, since an empty option finds its setting only through `Value()`: `Parallel` in `goal/call` and `loop/foreach`, one `Ignore` in `on/error`, one `Default` in `variable/set`, `Sensitive` in `output/ask`. For the same reason these change too (the coder's count, by reading): `View.Option` (http's headers, a program's arguments and environment), `error.throw`'s `Message`, and `math`'s numbers (`Value<number>()`). None of them has a `[Default]`, so only a setting is missed today.
+Part 1 did five of the 19 already, since an empty option finds its setting only through `Value()`: `Parallel` in `goal/call` and `loop/foreach`, one `Ignore` in `on/error`, one `Default` in `variable/set`, `Sensitive` in `output/ask`. For the same reason these change too (the coder's count, by reading): `View.Option` (http's headers, a program's arguments and environment), `error.throw`'s `Message`, and `math`'s numbers (`Value<number>()`). None of them has a `[Default]`, so only a setting is missed today. Two more, from the review of part 1 (decision 39): `channel.set` builds its channel from the action's generated `Given()`, which keeps each option's `Peek()` and not what its read answered; and `on.cache` reads its key off a plain copy.
 
 **3. Read before acting.** A step that stops halfway has done half its work. Each action in the second table of `.bot/schema/coder/v1/late-options.md` reads all its options before it starts anything: `terminal.open`, `llm.query`, `output.ask`, `http.request`, `http.upload`, `http.download`, `on.error`, `on.cache`, `module.add`, `snapshot.resume`, `loop.foreach`, `list.add`.
 
@@ -191,6 +191,9 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 23 | 1 | an action's option whose variable is empty, read again in a retry | the action's own setting or default, never `on.error`'s | C# |
 | 24 | 1 | a run saved in a goal that stands under a clause's call, and goes on | the rest of the step runs once, and the next step runs | C# |
 | 25 | 1 | the callback of an `on.timeout` error, resumed | the action runs again, as today | C# |
+| 26 | 1 | the build's walk (`Parse`, `Check`, `Validate`, `Scope`, `Build`) over every action of the catalog, each option in turn `%unknown%`, a variable nothing has set | nothing is thrown. Red when any one of the quiet asks is taken back | C# |
+| 27 | 1 | an action C# put together with an empty `data<T>`, and a setting for it that can't be read | the read answers nothing and says why, never the default | C# |
+| 28 | 2 | `channel.set` with an empty `%buffer%` and a setting for it; `on.cache` with an empty key, with a setting and with none | the channel has the setting's; the setting's key; `CacheKeyEmpty` as today | C# |
 
 **Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today. 16 and 17 are red on runtime2, by reading; 18 is red on 31ef8dc6d. 22 is red until the clause has its call. 20 and 21 are red with `call.Current.Action` and no call for the clause; 23 is red when a retry runs in the clause's call.
 
