@@ -1,0 +1,28 @@
+{
+  "branch": "no-reflection",
+  "sessions": [
+    {
+      "id": "3b7c2f0e-9a41-4d6e-8c15-7f2a1b9d4e60",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T01:00:00Z",
+      "timestamp_end": "2026-12-29T01:40:00Z",
+      "intent": "Write the no-reflection plan's C# tests (rows 1, 3-9)",
+      "before": { "assumptions": "Rows other than 3 and 9 are green today", "risk": "Row 6's binding was read, not run" },
+      "plan": ".bot/no-reflection/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs",
+            "PLang.Tests/Generator/Generator/Matrix/Snapshot/BoundCacheTests.cs",
+            "PLang.Tests/Types/App/TypedReturnsTests/LibraryOptionTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Row 6 is red: a single on.event holding on.cache never stores"
+        }
+      ],
+      "after": { "status": "done", "health": "rows 3, 6, 9 red; rest green", "notes": "timestamps approximate" }
+    }
+  ]
+}
