@@ -1,6 +1,6 @@
 ---
 name: workflow-start-the-next-bot
-description: "How the architect gets the next bot started on planghost, one at a time or the whole line as a chain, without asking Ingi each time (Ingi, 2026-12-29)"
+description: "How the architect starts the bots on planghost without asking Ingi; after the test designer the whole line runs in one go as a chain (Ingi, 2026-12-29)"
 metadata:
   node_type: memory
   type: feedback
@@ -16,16 +16,17 @@ I can't start a container: a bot's container has no `pipeline`, and its `podman`
 
 **The brief comes first, always:** `.bot/<branch>/architect/plan/brief-<role>.md`: what to read, what to do, what to leave, what is known to be hard, and what to send me when it's done. Commit and push. Example: db-stage1's `brief-tests.md`.
 
-**Two ways,** and the choice is made before the coder is opened: a role opened with `open` can't be run by the chain on that branch later (`host`, 2026-12-29).
+**All in one go is the way** (Ingi, 2026-12-29: "I think just all in one go. I don't really need to see them. They don't have to have remote control. They report back to you"). I had suggested one at a time for a branch where each stage stands on the last; Ingi chose this for that branch too.
 
-1. **One at a time** (`pipeline open <branch> <role>`), where each bot reports to me and Ingi can see it in Remote Control. For the test designer always, and for a branch worked the heavier way, where the next bot stands on the last one's work.
-   - Look in ListAgents for `ph-<role>-<branch>`. The sessions with a bare name (`coder`, `security` …) are others, on another machine: never give them the branch's work unless Ingi says so.
-   - Not there: ask `me`, in one message, for one container: the role, the branch, Remote Control on. Ask one session, not `host` as well.
-   - When it's up, send it: "Read .bot/<branch>/architect/plan/brief-<role>.md on branch <branch> and do what it says", and ask for a one-line answer. It can take a moment to show in ListAgents. Don't tell Ingi it's running before it has answered.
-   - When it reports: pull, check its work against the plan and the code, send back what has to be fixed, then start the next one. Ask `me` to stop the container that is done (15 GiB of memory in all, and an open container keeps the branch's pod from closing).
-2. **The chain,** for a small branch worked the lighter way: `pipeline chain [--builder] [--review "a b"|--quick] <branch> "task"`. It runs coder → [builder] → codeanalyzer → security → auditor → tester → docs with nobody in them, sends work back when a review fails (at most 5 rounds, 360 minutes), and says where it is in `pipeline status`. Ask `me` once: the branch, whether the builder is needed, which reviews, and the brief's path. **I commit nothing on the branch while it runs.** I read the work when it's through.
+1. **The test designer first,** opened by itself (`pipeline open <branch> test-designer`), since the chain doesn't run it. I send it "Read .bot/<branch>/architect/plan/brief-tests.md on branch <branch> and do what it says", ask for a one-line answer, and don't tell Ingi it's running before it has answered. When it reports, I check the tests against the plan.
+2. **Then the chain,** asked of `me` once: `pipeline chain [--builder] [--review "a b"|--quick] <branch> "task"`: the branch, whether the builder is needed, which reviews, and the brief's path. It runs coder → [builder] → codeanalyzer → security → auditor → tester → docs with nobody in them, sends work back when a review fails (at most 5 rounds, 360 minutes), and says where it is in `pipeline status`.
+   - **I commit nothing on the branch while it runs.**
+   - Security and the auditor only where the branch asks for them ([[feedback-keep-the-line-quick]]).
+   - A branch in stages: one chain for each stage, with its reviews, so a stage is reviewed before the next one is built on it. Say in the request that the branch isn't finished, so nothing is merged after a stage.
+   - A role opened with `open` can't be run by the chain on that branch later (`host`, 2026-12-29), so never open the coder or a reviewer.
+3. **When it's through:** pull, read the work against the plan and the code, then the next stage or the merge. Ingi gets a line or two.
 
-**The order one at a time:** test-designer → coder → builder (when there are goals to build) → codeanalyzer → tester → security → auditor → docs, which merges. Security and the auditor only where the branch asks for them ([[feedback-keep-the-line-quick]]).
+The sessions with a bare name (`coder`, `security` …) are others, on another machine: never give them the branch's work unless Ingi says so.
 
 **When the branch is done:** `pipeline down <branch>` (`me`) takes it all away and archives history and memory. It refuses when work isn't saved.
 
