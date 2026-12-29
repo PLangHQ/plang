@@ -44,11 +44,7 @@ Part2A
 - call /plan/equal-and-empty/module/on/error/AKeyInAnotherCase
 
 / Part2B: one assert
-/ at least, at most
-/ starts with, ends with, is in, is a number
-/ "assert %x% is empty" and "is not empty" answer as an if does, for "" and for no value
-/ an assert that doesn't hold stops, and shows both sides and its own message
-/ "assert %path% exists" is the path's own truth
+- call Part2B
 
 / Part3: tests for the modules that have none
 / a program is started, written to, waited for and stopped
@@ -58,6 +54,18 @@ Part2A
 / a request, a download and an upload to a server on this machine
 / screen, window and browser: named here once it's known which of their actions can run without a screen
 - call Part3
+
+Part2B
+/ at least, at most
+- call /plan/equal-and-empty/module/assert/AtLeastAndAtMost
+/ starts with, ends with, is in, is a number
+- call /plan/equal-and-empty/module/assert/StartsEndsIsInAndIsANumber
+/ "assert %x% is empty" and "is not empty" answer as an if does, for "" and for no value
+- call /plan/equal-and-empty/module/assert/IsEmptyAnswersAsAnIfDoes
+/ an assert that doesn't hold stops, and shows both sides and its own message
+- call /plan/equal-and-empty/module/assert/AnAssertThatDoesNotHoldStops
+/ "assert %path% exists" is the path's own truth
+- call /plan/equal-and-empty/module/assert/APathsOwnTruth
 
 Part3
 / a request to a server on this machine is answered

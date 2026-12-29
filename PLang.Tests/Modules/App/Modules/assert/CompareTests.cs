@@ -1,0 +1,120 @@
+using app.error;
+using Operator = global::app.data.Operator;
+
+namespace PLang.Tests.App.actions.assert;
+
+/// <summary>
+/// One assert: <c>assert.compare(Left, Operator, Right, Message)</c>, with the operators <c>if</c> has, so the two can't
+/// answer differently.
+/// </summary>
+public class CompareTests
+{
+    private static global::app.@this App() => global::PLang.Tests.Parent.App(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+        "plang-compare-" + System.Guid.NewGuid().ToString("N")[..8])).Testing();
+
+    // Each operator with operands it holds of and operands it doesn't, as formal's properties; an operator asked of
+    // Left alone has no Right.
+    private static readonly (string Operator, string Left, string? Right, bool Holds)[] Rows =
+    [
+        ("==", "5", "5", true), ("==", "5", "6", false),
+        ("!=", "5", "6", true), ("!=", "5", "5", false),
+        (">", "6", "5", true), (">", "5", "5", false),
+        ("<", "4", "5", true), ("<", "5", "5", false),
+        (">=", "5", "5", true), (">=", "-1", "0", false),
+        ("<=", "5", "5", true), ("<=", "6", "5", false),
+        ("contains", "[1, 2]", "2", true), ("contains", "\"abc\"", "\"z\"", false),
+        ("notcontains", "\"abc\"", "\"z\"", true), ("notcontains", "[1, 2]", "2", false),
+        ("startswith", "\"Ada\"", "\"A\"", true), ("startswith", "\"Ada\"", "\"d\"", false),
+        ("notstartswith", "\"Ada\"", "\"d\"", true), ("notstartswith", "\"Ada\"", "\"A\"", false),
+        ("endswith", "\"Ada\"", "\"a\"", true), ("endswith", "\"Ada\"", "\"d\"", false),
+        ("notendswith", "\"Ada\"", "\"d\"", true), ("notendswith", "\"Ada\"", "\"a\"", false),
+        ("in", "2", "[1, 2]", true), ("in", "3", "[1, 2]", false),
+        ("notin", "3", "[1, 2]", true), ("notin", "2", "[1, 2]", false),
+        ("isempty", "\"\"", null, true), ("isempty", "0", null, false),
+        ("isnotempty", "0", null, true), ("isnotempty", "[]", null, false),
+        ("is", "5", "\"number\"", true), ("is", "\"abc\"", "\"number\"", false),
+        ("isnot", "\"abc\"", "\"number\"", true), ("isnot", "5", "\"number\"", false),
+        ("and", "true", "true", true), ("and", "true", "false", false),
+        ("or", "false", "true", true), ("or", "false", "false", false),
+    ];
+
+    public static IEnumerable<int> Row() => Enumerable.Range(0, Rows.Length);
+
+    [Test]
+    [MethodDataSource(nameof(Row))]
+    public async Task AnAssert_AnswersAsAnIfDoes(int row)
+    {
+        var (op, left, right, holds) = Rows[row];
+        var properties = $"Left={left}, Operator=\"{op}\"" + (right == null ? "" : $", Right={right}");
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+
+        var asked = await (await context.Action($"condition.if({properties})")).Start(context);
+        await asked.IsSuccess();
+        await Assert.That((await asked.Value())?.ToString()).IsEqualTo(holds ? "true" : "false").Because(properties);
+
+        var asserted = await (await context.Action($"assert.compare({properties})")).Start(context);
+        if (holds) await asserted.IsSuccess();
+        else
+        {
+            await asserted.IsFailure();
+            await Assert.That(asserted.Error).IsTypeOf<AssertionError>().Because(properties);
+        }
+    }
+
+    [Test]
+    public async Task EveryOperator_HasARowThatHoldsAndOneThatDoesNot()
+    {
+        foreach (var op in Operator.Choices(null))
+        {
+            await Assert.That(Rows.Any(row => row.Operator == op && row.Holds)).IsTrue().Because(op);
+            await Assert.That(Rows.Any(row => row.Operator == op && !row.Holds)).IsTrue().Because(op);
+        }
+    }
+
+    // --- an assert of a value written in the step checks nothing: the build refuses it ---
+
+    [Test]
+    [Arguments("assert.compare(Left=true)")]
+    [Arguments("assert.compare(Left=\"x\", Operator=\"isempty\")")]
+    [Arguments("assert.compare(Left=\"x\", Operator=\"isnotempty\")")]
+    public async Task AnAssertOfAValueWrittenInTheStep_IsRefusedByTheBuild(string formal)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+
+        var refused = await (await context.Action(formal)).Build(context);
+
+        await Assert.That(refused).IsNotNull();
+        await Assert.That(refused!.list.Select(cause => cause.Key)).Contains("AssertUnvarying");
+    }
+
+    [Test]
+    [Arguments("assert.compare(Left=%x%)")]
+    [Arguments("assert.compare(Left=%x%, Operator=\"isempty\")")]
+    [Arguments("assert.compare(Left=%x%, Operator=\"==\", Right=5)")]
+    [Arguments("assert.compare(Left=5, Operator=\"==\", Right=%x%)")]
+    public async Task AnAssertOfAVariable_Builds(string formal)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+
+        var refused = await (await context.Action(formal)).Build(context);
+
+        await Assert.That(refused).IsNull().Because(refused?.Message ?? "");
+    }
+
+    // --- one action for comparing ---
+
+    [Test]
+    public async Task TheAssertModule_HasCompare_AndNoneOfTheTen()
+    {
+        await using var app = App();
+        var assert = app.Module("assert");
+
+        await Assert.That(assert["compare"]).IsNotNull();
+        foreach (var action in (string[])["equals", "notEquals", "greaterThan", "lessThan", "contains", "notContains",
+                     "isTrue", "isFalse", "isNull", "isNotNull"])
+            await Assert.That(assert[action]).IsNull().Because($"assert.{action}");
+    }
+}
