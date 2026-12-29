@@ -22,5 +22,8 @@ public partial class If : IContext, IStep
     /// <summary>Evaluate-only: the evaluator's plang bool is the answer, as it is — the operator decided
     /// it, or Left's own truth (the value answers for itself); a negative question is its operator's. The
     /// chain — which branch fires, running its Child, skipping the rest — is <c>action.list.Start</c>'s.</summary>
-    public Task<data.@this<global::app.type.item.@bool.@this>> Start() => Evaluator.Evaluate(this);
+    public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
+    {
+        return await Evaluator.Evaluate(Operator, Left, Right, Context);
+    }
 }
