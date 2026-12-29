@@ -120,6 +120,8 @@ A filter that holds something empty still matches nothing (`on.error`, `Matches`
 
 `timer/end` looks with `Peek()` and reads instead. `timer/start` reads its name with `Name.Clr<string>("default")`, which goes past the typed `Value()`, so a setting for the name isn't seen when its variable is empty; it reads through `Value()` instead.
 
+Part 1 did five of the 19 already, since an empty option finds its setting only through `Value()`: `Parallel` in `goal/call` and `loop/foreach`, one `Ignore` in `on/error`, one `Default` in `variable/set`, `Sensitive` in `output/ask`. For the same reason these change too (the coder's count, by reading): `View.Option` (http's headers, a program's arguments and environment), `error.throw`'s `Message`, and `math`'s numbers (`Value<number>()`). None of them has a `[Default]`, so only a setting is missed today.
+
 **3. Read before acting.** A step that stops halfway has done half its work. Each action in the second table of `.bot/schema/coder/v1/late-options.md` reads all its options before it starts anything: `terminal.open`, `llm.query`, `output.ask`, `http.request`, `http.upload`, `http.download`, `on.error`, `on.cache`, `module.add`, `snapshot.resume`, `loop.foreach`, `list.add`.
 
 ## What goes
