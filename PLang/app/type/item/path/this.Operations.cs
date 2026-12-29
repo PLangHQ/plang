@@ -87,7 +87,7 @@ public abstract partial class @this
     internal abstract Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context);
     /// <summary>Whether something is at this location, as its asker may see: through the gate — a refusal is the
     /// answer as it is; nothing there is false.</summary>
-    [LlmBuilder] public abstract Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context);
+    [LlmBuilder] public abstract override Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context);
     public abstract Task<data.@this<StatInfo>> Stat(actor.context.@this context);
 
     // Writes return the path itself wrapped — caller can chain or read .Exists.

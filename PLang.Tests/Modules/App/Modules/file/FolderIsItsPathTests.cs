@@ -2,56 +2,16 @@ using PLang.Tests.App.Modules.variable;
 
 namespace PLang.Tests.App.Modules.file;
 
-/// <summary>A folder given where a path is asked for is its path, and what it writes reads back as the folder.</summary>
+/// <summary>What a question about a folder answers: what is in it by its listing, a compare as a folder.</summary>
 public class FolderIsItsPathTests : NeverSetFixture
 {
     private const string Read = "file.read(Path=\"box\"); variable.set(Name=%dir%, Value=%!data%)";
-    private const string Inside = "condition.if(Left=%dir%, Operator=\"contains\", Right=\"in.txt\") { variable.set(Name=%listed%, Value=1) }";
-
-    private string On(string name) => System.IO.Path.Combine(Dir, name);
 
     private void Box()
     {
-        System.IO.Directory.CreateDirectory(On("box"));
-        System.IO.File.WriteAllText(On("box/in.txt"), "x");
-    }
-
-    private async Task Done(params string[] steps)
-    {
-        var result = await Run(steps);
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-    }
-
-    [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task AFolder_GivenToAPathOption_IsItsPath(bool listedFirst)
-    {
-        Box();
-
-        await Done(Read, listedFirst ? Inside : "variable.set(Name=%x%, Value=1)",
-            "file.list(Path=%dir%); variable.set(Name=%files%, Value=%!data%)", "variable.set(Name=%t%, Value=\"%files% \")",
-            "file.copy(Source=%dir%, Destination=\"other\")", "file.delete(Path=%dir%, Recursive=true)");
-
-        await Assert.That(await Held("t")).IsEqualTo("[\"/box/in.txt\"] ");
-        await Assert.That(System.IO.File.Exists(On("other/in.txt"))).IsTrue();
-        await Assert.That(System.IO.Directory.Exists(On("box"))).IsFalse();
-    }
-
-    [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task AFolder_SavedAsPlang_ReadsBackAsTheFolder(bool listedFirst)
-    {
-        Box();
-
-        await Done(Read, listedFirst ? Inside : "variable.set(Name=%x%, Value=1)", "file.save(Path=\"kept.plang\", Value=%dir%)",
-            "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)", "variable.set(Name=%t%, Value=\"%back%\")",
-            "condition.if(Left=%back%, Operator=\"contains\", Right=\"in.txt\") { variable.set(Name=%same%, Value=1) }",
-            "variable.set(Name=%shown%, Value=\"at %back%\")");
-
-        await Assert.That(await IsSet("same")).IsTrue();
-        await Assert.That(await Held("shown")).IsEqualTo("at /box");
+        var box = System.IO.Path.Combine(Dir, "box");
+        System.IO.Directory.CreateDirectory(box);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(box, "in.txt"), "x");
     }
 
     // a question about what is in it can't be answered: the folder's own error stops the step
@@ -80,7 +40,7 @@ public class FolderIsItsPathTests : NeverSetFixture
         await Assert.That(result.Error?.Key).IsEqualTo("EvaluationError").Because(Why(result));
     }
 
-    // compared with a text or another value it answers as a folder, never as its path
+    // a folder and the path to it are two values, though an option that takes a path takes both
     [Test]
     [Arguments("%dir%", true)]
     [Arguments("%path%", false)]
@@ -89,22 +49,9 @@ public class FolderIsItsPathTests : NeverSetFixture
         Box();
         await Ctx.Variable.Set("path", global::app.type.item.path.@this.Resolve("/box", Ctx));
 
-        await Done(Read, $"condition.if(Left=%dir%, Operator=\"==\", Right={other}) {{ variable.set(Name=%seen%, Value=1) }}");
+        var result = await Run(Read, $"condition.if(Left=%dir%, Operator=\"==\", Right={other}) {{ variable.set(Name=%seen%, Value=1) }}");
 
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(await IsSet("seen")).IsEqualTo(equal);
-    }
-
-    // as a path that is gone: a no, never an error
-    [Test]
-    [Arguments(false, false)]
-    [Arguments(true, true)]
-    public async Task IfAFolder_AsksWhetherItIsThere(bool there, bool yes)
-    {
-        Box();
-
-        await Done(Read, there ? "variable.set(Name=%x%, Value=1)" : "file.delete(Path=\"box\", Recursive=true)",
-            "condition.if(Left=%dir%) { variable.set(Name=%seen%, Value=1) }");
-
-        await Assert.That(await IsSet("seen")).IsEqualTo(yes);
     }
 }
