@@ -256,6 +256,39 @@
         "health": "gate on b566e0ab5: no new red; 146 red of 12,097 C#, 145 of them stubs of runs 2 and 3",
         "notes": "what a row not read yet needs from list is in summary.md"
       }
+    },
+    {
+      "id": "7b0f2a4e-5c1d-4e86-9a3f-2d8b6c1e9f40",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T19:56:00Z",
+      "intent": "Run 1 of stage 1: build ACsvToo.test.goal and teach table's own members if the writer doesn't know them.",
+      "before": {
+        "assumptions": "the coder's table type answers what the test reads; only teaching and .pr files are mine",
+        "risk": "the writer may write .count where !count is meant, or not know !column.list"
+      },
+      "plan": ".bot/db-stage1/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["test/plan/db/app/type/table/.build/acsvtoo.test.pr"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Built by the builder, right on the first uncached answer; the test passes."
+        },
+        {
+          "paths": [".bot/db-stage1/builder/summary.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "No teaching added: a table's description never reaches the writer's prompt. A step asking for the column names in words builds wrong; left to the architect."
+        }
+      ],
+      "timestamp_end": "2026-12-29T20:01:30Z",
+      "after": {
+        "status": "builder's part of run 1 done",
+        "health": "ACsvToo and ReadIntoIsATable pass; no full run (only a .pr and .bot changed)",
+        "notes": "the writer doesn't know !column when a step says it in words"
+      }
     }
   ]
 }
