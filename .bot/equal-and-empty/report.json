@@ -19,6 +19,46 @@
         }
       ],
       "after": { "status": "done", "health": "16 red, 6 green", "notes": "timestamps approximate" }
+    },
+    {
+      "id": "0b1b2bf6-b78e-41b3-8070-fd3ed480adfd",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T03:00:00Z",
+      "timestamp_end": "2026-12-29T12:58:44Z",
+      "intent": "Build part 1: \\% is a plain %, read where \\n is",
+      "before": { "assumptions": "Each value reads its own \\%; nothing is added to the locked core", "risk": "A list where one text is plain and another holds a variable" },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/item/variable/parser/this.cs", "PLang/app/type/item/text/this.cs", "PLang/app/type/item/kind/json/source.cs", "PLang/app/type/item/serializer/json.cs", "PLang/app/goal/step/action/formal/reader.cs", "PLang/app/goal/step/action/formal/writer.cs", "PLang/app/type/item/wire/text.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the whole value decides whether its texts are plain; an IsTemplate on item was turned down by Ingi"
+        },
+        {
+          "paths": ["PLang/app/goal/step/this.Validate.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "quoted texts are judged as they are meant; a doubled backslash is refused"
+        },
+        {
+          "paths": ["PLang/app/type/item/content/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a file marked a template writes what it is filled in to; csv and html can't be, tried in source.Value and taken out"
+        },
+        {
+          "paths": ["PLang.Tests/Wire/App/Surface/surface_golden.txt"],
+          "type": "decision",
+          "category": "test",
+          "confidence": "high",
+          "context": "one line, decision 28"
+        }
+      ],
+      "after": { "status": "part 1 done, awaiting review", "health": "C# 11598, 1 known red; plang 492 pass, 1 skipped; live llm 13 of 13", "notes": "timestamp_start approximate" }
     }
   ]
 }
