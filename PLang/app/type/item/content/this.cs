@@ -224,11 +224,15 @@ public abstract class @this : global::app.type.item.@this
         if (Type.Template != null && Plain == null && Bytes.AsSpan().Contains((byte)'%'))
         {
             var read = await Decoded(writer.Context);
-            // one that holds variables is the view's to write, by the variables of who writes it; any other is its value
-            var value = read.Peek().HasVariable ? read.Peek() : await read.Value();
             if (!read.Success) throw new global::app.error.AppException(read.Error!);
-            await writer.View.Write(value, writer);
-            return;
+            if (read.Peek().Peek() is not byte[])
+            {
+                // one that holds variables is the view's to write, by the variables of who writes it; any other is its value
+                var value = read.Peek().HasVariable ? read.Peek() : await read.Value();
+                if (!read.Success) throw new global::app.error.AppException(read.Error!);
+                await writer.View.Write(value, writer);
+                return;
+            }
         }
         var format = _format ?? Type.kind;
         await format.Make(Bytes, writer.Context.App.type.list.Of(format, writer.Context), Path).Output(writer);

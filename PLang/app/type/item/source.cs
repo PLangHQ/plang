@@ -179,15 +179,17 @@ public class source : @this
         try
         {
             // A partial template is a text's to render, as Output hands it to one: the text fills the
-            // variables this source holds, and this type makes itself from the text it renders to (a path
-            // from its text, as from any text). What a variable held is filled once, never read as a template. Where a
-            // text is declared, whatever the template renders to that is no text goes on as it is, whatever its type: the
-            // one such answer a render gives is a secret, when one is written into it. No text is made of it.
+            // variables this source holds, and what it renders to are this source's characters, read as any source of
+            // this type is (a path, a csv's table). They carry no mark: what a variable held is filled once, never read as
+            // a template. Where a text is declared, whatever the template renders to that is no text goes on as it is,
+            // whatever its type: the one such answer a render gives is a secret, when one is written into it. No text is
+            // made of it.
             if (Text(asking) is { } template)
             {
                 var rendered = await template.Value(data);
-                var value = Type.ClrType == typeof(global::app.type.item.text.@this) && rendered is not global::app.type.item.text.@this
-                    ? rendered : Type.Make(rendered, asking);
+                var type = new global::app.type.@this(Type.Family, Type.kind.IsEmpty ? null : Type.kind, Type.Strict, null) { Schema = Type.Schema };
+                var value = rendered is global::app.type.item.text.@this text ? type.kind.Make(text.ToString(), type, _origin, format: _format)
+                    : Type.ClrType == typeof(global::app.type.item.text.@this) ? rendered : Type.Make(rendered, asking);
                 value.history.Add(this);
                 return await value.Value(data);
             }

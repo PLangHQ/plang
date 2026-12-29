@@ -46,6 +46,7 @@ public class PlainPercentPlaceTests : NeverSetFixture
     [Arguments("t.json", @"{ ""k"": ""%name%"" }", @"{""k"":""Anna""}")]
     [Arguments("t.json", @"{ ""k"": 1 }", @"{ ""k"": 1 }")]
     [Arguments("t.md", "# %name%", "# Anna")]    [Arguments("t.xml", "<a>%name%</a>", "<a>Anna</a>")]
+    [Arguments("t.html", @"<b style=""width:50\%"">%name%</b>", @"<b style=""width:50%"">Anna</b>")]
     public async Task ATemplateFile_WrittenOutOrSaved_IsItsTextFilledIn(string name, string content, string filled)
     {
         System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, name), content);
@@ -58,6 +59,38 @@ public class PlainPercentPlaceTests : NeverSetFixture
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(Output.TrimEnd()).IsEqualTo(filled);
         await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(Dir, "other.txt")).TrimEnd()).IsEqualTo(filled);
+    }
+
+    // what a variable held is no template: its own %other% stays
+    [Test]
+    [Arguments("t.csv", "a,b\n%name%,50\\%", "rows: %x.rows%", @"rows: [{""a"":""%other%"",""b"":""50%""}]")]
+    [Arguments("t.html", @"<b style=""width:50\%"">%name%</b>", "%x%", @"<b style=""width:50%"">%other%</b>")]
+    [Arguments("t.xml", "<a>%name%</a>", "%x%", "<a>%other%</a>")]
+    [Arguments("t.txt", "Hi %name%", "%x%", "Hi %other%")]
+    public async Task ATemplateFile_Used_IsReadFromItsTextFilledIn(string name, string content, string use, string expected)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, name), content);
+
+        var result = await Run("variable.set(Name=%other%, Value=\"no\")", "variable.set(Name=%name%, Value=\"\\%other\\%\")",
+            $"file.read(Path=\"{name}\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)", $"variable.set(Name=%y%, Value=\"{use}\")");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("y")).IsEqualTo(expected);
+    }
+
+    // a csv filled in is its table, and a table is written out as its rows
+    [Test]
+    public async Task ATemplateCsv_WrittenOut_IsItsRowsFilledIn()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "t.csv"), "a,b\n%name%,2");
+        Listen();
+
+        var result = await Run("variable.set(Name=%name%, Value=\"Anna\")",
+            "file.read(Path=\"t.csv\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)",
+            "output.write(Data=%x%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output.TrimEnd()).IsEqualTo(@"[{""a"":""Anna"",""b"":""2""}]");
     }
 
     [Test]
@@ -73,16 +106,19 @@ public class PlainPercentPlaceTests : NeverSetFixture
 
     // bytes that are no text hold nothing to fill in, whatever their characters
     [Test]
-    public async Task ATemplateFileOfBytes_StaysItsBytes()
+    [Arguments("zip")]
+    [Arguments("xlsx")]
+    [Arguments("png")]
+    public async Task ATemplateFileOfBytes_StaysItsBytes(string extension)
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(@"PK %name% \%");
-        System.IO.File.WriteAllBytes(System.IO.Path.Combine(Dir, "t.zip"), bytes);
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(Dir, "t." + extension), bytes);
 
         var result = await Run("variable.set(Name=%name%, Value=\"Anna\")",
-            "file.read(Path=\"t.zip\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)", "file.save(Path=\"other.zip\", Value=%x%)");
+            $"file.read(Path=\"t.{extension}\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)", $"file.save(Path=\"other.{extension}\", Value=%x%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Dir, "other.zip"))).IsEquivalentTo(bytes);
+        await Assert.That(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Dir, "other." + extension))).IsEquivalentTo(bytes);
     }
 
     // a dump shows where the file is, and reads nothing
