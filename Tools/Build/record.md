@@ -1203,3 +1203,10 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/module/file/save/AReadImageIsKept.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/module/file/save/AReadJsonFileIsKept.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/module/file/save/AReadTextFileIsKept.test.goal | 7 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/kind-is-type/app/type/ShortNameFindsTheType.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/channel/set/TheErrorChannelGetsTheFailure.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/channel/set/WhatIsWrittenComesIn.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/delete/AMissingFileIsIgnored.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AnEventBeforeASaveDoesNotChangeWhatIsSaved.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
