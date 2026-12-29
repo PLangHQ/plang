@@ -162,6 +162,8 @@ Part 1 did five of the 19 already, since an empty option finds its setting only 
 | `output.ask` Variable | asks first | read before anyone is asked (stage 3) |
 | the channel of `output.write` and its like, read by the generated code | "Channel 'null' not found" | the read's error. An empty one is the output channel, as when the step names none |
 
+**An empty option with no setting and no default** is as one the step left out. Three stay refused with `ValueRequired`, as on runtime2, since leaving them out decides whose rights run, what is allowed or how a signature is judged: `Actor`, `permission.give` Verbs, `file.read` Signature (decision 56).
+
 **3. Read before acting.** A step that stops halfway has done half its work. Each action in the second table of `.bot/schema/coder/v1/late-options.md` reads all its options before it starts anything: `terminal.open`, `llm.query`, `output.ask`, `http.request`, `http.upload`, `http.download`, `on.error`, `on.cache`, `module.add`, `snapshot.resume`, `loop.foreach`, `list.add`.
 
 ## What goes
@@ -188,7 +190,7 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 8 | 1 | an old `.pr` with an option of another type | "rebuild the goal", as today | C# |
 | 9 | 1 | an http error on a url with a secret | shows `****` | C# |
 | 10 | 2 | every option of every action, given something its type can't read | the step stops with that error, or the row says why not. Walked over the catalog, so a new action is in it from its first day | C# |
-| 11 | 2 | each action of stage 3, its last option unreadable | nothing was started: no process, no request, no question to the person | C# |
+| 11 | 2 | each action of stage 3, its last option unreadable | nothing was started: no process, no request, no question `output.ask` asks, and for `http.request` and `http.upload` no question about the file they send (decision 58) | C# |
 | 12 | 1 | what stops and what the app does where no action is around: its start, an event, a task in the background | the error is said; the app doesn't end in silence | C# |
 | 13 | 1 | a `before` event reads `%!data%` of a step with one option that can't be read | the others are there; only a read of that one fails | C# |
 | 14 | 1 | an option naming a file the app has to ask the person about | the question goes out, and the answer lets the step go on, as today | C# |
