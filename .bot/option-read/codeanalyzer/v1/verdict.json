@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "3bc7b62742382bc7786acee41558c8707856038d",
+  "summary": "Behaviour is as planned. One blocking finding: the build walk's quiet asks (Given on variable.set Default, file.read Type) are guarded by no test, so reverting them leaves the full C# sweep green. A plain data<T> answers the default with the setting's error still on it (not blocking, not reachable from a .goal by reading). Bench: the branch adds nothing."
+}
