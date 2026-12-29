@@ -12,8 +12,6 @@ namespace app.type.item.path;
 [global::app.Attributes.PlangType("path"), global::app.Attributes.Kinds]
 public abstract partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
-    /// <summary>Catalog example — read via reflection by the schema builder.</summary>
-
     /// <summary>
     /// Scheme name for this path (e.g. "file", "http", "https"). Subclasses
     /// implement. Used by Permission canonical-form and diagnostic surfaces.
