@@ -4,10 +4,10 @@
 Start
 - goal.call(Name="Slow", Parallel=true); variable.set(Name=%task%, Value=%!data%)
 - variable.set(Name=%order%, Value="caller")
-- assert.equals(Expected="task", Actual=%task!type.name%, Message="a call in parallel answers a task")
+- assert.compare(Left=%task!type.name%, Operator="==", Right="task", Message="a call in parallel answers a task")
 - task.wait(Task=%task%); variable.set(Name=%result%, Value=%!data%)
-- assert.equals(Expected="caller,task", Actual=%result%, Message="the next step ran before the called goal read %order%")
-- assert.equals(Expected="caller", Actual=%order%, Message="what the task wrote stayed in it")
+- assert.compare(Left=%result%, Operator="==", Right="caller,task", Message="the next step ran before the called goal read %order%")
+- assert.compare(Left=%order%, Operator="==", Right="caller", Message="what the task wrote stayed in it")
 
 Slow
 - timer.sleep(Duration="1s")
