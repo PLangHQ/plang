@@ -16,6 +16,8 @@ public class PlainPercentTests : NeverSetFixture
     [Arguments(@"\%apple\%", "")]
     [Arguments(@"\% off", "")]
     [Arguments(@"50\%", "")]
+    // nor does \% close one
+    [Arguments(@"20%off\%", "")]
     // an even number: the % is as usual
     [Arguments(@"\\%a%", "%a%")]
     [Arguments(@"\%a% %b%", "%b%")]
@@ -40,6 +42,38 @@ public class PlainPercentTests : NeverSetFixture
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(await Held("x")).IsEqualTo("%name% Anna");
+    }
+
+    [Test]
+    public async Task APercentThatWouldCloseAVariable_IsAPlainPercent()
+    {
+        var result = await Run(@"variable.set(Name=%x%, Value=""20%off\%"")");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("x")).IsEqualTo("20%off%");
+    }
+
+    // a value another plang sent is not a template here, though it arrives marked as one: nothing from outside loses a \
+    [Test]
+    public async Task AMarkedValueFromAnotherPlang_IsKeptAsItCame()
+    {
+        App.TestSigning();
+        // what the other plang sends, signed: a text marked a template, written as it holds it
+        var marked = App.type.list[new global::app.type.@this("text",
+            template: new global::app.type.item.template.kind.plang.@this()), Ctx];
+        var sent = await (await App.Identity()).Sign(
+            new global::app.data.@this("x", new global::app.type.item.text.@this(@"100\% sure", marked), context: Ctx),
+            global::app.View.Store, null, null, Ctx);
+        using var wire = new System.IO.MemoryStream();
+        await (await App.type.list.Mime("application/plang").Encode(wire, sent, Ctx, global::app.View.Store)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(wire.ToArray())).Contains("\"template\":\"plang\"");
+
+        var arrived = await App.type.list.Mime("application/plang").Decode(wire.ToArray(), Ctx, global::app.View.Out);
+        await arrived.IsSuccess();
+        var value = await arrived.Value();
+
+        await arrived.IsSuccess();
+        await Assert.That(value!.ToString()).IsEqualTo(@"100\% sure");
     }
 
     // ---- formal ----
@@ -75,6 +109,8 @@ public class PlainPercentTests : NeverSetFixture
     [Test]
     [Arguments(@"set %like% = ""\%apple\%""", @"variable.set(Name=%like%, Value=""\%apple\%"")")]
     [Arguments(@"set %folder% = ""C:\\%name%""", @"variable.set(Name=%folder%, Value=""C:\\%name%"")")]
+    // the second %name% is the variable: the text between is judged by cutting there, not at the first
+    [Arguments(@"set %x% = ""\%name% %name%""", @"variable.set(Name=%x%, Value=""\%name% %name%"")")]
     public async Task ARightAnswer_IsNotComplainedAbout(string text, string answer)
     {
         var step = new global::app.goal.step.@this(App.type.list) { Text = text };
@@ -149,18 +185,20 @@ public class PlainPercentTests : NeverSetFixture
     }
 
     // in the file's bytes the \ is doubled, as json writes it; the text it holds is \%name%
+    // two \ in the file's bytes, then four
+    [Arguments(@"{""k"": ""\\%name%""}", "%name%")]
+    [Arguments(@"{""k"": ""\\\\%name%""}", @"\Anna")]
     [Test]
-    public async Task AJsonFileReadWithItsVariablesFilledIn_HasAPlainPercent()
+    public async Task AJsonFileReadWithItsVariablesFilledIn_CountsItsBackslashesAsJsonDoes(string content, string filled)
     {
-        Holds("t.json", "{\"k\": \"\\\\%name%\"}");
+        Holds("t.json", content);
         Listen();
 
         var result = await Run("variable.set(Name=%name%, Value=\"Anna\")",
-            "file.read(Path=\"t.json\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)", "output.write(Data=%x.k%)");
+            "file.read(Path=\"t.json\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)",
+            "variable.set(Name=%k%, Value=%x.k%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(Output).Contains("%name%");
-        await Assert.That(Output).DoesNotContain("\\");
-        await Assert.That(Output).DoesNotContain("Anna");
+        await Assert.That(await Held("k")).IsEqualTo(filled);
     }
 }
