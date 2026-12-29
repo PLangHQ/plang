@@ -49,6 +49,8 @@ step {{ s.Index }}: {% if s.Line.Indent > 0 %}{% for i in (1..s.Line.Indent) %} 
 {{ nl }}- {{ n }}: {{ about }}
 {%- if m.Notes -%}{%- assign notes = m.Notes | strip -%}{{ nl }}  notes: {{ notes }}{%- endif -%}
 {%- assign acts = m.Action | sort: "Name" -%}
+{%- comment %}assert is said with assert.compare: its older actions are not offered{% endcomment -%}
+{%- if n == "assert" -%}{%- assign acts = acts | where: "Name", "compare" -%}{%- endif -%}
 {%- for a in acts -%}
 {%- if a.Examples -%}
 {%- assign parts = "|" | append: a.Examples | split: "Step text: `" -%}
