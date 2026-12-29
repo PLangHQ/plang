@@ -1,0 +1,9 @@
+/ counting as the body of an "if": true counts, false doesn't
+CountingAsTheBodyOfAnIf
+- set %done% = true
+- set %skipped% = false
+- set %count% = 0
+- if %done%, set %count% = %count% + 1
+- assert %count% equals 1
+- if %skipped%, set %count% = %count% + 1
+- assert %count% equals 1
