@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %response% = 'just-the-value'",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "text"
               },
               "value": "just-the-value"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %response!cost% = 100",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -94,13 +89,6 @@
                 "name": "number"
               },
               "value": 100
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -119,22 +107,16 @@
       "index": 2,
       "text": "assert %response% equals 'just-the-value'",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "just-the-value"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -150,15 +132,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "just-the-value"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/data/VariableRendersValueOnly.test.goal",
-  "prPath": "/app/data/.build/variablerendersvalueonly.test.pr",
+  "file": "VariableRendersValueOnly.test.goal",
   "hash": "9d312a43a2a5947c840dbb9c32b9fd2b2d6219fce25af6111fc13fc6fc7e09a7"
 }

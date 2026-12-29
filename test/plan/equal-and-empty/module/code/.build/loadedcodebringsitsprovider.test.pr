@@ -101,7 +101,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses code.list, which the decider was not sure of (0.87)"
+          "message": "step 1 uses code.list, which the decider was not sure of (0.97)"
         }
       ]
     },
@@ -115,10 +115,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -136,7 +136,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },

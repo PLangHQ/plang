@@ -252,17 +252,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "each,each,one,"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -278,6 +271,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "each,each,one,"
             },
             {
               "name": "Message",
@@ -434,11 +442,12 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
+                  "name": "Value",
                   "type": {
-                    "name": "variable"
+                    "name": "text",
+                    "template": "plang"
                   },
-                  "value": "%ran%",
+                  "value": "%ran%one,",
                   "variable": [
                     {
                       "text": "%ran%",
@@ -451,12 +460,11 @@
                   ]
                 },
                 {
-                  "name": "Value",
+                  "name": "Name",
                   "type": {
-                    "name": "text",
-                    "template": "plang"
+                    "name": "variable"
                   },
-                  "value": "%ran%one,",
+                  "value": "%ran%",
                   "variable": [
                     {
                       "text": "%ran%",

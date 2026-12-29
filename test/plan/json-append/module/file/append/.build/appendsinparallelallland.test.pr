@@ -55,7 +55,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses on.error, which the decider was not sure of (0.78)"
+          "message": "step 0 uses on.error, which the decider was not sure of (0.73)"
         }
       ]
     },
@@ -113,7 +113,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses on.error, which the decider was not sure of (0.76)"
+          "message": "step 1 uses on.error, which the decider was not sure of (0.72)"
         }
       ]
     },
@@ -461,17 +461,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 200
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -490,6 +483,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 200
             }
           ]
         }
@@ -587,17 +595,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 200
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -616,6 +617,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 200
             }
           ]
         }

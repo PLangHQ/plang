@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call InnerWithFailingRecovery, on error set %outerCaught% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -91,15 +92,16 @@
       "index": 1,
       "text": "assert %outerCaught% is true, \"outer handler should have caught — recovery body must have re-thrown\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -115,6 +117,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -137,7 +154,8 @@
           "index": 0,
           "text": "throw error \"boom\", on error throw error \"recovery-failed\"",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -225,15 +243,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/callstack/HandledFlagFalseWhenRecoveryFails.test.goal",
-      "prPath": "/app/callstack/.build/handledflagfalsewhenrecoveryfails.test.pr",
       "hash": "9ca38c54f39cdda2f51d3162f0fad5792a1e4dc37df29e3af7e81ae3fefae32f"
     }
   ],
   "visibility": "Public",
-  "path": "/app/callstack/HandledFlagFalseWhenRecoveryFails.test.goal",
-  "prPath": "/app/callstack/.build/handledflagfalsewhenrecoveryfails.test.pr",
+  "file": "HandledFlagFalseWhenRecoveryFails.test.goal",
   "hash": "efe8e7c92d3dfa7886d9604bbf8e2a75cab98d678aaa42753538ea26488dd7f3"
 }

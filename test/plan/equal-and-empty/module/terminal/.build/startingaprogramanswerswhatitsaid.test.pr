@@ -108,10 +108,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -129,7 +129,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },

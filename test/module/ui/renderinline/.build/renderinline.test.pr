@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %name% = 'World'",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "render 'Hello {{ name }}!', write to %result%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -67,13 +69,6 @@
                 "name": "text"
               },
               "value": "Hello {{ name }}!"
-            },
-            {
-              "name": "IsFile",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
             }
           ]
         },
@@ -127,34 +122,22 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 1 uses variable.set, which the decider was not sure of (0.86)"
-        }
       ]
     },
     {
       "index": 2,
       "text": "assert %result% equals 'Hello World!'",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Hello World!"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -170,15 +153,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Hello World!"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/ui/renderinline/RenderInline.test.goal",
-  "prPath": "/module/ui/renderinline/.build/renderinline.test.pr",
+  "file": "RenderInline.test.goal",
   "hash": "8f32eafc56c1ba49f52ec324ba49514d3ff216a9c2e0215202112e78cd5f1a76"
 }

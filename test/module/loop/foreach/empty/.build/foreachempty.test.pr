@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %items% = []",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "set %count% = 0",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -102,7 +104,8 @@
       "index": 2,
       "text": "foreach %items%, call ProcessItem item=%item%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -174,22 +177,16 @@
       "index": 3,
       "text": "assert %count% equals 0",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -205,15 +202,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/loop/foreach/empty/ForeachEmpty.test.goal",
-  "prPath": "/module/loop/foreach/empty/.build/foreachempty.test.pr",
+  "file": "ForeachEmpty.test.goal",
   "hash": "ea7fe7ef99cd71302acc810cd71fcb64ae7b36780d97028144dc47cc7b80f7ec"
 }

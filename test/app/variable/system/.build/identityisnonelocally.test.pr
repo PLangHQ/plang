@@ -146,10 +146,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -165,6 +165,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             },
             {
               "name": "Message",
@@ -326,28 +341,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%second%",
-              "variable": [
-                {
-                  "text": "%second%",
-                  "code": [
-                    {
-                      "variable": "second"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -359,6 +356,32 @@
                   "code": [
                     {
                       "variable": "first"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%second%",
+              "variable": [
+                {
+                  "text": "%second%",
+                  "code": [
+                    {
+                      "variable": "second"
                     }
                   ]
                 }

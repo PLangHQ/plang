@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = \"{\\\"port\\\":8080}\" as json",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "dict"
+              "value": {"name":"item","kind":"json"}
             }
           ],
           "default": [
@@ -61,22 +62,16 @@
       "index": 1,
       "text": "assert %x.port% equals 8080",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 8080
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -95,13 +90,27 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 8080
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsJson_ResolvesTypeUnknown.test.goal",
   "hash": "c3dc794362e608b9c19b3f40b796a2e999bec288b51fe2efeaafc319648e460c"

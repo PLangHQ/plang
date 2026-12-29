@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %a% = 3000000000",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "number"
               },
               "value": 3000000000
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %b% = 2000000000",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -91,13 +86,6 @@
                 "name": "number"
               },
               "value": 2000000000
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -116,7 +104,8 @@
       "index": 2,
       "text": "set %sum% = %a% + %b%",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -175,7 +164,7 @@
                 "name": "choice",
                 "kind": "precision"
               },
-              "value": "Error"
+              "value": "Decimal"
             }
           ]
         },
@@ -217,13 +206,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -242,22 +224,16 @@
       "index": 3,
       "text": "assert %sum% equals 5000000000",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 5000000000
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -273,15 +249,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 5000000000
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/math/BigIntegerSumOverflowsUInt_LandsCorrect.test.goal",
-  "prPath": "/module/math/.build/bigintegersumoverflowsuint_landscorrect.test.pr",
+  "file": "BigIntegerSumOverflowsUInt_LandsCorrect.test.goal",
   "hash": "76503d62610f3b4dc659909be627b91a8ba48b82d969df3b43da21c1cf9c2be5"
 }

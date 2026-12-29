@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %foo% = 42",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -53,22 +54,16 @@
       "index": 1,
       "text": "assert %foo% equals 99",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 99
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -84,15 +79,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 99
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/assert/_fixtures/failsvar.fixture.goal",
-  "prPath": "/module/test/assert/_fixtures/.build/failsvar.fixture.pr",
+  "file": "failsvar.fixture.goal",
   "hash": "74e4e4f69b5b003d32b0f84d6850cf71b5c08deac77278e2e8508317fe8537e7"
 }

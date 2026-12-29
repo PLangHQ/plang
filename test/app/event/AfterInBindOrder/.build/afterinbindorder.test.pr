@@ -138,7 +138,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses on.event, which the decider was not sure of (0.92)"
+          "message": "step 1 uses on.event, which the decider was not sure of (0.91)"
         }
       ]
     },
@@ -229,7 +229,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses on.event, which the decider was not sure of (0.86)"
+          "message": "step 2 uses on.event, which the decider was not sure of (0.91)"
         }
       ]
     },
@@ -266,17 +266,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "xx,yy,"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -292,6 +285,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "xx,yy,"
             },
             {
               "name": "Message",

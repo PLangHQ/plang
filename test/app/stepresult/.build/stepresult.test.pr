@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = \"hello\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,15 +55,16 @@
       "index": 1,
       "text": "assert %!data% is not null",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -78,8 +80,22 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses assert.compare, which the decider was not sure of (0.98)"
         }
       ]
     },
@@ -87,16 +103,17 @@
       "index": 2,
       "text": "assert %!data% is true",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "comment": "a variable.set reports success, so its step result %!data% is the boolean true,\nnot the assigned value — asserting that is what makes \"!data available\" actually bite",
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -112,15 +129,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/stepresult/StepResult.test.goal",
-  "prPath": "/app/stepresult/.build/stepresult.test.pr",
+  "file": "StepResult.test.goal",
   "hash": "ec44fea338d3bc886a2716fb0bf7c9cbdaf2478d0c6627b40c6cb724bdadadca"
 }

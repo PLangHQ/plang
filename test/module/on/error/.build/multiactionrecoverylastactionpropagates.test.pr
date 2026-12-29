@@ -6,7 +6,8 @@
       "index": 0,
       "text": "throw error \"boom\", on error set %first% = \"early\", set %second% = \"middle\", set %content% = \"final\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -179,28 +180,28 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.error, which the decider was not sure of (0.83)"
+        }
       ]
     },
     {
       "index": 1,
       "text": "assert %first% equals \"early\", \"first action in the recovery chain must have executed\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "early"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -218,6 +219,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "early"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -232,22 +248,16 @@
       "index": 2,
       "text": "assert %second% equals \"middle\", \"middle action in the recovery chain must have executed\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "middle"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -265,6 +275,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "middle"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -279,22 +304,16 @@
       "index": 3,
       "text": "assert %content% equals \"final\", \"the chain's terminal action's value is what propagates\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "final"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -312,6 +331,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "final"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -326,15 +360,16 @@
       "index": 4,
       "text": "assert %!error% is null, \"chain success suppresses the error\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -352,6 +387,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -363,9 +406,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/MultiActionRecoveryLastActionPropagates.test.goal",
-  "prPath": "/module/on/error/.build/multiactionrecoverylastactionpropagates.test.pr",
+  "file": "MultiActionRecoveryLastActionPropagates.test.goal",
   "hash": "fae7fbcd7526c83036e048792ff9dd1b7f3105a3c067217db9c1fe796cc0c166"
 }

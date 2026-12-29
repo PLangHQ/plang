@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %d% = \"2026-01-01\" as date",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -33,7 +34,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "date"
               },
               "value": "2026-01-01"
             },
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "date"
+              "value": {"name":"date"}
             }
           ],
           "default": [
@@ -61,22 +62,16 @@
       "index": 1,
       "text": "assert %d!type.name% equals \"date\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "date"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -98,15 +93,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "date"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/date/DateIsDateNotDatetime.test.goal",
-  "prPath": "/app/type/date/.build/dateisdatenotdatetime.test.pr",
+  "file": "DateIsDateNotDatetime.test.goal",
   "hash": "0f8f00c51a3452778c36fc5348c31832603fb250c89e5c22b67ecb5266ad9548"
 }

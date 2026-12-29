@@ -162,12 +162,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 2 uses terminal.stop, which the decider was not sure of (0.95)"
-        }
       ]
     },
     {
@@ -256,7 +250,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 3 uses terminal.wait, which the decider was not sure of (0.62)"
+          "message": "step 3 uses terminal.wait, which the decider was not sure of (0.84)"
         }
       ]
     },
@@ -343,17 +337,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "notEquals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 0
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -369,6 +356,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "!="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
             }
           ]
         }
@@ -384,10 +386,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "lessThan",
+          "name": "compare",
           "property": [
             {
-              "name": "A",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -405,7 +407,15 @@
               ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "<"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },

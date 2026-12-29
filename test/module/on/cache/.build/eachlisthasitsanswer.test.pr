@@ -84,17 +84,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "a,b"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -110,6 +103,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "a,b"
             },
             {
               "name": "Message",
@@ -169,6 +177,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses list.add, which the decider was not sure of (0.99)"
+        }
       ]
     },
     {
@@ -204,17 +218,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "a,b,c"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -230,6 +237,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "a,b,c"
             },
             {
               "name": "Message",
@@ -315,6 +337,23 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%line%",
+                  "variable": [
+                    {
+                      "text": "%line%",
+                      "code": [
+                        {
+                          "variable": "line"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -327,23 +366,6 @@
                       "code": [
                         {
                           "variable": "!data"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%line%",
-                  "variable": [
-                    {
-                      "text": "%line%",
-                      "code": [
-                        {
-                          "variable": "line"
                         }
                       ]
                     }

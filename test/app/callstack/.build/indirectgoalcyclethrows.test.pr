@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call CycleA, on error set %cycleCaught% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -18,7 +19,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/app/callstack/CycleA"
+              "value": "CycleA"
             }
           ]
         },
@@ -91,15 +92,16 @@
       "index": 1,
       "text": "assert %cycleCaught% is true, \"indirect goal cycle A→B→A must trip ContainsGoal at the boundary crossing\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -117,6 +119,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -128,9 +145,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/callstack/IndirectGoalCycleThrows.test.goal",
-  "prPath": "/app/callstack/.build/indirectgoalcyclethrows.test.pr",
+  "file": "IndirectGoalCycleThrows.test.goal",
   "hash": "fecc11ad9f9b5aa0a50eed6080c9dc9ad9bc2dd91ea8638b4fcffa00317065e6"
 }

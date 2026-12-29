@@ -77,14 +77,6 @@
           "name": "error",
           "property": [
             {
-              "name": "Order",
-              "type": {
-                "name": "choice",
-                "kind": "errororder"
-              },
-              "value": "GoalFirst"
-            },
-            {
               "name": "Recovery",
               "type": {
                 "name": "list",
@@ -169,17 +161,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "VariableNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -195,6 +180,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
             }
           ]
         }
@@ -359,17 +359,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "VariableNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -385,6 +378,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
             }
           ]
         }
@@ -549,17 +557,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "VariableNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -575,6 +576,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
             }
           ]
         }
@@ -627,7 +643,7 @@
               "child": [
                 {
                   "index": 0,
-                  "text": "variable.set(Name=%ran%, Value=true, Default=false)",
+                  "text": "variable.set(Name=%ran%, Value=true)",
                   "line": {
                     "number": 14,
                     "indent": 0
@@ -834,7 +850,7 @@
               "child": [
                 {
                   "index": 0,
-                  "text": "variable.set(Name=%ran%, Value=true)",
+                  "text": "variable.set(Name=%ran%, Value=true, Default=false)",
                   "line": {
                     "number": 20,
                     "indent": 0
