@@ -953,3 +953,25 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/OverflowThrowSettingHonored.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/on/ClausesCompose.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/on/DataIsLeftAloneAfterAClause.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/UnbindTakesTheEvent/UnbindTakesTheEvent.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/EachGoalHasItsAnswer.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/EachListHasItsAnswer.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/EachValueHasItsAnswer.test.goal | 11 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/RecoveryIsNeverCached.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/basic/Cache.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/GoalFirstReturnsRecoveryValue.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/MultiActionRecoveryLastActionPropagates.test.goal | 5 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/OnErrorRetry.test.goal | 5 | 2 | 1 | 1 | left out, old .pr kept: [1] "on error retry 3 times / on error ignore": two on.error where there was one (RetryCount, Ignore); the test fails |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/PerActionErrorScope.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/RetryOnceMeansOneRetry.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/chain/ErrorChain.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/goalfirst/ErrorGoalFirst.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/inhandler/ErrorInHandler.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/mixed/ErrorMixed.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/multilingual/OnErrorMultilingual.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/nested/ErrorNested.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/prop/ErrorProps.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/retry/Retry.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/event/afteraction/EventAfterAction.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/event/afterstep/EventAfterStep.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/event/basic/Events.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
