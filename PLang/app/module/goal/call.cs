@@ -40,10 +40,10 @@ public partial class Call : IContext
     public partial data.@this<global::app.type.item.parallel.@this>? Parallel { get; init; }
 
     /// <summary>Build-time: the parameters are named rows, read as <see cref="Start"/> reads them. A %variable% known
-    /// only at run is the run's to read: they are read off a copy, which stops nothing.</summary>
+    /// only at run is the run's to read.</summary>
     public async Task<global::app.error.@this?> Validate()
     {
-        var given = await Parameter.Copy().Follow(Context);
+        var given = await Parameter.Follow(Context);
         if (!given.IsInitialized || !given.Success || await given.Value() is not { IsNull: false } value) return null;
         return Unnamed(value);
     }

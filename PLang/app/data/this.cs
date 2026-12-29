@@ -535,9 +535,7 @@ public partial class @this
         var walked = value.IsInitialized ? value : this;
         // Content not yet read (a {item, kind: json} holding its raw, a template container still a wire slice) is read
         // first: its value is the real list/dict, so foreach walks its elements — not the one unread source. A list or
-        // dict already read is walked as it is, each element read when the loop reaches it. Temporary: a type check in
-        // data, until the backlog's "each type's foreach is async" (.bot/architect/backlog.md) lets the value answer
-        // its own walk.
+        // dict already read is walked as it is, each element read when the loop reaches it.
         if (walked._item is global::app.type.item.source)
             return (await walked.Value()).EnumerateItems(_context);
         return walked._item.EnumerateItems(_context);
@@ -817,15 +815,17 @@ public class @this<T> : @this
 
         // the action running, whose option this is when it has one of this name
         if (Context?.call.Current?.Action is not { } action
-            || action.Module[action.Name]?.Property[Name] is not { } option) return value;
+            || action.Module[action.Name]?.Property[Name] is not { } property) return value;
 
         if (await Read(await Context.Setting.Get(action, Name)) is { IsNull: false } setting) return setting;
+        if (!Success) return null;
 
         // the default the build froze, else the class's
-        var property = action.Default[Name] ?? option;
+        var @default = action.Default[Name] ?? property;
         if (await Read(new global::app.data.@this(Name,
-                property.Value ?? property.Type.Make(property.Default, Context), context: Context)) is { IsNull: false } @default)
-            return @default;
+                @default.Value ?? @default.Type.Make(@default.Default, Context), context: Context)) is { IsNull: false } answer)
+            return answer;
+        if (!Success) return null;
 
         // an open slot takes the null itself
         if (value == null && action.Refusal(Name) is { } refusal) Fail(refusal);

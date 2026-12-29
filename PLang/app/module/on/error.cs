@@ -37,8 +37,8 @@ public partial class OnError : IContext, IClause, IAction
     /// the empty clause makes the retry nest it. Structural — reads presence, no words.</summary>
     public async Task<global::app.error.@this?> Validate()
     {
-        // each asked without stopping: one that can't be read now (a %variable% the run sets) does nothing here
-        bool hasRecovery = await Recovery.Given() is { Success: true } && await Recovery.Value() is { CountRaw: > 0 };
+        bool hasRecovery = await Recovery.Value() is { CountRaw: > 0 };
+        // asked without stopping: one that can't be read now (a %variable% the run sets) does nothing here
         bool hasRetry = await RetryCount.Given() is { Success: true } && await RetryCount.Value() is { } retries && retries.ToInt32() > 0;
         bool carriesOn = await Ignore.Given() is { Success: true } && await Ignore.ToBooleanAsync();
         if (!hasRecovery && !hasRetry && !carriesOn)

@@ -42,7 +42,7 @@ public class OptionEmptyTests : NeverSetFixture
         await Assert.That(await Pieces()).IsEqualTo(pieces);
     }
 
-    // a default that can't be read stops the step as when the step names none
+    // a setting that can't be read stops the step as when the step names none
     [Test]
     public async Task ASettingThatCantBeRead_BehindAnEmptyVariable_StopsTheStep()
     {
@@ -53,6 +53,23 @@ public class OptionEmptyTests : NeverSetFixture
 
         await Assert.That(none.Success).IsFalse();
         await Assert.That(result.Error?.Key).IsEqualTo(none.Error!.Key).Because(Why(result) + " / none named: " + Why(none));
+    }
+
+    // what C# put an action together with is a plain Data, which stops nothing: it says why, and is never the default
+    [Test]
+    public async Task ASettingThatCantBeRead_BehindAPlainEmptyData_IsNeverTheDefault()
+    {
+        await Run(Empty);
+        Ctx.Setting.Set($"{App.Module("error")!["throw"]!.Address}.status", "banana");
+        var status = new global::app.data.@this("status",
+            new global::app.type.item.variable.parser.@this("%n%", App.type.list).Variable.Single(), context: Ctx)
+            .As<global::app.type.item.status.@this>();
+        await using var call = Ctx.call.Push(await Ctx.Action("error.throw(Message=\"m\")"), await Ctx.call.Setting());
+
+        var value = await status.Value();
+
+        await Assert.That(status.Success).IsFalse();
+        await Assert.That(value).IsNull();
     }
 
     // a setting whose own variable is empty too: its default is next

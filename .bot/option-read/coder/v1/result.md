@@ -23,7 +23,7 @@ The one red is the baseline's: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbs
 | `PLang/app/data/this.cs`, `this.Result.cs` | a read of a failed data goes through `Fail` again (`Value()`, `Held()`); `Fail` is virtual; the internal `Option<T>()` |
 | `PLang.Generators/Emission/Property/Data/this.cs` | the step's row and a setting's are options; `Parse` and `Check` ask with `Given()` |
 | `PLang/app/event/clause/this.cs` | a clause that can't be read ends as a missing variable does: the answer, or in the failure's list |
-| `on.error`, `on.cache`, `goal.call`, `file.read`, `variable.set`, `loop.foreach`, `llm.query` | `Validate`, `Build`, `Scope` and the cache's key ask without stopping |
+| `on.error` (`RetryCount`, `Ignore`), `on.cache`, `file.read` (`Type`), `variable.set` (`Type`, `Default`), `llm.query` (`Format`) | `Validate`, `Build`, `Scope` and the cache's key ask without stopping |
 
 `Parse` of a selected option reads the copy and then the slot. Reading only the copy left the slot unread, and `variable.set`'s `Validate` looks at its `Type` with `Peek()`: six tests went red.
 
@@ -125,3 +125,31 @@ A clause's call is about 1.3 to 1.5 KB for each time it runs; `on.timeout` and `
 C# sweep, 11,516 tests: 1 red, the baseline's. The surface golden gains `call.clause` and nothing else (decision 31).
 
 Not covered: an action that reads its option another way than `Value()` gets no setting from it: `View.Option` (http's headers, a program's environment and arguments), `error.throw`'s `Message` and `FixSuggestion`, `math`'s numbers (`Value<number>()`), `llm.query`'s `Schema`, `Format` and `Tool`. For part 2, with `timer.start`'s `Name` (`Clr<string>("default")`).
+
+## After the review (decisions 37, 38, 40)
+
+Test 26 is `OptionBuildTests`: every option of every action, given `%unknown%`, `%banana%` (known to be a text), `"none.schema.json"` and `5`, walked with `Scope` and `Build`. With `%unknown%` every option but `on.error`'s Recovery, which takes no variable, is walked. Each quiet ask taken back:
+
+| Ask | Throws with | Now |
+|---|---|---|
+| `variable.set` Type | `"none.schema.json"` (never a variable: runtime2 didn't read one that holds a variable either) | quiet |
+| `variable.set` Default | `%unknown%`, `%banana%`, the literal | quiet |
+| `file.read` Type | `%unknown%` | quiet |
+| `llm.query` Format | `%unknown%` | quiet |
+| `on.error` RetryCount | `%unknown%`, `%banana%` | quiet |
+| `on.error` Ignore | `%unknown%` | quiet |
+| the generator's `Check` | `%banana%`, about 176 options | quiet |
+| the generator's `Parse` | the literal, about 125 options | quiet |
+| the generator's `Parse`, a selected key's copy | `goal.call(Name=5)` | quiet |
+| `variable.set` Name | nothing: the reader refuses what isn't a name | as runtime2 |
+| `loop.foreach` Item | nothing, the same | as runtime2 |
+| `goal.call` Parameter | nothing, whatever argument list or variable was tried | as runtime2 |
+| `on.error` Recovery | nothing: the reader takes only a list of actions | as runtime2 |
+
+The module asks were taken back together, the test naming each action and option that threw; `Parse` and `Check` together, told apart by the value. The copy's throw was seen in a probe; the `5` case was added after it and not itself run against that revert.
+
+Test 27 is `ASettingThatCantBeRead_BehindAPlainEmptyData_IsNeverTheDefault`, red before the fix. It covers the stop after the setting; no test covers the one after the default.
+
+Older, found by test 26 and not changed: a text given to an option of type snapshot (`snapshot.resume(Snapshot=%x%)`, `%x%` a text) throws a `JsonReaderException` out of the walk (`PLang/app/snapshot/this.Wire.cs`, `Create`). The test leaves that pair out.
+
+`./dev.sh test` on the finished code, once: Modules 6866 (1 red), Types 1112, Wire 701, Data 987, Generator 205, Runtime 1650: 11,521, the red the baseline's.
