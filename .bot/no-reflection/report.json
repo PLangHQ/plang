@@ -7,7 +7,10 @@
       "timestamp_start": "2026-12-29T01:00:00Z",
       "timestamp_end": "2026-12-29T01:40:00Z",
       "intent": "Write the no-reflection plan's C# tests (rows 1, 3-9)",
-      "before": { "assumptions": "Rows other than 3 and 9 are green today", "risk": "Row 6's binding was read, not run" },
+      "before": {
+        "assumptions": "Rows other than 3 and 9 are green today",
+        "risk": "Row 6's binding was read, not run"
+      },
       "plan": ".bot/no-reflection/test-designer/v1/plan.md",
       "actions": [
         {
@@ -22,7 +25,11 @@
           "context": "Row 6 is red: a single on.event holding on.cache never stores"
         }
       ],
-      "after": { "status": "done", "health": "rows 3, 6, 9 red; rest green", "notes": "timestamps approximate" }
+      "after": {
+        "status": "done",
+        "health": "rows 3, 6, 9 red; rest green",
+        "notes": "timestamps approximate"
+      }
     },
     {
       "id": "9f7ab61a-cd40-4fac-8c76-5b30c4431d15",
@@ -30,13 +37,66 @@
       "timestamp_start": "2026-12-29T20:52:00Z",
       "timestamp_end": "2026-12-29T21:02:25Z",
       "intent": "Move file-in-text's plang tests to the concept tree; change no-reflection's rows 1 and 3.",
-      "before": { "assumptions": "The new row 3 is green today.", "risk": "low" },
+      "before": {
+        "assumptions": "The new row 3 is green today.",
+        "risk": "low"
+      },
       "plan": ".bot/no-reflection/architect/plan/start.md",
       "actions": [
-        { "paths": ["test/plan/file-in-text", "test/module"], "type": "move", "category": "test", "confidence": "high", "context": "20 goals with their .pr; unbuilt at the new paths. done.list added." },
-        { "paths": ["PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs"], "type": "modify", "category": "test", "confidence": "high", "context": "Old row 3 removed; Records is its own test, so row 1 stays green as a guard." }
+        {
+          "paths": [
+            "test/plan/file-in-text",
+            "test/module"
+          ],
+          "type": "move",
+          "category": "test",
+          "confidence": "high",
+          "context": "20 goals with their .pr; unbuilt at the new paths. done.list added."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Old row 3 removed; Records is its own test, so row 1 stays green as a guard."
+        }
       ],
-      "after": { "status": "done", "health": "ActionOptionTests 10 of 12; red: Records, the byte bound" }
+      "after": {
+        "status": "done",
+        "health": "ActionOptionTests 10 of 12; red: Records, the byte bound"
+      }
+    },
+    {
+      "id": "7a1d4f0c-9b2e-4c63-8d17-5e90a3b61c24",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T21:10:00Z",
+      "timestamp_end": "2026-12-29T22:40:00Z",
+      "intent": "Measure no-reflection's first working state, then the one review of the branch.",
+      "before": {
+        "assumptions": "Cold start must not go up.",
+        "risk": "A birth could start asking for options."
+      },
+      "plan": ".bot/no-reflection/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/no-reflection/codeanalyzer/v1/measure.md",
+            ".bot/no-reflection/codeanalyzer/v1/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Temporary probe, bench mode and mutations announced, reverted, not committed."
+        }
+      ],
+      "after": {
+        "status": "FAIL, small findings",
+        "health": "structure holds; numbers good",
+        "notes": "Next: coder."
+      }
     }
   ]
 }

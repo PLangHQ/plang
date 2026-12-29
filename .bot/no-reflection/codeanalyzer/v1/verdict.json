@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "Structure holds and numbers are good; small fixes: the clr rule went with the reflection, stale comments, repeated attribute lookups, Resolver made by name." }
