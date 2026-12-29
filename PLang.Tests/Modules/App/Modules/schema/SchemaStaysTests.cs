@@ -72,9 +72,9 @@ public class SchemaStaysTests : SchemaFixture
     }
 
     // The limits an op must stay under. Each stands between the two states it tells apart, measured in Debug, where the
-    // sweep runs: as it is, and with one object (24 bytes) made for each field (242). Today: a read 760, a write 4032, a
-    // row of two fields 3483; with the objects 784, 4056 and 3531
-    private const long ReadBytes = 772, WriteBytes = 4044, RowBytes = 3507;
+    // sweep runs: as it is, and with one object (24 bytes) made for each field (242). Today: a read 760, a write 4048, a
+    // row of two fields 3514; with the objects 784, 4072 and 3562
+    private const long ReadBytes = 772, WriteBytes = 4060, RowBytes = 3538;
 
     [Test] // 60
     public async Task S60_SettingFromAFileNotRead_DoesntReadIt()

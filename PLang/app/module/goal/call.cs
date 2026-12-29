@@ -71,7 +71,7 @@ public partial class Call : IContext
             // the actor named runs it; none named, this one — to its end, or in parallel as one of its tasks, in a
             // context of its own whose first frame keeps every write the task makes and reads through to the frame
             // this call is in, then this context's memory
-            var parallel = Parallel != null && await Parallel.ToBooleanAsync();
+            var parallel = Parallel != null && (await Parallel.Value())?.IsTruthy() == true;
             var from = Context.call.Current;
             return await Context.App.actor.list.Use(Actor, Context, async runs =>
             {

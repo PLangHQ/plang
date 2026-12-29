@@ -49,7 +49,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
             => chain?.Start(context) ?? Task.FromResult(context.Ok());
 
         // in parallel the loop answers a task at once; one after another, {count, complete} once the items have run
-        return Parallel != null && await Parallel.ToBooleanAsync() && await Parallel.Value() is { } side && Step?.Goal is { } goal
+        return Parallel != null && await Parallel.Value() is { } side && side.IsTruthy() && Step?.Goal is { } goal
             ? Context.Ok(Started(goal, side, itemVariable, keyVariable, body))
             : await Run(itemVariable, keyVariable, body);
     }

@@ -66,7 +66,7 @@ public partial class ask : IContext
     public async Task<data.@this> Start()
     {
         // before anyone is asked: a secret that is given must be known to be one
-        var isSensitive = await Sensitive.ToBooleanAsync();
+        var isSensitive = (await Sensitive.Value())?.IsTruthy() == true;
         if (!Sensitive.Success) return Sensitive;
         var answer = await Answer();
         if (!answer.Success || !answer.IsInitialized || !isSensitive

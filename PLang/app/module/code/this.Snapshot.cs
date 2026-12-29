@@ -78,9 +78,7 @@ public sealed partial class @this
         // Step 1 — the DLLs the run took in; a record that doesn't read is the answer
         foreach (var row in dlls?.Items(context) ?? [])
         {
-            if (await row.Value<dll.@this>() is not { } record)
-                return row.Error != null ? row : context.Error(new global::app.error.@this(
-                    "the snapshot's 'dll' holds a row that reads as no code.dll", "SnapshotRowUnread", 400));
+            if (await row.Value<dll.@this>() is not { } record) return Unread(row, "'dll' holds a row that reads as no code.dll");
             var made = await record.Start(this, context);
             if (!made.Success)
             {
@@ -96,11 +94,13 @@ public sealed partial class @this
         {
             var kind = new data.@this("kind", named.Name, context: context);
             if (await kind.Value<global::app.type.item.choice.@this<kind.@this>>() is not { } choice) return kind;
-            if (await named.Value<global::app.type.item.list.@this>() is not { } names) return named;
+            if (await named.Value<global::app.type.item.list.@this>() is not { } names)
+                return Unread(named, $"'provider' names no providers for {named.Name}");
             foreach (var name in names.Items(context))
             {
                 // a provider is a C# object named by a string: the registry's key is where the name lowers
-                if (await name.Value<global::app.type.item.text.@this>() is not { } provider) return name;
+                if (await name.Value<global::app.type.item.text.@this>() is not { } provider)
+                    return Unread(name, $"'provider' holds an empty name for {named.Name}");
                 if (List(choice.Value.Interface).Any(registered => registered.Name == provider.ToString())) continue;
                 return context.Error(new global::app.error.@this(
                     $"Provider '{provider}' for {named.Name} was registered in-process: no DLL brought it, so it can't come back.",
@@ -113,10 +113,15 @@ public sealed partial class @this
         {
             var kind = new data.@this("kind", chosen.Name, context: context);
             if (await kind.Value<global::app.type.item.choice.@this<kind.@this>>() is not { } choice) return kind;
-            if (await chosen.Value<global::app.type.item.text.@this>() is not { } provider) return chosen;
+            if (await chosen.Value<global::app.type.item.text.@this>() is not { } provider)
+                return Unread(chosen, $"'default' names no provider for {chosen.Name}");
             var result = SetDefault(choice.Value.Interface, provider.ToString());
             if (!result.Success) return result;
         }
         return context.Ok();
+
+        // a row that gives no value is never taken as restored: its own error, or, when it holds nothing, what is missing
+        data.@this Unread(data.@this row, string missing) => row.Error != null ? row
+            : context.Error(new global::app.error.@this($"the snapshot's {missing}", "SnapshotRowUnread", 400));
     }
 }

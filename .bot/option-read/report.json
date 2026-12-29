@@ -143,7 +143,7 @@
       "id": "575367ea-d2df-436a-9a55-e8ea026038f3",
       "bot": "coder",
       "timestamp_start": "2026-12-29T00:01:22Z",
-      "timestamp_end": "2026-12-29T00:27:12Z",
+      "timestamp_end": "2026-12-29T01:28:25Z",
       "intent": "Build part 1 of option-read: data.option<T>, a failed data through Fail at every read, and those who ask quietly.",
       "before": {
         "assumptions": "decision 13 answers the question of v1; the places in coder/v1/plan.md are the ones that ask quietly",
@@ -199,11 +199,49 @@
           "category": "test",
           "confidence": "high",
           "context": "the plan's rows, a byte pin, the surface re-pinned to the plan's table; 8 existing tests edited, listed in result.md"
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/data/option.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs",
+            "PLang/app/type/item/setting/action/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "an option that holds nothing finds its action's setting, then its default, when it is read; the order is said once, on the action"
+        },
+        {
+          "paths": [
+            "PLang/app/module/archive/code/Default.cs",
+            "PLang/app/module/code/this.Snapshot.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/module/output/ask.cs",
+            "PLang/app/module/variable/set.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "readers that could meet a null, or asked past the option's own read"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/option",
+            "test/plan/option-read/module/list/split"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "tests 16 to 20 and the readers; 16 is still to be built"
         }
       ],
       "after": {
-        "status": "part 1 done but for null through a variable, which waits for Ingi",
-        "health": "C# 1 red of 11485, in the baseline; the plan's plang tests 7 of 7; dev.sh full not run yet",
+        "status": "part 1's code done; test 16 waits for the builder, dev.sh full for the architect's word",
+        "health": "C# 1 red of 11509, in the baseline; plang tests not run on this commit",
         "notes": ".bot/option-read/coder/v1/result.md"
       }
     }

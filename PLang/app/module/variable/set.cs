@@ -164,7 +164,7 @@ public partial class Set : IContext, IScope, IKeep
 
         // `set default` writes only where nothing is — a setting included (%!build.setting.cache% holds its
         // class's default, or this run's value).
-        var isDefault = await Default.ToBooleanAsync();
+        var isDefault = (await Default.Value())?.IsTruthy() == true;
         // whether it may write over what is there isn't known
         if (!Default.Success) return Default;
         if (isDefault)

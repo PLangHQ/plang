@@ -9,6 +9,8 @@ Start
 - call /plan/option-read/module/timer/start/AnEmptyNameIsDefault
 / one that is there is used
 - call /plan/option-read/module/timer/start/ANameThatIsThereIsUsed
+/ an empty one is the option's default
+- call /plan/option-read/module/list/split/AnEmptySeparatorIsTheComma
 / asking whether it is there, or giving it a default, stops nothing
 - call /plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing
 / an `on error` that can't be read leaves the step's own error

@@ -586,16 +586,21 @@ public partial class @this
         // deep-renders, and the resolved value's own type then converts to T.
         if (T.IsName && Peek() is T name)
             return T.Create(name, null, this);
-        // a Data that holds plang's null (set, holding nothing) is no T: nothing is made from it, nothing declined —
-        // whoever needs a value says so (Use: ValueRequired). One nobody gave (an option its step left out) makes nothing
-        // either, and leaves no error: it is never why an action failed. A variable that isn't set is no null here, and is
-        // asked. Read before the open, which rebinds this Data to what it opened to
+        // One nobody gave (an option its step left out) makes nothing, and leaves no error: it is never why an action
+        // failed. A variable that isn't set is no null here, and is asked
         if (Success && !IsInitialized && Peek().IsNull) return null;
-        var held = IsInitialized && Peek().IsNull;
-        var value = await Value();
+        return await Made<T>(await Value());
+    }
+
+    // The T that value, what this Data was read as, is made into.
+    private protected async System.Threading.Tasks.ValueTask<T?> Made<T>(global::app.type.item.@this value)
+        where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
+    {
         // a read that failed has said why — nothing is made from it
         if (!Success) return null;
-        if (held && value.IsNull && value is not T) return null;
+        // plang's null, held or read through a variable, is no T: nothing is made from it, nothing declined — whoever
+        // needs a value says so (Use: ValueRequired)
+        if (value.IsNull && value is not T) return null;
         // a type selected by key answers the one the value names (a goal by its name), as this Data's asker sees it;
         // one it names but can't hand (a goal not built) says why; a key naming none goes on to the type's birth
         if (T.IsSelected && value is not T && Context != null && await T.Select(value, Context) is { IsInitialized: true } chosen)
@@ -641,12 +646,13 @@ public partial class @this
     internal @this<T> As<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
         => this is @this<T> already ? already : Face<T>(_context);
 
-    /// <summary>This binding as an option an action was given, typed as the action takes it and unread
-    /// (<see cref="option{T}"/>): a read that fails stops the step.</summary>
-    internal option<T> Option<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T> => new(this);
+    /// <summary>This binding as <paramref name="action"/>'s option <paramref name="name"/>, typed as the action takes it
+    /// and unread (<see cref="option{T}"/>): a read that fails stops the step.</summary>
+    internal option<T> Option<T>(global::app.goal.step.action.@this action, string name)
+        where T : global::app.type.item.@this, global::app.type.item.ICreate<T> => new(this, action, name);
 
     // The typed face over this binding's value, born under the given context.
-    private @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
+    internal @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
     {
         // the same binding: what it carries is shared, and its result (the signature it arrived in too) is the face's
         var view = new @this<T>(Name, default, null, Parent, context) { Attachment = Attachment, IsInitialized = IsInitialized };
@@ -798,9 +804,45 @@ public class @this<T> : @this
     /// <typeparamref name="T"/>: the same one-line typed ask (the TARGET
     /// constructs itself via its Create), answering the instance directly.
     /// A decline lands its typed error on THIS binding (the slot the handler
-    /// observes), answer null.
+    /// observes), answer null. An action's option that holds nothing answers what it falls back on.
     /// </summary>
-    public new ValueTask<T?> Value() => Value<T>();
+    public new ValueTask<T?> Value() => _action == null ? Value<T>() : Option(_action);
+
+    // The action this is an option of; none for any other Data.
+    private readonly global::app.goal.step.action.@this? _action;
+
+    /// <summary>An option of <paramref name="action"/>, named <paramref name="name"/>, where <paramref name="given"/> is.</summary>
+    private protected @this(string name, @this given, global::app.goal.step.action.@this action)
+        : this(name, default, null, given.Parent, given.Context) => _action = action;
+
+    // The option read: what it holds; holding nothing, the action's setting for it; with none, its default. Each is made
+    // only when the one before it holds nothing. A required one with none of them stops the step.
+    private async ValueTask<T?> Option(global::app.goal.step.action.@this action)
+    {
+        var held = Peek();
+        // a name is what the slot takes, never what it names
+        if (T.IsName && held is T) return await Value<T>();
+        var value = await base.Value();
+        var made = await Made<T>(value);
+        if (!Success || !value.IsNull) return made;
+        var option = await action.Option(Name, Context);
+        // the option a setting gave is that setting, already read
+        if (!ReferenceEquals(option.Peek(), held) && await Read(option) is { IsNull: false } set) return set;
+        if (Success && await Read(action.Fallback(Name, Context)) is { IsNull: false } fallback) return fallback;
+        // an open slot takes the null itself
+        if (Success && made == null && action.Refusal(Name) is { } refusal) Fail(refusal);
+        return made;
+    }
+
+    // What the option falls back on, read as this slot's type; why it can't be is this option's failure.
+    private async ValueTask<T?> Read(@this given)
+    {
+        if (!given.IsInitialized) return null;
+        var typed = given.Face<T>(Context);
+        var value = await typed.Value<T>();
+        if (typed.Error is { } error) Fail(error);
+        return value;
+    }
 
     /// <summary>This slot holds a type selected by key (a goal by its name) — one that exists, known only at run.</summary>
     public bool IsSelected => T.IsSelected;

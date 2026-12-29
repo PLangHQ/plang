@@ -226,6 +226,21 @@ public class ProvidersSnapshotTests : System.IAsyncDisposable
     }
 
     [Test]
+    [Arguments("\"default\": {\"grep\": null}")]
+    [Arguments("\"provider\": {\"grep\": null}")]
+    [Arguments("\"provider\": {\"grep\": [null]}")]
+    public async Task Providers_Restore_ARowThatHoldsNothing_IsTheAnswer(string row)
+    {
+        var dst = global::PLang.Tests.Parent.App("/dst").Testing();
+        var into = dst.actor.list.User.Context;
+        var started = await (await into.Snapshot($"{{\"app\": {{\"code\": {{{row}}}}}}}")).Start(dst, into);
+
+        await Assert.That(started.Success).IsFalse();
+        await Assert.That(started.Error!.Key).IsEqualTo("SnapshotRowUnread").Because(started.Error.Message);
+        await Assert.That(started.Error.Message).Contains("grep");
+    }
+
+    [Test]
     public async Task Providers_Restore_HardErrors_OnUnresolvableDefaultSelectionName()
     {
         // the default-selection name doesn't match any registered provider → a hard error

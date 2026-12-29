@@ -115,7 +115,7 @@ public partial class OnError : IContext, IClause, IAction
 
         // Ignore is the final fallback — after retry and recovery are exhausted. The error
         // stays in the audit; the frame is marked handled, and the ignore is visible under --debug.
-        if (await Ignore.ToBooleanAsync())
+        if ((await Ignore.Value())?.IsTruthy() == true)
         {
             if (erroredCall != null) erroredCall.Handled = true;
             await (context.App.debug?.Write(
