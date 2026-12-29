@@ -80,6 +80,10 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 67 | `create data source users/5` beside `users/%user.id%` stops the build. A value in a name has at most 64 characters, and Windows' device names are coded. A path may not lie in `.data`. A kind that isn't loaded is never loaded | security |
 | 68 | The builder is to know who calls a goal while it builds it, in a branch of its own. The orchestrator has the message, and Ingi talks to them about it. It replaces 62; stage 1 doesn't wait for it | Ingi, 2026-12-29: "the builder needs to be more context aware when it's building"; that stage 1 doesn't wait is the architect's |
 | 69 | A sub app never has its maker's data source. An event's goal has the one of the step it ran for. A goal called on another actor is on `data` until the frames can lead back to its caller | security; the architect |
+| 70 | The `.pr` of a db step says which table and columns it reads, updates, inserts into or deletes from. A star is every column, and the `.pr` doesn't name them | Ingi, 2026-12-29: "I would love for the PR file to contain which columns are being updated or being used", "If there's a star … It's just every column". That the database says it and not the llm is the architect's, told to Ingi |
+| 71 | An event can be bound to a table or to a column in it: updated, inserted, deleted, selected | Ingi, 2026-12-29. Being designed; which stage it's in isn't settled |
+| 72 | A column is updated when its value changes, not when a step writes the same value again. The database compares, inside the update, with no select first: in SQLite a trigger on plang's own connection, made only when an event listens (the SQL run in Python, not through plang) | Ingi, 2026-12-29: "yes, only when it's updated"; how is the architect's, shown to Ingi |
+| 73 | The event's goal runs once for an update, with a list of the rows that changed. One row is a list of one, so `%user.name%` works on it as it is | Ingi, 2026-12-29: "we should just send a list of all that is updated" |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 

@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status, 2026-12-29: stage 1 is gone through with Ingi, and security has passed it** at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
+**Status, 2026-12-29: the design isn't done.** Ingi is adding events on tables and columns (decisions 70 to 73, not in this plan yet), so nothing is tested or built before that is settled. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
