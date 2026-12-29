@@ -1,0 +1,185 @@
+{
+  "name": "Start",
+  "comment": "equal-and-empty: a plain % in a text, what equal and empty mean, and tests for the modules that have none. This goal\nis the plan's index and its proof: each comment a behaviour, the step under it runs its test. The plan is\n.bot/equal-and-empty/architect/plan/start.md. A part is called here once its tests are written.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Part1",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Part1",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/equal-and-empty/module/variable/set/APercentIsWritten",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "comment": "\"\\%apple\\%\" is %apple%, seven characters, and no variable is read",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/variable/set/APercentIsWritten"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/equal-and-empty/module/variable/set/APercentBesideAVariable",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "comment": "\"\\%%name%\\%\" is the name between two plain %",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/variable/set/APercentBesideAVariable"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/equal-and-empty/module/output/write/HundredPercentSure",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "comment": "\"100% sure\" and \"100\\% sure\" say the same",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/output/write/HundredPercentSure"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "comment": "\"C:\\\\%name%\" is one \\ and the name, as it is today",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "comment": "a name that holds \"50%\" is put into a text as it is",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/variable/set/AValuesOwnPercent"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut",
+          "line": {
+            "number": 19,
+            "indent": 0
+          },
+          "comment": "a file read with its variables filled in is written out and saved filled in",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "d5ff960c99b5d5fe06426018edf018daa516d8710cb23b272b62dd6b75e9b866"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "c32d776791805002288a8b06f29ed7f5e776229159a60e3cfca9d2cc7f50771c"
+}
