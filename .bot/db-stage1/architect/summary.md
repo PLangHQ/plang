@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | gone through with Ingi 2026-12-29; security reads the plan, then the coder |
+| 1 SQLite | gone through with Ingi 2026-12-29, passed by security; the tests are next, then the code |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
 | 4 Other databases | pending; which one first is Ingi's |
@@ -71,11 +71,39 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 58 | That a setup step has run is kept where it did its work: a db step in its database, any other in the system database | the architect |
 | 59 | A step that fails in `Setup`: what ran before it stays, and the next start goes on from it. In a data source's setup goal nothing of that run is saved | the architect |
 | 60 | `create`, `alter` and `drop` run only in `Setup` and while a database is being set up. The folder `/setup/` says nothing any more, apart from `/setup/Setup.goal` | the architect, from 55 |
+| 61 | **`set data source` holds for the rest of its goal and every goal it calls, in whatever file, along the call stack. When its goal ends, its caller is back on what it had.** A goal that wants another says so in the step | Ingi, 2026-12-29: "It's any goal that it calls", "It's all about the call stack of the execution" |
+| 62 | The build judges a goal by what it says itself, since it can't know who calls it. A goal that says no data source: its SQL has to fit one of them, and a table that is in more than one gives a warning that names them | the architect, from 61 and security's F1 |
+| 63 | The name gets its value when `set` runs. A goal called in parallel, or on another actor, has what held when it was called | security; the architect |
+| 64 | The authorizer's list belongs to the statement: set before every prepare, everything refused in the pool, no prepared statement used under another action's list | security |
+| 65 | Every data source's setup goal, with a variable in its name or not, holds only db steps on its own database, and reads only the whole paths in the name | the architect, from 57; security |
+| 66 | The run that sets up a database lies on the call stack: a step under it takes part and never starts it again, and only the setup goal's own steps create, alter and drop | security; the architect |
+| 67 | `create data source users/5` beside `users/%user.id%` stops the build. A value in a name has at most 64 characters, and Windows' device names are coded. A path may not lie in `.data`. A kind that isn't loaded is never loaded | security |
+
+## Security's read of 9bf967f1a (pass), and what became of each
+
+| Finding | |
+|---|---|
+| F1 a called goal takes over the data source | Ingi decided it does (61). The quiet mix-up of two tables is met by a warning at build (62); its two other points are in (63) |
+| F2 the authorizer on a pooled connection | taken whole (64), its test written first |
+| F3 the setup goal in the middle of a step | taken, all five (65, 66, 67). Events: they run as anywhere, and take part (66) |
+| F4 a folder for every id | the length, the device names, the read's open, the limit on open files and the guide's first lines are taken. A fixed limit on a file's size isn't: a number nobody chose would stop a program that works. It's under "Later" as a setting |
+| F5 what the record of setup steps trusts | taken, all five |
+| F6 `Setup` and create, alter, drop | taken, all four. A setup goal calls no goals, so the case of a goal it calls isn't there |
+| F7 two databases called the same in a transaction | taken, stage 3 |
+| Also: a long list in `in` | taken. A limit on the rows a `select` answers isn't: the step says how many it wants |
+| Also: time and memory | the limit on a value's length is taken. SQLite's hard limit on memory isn't: it holds for the whole process, so plang's own store would hit it too |
+| Also: ids can be guessed | in the docs |
+| Also: parameters in debug | they're written as any value in debug, so a secret is `****` |
+| Also: the build's llm; saved SQL is what runs | as the plan has it |
+| Also: nothing in stage 1 closes a door | nothing to do |
 
 ## Replaced
 
 | What | By | |
 |---|---|---|
+| "For the goals of the same file it calls, not for other files" (10), and "the frames of the step's own file" (51) | 61 | every goal it calls |
+| "A goal reached with two is checked against both at build" (51), and the build that stops when only another data source has the table | 62 | only in a goal that says its data source; else the step stops at run |
+| Only a data source with a variable in its name has the rule about its setup goal (50) | 65 | all of them, since they all run at the first write |
 | "The build connects to the developer's test database" as a rule of the module | 5 | it's one way a provider can do it |
 | `db.execute` for create, alter, drop and index | 8 | |
 | "The first step that uses `users/5` makes the database" (told to Ingi) | 24 | the first that writes |

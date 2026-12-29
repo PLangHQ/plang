@@ -45,6 +45,16 @@
           "category": "doc",
           "confidence": "high",
           "context": "stage 1 gone through with Ingi: decisions 40 to 54, each marked as Ingi's or the architect's. v0.1's DbModule was read at the tag v1-reference for how its build and its setup files work. Every earlier decision was checked against the new ones; what was replaced is in the log's table"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "decisions 55 to 67. Security passed 9bf967f1a, and each finding is answered in the log. Ingi decided that set data source follows the call stack, whatever file a goal is in (61), so the build judges a goal by what it says itself and warns when a table is in more than one data source (62). Read, not run: a parallel call hangs under its caller's frame; whether a call on another actor does is not known"
         }
       ],
       "after": null
