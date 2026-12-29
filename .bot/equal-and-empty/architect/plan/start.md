@@ -117,11 +117,13 @@ public override bool Equals(object? obj)
 - `"5"` still equals 5 in a step: `Order` makes the text a number first. .NET's `Equals` takes only its own type, so a choice no longer says it equals a text that says it doesn't equal the choice.
 - `list` and `dict` walk their rows, which may wait, so only `Order` answers for them. Neither has an `Equals` today, and neither gets one.
 - `number` keeps its two: a step compares to a set number of digits, .NET exactly.
-- A type's hash and its `Equals` agree, and a test asks it of every type.
+- A type's hash and its `Equals` agree, and a test asks it of every type that has an `Equals` of its own.
+- **`item`'s own `Order`**, which today says equal only for the same object, also asks `Equals`. So a type that has an `Equals` and no `Order` (a path, a C# object, a variable) answers a step and .NET alike, with nothing of its own.
+- A type with only an `Order` (list, dict, image, base64, a hash, a signature, a sensitive value, unread json) is, to .NET, the object it is. A step never asks .NET: a list finds, sorts and drops doubles through `Compare`.
 
 **A path** gets an `Order`, ranked above text so it drives: it reads the text as a path, as a step's path is read, and asks its own `Equals`, which compares the places. It answers equal or not, never less or greater.
 
-**An image** gets an `Order` by its bytes, which opens the ones that aren't read. Its `Equals` and hash go by the bytes too; .NET can't wait, so there an image that isn't read yet equals only itself.
+**An image** gets an `Order` by its bytes, which opens the ones that aren't read. It gets no `Equals`: a hash by the bytes would change when the image is read, and events bound on it, which are found by it, would be lost.
 
 **`contains`** on a path and a guid asks the letters, as `starts with` does already (`Letters`).
 
@@ -145,7 +147,7 @@ public virtual ValueTask<bool> IsEmpty(context context) => new(false);
 | file, url | no bytes, else what its content answers |
 | everything else, number and bool among them | never |
 
-A file is read by its first asker. Its bytes are asked before its content is decoded, since a `.json` of 0 bytes can't be decoded; today `Held` decodes first. How the Data gets to ask the file first is settled between the coder and the architect before it's built.
+A file is read by its first asker. Its bytes are asked before its content is decoded, since a `.json` of 0 bytes can't be decoded; today `Held` decodes first. So the Data asks the value it holds as it is, before opening it, and then what it opens to (through `Held`, never a copy of it). A file answers the first by its bytes; the second is for what is only known once opened: `[]`, or `"%a%"` where `%a%` is empty.
 
 `isempty` and `isnotempty` in `data/Operator.cs` ask this in place of `Truth`. `Truth` stays for a condition with no operator. `where` and a schema's rules use the same operators, so they follow.
 
@@ -213,7 +215,7 @@ Anything more comes to the architect first. The surface golden is re-pinned with
 | part 1 | nothing | |
 | 2A | `AreEqual` on binary, bool, choice, date, datetime, duration, guid, null, tag, time | `Order`, `Equals` |
 | 2A | `dict.AreEqual`, which waits | `dict.Order` itself |
-| 2A | the arms of `Equals` that take another type or a raw `string` (choice, path), where nobody needs them | `Order` |
+| 2A | the arms of `Equals` that take another type, a raw `string` or C#'s null (choice, path, number, kind, clr, null), where nobody needs them | `Order` |
 | after `option-read` | `text.AreEqual`, with its last asker, `on error key=…` (`module/on/error.cs`) | `Equals` |
 | 2B | the ten assert actions, their markdown, their methods on `IAssert`, and `Unvarying`'s words about `assert.equals` | `assert.compare` |
 | 2B | "or in either order" in `assert.contains` (`IsHeld`) | Left holds Right |
@@ -254,7 +256,7 @@ Each is seen red before its change. The plang tests are in `start.goal`, in word
 | 7g | 1 | `Cover` with `"\\% off"` for the step's `"\% off"`, and `"\\%%name%\\%"` for `'\%%name%\%'` | refused: the answer doubles the `\` |
 | 7h | 1 | the build of `set %like% = "\%apple\%"`, up to where the writer is asked | gets there; today it stops before |
 | 8 | 2A | every type: is it empty, with nothing in it and with something | the table; a new type without a row fails |
-| 9 | 2A | every type: two equal ones have the same hash, `Equals` answers the same both ways, and `Order` agrees for two of a type | holds |
+| 9 | 2A | every type with an `Equals` of its own: two equal ones have the same hash, `Equals` answers the same both ways, and `Order` agrees for two of a type | holds |
 | 10 | 2A | a file that can't be read, asked `is empty` | its own error, not "yes" |
 | 11 | 2A | a path against a text that names another place, a text that is no path, a url in another case | not equal, never an error |
 | 12 | 2A | two images, one not read yet: a step's `equals`, and .NET's | equal; not equal |

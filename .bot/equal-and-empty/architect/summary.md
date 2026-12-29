@@ -18,6 +18,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 | app-systems 463: `is empty` is "not truthy" | 2, 3 | 0 and false are not empty. A bare `if %x%` is as it was |
 | `schema` 66: an image not read yet equals only itself | 6 | only for .NET's `Equals`. A step's `equals` reads it |
 | 12: the text is kept as written, also in the `.pr` | 25 | only a text that also holds a variable |
+| the plan: an image's `Equals` and hash go by its bytes | 33 | only `Order`; a step's `equals` is as Ingi decided (6) |
 | 13: formal keeps the `\` as the step has them | 25 | a plain text writes itself so that it reads back |
 | 19: `IsTemplate` on the parser and on `item` | 25 | Ingi: "No, it's not okay to add this" |
 | 21: a value from outside keeps its `\` | 26 | its `\%` is a `%`; still no variable is filled in |
@@ -68,6 +69,17 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 28. **A text writes itself in formal its own way:** an override on `text`, which the surface golden counts. `item` has that `Write` already, and an action overrides it too; text's own `Write` for every other format doesn't change. The architect had told Ingi that nothing new went into the core, which was wrong. Asked of him, he said: "Yes, okay, you can do this." (2026-12-29)
 29. **A `.csv` or `.html` file read with its variables filled in is not fixed here;** it goes in the backlog. It never worked: as a value it failed, and written out it came out unfilled with no word. Since decision 27 it stops with its error when it holds a `%`. The coder built a fix that read what the text is filled in to as the type reads its own characters; dict and path can't take that, so it came out again (89615154d, cb891da27).
 30. **Formal's reader asks the text how many `\` are left before a `%`,** in place of halving them itself. The other places can't ask each other without a new member, and stay.
+
+**From the coder's trace of part 2A** (2026-12-29, by reading; the architect read the same places too):
+
+31. **The Data asks its value twice: as it is, and what it opens to.** A `.json` of 0 bytes is empty by its bytes and never decoded. A file that can't be read gives its own error. It ends in `Held`, not in a copy of it, since `option-read` changes `Held`.
+32. **`IsEmpty` stands beside `ToBooleanAsync`,** though `option-read` changes that file elsewhere. The right place is worth a small merge.
+33. **An image has an `Order` by its bytes and no `Equals`.** Its hash would change when it's read.
+34. **`item`'s own `Order` says equal for the same object, or when `Equals` says so.** That covers path, C# objects, variables and the others with only an `Equals`.
+35. **`kind` keeps its own `IsEmpty`** (it names nothing), marked `new`. A step gets a value's kind as a text, so it never meets it.
+36. **Only the places where both sides are plang values are changed here.** Those that compare a value with a C# string go to the backlog, for there is no door for it but `text.AreEqual`, which goes.
+37. **To the backlog:** a whole number past 2^53 equals the float it rounds to but has another hash; two NaN are equal in a step and not in .NET; an identity with no key doesn't equal itself in .NET.
+38. **Open, asked of Ingi:** are a table with no rows, code with no characters and an image with no bytes empty? The architect suggests yes, or a file of 0 bytes is empty until it's opened and not after.
 
 ### Checked against each other
 
