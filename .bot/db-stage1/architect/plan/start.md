@@ -97,6 +97,13 @@ CheckAdmin
   - The same for a csv: `.count` becomes `!count`; `.rows` goes, since the table is its rows; `.headers` becomes `!column`, the first column alone and `!column.list` all of them, as `%dict!key%` is (item-doors 39). Each column is its name and its type.
   - This replaces "a table navigates by row and then column, never `%t.name%`", which `TableTypeTests` holds. What a table writes in plang's own format stays as it is (kept-values 11, 15).
   - `return 1` answers the row itself, a dict.
+- **The rows are read when somebody asks for them, and nothing is worked out before it's asked for** (Ingi, 2026-12-29: "only count the rows if somebody asks for it", "it has to be lazy, like everything"). In SQLite the first of 200,000 rows came in 0.03 ms and all of them in 64 (Python).
+  - The step runs the SQL and reads the first row, no more. So SQL that fails, fails in its own step and its `on error` is asked.
+  - `%order.product%`, `!first` and `if %order%` need the first row, and `%order[2]%` three. `foreach` takes one at a time. `!count`, `!last`, `!random` and `!all` read the rest, when they're asked, and count then. Nothing is set on the table beforehand.
+  - A row that has been read is kept, so the second read of `%order%` gives the same and asks the database nothing. Two that read at once share the one reading.
+  - **The table is as it was when the step ran.** What another connection changes meanwhile isn't seen: SQLite sees to that. What the same connection changes is: 5,000 rows read half-way came out part old and part new, and after a delete only 10 of them came. So before a transaction changes anything, and before it ends, the rest of its open answers is read (the architect's).
+  - A reading that isn't finished holds its connection, and the database's log grows meanwhile. So it ends with the last row, and what is left at its goal's end is read then, since the variable may live on. At worst that costs what reading everything at once does.
+  - What a list has to open up for this is inside it, with no new member for others. If it needs one, it comes to me first.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
 - **The `.pr` says which table and columns a step touches,** and how: reads, updates, inserts, deletes (Ingi, 2026-12-29). The database says it when the build checks the SQL, never the llm. Run in Python: SQLite's authorizer names them through a join, a view and a cascade too, and a column in the `where` counts as read. An insert's columns are the ones the step names, since SQLite names only the table there.
   - A step that reads every column of a table says just that, and names none (Ingi: "If there's a star … It's just every column").
@@ -391,6 +398,10 @@ MoveOrder
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
 | 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it, no action knows which one it is, and a SQLite data source in the same app still goes to SQLite |
 | 35b | `%order.count%` with no such column; `%order.prodct%`; both on a table with no rows | an error that says `%order!count%`; one that names the columns; the same |
+| 35e | a select of 1,000 rows: after the step; after `%order.product%` and `if %order%`; after `%order[2]%`; after `!count`; after `!count` again | one row read; one; three; all; none more |
+| 35f | half of the rows read, then an update of them all by another connection; the same in one transaction, and a delete | the rows as they were when the step ran, every one of them, each time |
+| 35g | a select whose rows nobody reads, and its goal ends; the variable read by the caller; a cancel in the middle | its connection is back in the pool; every row is there; closed |
+| 35h | SQL that fails when it runs, with `on error` on the step | the step's own `on error` is asked, not a later step's |
 | 35c | the `.pr` of `select *`, of `select name … where phone=…`, of a join, of an update, an insert and a delete that takes other rows with it | reads every column; reads `name` and `phone`; both tables; updates the column; inserts the ones the step names; deletes from both |
 | 35d | the llm's answer that says itself which columns are touched | not taken: the database's are |
 
@@ -455,7 +466,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 | A choice belongs on the element (3) | the data source holds its database, and the database answers for itself; no `if sqlite` in an action, and no default provider for the whole app |
 | Whoever names it finds it (4) | what `set data source` set lies on the goal's frame, and a step looks outward from its own; the run that sets up a database is found the same way |
 | The value answers (8) | a value on its way to the database is judged once, by `View.Send`; an action passes it on whole |
-| The first asker loads it (11) | the build's databases in memory; a user's database at its first write; the kind of database at the data source's first use |
+| The first asker loads it (11) | a select's rows, and the count of them; the build's databases in memory; a user's database at its first write; the kind of database at the data source's first use |
 | One question, one answer (12) | the columns the writer sees, `get columns` gives and the check uses are one list; whether a setup step has run is answered by the store it did its work in, and nowhere else |
 
 ## The locked core

@@ -90,6 +90,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 76 | `table` is a kind of `list`, so every list step takes it; `.headers` becomes `!column`, each a name and its type, and `.rows` goes. What it writes in plang's format stays | the architect; `!column` from item-doors 39 |
 | 77 | Events on tables are a part of their own, built right after stage 1. The `.pr`'s tables and columns are in stage 1. A step that reads every column of a table says just that | the architect, told to Ingi; the last from 70 |
 | 78 | An event that names no data source is for every one that has the table; a setup goal's steps start none; rows deleted along with another start theirs; a `before` event gets the step's options | the architect |
+| 79 | A select's rows are read when they're asked for. `!count`, `!last`, `!random` and `!all` read the rest when they're asked, and nothing is set beforehand | Ingi, 2026-12-29: "only count the rows if somebody asks for it. So it has to be lazy, like everything" |
+| 80 | The step reads the first row, so SQL that fails does so in its own step. What is left is read before the same transaction changes anything, and at the goal's end: the table is as it was when the step ran | the architect, from a run in Python; told to Ingi |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 
