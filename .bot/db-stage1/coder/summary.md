@@ -1,6 +1,34 @@
 # db-stage1 — coder summary
 
-**Version:** v1 (run 1 of stage 1, `architect/plan/brief-run-1.md`)
+**Version:** v2 (run 1 of stage 1, `architect/plan/brief-run-1.md`, after codeanalyzer's review of v1)
+
+## What the review found, and what was done
+
+1. **An `or` inside an `or` answered no rows,** on every list, with no error. An `or` knows a kept row by reference, and
+   the inner one answered copies. Now the rows none kept are taken out of the list itself, so the elements stay the same.
+
+   ```csharp
+   // before: a deep copy, whose elements the outer `or` doesn't know
+   if (rows.Copy() is not List kept || ReferenceEquals(kept, rows)) …
+   // after: a value answers a change with a new list of its kind, elements shared; a program's structure answers itself
+   var same = (List)rows.Retype(rows.Type);
+   var kept = same.Add(new List(plain));
+   if (ReferenceEquals(kept, same)) … a plain list
+   ```
+2. **`table` no longer overrides `Write(IWriter)`:** a secret in a row is named `t[1].password`, as a list says it.
+3. **A write to a column is refused in the table's words:** "the column 'name' is set in one row, named by its position:
+   [0].name is the first row's." Still refused, with the same key. It's an override of `item.Set` on `table`.
+4. A setting SQLite doesn't take is named in the error (not tested: no way to make SQLite refuse one). `bang` and `Named`
+   are `hint` and `Sentence`, the first column is looked up in one place, the stale comment on `list` is gone, and
+   `orders.csv` is ignored.
+
+**Not done:** a connection disposed twice, after somebody else has taken it, is held by two. The fix is something handed
+out for each `Take`, and belongs to run 2, where the pool is first shared. `AddRaw`, `CountRaw` and `ContentText` keep
+their names: they're on `list` and `content`, and the review puts the widest of them in the backlog.
+
+**For the architect, to allow or not:** let the query reach `list.Of` (`private protected` to `internal`). The four lines
+above then become one, as `Where` does it. It's a member others can call on a locked type, so I haven't built it. Also
+open from the review: should `set %t.a% = …` write in the first row, as the read does?
 
 ## What this is
 
@@ -59,8 +87,7 @@ the type a select will answer and a csv already is.
   names and mustn't change.
 - A column named by a number: `%t.2024%` is the column, `%t[1]%` a row.
 - A class that has `[Kinds]` itself is a type of its own, whatever it's built on. Without it a table was `{list, table}`.
-- `where … or …` keeps the table by taking the rows none kept out of a copy, since asking `list` for its own kind of answer
-  from the query would have been a new member for others.
+- `where … or …` keeps the table by taking out of it the rows none kept (see the review's first point).
 - In JSON Lines a table is now a record for each row, as a list is.
 
 ## For run 2: a row that isn't read yet
@@ -83,12 +110,16 @@ select's table overrides to read the rest first. No new member for others. Two t
 - `TableTypeTests` whole; `TableStepTests` (new): list steps on a table.
 - `ReadIntoIsATable.test.goal` read `%r.count%` as the row count, which decision 75 replaces. It says `%r!count%` now, and
   its `.pr` is the builder's.
-- **`ACsvToo.test.goal` isn't built:** it's the builder's part. What it reads is green from C#.
+- `ACsvToo.test.goal` is built by the builder and passes.
 
-**The gate** (`./dev.sh full` on b566e0ab5; every red by name in `v1/gate-tests.md`): C# 12,097 tests, 146 red, all in
-Modules: 145 are the stubs of runs 2 and 3, and one was red before this work
-(`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 541 pass, 0 fail, 1 skipped, 26 stale (all in
-`test/plan/db/`, not built yet). Commits after b566e0ab5 touch only `.bot/`.
+**The gate** (`./dev.sh full` on df7c80b69, `v2/gate-tests.md`): C# 12,109 tests, 146 red, all in Modules and the same names as in
+v1: 145 are the stubs of runs 2 and 3, one was red before this work
+(`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 542 pass, 0 fail, 1 skipped, 25 stale (all in
+`test/plan/db/`, not built yet). Commits after df7c80b69 touch only `.bot/`.
+
+New in v2: an `or` in an `or`, and one under an `and` in an `or`, on a plain list and on a table; an `or` over a program's
+structure; a write to a column; a secret in a table's row. The nested ones and the structure's were seen red with the old
+copy put back; the column's before its fix.
 
 ## Smells checked
 
@@ -99,5 +130,6 @@ New names: `sqlite`, `connection`, `connection.list`, `allow`, `act`, `nothing`,
 
 ## What's left
 
-- The builder builds `ACsvToo.test.goal`.
+- Codeanalyzer looks again; then runs 2 and 3.
+- The architect: `list.Of`, and whether a write to a column reaches the first row (both at the top).
 - Nothing teaches the llm `!count` or `!column.list` for a table yet; the builder's to see when it builds that test.

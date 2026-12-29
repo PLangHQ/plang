@@ -269,14 +269,18 @@
       "plan": ".bot/db-stage1/builder/v1/plan.md",
       "actions": [
         {
-          "paths": ["test/plan/db/app/type/table/.build/acsvtoo.test.pr"],
+          "paths": [
+            "test/plan/db/app/type/table/.build/acsvtoo.test.pr"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "high",
           "context": "Built by the builder, right on the first uncached answer; the test passes."
         },
         {
-          "paths": [".bot/db-stage1/builder/summary.md"],
+          "paths": [
+            ".bot/db-stage1/builder/summary.md"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "medium",
@@ -331,6 +335,59 @@
         "status": "fail, coder is next",
         "health": "one major regression in `where or`; bench within band",
         "notes": "the clean fix needs list.Of reachable from the query: the architect's yes"
+      }
+    },
+    {
+      "id": "55f7f659-4e8c-4a22-a117-08c41bb0b4a5",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T20:19:19Z",
+      "intent": "Fix what codeanalyzer v1 found in run 1.",
+      "before": {
+        "assumptions": "a nested or loses its rows because the inner or answers copies; it can be fixed with members list already has",
+        "risk": "or on a program's structure changing the structure"
+      },
+      "plan": ".bot/db-stage1/coder/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/list/type/query/where/condition/or/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Rows none kept are taken out of the list itself, elements shared. list.Of from the query would be cleaner: a locked type, so proposed only."
+        },
+        {
+          "paths": [
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/table/column/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/this.cs",
+            ".gitignore"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "table.Write gone, table.Set refuses a column write in its own words, the small points; the double dispose left to run 2."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
+            "PLang.Tests/Modules/App/Modules/list/ArrivedQueryTests.cs",
+            "PLang.Tests/Modules/App/Modules/sensitive/SensitiveSendTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "12 new cases; golden moves under table only (75, 76)."
+        }
+      ],
+      "timestamp_end": "2026-12-29T20:24:54Z",
+      "after": {
+        "status": "codeanalyzer v1 answered",
+        "health": "gate: the same 146 reds as v1, by name; plang 542 pass, 0 fail",
+        "notes": "two questions for the architect in the summary; neither blocks"
       }
     }
   ]
