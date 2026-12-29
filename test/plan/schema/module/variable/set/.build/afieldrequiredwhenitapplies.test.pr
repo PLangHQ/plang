@@ -128,17 +128,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "cash"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -157,6 +150,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "cash"
             }
           ]
         }
@@ -325,17 +333,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "cardNumber"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -351,6 +352,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "cardNumber"
             }
           ]
         }
@@ -373,23 +389,6 @@
               "module": "variable",
               "name": "set",
               "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%field%",
-                  "variable": [
-                    {
-                      "text": "%field%",
-                      "code": [
-                        {
-                          "variable": "field"
-                        }
-                      ]
-                    }
-                  ]
-                },
                 {
                   "name": "Value",
                   "type": {
@@ -417,6 +416,23 @@
                         },
                         {
                           "property": "field"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%field%",
+                  "variable": [
+                    {
+                      "text": "%field%",
+                      "code": [
+                        {
+                          "variable": "field"
                         }
                       ]
                     }
