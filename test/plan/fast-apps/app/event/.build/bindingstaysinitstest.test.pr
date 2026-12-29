@@ -120,13 +120,17 @@
                 ]
               }
             }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 1 uses on.event, which the decider was not sure of (0.97)"
         }
       ]
     },
@@ -189,10 +193,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "greaterThan",
+          "name": "compare",
           "property": [
             {
-              "name": "A",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -210,7 +214,15 @@
               ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -285,7 +297,7 @@
                     "name": "choice",
                     "kind": "precision"
                   },
-                  "value": "Error"
+                  "value": "Decimal"
                 }
               ]
             },
@@ -338,12 +350,6 @@
                   "value": false
                 }
               ]
-            }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 0 uses math.add, which the decider was not sure of (0.95)"
             }
           ]
         }
