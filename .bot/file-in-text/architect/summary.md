@@ -26,8 +26,14 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 **The architect's:**
 
 4. **A text shows what `write out` shows.** It follows from app-systems 335 (Ingi: `write out %file%` prints the content). An image in a text is then `[70 bytes]`, also before it's read; to tell Ingi.
-5. **`variable.exists` keeps "is set", and `exists` is an operator beside `isempty`,** so an `if` and an `assert` ask it alike. Both are built as `variable.exists` today.
+5. ~~`variable.exists` keeps "is set", and `exists` is an operator beside `isempty`.~~ Replaced by 6.
+6. **`exists` stays the action `variable.exists`, and "is set" gets its own, `variable.defined`** (after the coder's trace, 2026-12-29; **waits for Ingi's yes**, since he said yes to the operators). An operator never sees a variable that was never set: `Missing` stops the action first. The action takes a name, so it does. It takes no operator, no new member on an option, and nothing for an unread literal. The words a developer writes are the same, and so is decision 3.
+7. **An option that takes a path takes a folder's path** (`path`'s own `Create`). The plan said `list files in %dir%` works today; it doesn't. A file there still gives its content: a file may hold a path, so what it should mean is Ingi's (backlog).
+8. **A folder reads back what it writes:** a text, in `directory`'s own `Create`.
+9. **`if %dir%` for a folder that's gone or refused is a no,** as for a path, where it was an error.
+10. **`exists` gives a refusal whole;** a check that couldn't be made is not a no. `file.exists` and a path's own truth answer no as before (backlog).
+11. **The one evaluator is `Evaluate(operator, left, right, context)`,** beside `Operands`; no operator is Left's own truth. `if`, `elseif`, `compare` and `assert.compare` ask it.
 
 ### Checked against each other
 
-1 to 5 hold together: 2 is an exception to nothing, since `write out %dir%` shows the path too, so 4 covers a folder. 3 and 5 hold with `never-set`: asking about a variable that isn't there is no error.
+1 to 11 hold together. 2 is an exception to nothing, since `write out %dir%` shows the path too, so 4 covers a folder; 7 and 9 follow from 2: a folder behaves as its path. 3 holds whichever way 6 goes, and with `never-set`: asking about a variable that isn't there is no error. 10 agrees with "`assert` and `if` never judge a value they couldn't read".
