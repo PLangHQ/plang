@@ -26,7 +26,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | with the coder on planghost, its question answered |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; null through a variable (17) waits for Ingi, then `./dev.sh full` and the codeanalyzer |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
@@ -50,6 +50,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 15 | The rename of 9 is taken back: `goal/step/action/option.cs` stays. A folder's `@this` is a type of the app, so `option.list` came into the surface golden and into the decider's prompt for `variable.set`'s Type, and two PickListTests went red | the coder's run, ruled by the architect, 2026-12-29 |
 | 16 | "Empty" in the plan's table is null. A `""` is a text and stays as on runtime2 | the architect, 2026-12-29 |
 | 17 | A null read through a variable is as the step naming none: an option that may be left out reads null, one with a `[Default]` its default, a required one stops (as today, `Emission/Action/this.cs:378`). **How is open:** the option answering its own default needs `virtual` on `data<T>.Value()`, asked of Ingi 2026-12-29. Run by the coder, `data<T>` against `option<T>`: `Timeout=%n%` stops in both; `Temperature=%n%`, and a field that wasn't sent, go on in the first and stop in the second | the rule: the architect, from the plan's table. The `virtual`: waits for Ingi |
+| 18 | Part 1's C# (821f2103f) read whole by the architect: it is as planned. An option is made through an internal `data.Option<T>()`, beside `As<T>()`, since the generated line asks it with `?.`; it is not in the surface. `Parse` of a selected option reads the copy and then the slot, so the slot holds what was read. The null checks left in the files it touched go with part 2. One thing to take: `data<T>.Use` needs no `Success ?` before its read, since a failed `data` answers for itself now | the architect, 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 
