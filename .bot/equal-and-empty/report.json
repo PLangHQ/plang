@@ -272,6 +272,52 @@
         "health": "new C# red until assert.compare exists",
         "notes": "timestamps approximate"
       }
+    },
+    {
+      "id": "6b25b84b-c77d-4870-9811-3af5c9b70d85",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T00:00:00Z",
+      "timestamp_end": "2026-12-29T15:00:00Z",
+      "intent": "Build and teach equal-and-empty's parts in the builder, and judge every build",
+      "before": {
+        "assumptions": "Start time not recorded; the entry is written at the end."
+      },
+      "plan": ".bot/equal-and-empty/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/assert/compare.notes.md",
+            "os/system/modules/code/list.notes.md",
+            "os/system/modules/terminal/module.description.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium"
+        },
+        {
+          "paths": [
+            "os/system/builder/llm/templates/decider.state.template",
+            "os/system/builder/llm/templates/decider2.template"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "only assert.compare is offered while the ten exist"
+        },
+        {
+          "paths": [
+            "test/plan/equal-and-empty",
+            "Tools/Build/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high"
+        }
+      ],
+      "after": {
+        "status": "2B's first 20 built; the rest wait for Ingi",
+        "health": "131 of 131 in the folders run"
+      }
     }
   ]
 }
