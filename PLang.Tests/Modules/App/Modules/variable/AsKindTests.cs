@@ -316,7 +316,7 @@ public class AsKindTests : NeverSetFixture
         var result = await Run(As("a", value, Kind(type, kind)), As("b", "%a%", Kind(type, kind)));
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(ReferenceEquals(await (await Ctx.Variable.Get("a")).Value(),
-            await (await Ctx.Variable.Get("b")).Value())).IsTrue();
+        // what the two hold, before either is read: a literal kept unread is one literal, read by each for itself
+        await Assert.That(ReferenceEquals((await Ctx.Variable.Get("a")).Peek(), (await Ctx.Variable.Get("b")).Peek())).IsTrue();
     }
 }
