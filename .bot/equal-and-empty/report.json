@@ -177,6 +177,49 @@
         "health": "gate counts are in the report to the architect",
         "notes": "timestamps approximate"
       }
+    },
+    {
+      "id": "682a262a-c124-4e0b-9f9e-deca6515b5a5",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T13:00:00Z",
+      "timestamp_end": "2026-12-29T14:30:00Z",
+      "intent": "Tests for equal-and-empty parts 3 and 2B",
+      "before": {
+        "assumptions": "tests only",
+        "risk": "plang tests unbuilt"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/equal-and-empty/module"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "part 3 module tests and 2B assert tests"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/assert/CompareTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "rows 13, 14 and the one action; 48 red, 1 green"
+        },
+        {
+          "paths": [
+            "test/module/http/downloadfile/DownloadFile.test.goal2"
+          ],
+          "type": "delete",
+          "category": "test",
+          "context": "replaced by a test against a server on this machine"
+        }
+      ],
+      "after": {
+        "status": "written; plang tests with the builder",
+        "health": "new C# red until assert.compare exists",
+        "notes": "timestamps approximate"
+      }
     }
   ]
 }

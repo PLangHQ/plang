@@ -1,20 +1,29 @@
-# equal-and-empty — test-designer v2 (part 2A)
+# equal-and-empty — test-designer v2 (parts 2A, 3 and 2B)
 
-**What this is:** what "empty" and "equal" mean, on the values. Tests first; no production code. Part 1 (`\%`) is done and green.
+**What this is:** a plain `%` in a text, what "equal" and "empty" mean, plang tests for modules that had none, and one
+`assert.compare` in place of ten asserts. Tests only; no production code.
 
-**What was done**
-- C# rows 8 and 9: `PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs`. Rows 10, 11, 12: `EqualAndEmptyEdgeTests.cs`. 87 cases: 17 red, 70 green.
-- `EveryFormatTests.cs`: a file of 0 bytes in every format is empty; a new extension fails until listed. Image, code and table formats wait for Ingi (`.csv` answers no today). A `.pr` of 0 bytes has its own case: its own error, never yes or no.
-- Decisions 39, 40: a choice is its name, whatever case (`TwoChoicesOfOneName_AreEqual_WhateverCase`).
-- Eleven plang tests, one per comment under Part2A in `test/plan/equal-and-empty/start.goal`, with fixtures (json and png files) beside them. Unbuilt.
-- Part 1's two tests that left files in the tree now delete them.
+**Part 1 and 2A:** done and green. 2A's C# tests are in `PLang.Tests/Types/App/EqualEmptyTests/`.
 
-**Row 8** asks through the `isempty` operator, so it needs no new member. `table`, `code` and `image` with nothing in them wait for Ingi (`Waiting`); an image with bytes is asked.
+**Part 3:** 20 plang tests under `test/plan/equal-and-empty/module/{http,timer,terminal,code,screen,module}/`, with
+`server.py` (http), scripts (terminal), `TestProvider.dll` (code) and `frame.bin` (screen). Only
+`ARequestToAServerHere` has been built (11 of 11 runs pass); plang-builder has the rest.
+`module.add` is untested here (decision 45): no DLL outside plang compiles with an action. The fixture is kept as text in
+`v2/module-add-fixture.md`. A remove that succeeds needs add; the plang test shows the shipped module's refusal.
+`DownloadFile.test.goal2` (httpbin.org) is replaced by the download test.
 
-**Row 9** covers the types with an `Equals` of their own. A new value type that declares one and isn't listed fails `EveryValueWithItsOwnEquals_IsAskedInRow9`.
+**Part 2B:**
+- C#: `PLang.Tests/Modules/App/Modules/assert/CompareTests.cs`, 49 cases. Row 13: every operator, one operand pair that
+  holds and one that doesn't, as `if` and as `assert`. Row 14: the build refuses an assert of a written value. The module
+  has `compare` and none of the ten. 48 red (no such action), 1 green (every operator has its rows).
+- Plang: five tests under `module/assert/`, called from `start.goal` under `Part2B`. Unbuilt.
 
-```csharp
-var answer = await new Operator("isempty").Evaluate(value, null, Ctx);
+```
+assert.compare(Left=%score%, Operator=">=", Right=0, Message="the score went below zero")
 ```
 
-**Next:** the coder implements 2A; then the builder builds the plang tests.
+**Open for the architect:** row 14 covers Left's own truth and `isempty`/`isnotempty` on a written value (today's four
+refusals). `compare(Left=true, Operator="==", Right=true)`, which `isTrue(true)` becomes under the plan's table, is not
+pinned either way.
+
+**Next:** the coder implements 2B; the ten asserts and their tests go only after every goal is built anew.
