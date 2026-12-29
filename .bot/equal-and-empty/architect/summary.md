@@ -7,9 +7,9 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 | Part | What | Status |
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
-| 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are built and green; 541 more are too (Ingi's yes; $0.55); one is left (Cut3, decision 59), then the ten old actions go |
-| 3 | tests for eight modules | 16 of 20 green, 4 wait for decision 49 and 2B; before 2B if `option-read` isn't merged |
+| 2A | equal and empty, on the values | green, with decision 38 in (table, code and image say themselves whether they're empty) |
+| 2B | one `assert.compare` | every goal is built with it (1,151 asserts, none of the ten left); the ten old actions go out now, then the full gate |
+| 3 | tests for eight modules | 20 tests, green; not tested: decisions 43 and 45 |
 
 ### Replaced decisions
 
@@ -23,6 +23,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 | 13: formal keeps the `\` as the step has them | 25 | a plain text writes itself so that it reads back |
 | 19: `IsTemplate` on the parser and on `item` | 25 | Ingi: "No, it's not okay to add this" |
 | 21: a value from outside keeps its `\` | 26 | its `\%` is a `%`; still no variable is filled in |
+| 44: `module.add` gets a DLL of its own | 45 | no module built outside plang compiles; it has no plang test |
 | backlog: `assert.isEmpty` or `equals ""` for "is empty" | 9 | one `assert.compare` with `isempty` |
 
 ### Decisions
@@ -111,3 +112,5 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 ### Checked against each other
 
 Read together on 2026-12-29: 1, 11, 20, 22, 23, 25 and 26 hold at once: one rule for what a `\` before a `%` means, and each value reads its own. 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
+
+Read together again the same evening, before the review, 1 to 61. Four things don't stand as they were written, and are in the table above: 21 (now 26), 31 (39, 41), 33 against the plan, 44 (45). 17 is done: `option-read` is in, and Ingi knew the price. 48, 51 and 53 are one rule, an assert is an `if` that stops, except that one with no variable is refused; an `if` with none is allowed. 50 follows 4. 57 changes the kind of one literal and nothing of what `!type` answers. 58 and 9 hold together: `Right=null` stays for whoever writes formal. 59 and 60 agree with 335 of app-systems (write out shows the names).
