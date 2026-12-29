@@ -31,22 +31,27 @@ Nothing changes. No step, teaching or prompt reads differently, so there is no p
 // NEW on ICodeGenerated; the default, for a handler written by hand, is none
 IReadOnlyList<property.@this> Property(type.list.@this types) => [];
 
-// NEW, generated into goal.call. The rows are made the way property/list/this.cs:94 makes `channel` today
-new Property { Name = "Allow", Type = …, Nullable = true },
+// NEW on property, in place of the constructor that goes: the row holds the class, and its type is looked up when asked
+public @this(string name, System.Type clr, type.list.@this types)
+
+// NEW, generated into goal.call
+new Property("Allow", typeof(list.@this<text.@this>), types) { Nullable = true },
 ```
+
+The constructor is public because the generated code of a DLL that `module.add` loads makes rows too.
 
 **Who asks.** The action's own list, at its first read, as today (`Rows`). It asks the action's kept handler (`Resolver`, `goal/step/action/this.cs:444`) instead of reflecting the class. A run makes that handler a moment later anyway. Nothing is prepared at start.
 
-**The type, only when somebody asks for it.** An option's type (`list<text>`) is found in the type list, which names a C# class with reflection of its own. That stays, since a class's plang name has one owner. But a run needs it only for an option the step wrote. So the option looks its type up at the first ask, and check 2 asks the step's options before it asks what type they are.
+**The type, only when somebody asks for it.** An option's type (`list<text>`) is found in the type list, which names a C# class with reflection of its own. That stays, since a class's plang name has one owner. But a run needs it only for an option the step wrote. So the option looks its type up at the first ask, and check 2 asks the step's options before it asks what type they are. A choice's default is born from its type, so it's made at the first ask too, and `HasDefault` answers without making it. That an option takes a moment is known from its class (`event.on`), as today.
 
-**What the generator has to learn.** It knows the name, the C# type, `?`, `[Default]` and a type's own default. New: `[Input]`, `[Implied]`, `[Binds]`, `[Records]`, whether it takes a moment, and the `channel` row of an `IChannel` action.
+**What the generator has to learn.** It knows the name, the C# type, `?`, `[Default]` and a type's own default. New: `[Input]`, `[Implied]`, `[Binds]`, `[Records]`, and the `channel` row of an `IChannel` action.
 
 **Two other places read an option through its C# member** (`Member`):
 
 | Place | What holds after |
 |---|---|
 | `goal/step/action/formal/reader.cs:398`, `[Records]` | the option says it itself, as it says `IsImplied` |
-| `goal/step/action/this.Fingerprint.cs:27`, the value C# gave an action it put together, for its cache key | the key covers each option's real value. `SnapshotParams` can't be used: it answers `******` for a sensitive one, so two different secrets would give one key |
+| `goal/step/action/this.Fingerprint.cs:27`, the value C# gave an action it put together, for its cache key | the key covers each option's real value. `Fingerprint` asks the seed's class for that one property, with reflection, there only: the one place this branch leaves. It runs only for an action C# put together that is also cached, which happens when a cache is bound on every `http.request` and `llm` sends its question through one. `SnapshotParams` can't be used: it answers `******` for a sensitive one, so two different secrets would give one key |
 
 ## What the locked core gets
 
@@ -54,7 +59,8 @@ new Property { Name = "Allow", Type = …, Nullable = true },
 |---|---|
 | `ICodeGenerated` gets one member | yes, 2026-12-29 |
 | `property`'s constructor from a `PropertyInfo` goes | yes, 2026-12-29: shown to him as what goes |
-| `property` says two facts a generated row has to set and only that constructor could: that its elements are records (`[Records]`, read through `Member` today), and that it takes a moment (`_isMoment`, private today) | **open, asked 2026-12-29.** Not built before his yes |
+| in its place, `property`'s constructor from a name, a class and the type list | **open, asked 2026-12-29.** Not built before his yes |
+| `property` says that its elements are records (`[Records]`, read through `Member` today) | **open, asked 2026-12-29.** Not built before his yes |
 
 The surface golden is re-pinned with this table as its reason. Anything more comes to the architect first.
 
@@ -76,7 +82,7 @@ All C#, seen red first where the row says so.
 | 3 | `call Report` run in a new root app | `Allow`'s type isn't looked up. Red today |
 | 4 | an old `.pr` with an option the action no longer has | "rebuild the goal", as today |
 | 5 | a missing variable in an option | the step stops, naming it, as today |
-| 6 | the cache key of an action C# put together, with two different values in a `[Sensitive]` option | two different keys, as today |
+| 6 | a cache bound on every `http.request` (`on.event` holding `on.cache`), and C# sends two requests (`composed`) that differ in one option; the same with a `[Sensitive]` option | two different answers, never the first one's for the second |
 | 7 | an action from a DLL loaded with `module.add` | its options are there |
 | 8 | many apps asking one action's options at once | each option once |
 | 9 | the bytes of a root app's first `goal.call` | a byte pin between today's and the new number |
@@ -86,7 +92,7 @@ All C#, seen red first where the row says so.
 | What | Must be |
 |---|---|
 | a root request's bytes | down. By how much is written here when the codeanalyzer has split up the 18 KB |
-| the cold start of the CLI and of a root app (`Tools/Bench`, `cold`) | not up. In October a table for all the types made at build cost 39 to 43 ms of JIT. This one is made only for the actions an app runs, but it is measured early, before the rest is finished. If it's up, stop and tell the architect |
+| the cold start of the CLI and of a root app (`Tools/Bench`, `cold`) | not up. In October a table for all the types made at build cost 39 to 43 ms of JIT. This one is made only for the actions an app runs, but it is measured early: the coder pushes the first state that works and stops, and the codeanalyzer measures it against runtime2. If it's up, the architect decides before anything more is built |
 
 ## Not in this branch
 
