@@ -91,6 +91,12 @@
           "type": "create",
           "category": "doc",
           "context": "PASS; finding 1 recommended for this branch."
+        },
+        {
+          "paths": ["os/system/modules", "os/system/builder/llm", "PLang/app/data/this.cs"],
+          "type": "review",
+          "category": "config",
+          "context": "The teaching and the coder's two fixes: PASS, four teaching findings."
         }
       ],
       "after": {
