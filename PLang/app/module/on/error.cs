@@ -159,7 +159,7 @@ public partial class OnError : IContext, IClause, IAction
         if (Status is { IsInitialized: true }
             && (await Status.Value() is not { IsNull: false } status || !status.Equals(error.Status))) return false;
         if (Key is { IsInitialized: true }
-            && (await Key.Value() is not { IsNull: false } key || !key.AreEqual(error.Key))) return false;
+            && (await Key.Value() is not { IsNull: false } key || !key.Equals(error.Key))) return false;
         if (Message is { IsInitialized: true }
             && (await Message.Value() is not { IsNull: false } message || !message.IsTruthy()
                 || !error.Message.Contains(message.ToString()!, StringComparison.OrdinalIgnoreCase))) return false;

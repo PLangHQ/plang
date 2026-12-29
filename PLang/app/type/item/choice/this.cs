@@ -133,7 +133,7 @@ public sealed class @this<T> : global::app.type.item.@this, global::app.type.ite
         {
             @this<T> choice => CompareTo(choice) == 0,
             IChoice choice => string.Equals(ToString(), choice.Symbol, System.StringComparison.OrdinalIgnoreCase),
-            global::app.type.item.text.@this text => text.AreEqual(ToString()),
+            global::app.type.item.text.@this text => text.Equals(ToString()),
             _ => false,
         } ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 

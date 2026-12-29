@@ -345,7 +345,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // Only the @this==@this overload — NOT a string overload. string is a reference
     // type, so a string overload would make `text == null` ambiguous (null fits both).
-    // `text == "literal"` is written via the typed ops (Contains/AreEqual) or ToString at a display edge.
+    // `text == "literal"` is written `text.Equals("literal")`, which takes the text in through the operator above.
     public static bool operator ==(@this? a, @this? b) => a is null ? b is null : a.Equals(b);
     public static bool operator !=(@this? a, @this? b) => !(a == b);
 
@@ -494,13 +494,6 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // the one place two texts are compared: ordinal, capitals or not
     private int CompareTo(@this other) => string.Compare(_value, other._value, System.StringComparison.OrdinalIgnoreCase);
-
-    public bool AreEqual(object? other) => other switch
-    {
-        @this t => Equals(t),
-        string s => string.Equals(_value, s, System.StringComparison.OrdinalIgnoreCase),
-        _ => false,
-    };
 
     public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
