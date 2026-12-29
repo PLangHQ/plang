@@ -12,8 +12,9 @@ It was stopped in the morning ("Stop all work") and goes on after `equal-and-emp
 | 11 | The member answers a `property.list`, and reaches the type list through its own `Context`; nothing is handed to it | the architect, from Ingi's question, 2026-12-29 |
 | 12 | `property` gets `Records` | Ingi, 2026-12-29: "Yes, on the records, I'm okay with this" |
 | 13 | No new constructor on `property`, and a type doesn't wait for its own ask: it would save about 1 KB of 101 | the architect, 2026-12-29, from the numbers |
-| 14 | Whoever makes a step's action gives it an empty list of its own (`Program`, the composed action's constructor), and a test walks every action for it | the architect, by reading, 2026-12-29 |
+| 14 | ~~Whoever makes a step's action gives it an empty list of its own (`Program`, the composed action's constructor)~~ (16), and a test walks every action for it | the architect, by reading, 2026-12-29 |
 | 15 | `file-in-text`'s plang tests move into the concept tree here, first and alone | the architect, 2026-12-29: missed before that branch's gate |
+| 16 | The action says itself whether it asks a class: only the module's is born holding its `Class`. No maker has anything to remember | the coder's proposal, 2026-12-29, after 14 turned 33 tests red; the architect checked that nothing else sets `Class` |
 
 ### Replaced decisions
 
@@ -22,6 +23,7 @@ It was stopped in the morning ("Stop all work") and goes on after `equal-and-emp
 | 3: a type is looked up when somebody asks for it | 13 | it's looked up when the list is made, as before the branch |
 | 6: a constructor from a name, a class and the type list | 13 | none; the rows are written with `init`. Ingi was told not to answer that question |
 | 7: waits for Ingi | 12 | his yes |
+| 14: each maker gives the empty list | 16 | the action answers it from its birth; the test stays |
 
 ### Checked against each other
 
