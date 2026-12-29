@@ -1,5 +1,5 @@
 {
   "status": "pass",
-  "hash": "71ffec8a5",
-  "summary": "No critical or high. One medium for the coder: Environment written as null lets the setting's environment into a clean, trusted terminal start (older than the branch, no shipped goal reaches it, one-line fix tried). Two low, by design."
+  "hash": "2978ec510",
+  "summary": "No critical or high. F1 (Environment written as null on a clean start) is fixed and channel.set reading its own options is reviewed. F2 and F3 stand by decision 55."
 }

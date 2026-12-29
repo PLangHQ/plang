@@ -77,3 +77,27 @@ variable said nothing. Without the setting it is false. It is the same as the st
 - semgrep: not installed here and no venv, so the static rules weren't run.
 - No full sweep, as asked.
 - `channel.set` is not built yet.
+
+## Follow-up: 71ffec8a5 to 2978ec510
+
+**PASS.** F1 is closed, and `channel.set` adds nothing a step that leaves the option out couldn't already get.
+
+**F1 (2978ec510).** Run with an actor's environment setting `{FROM: "setting"}`:
+
+| Goal | Clean | Environment | Result |
+|---|---|---|---|
+| os | yes | written null, or left out | runs, `FROM` empty |
+| os | no | written null | PermissionDenied |
+| the app's, granted | yes | written null, or a null variable | `FROM` empty |
+| the app's, granted | no | written null, left out, or a null variable | `FROM=setting`, as left out |
+| the app's, granted | no | written null, no setting | `FROM` empty |
+
+A start that isn't clean now reads a written null as one left out: each setting entry is judged by itself (`View.Use`
+to read, `View.Send` per entry), where before it was judged as the step's own. Who is trusted is unchanged.
+
+**channel.set (95ff7678e), by reading.** An empty option takes `channel.set.setting.<option>`, which the generated
+cascade already gives a step that leaves the option out. So a saved setting can give the channel a goal, a name or a
+direction as it could before. A null dict entry is read as absent (`Create`'s `Setting`). `Encryption` and `Signing`
+take the variable's name, never the setting's value, and a named key is still refused.
+
+Tests run: terminal 62 passed, 4 skipped, 0 failed; option 99 passed. Probe removed.

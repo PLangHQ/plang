@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "option-read",
-  "timestamp": "2026-12-29T12:55:00Z",
+  "timestamp": "2026-12-29T13:05:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -30,7 +30,7 @@
       "affected_files": ["PLang/app/module/terminal/type/program/this.cs"],
       "exploit_sketch": "os goal: start terminal '//bin/sh', Clean=true, Environment=null; setting environment {FROM: 'setting'}; the program sees FROM=setting",
       "proposed_fix": "isStep = asking?.Property[\"Environment\"]?.Value is { IsNull: false } || environment.Peek() is { IsNull: false } && asking == null; add a clean row to AnOsGoalsNullOption_IsAsked_OnlyWhereASettingGivesIt",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 2,
@@ -57,5 +57,5 @@
       "status": "accepted-risk"
     }
   ],
-  "summary": "Pass. No critical or high; one medium (F1) for the coder. semgrep was not run (not installed)."
+  "summary": "Pass at 2978ec510. No critical or high; F1 fixed, channel.set reviewed, F2 and F3 ruled to stand (decision 55). semgrep was not run (not installed)."
 }
