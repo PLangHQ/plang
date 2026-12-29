@@ -17,6 +17,7 @@ It was stopped in the morning ("Stop all work") and goes on after `equal-and-emp
 | 16 | The action says itself whether it asks a class: only the module's is born holding its `Class`. No maker has anything to remember | the coder's proposal, 2026-12-29, after 14 turned 33 tests red; the architect checked that nothing else sets `Class` |
 | 17 | The branch goes on: the cold start isn't up (576 ms both) and a root request is 140 KB smaller. Listing every action's options costs 54 ms more, once in a process, and is accepted: only the builder's templates walk the whole catalog, and each such prompt then waits for the llm. A program never does | the architect, 2026-12-29, from the codeanalyzer's numbers |
 | 18 | A test's handler that has options is a real action, never written by hand: the generator is what says its options. Production has no handler written by hand | the coder's proposal, 2026-12-29 |
+| 19 | An action's notes are kept once, as its options are. Today two apps asking at once can each make one, and the one that read its own then gets the other's, unread: none of the action's options is asked about in that build. Older than the branch, but in a file it touches, and it turned a test red now and then | the architect, 2026-12-29, by reading, from the coder's count of a flaky test |
 
 ### Replaced decisions
 
