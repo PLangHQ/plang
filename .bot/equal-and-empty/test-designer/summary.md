@@ -26,4 +26,13 @@ assert.compare(Left=%score%, Operator=">=", Right=0, Message="the score went bel
 refusals). `compare(Left=true, Operator="==", Right=true)`, which `isTrue(true)` becomes under the plan's table, is not
 pinned either way.
 
-**Next:** the coder implements 2B; the ten asserts and their tests go only after every goal is built anew.
+**Since `assert.compare` landed:** the 57 test goals that write an assert in formal (121 steps) and the C# tests that only
+use one are on `assert.compare`. No built `.pr` of those 57 is new yet (plang-builder).
+
+**Go with the ten:** `assert/AssertTests.cs` (its operand behaviours are now in `CompareTests` and
+`CompareFailureTests`), and in `builder/DataBuildTests.cs` `AnAssertOfAValueWrittenInTheStep_IsRefused` and
+`AnAssertOfAVariable_AndEqualsOfAWrittenValue_AreTaken`.
+
+**Still on an old action, not in formal text** (they break when the ten go): `AfterActionPayloadTests`,
+`AssertionErrorVariablesTests`, `FailureReportTests`, `RunActionTests`, `PlainReadTests`,
+`SensitivePropertyFilterTests`, and four names in `OptionStopsTests`' list.
