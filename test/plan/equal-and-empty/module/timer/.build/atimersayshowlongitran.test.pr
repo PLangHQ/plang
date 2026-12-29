@@ -1,0 +1,177 @@
+{
+  "name": "ATimerSaysHowLongItRan",
+  "step": [
+    {
+      "index": 0,
+      "text": "start timer 'work'",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "start",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "work"
+            }
+          ],
+          "default": [
+            {
+              "name": "scope",
+              "type": {
+                "name": "text"
+              },
+              "value": "goal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "wait for 50 ms",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "sleep",
+          "property": [
+            {
+              "name": "Duration",
+              "type": {
+                "name": "duration"
+              },
+              "value": "50ms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "end timer 'work', write to %elapsed%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "end",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "work"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%elapsed%",
+              "variable": [
+                {
+                  "text": "%elapsed%",
+                  "code": [
+                    {
+                      "variable": "elapsed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %elapsed% is greater than \"30ms\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "greaterThan",
+          "property": [
+            {
+              "name": "A",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%elapsed%",
+              "variable": [
+                {
+                  "text": "%elapsed%",
+                  "code": [
+                    {
+                      "variable": "elapsed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "type": {
+                "name": "text"
+              },
+              "value": "30ms"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ATimerSaysHowLongItRan.test.goal",
+  "hash": "78484e88abc25741cd0d6c1738445f3ab4c1428a453a0303d904ba00f710e706"
+}

@@ -1,0 +1,146 @@
+{
+  "name": "StartingAProgramAnswersWhatItSaid",
+  "comment": "start waits for the program to end",
+  "step": [
+    {
+      "index": 0,
+      "text": "start terminal './hello.sh', write to %output%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "start",
+          "property": [
+            {
+              "name": "App",
+              "type": {
+                "name": "text"
+              },
+              "value": "./hello.sh"
+            }
+          ],
+          "default": [
+            {
+              "name": "clean",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "interactive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "administrator",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%output%",
+              "variable": [
+                {
+                  "text": "%output%",
+                  "code": [
+                    {
+                      "variable": "output"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %output% contains \"hello\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%output%",
+              "variable": [
+                {
+                  "text": "%output%",
+                  "code": [
+                    {
+                      "variable": "output"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "StartingAProgramAnswersWhatItSaid.test.goal",
+  "hash": "5b7e1ce919454a1439126222e2e7a384a7e8a3699deff97d9b52b9379bc36320"
+}
