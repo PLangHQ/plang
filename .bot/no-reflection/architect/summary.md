@@ -18,6 +18,8 @@ It was stopped in the morning ("Stop all work") and goes on after `equal-and-emp
 | 17 | The branch goes on: the cold start isn't up (576 ms both) and a root request is 140 KB smaller. Listing every action's options costs 54 ms more, once in a process, and is accepted: only the builder's templates walk the whole catalog, and each such prompt then waits for the llm. A program never does | the architect, 2026-12-29, from the codeanalyzer's numbers |
 | 18 | A test's handler that has options is a real action, never written by hand: the generator is what says its options. Production has no handler written by hand | the coder's proposal, 2026-12-29 |
 | 19 | An action's notes are kept once, as its options are. Today two apps asking at once can each make one, and the one that read its own then gets the other's, unread: none of the action's options is asked about in that build. Older than the branch, but in a file it touches, and it turned a test red now and then | the architect, 2026-12-29, by reading, from the coder's count of a flaky test |
+| 20 | An option typed `clr` is shown like any other. No action in plang has one, and a hidden one couldn't be written by any step: it was refused as an option the action doesn't have | the architect, 2026-12-29, on the review's finding 1; the plan's "What goes" already said it |
+| 21 | The module's action makes its handler from the `Class` it holds, not by searching its module for its own name | the codeanalyzer's finding 4, 2026-12-29 |
 
 ### Replaced decisions
 
