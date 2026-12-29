@@ -89,6 +89,9 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 43 | Four quiet asks went back to runtime2's read, since no input makes them stop in the build's walk: `goal.call` Parameter, `loop.foreach` Item, `variable.set` Name, `on.error` Recovery. Each of the others turns test 26 red when it is taken back | the coder's run, by 37, 2026-12-29 |
 | 44 | A text that is no snapshot, given to an option of that type, throws .NET's json error in the build's walk. Older than the branch: the backlog. Test 26 leaves that one pair out and says so | the architect, 2026-12-29 |
 | 45 | No new `.Value()` goes into the generated code in part 2 without the architect's word, since Ingi called that rule the most important (20). It bears on 39: how `channel.set` gets an empty option's setting is shown to the architect before it is built | the architect, 2026-12-29 |
+| 46 | An option declared as plain `data` stays a `data`: no untyped option in the core. The action that reads one and can't answers the read's own error; the places are in the plan's table. `math`'s numbers don't become `data<number>` here, since that changes the catalog and what the LLM is sent | the architect, on the coder's question, 2026-12-29 |
+| 47 | `channel.set` reads its own options and hands them to the channel's `Create`; the generated `Given()` goes, since no other action asks it. Settles 45 for this place: nothing is added to the generated code | the coder's proposal, ruled by the architect, 2026-12-29 |
+| 48 | `on error ignore=%t%` that can't be read leaves the step's own error, the reason in its list, as every clause's option does. Corrects the plan's test 3, which said the step stops with that reason | the coder, by the plan's row 4, 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 

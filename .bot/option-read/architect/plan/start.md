@@ -148,7 +148,19 @@ A filter that holds something empty still matches nothing (`on.error`, `Matches`
 
 `timer/end` looks with `Peek()` and reads instead. `timer/start` reads its name with `Name.Clr<string>("default")`, which goes past the typed `Value()`, so a setting for the name isn't seen when its variable is empty; it reads through `Value()` instead.
 
-Part 1 did five of the 19 already, since an empty option finds its setting only through `Value()`: `Parallel` in `goal/call` and `loop/foreach`, one `Ignore` in `on/error`, one `Default` in `variable/set`, `Sensitive` in `output/ask`. For the same reason these change too (the coder's count, by reading): `View.Option` (http's headers, a program's arguments and environment), `error.throw`'s `Message`, and `math`'s numbers (`Value<number>()`). None of them has a `[Default]`, so only a setting is missed today. Two more, from the review of part 1 (decision 39): `channel.set` builds its channel from the action's generated `Given()`, which keeps each option's `Peek()` and not what its read answered; and `on.cache` reads its key off a plain copy.
+Part 1 did five of the 19 already, since an empty option finds its setting only through `Value()`: `Parallel` in `goal/call` and `loop/foreach`, one `Ignore` in `on/error`, one `Default` in `variable/set`, `Sensitive` in `output/ask`. For the same reason these change too (the coder's count, by reading): `View.Option` (http's headers, a program's arguments and environment), `error.throw`'s `Message`, and `math`'s numbers (`Value<number>()`). None of them has a `[Default]`, so only a setting is missed today. Two more, from the review of part 1 (decision 39): `channel.set` builds its channel from the action's generated `Given()`, which keeps each option's `Peek()` and not what its read answered; and `on.cache` reads its key off a plain copy. `channel.set` reads its own options with `Value()` and hands them to the channel's `Create` as the dict it takes today. No other action asks the generated `Given()`, so it goes from the generator (decision 47).
+
+**An option declared as plain `data`** (`list.add`'s Value, `math.add`'s A) takes whatever it was given, unread, and is no `option<T>`, so its read doesn't stop the step by itself. It stays so: `data` is what carries a value on, a failed one too. The action that reads it answers why it couldn't be read, instead of going on or giving another reason (decision 46):
+
+| Action | Today, when it can't be read | After |
+|---|---|---|
+| `on.cancel` Value | cancels with nothing | the step stops with the read's error, and nothing is cancelled |
+| `crypto.verify` Hash | answers false | stops with the read's error |
+| `math`, every number | "requires two numbers" | the read's own error. An empty one still says "requires two numbers" |
+| `error.throw` Data | throws without it | stops with the read's error |
+| `callback.start` Callback, `snapshot.resume` Snapshot | "not signed" | the read's error |
+| `output.ask` Variable | asks first | read before anyone is asked (stage 3) |
+| the channel of `output.write` and its like, read by the generated code | "Channel 'null' not found" | the read's error. An empty one is the output channel, as when the step names none |
 
 **3. Read before acting.** A step that stops halfway has done half its work. Each action in the second table of `.bot/schema/coder/v1/late-options.md` reads all its options before it starts anything: `terminal.open`, `llm.query`, `output.ask`, `http.request`, `http.upload`, `http.download`, `on.error`, `on.cache`, `module.add`, `snapshot.resume`, `loop.foreach`, `list.add`.
 
@@ -167,7 +179,7 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 |---|---|---|---|---|
 | 1 | 1 | a goal whose steps name a variable a later goal sets | builds | plang |
 | 2 | 1 | `start timer %user.timer%`: not there; empty; "work" | stops, naming `%user.timer%`; "default"; "work" | plang |
-| 3 | 2 | `call X in parallel=%p%`, `foreach … in parallel=%p%`, `on error ignore=%t%`, "banana" in each | each stops, saying what can't be a bool | plang |
+| 3 | 2 | `call X in parallel=%p%`, `foreach … in parallel=%p%`, `on error ignore=%t%`, "banana" in each | the call and the loop stop, saying what can't be read. With `on error ignore=%t%` the step's own error stands, the reason in its list, as in 4 | plang |
 | 4 | 1 | `on error status=%s%` with an `%s%` that can't be read, and a step that fails | the step's own error, the clause's in its list | plang |
 | 5 | 1 | a step with `timeout after %t%`, "soon", and its own `on error` | the `on error` takes it | plang |
 | 6 | 1 | `if … exists`, `set default`, `is empty` on the same variables | as today | plang |
