@@ -60,7 +60,7 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"item\", Actual=%x!type.name%, Message=\"before any read, x's type name is item\")",
+      "text": "assert.compare(Left=%x!type.name%, Operator=\"==\", Right=\"item\", Message=\"before any read, x's type name is item\")",
       "line": {
         "number": 10,
         "indent": 0
@@ -68,17 +68,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "item"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -102,6 +95,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "item"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -114,7 +122,7 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"json\", Actual=%x!type.kind.name%, Message=\"before any read, x's kind is the json type\")",
+      "text": "assert.compare(Left=%x!type.kind.name%, Operator=\"==\", Right=\"json\", Message=\"before any read, x's kind is the json type\")",
       "line": {
         "number": 11,
         "indent": 0
@@ -122,17 +130,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "json"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -157,6 +158,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "json"
             },
             {
               "name": "Message",
@@ -320,7 +336,7 @@
     },
     {
       "index": 5,
-      "text": "assert.equals(Expected=null, Actual=%isText%, Message=\"x is not a text\")",
+      "text": "assert.compare(Left=%isText%, Operator=\"==\", Right=null, Message=\"x is not a text\")",
       "line": {
         "number": 14,
         "indent": 0
@@ -328,10 +344,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -349,6 +365,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item"
+              },
+              "value": null
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -361,7 +392,7 @@
     },
     {
       "index": 6,
-      "text": "assert.equals(Expected=\"dict\", Actual=%x!type.name%, Message=\"after the read, x narrows to a dict\")",
+      "text": "assert.compare(Left=%x!type.name%, Operator=\"==\", Right=\"dict\", Message=\"after the read, x narrows to a dict\")",
       "line": {
         "number": 15,
         "indent": 0
@@ -369,17 +400,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "dict"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -403,6 +427,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "dict"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -416,5 +455,5 @@
   ],
   "visibility": "Public",
   "file": "JsonIsItemsKind.test.goal",
-  "hash": "c19c29b322af2ef3b7cd131308d6b6ce237716b3740003a2d56afc0abc3db83a"
+  "hash": "9b744edfbc3f0c6edadb9569b560fb78b49cb2a659f561070663b5a9197f219a"
 }

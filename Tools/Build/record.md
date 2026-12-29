@@ -1401,3 +1401,6 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/module/llm/LlmSchema.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 8390c4a9b | assert rebuild test/module/channel/event/addonask/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 8390c4a9b | assert rebuild test/module/crypto/providerswap/ProviderSwap.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/module/on/error/OnErrorRetry.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/plan/kind-is-type/app/type/item/JsonIsItemsKind.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: step "read file 'cut3dir', write to %dir%" builds as file.list, so "%dir% is directory" is false; the assert step is right now |
