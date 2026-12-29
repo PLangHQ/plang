@@ -243,9 +243,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // Its bytes, read first if they aren't; what can't be read says why, as a thrown program error.
     private async System.Threading.Tasks.ValueTask<byte[]> Read(global::app.actor.context.@this context)
     {
-        var data = new global::app.data.@this("", this, context: context);
-        await Value(data);
-        if (!data.Success) throw new global::app.error.AppException(data.Error!);
+        if (await Open(context) is { } unread) throw new global::app.error.AppException(unread);
         return Bytes;
     }
 
