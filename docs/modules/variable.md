@@ -115,7 +115,7 @@ Ask whether the thing a variable holds or points to is there.
 - check if %url% exists, write to %there%
 ```
 
-A path, a file and a folder ask the disk, a url asks the server, and nothing is read. Every other value that is there exists. A path the app may not see is that refusal, not `false`.
+A path, a file and a folder ask the disk, a url asks the server, and nothing is read. Every other value that is there exists, a file name held as plain text too (write `as path`). A path the app may not see is that refusal, not `false`.
 
 Neither action stops on a variable that was never set: both answer `false`. See [variables](../../doc/variables.md#a-variable-that-was-never-set).
 

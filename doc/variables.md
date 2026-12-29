@@ -118,8 +118,10 @@ Set and empty are two different things. A variable set to `empty` is there: `is 
 
 For a path, a file, a folder and a url, `exists` asks the disk or the server, and reads nothing: a url is asked without fetching it. For every other value the two answer the same, an empty text, `0` and an empty dict included. Neither stops on a variable that was never set; both are false. `assert` asks them the same way. A path that is refused stops `if %path% exists` with the refusal, while `if 'x.txt' exists` and `if %path%` answer no.
 
+A file name written as a plain text is a text, and it exists as one, whatever is on the disk. Write `as path`, or ask `if there is a file at %output%`, which asks the disk for a text too.
+
 ```plang
-- if %output% is not set, set %output% = 'result.txt'
+- if %output% is not set, set %output% = 'result.txt' as path
 - if %output% exists, write out "there is a result already"
 ```
 
