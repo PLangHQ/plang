@@ -72,12 +72,16 @@ public class CompareTests
         }
     }
 
-    // --- an assert of a value written in the step checks nothing: the build refuses it ---
+    // --- an assert with no variable on either side checks nothing, whatever it asks: the build refuses it ---
 
     [Test]
     [Arguments("assert.compare(Left=true)")]
     [Arguments("assert.compare(Left=\"x\", Operator=\"isempty\")")]
     [Arguments("assert.compare(Left=\"x\", Operator=\"isnotempty\")")]
+    [Arguments("assert.compare(Left=true, Operator=\"==\", Right=true)")]
+    [Arguments("assert.compare(Left=5, Operator=\"==\", Right=5)")]
+    [Arguments("assert.compare(Left=10, Operator=\">\", Right=5)")]
+    [Arguments("assert.compare(Left=\"abc\", Operator=\"contains\", Right=\"b\")")]
     public async Task AnAssertOfAValueWrittenInTheStep_IsRefusedByTheBuild(string formal)
     {
         await using var app = App();
