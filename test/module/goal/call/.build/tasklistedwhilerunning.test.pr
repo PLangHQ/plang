@@ -6,7 +6,8 @@
       "index": 0,
       "text": "goal.call(Name=\"Slow\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -85,7 +86,8 @@
       "index": 1,
       "text": "variable.set(Name=%listed%, Value=%!app.actor.current.task[%task.id%]%)",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -168,38 +170,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=%task.id%, Actual=%listed.id%, Message=\"the running task is listed under its actor\")",
+      "text": "assert.compare(Left=%listed.id%, Operator=\"==\", Right=%task.id%, Message=\"the running task is listed under its actor\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%task.id%",
-              "variable": [
-                {
-                  "text": "%task.id%",
-                  "code": [
-                    {
-                      "variable": "task"
-                    },
-                    {
-                      "property": "id"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -211,6 +193,35 @@
                   "code": [
                     {
                       "variable": "listed"
+                    },
+                    {
+                      "property": "id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%task.id%",
+              "variable": [
+                {
+                  "text": "%task.id%",
+                  "code": [
+                    {
+                      "variable": "task"
                     },
                     {
                       "property": "id"
@@ -234,7 +245,8 @@
       "index": 3,
       "text": "task.wait(Task=%task%)",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -267,7 +279,8 @@
       "index": 4,
       "text": "variable.set(Name=%gone%, Value=%!app.actor.current.task[%task.id%]%); on.error(Key=\"VariableNotFound\", Recovery=[goal.call(Name=\"Gone\")])",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -394,17 +407,18 @@
     },
     {
       "index": 5,
-      "text": "assert.isTrue(Value=%wasGone%, Message=\"an ended task is not listed\")",
+      "text": "assert.compare(Left=%wasGone%, Operator=\"==\", Right=true, Message=\"an ended task is not listed\")",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -422,6 +436,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -434,17 +463,18 @@
     },
     {
       "index": 6,
-      "text": "assert.isTrue(Value=%task.ended%, Message=\"%task% still holds the ended task\")",
+      "text": "assert.compare(Left=%task.ended%, Operator=\"==\", Right=true, Message=\"%task% still holds the ended task\")",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -463,6 +493,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -495,7 +540,8 @@
           "index": 0,
           "text": "timer.sleep(Duration=\"1s\")",
           "line": {
-            "number": 13
+            "number": 13,
+            "indent": 0
           },
           "code": [
             {
@@ -514,10 +560,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/goal/call/TaskListedWhileRunning.test.goal",
-      "prPath": "/module/goal/call/.build/tasklistedwhilerunning.test.pr",
       "hash": "daf7cdbd6bfcb64ca8dea8d942e22cffed4bebb4121795d141c36a0a3c2f2f3c"
     },
     {
@@ -527,7 +570,8 @@
           "index": 0,
           "text": "variable.set(Name=%wasGone%, Value=true)",
           "line": {
-            "number": 16
+            "number": 16,
+            "indent": 0
           },
           "code": [
             {
@@ -572,15 +616,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/goal/call/TaskListedWhileRunning.test.goal",
-      "prPath": "/module/goal/call/.build/tasklistedwhilerunning.test.pr",
       "hash": "077ebc5c4b9e2811f304cab80a697c1f35a7293165f81eed829e1ddcb6019e41"
     }
   ],
   "visibility": "Public",
-  "path": "/module/goal/call/TaskListedWhileRunning.test.goal",
-  "prPath": "/module/goal/call/.build/tasklistedwhilerunning.test.pr",
-  "hash": "f38bb6b3e12f0f48bd759c818a1893fe6c4d0a70f041fb1638a1d8efd7e67b1a"
+  "file": "TaskListedWhileRunning.test.goal",
+  "hash": "227fbb2488f7b36bafa1aaa4e07c78458fa9efa76f1793163a2de88eb101e6c6"
 }

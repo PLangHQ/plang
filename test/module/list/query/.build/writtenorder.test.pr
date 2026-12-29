@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%people%, Value=[{name: \"y\", age: 20}, {name: \"x\", age: 30}, {name: \"x\", age: 10}])",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "variable.set(Name=%!list.query.setting.execution%, Value=\"written\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -111,7 +113,8 @@
       "index": 2,
       "text": "list.query(List=%people%, Query={order: \"age\", group: \"name\"}); variable.set(Name=%groups%, Value=%!data%)",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -209,24 +212,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"x\", Actual=%groups[0].key%, Message=\"ordered before grouping: x is seen first\")",
+      "text": "assert.compare(Left=%groups[0].key%, Operator=\"==\", Right=\"x\", Message=\"ordered before grouping: x is seen first\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "x"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -252,6 +249,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "x"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -263,9 +275,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/WrittenOrder.test.goal",
-  "prPath": "/module/list/query/.build/writtenorder.test.pr",
-  "hash": "7201cc5f2114167001100a7f55d132c296e3a986c14ac43e023ec480ef87e99c"
+  "file": "WrittenOrder.test.goal",
+  "hash": "4ff2233727e624af78b9673fe7dedfc5343b12e5f7bc62be7096f9362d2fb173"
 }

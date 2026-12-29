@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%numbers%, Value=[3, 1, 2])",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "list.query(List=%numbers%, Query={order: {desc: false}}); variable.set(Name=%sorted%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -152,24 +154,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=1, Actual=%sorted[0]%, Message=\"the answer is sorted\")",
+      "text": "assert.compare(Left=%sorted[0]%, Operator=\"==\", Right=1, Message=\"the answer is sorted\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -192,6 +188,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -204,24 +215,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=3, Actual=%numbers[0]%, Message=\"the input is as it was\")",
+      "text": "assert.compare(Left=%numbers[0]%, Operator=\"==\", Right=3, Message=\"the input is as it was\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 3
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -244,6 +249,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -255,9 +275,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/InputUnchanged.test.goal",
-  "prPath": "/module/list/query/.build/inputunchanged.test.pr",
-  "hash": "2195f02a89b7e22b011eeb496b6a4ab7894bb92b1b264637507360d134b0ff8e"
+  "file": "InputUnchanged.test.goal",
+  "hash": "e50bba172bf9661e97f11bb6d31e3c1e1ad8b32192641c23a344425156c969ea"
 }

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "goal.call(Name=\"Slow\"); variable.set(Name=%got%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -76,24 +77,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"slow done\", Actual=%got%, Message=\"a plain call answers the goal's result\")",
+      "text": "assert.compare(Left=%got%, Operator=\"==\", Right=\"slow done\", Message=\"a plain call answers the goal's result\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "slow done"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -111,6 +106,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "slow done"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -123,24 +133,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"slow\", Actual=%wrote%, Message=\"the goal ended before the next step\")",
+      "text": "assert.compare(Left=%wrote%, Operator=\"==\", Right=\"slow\", Message=\"the goal ended before the next step\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "slow"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -156,6 +160,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "slow"
             },
             {
               "name": "Message",
@@ -177,7 +196,8 @@
           "index": 0,
           "text": "timer.sleep(Duration=\"100ms\")",
           "line": {
-            "number": 9
+            "number": 9,
+            "indent": 0
           },
           "code": [
             {
@@ -199,7 +219,8 @@
           "index": 1,
           "text": "variable.set(Name=%wrote%, Value=\"slow\")",
           "line": {
-            "number": 10
+            "number": 10,
+            "indent": 0
           },
           "code": [
             {
@@ -247,7 +268,8 @@
           "index": 2,
           "text": "goal.return(Data=\"slow done\")",
           "line": {
-            "number": 11
+            "number": 11,
+            "indent": 0
           },
           "code": [
             {
@@ -275,15 +297,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/goal/call/PlainCallWaits.test.goal",
-      "prPath": "/module/goal/call/.build/plaincallwaits.test.pr",
       "hash": "6cc5ec8ed6aa13afe4c175091e54d371eadbba1f50e4510f8433a412d545ba33"
     }
   ],
   "visibility": "Public",
-  "path": "/module/goal/call/PlainCallWaits.test.goal",
-  "prPath": "/module/goal/call/.build/plaincallwaits.test.pr",
-  "hash": "88a38c8b43180dbda030cda376b6a85100a9fc5f34c26ad524e14916c7124107"
+  "file": "PlainCallWaits.test.goal",
+  "hash": "23caa697879597be3b205a9e346e78e5be1ba2d02584b088131bcd072edf14a1"
 }
