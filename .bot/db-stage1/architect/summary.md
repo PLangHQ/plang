@@ -8,7 +8,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81); security hasn't read it |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
-| 4 Other databases | pending; which one first is Ingi's |
+| 4 Other databases | the last step; PostgreSQL first (84) |
 
 | # | Decision | From |
 |---|---|---|
