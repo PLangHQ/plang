@@ -1,1 +1,1 @@
-{ "status": "pass", "summary": "Nothing blocks. Delete the new catch in Data.IsEmpty (leaves a variable failed, no test needs it); a path built from a file variable now holds its content (tell Ingi). Teaching not yet reviewed." }
+{ "status": "pass", "summary": "C#, fixes and teaching: nothing blocks. Four teaching places against each other or out of date (T1-T4 in report.md)." }

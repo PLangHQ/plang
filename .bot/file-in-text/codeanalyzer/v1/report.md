@@ -77,6 +77,22 @@ Bytes per step, `DOTNET_TieredPGO=0`, 5,000 runs, two rounds, this box (i7-8665U
 
 A plain value costs nothing more. A file costs about 400 B per occurrence: `content.Content` hands out a new Data over the held bytes each time. Times were too noisy to read. No `record.md` row: the architect scoped the bench to this, and the 300 s rests weren't needed. The `if`/`assert` change wasn't measured.
 
+## Second part: the teaching (7960fa925) and the coder's fixes (097d3042d), read at a60de8a6c
+
+**PASS.** Both fixes are right. The teaching has four places against each other or out of date; none was measured, I read them.
+
+**The fixes.** Finding 1: the `catch` is gone and `AFolderThatCameBack_WorksAfterAQuestionThatFailed` holds it for `if` and `assert`. Finding 5: the three comments are right. A correction to my table above: removing the `catch` did turn one test red, `EqualAndEmptyEdgeTests.AFolderThatCannotBeListed_AskedIsEmpty_AnswersItsOwnError` in Types; my filter didn't include that class. It asked the operator with no step around it, and f2f12c889 moves the claim to a step.
+
+**The teaching.**
+- **T1. `os/system/modules/condition/if.notes.md:32` and `assert/compare.notes.md:27`:** "or the step calls it a variable (`variable %report% …`, whatever verb follows): ask variable.defined". "Whatever verb follows" takes in `if variable %total% is empty` or `is 5`, against the same bullet's end (contents are a comparison). `defined.description.md` says it narrowly: "calls it a variable and asks whether it exists". The bullets could say that.
+- **T2. `condition/if.notes.md:35`:** "`if <file> exists, call A, else call B`: file.exists first … `file.exists(Path=<file>)`". Line 33 now limits `file.exists` to a name written in the step; line 35 doesn't. `file/exists.description.md` ("when the file is there") and `file/module.description.md` ("or a variable the goal shows to be a path") don't either, against `variable.exists` for any `%variable%`.
+- **T3. `os/system/builder/llm/templates/decider.state.template:22`:** the first sentence gives "a fact about a FILE … whether it exists" to the file's module; the next gives "whether the thing a %variable% holds or points to exists" to the variable module. A `%variable%` holding a file is both. The first could say "a file or web resource the step names by its written name".
+- **T4. `os/system/modules/variable/module.description.md`,** sent with the module question (it is in `pick_golden.json`): still only "asking whether a variable was ever set is done here". The module now also answers whether the thing a variable holds is there. Out of date.
+
+Said twice: the long bullet is word for word in `if.notes.md` and `assert/compare.notes.md`, sent together only when a step lists both. `if %report% is set, call Go` is an example in both `if.examples.md` and `defined.examples.md`.
+
+**Run at a60de8a6c:** `EqualAndEmptyEdgeTests`, `FolderIsItsPathTests`, `PickListTests`, `PickOptionTests`, `LineTwinTests`, `ConfirmTemplateTests`, `ConfirmActionTemplateTests`, `KeptStepTests` green (the pins at 63136256a; no `os/` change after). `ModulePageTests` 7 of 8: `ATeachingFileThatCantBeRead…` makes a file unreadable by its mode, and this container runs as root, so it reads it anyway. Not the branch's.
+
 ## Files read
 
 Whole: the 16 production files (`IEvaluator.cs` through its diff, which is nearly all of it), `FolderIsItsPathTests.cs`. The other test files by excerpts or by name only. `test/plan/file-in-text` and the C# sweep weren't run: the coder's gate comes after the teaching.

@@ -8,7 +8,7 @@
 - The `catch` in `Data.IsEmpty` (`PLang/app/data/this.cs:702`) should go: no test needs it, and it leaves `%dir%` failed after an `assert`.
 - A path built from a file variable (`"%c%.bak"`) now holds the content.
 
-**To do:** the builder's teaching for `exists` and `defined` belongs to this review and isn't under `os/` yet.
+**Since:** the coder removed the `catch` (097d3042d); the teaching (7960fa925) is reviewed: PASS, four places against each other or out of date (T1-T4 in `v1/report.md`), for the architect to rule.
 
 **Example:**
 ```csharp
