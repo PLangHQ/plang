@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "057389878f8b084eff815314766815a8c061d1c0",
+  "summary": "v1's blocking findings are fixed and the touched tests pass. One small thing is left: `or` on a list<dict> answers list<dict> where a comparison and `and` answer list, and the clean fix needs `list.Of` reachable from the query (a locked member). If the answer is to leave it, run 1 passes and the tester is next.",
+  "question": "Doing: reviewing the new `or` (where/condition/or/this.cs). Found: it can't ask `list.Of` (private protected), so it imitates it (Retype, add an empty list to see if the value answers a new one, RemoveAt per dropped row), and on list<dict> it answers list<dict> while a comparison and `and` answer list (at the branch base it answered list). Choices: 1) `list.Of` becomes internal and `or` calls it like `Where` does (coder then changes a few lines); 2) leave it, and run 1 is a pass. I'd take 1; the coder asks for it too. Also open from the coder, not blocking: should `set %t.name% =` write the first row (I'd keep the refusal), and `if %t% is list` is false for a table though the brief calls table a kind of list."
+}
