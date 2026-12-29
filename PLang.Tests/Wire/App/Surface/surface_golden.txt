@@ -3999,6 +3999,12 @@ action archive.unpack
   Format : choice<archive>
   Max : size
 
+action assert.compare
+  Left : item required
+  Operator : choice<operator>
+  Right : item
+  Message : text
+
 action assert.contains
   Value : item
   Container : item
