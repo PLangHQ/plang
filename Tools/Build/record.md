@@ -1048,3 +1048,25 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/ReadConfigJson_UntouchedIsJsonString.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/ReadCsv_LandsAsTable.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/VariableRendersValueOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/deepnavigation/DeepNavigation.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/AfterEachLlmQuery/AfterEachLlmQuery.test.goal | 6 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/AfterInBindOrder/AfterInBindOrder.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/BindOrder/BindOrder.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/LateEventJoins/LateEventJoins.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/ListsTheActorsEvents/ListsTheActorsEvents.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/OtherActorDoesntSee/OtherActorDoesntSee.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/SystemGoalsLeftAlone/SystemGoalsLeftAlone.test.goal | 17 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/goal/pattern/NamesAFolder/NamesAFolder.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/module/EachFileAction/EachFileAction.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/setting/AppNameIsItsSetting.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/stepresult/StepResult.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/AppListsItsTypes.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/OneNameOneType.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/PluginTypeJoinsTheApp.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/bool/BoolBareOnJson.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/bool/BoolBornNative.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/bool/IfBoolTruthy.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateBareIsoOnJson.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateDatetimeSortFamiliesSeparate.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateIsDateNotDatetime.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateReturnsDateOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |

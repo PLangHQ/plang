@@ -192,17 +192,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -218,6 +211,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Message",
@@ -346,7 +354,7 @@
                     "name": "choice",
                     "kind": "precision"
                   },
-                  "value": "Error"
+                  "value": "Decimal"
                 }
               ]
             },
@@ -354,23 +362,6 @@
               "module": "variable",
               "name": "set",
               "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%count%",
-                  "variable": [
-                    {
-                      "text": "%count%",
-                      "code": [
-                        {
-                          "variable": "count"
-                        }
-                      ]
-                    }
-                  ]
-                },
                 {
                   "name": "Value",
                   "type": {
@@ -388,6 +379,23 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%count%",
+                  "variable": [
+                    {
+                      "text": "%count%",
+                      "code": [
+                        {
+                          "variable": "count"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ],
               "default": [
@@ -399,12 +407,6 @@
                   "value": false
                 }
               ]
-            }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 0 uses math.add, which the decider was not sure of (0.96)"
             }
           ]
         }
