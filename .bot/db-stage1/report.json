@@ -596,7 +596,10 @@
           "context": "Bodies read against comments; two batches of mutations, all reverted."
         },
         {
-          "paths": [".bot/db-stage1/test-report.json", ".bot/db-stage1/tester/v3/result.md"],
+          "paths": [
+            ".bot/db-stage1/test-report.json",
+            ".bot/db-stage1/tester/v3/result.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high"
@@ -607,6 +610,19 @@
         "health": "code holds, gaps in tests",
         "notes": "Tests only; no source change asked."
       }
+    },
+    {
+      "id": "ae7dfc67-7cd1-4dd8-8ab9-f47ec1e3b541",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T21:58:54Z",
+      "timestamp_end": null,
+      "intent": "Run 1 round 4: write the tests the tester found missing.",
+      "before": {
+        "assumptions": "the code is right and only tests are missing, as the tester says",
+        "risk": "a new test that is green whatever the source does"
+      },
+      "plan": ".bot/db-stage1/coder/v4/plan.md",
+      "actions": []
     }
   ]
 }

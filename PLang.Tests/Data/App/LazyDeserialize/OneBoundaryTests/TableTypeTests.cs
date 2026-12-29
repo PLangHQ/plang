@@ -108,11 +108,53 @@ public class TableTypeTests
     [Arguments("%t!all!count%", "2")]
     [Arguments("%t!column.list[0].name%", "name")]
     [Arguments("%t!column.list[1].name%", "age")]
+    [Arguments("%t!column.list[0].type%", "text")]
+    [Arguments("%t!column.name%", "name")]
+    [Arguments("%t!column.type%", "text")]
     public async Task ADotIsAColumn_AndBangIsTheTablesOwn(string reference, string expected)
     {
         await using var app = NewApp();
 
         await Assert.That(await Text(app, Csv, reference)).IsEqualTo(expected);
+    }
+
+    // one of its rows, and never another thing
+    [Test] public async Task Random_IsARow()
+    {
+        await using var app = NewApp();
+
+        await Assert.That(await Text(app, Csv, "%t!random.name%")).IsEqualTo("Ada").Or.IsEqualTo("Grace");
+        await Assert.That(await Text(app, "name,age\nAda,36\n", "%t!random.age%")).IsEqualTo("36");
+    }
+
+    // read alone it is the first column, and so it is written: its name and its type
+    [Test] public async Task ColumnAlone_IsWrittenAsTheFirstColumn()
+    {
+        await using var app = NewApp().Compact();
+        var ctx = app.actor.list.User.Context;
+        var column = await Read(app, Csv, "%t!column%");
+        await column.IsSuccess();
+
+        using var untouched = new System.IO.MemoryStream();
+        await (await ctx.Format("application/json").Encode(untouched, column, ctx)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(untouched.ToArray())).IsEqualTo("{\"name\":\"name\",\"type\":{\"name\":\"text\"}}");
+
+        // its value is that column too, a dict as each in the list is
+        var value = await column.Value();
+        await Assert.That(value).IsTypeOf<global::app.type.item.dict.@this>();
+        await Assert.That(string.Join(",", ((global::app.type.item.dict.@this)value!).KeyNames)).IsEqualTo("name,type");
+    }
+
+    // the column is there and no row is: not found, which is no error and no value
+    [Test] public async Task AColumnOfATableWithNoRows_IsNotFound()
+    {
+        await using var app = NewApp();
+
+        var read = await Read(app, "name,age\n", "%t.name%");
+
+        await read.IsSuccess();
+        await Assert.That(read.IsInitialized).IsFalse();
+        await Assert.That(read.Peek().IsNull).IsTrue();
     }
 
     // a column named as one of the table's own is still the column

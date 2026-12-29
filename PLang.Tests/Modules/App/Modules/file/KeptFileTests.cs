@@ -252,6 +252,21 @@ public class KeptFileTests : schema.SchemaFixture
         await Assert.That((await Read("back[0].age")).Peek().IsNull).IsTrue();
     }
 
+    // a table's own fact opens the file, so a file that can't be read is that read's error, never a count
+    [Test]
+    public async Task TheCountOfACsvFileThatIsGone_IsTheReadsError()
+    {
+        File("people.csv", "name,age\nAda,36\n");
+        await Succeeds("file.read(Path=\"people.csv\"); variable.set(Name=%people%, Value=%!data%)");
+        System.IO.File.Delete(At("people.csv"));
+
+        var count = await Read("people!count");
+
+        await Assert.That(count.Success).IsFalse();
+        await Assert.That(count.Error!.Key).IsEqualTo("NotFound");
+        await Assert.That(count.Error!.Message).Contains("people.csv");
+    }
+
     // csv says how to read what nobody has opened; opened it is a table, with no kind
     [Test]
     public async Task ACsvFile_Opened_IsATableOfNoKind_AndStillFromACsv()

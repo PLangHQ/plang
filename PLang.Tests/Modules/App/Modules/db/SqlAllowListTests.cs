@@ -150,6 +150,108 @@ public class SqlAllowListTests
         await Assert.That((await connection.Run("insert into users(id) values (3)", all)).Error!.Key).IsEqualTo("ValueMissing");
     }
 
+    // what the connection says it set is what SQLite has: no extensions, no write in its own tables, no trust in what a
+    // file brings, foreign keys on, no attached database, and the limits. A statement can't show them all: an extension
+    // that isn't there fails whatever the setting is.
+    [Test] public async Task TheConnectionsSettings_AreTheOnesSqliteHas()
+    {
+        await using var app = NewApp();
+        using var database = new database(app.actor.list.User.Context);
+        using var connection = database.connection.Take();
+        var handle = Handle(connection);
+
+        // all in one, so a failure shows each that is off
+        await Assert.That($"extensions {Setting(raw.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION)}, defensive {Setting(raw.SQLITE_DBCONFIG_DEFENSIVE)}, "
+            + $"trusted {Setting(raw.SQLITE_DBCONFIG_TRUSTED_SCHEMA)}, foreign keys {Setting(raw.SQLITE_DBCONFIG_ENABLE_FKEY)}, "
+            + $"attached {Limit(raw.SQLITE_LIMIT_ATTACHED)}, value {Limit(raw.SQLITE_LIMIT_LENGTH)}, sql {Limit(raw.SQLITE_LIMIT_SQL_LENGTH)}")
+            .IsEqualTo("extensions 0, defensive 1, trusted 0, foreign keys 1, attached 0, value 100000000, sql 1000000");
+
+        // -1 asks what it is and changes nothing
+        int Setting(int code) => raw.sqlite3_db_config(handle, code, -1, out int now) == raw.SQLITE_OK ? now : -1;
+        int Limit(int code) => raw.sqlite3_limit(handle, code, -1);
+    }
+
+    private static allow.@this List(string action) => action switch
+    {
+        "select" => new allow.select(),
+        "query" => new allow.query(),
+        _ => new allow.create(),
+    };
+
+    // a connection to a database with something in it: a row, an index, a temporary table
+    private static async Task<connection> Filled(database database)
+    {
+        var connection = database.connection.Take();
+        foreach (var sql in new[] { "create table users(id integer primary key, name text unique)",
+            "insert into users values (1, 'Ada')", "create index names on users(name)",
+            "create temp table hidden(a)", "insert into hidden values (1)" })
+            await (await connection.Run(sql, new everything())).IsSuccess();
+        return connection;
+    }
+
+    // what each action is for, its own list lets it do
+    [Test]
+    [Arguments("select", "select upper(name), count(*) from users group by name")]
+    [Arguments("select", "with recursive n(x) as (select 1 union all select x + 1 from n where x < 3) select x from n")]
+    [Arguments("query", "select upper(name), count(*) from users group by name")]
+    [Arguments("query", "pragma table_info(users)")]
+    [Arguments("query", "pragma table_xinfo(users)")]
+    [Arguments("query", "pragma table_list")]
+    [Arguments("query", "pragma index_list(users)")]
+    [Arguments("query", "pragma index_info(names)")]
+    [Arguments("query", "pragma index_xinfo(names)")]
+    [Arguments("query", "pragma foreign_key_list(users)")]
+    [Arguments("create", "create table orders(id integer primary key, user integer references users(id))")]
+    [Arguments("create", "create unique index others on users(id, name)")]
+    [Arguments("create", "create view adults as select name from users")]
+    public async Task WhatAnActionIsFor_ItsListLetsItDo(string action, string sql)
+    {
+        await using var app = NewApp();
+        using var database = new database(app.actor.list.User.Context);
+        using var connection = await Filled(database);
+
+        await (await connection.Run(sql, List(action))).IsSuccess();
+    }
+
+    // and nothing more: a temporary table isn't the program's own database, a row is never written, and a function that
+    // reaches past the database isn't called. The rows are as they were.
+    [Test]
+    [Arguments("select", "select a from hidden", "read hidden")]
+    [Arguments("select", "select name from sqlite_temp_master", "read sqlite_temp_master")]
+    [Arguments("select", "select load_extension('x')", "call the function load_extension")]
+    [Arguments("select", "select fts3_tokenizer('simple')", "call the function fts3_tokenizer")]
+    [Arguments("select", "pragma table_info(users)", "use the pragma table_info")]
+    [Arguments("select", "insert into users(name) values ('Eve')", "insert into users")]
+    [Arguments("select", "update users set name = 'Eve'", "update users")]
+    [Arguments("select", "delete from users", "delete from users")]
+    [Arguments("query", "select a from hidden", "read hidden")]
+    [Arguments("query", "select load_extension('x')", "call the function load_extension")]
+    [Arguments("query", "select fts3_tokenizer('simple')", "call the function fts3_tokenizer")]
+    [Arguments("query", "pragma foreign_keys=off", "use the pragma foreign_keys")]
+    [Arguments("query", "insert into users(name) values ('Eve')", "insert into users")]
+    [Arguments("query", "update users set name = 'Eve'", "update users")]
+    [Arguments("query", "delete from users", "delete from users")]
+    [Arguments("create", "insert into users(name) values ('Eve')", "insert into users")]
+    [Arguments("create", "update users set name = 'Eve'", "update users")]
+    [Arguments("create", "delete from users", "delete from users")]
+    [Arguments("create", "drop table users", "drop a table")]
+    [Arguments("create", "create temp table t(a)", "sqlite_temp_master")]
+    [Arguments("create", "create index temp.i on hidden(a)", "sqlite_temp_master")]
+    [Arguments("create", "pragma table_info(users)", "use the pragma table_info")]
+    public async Task WhatAnActionIsNotFor_ItsListRefuses(string action, string sql, string act)
+    {
+        await using var app = NewApp();
+        using var database = new database(app.actor.list.User.Context);
+        using var connection = await Filled(database);
+
+        await Refused(await connection.Run(sql, List(action)), act);
+
+        // a name is taken once: Ada is still there, and Eve never came
+        var all = new everything();
+        await Assert.That((await connection.Run("insert into users(name) values ('Ada')", all)).Error?.Key).IsEqualTo("ValueExists");
+        await (await connection.Run("insert into users(name) values ('Eve')", all)).IsSuccess();
+    }
+
     // what follows the first statement is read by SQLite: a second one is refused and neither has run, a comment is fine
     [Test] public async Task ASecondStatement_IsRefused_AndACommentIsNot()
     {

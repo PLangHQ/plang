@@ -175,6 +175,34 @@ public class TableStepTests
         await Assert.That(t.CountRaw).IsEqualTo(4);
     }
 
+    // another list joins as its rows, at the end or at a position
+    [Test]
+    [Arguments("", "Grace,Ada,Bob,Ada,Eve,Fay")]
+    [Arguments(", At=1", "Grace,Eve,Fay,Ada,Bob,Ada")]
+    public async Task AListOfRows_Joins(string at, string names)
+    {
+        await (await Run($"list.add(ListName=%t%, Value=[{{name: \"Eve\"}}, {{name: \"Fay\", count: 3}}]{at})")).IsSuccess();
+
+        var t = (await (await Ctx.Variable.Get("t")).Value())!;
+        await Assert.That(t).IsTypeOf<table>();
+        await Assert.That(await Names((List)t)).IsEqualTo(names);
+    }
+
+    // one of its rows that isn't one, and none of them joins
+    [Test]
+    [Arguments("[{name: \"Eve\"}, {name: \"Fay\", age: 3}]", "", "age")]
+    [Arguments("[{name: \"Eve\"}, {name: \"Fay\", age: 3}]", ", At=1", "age")]
+    [Arguments("[{name: \"Eve\"}, 5]", "", "dict")]
+    public async Task AListWithARowThatIsntOne_IsRefused_AndNoneJoins(string rows, string at, string why)
+    {
+        var answer = await Run($"list.add(ListName=%t%, Value={rows}{at})");
+
+        await answer.IsFailure();
+        await Assert.That(answer.Error!.Key).IsEqualTo("RowRefused");
+        await Assert.That(answer.Error!.Message).Contains(why).And.Contains("name, count");
+        await Assert.That(await Names((List)(await (await Ctx.Variable.Get("t")).Value())!)).IsEqualTo("Grace,Ada,Bob,Ada");
+    }
+
     // a column may be named by a number: with a dot it is the column, in brackets a row
     [Test]
     public async Task AColumnNamedByANumber_IsTheColumn()
