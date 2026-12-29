@@ -6,7 +6,8 @@
       "index": 0,
       "text": "generate range from 1 to 5, write to %rangeResult%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -94,15 +95,16 @@
       "index": 1,
       "text": "assert %rangeResult% is not null",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -118,6 +120,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
@@ -127,7 +137,8 @@
       "index": 2,
       "text": "set %myList% = [10, 20, 30]",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "comment": "Test: list.set mutates by index",
       "code": [
@@ -158,13 +169,6 @@
                 "name": "list"
               },
               "value": [10,20,30]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "list"
             }
           ],
           "default": [
@@ -183,7 +187,8 @@
       "index": 3,
       "text": "set item at index 1 in %myList% to 99",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -223,13 +228,20 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses list.set, which the decider was not sure of (0.99)"
+        }
       ]
     },
     {
       "index": 4,
       "text": "get item at index 1 from %myList%, write to %updated%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -318,22 +330,16 @@
       "index": 5,
       "text": "assert %updated% equals 99",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 99
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -349,6 +355,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 99
             }
           ]
         }
@@ -358,7 +379,8 @@
       "index": 6,
       "text": "set %nested% = [[1, 2], [3, 4]]",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "comment": "Test: list.flatten",
       "code": [
@@ -389,13 +411,6 @@
                 "name": "list"
               },
               "value": [[1,2],[3,4]]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "list"
             }
           ],
           "default": [
@@ -414,7 +429,8 @@
       "index": 7,
       "text": "flatten %nested%, write to %flatResult%",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
@@ -496,15 +512,16 @@
       "index": 8,
       "text": "assert %flatResult% is not null",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -520,15 +537,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/ListOps2.test.goal",
-  "prPath": "/module/list/.build/listops2.test.pr",
+  "file": "ListOps2.test.goal",
   "hash": "0548589de4490fc71c4aefbaca58a7d2f5bbe4d5eab524dda8d4067f35974a61"
 }

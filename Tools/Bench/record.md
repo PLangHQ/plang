@@ -1,5 +1,9 @@
 # Speed record
 
+**Rows are compared only within one machine.** Each row names its machine and CPU (set it in `BENCH_LABEL`); a row that
+names none is from the codeanalyzer box (Intel Core i7-8665U). The parent's row, the lowest row and the bands are all
+read on one machine.
+
 What the runtime costs, one row per run of `Tools/Bench/run.sh`, newest first. Run it at every review and add the row:
 a number outside its band below is a change, not noise.
 
@@ -70,13 +74,19 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.07 | 0.16 ms, 39 KB | 14.44 ms, 2129 KB | 1.05 ms, 211 KB | 26.03 ms, 3576 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.72 | 0.22 ms, 39 KB | 14.79 ms, 2135 KB | 1.18 ms, 211 KB | 28.83 ms, 3574 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-29 | equal-and-empty base | c8e643a0e (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty base) | 2.49 | 0.12 ms, 39 KB | 14.81 ms, 2196 KB | 1.06 ms, 208 KB | 27.18 ms, 3625 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-29 | equal-and-empty base | c8e643a0e (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty base) | 2.98 | 0.20 ms, 39 KB | 15.29 ms, 2196 KB | 1.20 ms, 208 KB | 25.25 ms, 3633 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read | 71ffec8a5 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read part2) | 2.78 | 0.07 ms, 39 KB | 10.06 ms, 2186 KB | 0.66 ms, 208 KB | 15.48 ms, 3642 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read | 3bc7b6274 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 1.36 | 0.07 ms, 39 KB | 10.02 ms, 2187 KB | 0.66 ms, 210 KB | 15.35 ms, 3635 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read | 3bc7b6274 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 2.36 | 0.07 ms, 39 KB | 9.80 ms, 2192 KB | 0.66 ms, 210 KB | 15.57 ms, 3633 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read base | d26355f4e (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 1.68 | 0.07 ms, 39 KB | 9.97 ms, 2195 KB | 0.65 ms, 210 KB | 15.22 ms, 3645 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read base | d26355f4e (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 2.52 | 0.07 ms, 39 KB | 10.38 ms, 2196 KB | 0.67 ms, 210 KB | 15.52 ms, 3636 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
-| 2026-12-28 | kept-values | a69551c9b (kept-values-v2) | 2.49 | 0.07 ms, 39 KB | 9.90 ms, 2176 KB | 0.66 ms, 206 KB | 14.99 ms, 3588 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
-| 2026-12-28 | kept-values | ac79da017 (kept-values) | 2.05 | 0.07 ms, 41 KB | 10.09 ms, 2177 KB | 0.71 ms, 206 KB | 15.22 ms, 3597 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-28 | kept-values | a69551c9b (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, kept-values-v2) | 2.49 | 0.07 ms, 39 KB | 9.90 ms, 2176 KB | 0.66 ms, 206 KB | 14.99 ms, 3588 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-28 | kept-values | ac79da017 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, kept-values) | 2.05 | 0.07 ms, 41 KB | 10.09 ms, 2177 KB | 0.71 ms, 206 KB | 15.22 ms, 3597 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
+| 2026-12-28 | decider-model | ea027a1cc (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, decider-model-ptest) | 2.52 | - | - | - | - | - | - | 3.9 s (453 pass, 0 fail) | - | - | - |
+| 2026-12-28 | decider-model | ea027a1cc (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, decider-model) | 3.81 | - | - | - | - | - | - | - | 104.4 s (red: Modules) | - | - |
 | 2026-12-28 | read-memory | 114f63daa (read-memory-review, on planghost: another machine, times not comparable) | 2.52 | - | - | 0.68 ms, 206 KB | 15.12 ms, 3590 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-28 |  | f3457b39d (allow-base) | 59.01 | - | - | 4.19 ms, 206 KB | 80.86 ms, 3597 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-28 | allow-list | c8768c0d3 (allow-tip2) | 53.80 | - | - | 4.57 ms, 208 KB | 93.50 ms, 3610 KB | 1.6 → 2.1 → 2.2 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |

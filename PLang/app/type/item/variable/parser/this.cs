@@ -4,7 +4,8 @@ namespace app.type.item.variable.parser;
 /// The one definition of a reference: <c>%</c>, then a path starting with a letter, <c>_</c> or
 /// <c>!</c>, closing at the first <c>%</c> outside quotes, parentheses and brackets (so
 /// <c>%user.address[%i%].city%</c> and <c>%name.replace("%", "")%</c> are one reference each). A
-/// space outside them ends the scan: <c>50% of %total%</c> holds one reference. Born over a text;
+/// space outside them ends the scan: <c>50% of %total%</c> holds one reference. A <c>\%</c> is a plain percent, which
+/// opens and closes none, and <c>\\</c> before a <c>%</c> a plain <c>\</c>. Born over a text;
 /// <see cref="Variable"/> is every reference the text holds, <see cref="Read"/> the one at a
 /// position. Each hop is read here as its own piece: the root, <c>.member</c>, <c>."quoted key"</c>,
 /// <c>!name</c>, <c>[key]</c>, <c>.method(values)</c>.
@@ -129,10 +130,18 @@ public sealed class @this
         return variables;
     }
 
-    // The closing % of a reference opening at `at`, or -1 when none opens there.
+    // Whether the % at `at` is a plain percent: an odd number of \ stands right before it.
+    private bool IsPlain(int at)
+    {
+        var start = at;
+        while (start > 0 && _text[start - 1] == '\\') start--;
+        return (at - start) % 2 == 1;
+    }
+
+    // The closing % of a reference opening at `at`, or -1 when none opens there. A plain % neither opens nor closes one.
     private int Close(int at)
     {
-        if (at + 1 >= _text.Length || _text[at] != '%' || !IsStart(_text[at + 1])) return -1;
+        if (at + 1 >= _text.Length || _text[at] != '%' || !IsStart(_text[at + 1]) || IsPlain(at)) return -1;
         int depth = 0;
         char quote = '\0';
         for (int i = at + 1; i < _text.Length; i++)
@@ -147,7 +156,7 @@ public sealed class @this
             if (c is '"' or '\'') quote = c;
             else if (c is '(' or '[') depth++;
             else if (c is ')' or ']') depth--;
-            else if (depth == 0 && c == '%') return i;
+            else if (depth == 0 && c == '%' && !IsPlain(i)) return i;
             else if (depth == 0 && char.IsWhiteSpace(c)) return -1;
         }
         return -1;

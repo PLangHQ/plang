@@ -77,20 +77,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var b = other as @this ?? Create(other, Type);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = Value.CompareTo(b.Value);
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    public bool AreEqual(object? other) => other switch
-    {
-        @this t => Value == t.Value,
-        System.TimeOnly t => Value == t,
-        _ => false,
-    };
+    // the one place two times are compared
+    private int CompareTo(@this other) => Value.CompareTo(other.Value);
 
-    public bool Equals(@this? other) => other is not null && Value == other.Value;
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     // the hash .NET gives a text, over the time: it has a key, so a sender can't choose many with one hash
     public override int GetHashCode() => string.GetHashCode(

@@ -5,4 +5,4 @@
 NamedValuesBelongToTheType
 - variable.set(Name=%line%, Value="line", Type={name:"text", kind:"separator"})
 - condition.if(Left=%line%, Operator="is", Right="text") { variable.set(Name=%isText%, Value=true) }
-- assert.equals(Expected=true, Actual=%isText%, Message="a separator is a text")
+- assert.compare(Left=%isText%, Operator="==", Right=true, Message="a separator is a text")

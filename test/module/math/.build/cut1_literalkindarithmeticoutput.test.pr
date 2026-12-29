@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = 1",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "set %z% = 3.5",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -84,13 +86,6 @@
                 "name": "number"
               },
               "value": 3.5
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -109,7 +104,8 @@
       "index": 2,
       "text": "math.add A=%x% B=%z%, write to %b%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -168,7 +164,7 @@
                 "name": "choice",
                 "kind": "precision"
               },
-              "value": "Error"
+              "value": "Decimal"
             }
           ]
         },
@@ -228,22 +224,16 @@
       "index": 3,
       "text": "assert %b% equals 4.5",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 4.5
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -259,15 +249,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 4.5
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/math/Cut1_LiteralKindArithmeticOutput.test.goal",
-  "prPath": "/module/math/.build/cut1_literalkindarithmeticoutput.test.pr",
+  "file": "Cut1_LiteralKindArithmeticOutput.test.goal",
   "hash": "523e11b4def832b683b69dd83ec95bc936b72e4d7222cda51c937ca8f7befb11"
 }

@@ -543,8 +543,8 @@ public partial class @this
 
     /// <summary>Presence — "was it given": this Data holds a value, not the null item (an absent Data,
     /// <c>IsInitialized == false</c>, holds the null item too). A different question from truthiness:
-    /// <c>""</c>, <c>0</c> and <c>false</c> are present, and not truthy. Emptiness is truthiness
-    /// (<see cref="ToBooleanAsync"/>); there is no third question.</summary>
+    /// <c>""</c>, <c>0</c> and <c>false</c> are present, and not truthy (<see cref="ToBooleanAsync"/>). Whether there is
+    /// anything in it is a third (<see cref="IsEmpty"/>): <c>""</c> is empty, <c>0</c> and <c>false</c> aren't.</summary>
     public bool HasValue => Peek() is not global::app.type.item.@null.@this;
 
     // The null *value* — a present null holding its app's null, so IsInitialized is true (distinct from
@@ -682,14 +682,24 @@ public partial class @this
     public bool ToBoolean() => Peek().IsTruthy();
 
     /// <summary>
-    /// THE truthiness door — and emptiness is its negation (<c>isempty</c> is "not truthy"). What this
-    /// holds (<see cref="Held"/>: a reference followed, the value opened) answers for itself: null, "",
+    /// THE truthiness door. What this holds (<see cref="Held"/>: a reference followed, the value opened) answers for itself: null, "",
     /// 0, false, [] and {} are not truthy, and a value that doesn't exist is the null item, which is not
     /// either; a path answers "does it exist" (I/O, hence async). A failure on the way is this Data's
     /// (its <c>Success</c> says so), answering false.
     /// </summary>
     public async System.Threading.Tasks.Task<bool> ToBooleanAsync()
         => await (await Held()).AsBooleanAsync(_context);
+
+    /// <summary>
+    /// Whether there is nothing in what this holds (<see cref="Held"/>), the value's own answer: no characters, no rows,
+    /// no bytes. A value that doesn't exist is the null item, which is empty; <c>0</c> and <c>false</c> are something. A
+    /// failure on the way is this Data's (its <c>Success</c> says so), answering false.
+    /// </summary>
+    public async ValueTask<bool> IsEmpty()
+    {
+        var value = await Held();
+        return Success && await value.IsEmpty(_context);
+    }
 
     /// <summary>
     /// What this holds, read, as a question asks it (truthiness, equality): a reference (<see cref="IsVariable"/>)

@@ -116,16 +116,22 @@ public sealed class Writer : IWriter
     }
 
     // A text in double quotes, escaped as JSON escapes it — quote, backslash and control characters;
-    // every other character as itself.
+    // every other character as itself, and so the \ right before a %, which say what the % is.
     private void Quote(string value)
     {
         _out.Append('"');
-        foreach (var c in value)
+        for (var i = 0; i < value.Length; i++)
         {
+            var c = value[i];
             switch (c)
             {
                 case '"': _out.Append("\\\""); break;
-                case '\\': _out.Append("\\\\"); break;
+                case '\\':
+                    var start = i;
+                    while (i + 1 < value.Length && value[i + 1] == '\\') i++;
+                    var isPercent = i + 1 < value.Length && value[i + 1] == '%';
+                    _out.Append('\\', (i + 1 - start) * (isPercent ? 1 : 2));
+                    break;
                 case '\n': _out.Append("\\n"); break;
                 case '\r': _out.Append("\\r"); break;
                 case '\t': _out.Append("\\t"); break;

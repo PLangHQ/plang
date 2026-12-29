@@ -6,7 +6,8 @@
       "index": 0,
       "text": "goal.call(Name=\"First\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -85,7 +86,8 @@
       "index": 1,
       "text": "goal.call(Name=\"Second\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -164,7 +166,8 @@
       "index": 2,
       "text": "task.wait(List=%task.list%); variable.set(Name=%results%, Value=%!data%)",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -248,24 +251,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"first\", Actual=%results[0]%, Message=\"the task written first\")",
+      "text": "assert.compare(Left=%results[0]%, Operator=\"==\", Right=\"first\", Message=\"the task written first\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "first"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -288,6 +285,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "first"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -300,24 +312,18 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"second\", Actual=%results[1]%, Message=\"the task written last\")",
+      "text": "assert.compare(Left=%results[1]%, Operator=\"==\", Right=\"second\", Message=\"the task written last\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "second"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -340,6 +346,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "second"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -359,7 +380,8 @@
           "index": 0,
           "text": "timer.sleep(Duration=\"200ms\")",
           "line": {
-            "number": 11
+            "number": 11,
+            "indent": 0
           },
           "code": [
             {
@@ -381,7 +403,8 @@
           "index": 1,
           "text": "goal.return(Data=\"first\")",
           "line": {
-            "number": 12
+            "number": 12,
+            "indent": 0
           },
           "code": [
             {
@@ -409,10 +432,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/task/wait/WaitForList.test.goal",
-      "prPath": "/module/task/wait/.build/waitforlist.test.pr",
       "hash": "5c313d472ba11a545390f33736535080bd562c83f9ce2b72afa1e3c3847bb112"
     },
     {
@@ -422,7 +442,8 @@
           "index": 0,
           "text": "goal.return(Data=\"second\")",
           "line": {
-            "number": 15
+            "number": 15,
+            "indent": 0
           },
           "code": [
             {
@@ -450,15 +471,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/task/wait/WaitForList.test.goal",
-      "prPath": "/module/task/wait/.build/waitforlist.test.pr",
       "hash": "807bd1483a9f4e9445811c4a6f8bd8424cbbfa8e56eb16a5c90e611a0dc9a1b6"
     }
   ],
   "visibility": "Public",
-  "path": "/module/task/wait/WaitForList.test.goal",
-  "prPath": "/module/task/wait/.build/waitforlist.test.pr",
-  "hash": "489c79432cc8d783688042d047fa882ffe9e7731af9162e861afb45227ae1ff5"
+  "file": "WaitForList.test.goal",
+  "hash": "d01d9107a89c98c65e67ba126dada941219eb5ef218f5da7abc1fdf028666bc2"
 }

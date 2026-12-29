@@ -136,12 +136,12 @@ public partial class @this
 
     /// <summary>Drops what the step didn't need to write — an explicit null on an optional property,
     /// a value equal to its default (the same behaviour either way) — here and in every action this one
-    /// holds: its properties' actions, its branch body. A condition's operand keeps its null: <c>Right=null</c>
-    /// compares with null.</summary>
+    /// holds: its properties' actions, its branch body. What an operator is asked of keeps its null, in an <c>if</c> and an
+    /// <c>assert</c> alike: <c>Right=null</c> compares with null.</summary>
     public async System.Threading.Tasks.ValueTask Reduce(global::app.actor.context.@this context)
     {
         if (Module[Name] is { } catalog)
-            await Property.Reduce(catalog.Property, string.Equals(Module.Name, "condition", StringComparison.OrdinalIgnoreCase)
+            await Property.Reduce(catalog.Property, catalog.Property["Operator"] != null
                 ? new HashSet<string> { "Left", "Right" } : new HashSet<string>(), context);
         foreach (var (_, action) in Action) await action.Reduce(context);
         for (int i = 0; i < Child.Count; i++)

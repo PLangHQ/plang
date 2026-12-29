@@ -3,8 +3,8 @@ Start
 - goal.call(Name="Late", Parallel=true); variable.set(Name=%a%, Value=%!data%)
 - goal.call(Name="Early", Parallel=true); variable.set(Name=%b%, Value=%!data%)
 - task.wait(List=[%a%, %b%]); variable.set(Name=%results%, Value=%!data%)
-- assert.equals(Expected="late", Actual=%results[0]%, Message="the first named is first")
-- assert.equals(Expected="early", Actual=%results[1]%, Message="the second named is second")
+- assert.compare(Left=%results[0]%, Operator="==", Right="late", Message="the first named is first")
+- assert.compare(Left=%results[1]%, Operator="==", Right="early", Message="the second named is second")
 
 Late
 - timer.sleep(Duration="300ms")

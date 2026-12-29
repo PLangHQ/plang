@@ -3,6 +3,6 @@
 / force, and text stays text. Both green today — stage 4 must keep them green.
 NoAsNoType
 - set %n% = 5
-- assert.equals(Expected="number", Actual=%n!type.name%, Message="bare literal: form gives number")
+- assert.compare(Left=%n!type.name%, Operator="==", Right="number", Message="bare literal: form gives number")
 - set %s% = "hi" as text
-- assert.equals(Expected="text", Actual=%s!type.name%, Message="as text stays text")
+- assert.compare(Left=%s!type.name%, Operator="==", Right="text", Message="as text stays text")

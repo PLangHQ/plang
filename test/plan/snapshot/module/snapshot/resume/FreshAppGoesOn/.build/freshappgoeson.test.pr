@@ -120,7 +120,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/plan/snapshot/module/snapshot/resume/FreshAppGoesOn/Record"
+              "value": "Record"
             }
           ]
         }
@@ -224,7 +224,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses condition.if, which the decider was not sure of (0.84)"
+          "message": "step 3 uses condition.if, which the decider was not sure of (0.89)"
         }
       ]
     },
@@ -471,12 +471,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 8 uses snapshot.resume, which the decider was not sure of (0.98)"
-        }
       ]
     },
     {
@@ -489,17 +483,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "not yet"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -515,6 +502,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "not yet"
             }
           ]
         }
@@ -530,17 +532,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 99
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -556,6 +551,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 99
             }
           ]
         }
@@ -653,17 +663,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Alice in Reykjavik 1 yes"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -679,6 +682,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Alice in Reykjavik 1 yes"
             }
           ]
         }

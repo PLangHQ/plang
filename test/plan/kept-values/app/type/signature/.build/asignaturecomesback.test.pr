@@ -331,28 +331,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%value%",
-              "variable": [
-                {
-                  "text": "%value%",
-                  "code": [
-                    {
-                      "variable": "value"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -364,6 +346,32 @@
                   "code": [
                     {
                       "variable": "back"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%value%",
+              "variable": [
+                {
+                  "text": "%value%",
+                  "code": [
+                    {
+                      "variable": "value"
                     }
                   ]
                 }
@@ -383,17 +391,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "signature"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -415,6 +416,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "signature"
             }
           ]
         }

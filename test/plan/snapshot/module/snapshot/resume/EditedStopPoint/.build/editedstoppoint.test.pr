@@ -269,12 +269,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 3 uses condition.if, which the decider was not sure of (0.78)"
-        }
       ]
     },
     {
@@ -538,12 +532,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 9 uses variable.set, which the decider was not sure of (0.77)"
-        }
       ]
     },
     {
@@ -582,7 +570,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 10 uses snapshot.resume, which the decider was not sure of (0.84)"
+          "message": "step 11 uses snapshot.resume, which the decider was not sure of (0.97)"
         }
       ]
     },
@@ -678,17 +666,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "before c ran"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -704,6 +685,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "before c ran"
             }
           ]
         }

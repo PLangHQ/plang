@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read file '/system/test.goal', write to %goalText%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -88,15 +89,16 @@
       "index": 1,
       "text": "assert %goalText% contains 'test.discover'",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -114,7 +116,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -125,9 +135,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/integration/TestSystemTestGoalRespectsTagFilter.test.goal",
-  "prPath": "/module/test/integration/.build/testsystemtestgoalrespectstagfilter.test.pr",
+  "file": "TestSystemTestGoalRespectsTagFilter.test.goal",
   "hash": "ebc575f74c0a72262840167ace15cef996a801572577e7ef7e9350b3188d39f6"
 }

@@ -68,17 +68,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "createUser"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -97,6 +90,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "createUser"
             }
           ]
         }
@@ -264,7 +272,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 3 uses condition.if, which the decider was not sure of (0.83)"
+          "message": "step 3 uses condition.if, which the decider was not sure of (0.84)"
         }
       ]
     },
@@ -278,10 +286,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -297,6 +305,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
@@ -464,11 +487,11 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 6 uses condition.if, which the decider was not sure of (0.82)"
+          "message": "step 6 uses condition.if, which the decider was not sure of (0.89)"
         },
         {
           "key": "Unsure",
-          "message": "step 6 uses variable.exists, which the decider was not sure of (0.78)"
+          "message": "step 6 uses variable.exists, which the decider was not sure of (0.83)"
         }
       ]
     },
@@ -482,10 +505,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -501,6 +524,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -717,11 +755,11 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 10 uses variable.exists, which the decider was not sure of (0.86)"
+          "message": "step 10 uses variable.set, which the decider was not sure of (0.88)"
         },
         {
           "key": "Unsure",
-          "message": "step 10 uses condition.if, which the decider was not sure of (0.77)"
+          "message": "step 10 uses condition.if, which the decider was not sure of (0.87)"
         }
       ]
     },
@@ -735,10 +773,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -754,6 +792,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }

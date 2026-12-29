@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %t% = \"14:30:00\" as time",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -33,7 +34,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "time"
               },
               "value": "14:30:00"
             },
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "time"
+              "value": {"name":"time"}
             }
           ],
           "default": [
@@ -61,22 +62,16 @@
       "index": 1,
       "text": "assert %t!type.name% equals \"time\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "time"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -98,6 +93,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "time"
             }
           ]
         }
@@ -107,22 +117,16 @@
       "index": 2,
       "text": "assert %t.Hour% equals 14",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 14
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -141,15 +145,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 14
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/time/TimeReturnsTimeOnly.test.goal",
-  "prPath": "/app/type/time/.build/timereturnstimeonly.test.pr",
+  "file": "TimeReturnsTimeOnly.test.goal",
   "hash": "e0689e6ea0749c8c7e46fc0b9f32549bc1ebf8f301ea9269abc285ce18c05858"
 }

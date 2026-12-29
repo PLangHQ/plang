@@ -5,6 +5,6 @@
 / plang table); stage 3 must keep it green.
 ReadIntoIsATable
 - read report.csv, write to %r%
-- assert.equals(Expected=2, Actual=%r.count%, Message="the first read gives two rows through the csv type")
+- assert.compare(Left=%r.count%, Operator="==", Right=2, Message="the first read gives two rows through the csv type")
 - condition.if(Left=%r%, Operator="is", Right="table") { variable.set(Name=%isTable%, Value=true) }
-- assert.equals(Expected=true, Actual=%isTable%, Message="after the read, %r% is a plang table")
+- assert.compare(Left=%isTable%, Operator="==", Right=true, Message="after the read, %r% is a plang table")

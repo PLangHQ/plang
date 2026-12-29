@@ -1,0 +1,465 @@
+{
+  "branch": "equal-and-empty",
+  "sessions": [
+    {
+      "id": "c4e0a7d2-5b18-4f93-a6c1-2d8e9b7f3a15",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T02:00:00Z",
+      "timestamp_end": "2026-12-29T02:30:00Z",
+      "intent": "Write part 1's tests (\\% is a plain %), red before any code",
+      "before": {
+        "assumptions": "The plan's rows on C:\\\\%name% and formal are from reading",
+        "risk": "A row green today that should be red"
+      },
+      "plan": ".bot/equal-and-empty/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/variable/PlainPercentTests.cs",
+            "test/plan/equal-and-empty"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "plang tests written in words, not built until the code is in"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "16 red, 6 green",
+        "notes": "timestamps approximate"
+      }
+    },
+    {
+      "id": "0b1b2bf6-b78e-41b3-8070-fd3ed480adfd",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T03:00:00Z",
+      "timestamp_end": "2026-12-29T12:58:44Z",
+      "intent": "Build part 1: \\% is a plain %, read where \\n is",
+      "before": {
+        "assumptions": "Each value reads its own \\%; nothing is added to the locked core",
+        "risk": "A list where one text is plain and another holds a variable"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/variable/parser/this.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/kind/json/source.cs",
+            "PLang/app/type/item/serializer/json.cs",
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang/app/goal/step/action/formal/writer.cs",
+            "PLang/app/type/item/wire/text.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the whole value decides whether its texts are plain; an IsTemplate on item was turned down by Ingi"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/this.Validate.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "quoted texts are judged as they are meant; a doubled backslash is refused"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/content/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a file marked a template writes what it is filled in to; csv and html can't be, tried in source.Value and taken out"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "decision",
+          "category": "test",
+          "confidence": "high",
+          "context": "one line, decision 28"
+        }
+      ],
+      "after": {
+        "status": "part 1 done, awaiting review",
+        "health": "C# 11598, 1 known red; plang 492 pass, 1 skipped; live llm 13 of 13",
+        "notes": "timestamp_start approximate"
+      }
+    },
+    {
+      "id": "9e2f6c1a-4d37-4a8b-b5c0-7f1e3a2d8b64",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T12:40:00Z",
+      "timestamp_end": "2026-12-29T13:40:00Z",
+      "intent": "Write part 2A's tests: empty and equal, on the values",
+      "before": {
+        "assumptions": "Part 1 is green; part 2A starts with tests",
+        "risk": "rows 8 and 9 go over every type"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Types/App/EqualEmptyTests"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "rows 8-12"
+        },
+        {
+          "paths": [
+            "test/plan/equal-and-empty"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "eleven plang tests and fixtures, unbuilt; part 1 tests clean up"
+        }
+      ],
+      "after": {
+        "status": "83 C# cases, 16 red, 67 green",
+        "notes": "table, code and an empty image wait for Ingi"
+      }
+    },
+    {
+      "id": "5d1c9f0e-3a62-4b7e-9c84-e2b6a7d05f19",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T13:00:00Z",
+      "timestamp_end": "2026-12-29T13:45:00Z",
+      "intent": "Build part 2A: a value says itself whether it is empty, and compares itself in one place",
+      "before": {
+        "assumptions": "Every file format of 0 bytes reads as nothing or as an empty value, so the Data asks once",
+        "risk": "A member that goes has an asker nobody found"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/data/Operator.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/directory/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "IsEmpty on data and item; asked once, through Held"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/choice/this.cs",
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/number/this.Equality.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one CompareTo asked by Order and Equals; AreEqual gone but for text"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "decision",
+          "category": "test",
+          "confidence": "high",
+          "context": "decisions 3, 6, 7, 16, 34, 40"
+        }
+      ],
+      "after": {
+        "status": "part 2A done; table, code and image wait for Ingi",
+        "health": "gate counts are in the report to the architect",
+        "notes": "timestamps approximate"
+      }
+    },
+    {
+      "id": "d0d689e8-d3c9-4fe5-ba3e-7abd1fb7943c",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T14:00:00Z",
+      "timestamp_end": "2026-12-29T14:35:00Z",
+      "intent": "Table, code and image say whether they are empty; assert.compare asks the operator an if asks",
+      "before": {
+        "assumptions": "The condition module's operators and operand rule can be asked as they are",
+        "risk": "An assert and an if answer differently"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/code/this.cs",
+            "PLang/app/type/item/image/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "IsEmpty, decision 38; an image is read to know"
+        },
+        {
+          "paths": [
+            "PLang/app/module/assert/compare.cs",
+            "PLang/app/module/assert/code/Default.cs",
+            "PLang/app/module/assert/code/IAssert.cs",
+            "PLang/app/module/assert/Unvarying.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "assert.compare beside the ten, which go last"
+        },
+        {
+          "paths": [
+            "PLang/app/module/code/list.cs",
+            "PLang/app/module/screen/type/screen/view/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "two faults part 3's tests found"
+        }
+      ],
+      "after": {
+        "status": "in and pushed; the ten old asserts remain",
+        "health": "gate on ef985e40c: 3 C# red, 4 plang red, each named to the architect; not run again after 13beb186e",
+        "notes": "timestamps approximate"
+      }
+    },
+    {
+      "id": "682a262a-c124-4e0b-9f9e-deca6515b5a5",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T13:00:00Z",
+      "timestamp_end": "2026-12-29T14:30:00Z",
+      "intent": "Tests for equal-and-empty parts 3 and 2B",
+      "before": {
+        "assumptions": "tests only",
+        "risk": "plang tests unbuilt"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/equal-and-empty/module"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "part 3 module tests and 2B assert tests"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/assert/CompareTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "rows 13, 14 and the one action; 48 red, 1 green"
+        },
+        {
+          "paths": [
+            "test/module/http/downloadfile/DownloadFile.test.goal2"
+          ],
+          "type": "delete",
+          "category": "test",
+          "context": "replaced by a test against a server on this machine"
+        }
+      ],
+      "after": {
+        "status": "written; plang tests with the builder",
+        "health": "new C# red until assert.compare exists",
+        "notes": "timestamps approximate"
+      }
+    },
+    {
+      "id": "6b25b84b-c77d-4870-9811-3af5c9b70d85",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T00:00:00Z",
+      "timestamp_end": "2026-12-29T21:00:00Z",
+      "intent": "Build and teach equal-and-empty's parts in the builder, and judge every build",
+      "before": {
+        "assumptions": "Start time not recorded; the entry is written at the end."
+      },
+      "plan": ".bot/equal-and-empty/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "os/system/modules/assert/compare.notes.md",
+            "os/system/modules/code/list.notes.md",
+            "os/system/modules/terminal/module.description.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium"
+        },
+        {
+          "paths": [
+            "os/system/builder/llm/templates/decider.state.template",
+            "os/system/builder/llm/templates/decider2.template"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "only assert.compare is offered while the ten exist"
+        },
+        {
+          "paths": [
+            "test/plan/equal-and-empty",
+            "Tools/Build/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high"
+        },
+        {
+          "paths": [
+            "test",
+            "Tools/Build/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "2B: the goals that assert rebuilt on assert.compare in batches; nine left out on their old .pr, listed in builder/summary.md"
+        },
+        {
+          "paths": [
+            "os/system/modules/variable/set.notes.md",
+            "os/system/modules/variable/set.examples.md",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "add X to %list% is list.add unless the step's types say text; ClearThenAdd 30/40 to 39/40; pin moved by that text only"
+        }
+      ],
+      "after": {
+        "status": "2B built; nine goals await a ruling",
+        "health": "suite 539 pass, 0 fail, 2 stale, 1 skipped at d301f9e44"
+      }
+    },
+    {
+      "id": "70c8bea2-047a-4be6-b5b2-e15456bb06ea",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T18:31:00Z",
+      "timestamp_end": "2026-12-29T19:00:00Z",
+      "intent": "Review the whole of equal-and-empty at d52dc4bf2",
+      "before": {
+        "assumptions": "the coder's gate on 704421adc stands; production unchanged since",
+        "risk": "equality and hash across types; the escape rule in several places"
+      },
+      "plan": ".bot/equal-and-empty/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/equal-and-empty/codeanalyzer/v1/report.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "PASS; nine non-blocking findings; probes and mutations reverted"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "parent and tip rows from this box, planghost rows restored and labelled, one-machine rule"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "no blocking finding",
+        "notes": "architect rules the findings; then tester"
+      }
+    },
+    {
+      "id": "84f6dd7f-6fdf-45a2-90da-5dad8130d8b8",
+      "bot": "docs",
+      "timestamp_start": "2026-12-29T19:03:07+00:00",
+      "timestamp_end": "2026-12-29T19:03:07+00:00",
+      "intent": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent.",
+      "plan": ".bot/equal-and-empty/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "docs/modules/assert.md",
+            "docs/modules/testing.md",
+            "docs/modules/variable.md",
+            "doc/conditions.md",
+            "doc/variables.md",
+            "doc/testing-your-goals.md",
+            "Documentation/v0.2/data-internals.md",
+            "Documentation/v0.2/type-system.md",
+            "Documentation/v0.2/good_to_know.md",
+            "Documentation/Runtime2/data-spec.md",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass"
+      }
+    },
+    {
+      "id": "3b7e5a90-61c4-4d2f-8e1b-9a0f4c72d6e8",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T18:10:00Z",
+      "timestamp_end": "2026-12-29T19:27:00Z",
+      "intent": "The ten old asserts go, the review's findings are fixed, and the last gate is run",
+      "before": {
+        "assumptions": "No built goal names one of the ten",
+        "risk": "A goal or a prompt pin still holds an old assert"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/assert",
+            "PLang/app/type/item/null/this.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "the ten old actions, their tests, and null.IsNullValue, which nothing called"
+        },
+        {
+          "paths": [
+            "PLang/app/snapshot/this.cs",
+            "PLang/app/parent/this.cs",
+            "PLang/app/type/item/property/list/this.cs",
+            "PLang/app/module/archive/type/archive/this.cs",
+            "PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "each says whether it is empty, decision 63; four rows seen red first"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/path/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "review findings 7 and 9; finding 6 left, since Plain answers differently for an image and for text that isn't valid UTF-8"
+        }
+      ],
+      "after": {
+        "status": "done, ready to merge",
+        "health": "gate on cc116707f: C# 11912, 1 red (known, tests run as root); plang 542, 541 pass, 1 skipped; llm live 13 of 13",
+        "notes": "timestamp_start approximate"
+      }
+    }
+  ]
+}

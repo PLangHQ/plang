@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %beforeRetry% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,15 +55,16 @@
       "index": 1,
       "text": "assert %beforeRetry% is true",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -78,6 +80,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -87,7 +104,8 @@
       "index": 2,
       "text": "throw error \"temporary failure\", on error retry 2 times, ignore",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -145,7 +163,8 @@
       "index": 3,
       "text": "set %afterRetryIgnore% = true",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -193,15 +212,16 @@
       "index": 4,
       "text": "assert %afterRetryIgnore% is true, \"execution should continue after retry exhaustion + ignore\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -219,6 +239,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -233,7 +268,8 @@
       "index": 5,
       "text": "throw error \"retry then goal\", on error retry 1 times, then call HandleRetryError",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "comment": "Test 2: retry + error goal captures error info",
       "code": [
@@ -271,19 +307,19 @@
           "name": "error",
           "property": [
             {
-              "name": "RetryCount",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
               "name": "Order",
               "type": {
                 "name": "choice",
                 "kind": "errororder"
               },
               "value": "RetryFirst"
+            },
+            {
+              "name": "RetryCount",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Recovery",
@@ -324,15 +360,16 @@
       "index": 6,
       "text": "assert %retryErrorHandled% is true, \"error goal should have been called after retry exhausted\"",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -350,6 +387,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -361,9 +413,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/retry/Retry.test.goal",
-  "prPath": "/module/on/error/retry/.build/retry.test.pr",
+  "file": "Retry.test.goal",
   "hash": "087b1cecff0ae1e15b14b84dbc1a2ee6e9b6beab827c401004252e915a1ace8c"
 }

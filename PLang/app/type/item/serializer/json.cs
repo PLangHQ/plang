@@ -65,9 +65,9 @@ public partial class json
     private object? Stamped(string s, global::app.type.item.source? source)
     {
         if (source?.Type.Template is not { } template) return s;
-        return new text.@this(s, _context.App.type.list[typeof(text.@this)].Kinded(null, template), source.Variable) is { HasVariable: true } value
-            ? value
-            : s;
+        var value = new text.@this(s, _context.App.type.list[typeof(text.@this)].Kinded(null, template), source.Variable);
+        // one that holds a \% beside a slot that holds a variable is as it was written too: it takes the \ away itself
+        return value.HasVariable || s.Contains(@"\%") ? value : s;
     }
 
     // A typed value WITHOUT the @schema layer marker — a dict/list entry's {type:{name,…}, value:…}

@@ -1,0 +1,9 @@
+/ a test runs in a sub app, which takes out only modules of its own
+AShippedModuleStaysInASubApp
+- call Remove, on error set %refused% = %!error.Key%
+- assert %refused% equals "ModuleShared"
+- add 2 and 3, write to %sum%
+- assert %sum% equals 5
+
+Remove
+- remove module 'math'

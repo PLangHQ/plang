@@ -6,22 +6,16 @@
       "index": 0,
       "text": "assert %!goal.Name% equals \"Start\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Start"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -40,6 +34,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
             }
           ]
         }
@@ -49,16 +58,17 @@
       "index": 1,
       "text": "assert %!step% is not null",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "comment": "Test: step is accessible",
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -74,8 +84,22 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses assert.compare, which the decider was not sure of (0.99)"
         }
       ]
     },
@@ -83,16 +107,17 @@
       "index": 2,
       "text": "assert %!context% is not null",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "comment": "Test: context is accessible",
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -108,8 +133,22 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 2 uses assert.compare, which the decider was not sure of (0.98)"
         }
       ]
     },
@@ -117,16 +156,17 @@
       "index": 3,
       "text": "assert %!call% is not null",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "comment": "Test: call is accessible",
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -142,15 +182,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/variable/contextvars/advanced/ContextVars2.test.goal",
-  "prPath": "/module/variable/contextvars/advanced/.build/contextvars2.test.pr",
+  "file": "ContextVars2.test.goal",
   "hash": "19b466576cd502ee4c445c15c270173acecd107c13f6d4f4310a54078e7e4a66"
 }

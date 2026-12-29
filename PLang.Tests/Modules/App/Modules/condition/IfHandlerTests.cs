@@ -326,22 +326,18 @@ public class IfHandlerTests : IDisposable
         await Assert.That(await Holds("%nothere%", "isnotempty")).IsFalse();
     }
 
-    // Not truthy is empty: "", an empty list and dict, and — truthiness, plainly — false and 0.
+    // What has nothing in it is empty: "", an empty list and an empty dict.
     [Test]
     [Arguments("text")]
     [Arguments("list")]
     [Arguments("dict")]
-    [Arguments("false")]
-    [Arguments("zero")]
-    public async Task IsEmpty_ANotTruthyValue_IsEmpty(string kind)
+    public async Task IsEmpty_NothingInIt_IsEmpty(string kind)
     {
         object value = kind switch
         {
             "text" => "",
             "list" => new List<object?>(),
-            "dict" => new Dictionary<string, object?>(),
-            "false" => false,
-            _ => 0,
+            _ => new Dictionary<string, object?>(),
         };
         await _app.actor.list.User.Context.Variable.Set("x", value);
         await Assert.That(await Holds("%x%", "isempty")).IsTrue();
@@ -358,11 +354,13 @@ public class IfHandlerTests : IDisposable
         await Assert.That(await Holds("{\"a\": 1}", "isempty")).IsFalse();
     }
 
-    // Whitespace is content: "  " is truthy, so not empty.
+    // Whitespace is content, and so are false and 0: each is something, so not empty.
     [Test]
     [Arguments("text")]
     [Arguments("space")]
     [Arguments("number")]
+    [Arguments("false")]
+    [Arguments("zero")]
     [Arguments("list")]
     public async Task IsEmpty_ASetValue_IsNotEmpty(string kind)
     {
@@ -371,6 +369,8 @@ public class IfHandlerTests : IDisposable
             "text" => "x",
             "space" => "  ",
             "number" => 1,
+            "false" => false,
+            "zero" => 0,
             _ => new List<object?> { 1 },
         };
         await _app.actor.list.User.Context.Variable.Set("x", value);

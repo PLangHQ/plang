@@ -6,7 +6,8 @@
       "index": 0,
       "text": "debug.tag \"manual-checkpoint\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -28,22 +29,16 @@
       "index": 1,
       "text": "assert %!call.Scope.Tags.\"manual-checkpoint\"% equals \"true\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "true"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -68,15 +63,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "true"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/debug/tag/TagBareLabelWritesTrue.test.goal",
-  "prPath": "/module/debug/tag/.build/tagbarelabelwritestrue.test.pr",
+  "file": "TagBareLabelWritesTrue.test.goal",
   "hash": "01c5db7cc2bbb12c104f28a46f39ec24b38fb0f15aa657a6ac4e3cb3972abab9"
 }

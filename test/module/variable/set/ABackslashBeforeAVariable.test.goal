@@ -1,0 +1,5 @@
+ABackslashBeforeAVariable
+- set %name% = "docs"
+- set %folder% = "C:\\%name%"
+- assert %folder.length% equals 7
+- assert %folder% contains "docs"

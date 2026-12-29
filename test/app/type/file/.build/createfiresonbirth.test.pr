@@ -150,17 +150,23 @@
                 ]
               }
             }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
           ]
         }
       ],
       "warning": [
         {
-          "key": "Reopened",
-          "message": "step 2's saved code no longer holds — rebuilt: step 2 'after %!app.type.file.on.create% call CountCreated': on.event: the default frozen for 'scope' is no option of this action any more."
-        },
-        {
           "key": "Unsure",
-          "message": "step 2 uses on.event, which the decider was not sure of (0.95)"
+          "message": "step 2 uses on.event, which the decider was not sure of (0.96)"
         }
       ]
     },
@@ -256,17 +262,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -282,6 +281,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Message",
@@ -384,7 +398,7 @@
                     "name": "choice",
                     "kind": "precision"
                   },
-                  "value": "Error"
+                  "value": "Decimal"
                 }
               ]
             },
@@ -437,12 +451,6 @@
                   "value": false
                 }
               ]
-            }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 0 uses math.add, which the decider was not sure of (0.98)"
             }
           ]
         }

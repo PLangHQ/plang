@@ -15,13 +15,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "list"
-              },
-              "value": []
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -37,6 +30,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": []
             }
           ],
           "default": [
@@ -64,13 +64,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "list"
-              },
-              "value": [1,2,3]
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -86,6 +79,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": [1,2,3]
             }
           ],
           "default": [
@@ -113,13 +113,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 9
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -135,6 +128,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 9
             }
           ],
           "default": [
@@ -269,17 +269,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "list"
-              },
-              "value": [1,2,"noted"]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -295,6 +288,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "list"
+              },
+              "value": [1,2,"noted"]
             }
           ]
         }
@@ -310,17 +318,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 9
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -336,6 +337,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 9
             }
           ]
         }
@@ -553,56 +569,6 @@
                     "name": "number"
                   },
                   "value": -1
-                }
-              ]
-            },
-            {
-              "module": "variable",
-              "name": "set",
-              "property": [
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%log%",
-                  "variable": [
-                    {
-                      "text": "%log%",
-                      "code": [
-                        {
-                          "variable": "log"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "item",
-                    "template": "plang"
-                  },
-                  "value": "%!data%",
-                  "variable": [
-                    {
-                      "text": "%!data%",
-                      "code": [
-                        {
-                          "variable": "!data"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "default": [
-                {
-                  "name": "default",
-                  "type": {
-                    "name": "bool"
-                  },
-                  "value": false
                 }
               ]
             }

@@ -138,14 +138,16 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     {
         var b = other as @this ?? Read(other, context);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = Value.CompareTo(b.Value);
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    // ---- Equality (by bytes: 1 MB and 1000 kB are one size) ----
-    public bool Equals(@this? other) => other is not null && Value == other.Value;
+    // the one place two sizes are compared: by their bytes, so 1 MB and 1000 kB are one size
+    private int CompareTo(@this other) => Value.CompareTo(other.Value);
+
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     public override int GetHashCode() => Value.GetHashCode();
 }

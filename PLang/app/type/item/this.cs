@@ -170,14 +170,14 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
 
     /// <summary>
     /// The driver's per-type comparison: coerce <paramref name="other"/> into THIS kind (via the
-    /// pure <c>Create</c> core) and order/equate in caller order. The base answers identity —
-    /// equal to itself, else not-equal (a value with no order). A non-coercible other is
+    /// pure <c>Create</c> core) and order/equate in caller order. The base has no order: equal
+    /// when its <c>Equals</c> says so (the same object, unless the type says more), else not-equal. A non-coercible other is
     /// <see cref="global::app.data.Comparison.Incomparable"/>, not an error. Async so a container
     /// can walk its items lazily (each pair awaited as reached, first mismatch exits). A scalar
     /// ignores <paramref name="context"/>; a container hands out its raw items with it.
     /// </summary>
     protected virtual System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(@this other, global::app.actor.context.@this context)
-        => new(ReferenceEquals(this, other) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+        => new(ReferenceEquals(this, other) || Equals(other) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 
     /// <summary>
     /// What is in memory NOW — sync, no I/O, no parse, no resolve: the
@@ -674,13 +674,18 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
         => new(into.Add(carrier));
 
     /// <summary>
-    /// Synchronous truthiness — each type's own answer, and emptiness is its negation (<c>isempty</c> is
-    /// "not truthy"). The default: a present value is truthy; concrete types override (empty text, zero,
-    /// false, an empty list or dict, and null — the absent item a missing value holds — are not).
-    /// Whitespace is content: <c>"  "</c> is truthy. I/O truthiness (<c>path</c> existence) overrides
+    /// Synchronous truthiness — each type's own answer. The default: a present value is truthy; concrete types
+    /// override (empty text, zero, false, an empty list or dict, and null — the absent item a missing value holds —
+    /// are not). Whitespace is content: <c>"  "</c> is truthy. I/O truthiness (<c>path</c> existence) overrides
     /// <see cref="AsBooleanAsync"/> instead.
     /// </summary>
     public virtual bool IsTruthy() => true;
+
+    /// <summary>Whether there is nothing in this value, asked of the value once opened
+    /// (<see cref="global::app.data.@this.IsEmpty"/>): a type that can be empty says so itself (no characters, no rows, no
+    /// bytes), every other never is — <c>0</c> and <c>false</c> are something. <paramref name="context"/> is the
+    /// asker's.</summary>
+    public virtual System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(false);
 
     /// <summary>
     /// THE CLR EXIT DOOR — converts this value to the raw CLR

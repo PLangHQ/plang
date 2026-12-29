@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %!llm.setting.cache% = \"skip\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -60,22 +61,16 @@
       "index": 1,
       "text": "assert %!llm.setting.cache% equals \"skip\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "skip"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -97,6 +92,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "skip"
             }
           ]
         }
@@ -106,7 +116,8 @@
       "index": 2,
       "text": "save %!llm.setting%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -142,7 +153,8 @@
       "index": 3,
       "text": "set %!llm.setting.cache% = \"use\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -196,22 +208,16 @@
       "index": 4,
       "text": "assert %!llm.setting.cache% equals \"use\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "use"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -233,6 +239,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "use"
             }
           ]
         }
@@ -242,7 +263,8 @@
       "index": 5,
       "text": "remove %!llm.setting%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -275,9 +297,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/setting/settingscrud/Start.test.goal",
-  "prPath": "/module/setting/settingscrud/.build/start.test.pr",
+  "file": "Start.test.goal",
   "hash": "71eea88dd09d35283f30e1c0a883fb84f02c1bd642b93a5a907791478e5e0d07"
 }

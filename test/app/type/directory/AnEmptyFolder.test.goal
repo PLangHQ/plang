@@ -1,0 +1,17 @@
+/ a folder with nothing in it is empty, one with a file in it isn't
+AnEmptyFolder
+- delete folder 'bare', recursive, ignore if not found
+- delete folder 'full', recursive, ignore if not found
+- save "x" to 'bare/gone.txt'
+- delete file 'bare/gone.txt'
+- save "x" to 'full/a.txt'
+- read 'bare', write to %bare%
+- read 'full', write to %full%
+- set %bareEmpty% = "no"
+- if %bare% is empty, set %bareEmpty% = "yes"
+- assert %bareEmpty% equals "yes"
+- set %fullEmpty% = "no"
+- if %full% is empty, set %fullEmpty% = "yes"
+- assert %fullEmpty% equals "no"
+- delete folder 'bare', recursive
+- delete folder 'full', recursive

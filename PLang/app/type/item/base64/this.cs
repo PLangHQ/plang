@@ -166,6 +166,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Empty payload (and nothing pending encode) is falsy.</summary>
     public override bool IsTruthy() => !string.IsNullOrEmpty(_value) || _source != null;
 
+    /// <summary>A payload of no bytes is empty; one still to encode isn't known to be.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
+        => new(string.IsNullOrEmpty(_value) && _source == null);
+
     /// <summary>CLR exit — a byte[] target gets the DECODED bytes; anything else the payload string.</summary>
     internal override object? Clr(System.Type target)
         => target == typeof(byte[]) && _value is { } v

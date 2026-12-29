@@ -43,10 +43,10 @@ public sealed class Operator
             ["notendswith"] = Negated(EndsWith),
             ["in"] = In,
             ["notin"] = Negated(In),
-            // Emptiness is truthiness, asked of Left alone — "is not empty" is Left's own truth: what doesn't
-            // exist, null, "", 0, false, [] and {} are empty. The value answers; there is no emptiness beside it.
-            ["isempty"] = Negated((l, _, c) => Truth(l, c)),
-            ["isnotempty"] = (l, _, c) => Truth(l, c),
+            // Asked of Left alone, and the value answers: what doesn't exist, null, "", [] and {} are empty; 0 and
+            // false are not.
+            ["isempty"] = (l, _, c) => Empty(l, c),
+            ["isnotempty"] = Negated((l, _, c) => Empty(l, c)),
             // `%x% is dict` / `is number` / `is item` — IS-A query against the
             // value-type lattice. The right operand is the PLang type name. `item`
             // is the apex (true for any value).
@@ -176,8 +176,8 @@ public sealed class Operator
     }
 
     /// <summary>
-    /// A value's own truth, as an answer — a condition with no Operator, <c>isnotempty</c> (and, inverted,
-    /// <c>isempty</c>), and each side of <c>and</c>/<c>or</c>. The value answers through the truthiness door
+    /// A value's own truth, as an answer — a condition with no Operator, and each side of <c>and</c>/<c>or</c>. The
+    /// value answers through the truthiness door
     /// (<see cref="data.@this.ToBooleanAsync"/>): an operand left out, or a field a schema has that wasn't
     /// sent, is not truthy, with no error. A failed operand, failed before it was asked or on the way (a parse,
     /// a reference to nothing), is the answer.
@@ -186,6 +186,14 @@ public sealed class Operator
     {
         var truthy = data != null && await data.ToBooleanAsync();
         return data is { Success: false } ? Failed(data, context) : Answer(context, truthy);
+    }
+
+    // Whether there is nothing in the value (data.IsEmpty). An operand left out is empty; a failed one, failed before it
+    // was asked or on the way, is the answer.
+    private static async Task<Answer> Empty(data.@this? data, actor.context.@this context)
+    {
+        var empty = data == null || await data.IsEmpty();
+        return data is { Success: false } ? Failed(data, context) : Answer(context, empty);
     }
 
     // --- Equality ---

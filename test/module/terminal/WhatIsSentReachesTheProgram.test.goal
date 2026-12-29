@@ -1,0 +1,8 @@
+WhatIsSentReachesTheProgram
+- run terminal './echo.sh', keep running, on output call Heard, write to %program%
+- send "a line" to %program%
+- wait for %program%
+- assert %heard% equals "got a line"
+
+Heard
+- set %heard% = %!data%

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %goals% = %!app.goal.list%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -71,7 +72,8 @@
       "index": 1,
       "text": "any %goals% where \"name\" == \"AppGoalListIsTheGoals\", write to %hasMe%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -173,7 +175,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses list.any, which the decider was not sure of (0.96)"
+          "message": "step 1 uses list.any, which the decider was not sure of (0.95)"
         }
       ]
     },
@@ -181,15 +183,16 @@
       "index": 2,
       "text": "assert %hasMe% is true, \"the running goal is one of the app's goals\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -207,6 +210,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -218,7 +236,6 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AppGoalListIsTheGoals.test.goal",
   "hash": "69b7d4238cb1343b1bed42ec2b35b03d869c4b5b78bb803308f23741b87084e6"

@@ -3,24 +3,93 @@
   "step": [
     {
       "index": 0,
-      "text": "assert 1 equals 2",
+      "text": "set %one% = 1",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "equals",
+          "module": "variable",
+          "name": "set",
           "property": [
             {
-              "name": "Expected",
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%one%",
+              "variable": [
+                {
+                  "text": "%one%",
+                  "code": [
+                    {
+                      "variable": "one"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
               "type": {
                 "name": "number"
               },
               "value": 1
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %one% equals 2",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%one%",
+              "variable": [
+                {
+                  "text": "%one%",
+                  "code": [
+                    {
+                      "variable": "one"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -31,9 +100,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/run/_fail/failing.fixture.goal",
-  "prPath": "/module/test/run/_fail/.build/failing.fixture.pr",
-  "hash": "c8d8acd7307ffbf15c76dfab948fddb09356ceb64beca6a45e94f65fd066bf85"
+  "file": "failing.fixture.goal",
+  "hash": "e16158b2ad06ea1f52547b5d29ddc747798931a197cb32c9a690bf5966ad3b59"
 }

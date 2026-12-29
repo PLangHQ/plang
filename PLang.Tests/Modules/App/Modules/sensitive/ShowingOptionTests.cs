@@ -32,16 +32,16 @@ public class ShowingOptionTests : SensitiveFixture
 
     // every assert that fails, its message filled in and the secret in it masked
     [Test]
-    [Arguments("assert.equals(Expected=1, Actual=2, ")]
-    [Arguments("assert.notEquals(Expected=1, Actual=1, ")]
-    [Arguments("assert.isTrue(Value=false, ")]
-    [Arguments("assert.isFalse(Value=true, ")]
-    [Arguments("assert.isNull(Value=1, ")]
-    [Arguments("assert.isNotNull(Value=null, ")]
-    [Arguments("assert.contains(Value=\"x\", Container=\"abc\", ")]
-    [Arguments("assert.notContains(Value=\"a\", Container=\"abc\", ")]
-    [Arguments("assert.greaterThan(A=1, B=2, ")]
-    [Arguments("assert.lessThan(A=2, B=1, ")]
+    [Arguments("assert.compare(Left=2, Operator=\"==\", Right=1, ")]
+    [Arguments("assert.compare(Left=1, Operator=\"!=\", Right=1, ")]
+    [Arguments("assert.compare(Left=false, Operator=\"==\", Right=true, ")]
+    [Arguments("assert.compare(Left=true, Operator=\"==\", Right=false, ")]
+    [Arguments("assert.compare(Left=1, Operator=\"isempty\", ")]
+    [Arguments("assert.compare(Left=null, Operator=\"isnotempty\", ")]
+    [Arguments("assert.compare(Left=\"abc\", Operator=\"contains\", Right=\"x\", ")]
+    [Arguments("assert.compare(Left=\"abc\", Operator=\"notcontains\", Right=\"a\", ")]
+    [Arguments("assert.compare(Left=1, Operator=\">\", Right=2, ")]
+    [Arguments("assert.compare(Left=2, Operator=\"<\", Right=1, ")]
     public async Task AFailedAssert_FillsItsMessage(string assert)
     {
         await Ctx.Variable.Set("name", "Jón");

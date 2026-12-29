@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call ThrowCustomError, on error call InspectError",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -26,14 +27,6 @@
           "module": "on",
           "name": "error",
           "property": [
-            {
-              "name": "Order",
-              "type": {
-                "name": "choice",
-                "kind": "errororder"
-              },
-              "value": "GoalFirst"
-            },
             {
               "name": "Recovery",
               "type": {
@@ -73,22 +66,16 @@
       "index": 1,
       "text": "assert %errorMessage% equals \"bad thing\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "bad thing"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -104,6 +91,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "bad thing"
             }
           ]
         }
@@ -113,22 +115,16 @@
       "index": 2,
       "text": "assert %errorKey% equals \"CustomKey\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "CustomKey"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -144,6 +140,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "CustomKey"
             }
           ]
         }
@@ -153,22 +164,16 @@
       "index": 3,
       "text": "assert %errorStatus% equals 422",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 422
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -184,15 +189,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 422
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/prop/ErrorProps.test.goal",
-  "prPath": "/module/on/error/prop/.build/errorprops.test.pr",
+  "file": "ErrorProps.test.goal",
   "hash": "783ec1db66b73fd8f9e09be8639fc962c7b02420203a100f754aadcffd59bbd4"
 }

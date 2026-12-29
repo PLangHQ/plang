@@ -7,9 +7,9 @@
 / type is what it is now, and its history is where it came from (787).
 JsonIsItemsKind
 - variable.set(Name=%x%, Value="{\"a\":1}", Type={name:"item", kind:"json"})
-- assert.equals(Expected="item", Actual=%x!type.name%, Message="before any read, x's type name is item")
-- assert.equals(Expected="json", Actual=%x!type.kind.name%, Message="before any read, x's kind is the json type")
+- assert.compare(Left=%x!type.name%, Operator="==", Right="item", Message="before any read, x's type name is item")
+- assert.compare(Left=%x!type.kind.name%, Operator="==", Right="json", Message="before any read, x's kind is the json type")
 - variable.set(Name=%isText%, Value=null)
 - condition.if(Left=%x%, Operator="is", Right="text") { variable.set(Name=%isText%, Value=true) }
-- assert.equals(Expected=null, Actual=%isText%, Message="x is not a text")
-- assert.equals(Expected="dict", Actual=%x!type.name%, Message="after the read, x narrows to a dict")
+- assert.compare(Left=%isText%, Operator="==", Right=null, Message="x is not a text")
+- assert.compare(Left=%x!type.name%, Operator="==", Right="dict", Message="after the read, x narrows to a dict")

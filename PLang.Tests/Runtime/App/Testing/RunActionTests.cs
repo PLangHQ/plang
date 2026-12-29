@@ -121,9 +121,11 @@ public class RunActionTests
             {
                 new("Name", new global::app.type.item.variable.@this("shared", _app.type.list), context: _app.actor.list.User.Context)
             }),
-            ("assert", "isFalse", new List<Data>
+            ("assert", "compare", new List<Data>
             {
-                new("Value", "%!data%", new global::app.type.@this("variable"), context: _app.actor.list.User.Context)
+                new("Left", "%!data%", new global::app.type.@this("variable"), context: _app.actor.list.User.Context),
+                new("Operator", "==", context: _app.actor.list.User.Context),
+                new("Right", false, context: _app.actor.list.User.Context)
             })
         });
 
@@ -307,10 +309,11 @@ public class RunActionTests
         var test = await BuildFixture("Fail.test.goal", "F", new (string, string, List<Data>)[]
         {
             ("variable", "set", new List<Data> { new("Name", new global::app.type.item.variable.@this("score", _app.type.list), context: _app.actor.list.User.Context), new("Value", 42, context: _app.actor.list.User.Context) }),
-            ("assert", "equals", new List<Data>
+            ("assert", "compare", new List<Data>
             {
-                new("Expected", 1, context: _app.actor.list.User.Context),
-                new("Actual", 2, context: _app.actor.list.User.Context)
+                new("Left", 2, context: _app.actor.list.User.Context),
+                new("Operator", "==", context: _app.actor.list.User.Context),
+                new("Right", 1, context: _app.actor.list.User.Context)
             })
         });
 

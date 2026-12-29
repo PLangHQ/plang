@@ -275,7 +275,7 @@ public class KeptFileTests : schema.SchemaFixture
             "variable.set(Name=%value%, Value=%signed!signature%)", "file.save(Path=\"signature.plang\", Value=%value%)",
             "file.read(Path=\"signature.plang\"); variable.set(Name=%back%, Value=%!data%)",
             "condition.if(Left=%back%, Operator=\"==\", Right=%value%) { variable.set(Name=%same%, Value=\"yes\") }",
-            "assert.equals(Expected=%value%, Actual=%back%)");
+            "assert.compare(Left=%back%, Operator=\"==\", Right=%value%)");
 
         await Assert.That(await Text("same")).IsEqualTo("yes");
         await Assert.That((await Ctx.Variable.Get("back")).Peek()).IsTypeOf<global::app.type.item.signature.@this>();

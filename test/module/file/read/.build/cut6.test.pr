@@ -6,7 +6,8 @@
       "index": 0,
       "text": "save 'cut6.txt' with content 'plain cut6 content'",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -35,7 +36,8 @@
       "index": 1,
       "text": "read file 'cut6.txt', write to %c%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -116,22 +118,16 @@
       "index": 2,
       "text": "assert %c% equals \"plain cut6 content\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "plain cut6 content"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -147,6 +143,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "plain cut6 content"
             }
           ]
         }
@@ -156,7 +167,8 @@
       "index": 3,
       "text": "set %msg% = \"got: %c%\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -197,13 +209,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -222,15 +227,16 @@
       "index": 4,
       "text": "assert %msg% contains \"plain cut6 content\"",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -248,7 +254,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -262,15 +276,16 @@
       "index": 5,
       "text": "assert %msg% not contains \"cut6.txt\"",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notContains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -288,7 +303,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "notcontains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -302,7 +325,8 @@
       "index": 6,
       "text": "delete file 'cut6.txt'",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -330,9 +354,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/file/read/Cut6.test.goal",
-  "prPath": "/module/file/read/.build/cut6.test.pr",
+  "file": "Cut6.test.goal",
   "hash": "c2a60512b5d8052c568df78fb8e97f39b6695b059d589d5621ec9eb8d73d8448"
 }

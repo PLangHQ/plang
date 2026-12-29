@@ -1,27 +1,96 @@
 {
   "name": "Start",
-  "comment": "notEquals",
+  "comment": "a value is not another, is false, is null, is greater or less than another",
   "step": [
     {
       "index": 0,
-      "text": "assert 5 not equals 10",
+      "text": "set %five% = 5",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
-          "module": "assert",
-          "name": "notEquals",
+          "module": "variable",
+          "name": "set",
           "property": [
             {
-              "name": "Expected",
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%five%",
+              "variable": [
+                {
+                  "text": "%five%",
+                  "code": [
+                    {
+                      "variable": "five"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
               "type": {
                 "name": "number"
               },
               "value": 5
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %five% not equals 10",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%five%",
+              "variable": [
+                {
+                  "text": "%five%",
+                  "code": [
+                    {
+                      "variable": "five"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "!="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -32,12 +101,13 @@
       ]
     },
     {
-      "index": 1,
+      "index": 2,
       "text": "set %flag% = false",
       "line": {
-        "number": 5
+        "number": 6,
+        "indent": 0
       },
-      "comment": "isFalse",
+      "comment": "a flag that is false",
       "code": [
         {
           "module": "variable",
@@ -66,13 +136,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -88,18 +151,19 @@
       ]
     },
     {
-      "index": 2,
+      "index": 3,
       "text": "assert %flag% is false",
       "line": {
-        "number": 6
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -115,18 +179,34 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
       ]
     },
     {
-      "index": 3,
+      "index": 4,
       "text": "set %nothing% = null",
       "line": {
-        "number": 8
+        "number": 9,
+        "indent": 0
       },
-      "comment": "isNull",
+      "comment": "a variable set to null",
       "code": [
         {
           "module": "variable",
@@ -155,13 +235,6 @@
                 "name": "item"
               },
               "value": null
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "null"
             }
           ],
           "default": [
@@ -177,18 +250,19 @@
       ]
     },
     {
-      "index": 4,
+      "index": 5,
       "text": "assert %nothing% is null",
       "line": {
-        "number": 9
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -204,32 +278,115 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 5 uses assert.compare, which the decider was not sure of (0.99)"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "set %ten% = 10",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "comment": "a number above another",
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%ten%",
+              "variable": [
+                {
+                  "text": "%ten%",
+                  "code": [
+                    {
+                      "variable": "ten"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 10
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
       ]
     },
     {
-      "index": 5,
-      "text": "assert 10 is greater than 5",
+      "index": 7,
+      "text": "assert %ten% is greater than 5",
       "line": {
-        "number": 11
+        "number": 13,
+        "indent": 0
       },
-      "comment": "greaterThan",
       "code": [
         {
           "module": "assert",
-          "name": "greaterThan",
+          "name": "compare",
           "property": [
             {
-              "name": "A",
+              "name": "Left",
               "type": {
-                "name": "number"
+                "name": "item",
+                "template": "plang"
               },
-              "value": 10
+              "value": "%ten%",
+              "variable": [
+                {
+                  "text": "%ten%",
+                  "code": [
+                    {
+                      "variable": "ten"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -240,26 +397,95 @@
       ]
     },
     {
-      "index": 6,
-      "text": "assert 3 is less than 7",
+      "index": 8,
+      "text": "set %three% = 3",
       "line": {
-        "number": 13
+        "number": 15,
+        "indent": 0
       },
-      "comment": "lessThan",
+      "comment": "a number below another",
       "code": [
         {
-          "module": "assert",
-          "name": "lessThan",
+          "module": "variable",
+          "name": "set",
           "property": [
             {
-              "name": "A",
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%three%",
+              "variable": [
+                {
+                  "text": "%three%",
+                  "code": [
+                    {
+                      "variable": "three"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
               "type": {
                 "name": "number"
               },
               "value": 3
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "assert %three% is less than 7",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%three%",
+              "variable": [
+                {
+                  "text": "%three%",
+                  "code": [
+                    {
+                      "variable": "three"
+                    }
+                  ]
+                }
+              ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "<"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -270,9 +496,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/assert/Assert.test.goal",
-  "prPath": "/module/assert/.build/assert.test.pr",
-  "hash": "adbcf3c709cf7ccda27f4945fa94067dc70e432d857aef4b908d5a093c70f694"
+  "file": "Assert.test.goal",
+  "hash": "f9aba3797d936801a2cff49655018bb448cb8e74c3cd6c371a750b2ee55f553a"
 }

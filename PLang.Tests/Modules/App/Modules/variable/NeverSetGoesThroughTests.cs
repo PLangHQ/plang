@@ -33,7 +33,7 @@ public class NeverSetGoesThroughTests : NeverSetFixture
 
         var result = await Run("output.write(Data=%v%)",
             "condition.if(Left=%v%, Operator=\"==\", Right=%v%) { variable.set(Name=%asked%, Value=true) }",
-            "assert.equals(Expected=%v%, Actual=%v%)");
+            "assert.compare(Left=%v%, Operator=\"==\", Right=%v%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(await Held("asked")).IsEqualTo("true");
@@ -84,7 +84,7 @@ public class NeverSetGoesThroughTests : NeverSetFixture
     {
         App.TestIdentity();
 
-        var result = await Run($"variable.set(Name=%r%, Value={name})", "assert.isNotNull(Value=%r%)");
+        var result = await Run($"variable.set(Name=%r%, Value={name})", "assert.compare(Left=%r%, Operator=\"isnotempty\")");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
@@ -163,7 +163,7 @@ public class NeverSetGoesThroughTests : NeverSetFixture
     [Test]
     public async Task D1_Add_StartsAListOnOneNeverSet()
     {
-        var result = await Run("list.add(ListName=%items%, Value=\"x\")", "assert.equals(Expected=1, Actual=%items.count%)");
+        var result = await Run("list.add(ListName=%items%, Value=\"x\")", "assert.compare(Left=%items.count%, Operator=\"==\", Right=1)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
@@ -171,7 +171,7 @@ public class NeverSetGoesThroughTests : NeverSetFixture
     [Test]
     public async Task D1_SetAMember_StartsADictOnOneNeverSet()
     {
-        var result = await Run("variable.set(Name=%x.a%, Value=1)", "assert.equals(Expected=1, Actual=%x.a%)");
+        var result = await Run("variable.set(Name=%x.a%, Value=1)", "assert.compare(Left=%x.a%, Operator=\"==\", Right=1)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }

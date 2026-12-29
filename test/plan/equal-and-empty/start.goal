@@ -1,0 +1,112 @@
+/ equal-and-empty: a plain % in a text, what equal and empty mean, and tests for the modules that have none. This goal
+/ is the plan's index and its proof: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/equal-and-empty/architect/plan/start.md. The plan is done, so its tests live in the concept tree.
+Start
+- call Part1
+
+Part1
+/ "\%apple\%" is %apple%, seven characters, and no variable is read
+- call /module/variable/set/APercentIsWritten
+/ "\%%name%\%" is the name between two plain %
+- call /module/variable/set/APercentBesideAVariable
+/ "100% sure" and "100\% sure" say the same
+- call /module/output/write/HundredPercentSure
+/ "C:\\%name%" is one \ and the name, as it is today
+- call /module/variable/set/ABackslashBeforeAVariable
+/ a name that holds "50%" is put into a text as it is
+- call /module/variable/set/AValuesOwnPercent
+/ a file read with its variables filled in is written out and saved filled in
+- call /module/file/read/AFilledInFileIsWrittenOut
+- call Part2A
+
+Part2A
+/ 0 and false are not empty; "if %quantity%" is still no for 0
+- call /module/condition/if/ZeroAndFalseAreNotEmpty
+/ "", no value, an empty list and an empty dict are empty
+- call /module/condition/if/NothingInItIsEmpty
+/ a folder with nothing in it is empty, one with a file isn't
+- call /app/type/directory/AnEmptyFolder
+/ a .csv with only its header line is empty, one with a row isn't
+- call /app/type/table/ACsvWithOnlyItsHeader
+/ a .json of 0 bytes is empty, and so is one that holds []
+- call /app/type/file/AnEmptyJson
+/ "is null" says the same as "is empty"
+- call /module/condition/if/IsNullAsIsEmpty
+/ a variable that was never set is an error, not empty
+- call /module/condition/if/ANameNeverSet
+/ a path equals a text that names the same place, also through ..
+- call /app/type/path/APathEqualsItsPlace
+/ a list of paths holds a path given as text
+- call /app/type/list/AListOfPathsHoldsOne
+/ two images with the same bytes are equal, two with different bytes aren't
+- call /app/type/image/TwoImagesWithTheSameBytes
+/ a path and a guid contain their letters
+- call /app/type/path/APathAndAGuidContainTheirLetters
+/ on error key=… is still found whatever its case
+- call /module/on/error/AKeyInAnotherCase
+
+/ Part2B: one assert
+- call Part2B
+
+/ Part3: tests for the modules that have none
+/ a program is started, written to, waited for and stopped
+/ a timer is started and ended, and says how long it took; sleep waits
+/ a DLL is loaded, listed, made the default and removed
+/ a module is added, used and removed
+/ a request, a download and an upload to a server on this machine
+/ screen, window and browser: named here once it's known which of their actions can run without a screen
+- call Part3
+
+Part2B
+/ at least, at most
+- call /module/assert/AtLeastAndAtMost
+/ starts with, ends with, is in, is a number
+- call /module/assert/StartsEndsIsInAndIsANumber
+/ "assert %x% is empty" and "is not empty" answer as an if does, for "" and for no value
+- call /module/assert/IsEmptyAnswersAsAnIfDoes
+/ an assert that doesn't hold stops, and shows both sides and its own message
+- call /module/assert/AnAssertThatDoesNotHoldStops
+/ "assert %path% exists" is the path's own truth
+- call /module/assert/APathsOwnTruth
+
+Part3
+/ a request to a server on this machine is answered
+- call /module/http/ARequestToAServerHere
+/ a download is saved to the file named
+- call /module/http/ADownloadIsSavedToTheFileNamed
+/ an upload sends the file
+- call /module/http/AnUploadSendsTheFile
+/ a timer says how long it ran
+- call /module/timer/ATimerSaysHowLongItRan
+/ ending a timer never started is an error
+- call /module/timer/EndingATimerNeverStarted
+/ sleep waits at least that long
+- call /module/timer/SleepWaitsAtLeastThatLong
+/ starting a program answers what it said
+- call /module/terminal/StartingAProgramAnswersWhatItSaid
+/ an open program's lines call a goal
+- call /module/terminal/AnOpenProgramsLinesCallAGoal
+/ what is sent reaches the program
+- call /module/terminal/WhatIsSentReachesTheProgram
+/ waiting for a program gives its exit code
+- call /module/terminal/WaitingForAProgramGivesItsExitCode
+/ a stopped program is over
+- call /module/terminal/AStoppedProgramIsOver
+/ loaded code brings its provider
+- call /module/code/LoadedCodeBringsItsProvider
+/ providers are listed by name
+- call /module/code/ProvidersAreListedByName
+/ the default provider is the one set
+- call /module/code/TheDefaultProviderIsTheOneSet
+/ a removed provider is gone
+- call /module/code/ARemovedProviderIsGone
+/ a shipped module stays when a sub app asks to remove it
+- call /module/module/AShippedModuleStaysInASubApp
+/ an opened screen has the size asked
+- call /module/screen/AnOpenedScreenHasTheSizeAsked
+/ a closed screen says so
+- call /module/screen/AClosedScreenSaysSo
+/ a drawn frame is counted
+- call /module/screen/ADrawnFrameIsCounted
+/ input is sent to PlangOS's screen
+- call /module/screen/InputIsSentToPlangOsScreen

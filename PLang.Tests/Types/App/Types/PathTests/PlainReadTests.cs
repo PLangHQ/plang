@@ -49,7 +49,7 @@ public class PlainReadTests
         await using var _ = app;
 
         var ran = await Run(app, ctx, Make.Step("assert raw does not contain World",
-            Make.Action(ctx, "assert", "notContains", ("Value", "World"), ("Container", "%raw%"))));
+            Make.Action(ctx, "assert", "compare", ("Left", "%raw%"), ("Operator", "notcontains"), ("Right", "World"))));
 
         await ran.IsSuccess();
     }
@@ -68,9 +68,9 @@ public class PlainReadTests
                 Make.Param(ctx, "Path", "greeting.txt", "path"))),
             Make.Step("set raw", Set(ctx, "raw", "%!data%")),
             Make.Step("assert raw does not contain World",
-                Make.Action(ctx, "assert", "notContains", ("Value", "World"), ("Container", "%raw%"))),
+                Make.Action(ctx, "assert", "compare", ("Left", "%raw%"), ("Operator", "notcontains"), ("Right", "World"))),
             Make.Step("assert filled contains World",
-                Make.Action(ctx, "assert", "contains", ("Value", "World"), ("Container", "%filled%")))));
+                Make.Action(ctx, "assert", "compare", ("Left", "%filled%"), ("Operator", "contains"), ("Right", "World")))));
 
         await (await goal.Start(ctx)).IsSuccess();
 
@@ -95,8 +95,9 @@ public class PlainReadTests
                 Make.Param(ctx, "Path", "greeting.txt", "path")), SetFile("raw")),
             Make.Step("write out %raw%", Make.Action(ctx, "output", "write",
                 Make.Param(ctx, "Data", "%raw%", new global::app.type.@this("item", template: new global::app.type.item.template.kind.plang.@this())))),
-            Make.Step("assert that %raw% does not contain World", Make.Action(ctx, "assert", "notContains",
-                ("Value", "World"), Make.Param(ctx, "Container", "%raw%", new global::app.type.@this("item", template: new global::app.type.item.template.kind.plang.@this()))))));
+            Make.Step("assert that %raw% does not contain World", Make.Action(ctx, "assert", "compare",
+                Make.Param(ctx, "Left", "%raw%", new global::app.type.@this("item", template: new global::app.type.item.template.kind.plang.@this())),
+                ("Operator", "notcontains"), ("Right", "World")))));
 
         await (await goal.Start(ctx)).IsSuccess();
 

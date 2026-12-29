@@ -4,24 +4,18 @@
   "step": [
     {
       "index": 0,
-      "text": "assert.equals(Expected=\"app.module.llm.setting\", Actual=%!llm.setting!type.name%, Message=\"llm settings class is a type named by its namespace\")",
+      "text": "assert.compare(Left=%!llm.setting!type.name%, Operator=\"==\", Right=\"app.module.llm.setting\", Message=\"llm settings class is a type named by its namespace\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "app.module.llm.setting"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -48,6 +42,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "app.module.llm.setting"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -59,8 +68,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "SettingClassIsAType.test.goal",
-  "hash": "74d966bbb5aed402489983b8e82bbcc3e4e1aa65b93485acb801be86bfc6176e"
+  "hash": "f0f7f837314a265d9e165bebe443ae36c53614440a6f4dc0f8a320c9a370f0cc"
 }

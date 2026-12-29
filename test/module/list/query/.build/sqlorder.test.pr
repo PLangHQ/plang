@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%people%, Value=[{name: \"y\", age: 20}, {name: \"x\", age: 30}, {name: \"x\", age: 10}])",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "list.query(List=%people%, Query={order: \"age\", group: \"name\"}); variable.set(Name=%groups%, Value=%!data%)",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -152,24 +154,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"y\", Actual=%groups[0].key%, Message=\"grouped before ordering: y is seen first\")",
+      "text": "assert.compare(Left=%groups[0].key%, Operator=\"==\", Right=\"y\", Message=\"grouped before ordering: y is seen first\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "y"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -195,6 +191,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "y"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -207,24 +218,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=10, Actual=%groups[1].items[0].age%, Message=\"x's items ordered by age\")",
+      "text": "assert.compare(Left=%groups[1].items[0].age%, Operator=\"==\", Right=10, Message=\"x's items ordered by age\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 10
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -258,6 +263,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 10
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -269,9 +289,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/SqlOrder.test.goal",
-  "prPath": "/module/list/query/.build/sqlorder.test.pr",
-  "hash": "978b5e0a356b0259ab22c94d7cfd045670ae839c31749e5ed414a74a74ace434"
+  "file": "SqlOrder.test.goal",
+  "hash": "c8b6339004f62231e977d667320f55ab43fbae6404eefb4d7c5c1cb4ee165e54"
 }

@@ -6,20 +6,14 @@
       "index": 0,
       "text": "set %d% = '{\"a\": 1}', type=json",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "{\"a\": 1}"
-            },
             {
               "name": "Name",
               "type": {
@@ -38,11 +32,18 @@
               ]
             },
             {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "{\"a\": 1}"
+            },
+            {
               "name": "Type",
               "type": {
                 "name": "type"
               },
-              "value": "dict"
+              "value": {"name":"item","kind":"json"}
             }
           ],
           "default": [
@@ -61,20 +62,14 @@
       "index": 1,
       "text": "set %n% = 5",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 5
-            },
             {
               "name": "Name",
               "type": {
@@ -91,6 +86,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 5
             }
           ],
           "default": [
@@ -109,20 +111,14 @@
       "index": 2,
       "text": "set %t% = \"hello\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "hello"
-            },
             {
               "name": "Name",
               "type": {
@@ -139,6 +135,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello"
             }
           ],
           "default": [
@@ -157,20 +160,14 @@
       "index": 3,
       "text": "set %dictIsNull% = false",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
             {
               "name": "Name",
               "type": {
@@ -187,6 +184,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ],
           "default": [
@@ -205,7 +209,8 @@
       "index": 4,
       "text": "if %d% == null then",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -260,13 +265,6 @@
                   "name": "set",
                   "property": [
                     {
-                      "name": "Value",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": true
-                    },
-                    {
                       "name": "Name",
                       "type": {
                         "name": "variable"
@@ -282,6 +280,13 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
                     }
                   ],
                   "default": [
@@ -304,15 +309,16 @@
       "index": 6,
       "text": "assert %dictIsNull% is false",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -328,6 +334,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
@@ -337,20 +358,14 @@
       "index": 7,
       "text": "set %numIsNull% = false",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
             {
               "name": "Name",
               "type": {
@@ -367,6 +382,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ],
           "default": [
@@ -385,7 +407,8 @@
       "index": 8,
       "text": "if %n% == null then",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -440,13 +463,6 @@
                   "name": "set",
                   "property": [
                     {
-                      "name": "Value",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": true
-                    },
-                    {
                       "name": "Name",
                       "type": {
                         "name": "variable"
@@ -462,6 +478,13 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
                     }
                   ],
                   "default": [
@@ -484,15 +507,16 @@
       "index": 10,
       "text": "assert %numIsNull% is false",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -508,6 +532,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
@@ -517,20 +556,14 @@
       "index": 11,
       "text": "set %textIsNull% = false",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
             {
               "name": "Name",
               "type": {
@@ -547,6 +580,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ],
           "default": [
@@ -565,7 +605,8 @@
       "index": 12,
       "text": "if %t% == null then",
       "line": {
-        "number": 15
+        "number": 15,
+        "indent": 0
       },
       "code": [
         {
@@ -620,13 +661,6 @@
                   "name": "set",
                   "property": [
                     {
-                      "name": "Value",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": true
-                    },
-                    {
                       "name": "Name",
                       "type": {
                         "name": "variable"
@@ -642,6 +676,13 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
                     }
                   ],
                   "default": [
@@ -664,15 +705,16 @@
       "index": 14,
       "text": "assert %textIsNull% is false",
       "line": {
-        "number": 17
+        "number": 17,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -688,15 +730,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/compare/Plane_NullComparisonsWork.test.goal",
-  "prPath": "/module/condition/compare/.build/plane_nullcomparisonswork.test.pr",
+  "file": "Plane_NullComparisonsWork.test.goal",
   "hash": "45534d9392a66ba93fa11decb05134f6f6431dad8541cf4da97d5016dd357c65"
 }

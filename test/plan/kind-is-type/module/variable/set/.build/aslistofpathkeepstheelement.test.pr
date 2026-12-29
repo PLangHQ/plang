@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %files% = [\"a.txt\", \"b.txt\"] as list of path",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -59,24 +60,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"list\", Actual=%files!type.name%, Message=\"type.name is list\")",
+      "text": "assert.compare(Left=%files!type.name%, Operator=\"==\", Right=\"list\", Message=\"type.name is list\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "list"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -100,6 +95,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "list"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -112,24 +122,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"path\", Actual=%files[0]!type.name%, Message=\"[0] is born a path\")",
+      "text": "assert.compare(Left=%files[0]!type.name%, Operator=\"==\", Right=\"path\", Message=\"[0] is born a path\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "path"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -158,6 +162,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "path"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -169,8 +188,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsListOfPathKeepsTheElement.test.goal",
-  "hash": "a0a1b0d66b8bfb0342a273abb03a099f2497d2d55c3f9ef3dcde3e3fa2714a27"
+  "hash": "cd490038db55fc6e903ffa1319c88585d6dc4c026d1605bdd9cc89655c35b1d1"
 }

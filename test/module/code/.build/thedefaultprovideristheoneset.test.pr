@@ -1,0 +1,252 @@
+{
+  "name": "TheDefaultProviderIsTheOneSet",
+  "comment": "the default of a kind can't be removed, so the refusal says which one is the default",
+  "step": [
+    {
+      "index": 0,
+      "text": "load code 'TestProvider.dll'",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "load",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "TestProvider.dll"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set default signing provider to 'test-signing'",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "setDefault",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "test-signing"
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "choice",
+                "kind": "provider"
+              },
+              "value": "signing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call Remove, on error set %refused% = %!error.Key%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Remove"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%refused%",
+                      "variable": [
+                        {
+                          "text": "%refused%",
+                          "code": [
+                            {
+                              "variable": "refused"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.Key%",
+                      "variable": [
+                        {
+                          "text": "%!error.Key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "Key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %refused% equals \"CannotRemoveDefault\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%refused%",
+              "variable": [
+                {
+                  "text": "%refused%",
+                  "code": [
+                    {
+                      "variable": "refused"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "CannotRemoveDefault"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Remove",
+      "step": [
+        {
+          "index": 0,
+          "text": "remove signing provider 'test-signing'",
+          "line": {
+            "number": 9,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "code",
+              "name": "remove",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "test-signing"
+                },
+                {
+                  "name": "Type",
+                  "type": {
+                    "name": "choice",
+                    "kind": "provider"
+                  },
+                  "value": "signing"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "047aa1c489759910335109104df32b7b5443f6d1db3b77a5ea49fcdaf79a483b"
+    }
+  ],
+  "visibility": "Public",
+  "file": "TheDefaultProviderIsTheOneSet.test.goal",
+  "hash": "7f8cd07a4861d7002db0b83efe061cb6583f0db78bf4701fd3c30d1f3804d441"
+}

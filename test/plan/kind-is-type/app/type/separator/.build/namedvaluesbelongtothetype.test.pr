@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%line%, Value=\"line\", Type={name:\"text\", kind:\"separator\"})",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "condition.if(Left=%line%, Operator=\"is\", Right=\"text\") { variable.set(Name=%isText%, Value=true) }",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -107,7 +109,8 @@
               "index": 0,
               "text": "variable.set(Name=%isText%, Value=true)",
               "line": {
-                "number": 7
+                "number": 7,
+                "indent": 0
               },
               "code": [
                 {
@@ -157,24 +160,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=true, Actual=%isText%, Message=\"a separator is a text\")",
+      "text": "assert.compare(Left=%isText%, Operator=\"==\", Right=true, Message=\"a separator is a text\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -192,6 +189,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -203,8 +215,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "NamedValuesBelongToTheType.test.goal",
-  "hash": "3b49c0bc2a3a16c4025ef538ae9c825d73f1c849b315f46fcc7346fcb8e3cc9e"
+  "hash": "eee5a33171a6dc39490813effc8273206f8c19cfae8b3e56b25c03ff42015358"
 }

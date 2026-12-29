@@ -5,7 +5,7 @@ namespace PLang.Tests.App.Types;
 // annotation, or a slot that declares its type, is what it says.
 public class LiteralStandardFormTests
 {
-    private static async Task<string> TypeOf(string line, string prop)
+    private static async Task<string> TypeOf(string line, string prop, bool whole = false)
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing();
         var ctx = app.actor.list.User.Context;
@@ -13,7 +13,7 @@ public class LiteralStandardFormTests
         var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(line, ctx);
         await read.IsSuccess();
         var action = ((global::app.goal.step.action.list.@this)read.Peek()!).Items().Single();
-        return action[prop]!.Type.Name;
+        return whole ? action[prop]!.Type.ToString() : action[prop]!.Type.Name;
     }
 
     private static Task<string> ValueTypeOf(string literal)
@@ -43,11 +43,20 @@ public class LiteralStandardFormTests
     public async Task AnUnannotatedLiteralInAnItemSlot_IsTypedByItsStandardForm(string literal, string type)
         => await Assert.That(await ValueTypeOf(literal)).IsEqualTo(type);
 
+    // a standard form that is a kind of its type is that kind; date, time and datetime have none
+    [Test]
+    [Arguments("\"PT30S\"", "duration<iso>")]
+    [Arguments("\"2026-01-01\"", "date")]
+    [Arguments("\"2026-01-01T10:00:00\"", "datetime")]
+    [Arguments("\"10:30\"", "time")]
+    public async Task AStandardForm_NamesItsKind(string literal, string type)
+        => await Assert.That(await TypeOf($"variable.set(Name=%x%, Value={literal})", "Value", whole: true)).IsEqualTo(type);
+
     [Test]
     public async Task AnAnnotatedLiteral_IsTheTypeWritten()
         => await Assert.That(await TypeOf("variable.set(Name=%x%, Value:text=\"2026-01-01\")", "Value")).IsEqualTo("text");
 
     [Test]
     public async Task ADeclaredSlot_KeepsItsType()
-        => await Assert.That(await TypeOf("assert.isFalse(Value=%x%, Message=\"2026-01-01\")", "Message")).IsEqualTo("text");
+        => await Assert.That(await TypeOf("assert.compare(Left=%x%, Operator=\"==\", Right=false, Message=\"2026-01-01\")", "Message")).IsEqualTo("text");
 }

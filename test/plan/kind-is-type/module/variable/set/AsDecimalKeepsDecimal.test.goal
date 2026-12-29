@@ -4,5 +4,5 @@
 / (baseline: number 5/5), so the kind.name assert is the red one.
 AsDecimalKeepsDecimal
 - set %n% = "1.5" as decimal
-- assert.equals(Expected="number", Actual=%n!type.name%, Message="type.name is number")
-- assert.equals(Expected="decimal", Actual=%n!type.kind.name%, Message="type.kind.name is decimal")
+- assert.compare(Left=%n!type.name%, Operator="==", Right="number", Message="type.name is number")
+- assert.compare(Left=%n!type.kind.name%, Operator="==", Right="decimal", Message="type.kind.name is decimal")

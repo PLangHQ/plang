@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %goalFirstHandled% = false",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %goalFirstAttempts% = 0",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -91,13 +86,6 @@
                 "name": "number"
               },
               "value": 0
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -116,7 +104,8 @@
       "index": 2,
       "text": "call AlwaysFails, on error call GoalFirstHandler, then retry 2 times",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -190,15 +179,16 @@
       "index": 3,
       "text": "assert %goalFirstHandled% is true, \"error goal should be called in GoalFirst order\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -216,6 +206,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -227,9 +232,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/goalfirst/ErrorGoalFirst.test.goal",
-  "prPath": "/module/on/error/goalfirst/.build/errorgoalfirst.test.pr",
+  "file": "ErrorGoalFirst.test.goal",
   "hash": "913add8c47eefef85d2e34ffe878841afdc60b453b12d48e1013a5e616b07a51"
 }

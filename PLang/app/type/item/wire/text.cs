@@ -24,7 +24,8 @@ public sealed class text : @this
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.goal.step.action.formal.Writer writer)
     {
         if (Pending(writer.Context) is { } value) await value.Output(writer);
-        else if (IsBuilt) writer.String(RawText!);
+        else if (IsBuilt)
+            await new global::app.type.item.text.@this(RawText!, writer.Context.App.type.list[typeof(global::app.type.item.text.@this)]).Output(writer);
         else await Write((global::app.type.format.IWriter)writer);
     }
 

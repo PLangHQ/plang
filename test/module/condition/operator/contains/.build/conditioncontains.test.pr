@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %name% = \"hello world\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "text"
               },
               "value": "hello world"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "if %name% contains \"world\", call WhenContains",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -107,7 +102,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenContains\")",
               "line": {
-                "number": 4
+                "number": 4,
+                "indent": 0
               },
               "code": [
                 {
@@ -133,22 +129,16 @@
       "index": 2,
       "text": "assert %result% equals \"contains\", \"GoalIfTrue should have been called for contains\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "contains"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -166,6 +156,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "contains"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -177,9 +182,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/operator/contains/ConditionContains.test.goal",
-  "prPath": "/module/condition/operator/contains/.build/conditioncontains.test.pr",
+  "file": "ConditionContains.test.goal",
   "hash": "fc69e5690f48a4c3fe6e302d45e1a7615fac77ef37d724c9099aea5e6789fe14"
 }

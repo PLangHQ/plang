@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%users%, Value=[{name: \"a\", age: 30}, {name: \"b\", age: 10}])",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "list.query(List=%users%, Query={order: %field%}); on.error(Key=\"VariableNotFound\", Recovery=[goal.call(Name=\"Caught\")]); variable.set(Name=%sorted%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -207,24 +209,18 @@
     },
     {
       "index": 2,
-      "text": "assert.contains(Value=\"field\", Container=%caught%, Message=\"the error names the variable\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"contains\", Right=\"field\", Message=\"the error names the variable\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "field"
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -240,6 +236,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "field"
             },
             {
               "name": "Message",
@@ -261,7 +272,8 @@
           "index": 0,
           "text": "variable.set(Name=%caught%, Value=%!error.Message%)",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -320,15 +332,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/list/query/OrderUnsetVariable.test.goal",
-      "prPath": "/module/list/query/.build/orderunsetvariable.test.pr",
       "hash": "9e24b3d3005503e82d9a19b8467341599dd3036c67dd9fa5ceedfb60de7d0199"
     }
   ],
   "visibility": "Public",
-  "path": "/module/list/query/OrderUnsetVariable.test.goal",
-  "prPath": "/module/list/query/.build/orderunsetvariable.test.pr",
-  "hash": "c9ef9b0ebc2e76b4fb1aa55432396f35ffc347a8cfd9916812ecd91544b9bb1a"
+  "file": "OrderUnsetVariable.test.goal",
+  "hash": "09ed378d38f06283b8445216240ab6da711adac47686fe63c8b769a91954f4e9"
 }

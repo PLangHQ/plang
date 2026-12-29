@@ -60,6 +60,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     // ---- Truthiness (item): an empty label is falsy ----
     public override bool IsTruthy() => Value.Length > 0;
 
+    /// <summary>A label with no characters is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(Value.Length == 0);
+
     // ---- Comparison — case-insensitive label order (so `sort` and equality agree) ----
     public override int Rank => 110;   // just above text (a tag-shaped text coerces into the tag)
 
@@ -67,22 +70,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var b = other as @this ?? Create(other, Type);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = string.Compare(Value, b.Value, System.StringComparison.OrdinalIgnoreCase);
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    // ---- Equality (case-insensitive on the normalized value — the tag owns this once) ----
-    public bool AreEqual(object? other) => other switch
-    {
-        @this t => Equals(t),
-        string raw => string.Equals(Value, Normalize(raw), System.StringComparison.OrdinalIgnoreCase),
-        _ => false,
-    };
+    // the one place two tags are compared: by their labels, capitals or not
+    private int CompareTo(@this other) => string.Compare(Value, other.Value, System.StringComparison.OrdinalIgnoreCase);
 
-    public bool Equals(@this? other) => other is not null
-        && string.Equals(Value, other.Value, System.StringComparison.OrdinalIgnoreCase);
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 }

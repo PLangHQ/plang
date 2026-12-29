@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "Nothing blocks: claims guarded by tests, no raw string reaches path.Equals, locked core matches the decisions, bytes down or explained; nine small findings for the architect to rule." }

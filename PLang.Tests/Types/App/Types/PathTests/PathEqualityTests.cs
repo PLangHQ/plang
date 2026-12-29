@@ -66,19 +66,4 @@ public class PathEqualityTests
             await Assert.That(lower.GetHashCode()).IsNotEqualTo(upper.GetHashCode());
         }
     }
-
-    [Test] public async Task FilePath_EqualsString_ComparesAbsolute()
-    {
-        var (app, root) = MakeApp("estr");
-        var abs = System.IO.Path.Combine(root, "x.txt");
-        var p = Make(app, abs);
-
-        await Assert.That(p.Equals(abs)).IsTrue();
-
-        var caseFlipped = abs.Replace("x.txt", "X.TXT");
-        if (System.OperatingSystem.IsWindows())
-            await Assert.That(p.Equals(caseFlipped)).IsTrue();
-        else
-            await Assert.That(p.Equals(caseFlipped)).IsFalse();
-    }
 }

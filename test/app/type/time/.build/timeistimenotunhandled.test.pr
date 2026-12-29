@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %t% = \"14:30:00\" as time",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -33,7 +34,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "time"
               },
               "value": "14:30:00"
             },
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "time"
+              "value": {"name":"time"}
             }
           ],
           "default": [
@@ -61,22 +62,16 @@
       "index": 1,
       "text": "assert %t!type.name% equals \"time\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "time"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -98,15 +93,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "time"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/time/TimeIsTimeNotUnhandled.test.goal",
-  "prPath": "/app/type/time/.build/timeistimenotunhandled.test.pr",
+  "file": "TimeIsTimeNotUnhandled.test.goal",
   "hash": "ac9166a59af417aa2d4d8c44c1df33045e7585dfbeed31b277c6c6aa28adc6fe"
 }

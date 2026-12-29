@@ -280,28 +280,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%expectedFormatted%",
-              "variable": [
-                {
-                  "text": "%expectedFormatted%",
-                  "code": [
-                    {
-                      "variable": "expectedFormatted"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -313,6 +295,32 @@
                   "code": [
                     {
                       "variable": "formatted"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%expectedFormatted%",
+              "variable": [
+                {
+                  "text": "%expectedFormatted%",
+                  "code": [
+                    {
+                      "variable": "expectedFormatted"
                     }
                   ]
                 }
@@ -383,12 +391,6 @@
               "value": false
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 5 uses variable.set, which the decider was not sure of (0.62)"
         }
       ]
     },
@@ -520,12 +522,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 7 uses variable.set, which the decider was not sure of (0.89)"
-        }
       ]
     },
     {
@@ -627,28 +623,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%expectedCompact%",
-              "variable": [
-                {
-                  "text": "%expectedCompact%",
-                  "code": [
-                    {
-                      "variable": "expectedCompact"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -660,6 +638,32 @@
                   "code": [
                     {
                       "variable": "compact"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%expectedCompact%",
+              "variable": [
+                {
+                  "text": "%expectedCompact%",
+                  "code": [
+                    {
+                      "variable": "expectedCompact"
                     }
                   ]
                 }

@@ -1,0 +1,4 @@
+AClosedScreenSaysSo
+- open screen 'Test', size 16x8, write to %screen%
+- close screen %screen%
+- assert %screen.closed% is true

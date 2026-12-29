@@ -1,0 +1,4 @@
+AValuesOwnPercent
+- set %discount% = "50%"
+- set %text% = "%discount% off"
+- assert %text% equals "50% off"

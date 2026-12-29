@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %t% = %!app.type[\"text\"]%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -71,24 +72,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"text\", Actual=%t.name%, Message=\"a type picked by name is that type\")",
+      "text": "assert.compare(Left=%t.name%, Operator=\"==\", Right=\"text\", Message=\"a type picked by name is that type\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "text"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -109,6 +104,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "text"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -120,8 +130,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AppTypeIndexesByName.test.goal",
-  "hash": "4b50923610d3b248ffe7dcda2458bd2d58f01284f649ec55970b9655aee6d234"
+  "hash": "f5cdc7219700cc3a4da6637582c37802b7a4c3cdc5d4aadd51d73f33d1e99732"
 }

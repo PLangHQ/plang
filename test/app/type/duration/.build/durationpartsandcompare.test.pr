@@ -6,7 +6,8 @@
       "index": 0,
       "text": "tag this test 'skip'",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "comment": "skipped until decision 699 lands: .minutes/.seconds/.hours become the parts, .total.<unit> the amount",
       "code": [
@@ -22,46 +23,12 @@
               "value": ["skip"]
             }
           ]
-        },
-        {
-          "module": "output",
-          "name": "write",
-          "property": [
-            {
-              "name": "Data",
-              "type": {
-                "name": "text"
-              },
-              "value": "skip"
-            }
-          ]
-        },
-        {
-          "module": "goal",
-          "name": "call",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "goal"
-              },
-              "value": "DurationPartsAndCompare"
-            }
-          ]
         }
       ],
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses test.tag, which the decider was not sure of (0.95)"
-        },
-        {
-          "key": "Popular",
-          "message": "step 0 uses output.write from the decider's popular-action choice (0.39): unsure"
-        },
-        {
-          "key": "Popular",
-          "message": "step 0 uses goal.call from the decider's popular-action choice (0.36): unsure"
+          "message": "step 0 uses test.tag, which the decider was not sure of (0.96)"
         }
       ]
     },
@@ -69,20 +36,14 @@
       "index": 1,
       "text": "set %long% = \"PT90S\" as duration",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "PT90S"
-            },
             {
               "name": "Name",
               "type": {
@@ -101,11 +62,18 @@
               ]
             },
             {
+              "name": "Value",
+              "type": {
+                "name": "duration"
+              },
+              "value": "PT90S"
+            },
+            {
               "name": "Type",
               "type": {
                 "name": "type"
               },
-              "value": "duration"
+              "value": {"name":"duration"}
             }
           ],
           "default": [
@@ -124,20 +92,14 @@
       "index": 2,
       "text": "set %short% = \"PT30S\" as duration",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "PT30S"
-            },
             {
               "name": "Name",
               "type": {
@@ -156,11 +118,18 @@
               ]
             },
             {
+              "name": "Value",
+              "type": {
+                "name": "duration"
+              },
+              "value": "PT30S"
+            },
+            {
               "name": "Type",
               "type": {
                 "name": "type"
               },
-              "value": "duration"
+              "value": {"name":"duration"}
             }
           ],
           "default": [
@@ -179,22 +148,16 @@
       "index": 3,
       "text": "assert %long.Minutes% equals 1",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -213,6 +176,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             }
           ]
         }
@@ -222,22 +200,16 @@
       "index": 4,
       "text": "assert %long.Seconds% equals 30",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 30
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -256,6 +228,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 30
             }
           ]
         }
@@ -265,7 +252,8 @@
       "index": 5,
       "text": "if %long.TotalSeconds% is bigger than %short.TotalSeconds%",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -337,13 +325,6 @@
                   "name": "set",
                   "property": [
                     {
-                      "name": "Value",
-                      "type": {
-                        "name": "bool"
-                      },
-                      "value": true
-                    },
-                    {
                       "name": "Name",
                       "type": {
                         "name": "variable"
@@ -359,6 +340,13 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": true
                     }
                   ],
                   "default": [
@@ -381,15 +369,16 @@
       "index": 7,
       "text": "assert %longerWins% is true",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -405,16 +394,29 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/duration/DurationPartsAndCompare.test.goal",
-  "prPath": "/app/type/duration/.build/durationpartsandcompare.test.pr",
+  "file": "DurationPartsAndCompare.test.goal",
   "hash": "965ede987294a31aa3204b7a025ec0f232d7792f2b20c75aa3c8f0258e7a2367",
   "tag": [
     "skip"

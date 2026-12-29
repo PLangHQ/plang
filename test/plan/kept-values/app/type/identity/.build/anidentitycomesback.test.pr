@@ -200,31 +200,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%value.name%",
-              "variable": [
-                {
-                  "text": "%value.name%",
-                  "code": [
-                    {
-                      "variable": "value"
-                    },
-                    {
-                      "property": "name"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -236,6 +215,35 @@
                   "code": [
                     {
                       "variable": "back"
+                    },
+                    {
+                      "property": "name"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%value.name%",
+              "variable": [
+                {
+                  "text": "%value.name%",
+                  "code": [
+                    {
+                      "variable": "value"
                     },
                     {
                       "property": "name"
@@ -258,31 +266,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%value.publicKey%",
-              "variable": [
-                {
-                  "text": "%value.publicKey%",
-                  "code": [
-                    {
-                      "variable": "value"
-                    },
-                    {
-                      "property": "publicKey"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -294,6 +281,35 @@
                   "code": [
                     {
                       "variable": "back"
+                    },
+                    {
+                      "property": "publicKey"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%value.publicKey%",
+              "variable": [
+                {
+                  "text": "%value.publicKey%",
+                  "code": [
+                    {
+                      "variable": "value"
                     },
                     {
                       "property": "publicKey"
@@ -316,17 +332,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "identity"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -348,6 +357,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "identity"
             }
           ]
         }

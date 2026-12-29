@@ -128,8 +128,9 @@ public class @this : global::app.type.@this
         return false;
     }
 
-    /// <summary>True for a type's empty kind — the type has no kind.</summary>
-    public bool IsEmpty => Name.Length == 0;
+    /// <summary>True for a type's empty kind — the type has no kind. Not a value's question, whether there is anything
+    /// in it: that one takes the asker.</summary>
+    public new bool IsEmpty => Name.Length == 0;
 
     /// <summary>Whether content of this kind is characters, as its format declares (a text media type, or said
     /// outright: xml, ini); a kind that is its own class says so itself (json).</summary>
@@ -380,12 +381,8 @@ public class @this : global::app.type.@this
 
     public override string ToString() => Name;
 
-    public override bool Equals(object? obj) => obj switch
-    {
-        @this k => string.Equals(Name, k.Name, System.StringComparison.OrdinalIgnoreCase),
-        string s => string.Equals(Name, s, System.StringComparison.OrdinalIgnoreCase),
-        _ => false,
-    };
+    public override bool Equals(object? obj)
+        => obj is @this other && string.Equals(Name, other.Name, System.StringComparison.OrdinalIgnoreCase);
 
     public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(Name);
 }

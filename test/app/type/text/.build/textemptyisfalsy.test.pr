@@ -1,18 +1,26 @@
 {
   "name": "TextEmptyIsFalsy",
-  "comment": "An empty text is falsy — assert.isFalse reads the wrapper's truthiness (an empty text\nis falsy, matching empty dict/list/null); a non-empty text is truthy.",
+  "comment": "An empty text is falsy — \"assert %s% is false\" holds of it (matching empty dict/list/null);\na non-empty text is truthy.",
   "step": [
     {
       "index": 0,
       "text": "set %s% = \"\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": ""
+            },
             {
               "name": "Name",
               "type": {
@@ -29,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": ""
             }
           ],
           "default": [
@@ -54,15 +55,16 @@
       "index": 1,
       "text": "assert %s% is false",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -78,6 +80,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
@@ -87,13 +104,21 @@
       "index": 2,
       "text": "set %t% = \"x\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "x"
+            },
             {
               "name": "Name",
               "type": {
@@ -110,13 +135,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "x"
             }
           ],
           "default": [
@@ -135,15 +153,16 @@
       "index": 3,
       "text": "assert %t% is true",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -159,15 +178,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/text/TextEmptyIsFalsy.test.goal",
-  "prPath": "/app/type/text/.build/textemptyisfalsy.test.pr",
-  "hash": "37a9748ce510a62915ed026875df68981d791d8b7666f38fc3ab946d0db53f4c"
+  "file": "TextEmptyIsFalsy.test.goal",
+  "hash": "cfdf05b8d8e033f4a3cdafd445d234b239c77f26627cf7802bed0b2eb339e843"
 }

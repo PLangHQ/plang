@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call TestDirectGoalCycleThrows, on error set %cycleCaught% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -91,15 +92,16 @@
       "index": 1,
       "text": "assert %cycleCaught% is true, \"self-recursive goal.call must trip ContainsGoal cycle detection\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -117,6 +119,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -128,9 +145,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/callstack/DirectGoalCycleThrows.test.goal",
-  "prPath": "/app/callstack/.build/directgoalcyclethrows.test.pr",
+  "file": "DirectGoalCycleThrows.test.goal",
   "hash": "62e7d15a95701f0184f5870e54322d02214de4931901369d836a26bb9e533bc6"
 }

@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %items% = [\"apple\", \"banana\", \"cherry\"]",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -53,7 +54,8 @@
       "index": 1,
       "text": "set %count% = 0",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -101,7 +103,8 @@
       "index": 2,
       "text": "foreach %items%, call CountItem item=%item%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -173,22 +176,16 @@
       "index": 3,
       "text": "assert %count% equals 3, \"foreach should iterate 3 times\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 3
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -206,6 +203,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -217,9 +229,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/loop/Loop.test.goal",
-  "prPath": "/module/loop/.build/loop.test.pr",
+  "file": "Loop.test.goal",
   "hash": "9ef13ad01c6f5d2f334f9e6fb0b46b7413ba71451756f18bb7cf7f8d39efd7c5"
 }

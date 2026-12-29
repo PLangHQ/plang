@@ -6,7 +6,8 @@
       "index": 0,
       "text": "throw error \"outer-boom\", on error call OuterRecoveryWithInnerThrow",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -58,7 +59,7 @@
                       "type": {
                         "name": "goal"
                       },
-                      "value": "/app/callstack/OuterRecoveryWithInnerThrow"
+                      "value": "OuterRecoveryWithInnerThrow"
                     }
                   ]
                 }
@@ -75,28 +76,28 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.error, which the decider was not sure of (0.85)"
+        }
       ]
     },
     {
       "index": 1,
       "text": "assert %innerSeen% equals \"inner-boom\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "inner-boom"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -112,15 +113,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "inner-boom"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/callstack/InnerErrorVarShadowsOuter.test.goal",
-  "prPath": "/app/callstack/.build/innererrorvarshadowsouter.test.pr",
+  "file": "InnerErrorVarShadowsOuter.test.goal",
   "hash": "f9c8dba30aa42b6363916f55215d7492ddb664ae74c9a92a2cd61d4f9df99dc5"
 }

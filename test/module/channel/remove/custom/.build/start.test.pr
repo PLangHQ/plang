@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set channel \"logger\" call Logger",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -47,7 +48,8 @@
       "index": 1,
       "text": "remove channel \"logger\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -69,7 +71,8 @@
       "index": 2,
       "text": "write 'hi' to logger, on error set %writeFailed% = true",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -161,15 +164,16 @@
       "index": 3,
       "text": "assert %writeFailed% is true",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -185,15 +189,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/channel/remove/custom/Start.test.goal",
-  "prPath": "/module/channel/remove/custom/.build/start.test.pr",
+  "file": "Start.test.goal",
   "hash": "836f3f8719fb491cd096c34684d98b6112b5c035bc1d72c814fda1bd9297823a"
 }

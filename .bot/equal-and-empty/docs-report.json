@@ -1,0 +1,102 @@
+{
+  "reviewer": "docs",
+  "branch": "equal-and-empty",
+  "timestamp": "2026-12-29T19:03:07+00:00",
+  "reviewed_version": "v1",
+  "summary": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent.",
+  "stats": {
+    "gaps_found": 11,
+    "gaps_filled": 11,
+    "docs_updated": 11,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "docs/modules/assert.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "docs/modules/testing.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 3,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "docs/modules/variable.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 4,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "doc/conditions.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 5,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "doc/variables.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 6,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "doc/testing-your-goals.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 7,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/data-internals.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 8,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/type-system.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 9,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/good_to_know.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 10,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/Runtime2/data-spec.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    },
+    {
+      "id": 11,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "CLAUDE.md",
+      "description": "Docs for equal-and-empty: the one assert.compare, what is empty and what is equal, and \\% as a plain percent."
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "A new type has to answer both; Equals rule narrowed to types with their own Equals."
+    }
+  ],
+  "character_proposals": []
+}

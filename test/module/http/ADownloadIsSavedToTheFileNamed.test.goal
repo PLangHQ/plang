@@ -1,0 +1,11 @@
+/ server.py beside this goal takes a free port, says which, answers one request and ends
+ADownloadIsSavedToTheFileNamed
+- delete file 'downloaded.txt', ignore if not found
+- run terminal './server.py', keep running, on output call Download, write to %server%
+- wait for %server%
+- read downloaded.txt, write to %content%
+- assert %content% equals "hello from this machine"
+- delete file 'downloaded.txt'
+
+Download
+- download http://127.0.0.1:%!data%/file, save to downloaded.txt

@@ -1,0 +1,12 @@
+/ a path equals a text that names the same place, also through .., and not one that names another
+APathEqualsItsPlace
+- set %path% = "orders/new.txt" as path
+- set %same% = "no"
+- if %path% equals "orders/new.txt", set %same% = "yes"
+- assert %same% equals "yes"
+- set %round% = "no"
+- if %path% equals "orders/../orders/new.txt", set %round% = "yes"
+- assert %round% equals "yes"
+- set %other% = "no"
+- if %path% equals "orders/old.txt", set %other% = "yes"
+- assert %other% equals "no"

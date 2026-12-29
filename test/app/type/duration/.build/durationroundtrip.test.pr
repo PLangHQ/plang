@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %iso%(duration) = \"PT5M\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -33,7 +34,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "duration"
               },
               "value": "PT5M"
             },
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "duration"
+              "value": {"name":"duration"}
             }
           ],
           "default": [
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "set %dotcolon%(duration) = \"0.00:05:00\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -97,7 +99,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "duration"
+              "value": {"name":"duration"}
             }
           ],
           "default": [
@@ -116,81 +118,16 @@
       "index": 2,
       "text": "assert %iso% is not null",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%iso%",
-              "variable": [
-                {
-                  "text": "%iso%",
-                  "code": [
-                    {
-                      "variable": "iso"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 3,
-      "text": "assert %dotcolon% is not null",
-      "line": {
-        "number": 8
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "isNotNull",
-          "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%dotcolon%",
-              "variable": [
-                {
-                  "text": "%dotcolon%",
-                  "code": [
-                    {
-                      "variable": "dotcolon"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 4,
-      "text": "assert %iso% equals %dotcolon%",
-      "line": {
-        "number": 9
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "equals",
-          "property": [
-            {
-              "name": "Expected",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -208,7 +145,111 @@
               ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 2 uses assert.compare, which the decider was not sure of (0.98)"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %dotcolon% is not null",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%dotcolon%",
+              "variable": [
+                {
+                  "text": "%dotcolon%",
+                  "code": [
+                    {
+                      "variable": "dotcolon"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses assert.compare, which the decider was not sure of (0.99)"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %iso% equals %dotcolon%",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%iso%",
+              "variable": [
+                {
+                  "text": "%iso%",
+                  "code": [
+                    {
+                      "variable": "iso"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -230,9 +271,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/duration/DurationRoundTrip.test.goal",
-  "prPath": "/app/type/duration/.build/durationroundtrip.test.pr",
+  "file": "DurationRoundTrip.test.goal",
   "hash": "123f0063318a9a1e49144743f037301068ebd893a196b55fdc5baec95920ee69"
 }

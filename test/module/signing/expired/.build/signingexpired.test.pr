@@ -36,7 +36,7 @@
               "type": {
                 "name": "dict"
               },
-              "value": {"k":"payload","v":"expiring"}
+              "value": {"payload":"expiring"}
             }
           ],
           "default": [
@@ -159,7 +159,7 @@
               "type": {
                 "name": "duration"
               },
-              "value": "PT0.06S"
+              "value": "60ms"
             }
           ]
         }
@@ -246,17 +246,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Expired"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -272,6 +265,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Expired"
             },
             {
               "name": "Message",

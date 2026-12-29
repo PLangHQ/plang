@@ -36,7 +36,7 @@ where `Add.goal` holds the goal under test. See [calling goals](calling-goals.md
 
 ## assert
 
-`assert` demands that something holds, and fails the step with a description when it does not. `assert %sum% equals 5` is the common one. The assert actions are `equals`, `notEquals`, `contains`, `notContains`, `isTrue`, `isFalse`, `isNull`, `isNotNull`, `greaterThan` and `lessThan` (the files in `os/system/modules/assert/`). A message can follow: `assert %sum% equals 6, "sum should be six"`. The console failure block does not show the message; the report files do (see below).
+`assert` demands that something holds, and fails the step with a description when it does not. `assert %sum% equals 5` is the common one. It takes the words an `if` takes (`is at least`, `contains`, `starts with`, `is empty`, `is a number`): see the [assert module](../docs/modules/assert.md). A message can follow: `assert %sum% equals 6, "sum should be six"`. The console failure block does not show the message; the report files do (see below).
 
 A step that only asks whether something holds, to branch, is a [condition](conditions.md), not an assert.
 

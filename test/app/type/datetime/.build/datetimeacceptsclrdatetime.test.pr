@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %dt% = \"2026-01-01T12:00:00\" as datetime",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -33,7 +34,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "datetime"
               },
               "value": "2026-01-01T12:00:00"
             },
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "datetime"
+              "value": {"name":"datetime"}
             }
           ],
           "default": [
@@ -61,22 +62,16 @@
       "index": 1,
       "text": "assert %dt!type.name% equals \"datetime\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "datetime"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -98,15 +93,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "datetime"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/datetime/DatetimeAcceptsClrDateTime.test.goal",
-  "prPath": "/app/type/datetime/.build/datetimeacceptsclrdatetime.test.pr",
+  "file": "DatetimeAcceptsClrDateTime.test.goal",
   "hash": "d54322700a4efe312a3c69621731a5dd7439b59b59abe5066456b88689a576eb"
 }

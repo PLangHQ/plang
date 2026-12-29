@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%numbers%, Value=[1, 2, 1, 3, 2])",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "list.query(List=%numbers%, Query={distinct: true}); variable.set(Name=%once%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -152,24 +154,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=3, Actual=%once.Count%, Message=\"1, 2 and 3 once each\")",
+      "text": "assert.compare(Left=%once.Count%, Operator=\"==\", Right=3, Message=\"1, 2 and 3 once each\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 3
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -190,6 +186,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -202,24 +213,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=3, Actual=%once[2]%)",
+      "text": "assert.compare(Left=%once[2]%, Operator=\"==\", Right=3)",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 3
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -240,15 +245,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/Distinct.test.goal",
-  "prPath": "/module/list/query/.build/distinct.test.pr",
-  "hash": "7c93c85ecece67032a1a7e767a9cc970d9787d9c6a76e1d24911b67d38824764"
+  "file": "Distinct.test.goal",
+  "hash": "e023d2bc03ec68885a714d66cda885b883e898a294573593892b56ee3bf2c0fd"
 }

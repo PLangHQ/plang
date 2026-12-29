@@ -452,6 +452,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// </summary>
     public override bool IsTruthy() => _entries.Count > 0;
 
+    /// <summary>A dict with no entries is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(actor.context.@this context) => new(_entries.Count == 0);
+
     /// <summary>A stamped container's render depends on outside state — never kept.</summary>
     public override bool Cacheable => Type.Template == null;
 
@@ -510,35 +513,22 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Outranks every scalar — a dict never coerces into one.</summary>
     public override int Rank => 700;
 
-    /// <summary>Equality-only: structural <c>Equal</c>/<c>NotEqual</c> between two
-    /// dicts, never an order (the boundary errors on <c>&lt;</c>/<c>&gt;</c>); a
-    /// non-dict other side → <c>Incomparable</c> (how <c>dict == number</c> errors).</summary>
+    /// <summary>Equality-only: two dicts are <c>Equal</c> when they have the same keys, in any order, mapping to equal
+    /// values, else <c>NotEqual</c>, never an order (the boundary errors on <c>&lt;</c>/<c>&gt;</c>); a non-dict other
+    /// side → <c>Incomparable</c> (how <c>dict == number</c> errors). Each value compares itself, so a nested number
+    /// widens and a nested text compares capitals or not. O(n log n) once: a pass over this dict's entries, each looked
+    /// up in the other, ending at the first that differs.</summary>
     protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other, global::app.actor.context.@this context)
     {
-        if (other is not @this od) return global::app.data.Comparison.Incomparable;
-        return await AreEqual(od, context)
-            ? global::app.data.Comparison.Equal
-            : global::app.data.Comparison.NotEqual;
-    }
-
-    /// <summary>
-    /// Structural, key-based equality — two dicts are equal when they have the same
-    /// keys mapping to equal values (order-insensitive). Each child routes through
-    /// its own comparison (the recursion contract, lazy), so a nested number widens and
-    /// nested text compares case-insensitive. Dict is equality-only — no order. O(n log n) once: a pass over this
-    /// dict's entries, each looked up in the other.
-    /// </summary>
-    public async System.Threading.Tasks.ValueTask<bool> AreEqual(object? other, actor.context.@this context)
-    {
-        if (other is not @this od || _entries.Count != od.CountRaw) return false;
+        if (other is not @this dict) return global::app.data.Comparison.Incomparable;
+        if (_entries.Count != dict.CountRaw) return global::app.data.Comparison.NotEqual;
         foreach (var held in _entries)
         {
             var entry = Slot(held.Key, held.Value, context);
-            var match = od.Get(held.Key, context);
-            if (match == null || await entry.Compare(match) is not global::app.data.Comparison.Equal)
-                return false;
+            if (dict.Get(held.Key, context) is not { } match
+                || await entry.Compare(match) is not global::app.data.Comparison.Equal) return global::app.data.Comparison.NotEqual;
         }
-        return true;
+        return global::app.data.Comparison.Equal;
     }
 
     /// <summary>Each entry's key and its value's letters, in braces, a value nobody opened read as any other; one that

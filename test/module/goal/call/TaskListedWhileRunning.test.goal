@@ -3,11 +3,11 @@
 Start
 - goal.call(Name="Slow", Parallel=true); variable.set(Name=%task%, Value=%!data%)
 - variable.set(Name=%listed%, Value=%!app.actor.current.task[%task.id%]%)
-- assert.equals(Expected=%task.id%, Actual=%listed.id%, Message="the running task is listed under its actor")
+- assert.compare(Left=%listed.id%, Operator="==", Right=%task.id%, Message="the running task is listed under its actor")
 - task.wait(Task=%task%)
 - variable.set(Name=%gone%, Value=%!app.actor.current.task[%task.id%]%); on.error(Key="VariableNotFound", Recovery=[goal.call(Name="Gone")])
-- assert.isTrue(Value=%wasGone%, Message="an ended task is not listed")
-- assert.isTrue(Value=%task.ended%, Message="%task% still holds the ended task")
+- assert.compare(Left=%wasGone%, Operator="==", Right=true, Message="an ended task is not listed")
+- assert.compare(Left=%task.ended%, Operator="==", Right=true, Message="%task% still holds the ended task")
 
 Slow
 - timer.sleep(Duration="1s")

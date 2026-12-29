@@ -22,7 +22,7 @@ public class NeverSetOwnNameTests : NeverSetFixture
     public async Task F1_WithNoneInPlay_ItIsNull(string name)
     {
         var result = await Run($"condition.compare(Left={name}, Operator=\"==\", Right=null); variable.set(Name=%r%, Value=%!data%)",
-            $"assert.isNull(Value={name})");
+            $"assert.compare(Left={name}, Operator=\"isempty\")");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(await Held("r")).IsEqualTo("true");
@@ -62,7 +62,7 @@ public class NeverSetOwnNameTests : NeverSetFixture
     [Test]
     public async Task F3b_AnOptionThatMayBeLeftOut_NamingOne_GoesThrough()
     {
-        var result = await Run("assert.equals(Expected=1, Actual=1, Message=%!error.message%)");
+        var result = await Run("assert.compare(Left=1, Operator=\"==\", Right=1, Message=%!error.message%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
@@ -71,7 +71,7 @@ public class NeverSetOwnNameTests : NeverSetFixture
     [Test]
     public async Task F3c_AMemberOfTheAppHoldingNothing_IsNull()
     {
-        var result = await Run("assert.isNull(Value=%!test%)");
+        var result = await Run("assert.compare(Left=%!test%, Operator=\"isempty\")");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
@@ -79,7 +79,7 @@ public class NeverSetOwnNameTests : NeverSetFixture
     // F5
     [Test]
     [Arguments("condition.if(Left=%!app.nosuch%, Operator=\"==\", Right=null) { output.write(Data=\"body\") }")]
-    [Arguments("assert.isNull(Value=%!app.nosuch%)")]
+    [Arguments("assert.compare(Left=%!app.nosuch%, Operator=\"isempty\")")]
     [Arguments("output.write(Data=\"v: %!app.nosuch%\")")]
     [Arguments("variable.set(Name=%x%, Value=%!app.nosuch%)")]
     public async Task F5_ANameOfTheAppThatIsNotThere_Stops(string step)
@@ -150,7 +150,7 @@ public class NeverSetOwnNameTests : NeverSetFixture
     public async Task G3_APassingAssertionNamingAGoneFile_Passes()
     {
         var result = await Run("file.save(Path=\"/gone.txt\", Value=\"x\")", "file.read(Path=\"/gone.txt\"); variable.set(Name=%f%, Value=%!data%)",
-            "file.delete(Path=\"/gone.txt\")", "assert.equals(Expected=1, Actual=1, Message=%f%)");
+            "file.delete(Path=\"/gone.txt\")", "assert.compare(Left=1, Operator=\"==\", Right=1, Message=%f%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }

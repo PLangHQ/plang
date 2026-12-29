@@ -86,21 +86,22 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var b = other as @this ?? Create(other, Type);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = Value.CompareTo(b.Value);
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    // ---- Equality (by value) ----
-    public bool AreEqual(object? other) => other switch
-    {
-        @this g => Value == g.Value,
-        System.Guid raw => Value == raw,
-        _ => false,
-    };
+    // the one place two guids are compared
+    private int CompareTo(@this other) => Value.CompareTo(other.Value);
 
-    public bool Equals(@this? other) => other is not null && Value == other.Value;
+    /// <summary>Whether its letters hold the needle's, capitals or not. The needle is read through its value door; one
+    /// that holds nothing is in no guid.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
+        => await needle.Value() is { IsNull: false } value && (await Letters(needle.Context))
+            .Contains(await value.Letters(needle.Context), System.StringComparison.OrdinalIgnoreCase);
+
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     // the hash .NET gives a text, over its bytes: it has a key, so one who sends guids can't choose many with one hash
     public override int GetHashCode()
