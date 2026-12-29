@@ -1,72 +1,32 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-29T21:58:00Z",
-  "tested_version": "v3",
-  "tested_commit": "28c9a0c59c414a62f0d744a114577262e1d1edac",
+  "timestamp": "2026-12-29T22:30:00Z",
+  "tested_version": "v5",
+  "tested_commit": "9ce445f80dafd119539391d5f067545472fb0848",
   "test_run": {
-    "csharp": { "total": 12112, "passed": 11966, "failed": 146, "skipped": 0, "note": "coder's gate on a9ce50f64, not repeated on the same commit" },
-    "plang": { "total": 568, "passed": 542, "failed": 0, "skipped": 1, "stale": 25, "note": "coder's gate. Re-run here: ACsvToo and ReadIntoIsATable pass, 3 table tests stale (run 2)" }
+    "csharp": { "total": 12175, "passed": 12029, "failed": 146, "skipped": 0, "note": "coder's gate on f48bd6aa9 (same code), not repeated. Re-run here: SqlAllowListTests 82 (24 stubs red, names in baseline), TableTypeTests 33/0, TableStepTests 30/0, KeptFileTests 142/0" },
+    "plang": { "total": 568, "passed": 542, "failed": 0, "skipped": 1, "stale": 25, "note": "coder's gate, not repeated" }
   },
-  "coverage": { "note": "not collected: it needs another full run on the same commit; mutations used instead", "uncovered_files": [] },
+  "coverage": { "note": "not collected: needs another full run on the same code; mutations used instead", "uncovered_files": [] },
   "findings": [
     {
-      "id": 1, "severity": "major", "type": "false-green",
+      "id": 1, "severity": "minor", "type": "missing-coverage",
       "test_file": "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
       "code_file": "PLang/app/module/db/code/sqlite/connection/this.cs",
-      "issue": "With extensions enabled, trusted_schema on and the value limit removed, all 7 real tests stay green. IsFailure on load_extension('x') passes whatever our setting is.",
-      "impact": "The brief's 'no extensions, trusted_schema off, the limits' can be dropped with no red test.",
-      "suggestion": "Read the settings back through Handle(connection): sqlite3_db_config with -1 (load extension, defensive, trusted_schema, fkey), sqlite3_limit with -1 (attached, length, sql length)."
+      "issue": "No test names the keys SqlInvalid, ValueRefused, DatabaseBusy or SqlEmpty (grep of PLang.Tests; SqlEmpty's case asserts IsFailure only).",
+      "impact": "A wrong key for bad SQL or a CHECK constraint passes; a developer's error handling by key would miss it.",
+      "suggestion": "Run 2: one row each for SqlInvalid, ValueRefused, SqlEmpty."
     },
     {
-      "id": 2, "severity": "major", "type": "missing-coverage",
+      "id": 2, "severity": "minor", "type": "missing-coverage",
       "test_file": "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
-      "code_file": "PLang/app/module/db/code/sqlite/allow",
-      "issue": "All green with: select reads any database (temp too), create may insert and update any table, query allows no pragma, IsPlain allows load_extension and fts3_tokenizer.",
-      "impact": "A widened list passes, and so does a query that can't describe a table. Runs 2 and 3 stand on these lists.",
-      "suggestion": "connection.Run with the real lists: query runs pragma table_info; create refuses an insert into a user table; select and query refuse a read of a temp table and refuse load_extension."
-    },
-    {
-      "id": 3, "severity": "major", "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
-      "code_file": "PLang/app/type/table/this.cs",
-      "issue": "Admit(list) emptied: the C# suite shows only the baseline's reds. list.add with a list value reaches it (list.Enroll, Place).",
-      "impact": "Joining a list adds rows with columns the table hasn't.",
-      "suggestion": "Add a list holding a wrong-column dict to %t%: RowRefused, count unchanged. A matching list joins."
-    },
-    {
-      "id": 4, "severity": "major", "type": "missing-coverage",
-      "test_file": "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs",
-      "code_file": "PLang/app/type/table/column/this.cs",
-      "issue": "!column alone can answer null, stop walking (%t!column.name%) and write null; !random can answer nothing: baseline reds only. !random is asserted only by the stale TheTablesOwn; nothing reads !column alone.",
-      "impact": "Two of the table's own (decisions 75, 76) can break with no red.",
-      "suggestion": "%t!column.name% = name; %t!random.name% is Ada or Grace; write %t!column% once; %t!column.list[0].type% = text."
-    },
-    {
-      "id": 5, "severity": "minor", "type": "edge-case",
-      "test_file": "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs",
-      "code_file": "PLang/app/type/table/this.cs",
-      "issue": "First(context)! in Get for a column of a table with no rows: no new red.",
-      "impact": "%t.name% on a header-only csv could throw.",
-      "suggestion": "Header-only csv: %t.name% answers not found."
-    },
-    {
-      "id": 6, "severity": "minor", "type": "edge-case",
-      "test_file": "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
-      "code_file": "PLang/app/type/item/content/this.cs",
-      "issue": "Removing 'if (!parent.Success) return parent' in Fact: no new red.",
-      "impact": "!count on a file that can't be read answers something other than its read error.",
-      "suggestion": "Delete the csv before the first touch, ask !count, assert the read's error key."
-    },
-    {
-      "id": 7, "severity": "minor", "type": "missing-coverage",
-      "test_file": ".bot/db-stage1/coder/v1/gate-tests.md",
-      "code_file": "",
-      "issue": "Process: no .bot/db-stage1/coder/baseline-failures.txt. The names in coder/v1/gate-tests.md were used.",
-      "impact": "None here.",
-      "suggestion": "Write the file next time."
+      "code_file": "PLang/app/module/db/code/sqlite/allow/query.cs",
+      "issue": "Codeanalyzer v5's gap stands (their mutation, not repeated): a pragma added to query's list turns no test red.",
+      "impact": "query could be widened to a pragma that sets something.",
+      "suggestion": "Run 2: ask query about every name in pragma_list and write out the seven."
     }
   ],
-  "verdict": "needs-fixes",
-  "summary": "The test bodies check what their comments say, ACsvToo's .pr matches its steps and or/list.Of passes. Mutations show parts of the run unguarded: connection settings, allow-list contents, a list joining a table, !column and !random. Tests only; no source change asked."
+  "verdict": "approved",
+  "summary": "The new test bodies check what their comments say. All six code findings of v3 now turn a test red when the code is broken, and the baseline file is written. Production code unchanged since v3. Two minor gaps for run 2."
 }
