@@ -29,6 +29,12 @@ Part2
 - call /plan/file-in-text/module/file/save/IntoAFolderInAVariable
 / list files in %dir% gives the files
 - call /plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable
+/ write out %dir% shows the folder's path, also after a step has looked inside it
+- call /plan/file-in-text/module/output/write/AFolderWrittenOut
+/ "if %dir%" is a no when the folder is gone, with no error
+- call /plan/file-in-text/module/condition/if/AFolderThatIsGone
+/ a folder saved to a .plang file and read back is the folder
+- call /plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder
 / delete %dir% deletes the folder
 - call /plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted
 / copy %dir% copies the folder
