@@ -38,31 +38,34 @@ public sealed class @this : IDisposable
         var code = raw.sqlite3_open_v2(database, out _handle,
             raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE | raw.SQLITE_OPEN_URI, null);
         // a setting SQLite doesn't take leaves the connection open to what it shuts out, so it isn't used
-        if (code == raw.SQLITE_OK && Shut()) return;
+        var error = code == raw.SQLITE_OK ? Shut() : Failed(code);
+        if (error == null) return;
 
-        var error = Failed(code);
         Close();
         throw new global::app.error.AppException(error);
     }
 
-    // Shuts out what reaches past the database, and says whether SQLite took all of it: no extension loaded, no write to
-    // SQLite's own tables, nothing a file brings with it trusted, no other database attached; foreign keys on.
-    private bool Shut()
+    // Shuts out what reaches past the database: no extension loaded, no write to SQLite's own tables, nothing a file
+    // brings with it trusted, no other database attached; foreign keys on. The error names what SQLite didn't take.
+    private Error? Shut()
     {
         raw.sqlite3_extended_result_codes(_handle, 1);
         raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, 0);
         raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_LENGTH, ValueLimit);
         raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_SQL_LENGTH, SqlLimit);
 
-        return Set(raw.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, 0)
-            && Set(raw.SQLITE_DBCONFIG_DEFENSIVE, 1)
-            && Set(raw.SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0)
-            && Set(raw.SQLITE_DBCONFIG_ENABLE_FKEY, 1)
-            && raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, -1) == 0
-            && raw.sqlite3_set_authorizer(_handle, _asked, null) == raw.SQLITE_OK;
+        var setting = !Set(raw.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, 0) ? "no extensions"
+            : !Set(raw.SQLITE_DBCONFIG_DEFENSIVE, 1) ? "no writes to its own tables"
+            : !Set(raw.SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0) ? "no trust in what the file brings"
+            : !Set(raw.SQLITE_DBCONFIG_ENABLE_FKEY, 1) ? "foreign keys on"
+            : raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, -1) != 0 ? "no other database attached"
+            : raw.sqlite3_set_authorizer(_handle, _asked, null) != raw.SQLITE_OK ? "a list of what each statement may do"
+            : null;
+        return setting == null ? null
+            : new Error($"The database isn't opened, since SQLite didn't take one of its settings: {setting}.", "DatabaseFailed", 500);
 
-        bool Set(int setting, int value)
-            => raw.sqlite3_db_config(_handle, setting, value, out int now) == raw.SQLITE_OK && now == value;
+        bool Set(int code, int value)
+            => raw.sqlite3_db_config(_handle, code, value, out int now) == raw.SQLITE_OK && now == value;
     }
 
     // SQLite's question before each thing a statement does. It is asked from inside SQLite, so nothing may be thrown.

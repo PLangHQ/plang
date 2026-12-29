@@ -76,7 +76,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
             if (Column[name] == null) throw Refused($"the table has no column '{name}'");
 
         global::app.error.AppException Refused(string why)
-            => new(new global::app.error.@this($"This can't be a row: {why}. {Named}", "RowRefused", 400));
+            => new(new global::app.error.@this($"This can't be a row: {why}. {Sentence}", "RowRefused", 400));
     }
 
     /// <summary>Another list's elements join as rows, each as one does. O(its count).</summary>
@@ -93,10 +93,20 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
         if (Column[key] != null) return First(context) is { } row ? await row.Get(key) : context.NotFound(key);
         if (int.TryParse(key, out var index)) return At(index, context) ?? context.NotFound(key);
 
-        var bang = IsColumn(key) || Listed(key, context) != null
+        var hint = IsColumn(key) || Listed(key, context) != null
             ? $" What is the table's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
         return context.Error(new global::app.error.@this(
-            $"%{parent.Name}% (a table) has no column '{key}'. {Named}{bang}", "VariableNotFound", 404));
+            $"%{parent.Name}% (a table) has no column '{key}'. {Sentence}{hint}", "VariableNotFound", 404));
+    }
+
+    /// <summary>A row is set by its position. A column is read of the first row but set in the row named, so a write to one
+    /// is refused, saying how it's written.</summary>
+    public override System.Threading.Tasks.ValueTask<Data> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
+    {
+        if (int.TryParse(key, out _) && (isIndex || Column[key] == null)) return base.Set(key, isIndex, value, context);
+        var why = Column[key] == null ? $"it has no column '{key}'. {Sentence}"
+            : $"the column '{key}' is set in one row, named by its position: [0].{key} is the first row's.";
+        return new(context.Error(new global::app.error.@this($"This can't be set on a table: {why}", "CannotSetChild", 400)));
     }
 
     /// <summary>In brackets a number is a row's position, also when a column is named by one.</summary>
@@ -114,18 +124,9 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
 
     private static bool IsColumn(string key) => string.Equals(key, nameof(column), System.StringComparison.OrdinalIgnoreCase);
 
-    // The columns, as an error names them.
-    private string Named => Column.Count == 0 ? "It has no columns."
+    // The sentence an error names the columns in.
+    private string Sentence => Column.Count == 0 ? "It has no columns."
         : $"Its columns are {string.Join(", ", Column.Take(Most).Select(column => column.Name))}{(Column.Count > Most ? $", and {Column.Count - Most} more" : "")}.";
-
-    /// <summary>Writes itself as an array of rows, each row an object keyed by column that writes itself; the writer
-    /// decides how a list of objects looks — json on a json channel, json text on a text one.</summary>
-    protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
-    {
-        writer.BeginArray(CountRaw);
-        foreach (var row in Items(writer.Context)) await row.Output(writer);
-        writer.EndArray();
-    }
 
     /// <summary>In plang's own format it writes its columns' names beside its rows, each row as the dict it is: rows alone
     /// can't say the columns of a table that has none.</summary>

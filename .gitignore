@@ -68,3 +68,4 @@ test/plan/json-append/module/file/append/*.txt
 # the db plan's plang tests: the app one test copies together while it runs, and the file another writes
 test/plan/db/module/db/setup/astepaddedbetween/running/
 test/plan/db/module/db/setup/runsonceinanappslife/config.txt
+test/plan/db/app/type/table/orders.csv

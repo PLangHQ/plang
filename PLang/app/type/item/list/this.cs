@@ -9,13 +9,8 @@ namespace app.type.item.list;
 /// <c>app.type.item.dict.@this</c>: <c>dict</c> owns key-lookup and serialize-as-<c>{}</c>;
 /// <c>list</c> owns index/accessor navigation and serialize-as-<c>[]</c>.
 ///
-/// <para>The <c>[JsonConverter]</c> governs the RAW-STJ projection only (plain
-/// <c>application/json</c>, snapshot-clone, debug display): a list renders as a
-/// <em>bare</em> value array — <c>[1,"two"]</c>, signatures absent. The
-/// <c>application/plang</c> wire rides <c>Data.Normalize</c> → the json.Writer's
-/// list arm, where each element self-describes as Data (so a signature survives).
-/// Without the converter, raw STJ would reflect each element's <c>Data</c> C#
-/// surface into junk — the same failure that gave <c>dict</c> its converter.</para>
+/// <para>It writes itself as an array, and the writer's view decides how an element looks: its value alone, or, in
+/// plang's own format, with its type and signature.</para>
 /// </summary>
 [global::app.Attributes.PlangType("list"), global::app.Attributes.Kinds]
 public partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>

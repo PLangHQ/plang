@@ -37,6 +37,9 @@ public class TableStepTests
     [Arguments("list.query(List=%t%, Query={where: {or: [{field: \"name\", op: \"==\", value: \"Bob\"}, {field: \"name\", op: \"==\", value: \"Grace\"}]}})", "Grace,Bob")]
     [Arguments("list.query(List=%t%, Query={where: {field: \"name\", op: \"==\", value: \"Nobody\"}})", "")]
     [Arguments("list.query(List=%t%, Query={where: {or: [{field: \"name\", op: \"==\", value: \"Nobody\"}]}})", "")]
+    [Arguments("list.query(List=%t%, Query={where: {or: [{or: [{field: \"name\", op: \"==\", value: \"Bob\"}, {field: \"name\", op: \"==\", value: \"Grace\"}]}]}})", "Grace,Bob")]
+    [Arguments("list.query(List=%t%, Query={where: {or: [{and: [{or: [{field: \"name\", op: \"==\", value: \"Ada\"}]}, {field: \"count\", op: \"==\", value: \"36\"}]}, {field: \"name\", op: \"==\", value: \"Bob\"}]}})", "Ada,Bob,Ada")]
+    [Arguments("list.query(List=%t%, Query={where: {or: [{field: \"count\", op: \"==\", value: \"40\"}, {field: \"count\", op: \"==\", value: \"36\"}]}})", "Grace,Ada,Bob,Ada")]
     [Arguments("list.reverse(ListName=%t%)", "Ada,Bob,Ada,Grace")]
     [Arguments("list.flatten(ListName=%t%)", "Grace,Ada,Bob,Ada")]
     public async Task SomeOfItsRows_OrAnotherOrder_IsATableWithItsColumns(string formal, string names)
@@ -51,6 +54,59 @@ public class TableStepTests
         // a query leaves the table it was asked of as it was; reverse and flatten write their variable
         if (!formal.StartsWith("list.query")) return;
         await Assert.That(await Names((List)(await (await Ctx.Variable.Get("t")).Value())!)).IsEqualTo("Grace,Ada,Bob,Ada");
+    }
+
+    // what a program is made of changes where it stands, so an `or` over it answers a plain list and takes nothing from it
+    [Test]
+    [Arguments("b", "b")]
+    [Arguments("a,b", "a,b")]
+    public async Task AnOrOverAProgramsStructure_AnswersAPlainList_AndLeavesIt(string wanted, string names)
+    {
+        var rows = new program(new[] { "a", "b" }.Select(name => global::app.type.item.@this.Create(
+            new Dictionary<string, object?> { ["name"] = name }, Ctx)), _app.type.list["list"]);
+        var condition = new List<object?>(wanted.Split(',').Select(name => (object?)new Dictionary<string, object?> { ["field"] = "name", ["value"] = name }));
+        var data = new global::app.data.@this("q", null, context: Ctx);
+        var query = global::app.module.list.type.query.@this.Create(global::app.type.item.@this.Create(
+            new Dictionary<string, object?> { ["where"] = new Dictionary<string, object?> { ["or"] = condition } }, Ctx), null, data);
+        await data.IsSuccess();
+
+        var answer = await query!.Run(rows, global::app.module.list.type.query.execution.sql, Ctx);
+
+        await answer.IsSuccess();
+        var kept = await answer.Value();
+        await Assert.That(kept).IsTypeOf<List>();
+        await Assert.That(await Names((List)kept!)).IsEqualTo(names);
+        await Assert.That(await Names(rows)).IsEqualTo("a,b");
+    }
+
+    private sealed class program : global::app.type.item.list.structure<global::app.type.item.dict.@this>
+    {
+        public program(IEnumerable<global::app.type.item.@this> values, type type) : base(values, type) { }
+    }
+
+    // a column is read with a dot, and written in a row
+    [Test]
+    [Arguments("%t.name%", "name")]
+    [Arguments("%t.nmae%", "nmae")]
+    public async Task AWriteToAColumn_IsRefused_InTheTablesWords(string variable, string column)
+    {
+        var answer = await Run($"variable.set(Name={variable}, Value=\"x\")");
+
+        await answer.IsFailure();
+        await Assert.That(answer.Error!.Key).IsEqualTo("CannotSetChild");
+        await Assert.That(answer.Error!.Message).Contains($"'{column}'").And.Contains("table").And.DoesNotContain("index");
+        await Assert.That(await Names((List)(await (await Ctx.Variable.Get("t")).Value())!)).IsEqualTo("Grace,Ada,Bob,Ada");
+    }
+
+    // the row it is in takes it
+    [Test]
+    public async Task AWriteToARowsColumn_IsTaken()
+    {
+        await (await Run("variable.set(Name=%t[1].name%, Value=\"Eve\")")).IsSuccess();
+
+        var t = (await (await Ctx.Variable.Get("t")).Value())!;
+        await Assert.That(t).IsTypeOf<table>();
+        await Assert.That(await Names((List)t)).IsEqualTo("Grace,Eve,Bob,Ada");
     }
 
     [Test]

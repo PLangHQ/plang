@@ -17,10 +17,11 @@ public sealed class @this : condition.@this
 
     internal override async System.Threading.Tasks.Task<Data> Keep(List rows, global::app.actor.context.@this context)
     {
-        // the rows' elements held once, as Data: a condition keeps these very elements, so one kept is known by
-        // reference
+        // the rows' elements held once, as Data: a condition keeps these very elements, an `or` in this one too, so one
+        // kept is known by reference
+        var plain = context.App.type.list["list"];
         var elements = rows.Items(context).ToList();
-        var list = new List(elements, rows.Type);
+        var list = new List(elements, plain);
         var matches = new HashSet<Data>(ReferenceEqualityComparer.Instance);
         foreach (var condition in _condition)
         {
@@ -33,10 +34,12 @@ public sealed class @this : condition.@this
             });
             if (!one.Success) return one;
         }
-        // a value keeps its kind without the rows none kept (a table its columns); a program's structure, which is itself
-        // when copied and would lose them, answers a plain list
-        if (rows.Copy() is not List kept || ReferenceEquals(kept, rows))
-            return await context.App.type.list["list"].Create(elements.Where(matches.Contains).ToList(), context);
+        // a value answers a change with a new list of its kind (a table with its columns), its elements shared; a program's
+        // structure answers itself, changed, so it is asked through another object over its rows, and gives a plain list
+        var same = (List)rows.Retype(rows.Type);
+        var kept = same.Add(new List(plain));
+        if (ReferenceEquals(kept, same))
+            return await plain.Create(elements.Where(matches.Contains).ToList(), context);
         for (int at = elements.Count - 1; at >= 0; at--)
             if (!matches.Contains(elements[at])) kept = kept.RemoveAt(at);
         return await kept.Type.Create(kept, context);

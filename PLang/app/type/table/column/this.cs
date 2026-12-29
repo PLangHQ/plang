@@ -26,23 +26,26 @@ public sealed class @this : global::app.type.item.@this
 
     /// <summary>The first column; the null value for a table with none.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.type.item.@this> Value(global::app.data.@this data)
-        => new(_table.Column.FirstOrDefault() is { } first ? One(first, data.Context) : data.Empty);
+        => new(First is { } first ? One(first, data.Context) : data.Empty);
 
     /// <summary><c>.list</c> is every column; any other step walks the first.</summary>
     public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
         => string.Equals(key, nameof(list), System.StringComparison.OrdinalIgnoreCase)
             ? new global::app.data.@this(key, list(parent.Context), parent: parent)
-            : _table.Column.FirstOrDefault() is { } first ? await One(first, parent.Context).Get(parent, key)
+            : First is { } first ? await One(first, parent.Context).Get(parent, key)
             : parent.Context.NotFound(key);
 
     /// <summary>A column writes the first one; a table with none writes null.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
-        if (_table.Column.FirstOrDefault() is { } first) await One(first, writer.Context).Output(writer);
+        if (First is { } first) await One(first, writer.Context).Output(writer);
         else writer.Null();
     }
 
-    public override string ToString() => _table.Column.FirstOrDefault()?.Name ?? "";
+    public override string ToString() => First?.Name ?? "";
+
+    // The table's first column; null for a table with none.
+    private global::app.type.property.@this? First => _table.Column.FirstOrDefault();
 
     // one column as a program reads it
     private static global::app.type.item.dict.@this One(global::app.type.property.@this column, global::app.actor.context.@this context)

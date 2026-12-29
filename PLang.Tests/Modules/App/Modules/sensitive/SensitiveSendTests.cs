@@ -54,6 +54,25 @@ public class SensitiveSendTests : SensitiveFixture
         await Assert.That(sent).IsEqualTo("");
     }
 
+    // a table is a list, so its row is named as a list's
+    [Test]
+    [Arguments("application/json")]
+    [Arguments("text/plain")]
+    public async Task ASecretInATablesRow_Stops_NamingTheRow(string mime)
+    {
+        App.TestIdentity();
+        await Secret("password");
+        await Ctx.Variable.Set("t", global::PLang.Tests.Shared.Make.FromRaw("name,password\nAda,x\n",
+            App.type.list[new global::app.type.@this("table", "csv"), Ctx], Ctx, "t"));
+        await (await Run("list.add(ListName=%t%, Value={\"name\": \"Eve\", \"password\": %password%})")).IsSuccess();
+
+        var (answer, sent) = await Sent("%t%", mime);
+
+        await StopsKeeping(answer);
+        await Assert.That(answer.Error!.Message).Contains("t[1].password");
+        await Assert.That(sent).IsEqualTo("");
+    }
+
     // a value with nothing named in it is one value
     [Test]
     public async Task AValueThatNamesNothing_IsJudgedAsOne()
