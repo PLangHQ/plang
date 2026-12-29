@@ -48,7 +48,9 @@ Indent steps under the `if`. They run only when it holds:
 
 ## Empty and null
 
-`is empty` is true for an empty text, an empty list, an empty dict, and a variable or field that is there with nothing in it. It is also true of `0` and `false`.
+`is empty` is true for an empty text, an empty list, an empty dict, a variable or field that is there with nothing in it, a table with no rows (also a `.csv` with only its header line), a folder with nothing in it and a file of 0 bytes. It is not true of `0` or `false`, so `if %quantity% is empty` doesn't catch a typed 0, while `if %quantity%` alone is false for it. `is null` is the same question as `is empty`.
+
+`equals` compares what a value is: two paths are equal when they name the same place, two images when they have the same bytes, two texts whatever their capitals. `contains` on a path or an id asks its letters.
 
 A variable that was never set, or a field the value does not have, is not empty: the step stops with `VariableNotFound`. To ask whether it is there, write `if variable %x% exists`. See [variables](variables.md#a-field-that-is-not-there) and `test/module/condition/if/MissingIsEmpty.test.goal`.
 

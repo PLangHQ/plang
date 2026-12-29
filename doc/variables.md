@@ -14,6 +14,21 @@ For someone writing a program. The question this page answers: how do I keep a v
 
 Output: `Hello Ada`.
 
+## A plain `%`
+
+A `%` on its own is just a percent (`"100% sure"`). Where the text would read as a variable, write `\%`:
+
+```plang
+- set %like% = "\%apple\%"
+- set %name% = "Ada"
+- write out "\%%name%\%"
+- set %folder% = "C:\\%name%"
+```
+
+`%like%` is `%apple%`, seven characters. The second line written out is `%Ada%`. In the last step, `\\` before a `%` is one `\`, so `%folder%` is `C:\Ada`. Elsewhere a `\` means what it always does (`\n` is a new line).
+
+A `%` inside a value never needs a `\`: when `%name%` holds `50%`, it is put in as it is. A file read with its variables filled in follows the same rule for its `\%`.
+
 ## Lists and dicts
 
 A dict is `{key: value}`. A list is `[a, b]`. They nest.
