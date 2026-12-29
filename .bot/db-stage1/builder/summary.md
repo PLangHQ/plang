@@ -1,6 +1,13 @@
 # db-stage1 — builder summary
 
-**Version:** v1 (run 1 of stage 1, `architect/plan/brief-run-1.md`, the Builder part)
+**Version:** v2 (run 1 of stage 1, `architect/plan/brief-run-1.md`, the Builder part)
+
+## v2: after codeanalyzer's review and the coder's round 2
+
+Nothing for the builder to redo (codeanalyzer v1 says the same). Since `440ef7a83` only C#, its tests and golden,
+`.gitignore` (it now ignores `orders.csv`, the "Small thing" below) and the bench record changed: no `.goal`, `.pr` or
+teaching. Nothing was rebuilt or rerun. The coder's gate on `df7c80b69`, the last code commit: plang 542 pass, 0 fail,
+25 stale (runs 2 and 3), 1 skipped; C# 146 red, the same names as before (`coder/v2/gate-tests.md`).
 
 ## What this is
 
