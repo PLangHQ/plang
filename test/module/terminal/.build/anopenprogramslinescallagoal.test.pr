@@ -217,6 +217,23 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%heard%",
+                  "variable": [
+                    {
+                      "text": "%heard%",
+                      "code": [
+                        {
+                          "variable": "heard"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -229,23 +246,6 @@
                       "code": [
                         {
                           "variable": "!data"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%heard%",
-                  "variable": [
-                    {
-                      "text": "%heard%",
-                      "code": [
-                        {
-                          "variable": "heard"
                         }
                       ]
                     }

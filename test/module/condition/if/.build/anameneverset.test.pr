@@ -850,7 +850,7 @@
               "child": [
                 {
                   "index": 0,
-                  "text": "variable.set(Name=%ran%, Value=true, Default=false)",
+                  "text": "variable.set(Name=%ran%, Value=true)",
                   "line": {
                     "number": 20,
                     "indent": 0

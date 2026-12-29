@@ -51,23 +51,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%screen%",
-              "variable": [
-                {
-                  "text": "%screen%",
-                  "code": [
-                    {
-                      "variable": "screen"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -80,6 +63,23 @@
                   "code": [
                     {
                       "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%screen%",
+              "variable": [
+                {
+                  "text": "%screen%",
+                  "code": [
+                    {
+                      "variable": "screen"
                     }
                   ]
                 }
@@ -111,6 +111,13 @@
           "name": "set",
           "property": [
             {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"mouse":"move","x":1,"y":1}
+            },
+            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -126,13 +133,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "dict"
-              },
-              "value": {"mouse":"move","x":1,"y":1}
             }
           ],
           "default": [

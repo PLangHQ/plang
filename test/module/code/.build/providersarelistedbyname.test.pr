@@ -77,7 +77,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 0 uses code.list, which the decider was not sure of (0.99)"
+          "message": "step 0 uses code.list, which the decider was not sure of (0.98)"
         }
       ]
     },

@@ -1408,3 +1408,50 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: with read built file.read the is-directory check holds, but "listing: %dir%" writes the folder's path, no file names; the goal expects a listing |
 | 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | bb8468f4a | assert rebuild test/module/file/list/Cut3.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/file/AnEmptyJson.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/image/TwoImagesWithTheSameBytes.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/list/AListOfPathsHoldsOne.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/path/APathAndAGuidContainTheirLetters.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/path/APathEqualsItsPlace.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/table/ACsvWithOnlyItsHeader.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/text/TextEmptyIsFalsy.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/APathsOwnTruth.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/AnAssertThatDoesNotHoldStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/Assert.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/AssertComplete.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/AtLeastAndAtMost.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/IsEmptyAnswersAsAnIfDoes.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/StartsEndsIsInAndIsANumber.test.goal | 19 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/ARemovedProviderIsGone.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/LoadedCodeBringsItsProvider.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/ProvidersAreListedByName.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/TheDefaultProviderIsTheOneSet.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/ANameNeverSet.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/IsNullAsIsEmpty.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/NothingInItIsEmpty.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/ZeroAndFalseAreNotEmpty.test.goal | 14 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/file/read/AFilledInFileIsWrittenOut.test.goal | 14 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/http/ADownloadIsSavedToTheFileNamed.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/http/ARequestToAServerHere.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/http/AnUploadSendsTheFile.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/module/AShippedModuleStaysInASubApp.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/on/error/AKeyInAnotherCase.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/output/write/HundredPercentSure.test.goal | 10 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/AClosedScreenSaysSo.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/ADrawnFrameIsCounted.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/AnOpenedScreenHasTheSizeAsked.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/InputIsSentToPlangOsScreen.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/AStoppedProgramIsOver.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/AnOpenProgramsLinesCallAGoal.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/StartingAProgramAnswersWhatItSaid.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/WaitingForAProgramGivesItsExitCode.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/WhatIsSentReachesTheProgram.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/timer/ATimerSaysHowLongItRan.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/timer/EndingATimerNeverStarted.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/timer/SleepWaitsAtLeastThatLong.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/ABackslashBeforeAVariable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/APercentBesideAVariable.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/APercentIsWritten.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/AValuesOwnPercent.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/plan/equal-and-empty/start.goal | 47 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |

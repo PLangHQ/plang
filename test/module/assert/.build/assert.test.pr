@@ -1,6 +1,6 @@
 {
   "name": "Start",
-  "comment": "notEquals",
+  "comment": "a value is not another, is false, is null, is greater or less than another",
   "step": [
     {
       "index": 0,
@@ -107,7 +107,7 @@
         "number": 6,
         "indent": 0
       },
-      "comment": "isFalse",
+      "comment": "a flag that is false",
       "code": [
         {
           "module": "variable",
@@ -206,7 +206,7 @@
         "number": 9,
         "indent": 0
       },
-      "comment": "isNull",
+      "comment": "a variable set to null",
       "code": [
         {
           "module": "variable",
@@ -304,7 +304,7 @@
         "number": 12,
         "indent": 0
       },
-      "comment": "greaterThan",
+      "comment": "a number above another",
       "code": [
         {
           "module": "variable",
@@ -403,7 +403,7 @@
         "number": 15,
         "indent": 0
       },
-      "comment": "lessThan",
+      "comment": "a number below another",
       "code": [
         {
           "module": "variable",
@@ -498,5 +498,5 @@
   ],
   "visibility": "Public",
   "file": "Assert.test.goal",
-  "hash": "0e7bd30c4955c80b769022e411ed667f89a3d96a793a47fc09d4677a2bc35ac0"
+  "hash": "f9aba3797d936801a2cff49655018bb448cb8e74c3cd6c371a750b2ee55f553a"
 }

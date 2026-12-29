@@ -14,13 +14,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "50%"
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -36,6 +29,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "50%"
             }
           ],
           "default": [
@@ -63,6 +63,23 @@
           "name": "set",
           "property": [
             {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%text%",
+              "variable": [
+                {
+                  "text": "%text%",
+                  "code": [
+                    {
+                      "variable": "text"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "name": "Value",
               "type": {
                 "name": "text",
@@ -75,23 +92,6 @@
                   "code": [
                     {
                       "variable": "discount"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%text%",
-              "variable": [
-                {
-                  "text": "%text%",
-                  "code": [
-                    {
-                      "variable": "text"
                     }
                   ]
                 }

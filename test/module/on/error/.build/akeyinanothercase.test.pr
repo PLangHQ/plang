@@ -158,6 +158,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses on.error, which the decider was not sure of (0.86)"
+        }
       ]
     },
     {
@@ -518,6 +524,12 @@
                   "value": false
                 }
               ]
+            }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 0 uses on.error, which the decider was not sure of (0.88)"
             }
           ]
         }

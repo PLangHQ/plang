@@ -605,7 +605,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 8 uses variable.set, which the decider was not sure of (0.89)"
+          "message": "step 8 uses variable.set, which the decider was not sure of (0.83)"
         }
       ]
     },

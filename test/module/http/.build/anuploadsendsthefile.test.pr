@@ -149,6 +149,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses terminal.wait, which the decider was not sure of (0.57)"
+        }
       ]
     },
     {

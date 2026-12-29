@@ -1,10 +1,10 @@
 {
   "name": "TwoImagesWithTheSameBytes",
-  "comment": "beside this goal: photo.png and copy.png are the same bytes, other.png is another picture",
+  "comment": "beside this goal: original.png and copy.png are the same bytes, other.png is another picture",
   "step": [
     {
       "index": 0,
-      "text": "read 'photo.png', write to %photo%",
+      "text": "read 'original.png', write to %photo%",
       "line": {
         "number": 3,
         "indent": 0
@@ -19,7 +19,7 @@
               "type": {
                 "name": "path"
               },
-              "value": "photo.png"
+              "value": "original.png"
             }
           ]
         },
@@ -672,5 +672,5 @@
   ],
   "visibility": "Public",
   "file": "TwoImagesWithTheSameBytes.test.goal",
-  "hash": "86f8e19164472bd553f5b040cda1cbd14ba21c0a63c4046b893556dfc07582e8"
+  "hash": "768ba07c7a4a736e30295e3e99f529c5c05647dd1163a0c9366d6a8a69a61e78"
 }
