@@ -55,6 +55,8 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 20 | Decision 1 holds for this too: the generated code hands the option over unread and never calls `.Value()` to find out whether it is empty. The architect had suggested copying the check of required options (`PLang.Generators/Emission/Action/this.cs:386`), which does call it; that is not done. `virtual` on `data<T>.Value()`: "Probably not". How: 21 | Ingi, 2026-12-29: "most important , it cannot call .Value() in the source" |
 | 21 | The option holds what it falls back on, unread, and its `Value()` answers that when the variable holds nothing: the body of `data<T>.Value()` and something private in `data<T>`, with no `virtual` | Ingi, 2026-12-29: "Timeout should have the default value, so .Value() should return it, obp style" |
 | 22 | What it falls back on is the setting, then the frozen default, then the `[Default]`: the order a step that names none gets today | the architect, from 17; told Ingi 2026-12-29 |
+| 23 | What the option falls back on is held in one private field in `data<T>`, 8 bytes on every one, as Ingi was shown it. The coder proposed a `private protected virtual` instead, which costs a literal nothing; it is still a `virtual` in the locked core, so it isn't taken without his yes. The architect's own limit, that a literal costs what it does today, is taken back | the architect, 2026-12-29 |
+| 24 | A required option without `[IsNotNull]` whose variable is empty stops with the refusal a step naming none gets | the coder's proposal, ruled by the architect, 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 

@@ -63,9 +63,9 @@ So the option is two overrides, `Fail` and `Given()`. It can't override `Value()
 2. The action asks for `Timeout.Value()`, and only then is the variable read.
 3. When it holds nothing, the same read answers what the option falls back on, and that is made then, not before.
 
-What it falls back on is what the step gets when it names none, in the same order: the setting, the default frozen in the `.pr`, the `[Default]`. One that has none of them answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option is refused as today, before the action starts.
+What it falls back on is what the step gets when it names none, in the same order: the setting, the default frozen in the `.pr`, the `[Default]`. One that has none of them answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option marked `[IsNotNull]` is refused as today, before the action starts. One without the mark (`list.split`'s `Value`) falls back on the refusal a step naming none gets, "Required property 'value' is missing or null", and stops with it.
 
-It goes in the body of `data<T>.Value()` and something private in `data<T>`: no `virtual`, nothing on the surface. An option given something other than a variable costs no more than today.
+It goes in the body of `data<T>.Value()` and one private field in `data<T>`: no `virtual`, nothing on the surface. The field costs every `data<T>` 8 bytes. Only an option given a whole variable has something in it.
 
 **Why not `data<T>` itself.** Tried: a `data<T>` is also what holds the reason when a conversion fails, and code goes on from there. About 50 C# tests went red, and http showed the secret in a url, because the line that puts `****` in its place was skipped.
 
@@ -113,7 +113,7 @@ A filter that holds something empty still matches nothing (`on.error`, `Matches`
 | `Clean` | `terminal/type/program` |
 | `IsFile` | `ui/code/Fluid` |
 
-`timer/end` looks with `Peek()` and reads instead.
+`timer/end` looks with `Peek()` and reads instead. `timer/start` reads its name with `Name.Clr<string>("default")`, which goes past the typed `Value()`, so a setting for the name isn't seen when its variable is empty; it reads through `Value()` instead.
 
 **3. Read before acting.** A step that stops halfway has done half its work. Each action in the second table of `.bot/schema/coder/v1/late-options.md` reads all its options before it starts anything: `terminal.open`, `llm.query`, `output.ask`, `http.request`, `http.upload`, `http.download`, `on.error`, `on.cache`, `module.add`, `snapshot.resume`, `loop.foreach`, `list.add`.
 
