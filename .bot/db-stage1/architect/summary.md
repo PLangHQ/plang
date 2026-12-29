@@ -113,6 +113,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 99 | `set %t.name% = …` on a table stays refused and names the row to write to; `if %t% is list` is false for a table and `is table` true, since a yes would change `type.Is` for every type | the architect; Ingi was told |
 | 100 | The rows a list holds (`Held`, inside `list`) do the reading of an open answer, instead of a method on `list` that a second table class overrides, as the coder proposed: every list step already goes through them | the architect, after reading `list` |
 | 101 | Stage 1 is built in four runs. Run 2 of the three was too large for one careful review, so it's cut in two: SQLite gives rows, fast, all in C#; then `Setup`, data sources, `create`, `insert` and `select` | the architect |
+| 102 | The `dict` constructor that takes entries and where each one stands is `internal`, so that a select's rows, and a csv's, share their columns' positions. Only for the rows inside a table. The table itself is born through its type's `Create`, once, so an event on a table's birth runs | Ingi, 2026-12-29, after asking whether `type.Create` isn't what makes a plang value: "Yes" |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
