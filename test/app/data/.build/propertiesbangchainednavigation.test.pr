@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %response% = 'hello'",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "text"
               },
               "value": "hello"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %costDict% = '{\"input\":50, \"output\":75}', type=json",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -97,7 +92,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "dict"
+              "value": {"name":"item","kind":"json"}
             }
           ],
           "default": [
@@ -116,7 +111,8 @@
       "index": 2,
       "text": "set %response!cost% = %costDict%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -160,13 +156,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "dict"
             }
           ],
           "default": [
@@ -185,22 +174,16 @@
       "index": 3,
       "text": "assert %response!cost.input% equals 50",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 50
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -222,15 +205,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 50
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/data/PropertiesBangChainedNavigation.test.goal",
-  "prPath": "/app/data/.build/propertiesbangchainednavigation.test.pr",
+  "file": "PropertiesBangChainedNavigation.test.goal",
   "hash": "7055f24af100ba90a7cc2b77c09ecbdc71ec1a8f4bfcf5f12defbe02a2fcfa20"
 }

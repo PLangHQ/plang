@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read file 'report.csv', write to %report%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -88,22 +89,16 @@
       "index": 1,
       "text": "assert %report!type.name% equals \"file\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "file"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -125,6 +120,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "file"
             }
           ]
         }
@@ -134,22 +144,16 @@
       "index": 2,
       "text": "assert %report!type.kind% equals \"csv\"",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "csv"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -171,6 +175,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "csv"
             }
           ]
         }
@@ -180,7 +199,8 @@
       "index": 3,
       "text": "if %report% is not file, call NotAFile",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -226,7 +246,8 @@
               "index": 0,
               "text": "goal.call(Name=\"NotAFile\")",
               "line": {
-                "number": 10
+                "number": 10,
+                "indent": 0
               },
               "code": [
                 {
@@ -246,6 +267,12 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses condition.if, which the decider was not sure of (0.88)"
+        }
       ]
     }
   ],
@@ -257,7 +284,8 @@
           "index": 0,
           "text": "throw \"report is not a file\"",
           "line": {
-            "number": 13
+            "number": 13,
+            "indent": 0
           },
           "code": [
             {
@@ -292,15 +320,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/data/ReadCsv_LandsAsTable.test.goal",
-      "prPath": "/app/data/.build/readcsv_landsastable.test.pr",
       "hash": "ecd7a802e50e6e8fe63eabc59324ef81846106a2cf13976442d2cf0fc689bef2"
     }
   ],
   "visibility": "Public",
-  "path": "/app/data/ReadCsv_LandsAsTable.test.goal",
-  "prPath": "/app/data/.build/readcsv_landsastable.test.pr",
+  "file": "ReadCsv_LandsAsTable.test.goal",
   "hash": "db6d4dcbf76cedf4208f37cf23c317ef213809ac5513224fb3b7d348566d495b"
 }

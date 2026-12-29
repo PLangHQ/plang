@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %content% = '{\"db\":\"plang\"}' as json",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "dict"
+              "value": {"name":"item","kind":"json"}
             }
           ],
           "default": [
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "save 'narrowchain.json' with content %content%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -101,7 +103,8 @@
       "index": 2,
       "text": "read file 'narrowchain.json', write to %config%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "comment": "un-examined branch: the file facet answers from the headline",
       "code": [
@@ -184,7 +187,8 @@
       "index": 3,
       "text": "set %loc1% = %config!path%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -246,15 +250,16 @@
       "index": 4,
       "text": "assert %loc1% is not null",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -270,6 +275,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
@@ -279,7 +292,8 @@
       "index": 5,
       "text": "if %config% is not file, call NotAFile",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -325,7 +339,8 @@
               "index": 0,
               "text": "goal.call(Name=\"NotAFile\")",
               "line": {
-                "number": 10
+                "number": 10,
+                "indent": 0
               },
               "code": [
                 {
@@ -351,7 +366,8 @@
       "index": 6,
       "text": "set %db% = %config.db%",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "comment": "examine the content → narrows to dict, file retained in the chain",
       "code": [
@@ -414,22 +430,16 @@
       "index": 7,
       "text": "assert %db% equals \"plang\"",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "plang"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -445,6 +455,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "plang"
             }
           ]
         }
@@ -454,7 +479,8 @@
       "index": 8,
       "text": "if %config% is not dict, call NotADict",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
@@ -500,7 +526,8 @@
               "index": 0,
               "text": "goal.call(Name=\"NotADict\")",
               "line": {
-                "number": 14
+                "number": 14,
+                "indent": 0
               },
               "code": [
                 {
@@ -520,19 +547,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 8 uses goal.call, which the decider was not sure of (0.89)"
-        }
       ]
     },
     {
       "index": 9,
       "text": "if %config% is not file, call NotAFile",
       "line": {
-        "number": 15
+        "number": 15,
+        "indent": 0
       },
       "code": [
         {
@@ -578,7 +600,8 @@
               "index": 0,
               "text": "goal.call(Name=\"NotAFile\")",
               "line": {
-                "number": 15
+                "number": 15,
+                "indent": 0
               },
               "code": [
                 {
@@ -604,7 +627,8 @@
       "index": 10,
       "text": "set %loc2% = %config!path%",
       "line": {
-        "number": 17
+        "number": 17,
+        "indent": 0
       },
       "comment": "post-narrow: the SAME facet hop still resolves",
       "code": [
@@ -667,15 +691,16 @@
       "index": 11,
       "text": "assert %loc2% is not null",
       "line": {
-        "number": 18
+        "number": 18,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -691,6 +716,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
@@ -700,7 +733,8 @@
       "index": 12,
       "text": "delete file 'narrowchain.json'",
       "line": {
-        "number": 19
+        "number": 19,
+        "indent": 0
       },
       "code": [
         {
@@ -736,7 +770,8 @@
           "index": 0,
           "text": "delete file 'narrowchain.json'",
           "line": {
-            "number": 22
+            "number": 22,
+            "indent": 0
           },
           "code": [
             {
@@ -767,7 +802,8 @@
           "index": 1,
           "text": "throw \"config is not a file\"",
           "line": {
-            "number": 23
+            "number": 23,
+            "indent": 0
           },
           "code": [
             {
@@ -802,10 +838,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/data/Narrow_ChainWideBangBothBranches.test.goal",
-      "prPath": "/app/data/.build/narrow_chainwidebangbothbranches.test.pr",
       "hash": "467455a8df10811f3cb7b4601c9910b384c9ef0788f75212efa56e1d96d60521"
     },
     {
@@ -815,7 +848,8 @@
           "index": 0,
           "text": "delete file 'narrowchain.json'",
           "line": {
-            "number": 26
+            "number": 26,
+            "indent": 0
           },
           "code": [
             {
@@ -846,7 +880,8 @@
           "index": 1,
           "text": "throw \"config is not a dict\"",
           "line": {
-            "number": 27
+            "number": 27,
+            "indent": 0
           },
           "code": [
             {
@@ -881,15 +916,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/data/Narrow_ChainWideBangBothBranches.test.goal",
-      "prPath": "/app/data/.build/narrow_chainwidebangbothbranches.test.pr",
       "hash": "35b2fa17293094543975ad207e8fb60c2e32553bd4220224336ca6d38093f2b8"
     }
   ],
   "visibility": "Public",
-  "path": "/app/data/Narrow_ChainWideBangBothBranches.test.goal",
-  "prPath": "/app/data/.build/narrow_chainwidebangbothbranches.test.pr",
+  "file": "Narrow_ChainWideBangBothBranches.test.goal",
   "hash": "df6b53acbce44ddef71c4727b4c94c18305ea14d2b869d27484d1bfe29e39db3"
 }
