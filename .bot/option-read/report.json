@@ -381,6 +381,53 @@
       "verdict": "FAIL",
       "next_bot": "architect",
       "timestamp_end": "2026-12-29T11:33:00Z"
+    },
+    {
+      "id": "81877e19-7fdc-4ae3-a6b6-cbf47349a8b5",
+      "bot": "security",
+      "timestamp_start": "2026-12-29T12:25:00Z",
+      "timestamp_end": "2026-12-29T12:55:00Z",
+      "intent": "Security review of option-read at 71ffec8a5 against runtime2 d26355f4e.",
+      "before": {
+        "assumptions": "an option that is empty reads as its setting, else its default, by plan",
+        "risk": "a setting reaching a start that is trusted, a permission, or a cache key"
+      },
+      "plan": ".bot/option-read/security/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/terminal/type/program/this.cs",
+            "PLang/app/View.cs",
+            "PLang/app/data/this.cs",
+            "PLang/app/data/option.cs",
+            "PLang/app/module/permission/give.cs",
+            "PLang/app/module/on/cache.cs",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/call/clause/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "diff read; temporary probes for the terminal start and for secrets in errors, removed; one mutation of the terminal line, reverted"
+        },
+        {
+          "paths": [
+            ".bot/option-read/security-report.json",
+            ".bot/option-read/security/v1/result.md",
+            ".bot/option-read/security/v1/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "one medium, two low"
+        }
+      ],
+      "after": {
+        "status": "pass, one medium for the coder",
+        "health": "no critical or high",
+        "notes": "semgrep not run: not installed in this container; channel.set is not built yet and was not reviewed"
+      }
     }
   ]
 }
