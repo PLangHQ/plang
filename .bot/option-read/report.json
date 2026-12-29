@@ -291,7 +291,7 @@
       "id": "9a4e6c18-2b7f-4d05-8c3a-51f0e7b2d946",
       "bot": "architect",
       "timestamp_start": "2026-12-29T01:30:00Z",
-      "timestamp_end": "2026-12-29T10:50:00Z",
+      "timestamp_end": "2026-12-29T13:47:50Z",
       "intent": "Settle with Ingi how an empty option finds its setting and default, and send it to the coder.",
       "before": {
         "assumptions": "an option needs to be told its action",
@@ -320,12 +320,23 @@
           "category": "code",
           "confidence": "medium",
           "context": "read 66cec5b05's runtime code, and what reads the current call while a clause runs"
+        },
+        {
+          "paths": [
+            ".bot/option-read/architect/plan/start.md",
+            ".bot/option-read/architect/summary.md",
+            ".bot/architect/backlog.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Part 2 read whole and ruled (decisions 46 to 58): security's F1 and the codeanalyzer's F1 to F6 fixed, the generated Given() removed with Ingi's yes, runtime2 merged in and tested together."
         }
       ],
       "after": {
-        "status": "settled, sent to the coder",
-        "health": "nothing built or run by the architect",
-        "notes": "timestamp_start is approximate. All work stood still from Ingi's stop until he said to start on 2026-12-29"
+        "status": "complete",
+        "health": "C# 11,644 tests, 1 red (the baseline's); plang 499, 498 pass, 1 skipped, on c1cfcca76. Security and the codeanalyzer passed.",
+        "notes": "Merged into runtime2 on Ingi's word before the 12 llm tests had run live; the architect on the PC is asked to run them. No docs pass before the merge."
       }
     },
     {
@@ -465,25 +476,40 @@
       "timestamp_start": "2026-12-29T12:40:00Z",
       "timestamp_end": "2026-12-29T13:20:00Z",
       "intent": "Review part 2 of option-read, 3bc7b6274..2978ec510.",
-      "before": { "assumptions": "v1's findings are fixed in this diff", "risk": "every action's option reads changed" },
+      "before": {
+        "assumptions": "v1's findings are fixed in this diff",
+        "risk": "every action's option reads changed"
+      },
       "plan": ".bot/option-read/codeanalyzer/v2/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/View.cs", "PLang/app/data/this.cs", "PLang/app/module"],
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/data/this.cs",
+            "PLang/app/module"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "probes and temporary mutations, all reverted"
         },
         {
-          "paths": [".bot/option-read/codeanalyzer/v2/report.md", ".bot/option-read/codeanalyzer/v2/verdict.json", "Tools/Bench/record.md"],
+          "paths": [
+            ".bot/option-read/codeanalyzer/v2/report.md",
+            ".bot/option-read/codeanalyzer/v2/verdict.json",
+            "Tools/Bench/record.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
           "context": "report, verdict, one bench row"
         }
       ],
-      "after": { "status": "FAIL, next coder", "health": "12/12 plang; bench adds nothing", "notes": "see v2/report.md" }
+      "after": {
+        "status": "FAIL, next coder",
+        "health": "12/12 plang; bench adds nothing",
+        "notes": "see v2/report.md"
+      }
     },
     {
       "id": "9e4c2b71-6a0d-4f58-8c3e-1d7a5b9f0e42",
@@ -491,18 +517,30 @@
       "timestamp_start": "2026-12-29T14:00:00Z",
       "timestamp_end": "2026-12-29T14:30:00Z",
       "intent": "Check the fixes to v2, bc129dfcc..0280b0c75.",
-      "before": { "assumptions": "decisions 56 to 58 rule what closes", "risk": "a fix breaking a neighbour" },
+      "before": {
+        "assumptions": "decisions 56 to 58 rule what closes",
+        "risk": "a fix breaking a neighbour"
+      },
       "plan": ".bot/option-read/codeanalyzer/v2/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/permission/give.cs", "PLang/app/module/file/read.cs", "PLang/app/module/terminal/type/program/this.Run.cs", "PLang/app/module/http/code/Default.cs"],
+          "paths": [
+            "PLang/app/module/permission/give.cs",
+            "PLang/app/module/file/read.cs",
+            "PLang/app/module/terminal/type/program/this.Run.cs",
+            "PLang/app/module/http/code/Default.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "probes and temporary mutations, all reverted"
         }
       ],
-      "after": { "status": "PASS", "health": "12/12 plang", "notes": "see the last section of v2/report.md" }
+      "after": {
+        "status": "PASS",
+        "health": "12/12 plang",
+        "notes": "see the last section of v2/report.md"
+      }
     }
   ]
 }
