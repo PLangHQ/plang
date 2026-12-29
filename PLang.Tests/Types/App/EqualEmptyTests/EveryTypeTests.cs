@@ -345,6 +345,29 @@ public class EveryTypeTests : System.IAsyncDisposable
         await Assert.That(string.Join("; ", lopsided)).IsEqualTo("");
     }
 
+    // A choice is its name: two of one set with the same name are equal, whatever case, with one hash.
+    [Test]
+    public async Task TwoChoicesOfOneName_AreEqual_WhateverCase()
+    {
+        Data Of(string word) => Held(new item.choice.@this<Word>(new Word(word), App.type.list["choice"]));
+        var (lower, upper, other) = (Of("open"), Of("OPEN"), Of("shut"));
+        var x = lower.Peek();
+        var y = upper.Peek();
+
+        await Assert.That(x.Equals(y)).IsTrue();
+        await Assert.That(y.Equals(x)).IsTrue();
+        await Assert.That(y.GetHashCode()).IsEqualTo(x.GetHashCode());
+        await Assert.That(await Order(x, y)).IsEqualTo(Comparison.Equal);
+        await Assert.That(x.Equals(other.Peek())).IsFalse();
+    }
+
+    // a set's value that is only its name, and has no Equals of its own
+    [global::app.Attributes.PlangType("word"), global::app.Attributes.Choice]
+    private sealed class Word(string word)
+    {
+        public override string ToString() => word;
+    }
+
     // A step still makes the text the other side's type before it asks. (Green today.)
     [Test]
     public async Task AStep_TextAgainstAnotherType_IsStillEqual()

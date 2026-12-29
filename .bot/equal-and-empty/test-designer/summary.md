@@ -3,7 +3,9 @@
 **What this is:** what "empty" and "equal" mean, on the values. Tests first; no production code. Part 1 (`\%`) is done and green.
 
 **What was done**
-- C# rows 8 and 9: `PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs`. Rows 10, 11, 12: `EqualAndEmptyEdgeTests.cs`. 83 cases: 16 red, 67 green.
+- C# rows 8 and 9: `PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs`. Rows 10, 11, 12: `EqualAndEmptyEdgeTests.cs`. 86 cases: 18 red, 68 green.
+- `EveryFormatTests.cs`: a file of 0 bytes in every format is empty; a new extension fails until listed. Image, code and table formats wait for Ingi (`.csv` answers no today). `.pr` is red (`MaterializeFailed`).
+- Decisions 39, 40: a choice is its name, whatever case (`TwoChoicesOfOneName_AreEqual_WhateverCase`).
 - Eleven plang tests, one per comment under Part2A in `test/plan/equal-and-empty/start.goal`, with fixtures (json and png files) beside them. Unbuilt.
 - Part 1's two tests that left files in the tree now delete them.
 
