@@ -5,6 +5,6 @@
 / born a path.
 ListKnowsItsElement
 - variable.set(Name=%files%, Value=["a.txt","b.txt"], Type={name:"list", kind:"path"})
-- assert.equals(Expected="list", Actual=%files!type.name%, Message="files' type name is list")
-- assert.equals(Expected="path", Actual=%files!type.kind.name%, Message="files' kind navigates as the path type")
-- assert.equals(Expected="path", Actual=%files[0]!type.name%, Message="[0] is born a path")
+- assert.compare(Left=%files!type.name%, Operator="==", Right="list", Message="files' type name is list")
+- assert.compare(Left=%files!type.kind.name%, Operator="==", Right="path", Message="files' kind navigates as the path type")
+- assert.compare(Left=%files[0]!type.name%, Operator="==", Right="path", Message="[0] is born a path")

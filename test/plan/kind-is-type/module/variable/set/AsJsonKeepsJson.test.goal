@@ -4,5 +4,5 @@
 / reads "dict" (not "item"), so the first assert fails before the kind can be checked.
 AsJsonKeepsJson
 - set %x% = "{\"a\":1}" as json
-- assert.equals(Expected="item", Actual=%x!type.name%, Message="type.name is item")
-- assert.equals(Expected="json", Actual=%x!type.kind.name%, Message="type.kind.name is json")
+- assert.compare(Left=%x!type.name%, Operator="==", Right="item", Message="type.name is item")
+- assert.compare(Left=%x!type.kind.name%, Operator="==", Right="json", Message="type.kind.name is json")

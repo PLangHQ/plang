@@ -3,5 +3,5 @@
 / assert is green already (baseline: duration 5/5), so the kind.name assert is the red one.
 AsIsoDurationKeepsIso
 - set %d% = "PT30S" as iso duration
-- assert.equals(Expected="duration", Actual=%d!type.name%, Message="type.name is duration")
-- assert.equals(Expected="iso", Actual=%d!type.kind.name%, Message="type.kind.name is iso")
+- assert.compare(Left=%d!type.name%, Operator="==", Right="duration", Message="type.name is duration")
+- assert.compare(Left=%d!type.kind.name%, Operator="==", Right="iso", Message="type.kind.name is iso")

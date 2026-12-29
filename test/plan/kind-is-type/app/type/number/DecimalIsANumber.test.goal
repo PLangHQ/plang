@@ -5,5 +5,5 @@
 / so `.name` can't be navigated.
 DecimalIsANumber
 - variable.set(Name=%n%, Value="1.5", Type={name:"number", kind:"decimal"})
-- assert.equals(Expected="number", Actual=%n!type.name%, Message="n's type name is number")
-- assert.equals(Expected="decimal", Actual=%n!type.kind.name%, Message="n's kind navigates as the decimal type")
+- assert.compare(Left=%n!type.name%, Operator="==", Right="number", Message="n's type name is number")
+- assert.compare(Left=%n!type.kind.name%, Operator="==", Right="decimal", Message="n's kind navigates as the decimal type")

@@ -2,4 +2,4 @@
 / description, its kinds), a structured value its writer lays out. Red before: it wrote only the list of type names.
 AppTypeIsTheTypeSystem
 - set %system% = "system: %!app.type%"
-- assert.contains(Value="description", Container=%system%, Message="the type system carries each type's facts, not only its name")
+- assert.compare(Left=%system%, Operator="contains", Right="description", Message="the type system carries each type's facts, not only its name")

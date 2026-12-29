@@ -7,5 +7,5 @@ AskedTwiceIsTheSame
 - variable.set(Name=%differ%, Value=false)
 - condition.if(Left=%password%, Operator="==", Right=%again%) { variable.set(Name=%same%, Value=true) }
 - condition.if(Left=%password%, Operator="!=", Right=%other%) { variable.set(Name=%differ%, Value=true) }
-- assert.equals(Expected=true, Actual=%same%, Message="the same answer twice is equal")
-- assert.equals(Expected=true, Actual=%differ%, Message="another case is another password")
+- assert.compare(Left=%same%, Operator="==", Right=true, Message="the same answer twice is equal")
+- assert.compare(Left=%differ%, Operator="==", Right=true, Message="another case is another password")

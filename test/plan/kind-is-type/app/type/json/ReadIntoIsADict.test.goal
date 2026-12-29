@@ -4,6 +4,6 @@
 / false even after a successful member read (Cut2 / Narrow baseline).
 ReadIntoIsADict
 - read config.json, write to %cfg%
-- assert.equals(Expected="two", Actual=%cfg.alpha%, Message="the first read goes through the json type")
+- assert.compare(Left=%cfg.alpha%, Operator="==", Right="two", Message="the first read goes through the json type")
 - condition.if(Left=%cfg%, Operator="is", Right="dict") { variable.set(Name=%isDict%, Value=true) }
-- assert.equals(Expected=true, Actual=%isDict%, Message="after the read, %cfg% is a plang dict")
+- assert.compare(Left=%isDict%, Operator="==", Right=true, Message="after the read, %cfg% is a plang dict")
