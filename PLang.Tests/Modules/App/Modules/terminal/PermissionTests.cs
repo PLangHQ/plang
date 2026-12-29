@@ -325,6 +325,21 @@ public class PermissionTests : IDisposable
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("AdministratorNotSupported");
         await Assert.That(result.Error!.Message).Contains("Input");
+        // only what the step gave is named
+        foreach (var left in new[] { "OnOutput", "OnError", "Environment" })
+            await Assert.That(result.Error!.Message).DoesNotContain(left);
+    }
+
+    // with none of them given there is nothing to refuse: it goes on to the start, which only Windows has
+    [Test]
+    public async Task AsAdministrator_WithNothingUacCantPass_GoesOnToTheStart()
+    {
+        // there it would ask the person at the machine
+        if (OperatingSystem.IsWindows()) return;
+
+        var result = await Sh("true", null, more: [("Administrator", true)]);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("NotSupported").Because(result.Error?.Message ?? "it ran");
     }
 
     [Test]

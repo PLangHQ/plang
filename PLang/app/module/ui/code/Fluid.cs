@@ -179,9 +179,7 @@ public class Fluid : ITemplate
 
     public async Task<global::app.data.@this> Render(Render action)
     {
-        // Null-safe: [IsNotNull] guards the .pr path, but direct C# composition can
-        // init Template to null — fail gracefully rather than throw.
-        if (action.Template == null || (await action.Template.Value()) is not { } template)
+        if (await action.Template.Value() is not { } template)
             return action.Context.Error(new global::app.error.ValidationError(
                 "ui.render requires a template", "MissingTemplate"));
         // the template's characters, handed to Fluid's parser (the .NET boundary)

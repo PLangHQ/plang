@@ -62,7 +62,7 @@ public sealed class Default : IHttp
         // out (or null) is none, so a no-body request (GET, etc.) skips serialization. Presence is read by
         // Peek (HasValue), never by Value — a body still unread ({item, json} holding its raw bytes) stays
         // unread until it is actually written, so it rides verbatim rather than parsed-then-re-encoded.
-        if (action.Body != null && action.Body.HasValue)
+        if (action.Body.HasValue)
         {
             // the content type as sent: its media type and parameters; the encoding is its charset unless it names one
             var mediaType = MediaTypeHeaderValue.Parse(contentType);

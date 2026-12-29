@@ -26,8 +26,9 @@ public sealed partial class @this
             if (Sandbox != null)
                 return global::app.data.@this<Text>.From(context.Error(new ActionError("A program started as administrator can't be held to permissions.", "PermissionNotEnforced", 400)));
             // Windows starts it through UAC, which passes none of these: a step that gives one is told, not ignored
-            var given = new[] { ("Input", step.Input != null), ("OnOutput", step.OnOutput != null),
-                ("OnError", step.OnError != null), ("Environment", step.Environment != null) }.Where(g => g.Item2).Select(g => g.Item1).ToList();
+            var given = new (string Name, global::app.data.@this? Option)[] { (nameof(step.Input), step.Input), (nameof(step.OnOutput), step.OnOutput),
+                (nameof(step.OnError), step.OnError), (nameof(step.Environment), step.Environment) }
+                .Where(each => each.Option is { IsInitialized: true, HasValue: true }).Select(each => each.Name).ToList();
             if (given.Count > 0)
                 return global::app.data.@this<Text>.From(context.Error(new ActionError(
                     $"A program started as administrator gets no {string.Join(", ", given)}: Windows starts it through UAC, which passes none of them, and only its exit code comes back.",
@@ -146,7 +147,7 @@ public sealed partial class @this
     internal async Task<global::app.data.@this<process.@this>> Open(open step)
     {
         var context = asked.Context;
-        // every option before the program may be asked for: one that can't be read leaves none running with no handle to it
+        // read before the program starts: one that can't be read leaves none running with no handle to it
         var onOutput = await step.OnOutput.Value();
         var onError = await step.OnError.Value();
         var screen = await step.OutputTo.Value();

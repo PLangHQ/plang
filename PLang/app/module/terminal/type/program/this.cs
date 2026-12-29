@@ -103,7 +103,7 @@ public sealed partial class @this(IProgram asked)
         if (names.FirstOrDefault(k => !System.Text.RegularExpressions.Regex.IsMatch(k, "^[A-Za-z_][A-Za-z0-9_]*$")) is { } bad)
             return context.Error(new ActionError($"Keep names variables to keep, by name: '{bad}' is no variable name.", "KeepInvalid", 400));
 
-        // every option is read before anyone is asked whether the program may run
+        // the arguments and the environment are read before anyone is asked whether the program may run
         var arguments = new List<string>();
         if (await global::app.View.Send.Option(parameter, context) is ({ } line, var send))
         {
