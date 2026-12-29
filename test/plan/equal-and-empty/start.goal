@@ -62,6 +62,10 @@ Part2A
 Part3
 / a request to a server on this machine is answered
 - call /plan/equal-and-empty/module/http/ARequestToAServerHere
+/ a download is saved to the file named
+- call /plan/equal-and-empty/module/http/ADownloadIsSavedToTheFileNamed
+/ an upload sends the file
+- call /plan/equal-and-empty/module/http/AnUploadSendsTheFile
 / a timer says how long it ran
 - call /plan/equal-and-empty/module/timer/ATimerSaysHowLongItRan
 / ending a timer never started is an error
