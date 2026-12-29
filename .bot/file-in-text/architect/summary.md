@@ -2,7 +2,7 @@
 
 ## 2026-12-29: started, on runtime2 8b03d0c29
 
-The lighter way, two hours, one review at the end. It's a small branch: three behaviours, two additions in the core with Ingi's yes, and nothing built on them that would be hard to take back.
+The lighter way, two hours, one review at the end. It's a small branch: three behaviours, one addition in the core with Ingi's yes (`Exists` on `item`; two at the start, see 6), and nothing built on them that would be hard to take back.
 
 ## 2026-12-29: the plan, drafted while equal-and-empty is reviewed
 
@@ -10,9 +10,9 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 
 | Part | What | Status |
 |---|---|---|
-| 1 | a file in a text is its content | drafted |
-| 2 | a folder is its path | drafted, Ingi's yes |
-| 3 | `exists` asks the value | drafted, Ingi's yes |
+| 1 | a file in a text is its content | built and read, in review |
+| 2 | a folder is its path | built and read, in review |
+| 3 | `exists` asks the value, `is set` has its own action | built and read, in review; the teaching is going in |
 
 ### Decisions
 
@@ -21,7 +21,7 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 1. **`if %path% exists` asks the disk, and the type answers** (2026-12-29, through plang-orchestrator: "the [path] type should know how to answer that question. And yes, if the file exists on the drive, it should answer true").
 2. **A folder always shows its path, from the app's root, also written out** (2026-12-29, through plang-orchestrator: "the output of [%dir%] would always be the path of the folder"; "Yes it should show the path (from app root, so it starts with /) on write out").
 
-3. **`exists` and `is set` stay two questions** (2026-12-29: "Okay, I agree", to the architect's suggestion). He had asked if it isn't too thin a line, close to a strict syntax. Only a path, a file, a folder and a url tell them apart; the example that settled it is `if %output% is not set, set %output% = 'result.txt'`, with a path whose file isn't written yet. It brings the two additions he was shown just before: `Exists` on `item`, and the operators `exists` and `notexists`.
+3. **`exists` and `is set` stay two questions** (2026-12-29: "Okay, I agree", to the architect's suggestion). He had asked if it isn't too thin a line, close to a strict syntax. Only a path, a file, a folder and a url tell them apart; the example that settled it is `if %output% is not set, set %output% = 'result.txt'`, with a path whose file isn't written yet. It brings the two additions he was shown just before: `Exists` on `item`, and the operators `exists` and `notexists` (which 6 replaced, with his yes).
 
 **The architect's:**
 
@@ -39,6 +39,8 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 14. **`MadeOfNothingTests`' row `("directory", "/")` goes:** 8 turned it around, and `FolderIsItsPathTests` claims the new answer.
 15. **The core's surface is re-pinned** for `Exists` on `item` and its overrides (3, 12), for `directory` without `Listed`, `Open` and `Value` (2), and for the action `variable.defined` (6).
 
+16. **The teaching goes in as counted fourth** (plang-builder, 1cb981c08): 17 of 18 sentences 10 of 10, `if %order% does not exist` 8 of 10; its misses are built as `defined`, the same answer for everything but a path, a file, a folder and a url. Part of the cause was the examples: `defined`'s were all on `%x%` and `exists`' all on `%report%`, so the name told them apart. With one name in both, `if %x% does not exist` went from 4 to 10 and `%order%` from 3 to 8.
+
 ### Checked against each other
 
-1 to 11 hold together. 2 is an exception to nothing, since `write out %dir%` shows the path too, so 4 covers a folder; 7 and 9 follow from 2: a folder behaves as its path. 3 holds whichever way 6 goes, and with `never-set`: asking about a variable that isn't there is no error. 10 agrees with "`assert` and `if` never judge a value they couldn't read".
+1 to 16 hold together, 5 replaced by 6. 12 follows from 3 and 10; 14 from 8. 2 is an exception to nothing, since `write out %dir%` shows the path too, so 4 covers a folder; 7 and 9 follow from 2: a folder behaves as its path. 3 holds whichever way 6 goes, and with `never-set`: asking about a variable that isn't there is no error. 10 agrees with "`assert` and `if` never judge a value they couldn't read".
