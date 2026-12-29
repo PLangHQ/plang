@@ -1,0 +1,275 @@
+{
+  "name": "AnOpenProgramsLinesCallAGoal",
+  "step": [
+    {
+      "index": 0,
+      "text": "run terminal './hello.sh', keep running, on output call Heard, write to %program%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "open",
+          "property": [
+            {
+              "name": "App",
+              "type": {
+                "name": "text"
+              },
+              "value": "./hello.sh"
+            },
+            {
+              "name": "OnOutput",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "Heard"
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "binary",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "pipe",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "clean",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%program%",
+              "variable": [
+                {
+                  "text": "%program%",
+                  "code": [
+                    {
+                      "variable": "program"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "wait for %program%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "wait",
+          "property": [
+            {
+              "name": "Process",
+              "type": {
+                "name": "process",
+                "template": "plang"
+              },
+              "value": "%program%",
+              "variable": [
+                {
+                  "text": "%program%",
+                  "code": [
+                    {
+                      "variable": "program"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %heard% equals \"hello\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%heard%",
+              "variable": [
+                {
+                  "text": "%heard%",
+                  "code": [
+                    {
+                      "variable": "heard"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Heard",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %heard% = %!data%",
+          "line": {
+            "number": 7,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%heard%",
+                  "variable": [
+                    {
+                      "text": "%heard%",
+                      "code": [
+                        {
+                          "variable": "heard"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "9c170cd977afb479d28c3911cf07f18816d1f7ef7ddd468dc52ce7eb9b0c69e2"
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnOpenProgramsLinesCallAGoal.test.goal",
+  "hash": "4d0f037e1107fa2cb5693255e99585e02b4b18afdb4c99cfe0b4940df9937fb7"
+}

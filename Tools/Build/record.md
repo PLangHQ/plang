@@ -825,3 +825,29 @@ of one goal are 5 rows.
 | 2026-12-29 | option-read | 4f126be51 | on/error/AnEmptyStatusTakesNoError and test/plan/option-read/start.goal | 16 | 0 | 0 | 0 | first answers |
 | 2026-12-29 | option-read | e1e70d476 | the two AParallelThatCantBeReadStops, AnIgnoreThatCantBeReadKeepsTheError and test/plan/option-read/start.goal | 36 | 0 | 0 | 0 | first answers as worded. not counted as wrong: 'on error ignore=%t%' first answered right (on.error(Ignore=%t%)) and on.error.Validate refused it as doing nothing; the retry wrote Ignore=true, refused for the missing %t%. its .pr is not committed |
 | 2026-12-29 | option-read | 80bdb8cfb | AnIgnoreThatCantBeReadKeepsTheError, rebuilt after on.error's check was fixed (decision 52) | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/APathsOwnTruth | 8 | 1 | 0 | 1 | [Gone 0] 'assert %gone% exists' built variable.exists + compare, so it holds for a path with no file (the set 'as path' one step up built the same way); the test fails |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/AnAssertThatDoesNotHoldStops | 9 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/AtLeastAndAtMost | 9 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/IsEmptyAnswersAsAnIfDoes | 12 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/StartsEndsIsInAndIsANumber | 19 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/screen/InputIsSentToPlangOsScreen | 5 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/assert/Assert | 10 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/assert/AssertComplete | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/test/run/_fail/failing.fixture | 2 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/math/Math2 | 4 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/file/read/Cut6 | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/callstack/HandledFlagSetWhenRecoverySucceeds | 3 | 1 | 1 | 0 | 'assert %!error% is null' first answer == with no Right, refused; retry isempty |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/variable/scoping/VariableScoping | 13 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/app/start/RunAppStartsASubApp | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/on/error/RetryFirstReturnsRecoveryValue | 3 | 1 | 1 | 0 | 'assert %!error% is null' first answer == with no Right, refused; retry isempty |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/type/null/ExplicitNullIsAPresentNullValue | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/type/kind/strict/SetAsTextWithMdExtension | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/setting/UnknownSettingIsAnError | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/data/DataTypeReadsEntity | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/variable/contextvars/system/SystemVariables | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e+ | probe codep (list providers) x10, before code.list's note: the list step judged | 10 | 0 | 0 | 0 | Type=signing 10 of 10 |
+| 2026-12-29 | equal-and-empty | 9ae10f10e+ | probe codep x10, after the note: the list step judged | 10 | 1 | 0 | 1 | 1 of 10 code.list() with no Type |
+| 2026-12-29 | equal-and-empty | 9ae10f10e+ | probe waitp x10, after terminal's clause: the wait step judged | 10 | 8 | 8 | 0 | first answer task.wait 8 of 10, all refused, all right on the retry |
+| 2026-12-29 | equal-and-empty | c25373dce | rebuild test/plan/equal-and-empty/module/code/ARemovedProviderIsGone | 5 | 0 | 0 | 0 | as worded, first answers; Type=signing now |
+| 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal | 4 | 1 | 1 | 0 | 'wait for %program%' first answer task.wait, refused; retry terminal.wait |
+| 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/app/type/table/ACsvWithOnlyItsHeader | 8 | 0 | 0 | 0 | as worded, first answers |

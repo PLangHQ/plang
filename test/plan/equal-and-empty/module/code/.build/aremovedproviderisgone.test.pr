@@ -66,7 +66,16 @@
         {
           "module": "code",
           "name": "list",
-          "property": []
+          "property": [
+            {
+              "name": "Type",
+              "type": {
+                "name": "choice",
+                "kind": "provider"
+              },
+              "value": "signing"
+            }
+          ]
         },
         {
           "module": "variable",
@@ -130,10 +139,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "notContains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -151,7 +160,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "notcontains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -171,10 +188,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -192,7 +209,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
