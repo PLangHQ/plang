@@ -1,0 +1,50 @@
+# equal-and-empty: the architect's log
+
+## 2026-12-29: the plan, from the talk with Ingi
+
+One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equal and empty, and tests for the modules that have none. The plan is `plan/start.md`, its proof `plan/start.goal`. No bot has started: Ingi stopped all work on this machine the same day.
+
+| Part | What | Status |
+|---|---|---|
+| 1 | `\%` is a plain `%` | planned |
+| 2A | equal and empty, on the values | planned |
+| 2B | one `assert.compare` | planned; after `option-read` is merged |
+| 3 | tests for eight modules | planned; before 2B if `option-read` isn't merged |
+
+### Replaced decisions
+
+| Was | Now | What changed |
+|---|---|---|
+| app-systems 463: `is empty` is "not truthy" | 2, 3 | 0 and false are not empty. A bare `if %x%` is as it was |
+| `schema` 66: an image not read yet equals only itself | 6 | only for .NET's `Equals`. A step's `equals` reads it |
+| backlog: `assert.isEmpty` or `equals ""` for "is empty" | 9 | one `assert.compare` with `isempty` |
+
+### Decisions
+
+**Ingi's:**
+
+1. **`\%` is a plain `%` in any text of plang**, as in v0.1. His yes covers the parser, which is in the locked core.
+2. **0 and false are not empty** (2026-12-29: "0 is not empty and false is not empty").
+3. **The Data answers whether it's empty, by asking its value** ("data asks each type if it's empty, and each type should know how to actually answer that question"; "The table looks right").
+4. **A file is read to know** ("0 bytes is not gonna work. So I guess we have to read the file to find out").
+5. **A path equals a text that names the same place, and the path compares** ("paths should know how to compare those two different looking paths, even though they are the same").
+6. **Two images with the same bytes are equal** ("Yes, it should be the same since the bytes are equal").
+7. **`AreEqual` goes** ("Yes, let's remove our equal").
+8. **`Order` and `Equals` ask one place that compares** ("equals should just call order and check if it's 0"; it can't call `Order`, which may wait and needs a context; shown to him with `datetime`: "Yes, let's do this").
+9. **One `assert.compare` with `if`'s operators, in place of the ten** (2026-12-26), with every test that asserts built anew.
+10. **Plang tests for the eight modules** (2026-12-26, "Yes").
+
+**The architect's:**
+
+11. **A `\` counts only right before a `%`;** `\\%` is a `\` and then the `%` as usual. Otherwise `C:\` before a variable couldn't be written.
+12. **The text is kept as the step wrote it, and the `\` goes where its variables are filled in.** Taking it away at the build would leave a `.pr` that says `%apple%`, which formal and `Cover` read as a variable.
+13. **Formal has `\%` as the step has it.** JSON's doubling turns it into a `\` and a variable.
+14. **A file of 0 bytes is empty whatever its format,** so a `.json` of 0 bytes doesn't fail.
+15. **`is null` is taught as `is empty`.** It follows from Ingi's "the intent of that is both null and \"\"" (2026-12-24) and "say empty, never null"; he hasn't said yes to this one itself, and is told.
+16. **`contains` on a path and a guid asks the letters,** as `starts with` does. Told to Ingi.
+17. **2B waits for `option-read`,** and its price is told to Ingi before all 495 goals are built.
+18. **The lighter way, each part merged on its own.** No part builds on another in a way that's hard to take back.
+
+### Checked against each other
+
+Read together on 2026-12-29: 1, 11, 12 and 13 hold at once (one rule, one place that takes the `\` away). 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
