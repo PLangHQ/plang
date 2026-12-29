@@ -2,11 +2,11 @@
 
 ## 2026-12-29: the plan, from the talk with Ingi
 
-One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equal and empty, and tests for the modules that have none. The plan is `plan/start.md`, its proof `plan/start.goal`. No bot has started: Ingi stopped all work on this machine the same day.
+One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equal and empty, and tests for the modules that have none. The plan is `plan/start.md`, its proof `plan/start.goal`. Ingi had stopped all work on this machine the same day; he said yes to starting part 1 ("Yes, do that"). `no-reflection` stays stopped.
 
 | Part | What | Status |
 |---|---|---|
-| 1 | `\%` is a plain `%` | planned |
+| 1 | `\%` is a plain `%` | in progress |
 | 2A | equal and empty, on the values | planned |
 | 2B | one `assert.compare` | planned; after `option-read` is merged |
 | 3 | tests for eight modules | planned; before 2B if `option-read` isn't merged |
@@ -43,7 +43,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 15. **`is null` is taught as `is empty`.** It follows from Ingi's "the intent of that is both null and \"\"" (2026-12-24) and "say empty, never null"; he hasn't said yes to this one itself, and is told.
 16. **`contains` on a path and a guid asks the letters,** as `starts with` does. Told to Ingi.
 17. **2B waits for `option-read`,** and its price is told to Ingi before all 495 goals are built.
-18. **The lighter way, each part merged on its own.** No part builds on another in a way that's hard to take back.
+18. **The lighter way: one review and one merge, at the end** (Ingi, 2026-12-29: "Why not just do that in the end?"). The architect had planned a review and a merge for each part. Each part still ends with its own tests green.
 
 ### Checked against each other
 

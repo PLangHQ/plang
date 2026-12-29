@@ -1,10 +1,10 @@
 # equal-and-empty
 
-Three parts on one branch: a plain `%` in a text, what "equal" and "empty" mean, and plang tests for the eight modules that have none. Each part is reviewed and merged into runtime2 when it's done.
+Three parts on one branch: a plain `%` in a text, what "equal" and "empty" mean, and plang tests for the eight modules that have none. One review and one merge into runtime2, when all three are done.
 
-**Status:** plan written 2026-12-29 on runtime2 5d970927a. No bot has started; that is Ingi's to say.
+**Status:** plan written 2026-12-29 on runtime2 5d970927a. Part 1 is started, on Ingi's yes the same day. The next part starts when the one before it is green.
 
-**The lighter way:** tests first, one review at each part's end, two hours a part. What hangs on the LLM is measured before it's built. Security isn't needed, unless what C#'s `Equals` answers for two paths, or a path's hash, turns out to change (permission grants stand on them).
+**The lighter way:** tests first, two hours a part, one review at the branch's end. What hangs on the LLM is measured before it's built. Security isn't needed, unless what C#'s `Equals` answers for two paths, or a path's hash, turns out to change (permission grants stand on them).
 
 Traces to: the decisions in `../summary.md`, numbered there.
 
