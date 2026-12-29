@@ -1,0 +1,3 @@
+ProvidersAreListedByName
+- list signing providers, write to %providers%
+- assert %providers% contains "ed25519"

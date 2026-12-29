@@ -1,0 +1,4 @@
+/ start waits for the program to end
+StartingAProgramAnswersWhatItSaid
+- start terminal './hello.sh', write to %output%
+- assert %output% contains "hello"

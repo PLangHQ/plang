@@ -1,0 +1,9 @@
+/ long.sh would run 30 seconds: waiting for it returns at once only because it was stopped
+AStoppedProgramIsOver
+- start timer 'stop'
+- run terminal './long.sh', keep running, write to %program%
+- stop %program%
+- wait for %program%, write to %exitCode%
+- end timer 'stop', write to %elapsed%
+- assert %exitCode% does not equal 0
+- assert %elapsed% is less than "20s"
