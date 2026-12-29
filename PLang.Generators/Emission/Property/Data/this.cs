@@ -20,7 +20,10 @@ public sealed record @this(
     bool IsSensitive,    // [Sensitive] — masks PrValue/FinalValue in __SnapshotParams
     bool IsName,  // T : app.type.item.variable.IName — the slot names a variable, never judged as a literal
     bool IsWhole, // [Whole] — the Data is taken as it is, a failed one included (no short-circuit on failure)
-    bool IsNotNull = false) // [IsNotNull] — given by nobody, or a null, the step stops (ValueRequired)
+    bool IsNotNull = false, // [IsNotNull] — given by nobody, or a null, the step stops (ValueRequired)
+    bool IsInput = false,   // [Input] — a step that names no destination writes the answer back here
+    bool IsImplied = false, // [Implied] — the step may give its text in other words
+    bool Binds = false)     // [Binds] — what it holds is bound on a moment, not started where it is held
     : Base(Name, TypeName)
 {
     public override void EmitProperty(StringBuilder sb)

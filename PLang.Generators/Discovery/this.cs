@@ -200,7 +200,12 @@ public static class @this
             var isWhole = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "WholeAttribute");
             // [IsNotNull] — the step stops when nobody gives the parameter a value.
             var isNotNull = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "IsNotNullAttribute");
-            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName, isWhole, isNotNull);
+            // what the action's own list says of the option: [Input], [Implied], [Binds]
+            var isInput = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "InputAttribute");
+            var isImplied = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "ImpliedAttribute");
+            var binds = prop.GetAttributes().Any(a => a.AttributeClass?.Name == "BindsAttribute");
+            return new DataProperty(prop.Name, typeNameStr, isNullable, isPlainData, innerType, defaultValue, isSensitive, isName,
+                isWhole, isNotNull, isInput, isImplied, binds);
         }
 
         // No leaf matches — PLNG001 has already flagged this property; emit nothing
