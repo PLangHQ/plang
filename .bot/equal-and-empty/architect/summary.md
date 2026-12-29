@@ -45,6 +45,15 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 17. **2B waits for `option-read`,** and its price is told to Ingi before all 495 goals are built.
 18. **The lighter way: one review and one merge, at the end** (Ingi, 2026-12-29: "Why not just do that in the end?"). The architect had planned a review and a merge for each part. Each part still ends with its own tests green.
 
+**From the coder's trace of part 1** (2026-12-29, by reading):
+
+19. **"Must be filled in" is asked by `IsTemplate`,** on the parser and on the value, not by `HasVariable`. Two internal members on the locked core: open, asked of Ingi.
+20. **`\%` neither opens nor closes a variable.** It's a plain `%` wherever it stands, outside a variable's own quotes.
+21. **A value from outside is never a template here,** even when it arrives marked: it keeps its `\`.
+22. **json's own source counts a `\` as json writes it,** two for one, when a `.json` file is filled in.
+23. **`Cover` cuts a text by position,** as `Rendered` does, never by the variable's letters.
+24. **An answer that doubles a `\` at the start of a text** (`"\\% off"` for `"\% off"`) passes `Cover` today. Whether it's fixed here is decided when the builder has counted how often the LLM doubles.
+
 ### Checked against each other
 
 Read together on 2026-12-29: 1, 11, 12 and 13 hold at once (one rule, one place that takes the `\` away). 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
