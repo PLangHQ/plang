@@ -267,11 +267,23 @@
           "category": "code",
           "confidence": "high",
           "context": "the review of part 1: tests 26 and 27, the stop after a failed setting or default, and the quiet asks nothing needs taken back (decisions 37, 38, 40)"
+        },
+        {
+          "paths": [
+            "PLang/app/View.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/module",
+            "PLang.Tests/Modules/App/Modules"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "part 2: options read as their own type and before the action does anything, a refused setting stops, the needless checks and guards go, OpenAi's helpers named; by commit in .bot/option-read/coder/v1/part-2.md"
         }
       ],
       "after": {
-        "status": "part 1's review answered, the architect reads it",
-        "health": "C# 11,521, 1 red (the baseline's); plang last run on ec643b64e: 492, 491 pass, 1 skipped",
+        "status": "part 2 pushed but for channel.set and the generated Given(), which wait for Ingi's yes to the surface golden",
+        "health": "last whole C# sweep, before OpenAi's renames and with channel.set in the tree: 2 red, the baseline's and the golden; Modules again after the renames, 1 red, the baseline's; plang tests not run on part 2",
         "notes": "a run saved inside a recovery's own action can't be resumed, as before the branch"
       }
     },
