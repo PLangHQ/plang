@@ -26,7 +26,7 @@ public class DebugViewTests : System.IAsyncDisposable
     public async Task AParameterNamingAnUnsetVariable_IsShownAsWritten()
     {
         var goal = Make.Goal(Ctx, "Start", "/Start.goal",
-            Make.Step("assert %refused% is true", await Ctx.Action("assert.isTrue(Value=%refused%)")));
+            Make.Step("assert %refused% is true", await Ctx.Action("assert.compare(Left=%refused%, Operator=\"==\", Right=true)")));
 
         var written = await goal.Debug(Ctx);
 

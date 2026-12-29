@@ -49,5 +49,5 @@ public class LiteralStandardFormTests
 
     [Test]
     public async Task ADeclaredSlot_KeepsItsType()
-        => await Assert.That(await TypeOf("assert.isFalse(Value=%x%, Message=\"2026-01-01\")", "Message")).IsEqualTo("text");
+        => await Assert.That(await TypeOf("assert.compare(Left=%x%, Operator=\"==\", Right=false, Message=\"2026-01-01\")", "Message")).IsEqualTo("text");
 }
