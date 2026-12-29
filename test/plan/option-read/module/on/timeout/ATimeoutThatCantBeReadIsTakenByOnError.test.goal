@@ -1,5 +1,9 @@
-/ "soon" is no length of time: the step's own `on error` takes it, and nothing is written out.
+/ "soon" is no length of time: the step's own `on error` takes it, and nothing is written out. Fill sets it, since the
+/ build refuses a "soon" it can see.
 Start
-- set %wait% = "soon"
+- call Fill
 - write out "made-up words", timeout after %wait%, on error set %key% = %!error.key%
 - assert %key% equals "DurationParseFailed"
+
+Fill
+- set %wait% = "soon"
