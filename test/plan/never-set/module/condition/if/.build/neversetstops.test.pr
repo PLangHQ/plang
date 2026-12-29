@@ -72,17 +72,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "VariableNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -98,6 +91,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
             }
           ]
         }
@@ -188,7 +196,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses variable.set, which the decider was not sure of (0.62)"
+          "message": "step 2 uses variable.set, which the decider was not sure of (0.76)"
         }
       ]
     },
@@ -202,10 +210,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -221,6 +229,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
@@ -273,7 +296,7 @@
               "child": [
                 {
                   "index": 0,
-                  "text": "variable.set(Name=%ran%, Value=true, Default=false)",
+                  "text": "variable.set(Name=%ran%, Value=true)",
                   "line": {
                     "number": 9,
                     "indent": 0

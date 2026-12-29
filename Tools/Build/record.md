@@ -1210,3 +1210,26 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AnEventBeforeASaveDoesNotChangeWhatIsSaved.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/math/add/ATotalAddedToIsWritten.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/error/ARetrySavesWhatTheFirstTryWould.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/event/ASavesPropertiesComeIn.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/event/AfterAnActionItsAnswerComesIn.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/event/WhatAGoalWasCalledWithComesIn.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/output/write/asked/A/Start.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/output/write/noted/A/Start.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/permission/request/asked/A/Start.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/variable/set/TwoVariablesInOneStep.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/variable/set/WhatCameInIsKeptFirst.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/AFailingItemIgnored_RunsNothingAfter.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/AFailingItemRecovered_RunsNothingAfter.test.goal | 7 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/ALoopInARecovery_RunsOncePerItem.test.goal | 6 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer.test.goal | 8 | 2 | 1 | 1 | left out, old .pr kept: [Ship 0] "add %order% to %log%": list.add became variable.set %log% = %order% (%log% unknown in the sub goal); the test fails |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/TheItemBeforeTheLoop_IsNotShippedAfterIt.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/assert/isNull/NeverSetStops.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/condition/if/NeverSetStops.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/goal/call/NeverSetParameterStops.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/output/write/NoErrorPrintsNothing.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/variable/exists/AsksFromTheWords.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/variable/set/DefaultThenAsk.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/option-read/module/goal/call/AParallelThatCantBeReadStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/option-read/module/goal/call/AVariableALaterGoalSetsBuilds.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
