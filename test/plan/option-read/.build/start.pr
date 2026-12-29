@@ -172,9 +172,33 @@
     },
     {
       "index": 7,
-      "text": "call /plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError",
+      "text": "call /plan/option-read/module/on/error/AnEmptyStatusTakesNoError",
       "line": {
         "number": 19,
+        "indent": 0
+      },
+      "comment": "an `on error` whose status is empty takes no error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/on/error/AnEmptyStatusTakesNoError"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "call /plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError",
+      "line": {
+        "number": 21,
         "indent": 0
       },
       "comment": "a timeout that can't be read is taken by the step's own `on error`",
@@ -197,5 +221,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "5debaf7e4e3418dd7048bc5e68779791324895e1faa4e1b74d789afe88bd364d"
+  "hash": "6e6e5b14014d72c3032a7c12018b28f93a37126ef1dee53af092a4ad8426243a"
 }
