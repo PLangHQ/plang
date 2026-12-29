@@ -170,6 +170,7 @@ Part 1 did five of the 19 already, since an empty option finds its setting only 
 - `Name == null ? … :` for an option, in every file the branch touches. An option is never null.
 - From 66cec5b05: `action.Option`, `action.Fallback`, the private action in `data<T>` with its constructor, and the action handed to `data.Option<T>()`. The two limits it moved in `SchemaStaysTests` go back.
 - `Refusal(given)` in the action's dispatch, which looks for an unreadable option after a C# fault, if nothing reaches it any more.
+- The `Given()` the generator writes on each action, once `channel.set` reads its own options (decision 53, Ingi's yes: 17 lines off the locked surface, none added). The `Given()` on `data` and on the option stays.
 
 ## Tests
 
