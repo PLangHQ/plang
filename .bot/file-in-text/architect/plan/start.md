@@ -2,7 +2,7 @@
 
 Three small things about a file and a folder: what they show inside a text, what a folder shows anywhere, and what `exists` asks.
 
-**Status:** draft, 2026-12-29. It starts from runtime2 when `equal-and-empty` is merged. Part 3 waits for Ingi's yes to its two additions in the core.
+**Status:** draft, 2026-12-29. It starts from runtime2 when `equal-and-empty` is merged. Ingi has said yes to all three parts.
 
 **The lighter way:** tests first, one review at the end, two hours. Security isn't needed: everything goes through the path's own permission check, as today. If part 3 changes what a refused path answers, that is a decision and not a side effect (see there).
 
@@ -74,7 +74,7 @@ A directory writes its path and opens nothing. So `Listed`, its own `Open` and i
 
 ### Part 3
 
-Today `exists` and `is set` are built as one action, `variable.exists`. If that action asked the disk, `if %path% is set` would say no for a missing file. So they become two questions:
+Today `exists` and `is set` are built as one action, `variable.exists`. If that action asked the disk, `if %path% is set` would say no for a missing file. And `if %output% is not set, set %output% = 'result.txt'` would throw away the path a caller chose, when its file isn't written yet. So they become two questions:
 
 - **`variable.exists`: is the variable there?** For "is set", "is defined", "variable %x% exists". It doesn't change.
 - **`exists`, an operator beside `isempty`,** with `notexists`: Left alone, and the value answers. It works in an `if` and an `assert` at once.
@@ -96,7 +96,11 @@ public override Task<data<bool>> Exists(context context) => Path.Exists(context)
 - Once a file has been used, the variable holds what was in it, and that is there. So a file deleted after that still answers yes; `if 'a.txt' exists` asks the disk again.
 - **A path outside the app's folder with no permission:** `path.Exists` answers the refusal, and `if 'x' exists` answers no today. The two ways of saying it must answer alike. The coder shows both, the architect decides.
 
-**The LLM.** `%x% exists` moves from `variable.exists` to the operator, in the tables of `if`, `elseif`, `compare` and `assert.compare`; the line about a variable that is set keeps the other words. Measured before it's built, 10 each: `if %path% exists`, `if %x% does not exist`, `check if %cart% exists, write to %there%`, `assert %path% exists`, `if %x% is set`, `if variable %x% exists`, `if 'a.txt' exists`. Built goals with a bare `%x% exists` are found and built again (some five).
+**Nobody has to learn a syntax for it** (Ingi's worry: "it's a very thin line, and it's very close to knowing a very strict syntax"). For everything but a path, a file, a folder and a url the two answer the same. The teaching says what is asked, not which word to use: about the variable (set, defined, given), or about the thing itself (exists, is there, is on the disk). Words that could mean either, about a value that may be a path, mean the thing.
+
+**Neither is an error when the variable was never set,** at the build or at a run; both answer no. The build can't know what a caller gives.
+
+**The LLM.** `%x% exists` moves from `variable.exists` to the operator, in the tables of `if`, `elseif`, `compare` and `assert.compare`; the line about a variable that is set keeps the other words. Measured before it's built, 10 each: `if %path% exists`, `if %x% does not exist`, `check if %cart% exists, write to %there%`, `assert %path% exists`, `if %x% is set`, `if variable %x% exists`, `if 'a.txt' exists`, and in words the teaching doesn't hold: `if there is a file at %path%`, `if %path% is there`, `if nobody gave %path%`. Built goals with a bare `%x% exists` are found and built again (some five).
 
 ## The locked core
 
@@ -104,8 +108,8 @@ public override Task<data<bool>> Exists(context context) => Path.Exists(context)
 |---|---|
 | a text opens a value before it writes it: behaviour, no new member | 335 of app-systems: `write out %file%` prints the content |
 | a directory writes its path; `Listed` and its `Open` and `Value` go | yes, 2026-12-29: "the output … would always be the path of the folder", "it should show the path (from app root, so it starts with /) on write out" |
-| `Exists` on `item`, with `path`, `file`, `url` and `directory` as overrides | **asked** |
-| the operators `exists` and `notexists` | **asked** |
+| `Exists` on `item`, with `path`, `file`, `url` and `directory` as overrides | yes, 2026-12-29: shown to him with its code, then "Okay, I agree" to keeping `exists` and `is set` apart, which it's for |
+| the operators `exists` and `notexists` | the same yes |
 
 ## What goes
 
