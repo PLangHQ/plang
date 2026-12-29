@@ -26,6 +26,13 @@ Today there is no D, so for the D rows the old action (the same answer as D will
 - Round 2 flipped the last D row by dropping, from `variable.defined`'s description, "or the step calls it a variable
   and asks whether it exists" (decider 0.99 for D before, 0.98-0.99 for E after). Putting that half sentence back on
   top of round 2 is the obvious third try; it is not counted.
+## Third count: round 2 with that half sentence back, on the real `variable.defined` (95dc37a1e)
+
+15 of 16 rows 10 of 10, `check if variable %x% exists` (D), `if variable %x% does not exist` (D) and
+`assert %path% does not exist` (E) among them. `if %x% does not exist` (E): **4** (D 6; decider 0.90-0.96 for D).
+The half sentence moves both rows together: without it that row is 10 and `check if variable …` is 0; with it, 4 and 10.
+Stopped there, as told. Nothing under `os/` changed. `two-actions-round3.patch`, `defined.description.md` (round 3's).
+
 - The operator (first ask, 5 builds of the thing steps before it was stopped): 25 of 30 used it.
 
 Files: `two-actions-round2.patch` (against the tree), `defined.description.md`, `defined.examples.md`,
