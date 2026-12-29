@@ -197,11 +197,86 @@ public class OptionEmptyTests : NeverSetFixture
         Ctx.Setting.Set($"{App.Module("timer")!["start"]!.Address}.name", "work");
         Ctx.Setting.Set($"{App.Module("timer")!["end"]!.Address}.name", "work");
 
-        var started = await Run(Empty, "timer.start(Name=%n%)", "timer.start(Name=\"other\")", "timer.end(Name=%n%)");
-        await Assert.That(started.Success).IsTrue().Because(Why(started));
+        var started = await Run(Empty, "timer.start(Name=%n%)", "timer.end(Name=\"work\")");
+        await Assert.That(started.Success).IsTrue().Because("the one that was started is the setting's: " + Why(started));
 
+        var ended = await Run("timer.start(Name=\"work\")", "timer.start(Name=\"other\")", "timer.end(Name=%n%)");
+        await Assert.That(ended.Success).IsTrue().Because(Why(ended));
         var again = await Run("timer.end(Name=\"work\")");
         await Assert.That(again.Success).IsFalse().Because("the one that was ended is the setting's");
+    }
+
+    // a file read with an empty template is read as written
+    [Test]
+    public async Task AReadsEmptyTemplate_IsNone()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "a.txt"), "hi %form.name%");
+
+        var result = await Run(Empty, "variable.set(Name=%form%, Value={\"name\": \"a\"})", "file.read(Path=\"a.txt\", Template=%n%); variable.set(Name=%text%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("text")).IsEqualTo("hi %form.name%");
+    }
+
+    // What decides whose rights run, what is allowed, how a signature is made or judged, or what is asked is never settled by
+    // an empty variable
+    [Test]
+    [Arguments("channel.set(Name=\"log\", Goal=output.write(Data=\"a\"), Actor=%n%)")]
+    [Arguments("permission.give(Identity=%me%, Path=\"a.txt\", Verbs=%n%)")]
+    [Arguments("file.read(Path=\"a.txt\", Signature=%n%)")]
+    [Arguments("signing.sign(Data=\"a\"); variable.set(Name=%signed%, Value=%!data%); signing.verify(Data=%signed%, Contracts=%n%)")]
+    [Arguments("signing.sign(Data=\"a\", Expires=%n%)")]
+    [Arguments("condition.if(Left=1, Operator=%n%, Right=1)")]
+    public async Task AnEmptyOption_ThatDecidesWhatIsAllowed_IsRefused(string step)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "a.txt"), "a");
+        await Ctx.Variable.Set("me", await App.actor.list.System.Identity(Ctx));
+
+        var result = await Run(Empty, step);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("ValueRequired").Because(Why(result));
+    }
+
+    // what a program reads: the setting's where the step names none or an empty one, and what the step names when it holds
+    // something, a 0, a false, an empty text or an empty list too
+    [Test]
+    [Arguments("", true, "from-setting")]
+    [Arguments(", Input=%n%", true, "from-setting")]
+    [Arguments(", Input=%n%", false, "")]
+    [Arguments(", Input=%zero%", true, "0")]
+    [Arguments(", Input=%no%", true, "false")]
+    [Arguments(", Input=\"\"", true, "")]
+    [Arguments(", Input=%list%", true, "[]")]
+    public async Task AProgramsInput_IsTheSetting_WhenItHoldsNothing(string input, bool isSet, string read)
+    {
+        await App.GivePrograms();
+        if (isSet) Ctx.Setting.Set($"{App.Module("terminal")!["start"]!.Address}.input", "from-setting");
+
+        var result = await Run(Empty, "variable.set(Name=%zero%, Value=0)", "variable.set(Name=%no%, Value=false)",
+            "variable.set(Name=%list%, Value=[])", $"terminal.start(App=\"//bin/cat\"{input}); variable.set(Name=%said%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("said") ?? "").IsEqualTo(read);
+    }
+
+    // a row whose input is no text stops the step: it isn't one that holds nothing
+    [Test]
+    public async Task AProgramsInput_ThatCantBeRead_StopsTheStep()
+    {
+        await App.GivePrograms();
+
+        var result = await Run("terminal.start(App=\"//bin/cat\", Input=7)");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("MaterializeFailed").Because(Why(result));
+    }
+
+    [Test]
+    public async Task AThrowWithNoData_HoldsNone()
+    {
+        var result = await Run("error.throw(Message=\"x\")");
+
+        await Assert.That(result.Error!.Message).IsEqualTo("x");
+        await Assert.That(((global::app.error.@this)result.Error).Data).IsNull();
     }
 
     [Test]

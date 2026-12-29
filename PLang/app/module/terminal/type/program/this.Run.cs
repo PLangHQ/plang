@@ -82,11 +82,18 @@ public sealed partial class @this
             // judged as the step wrote it: a secret it names goes to the program, one inside something bigger stops
             global::app.data.@this judged;
             global::app.View view;
-            try { (judged, view) = await global::app.View.Send.Judge(new global::app.data.@this("input", step.Input.Peek(), context: context), context); }
+            global::app.type.item.@this? given;
+            try
+            {
+                (judged, view) = await global::app.View.Send.Judge(new global::app.data.@this("input", step.Input.Peek(), context: context), context);
+                given = await judged.Value();
+                if (!judged.Success || judged.Exits) return global::app.data.@this<Text>.From(judged);
+                // one that holds nothing is its setting, which a start trusted by its origin takes none of
+                if (given.IsNull) given = Trusted ? null : await step.Input.Value();
+            }
             catch (global::app.error.AppException ex) { return global::app.data.@this<Text>.From(context.Error(ex.Error)); }
-            var given = await judged.Value();
             if (given is Text t) input = t.Clr<string>();
-            else
+            else if (given != null)
             {
                 using var stream = new MemoryStream();
                 var written = await Text.Encode(stream, context.Ok(given), context, view, null, CancellationToken.None);

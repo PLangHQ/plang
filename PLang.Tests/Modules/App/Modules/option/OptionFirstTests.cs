@@ -9,7 +9,11 @@ namespace PLang.Tests.App.Modules.option;
 public class OptionFirstTests : NeverSetFixture
 {
     private int _sent;
-    private readonly Asked _asked = new();
+    private Asked _asked = new();
+    // the app whose person is asked about a file outside it: the test's, once it is a root of its own
+    private global::app.@this? _root;
+
+    private string Outside => Dir + "-outside.txt";
 
     private string Marker => System.IO.Path.Combine(Dir, "ran.txt");
 
@@ -33,8 +37,8 @@ public class OptionFirstTests : NeverSetFixture
         "terminal.open" => ("", [("App", "\"//bin/sh\""), ("Parameter", "[\"-c\", \"echo ran > ran.txt\"]")], ""),
         "llm.query" => ("", [("Message", "[{Role: \"user\", Content: \"hi\"}]")], ""),
         "output.ask" => ("", [("Question", "\"well?\"")], ""),
-        "http.request" => ("", [("Url", "\"http://127.0.0.1:1/a\""), ("OnStream", "output.write(Data=\"a\")")], ""),
-        "http.upload" => ("", [("Url", "\"http://127.0.0.1:1/a\""), ("Content", "\"a\"")], ""),
+        "http.request" => ("", [("Url", "\"http://127.0.0.1:1/a\""), ("Body", "%outside%"), ("OnStream", "output.write(Data=\"a\")")], ""),
+        "http.upload" => ("", [("Url", "\"http://127.0.0.1:1/a\""), ("Content", "%outside%")], ""),
         "http.download" => ("", [("Url", "\"http://127.0.0.1:1/a\"")], ""),
         "on.error" => ("error.throw(Message=\"boom\", Key=\"Boom\"); ",
             [("RetryCount", "1"), ("Order", "\"GoalFirst\""), ("Recovery", "[variable.set(Name=%started%, Value=true), error.throw(Message=\"again\")]")], ""),
@@ -65,9 +69,13 @@ public class OptionFirstTests : NeverSetFixture
             return Task.FromResult(LlmTestHelper.JsonResponse(LlmTestHelper.MakeCompletionResponse("hello")));
         };
         await App.GivePrograms();
-        var channels = App.actor.list.User.Channel;
-        channels.Register(new global::app.channel.type.stream.@this(channels, global::app.channel.list.@this.Input, _asked,
-            global::app.channel.ChannelDirection.Input, ownsStream: false) { Mime = "text/plain" });
+        _asked = new();
+        foreach (var channels in new[] { App.actor.list.User.Channel, _root?.actor.list.System.Channel }.OfType<global::app.channel.list.@this>())
+            channels.Register(new global::app.channel.type.stream.@this(channels, global::app.channel.list.@this.Input, _asked,
+                global::app.channel.ChannelDirection.Input, ownsStream: false) { Mime = "text/plain" });
+        System.IO.File.WriteAllText(Outside, "a");
+        await Ctx.Variable.Set("outside", new global::app.type.item.file.@this(new global::app.type.item.path.file.@this(
+            Outside, App.type.list["path"].Kinded("file")).Relative(Ctx), Ctx));
         System.IO.File.Copy(System.IO.Path.Combine(System.AppContext.BaseDirectory, "..", "..", "..", "..", "Shared", "Fixtures", "dlls", "TypeProvider.dll"),
             System.IO.Path.Combine(Dir, "TypeProvider.dll"), overwrite: true);
         // a run saved, and what it goes on with: its marker, taken away again before the step
@@ -86,6 +94,17 @@ public class OptionFirstTests : NeverSetFixture
             || await IsSet("started"), result);
     }
 
+    // what a request or an upload sends is in a file outside the app, which the person is asked about
+    private async Task Sends(string action)
+    {
+        if (action is not ("http.request" or "http.upload")) return;
+        await Rooted();
+        _root = App;
+    }
+
+    [After(Test)]
+    public void Cleanup() => System.IO.File.Delete(Outside);
+
     private static readonly string[] Actions = ["terminal.open", "llm.query", "output.ask", "http.request", "http.upload",
         "http.download", "on.error", "on.cache", "module.add", "snapshot.resume", "loop.foreach", "list.add"];
 
@@ -96,7 +115,11 @@ public class OptionFirstTests : NeverSetFixture
     [MethodDataSource(nameof(Each))]
     public async Task WithNothingWrong_ItStarts(string action)
     {
+        await Sends(action);
+
         var (started, result) = await Watch(Step(action));
+
+        if (_root != null) await Assert.That(_asked.Was).IsTrue().Because("the person is asked about the file outside the app");
 
         await Assert.That(started).IsTrue().Because($"{Step(action)}: {Why(result)}");
     }
@@ -105,6 +128,7 @@ public class OptionFirstTests : NeverSetFixture
     [MethodDataSource(nameof(Each))]
     public async Task WithAnyOptionUnread_NothingIsStarted(string action)
     {
+        await Sends(action);
         var (module, name) = (action.Split('.')[0], action.Split('.')[1]);
         var wrong = new List<string>();
         foreach (var option in App.Module(module)![name]!.Property.ToList())

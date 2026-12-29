@@ -64,6 +64,26 @@ public class OptionAskedTests : GateFixture
         await Assert.That(Shown.Contains("execute")).IsEqualTo(isAsked);
     }
 
+    // An os goal's start is unasked when it writes what runs itself; its empty Input then takes none of the actor's setting
+    [Test]
+    public async Task AnOsGoalsStart_WithAnEmptyInput_TakesNoneFromTheSetting()
+    {
+        Typed("n");
+        var user = User(_sub);
+        await user.Variable.Set("n", null);
+        user.Setting.Set($"{_sub.Module("terminal")["start"]!.Address}.input", "from-setting");
+        var ran = At("app", "sub", "ran.txt");
+        var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(_sub, Make.Goal(user, "Run", "/system/permission/Run.goal",
+            Make.Step("run it", Make.Action(user, "terminal", "start", ("App", "//bin/sh"),
+                ("Parameter", new List<object?> { "-c", $"echo \"read=[$(cat)]\" > {ran}" }), ("Input", "%n%")))));
+
+        var result = await goal.Start(user);
+
+        await Assert.That(result.Error?.Key).IsNull().Because(result.Error?.Message ?? "");
+        await Assert.That(System.IO.File.ReadAllText(ran).Trim()).IsEqualTo("read=[]");
+        await Assert.That(Shown).DoesNotContain("execute");
+    }
+
     [Test]
     public async Task AnOptionNamingAFileTheAnswerIsntThereFor_Waits()
     {

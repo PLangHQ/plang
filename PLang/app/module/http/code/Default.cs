@@ -55,6 +55,14 @@ public sealed class Default : IHttp
         // format the body is written in, and it is sent once, never joined with the parameter's.
         if (headers.Remove("Content-Type", out var named)) contentType = named.Sent;
 
+        // every option before the body is opened: a body in a file may ask the person, and a request whose answer nothing
+        // can take is made for nothing
+        var method = ToSystemMethod((await action.Method.Value())!.Value);
+        var onStream = await action.OnStream.Value();
+        var streamAs = (await action.StreamAs.Value())?.Value;
+        var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
+        var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
+
         // Build body
         HttpContent? httpContent = null;
         var holdsSecret = false;
@@ -94,13 +102,7 @@ public sealed class Default : IHttp
             }
         }
 
-        var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, holdsSecret);
-
-        // every option before it is sent: an answer nothing can take is a request made for nothing
-        var onStream = await action.OnStream.Value();
-        var streamAs = (await action.StreamAs.Value())?.Value;
-        var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
-        var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
+        var requestMessage = Message(method, url, httpContent, headers, holdsSecret);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
@@ -172,7 +174,6 @@ public sealed class Default : IHttp
     public Task<data.@this> Upload(upload action) => Exchange(action, async url =>
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var app = action.Context.App;
         var unsigned = (await action.Unsigned.Value())!.Value;
         System.TimeSpan timeout = (await action.Timeout.Value())!;
         var encoding = (await action.Encoding.Value())!.Clr<string>()!;
@@ -180,22 +181,26 @@ public sealed class Default : IHttp
 
         var headers = await Headers(action, action.Header, action.DefaultHeaders);
 
+        // every option before the content is opened: content in a file may ask the person
+        var method = ToSystemMethod((await action.Method.Value())!.Value);
+        var contentAs = (await action.As.Value())?.Value;
+        var onProgress = await action.OnProgress.Value();
+        var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
+
         // whatever the content goes as: a secret the step names is sent, one inside something bigger stops the upload
         var (judged, view) = await global::app.View.Send.Judge(action.Content, action.Context);
-        var (httpContent, unread) = await ResolveUploadContent(action, judged, view, app, encoding);
+        var (httpContent, unread) = await ResolveUploadContent(contentAs, judged, view, action.Context, encoding);
         if (unread != null) return unread;
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
 
         // with a progress goal, the content is sent through a body that reports it
-        var onProgress = await action.OnProgress.Value();
         if (onProgress != null && httpContent != null)
             httpContent = new content(httpContent,
                 progress => RunCallback(onProgress, progress, null, "progress", action.Context), action.Context);
 
-        var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, view.HoldsSecret);
-        var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
+        var requestMessage = Message(method, url, httpContent, headers, view.HoldsSecret);
 
         using var response = await Send(url.Address, requestMessage, redirect, cts.Token);
         requestMessage = response.RequestMessage!;
@@ -730,9 +735,9 @@ public sealed class Default : IHttp
     // tuple beside the answer to hand back whole when there is none (a read's failure, or its question that waits),
     // not Data<HttpContent>.
     private async Task<(HttpContent? Content, data.@this? Error)> ResolveUploadContent(
-        upload action, data.@this judged, global::app.View view, global::app.@this app, string encoding)
+        ContentAs? contentAs, data.@this judged, global::app.View view, actor.context.@this context, string encoding)
     {
-        var context = action.Context;
+        var app = context.App;
         var characters = await view.Secret(judged, context);
         var content = await judged.Value();
 
@@ -747,7 +752,7 @@ public sealed class Default : IHttp
             return Encoding.GetEncoding(encoding).GetString(ms.ToArray());
         }
 
-        if (await action.As.Value() is { } asChoice && (ContentAs?)asChoice is { } contentAs)
+        if (contentAs != null)
         {
             switch (contentAs)
             {

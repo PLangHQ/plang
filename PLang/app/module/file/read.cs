@@ -51,9 +51,10 @@ public partial class Read : IContext
                     ? await type.Create((await bytes.Value())?.Value, Context, path.Name.ToString(), path)
                     : bytes;
             })
-            : Template is { IsInitialized: true }
-                ? await Template.Use(kind => path.Read(Context, kind.Value))
-                : await path.Read(Context));
+            // a template that holds nothing is none; one that can't be read, or asks, is the answer
+            : await Template.Value() is null && Template is { Success: true, Exits: false }
+                ? await path.Read(Context)
+                : await Template.Use(kind => path.Read(Context, kind.Value)));
     }
 
     /// <summary>What a step capturing this read takes as its type — and a warning when the path isn't there now; a

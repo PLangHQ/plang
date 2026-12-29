@@ -74,7 +74,7 @@ public partial class Throw : IContext
         // value rides as-is, a single value wraps as a list of one. The error never
         // sees a bare value, and never a stringified one.
         global::app.data.@this<List>? attached = null;
-        if (Data != null)
+        if (Data is { IsInitialized: true })
         {
             List list = thrown as List ?? new List(new[] { Data }, Context.App.type.list["list"]);
             attached = Context.Ok<List>(list);
