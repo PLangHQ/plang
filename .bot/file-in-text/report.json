@@ -125,6 +125,55 @@
       "after": {
         "status": "pass"
       }
+    },
+    {
+      "id": "7c720c6e-dc2f-4413-8442-b069497939a7",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T19:00:00Z",
+      "timestamp_end": "2026-12-29T20:45:00Z",
+      "intent": "Teach variable.exists and variable.defined apart, counted before it goes in, then build the plan's tests.",
+      "before": {
+        "assumptions": "The llm may not tell the two questions apart.",
+        "risk": "medium"
+      },
+      "plan": ".bot/file-in-text/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/file-in-text/builder/counts.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Three rounds of wording counted; the last fix is one variable name in both actions' examples."
+        },
+        {
+          "paths": [
+            "os/system/modules",
+            "os/system/builder/llm",
+            "PLang.Tests/Wire/App/Decider"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "Teaching and re-pinned decider fixtures."
+        },
+        {
+          "paths": [
+            "test/plan/file-in-text",
+            "test/module/file/list",
+            "Tools/Build/record.md"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "19 of 20 tests built; one refused, one red at run."
+        }
+      ],
+      "after": {
+        "status": "waiting on the architect and coder for the two reds",
+        "health": "19 pass, 2 fail"
+      }
     }
   ]
 }
