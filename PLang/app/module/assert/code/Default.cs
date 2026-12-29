@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using app.error;
+using Operator = global::app.data.Operator;
 
 namespace app.module.assert.code;
 
@@ -13,6 +14,35 @@ public class Default : IAssert
     public string Name => "default";
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
+
+    /// <summary>What an <c>if</c> with these words answers, asked of the operator itself: true, its error, or the failure
+    /// showing both sides.</summary>
+    public async Task<data.@this<global::app.type.item.@bool.@this>> Compare(Compare action)
+    {
+        // settled first, so a computed value (%now%) shows in the failure as the operator read it
+        var left = await action.Left.Settle();
+        var right = action.Right == null ? null : await action.Right.Settle();
+        if (action.Operator is not { IsInitialized: true } written)
+            return await Answer(await Operator.Truth(left, action.Context), null, left, right, action);
+        return data.@this<global::app.type.item.@bool.@this>.From(await written.Use(async choice =>
+        {
+            Operator @operator = choice!;
+            return await Answer(await @operator.Evaluate(left, right, action.Context), @operator, left, right, action);
+        }));
+    }
+
+    // An operator's answer as the assertion's: true and an error as they are; false is the failure, which expected what
+    // the operator asked (`>= 0`, `isempty`; true when the step gave no operator).
+    private async Task<data.@this<global::app.type.item.@bool.@this>> Answer(data.@this<global::app.type.item.@bool.@this> holds,
+        Operator? @operator, data.@this left, data.@this? right, Compare action)
+    {
+        if (!holds.Success || holds.ToBoolean()) return holds;
+        var expected = @operator == null ? "true"
+            : @operator.IsUnary ? @operator.Value
+            : $"{@operator.Value} {await Shown(await Held(right), action.Context)}";
+        return action.Context.Error<global::app.type.item.@bool.@this>(await Error(
+            expected, await Shown(await left.Held(), action.Context), action.Message, null, action.Context));
+    }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Equals(Equals action)
     {
@@ -166,22 +196,25 @@ public class Default : IAssert
         actor.context.@this context)
         => a == null || b == null ? global::app.data.Comparison.NotEqual : await a.Compare(b, context);
 
-    // The failure of an assertion: what it expected and what it got, each shown as a diagnostic shows it (a
-    // secret masked) in the test's own context, after the step's own message, else `otherwise` when the step gave none or
-    // one that can't be written, whose error is then the failure's cause. A message is only shown, so it writes itself as
-    // text for others: its variables filled in, a secret in it masked. The error keeps them all as shown, so a report
-    // written elsewhere never fills a template again.
+    // The failure of an assertion of two values, each shown as a diagnostic shows it (a secret masked) in the test's own
+    // context.
     private async Task<AssertionError> Failure(object? expected, object? actual, data.@this? message, string? otherwise,
         actor.context.@this context)
+        => await Error(await Shown(expected, context), await Shown(actual, context), message, otherwise, context);
+
+    // A failed assertion's error: what it expected and what it got, as they are shown, after the step's own message, else
+    // `otherwise` when the step gave none or one that can't be written, whose error is then the failure's cause. A message
+    // is only shown, so it writes itself as text for others: its variables filled in, a secret in it masked. The error
+    // keeps them all as shown, so a report written elsewhere never fills a template again.
+    private async Task<AssertionError> Error(string expected, string actual, data.@this? message, string? otherwise,
+        actor.context.@this context)
     {
-        var wanted = await Shown(expected, context);
-        var got = await Shown(actual, context);
-        var shown = $"Expected: {wanted}, Actual: {got}";
+        var shown = $"Expected: {expected}, Actual: {actual}";
         using var stream = new System.IO.MemoryStream();
         var written = message is { HasValue: true }
             ? await context.App.type.list["text"].kind.Encode(stream, message, context, View.Out) : null;
         var text = written is { Success: true } ? System.Text.Encoding.UTF8.GetString(stream.ToArray()) : otherwise;
-        return new AssertionError(string.IsNullOrEmpty(text) ? shown : $"{text} — {shown}", wanted, got, text)
+        return new AssertionError(string.IsNullOrEmpty(text) ? shown : $"{text} — {shown}", expected, actual, text)
             { list = written?.Error is { } error ? [error] : [] };
     }
 

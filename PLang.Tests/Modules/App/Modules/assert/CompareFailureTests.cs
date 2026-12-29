@@ -1,0 +1,81 @@
+using app.error;
+using PLang.Tests.App.Modules.variable;
+
+namespace PLang.Tests.App.Modules.assert;
+
+/// <summary>What <c>assert.compare</c> says when it doesn't hold, and what it answers when it can't be asked.</summary>
+public class CompareFailureTests : NeverSetFixture
+{
+    [Test]
+    [Arguments("Left=%x%, Operator=\">=\", Right=0", "Expected: >= 0, Actual: -1")]
+    [Arguments("Left=%x%, Operator=\"isempty\"", "Expected: isempty, Actual: -1")]
+    [Arguments("Left=%no%", "Expected: true, Actual: false")]
+    [Arguments("Left=%x%, Operator=\">=\", Right=0, Message=\"below %no%\"", "below false — Expected: >= 0, Actual: -1")]
+    [Arguments("Left=%x%, Operator=%op%, Right=5", "Expected: == 5, Actual: -1")]
+    public async Task TheFailure_ShowsWhatWasAsked_AndWhatWasMet(string properties, string message)
+    {
+        var result = await Run("variable.set(Name=%x%, Value=-1)", "variable.set(Name=%no%, Value=false)",
+            "variable.set(Name=%op%, Value=\"==\")", $"assert.compare({properties})");
+
+        await Assert.That(result.Error).IsTypeOf<AssertionError>().Because(Why(result));
+        await Assert.That(result.Error!.Message).IsEqualTo(message);
+    }
+
+    // the operator and the failure see one read of each side
+    [Test]
+    public async Task AComputedSide_IsReadOnce_AndShownAsItWasRead()
+    {
+        var reads = 0;
+        await Ctx.Variable.Set(new global::app.data.DynamicData("next",
+            asker => asker.Ok((global::app.type.item.number.@this)(++reads)), Ctx));
+
+        var result = await Run("assert.compare(Left=%next%, Operator=\">\", Right=5)");
+
+        await Assert.That(result.Error!.Message).IsEqualTo("Expected: > 5, Actual: 1");
+        await Assert.That(reads).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments("Left=%pw%, Operator=\"==\", Right=\"other\"")]
+    [Arguments("Left=\"other\", Operator=\"==\", Right=%pw%")]
+    public async Task ASecret_IsShownMasked(string properties)
+    {
+        await Ctx.Variable.Set(new Data("pw", new global::app.type.item.sensitive.@this("hunter2",
+            App.type.list[typeof(global::app.type.item.sensitive.@this)]), context: Ctx));
+
+        var result = await Run($"assert.compare({properties})");
+
+        await Assert.That(result.Error).IsTypeOf<AssertionError>().Because(Why(result));
+        await Assert.That(result.Error!.Message).Contains("****");
+        await Assert.That(result.Error.Message).DoesNotContain("hunter2");
+    }
+
+    [Test]
+    [Arguments("Left=%never%")]
+    [Arguments("Left=%never%, Operator=\"isempty\"")]
+    [Arguments("Left=%never%, Operator=\"==\", Right=5")]
+    [Arguments("Left=5, Operator=\"==\", Right=%never%")]
+    public async Task AVariableNeverSet_Stops_AsInAnIf(string properties)
+        => await Stops(await Run($"assert.compare({properties})"), "%never%");
+
+    // no order between them: the operator's own error, not an assertion that failed
+    [Test]
+    public async Task WhatCantBeAsked_IsTheOperatorsError()
+    {
+        var result = await Run("variable.set(Name=%x%, Value={\"a\": 1})", "assert.compare(Left=%x%, Operator=\">\", Right=5)");
+
+        await Assert.That(result.Error!.Key).IsEqualTo("EvaluationError").Because(Why(result));
+    }
+
+    [Test]
+    [Arguments("Left=%x%, Operator=\"isempty\", Right=5", "OperandExtra")]
+    [Arguments("Left=%x%, Operator=\"==\"", "OperandMissing")]
+    [Arguments("Left=%x%, Right=5", "OperandExtra")]
+    public async Task OperandsTheOperatorDoesntTake_AreRefusedByTheBuild(string properties, string key)
+    {
+        var refused = await (await Ctx.Action($"assert.compare({properties})")).Build(Ctx);
+
+        await Assert.That(refused).IsNotNull();
+        await Assert.That(refused!.list.Select(cause => cause.Key).Append(refused.Key)).Contains(key);
+    }
+}

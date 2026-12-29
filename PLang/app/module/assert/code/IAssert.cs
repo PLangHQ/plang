@@ -9,6 +9,7 @@ public interface IAssert : ICode
     // The comparing asserts are async — they route through data.Compare (the one
     // comparison entry); an asserted value may also be IBooleanResolvable (a path),
     // whose truthiness resolves with I/O.
+    Task<data.@this<global::app.type.item.@bool.@this>> Compare(Compare action);
     Task<data.@this<global::app.type.item.@bool.@this>> Equals(Equals action);
     Task<data.@this<global::app.type.item.@bool.@this>> NotEquals(NotEquals action);
     Task<data.@this<global::app.type.item.@bool.@this>> IsTrue(IsTrue action);
