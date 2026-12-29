@@ -53,12 +53,12 @@ What it **refuses** outright:
 - an action the decider is certain of on its own score that the code leaves out (a certain action may sit anywhere in the step, inside a recovery or a callback);
 - an **option** the decider says the step gives that the chosen action leaves out, unless the value is the option's default;
 - an option of a closed choice the decider says the step does **not** give, that the code writes anyway;
-- an action the decider didn't list that sits **inside another action**: in a condition's body, or held by a callback or an event;
+- an action the decider didn't list that **another action holds**: a callback's or an event's, or one in a body there;
 - a step whose words write a variable (`%x% = …`) when no `variable.set` in the code writes it.
 
 What it **asks** before refusing (below):
 
-- an action the decider didn't list that the step's main work or a recovery runs (a body inside a recovery is the recovery's). A `goal.call` held by another action needn't be listed;
+- an action the decider didn't list that the step's main work, a condition's body or a recovery runs (a body inside a recovery is the recovery's). A `goal.call` held by another action needn't be listed;
 - an action left out that is certain only through its module, because the module's share is under 0.9: its score answers which of the module's actions, not whether the step asks for one.
 
 What it **warns** of (built with, not refused): an action the decider was only possibly sure of, and one taken from its popular-action choice.
@@ -70,7 +70,7 @@ Some answers can't be judged by code, because only the step's sentence tells, in
 | Question | Asked when | The code stands when the yes is |
 |---|---|---|
 | `number` | the code writes a number the words don't write as digits (`retry once` → `RetryCount=1`) | 0.5 or more |
-| `action`, in the main work or a recovery | the code runs an action the decider didn't list | 0.9 or more |
+| `action`, in the main work, a condition's body or a recovery | the code runs an action the decider didn't list | 0.9 or more |
 | `action`, left out | the code leaves out an action certain only through its module | under 0.5 (the question asks whether the step asks for it) |
 | `variable` | a refusal asked for a set that keeps a calculation, the decider didn't list `variable.set`, and the answer writes one of the program's variables the step names | 0.5 or more: the person expects the variable to be different after the step |
 

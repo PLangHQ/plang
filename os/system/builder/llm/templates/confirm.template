@@ -3,7 +3,7 @@ The decider's questions for what build.match leaves for the decider (BuildGoal/S
 question (goal.step.question), under its Id, each written by its Kind's own words.
 - Number: a number a step's code writes that its words don't write as digits. A no refuses it as invented; the check
   that found it reads no human language — the decider does the reading.
-- Action: an action a step's code holds or uses that the decider didn't list for it (Place Main, or Recovery), or
+- Action: an action a step's code holds or uses that the decider didn't list for it (Place Main, Body or Recovery), or
   leaves out although the decider was certain of it (Place Left). It asks where the code puts the action, never only
   whether the step uses it: a sentence that only names an action ("on error in permission.check, ...") scores a yes to
   "does the step use it" and a no to "does the sentence ask for it there".
@@ -40,6 +40,8 @@ Needs: questions (what build.match answered), modules (%!app.module.list%).
 {%- else -%}
 {%- if n.Place == "Recovery" -%}
 {%- assign where = "the recovery that runs when the action fails" -%}
+{%- elsif n.Place == "Body" -%}
+{%- assign where = "what the step does when its condition holds" -%}
 {%- else -%}
 {%- assign where = "the main work" -%}
 {%- endif -%}

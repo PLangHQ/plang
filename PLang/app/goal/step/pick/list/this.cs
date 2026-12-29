@@ -10,10 +10,11 @@ namespace app.goal.step.pick.list;
 ///
 /// <para>The decider is asked in two stages against one shared state. Stage 1 asks, per step, ONE
 /// choice (which module does the main work) and a yes/no per common action. Stage 2 asks what stage 1
-/// leaves open: the main module's action (unless a near-certain common action of it already answers
-/// it), a runner-up module whose share of the choice is at least 0.2, whether the step uses the main
-/// module when it scored under 0.9 (and the runner-up), an if's branches by name, and — on a step
-/// stage 1 was unsure of (nothing scored 0.8) — which one of the popular actions it uses.</para>
+/// leaves open: the action of the first two modules no near-certain common action has settled (the main
+/// one whatever its share, another with at least 0.1 of the choice and 0.2 of what the settled ones
+/// leave), whether the step uses each of them (not the main one at 0.9 or more), an if's branches by
+/// name, and — on a step stage 1 was unsure of (nothing scored 0.8) — which one of the popular actions
+/// it uses.</para>
 ///
 /// <para>The list owns the question ids (<c>s{index}_{question}</c>, <see cref="Key"/>) and takes
 /// whatever answers carry its step's ids (<see cref="Take"/>) — there is no stage flag: a stage-1
@@ -25,10 +26,10 @@ namespace app.goal.step.pick.list;
 // template engine turns anything enumerable into a bare array, losing its members.
 public sealed class @this
 {
-    // The decider's cuts: a common action scored at or above Near is certain, and its module skips stage 2;
-    // a choice's second module at or above Runner is asked too; a step whose best score is under Sure is
-    // asked the popular choice; a picked if at or above Possible asks its branches by name.
-    private const double Near = 0.9, Runner = 0.2, Sure = 0.8, Possible = 0.5;
+    // The decider's cuts: a common action scored at or above Near is certain, and settles its module, which skips stage 2;
+    // a module beside the main one is asked too with Least of the choice and Runner of what the settled ones leave; a step
+    // whose best score is under Sure is asked the popular choice; a picked if at or above Possible asks its branches by name.
+    private const double Near = 0.9, Runner = 0.2, Least = 0.1, Sure = 0.8, Possible = 0.5;
 
     private readonly global::app.goal.step.@this _step;
 
@@ -65,8 +66,8 @@ public sealed class @this
     /// <summary>What stage 2 asks of this step — the questions stage 1 leaves open, by subject.</summary>
     public IReadOnlyList<question.@this> Question => _question;
 
-    /// <summary>The modules stage 2 is about for this step: the main one and a runner-up (unless a
-    /// near-certain common action answers them) — its state shows them in full.</summary>
+    /// <summary>The modules stage 2 is about for this step, at most two, none of them settled by a
+    /// near-certain common action — its state shows them in full.</summary>
     public IReadOnlyList<global::app.module.@this> Module => _moduleAsked;
 
     /// <summary>The step tests a condition: an if was picked, so its branches are asked by name.</summary>
@@ -212,11 +213,11 @@ public sealed class @this
     // ---------------------------------------------------------------- the answer against the picks
 
     /// <summary>Where the step's code and the decider disagree: what refuses the code (a certain pick left out, an
-    /// action held as a value or in a body that the decider did not list — a held goal.call excepted), the questions
+    /// action held as a value that the decider did not list — a held goal.call excepted), the questions
     /// it is asked again before the code is refused for one action, and the warnings the code builds with (an action
     /// the decider was not sure of, one from the popular choice). A question is asked of an action the step's main
-    /// work or a recovery runs unlisted, and of one left out that is certain only by its module's part of the work
-    /// (<see cref="Part"/>). <paramref name="line"/> is the code as the answer writes it.</summary>
+    /// work, a condition's body or a recovery runs unlisted, and of one left out that is certain only by its module's
+    /// part of the work (<see cref="Part"/>). <paramref name="line"/> is the code as the answer writes it.</summary>
     public async Task<(List<string> Refused, List<global::app.goal.step.question.@this> Question, List<global::app.warning.@this> Warning)> Agree(
         global::app.goal.step.action.list.@this code, string line, global::app.actor.context.@this context)
     {
@@ -256,7 +257,7 @@ public sealed class @this
             if (every.Any(a => $"{a.Module.Name}.{a.Name}" == name && a[property.Name] != null))
                 refused.Add($"step {i}'s {name} writes {property.Name}, which the step doesn't give: leave {property.Name} out");
         }
-        // each action the code runs that the decider didn't list, by its place: one inside another action is refused, any
+        // each action the code runs that the decider didn't list, by its place: one another action holds is refused, any
         // other is asked about
         var body = code.Items().SelectMany(a => a.Child.Items()).SelectMany(c => c.Code.Own);
         // a set the writer was told to add is asked about by the variable it writes
@@ -268,7 +269,7 @@ public sealed class @this
                      .Distinct(StringComparer.OrdinalIgnoreCase))
             question.Add(new global::app.goal.step.question.variable.@this(i, name, _step.Text, line));
         var placed = code.Items().Except(kept).Select(a => (Action: $"{a.Module.Name}.{a.Name}", Place: Place.Main))
-            .Concat(body.Select(name => (Action: name, Place: Place.Inside)))
+            .Concat(body.Select(name => (Action: name, Place: Place.Body)))
             .Concat(Held(code.Items()).Where(h => h.Action != "goal.call"));
         foreach (var (action, place) in placed.Distinct().Where(p => _listed.All(l => l.Name != p.Action)))
         {
@@ -537,19 +538,19 @@ public sealed class @this
         return ranked.Single(m => m.Module == module).Share / left;
     }
 
-    // The modules stage 2 asks the action of: the main one and a runner-up at or above Runner, each
-    // unless settled.
+    // The modules stage 2 asks the action of, out of the first two not settled: the step's main module whatever its share,
+    // another at or above Least that is at or above Runner of the work the settled ones leave.
     private List<string> Asked(global::app.actor.context.@this context)
     {
         var ranked = Ranked();
         var settled = Settled;
-        var asked = ranked.Take(1).Where(m => !settled.Contains(m.Module)).Select(m => m.Module).ToList();
-        asked.AddRange(ranked.Skip(1).Take(1).Where(m => m.Share >= (number)Runner && !settled.Contains(m.Module)).Select(m => m.Module));
-        return asked;
+        return ranked.Where(m => !settled.Contains(m.Module)).Take(2)
+            .Where(m => m.Module == ranked[0].Module || (m.Share >= (number)Least && Part(m.Module) >= (number)Runner))
+            .Select(m => m.Module).ToList();
     }
 
     // The modules stage 2 asks "does the step use it" of: the main one under Near (its share of the
-    // "main work" choice is not whether it is used), and the runner-up.
+    // "main work" choice is not whether it is used), and any other it asks the action of.
     private List<string> YesNo(global::app.actor.context.@this context)
     {
         var ranked = Ranked();

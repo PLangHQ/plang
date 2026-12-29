@@ -23,7 +23,8 @@ public sealed class Writer : IWriter
         _writer = writer;
         View = view;
         Context = context;
-        Kind = context.App.type.list["item"].kind["json"]!;    }
+        Kind = context.App.type.list["item"].kind["json"]!;
+    }
 
     public global::app.type.kind.@this Kind { get; }
     public global::app.View View { get; }

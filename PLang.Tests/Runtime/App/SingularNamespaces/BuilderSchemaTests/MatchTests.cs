@@ -180,18 +180,42 @@ public class MatchTests
         await Assert.That(result.Error.Message).DoesNotContain("goal.call");
     }
 
-    // so is one in the body of the step's own action
+    // one in a condition's body is asked about in its place, a body in that body too: a sure yes lets it stand, a no
+    // refuses it
     [Test]
-    public async Task AnUnlistedActionInABody_IsRefused_NothingAsked()
+    [Arguments("condition.if(Left=%x%) { output.write(Data=%x%) }")]
+    [Arguments("condition.if(Left=%x%) { condition.if(Left=%x%) { output.write(Data=%x%) } }")]
+    public async Task AnUnlistedActionInABody_IsAsked_AndStandsOnASureYes(string code)
     {
         await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var system = app.actor.list.System.Context;
         var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("if %x%, write out %x%"));
-        await Picked(goal, app.actor.list.System.Context, (0, "condition.if"));
+        await Picked(goal, system, (0, "condition.if"));
+        const string id = "s0_@body.output.write";
 
-        var result = await Match(goal, "[0] condition.if(Left=%x%) { output.write(Data=%x%) }", app.actor.list.System.Context);
+        await Assert.That(await Asked(await Match(goal, $"[0] {code}", system))).IsEquivalentTo(new[] { id });
+        var refused = await Match(goal, $"[0] {code}", system, Confirm(id, 0.89));
+        await Assert.That(refused.Error?.Key).IsEqualTo("StepsRefused");
+        await Assert.That(refused.Error!.Message).Contains("output.write isn't one of step 0's actions (condition.if)");
+        var taken = await Match(goal, $"[0] {code}", system, Confirm(id, 0.9));
+
+        await Assert.That((await Asked(taken)).Count).IsEqualTo(0);
+        await Assert.That(goal.Step[0].Code.Count).IsEqualTo(1);
+    }
+
+    // an event held in a condition's body holds its action as any event does
+    [Test]
+    public async Task AnUnlistedActionACallbackInABodyHolds_IsRefused()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
+        var goal = Make.Goal(app.actor.list.User.Context, "G", Make.Step("if %x%, on start of %!app.goal%, write out 'x'"));
+        await Picked(goal, app.actor.list.System.Context, (0, "condition.if"), (0, "on.event"));
+
+        var result = await Match(goal, "[0] condition.if(Left=%x%) { on.event(Event=%!app.goal.on.start%, When=before, Action=output.write(Data=\"x\")) }",
+            app.actor.list.System.Context);
 
         await Assert.That(result.Error?.Key).IsEqualTo("StepsRefused");
-        await Assert.That(result.Error!.Message).Contains("output.write isn't one of step 0's actions (condition.if)");
+        await Assert.That(result.Error!.Message).Contains("output.write isn't one of step 0's actions");
     }
 
     // what a recovery runs is the recovery's, its bodies too: an unlisted action there is asked about, a goal.call let

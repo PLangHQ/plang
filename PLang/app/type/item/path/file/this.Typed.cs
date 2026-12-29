@@ -31,5 +31,6 @@ public partial class @this
         {
             var under = new Typed(child)._text;
             return _text is "" or "." ? under : _text.TrimEnd('/') + "/" + under;
-        }    }
+        }
+    }
 }
