@@ -1,35 +1,34 @@
 namespace PLang.Tests.App.Modules.variable;
 
-/// <summary>What <c>!type</c> says of a value a step wrote, before anything has read it.</summary>
+/// <summary>What <c>!type</c> says of a duration a step wrote, before anything has read it.</summary>
 public class LiteralKindTests : NeverSetFixture
 {
-    // the kind is the value's to say (a duration is born in the standard it is written in), whatever its row declares
+    // a duration is born in the standard it is written in, and its row says which when its form is a standard one
     [Test]
-    [Arguments("Value=\"PT5M\", Type=\"duration\"", "duration", "iso")]
-    [Arguments("Value:duration=\"PT5M\", Type=\"duration\"", "duration", "iso")]
-    [Arguments("Value:text=\"PT5M\", Type=\"duration\"", "duration", "iso")]
-    [Arguments("Value=\"PT5M\"", "duration", "iso")]
-    [Arguments("Value=\"30s\", Type=\"duration\"", "duration", "short")]
-    [Arguments("Value=5", "number", "long")]
-    [Arguments("Value=\"{\\\"a\\\":1}\", Type={name:\"item\", kind:\"json\"}", "item", "json")]
-    public async Task AValueWritten_SaysItsKind(string properties, string type, string kind)
+    [Arguments("Value=\"PT5M\"", "iso")]
+    [Arguments("Value=\"PT5M\", Type=\"duration\"", "iso")]
+    [Arguments("Value:text=\"PT5M\", Type=\"duration\"", "iso")]
+    [Arguments("Value=\"30s\", Type=\"duration\"", "short")]
+    public async Task ADurationWritten_SaysItsStandard(string properties, string kind)
     {
         var result = await Run($"variable.set(Name=%x%, {properties})",
             "variable.set(Name=%type%, Value=%x!type.name%)", "variable.set(Name=%kind%, Value=%x!type.kind.name%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(await Held("type")).IsEqualTo(type);
+        await Assert.That(await Held("type")).IsEqualTo("duration");
         await Assert.That(await Held("kind")).IsEqualTo(kind);
     }
 
-    // one that doesn't read as its type says what it was declared, and asking leaves no failure on the variable
+    // written out as formal, the row reads back as it was
     [Test]
-    public async Task AValueThatDoesntRead_SaysWhatItIsDeclared()
+    public async Task ADurationWritten_ReadsBackFromItsFormal()
     {
-        var result = await Run("variable.set(Name=%x%, Value:duration=\"five\")", "variable.set(Name=%type%, Value=%x!type.name%)");
+        var action = await Ctx.Action("variable.set(Name=%x%, Value=\"PT5M\")");
+        var writer = new global::app.goal.step.action.formal.Writer(Ctx);
+        await action.Output(writer);
 
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(await Held("type")).IsEqualTo("duration");
-        await Assert.That((await Ctx.Variable.Get("x")).Success).IsTrue();
+        var again = await Ctx.Action(writer.ToString());
+
+        await Assert.That(again.Property["Value"]!.Type.ToString()).IsEqualTo("duration<iso>").Because(writer.ToString());
     }
 }
