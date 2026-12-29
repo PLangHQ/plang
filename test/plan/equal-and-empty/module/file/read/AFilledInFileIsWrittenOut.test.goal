@@ -1,0 +1,16 @@
+/ mail.txt beside this goal holds Hi %name%. A goal that is the output channel gets what is written out.
+AFilledInFileIsWrittenOut
+- delete file 'written.txt', ignore if not found
+- delete file 'copy.txt', ignore if not found
+- set %name% = "Ada"
+- read 'mail.txt', load vars, write to %mail%
+- save %mail% to file 'copy.txt'
+- set output channel as KeepIt
+- write out %mail%
+- read file 'written.txt', write to %written%
+- assert %written% contains "Hi Ada"
+- read file 'copy.txt', write to %copy%
+- assert %copy% contains "Hi Ada"
+
+KeepIt
+- save %!data% to file 'written.txt'

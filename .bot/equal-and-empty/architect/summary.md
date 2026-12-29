@@ -63,6 +63,8 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 25. **`\%` is an escape, as `\n` is, read in formal's quoted text.** A text without a variable is plain from then on; one that holds a variable stays as written, and takes the `\` away as it fills itself in. Nothing is added to the core. That it's an escape is the architect's; that no value is asked about it from outside is Ingi's.
 26. **A template from outside is a template:** its `\%` is a `%`, and no variable is filled in.
 
+27. **A file read with its variables filled in is written out filled in** (the coder's find, older than this branch). Fixed here, in the file's own write: `kept-values` had decided the same for a kept or a sent one, and test 6 stands on it.
+
 ### Checked against each other
 
 Read together on 2026-12-29: 1, 11, 20, 22, 23, 25 and 26 hold at once: one rule for what a `\` before a `%` means, and each value reads its own. 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.

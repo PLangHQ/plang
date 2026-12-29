@@ -32,6 +32,7 @@ Traces to: the decisions in `../summary.md`, numbered there.
 | `write out "100\% sure"` | `100\% sure`, if the build gets past the `\%`, which JSON can't read | `100% sure` |
 | `set %folder% = "C:\\%name%"` | `C:\` and the name | the same |
 | `set %folder% = "C:\%name%"` | `C:\` and the name, if the build gets past it | `C:%name%`, no variable read |
+| `read mail.txt, load vars, write to %mail%`, then `write out %mail%` | `Hi %name%`, as the file has it | `Hi Ada` |
 
 The rule: right before a `%`, `\%` is a plain `%` and `\\` is a plain `\`. Everywhere else a `\` is what it is today (`\n` in double quotes is still a new line). The last row changes what a step says; no goal in `os/` or `test/` has a `\%`.
 
@@ -72,7 +73,7 @@ Ingi, 2026-12-29, turning down a new `IsTemplate` on `item` and on the parser: "
 **Each of the others does its own part:**
 
 - **a list or a dict** fills its rows one at a time, as today. A row that only has a `\%`, beside a row with a variable, is a text that fills itself (json's `Stamped` makes it a raw text today).
-- **a file** read with its variables filled in stays a file until it's used. Then its text fills itself.
+- **a file** read with its variables filled in stays a file until it's used. Then its text fills itself. That holds when it's written out too: today the file writes its bytes as they are and never looks at its mark (`Write` in `type/item/content/this.cs`), though a kept or sent one is filled in (`kept-values`). The file's own write does it, once; if the plang format has a way of its own for it, that one goes.
 - **a `.json` file** is filled in before it's parsed, as raw characters, where json writes each `\` as two. So json's own source counts them as json does: `"\\%name%"` in the file is a plain `%name%`. Without that, the file's `"C:\\%name%"` would come out as broken json.
 - **a dict's key** is never filled in, so it needs no `\`.
 
