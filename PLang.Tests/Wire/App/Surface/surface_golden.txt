@@ -2726,7 +2726,6 @@ class app.type.item.text.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.item.text.this>, app.type.item.ICreate<app.type.item.text.this>, app.type.item.IEncode<app.type.item.text.this> [Format, Format, Format, Format, Format, Format, Format, Format, Format, Kinds, PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Contains(System.String other) : System.Boolean
   EndsWith(System.String other) : System.Boolean
   Equals(app.type.item.text.this other) : System.Boolean
