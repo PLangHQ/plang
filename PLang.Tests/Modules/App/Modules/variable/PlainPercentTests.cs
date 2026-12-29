@@ -53,55 +53,103 @@ public class PlainPercentTests : NeverSetFixture
         await Assert.That(await Held("x")).IsEqualTo("20%off%");
     }
 
-    // a value another plang sent is not a template here, though it arrives marked as one: nothing from outside loses a \
+    // a template from outside (marked one, with no variables of its own here) has nothing put into it, and its \% is
+    // a %
     [Test]
-    public async Task AMarkedValueFromAnotherPlang_IsKeptAsItCame()
+    public async Task AMarkedTextWithNoVariablesHere_HasAPlainPercentAndNothingPutIn()
     {
-        App.TestSigning();
-        // what the other plang sends, signed: a text marked a template, written as it holds it
+        await Ctx.Variable.Set("a", "filled");
         var marked = App.type.list[new global::app.type.@this("text",
             template: new global::app.type.item.template.kind.plang.@this()), Ctx];
-        var sent = await (await App.Identity()).Sign(
-            new global::app.data.@this("x", new global::app.type.item.text.@this(@"100\% sure", marked), context: Ctx),
-            global::app.View.Store, null, null, Ctx);
-        using var wire = new System.IO.MemoryStream();
-        await (await App.type.list.Mime("application/plang").Encode(wire, sent, Ctx, global::app.View.Store)).IsSuccess();
-        await Assert.That(System.Text.Encoding.UTF8.GetString(wire.ToArray())).Contains("\"template\":\"plang\"");
+        var arrived = new global::app.data.@this("x",
+            new global::app.type.item.text.@this(@"100\% sure %a%", marked, []), context: Ctx);
 
-        var arrived = await App.type.list.Mime("application/plang").Decode(wire.ToArray(), Ctx, global::app.View.Out);
-        await arrived.IsSuccess();
         var value = await arrived.Value();
 
         await arrived.IsSuccess();
-        await Assert.That(value!.ToString()).IsEqualTo(@"100\% sure");
+        await Assert.That(value!.ToString()).IsEqualTo("100% sure %a%");
     }
 
     // ---- formal ----
 
+    // a plain text that holds %name% would be taken for a variable, so it is written with its \%
     [Test]
-    // the \ before a % stand in formal as the step has them, neither doubled nor halved
-    [Arguments(@"50\% off", @"""50\% off""")]
-    [Arguments(@"C:\\%name%", @"""C:\\%name%""")]
-    [Arguments(@"\\\%name%", @"""\\\%name%""")]
-    // a \ anywhere else, a new line and a quote are escaped as JSON escapes them
-    [Arguments("C:\\temp \"q\"\nnext \\% end", "\"C:\\\\temp \\\"q\\\"\\nnext \\% end\"")]
-    public async Task Formal_KeepsTheBackslashesBeforeAPercent(string text, string formal)
-    {
-        var writer = new global::app.goal.step.action.formal.Writer(Ctx);
-        await new global::app.type.item.text.@this(text, App.type.list["text"]).Output(writer);
+    public async Task APlainTextWithPercents_StandsInFormalWithItsEscapes()
+        => await Assert.That(await Written(new global::app.type.item.text.@this("%apple%", App.type.list["text"])))
+            .IsEqualTo(@"""\%apple\%""");
 
-        await Assert.That(writer.ToString()).IsEqualTo(formal);
-        await Assert.That(await Read($"output.write(Data={formal})")).IsEqualTo(text);
+    [Test]
+    [Arguments("%apple%")]
+    [Arguments(@"50\% off")]
+    [Arguments(@"C:\\%name%")]
+    [Arguments(@"C:\%name%")]
+    [Arguments("C:\\temp \"q\"\nnext")]
+    public async Task APlainText_ReadsBackFromFormalAsItself(string text)
+    {
+        var (read, template) = await Read(await Written(new global::app.type.item.text.@this(text, App.type.list["text"])));
+
+        await Assert.That(read).IsEqualTo(text);
+        await Assert.That(template).IsFalse();
     }
 
-    // the text a formal action's Data reads as
-    private async Task<string> Read(string formal)
+    [Test]
+    public async Task ATemplate_ReadsBackFromFormalAsItself()
     {
+        var marked = App.type.list[new global::app.type.@this("text",
+            template: new global::app.type.item.template.kind.plang.@this()), Ctx];
+
+        var (read, template) = await Read(await Written(new global::app.type.item.text.@this(@"\%%name%", marked)));
+
+        await Assert.That(read).IsEqualTo(@"\%%name%");
+        await Assert.That(template).IsTrue();
+    }
+
+    private async Task<string> Written(global::app.type.item.text.@this text)
+    {
+        var writer = new global::app.goal.step.action.formal.Writer(Ctx);
+        await text.Output(writer);
+        return writer.ToString();
+    }
+
+    // what formal reads as output.write's Data: its characters, and whether it is a template. A template is taken as it
+    // is held (asked for its value it would fill itself in), a plain text through its value
+    private async Task<(string Text, bool Template)> Read(string value)
+    {
+        var formal = $"output.write(Data={value})";
         var step = new global::app.goal.step.@this(App.type.list) { Text = formal };
         var read = await new global::app.goal.step.action.formal.Reader(step, App.module).Read(formal, Ctx);
         await read.IsSuccess();
         var action = (global::app.goal.step.action.@this)((global::app.goal.step.action.list.@this)read.Peek()).Items(Ctx).First().Peek();
-        return action["Data"]!.Value!.ToString()!;
+        var held = action["Data"]!.Value!;
+        return held.Type.Template != null
+            ? (held.ToString()!, true)
+            : ((await action["Data"]!.Data(Ctx).Value())!.ToString()!, false);
+    }
+
+    // ---- what the .pr keeps ----
+
+    [Test]
+    public async Task APlainPercent_IsKeptInThePrAsAPlainText()
+    {
+        var pr = await Ctx.Pr(await Goal("Start", @"variable.set(Name=%like%, Value=""\%apple\%"")"));
+
+        using var json = System.Text.Json.JsonDocument.Parse(pr);
+        var row = Rows(json.RootElement).Single(r => r.GetProperty("name").GetString() == "Value");
+        await Assert.That(row.GetProperty("value").GetString()).IsEqualTo("%apple%");
+        await Assert.That(row.GetProperty("type").TryGetProperty("template", out _)).IsFalse();
+        await Assert.That(row.TryGetProperty("variable", out _)).IsFalse();
+    }
+
+    // every {name, type, value} row the .pr holds, however deep
+    private static IEnumerable<System.Text.Json.JsonElement> Rows(System.Text.Json.JsonElement element)
+    {
+        if (element.ValueKind == System.Text.Json.JsonValueKind.Array)
+            return element.EnumerateArray().SelectMany(Rows);
+        if (element.ValueKind != System.Text.Json.JsonValueKind.Object) return [];
+        var row = element.TryGetProperty("name", out _) && element.TryGetProperty("type", out _)
+                  && element.TryGetProperty("value", out _);
+        return (row ? [element] : Array.Empty<System.Text.Json.JsonElement>())
+            .Concat(element.EnumerateObject().SelectMany(p => Rows(p.Value)));
     }
 
     // ---- the build's check of an answer against the step ----
@@ -111,6 +159,9 @@ public class PlainPercentTests : NeverSetFixture
     [Arguments(@"set %folder% = ""C:\\%name%""", @"variable.set(Name=%folder%, Value=""C:\\%name%"")")]
     // the second %name% is the variable: the text between is judged by cutting there, not at the first
     [Arguments(@"set %x% = ""\%name% %name%""", @"variable.set(Name=%x%, Value=""\%name% %name%"")")]
+    [Arguments(@"set %x% = ""100\% sure""", @"variable.set(Name=%x%, Value=""100\% sure"")")]
+    // a step's single quotes are read by the same rule
+    [Arguments(@"set %x% = '\%apple\%'", @"variable.set(Name=%x%, Value=""\%apple\%"")")]
     public async Task ARightAnswer_IsNotComplainedAbout(string text, string answer)
     {
         var step = new global::app.goal.step.@this(App.type.list) { Text = text };
@@ -120,6 +171,21 @@ public class PlainPercentTests : NeverSetFixture
             step.Code.Add((global::app.goal.step.action.@this)row.Peek());
 
         await Assert.That(string.Join("\n", await step.Cover(Ctx))).IsEqualTo("");
+    }
+
+    // an answer that doubles the \ says \ and %, where the step says %
+    [Test]
+    [Arguments(@"set %x% = ""\% off""", @"variable.set(Name=%x%, Value=""\\% off"")")]
+    [Arguments(@"set %x% = '\%%name%\%'", @"variable.set(Name=%x%, Value=""\\%%name%\\%"")")]
+    public async Task AnAnswerThatDoublesTheBackslash_IsRefused(string text, string answer)
+    {
+        var step = new global::app.goal.step.@this(App.type.list) { Text = text };
+        var read = await new global::app.goal.step.action.formal.Reader(step, App.module).Read(answer, Ctx);
+        await read.IsSuccess();
+        foreach (var row in ((global::app.goal.step.action.list.@this)read.Peek()).Items(Ctx))
+            step.Code.Add((global::app.goal.step.action.@this)row.Peek());
+
+        await Assert.That(await step.Cover(Ctx)).IsNotEmpty();
     }
 
     // ---- every place a step writes a text ----
@@ -146,6 +212,18 @@ public class PlainPercentTests : NeverSetFixture
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(Output).Contains("a%b");
         await Assert.That(Output).DoesNotContain("\\");
+    }
+
+    [Test]
+    public async Task AListHoldingBoth_FillsInOnlyTheVariable()
+    {
+        var result = await Run("variable.set(Name=%b%, Value=\"filled\")",
+            @"variable.set(Name=%x%, Value=[""\%b%"", ""%b%""])",
+            "variable.set(Name=%first%, Value=%x[0]%)", "variable.set(Name=%second%, Value=%x[1]%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("first")).IsEqualTo("%b%");
+        await Assert.That(await Held("second")).IsEqualTo("filled");
     }
 
     // ---- a text from outside ----
