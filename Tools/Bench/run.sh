@@ -2,8 +2,8 @@
 # What the runtime costs, in one run — and one row in Tools/Bench/record.md. Run it at every review: a sudden change shows.
 #
 #   Tools/Bench/run.sh                     everything below (~5 min; ~15 with BENCH_REST=300)
-#   BENCH_SKIP="build sweep" Tools/Bench/run.sh      leave parts out: build sweep ptest birth request
-#   Choose the parts from the diff: PLang/app code on the birth or request path -> birth request; a csproj, props, targets
+#   BENCH_SKIP="build sweep" Tools/Bench/run.sh      leave parts out: build sweep ptest birth request db
+#   Choose the parts from the diff: module/db, type/table, a list's rows or a dict's entries -> db; PLang/app code on the birth or request path -> birth request; a csproj, props, targets
 #   or dev.sh -> build; tests -> sweep ptest. A package-only diff is `BENCH_SKIP="birth request"` (~4 min), a runtime-path one `BENCH_SKIP="build"` (~3 min).
 #   BENCH_REST=300                         rest 300 s before the last heap count (default 0). Needed only when the diff
 #                                          touches the store, its pool, or what a request app holds: the sqlite pool lets go on a timer
@@ -20,6 +20,9 @@
 #   ptest    `plang --test` from test/: wall time and the pass/fail counts
 #   sweep    the C# suites, `./dev.sh test --force`: wall time and the suites red
 #   build    the C# build, clean (every project rebuilt) and incremental (one internal file of PLang touched)
+#   db       a database in memory: an insert, a select of one row by its id, 10,000 inserts in a loop, 100,000 rows (the
+#            first, all, and what they weigh once read), each beside SQLite alone; a csv of 20,000 rows and a `where` on it.
+#            Its rows are in a table of their own in record.md
 #
 # The row's numbers are read against the noise bands at the top of record.md. The tree is left as found: the
 # incremental build touches a file's time, not its text.
@@ -74,7 +77,7 @@ fi
 
 # the tool, built Release once (after the build above: the Debug build is what the sweep and plang --test run)
 bench="$here/bin/Release/net10.0/PLang.Tests.Bench"
-if want birth || want request; then
+if want birth || want request || want db; then
   dotnet build "$here/Bench.csproj" -c Release -v:q -nologo > "$work/last-bench-build.log" 2>&1 || { echo "Bench did not build — $work/last-bench-build.log"; exit 1; }
 fi
 export BENCH_ROOT="$repo/test"
@@ -98,6 +101,15 @@ if want request; then
   done
 fi
 
+d_row=""; d_load=""
+if want db; then
+  calm; d_load=$load
+  out=$("$bench" db root 2>"$work/last-db.err" < /dev/null)
+  for k in insert one loop first all weigh csv where; do
+    v="$(field "$out" $k)"; v="${v//_/ }"; d_row="$d_row ${v/\// / } |"
+  done
+fi
+
 p_test="-"
 if want ptest; then
   calm; t=$(now)
@@ -116,12 +128,18 @@ if want sweep; then
   s_sweep="$(since "$t") s (red: ${red:-none})"
 fi
 
-# the row goes in under the marker, newest first
+# under <marker> <row>: the row goes in under its table's marker, newest first
+record="${BENCH_RECORD:-$here/record.md}"
+under() {
+  local n; n=$(grep -n "^<!-- $1 -->" "$record" | head -1 | cut -d: -f1)
+  { head -n "$n" "$record"; echo "$2"; tail -n +$((n + 1)) "$record"; } > "$record.new" && mv "$record.new" "$record"
+  echo "$2"
+}
 branch=$(git branch --show-current); commit=$(git rev-parse --short HEAD)
 dirty=""; [ -n "$(git status --porcelain --untracked-files=no -- PLang PlangConsole PLang.Generators os | head -1)" ] && dirty="+dirty"
 label="${BENCH_LABEL:-}"
-row="| $(date -u +%F) | $branch | $commit$dirty${label:+ ($label)} | $maxload | $b_sub | $b_root | $r_sub | $r_root | $h_sub | $h_root | $p_test | $s_sweep | $row_build_clean | $row_build_incr |"
-record="${BENCH_RECORD:-$here/record.md}"
-n=$(grep -n '^<!-- rows -->' "$record" | head -1 | cut -d: -f1)
-{ head -n "$n" "$record"; echo "$row"; tail -n +$((n + 1)) "$record"; } > "$record.new" && mv "$record.new" "$record"
-echo "$row"
+who="| $(date -u +%F) | $branch | $commit$dirty${label:+ ($label)}"
+[ -z "$d_row" ] || under "db rows" "$who | $d_load |$d_row"
+if want birth || want request || want ptest || want sweep || want build; then
+  under rows "$who | $maxload | $b_sub | $b_root | $r_sub | $r_root | $h_sub | $h_root | $p_test | $s_sweep | $row_build_clean | $row_build_incr |"
+fi

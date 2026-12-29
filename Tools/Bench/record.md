@@ -69,6 +69,17 @@ A sub app is one made through the door, `new app.@this(path, actor)`, as a serve
 command line makes it, `new app.@this(path)`. Times are the median of 100 births (birth + dispose), bytes allocated
 per birth + dispose; a request app is born, a goal loaded and run, disposed, × 3,000, Release.
 
+## Rows, db
+
+Each number is plang's / SQLite's alone, in one process, a database in memory (`mode/db`). An insert and a select of one
+row take a connection and give it back; the loop is 10,000 inserts on one. The rows are 100,000 of five columns. The last
+two have no SQLite in them.
+
+| Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+<!-- db rows -->
+| 2026-12-29 | db-stage1 | 6e53fd5b3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 1's code: prepared each time, the rows stepped over and not given) | 2.61 | 7.6 us, 1.0 KB / 2.8 us, 64 B | 7.9 us, 1.3 KB / 1.8 us, 264 B | 54.1 ms, 10.0 MB / 23.9 ms, 625.3 KB | 13.9 ms, 1.3 KB / 1.4 us, 256 B | 13.9 ms, 1.3 KB / 105.4 ms, 27.2 MB | - / 26.2 MB | 22.5 ms, 9.7 MB | 32.9 ms, 24.5 MB |
+
 ## Rows
 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |

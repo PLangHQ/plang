@@ -20,6 +20,7 @@ internal static class @this
         "jit" => new jit.@this(setting),
         "copy" => new copy.@this(setting),
         "closure" => new closure.@this(setting),
+        "db" => new db.@this(setting),
         _ => null,
     };
 }
