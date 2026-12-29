@@ -66,6 +66,8 @@ So the option is two overrides, `Fail` and `Given()`. It can't override `Value()
 
 This is what `%!http.request.setting.timeout%` answers already (`PLang/app/type/item/setting/action/this.cs`, `Next`). A default frozen in the `.pr` can't stand beside an option the step wrote (`Unfrozen` in `goal/step/action/this.Build.cs`); it matters only for an option a setting gave.
 
+`Value()` reads as those three steps, and in their own words: a setting is `Setting`, a default is `Default`, never a new name for either (Ingi: "it is called Setting").
+
 **Whose option it is.** A setting's path has the action in it (`http.request.setting.timeout`), so the option knows its action. `Resolve` makes the option from that action, and that is where it learns it. It is never found through `context.call.Current.Action`: for a clause (`on.cache`'s `Sliding`, `on.error`'s `Ignore`) that is the action the clause follows, not the clause.
 
 One that has neither setting nor default answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option marked `[IsNotNull]` is refused as today, before the action starts. One without the mark (`list.split`'s `Value`) falls back on the refusal a step naming none gets, "Required property 'value' is missing or null", and stops with it.
