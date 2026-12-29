@@ -279,6 +279,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return false;
     }
 
+    /// <summary>An image not read yet is there when its path is; one whose bytes are held is there.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => _bytes == null && Path != null ? Path.Exists(context) : base.Exists(context);
+
     /// <summary>
     /// Sniffs the magic bytes of <paramref name="value"/> (a <c>byte[]</c>) for the image kind they name, and
     /// compares it to <paramref name="requiredKind"/>. Returns <c>(true, null)</c> on match,

@@ -1,0 +1,15 @@
+/ a folder saved to a file is its path: never its files' names, never what is in them
+AFolderIsItsPath
+- save 'saved-folder/a.txt' with content 'SECRET-ALPHA'
+- save 'saved-folder/b.txt' with content 'SECRET-BETA'
+- read folder 'saved-folder', write to %dir%
+- assert %dir% is not empty
+- save 'saved-folder.txt' with content %dir%
+- read 'saved-folder.txt', write to %saved%
+- assert %saved% ends with "/saved-folder"
+- assert %saved% not contains "a.txt"
+- assert %saved% not contains "b.txt"
+- assert %saved% not contains "SECRET"
+- delete file 'saved-folder/a.txt'
+- delete file 'saved-folder/b.txt'
+- delete file 'saved-folder.txt'

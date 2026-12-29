@@ -207,6 +207,11 @@ public abstract class @this : global::app.type.item.@this
         return IsData ? (await Decoded(context)).Error : null;
     }
 
+    /// <summary>Whether its place holds something, its content never read.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => Path.Exists(context);
+
     /// <summary>A reference writes its content once sampled, as what its format makes of its bytes, unread (json
     /// content pastes into json; any other is bytes of its format, the writer deciding how they look); a whole Data, as
     /// the value it holds; one marked a template, as what its text is filled in to; unsampled, its location.</summary>

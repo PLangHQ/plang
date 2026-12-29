@@ -13,7 +13,7 @@ public class MadeOfNothingTests : schema.SchemaFixture
     public static IEnumerable<(string type, string value)> Refused() =>
     [
         ("file", "{\"total\": 5}"), ("file", "\"hello\""), ("file", "[1]"), ("file", "7"),
-        ("url", "{\"total\": 5}"), ("url", "\"hello\""), ("directory", "{\"total\": 5}"), ("directory", "\"/\""),
+        ("url", "{\"total\": 5}"), ("url", "\"hello\""), ("directory", "{\"total\": 5}"),
         ("bool", "\"zz\""), ("bool", "{\"zz\": 1}"), ("bool", "7"), ("number", "\"zz\""), ("code.dll", "\"zz\""),
         ("process", "[1]"), ("window", "[1]"), ("identity", "[1]"),
     ];

@@ -1,5 +1,7 @@
 # equal-and-empty: the architect's log
 
+**Merged into runtime2 2026-12-29, 19:27: 8b03d0c29.** Last gate on cc116707f: C# 11,912 with the 1 known red, plang 541 of 542 (1 skipped), live llm 13 of 13.
+
 ## 2026-12-29: the plan, from the talk with Ingi
 
 One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equal and empty, and tests for the modules that have none. The plan is `plan/start.md`, its proof `plan/start.goal`. Ingi had stopped all work on this machine the same day; he said yes to starting part 1 ("Yes, do that"). `no-reflection` stays stopped.

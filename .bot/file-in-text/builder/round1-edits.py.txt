@@ -1,0 +1,62 @@
+"""Round 1 of the two-actions teaching (variable.exists: the thing; variable.defined: the variable). Measuring only."""
+R = "/workspace/plang/os/system/"
+
+def swap(path, old, new):
+    p = R + path
+    t = open(p, encoding="utf-8").read()
+    assert t.count(old) == 1, (path, old[:60], t.count(old))
+    open(p, "w", encoding="utf-8").write(t.replace(old, new))
+
+def bullet(path, start, new):
+    p = R + path
+    t = open(p, encoding="utf-8").read()
+    a = t.index(start)
+    b = t.index("\n", a)
+    open(p, "w", encoding="utf-8").write(t[:a] + new + t[b:])
+
+def write(path, text):
+    open(R + path, "w", encoding="utf-8").write(text)
+
+THING = ('Two questions are about being there, and what is asked decides, never which word is used. About the THING — it exists, it is there, something is at it, it is on the disk: '
+         'ask variable.exists on the variable that holds or points to it, and {use} its answer. About the VARIABLE — whether there is such a variable at all: it is set, is defined, was ever given, '
+         'or the step calls it a variable (`variable %x% …`, whatever verb follows): ask variable.defined and {use} its answer — {var}. A negation is on the answer, not another action. '
+         'Words that could mean either, about a value that may be a file, a folder or an address, mean the thing. Something in it, or done to what is in it (written, entered, chosen, put there, or not), '
+         'is neither: it is `Operator="isempty"` on %x%.')
+
+bullet("modules/condition/if.notes.md", "- Whether a VARIABLE is there at all",
+       "- " + THING.format(use="test", var='`variable.defined(Name=%x%); condition.if(Left=%!data%) { … }`, and for "not set" `condition.if(Left=%!data%, Operator="==", Right=false) { … }`'))
+swap("modules/condition/if.notes.md", "- `if '<file>' exists` / `when <file> is there`: a file-existence test", "- `if '<file>' exists` / `when <file> is there`, the file's name written in the step (not a %variable%): a file-existence test")
+swap("modules/condition/if.examples.md", "Step text: `if %x% is set, call Go`\nFormal: `variable.exists(Name=%x%);",
+     'Step text: `if %report% exists, call Go`\nFormal: `variable.exists(Name=%report%); condition.if(Left=%!data%) { goal.call(Name="Go") }` — whether the thing is there is asked first, the if reads the answer.\n\nStep text: `if %x% is set, call Go`\nFormal: `variable.defined(Name=%x%);')
+
+bullet("modules/assert/compare.notes.md", "- Whether a VARIABLE is there at all",
+       "- " + THING.format(use="demand", var='`variable.defined(Name=%x%); assert.compare(Left=%!data%)`, and for "not set" `assert.compare(Left=%!data%, Operator="==", Right=false)`'))
+
+swap("modules/condition/compare.notes.md", " Whether a variable is there at all (exists, is set, is defined) is no comparison: that is variable.exists, and no compare beside it.",
+     " Whether a thing is there (it exists) is no comparison: that is variable.exists; whether a variable is there at all (is set, is defined) is variable.defined; no compare beside either.")
+swap("modules/condition/module.description.md", "is asked of it first (variable.exists, file.exists).", "is asked of it first (variable.exists for a thing, variable.defined for a variable, file.exists for a file the step names by its written name).")
+
+write("modules/variable/exists.description.md", "Ask whether the thing a variable holds or points to is there — it exists, is there, there is something at it, it is on the disk — and answer true or false: a path, a file, a folder or an address asks the disk or the server, any other value that is there is there; whether the variable itself is set or defined is variable.defined, and what it holds (nothing, empty) is a comparison\n")
+write("modules/variable/exists.examples.md", 'Step text: `check if %report% exists, write to %there%`\nFormal: `variable.exists(Name=%report%); variable.set(Name=%there%, Value=%!data%)`\n\nStep text: `if %report% is there, call Go`\nFormal: `variable.exists(Name=%report%); condition.if(Left=%!data%) { goal.call(Name="Go") }` — whether it is there is asked first; the if only reads the answer.\n')
+write("modules/variable/defined.description.md", "Ask whether a variable is there at all — it is set, is defined, was ever given, or the step calls it a variable and asks whether it exists — whatever it holds, and answer true or false; what a variable that is there holds, or has had put into it (nothing, empty), is a comparison, not this, and whether the thing it points to exists is variable.exists\n")
+write("modules/variable/defined.examples.md", 'Step text: `check if variable %x% exists, write to %there%`\nFormal: `variable.defined(Name=%x%); variable.set(Name=%there%, Value=%!data%)`\n\nStep text: `if %x% is set, call Go`\nFormal: `variable.defined(Name=%x%); condition.if(Left=%!data%) { goal.call(Name="Go") }` — whether it is there is asked first; the if only reads the answer.\n')
+
+# the decider
+p = R + "builder/llm/decider.json"
+t = open(p, encoding="utf-8").read()
+a = t.index('    "variable.exists": {')
+b = t.index("    },\n", a) + len("    },\n")
+old = t[a:b]
+new = ('    "variable.exists": {\n'
+       '      "true": "the step asks whether a thing is there — it exists, there is something at it, it is on the disk, or the opposite — in any words or language, the thing held or pointed to by a %variable%: `if %report% exists, …`, `if %report% is there`",\n'
+       '      "false": "the step asks no such thing; asking whether a variable is set or defined is variable.defined, and anything said about contents, that something was or wasn\'t written, entered, chosen or put in it, is about what it holds (true, empty, null, a value)"\n'
+       '    },\n'
+       '    "variable.defined": {\n'
+       '      "true": "the step asks about the variable itself: whether there is such a variable at all — it is set, is defined, someone ever gave it, or the opposite — in any words or language: `if %x% is set, …`, `check if variable %x% exists`",\n'
+       '      "false": "the step asks no such thing; whether the thing a %variable% points to exists or is there is variable.exists, and testing what a variable holds is not asking whether it is there; words that could mean either `not there` or `nothing in it` ask what is in it"\n'
+       '    },\n')
+open(p, "w", encoding="utf-8").write(t[:a] + new + t[b:])
+
+swap("builder/llm/templates/decider.state.template", "Whether a VARIABLE is there at all — it exists, is set, is defined, was ever given, or the opposite, in any words or language — is the same kind of fact: the variable module finds it out.",
+     "Whether the thing a %variable% holds or points to exists, or a VARIABLE is there at all (is set, is defined, was ever given), or the opposite of either, in any words or language, is the same kind of fact: the variable module finds it out.")
+print("applied")

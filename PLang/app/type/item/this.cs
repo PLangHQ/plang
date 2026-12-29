@@ -771,6 +771,13 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     public virtual System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
         => System.Threading.Tasks.Task.FromResult(IsTruthy());
 
+    /// <summary>Whether what this value is, is there, as <paramref name="context"/> may see. A value held is there,
+    /// whatever is in it; one that stands for something at a place (a path, a file, a folder) asks the place, reads
+    /// nothing of it, and answers a refusal as it is.</summary>
+    public virtual System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => System.Threading.Tasks.Task.FromResult(context.Ok<global::app.type.item.@bool.@this>(true));
+
     /// <summary>
     /// The lazy narrow: an un-narrowed value (<c>type=item, kind=json</c>) reads
     /// its raw form at first touch and re-stamps itself <c>dict</c>/<c>list</c>.

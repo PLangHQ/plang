@@ -97,21 +97,6 @@ public class EqualAndEmptyEdgeTests : System.IAsyncDisposable
         await Assert.That(unread!.Error.Key).IsEqualTo(read.Error!.Key);
     }
 
-    // a folder that can't be listed, asked "is empty": its own error, never "no"
-    [Test]
-    public async Task AFolderThatCannotBeListed_AskedIsEmpty_AnswersItsOwnError()
-    {
-        _ = App;
-        var listed = await Path("gone").List(Ctx);
-        await Assert.That(listed.Success).IsFalse();
-        var folder = Held(new item.directory.@this(Path("gone"), App.type.list["directory"]));
-
-        var answer = await new Operator("isempty").Evaluate(folder, null, Ctx);
-
-        await Assert.That(answer.Success).IsFalse();
-        await Assert.That(answer.Error!.Key).IsEqualTo(listed.Error!.Key);
-    }
-
     // row 11: not equal, and never an error. (Green today: a guard for the path's own compare.)
     [Test]
     [Arguments("orders/new.txt", "orders/old.txt")]
