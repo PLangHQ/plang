@@ -2,7 +2,7 @@
 
 An option that the step gave and that can't be read stops the step, at the moment the action reads it. No action has to check for it.
 
-**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 17). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
+**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 21). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
 
 ## How it is worked
 
@@ -55,7 +55,17 @@ if (Error is { } error) { Fail(error); return Empty; }
 if (Error is { } error) { Fail(error); return Peek(); }
 ```
 
-So the option is two overrides, `Fail` and `Given()`, and no member of its own. It can't override `Value()`: `data<T>` hides the virtual one with its own that isn't (`:798`).
+So the option is two overrides, `Fail` and `Given()`. It can't override `Value()`: `data<T>` hides the virtual one with its own that isn't (`:798`).
+
+**An empty variable.** The option holds its default, and `Value()` answers it (Ingi: "Timeout should have the default value, so .Value() should return it, obp style").
+
+1. The generated code hands the option its variable and what it falls back on, both unread. **It never calls `.Value()` to find out whether the option is empty** (Ingi: "most important").
+2. The action asks for `Timeout.Value()`, and only then is the variable read.
+3. When it holds nothing, the same read answers what the option falls back on, and that is made then, not before.
+
+What it falls back on is what the step gets when it names none, in the same order: the setting, the default frozen in the `.pr`, the `[Default]`. One that has none of them answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option is refused as today, before the action starts.
+
+It goes in the body of `data<T>.Value()` and something private in `data<T>`: no `virtual`, nothing on the surface. An option given something other than a variable costs no more than today.
 
 **Why not `data<T>` itself.** Tried: a `data<T>` is also what holds the reason when a conversion fails, and code goes on from there. About 50 C# tests went red, and http showed the secret in a url, because the line that puts `****` in its place was skipped.
 
@@ -135,7 +145,12 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 14 | 1 | an option naming a file the app has to ask the person about | the question goes out, and the answer lets the step go on, as today | C# |
 | 15 | 1 | a module's setting holds what the option's type can't read (`set %!llm.setting.temperature% = "warm"`), and the same action runs twice | both runs stop, with the same error, and no call is made. Not with an http timeout: that one ends in a C# fault today, which already answers the read's error | C# |
 
-**Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today.
+| 16 | 1 | `split %line% by %by%` with an empty `%by%` | split at the comma, as when the step names none | plang |
+| 17 | 1 | an option with a default, its variable empty: with nothing set; with a setting saved for it; with a field a schema has and that wasn't sent | the default; the setting; the default | C# |
+| 18 | 1 | `llm.query Temperature=%n%`, empty, and the same with a field that wasn't sent | the request goes out with no temperature, as on runtime2 | C# |
+| 19 | 1 | an option given a variable, and an action that never reads it | nothing was read and no default was made | C# |
+
+**Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today. 16 and 17 are red on runtime2, by reading; 18 is red on 31ef8dc6d.
 
 **Guards,** which pass today: 1, 5, 6, 8, 9, 13, 14. Each is run once against the bare type, when the option throws and nobody asks with `Given()` yet, and the report says which went red there. 9 and 13 are expected to stay green: http makes the url in a `data<T>` of its own, and `%!data%` reads a copy.
 

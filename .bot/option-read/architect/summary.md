@@ -26,7 +26,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | built (821f2103f) and read whole; null through a variable (17) waits for Ingi, then `./dev.sh full` and the codeanalyzer |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable (17, 19 to 22) is with the coder, then `./dev.sh full` and the codeanalyzer |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
@@ -52,7 +52,9 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 17 | A null read through a variable is as the step naming none: an option that may be left out reads null, one with a `[Default]` its default, a required one stops (as today, `Emission/Action/this.cs:378`). How: see 19 and 20. Run by the coder, `data<T>` against `option<T>`: `Timeout=%n%` stops in both; `Temperature=%n%`, and a field that wasn't sent, go on in the first and stop in the second | the architect, from the plan's table |
 | 18 | Part 1's C# (821f2103f) read whole by the architect: it is as planned. An option is made through an internal `data.Option<T>()`, beside `As<T>()`, since the generated line asks it with `?.`; it is not in the surface. `Parse` of a selected option reads the copy and then the slot, so the slot holds what was read. The null checks left in the files it touched go with part 2. One thing to take: `data<T>.Use` needs no `Success ?` before its read, since a failed `data` answers for itself now | the architect, 2026-12-29 |
 | 19 | An option with a default whose variable holds nothing reads as its default | Ingi, 2026-12-29: "The default" |
-| 20 | Decision 1 holds for this too: the generated code hands the option over unread and never calls `.Value()` to find out whether it is empty. The architect had suggested copying the check of required options (`PLang.Generators/Emission/Action/this.cs:386`), which does call it; that is not done. `virtual` on `data<T>.Value()`: "Probably not". How the option carries its default unread is open, and Ingi sees it before it is built | Ingi, 2026-12-29: "most important , it cannot call .Value() in the source" |
+| 20 | Decision 1 holds for this too: the generated code hands the option over unread and never calls `.Value()` to find out whether it is empty. The architect had suggested copying the check of required options (`PLang.Generators/Emission/Action/this.cs:386`), which does call it; that is not done. `virtual` on `data<T>.Value()`: "Probably not". How: 21 | Ingi, 2026-12-29: "most important , it cannot call .Value() in the source" |
+| 21 | The option holds what it falls back on, unread, and its `Value()` answers that when the variable holds nothing: the body of `data<T>.Value()` and something private in `data<T>`, with no `virtual` | Ingi, 2026-12-29: "Timeout should have the default value, so .Value() should return it, obp style" |
+| 22 | What it falls back on is the setting, then the frozen default, then the `[Default]`: the order a step that names none gets today | the architect, from 17; told Ingi 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 
