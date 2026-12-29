@@ -859,10 +859,10 @@ public class @this<T> : @this
     /// <summary>This carrier's value, handed whole to <paramref name="then"/> — or, when it didn't resolve
     /// (an unset %var%, a bad scheme) or exits the goal (an ask), this carrier itself, its error the answer;
     /// when it resolved to nothing, a ValueRequired error. Only this carrier is resolved, and one that
-    /// already failed is not asked again (a second ask would replace its first error).</summary>
+    /// already failed answers the error it holds: an option stops the step with it, any other is the answer.</summary>
     public async System.Threading.Tasks.Task<@this> Use(System.Func<T, System.Threading.Tasks.Task<@this>> then)
     {
-        var value = Success ? await Value() : default;
+        var value = await Value();
         if (!Success || Exits) return this;
         if (value is null)
             return Context.Error(new global::app.error.@this($"'{Name}' has no value", "ValueRequired", 400));
