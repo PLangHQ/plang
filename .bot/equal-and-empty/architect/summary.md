@@ -46,7 +46,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 12. **The text is kept as the step wrote it, and the `\` goes where its variables are filled in.** Taking it away at the build would leave a `.pr` that says `%apple%`, which formal and `Cover` read as a variable.
 13. **Formal keeps the `\` right before a `%` as the step has them,** neither doubled nor halved. As JSON, `\%` can't be read, and `\\%name%` becomes `\%name%`, the same as a plain `%`. So `"C:\\%name%"` says what it says today.
 14. **A file of 0 bytes is empty whatever its format,** so a `.json` of 0 bytes doesn't fail.
-15. **`is null` is taught as `is empty`.** It follows from Ingi's "the intent of that is both null and \"\"" (2026-12-24) and "say empty, never null"; he hasn't said yes to this one itself, and is told.
+15. **`is null` is taught as `is empty`.** It follows from Ingi's "the intent of that is both null and \"\"" (2026-12-24) and "say empty, never null"; he hasn't said yes to this one itself, and is told. Measured by the builder (10 first answers each): `is null` builds `==` null 10 of 10 today, and `isempty` 10 of 10 when it stands in the empty row; `is empty` stays right. It goes in after the coder's part 2A. Built goals aren't rebuilt for it.
 16. **`contains` on a path and a guid asks the letters,** as `starts with` does. Told to Ingi.
 17. **2B waits for `option-read`,** and its price is told to Ingi before all 495 goals are built.
 18. **The lighter way: one review and one merge, at the end** (Ingi, 2026-12-29: "Why not just do that in the end?"). The architect had planned a review and a merge for each part. Each part still ends with its own tests green.
@@ -77,7 +77,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 32. **`IsEmpty` stands beside `ToBooleanAsync`,** though `option-read` changes that file elsewhere. The right place is worth a small merge.
 33. **An image has an `Order` by its bytes and no `Equals`.** Its hash would change when it's read.
 34. **`item`'s own `Order` says equal for the same object, or when `Equals` says so.** That covers path, C# objects, variables and the others with only an `Equals`.
-35. **`kind` keeps its own `IsEmpty`** (it names nothing), marked `new`. A step gets a value's kind as a text, so it never meets it.
+35. **`kind` keeps its own `IsEmpty`** (it names nothing), marked `new`. A step never meets an empty one: `%x!type.kind%` answers nothing when there is no kind.
 36. **Only the places where both sides are plang values are changed here.** Those that compare a value with a C# string go to the backlog, for there is no door for it but `text.AreEqual`, which goes.
 37. **To the backlog:** a whole number past 2^53 equals the float it rounds to but has another hash; two NaN are equal in a step and not in .NET; an identity with no key doesn't equal itself in .NET.
 38. **Open, asked of Ingi:** are a table with no rows, code with no characters and an image with no bytes empty? The architect suggests yes, or a file of 0 bytes is empty until it's opened and not after.
