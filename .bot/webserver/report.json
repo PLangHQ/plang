@@ -1,0 +1,16 @@
+{
+  "branch": "webserver",
+  "sessions": [
+    {
+      "id": "c04f33e6-c67d-4a99-900d-d38c5c0b2aef",
+      "bot": "architect",
+      "timestamp_start": "2026-12-29T19:45:33Z",
+      "intent": "Plan the web server module with Ingi",
+      "before": {
+        "assumptions": "A webserver is a terminal app whose User starts it; each request is an app whose System is that User and whose User is the caller, identity optional (item-doors 317a, fast-apps 3, identity 8/20/25/135). None of the module exists on runtime2.",
+        "risk": "Stores per actor is tabled (item-doors 317a) and the backlog says a webserver can't run without it."
+      },
+      "actions": []
+    }
+  ]
+}
