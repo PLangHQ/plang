@@ -36,7 +36,7 @@
               "type": {
                 "name": "dict"
               },
-              "value": {"k":"payload","v":"test"}
+              "value": {"payload":"test"}
             }
           ],
           "default": [
@@ -230,17 +230,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "ContractMismatch"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -256,6 +249,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "ContractMismatch"
             },
             {
               "name": "Message",
