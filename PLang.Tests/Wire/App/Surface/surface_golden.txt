@@ -2058,7 +2058,6 @@ class app.type.item.null.this : app.type.item.this, app.type.item.ICreate<app.ty
   override ToString() : System.String
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
-  static IsNullValue(System.Object value) : System.Boolean
   static Shape : System.String { get; }
 
 enum app.type.item.number.NumberKind

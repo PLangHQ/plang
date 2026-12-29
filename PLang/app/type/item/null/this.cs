@@ -26,14 +26,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A null of <paramref name="type"/> — born holding the type as declared, its class with it.</summary>
     internal @this(global::app.type.@this type) : base(type) { }
 
-    /// <summary>
-    /// Is this raw value "null" in PLang's sense — a C# null reference OR the born-native
-    /// null singleton? A literal <c>set %x% = null</c> stores a C# null in Data.Value while a
-    /// json/navigated null stores this singleton; both are the same null value. Null-ness
-    /// dissolves onto the type, so callers ask here instead of writing <c>== null || is @this</c>.
-    /// </summary>
-    public static bool IsNullValue(object? value) => value is null or @this;
-
     /// <summary>The null citizen — the one value that IS null.</summary>
     public override bool IsNull => true;
 
