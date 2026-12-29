@@ -1396,3 +1396,6 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/condition/if/ContainsStops.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/crypto/hash/ADictHoldingOneStops.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/crypto/verify/TheRightPasswordOnly.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/app/callstack/Audit.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/module/llm/LlmSchema.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
