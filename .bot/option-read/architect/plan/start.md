@@ -162,7 +162,7 @@ Part 1 did five of the 19 already, since an empty option finds its setting only 
 | `output.ask` Variable | asks first | read before anyone is asked (stage 3) |
 | the channel of `output.write` and its like, read by the generated code | "Channel 'null' not found" | the read's error. An empty one is the output channel, as when the step names none |
 
-**An empty option with no setting and no default** is as one the step left out. Three stay refused with `ValueRequired`, as on runtime2, since leaving them out decides whose rights run, what is allowed or how a signature is judged: `Actor`, `permission.give` Verbs, `file.read` Signature (decision 56).
+**An empty option with no setting and no default** that an action refuses today stays refused. Two change, and are as one the step left out: `file.read` Template and `permission.give` Expires. A test keeps six refused, since leaving them out decides whose rights run, what is allowed, how a signature is judged or which way an `if` goes: `Actor`, `permission.give` Verbs, `file.read` Signature, `signing.verify` Contracts, `signing.sign` Expires, `condition.if` Operator (decision 56).
 
 **3. Read before acting.** A step that stops halfway has done half its work. Each action in the second table of `.bot/schema/coder/v1/late-options.md` reads all its options before it starts anything: `terminal.open`, `llm.query`, `output.ask`, `http.request`, `http.upload`, `http.download`, `on.error`, `on.cache`, `module.add`, `snapshot.resume`, `loop.foreach`, `list.add`.
 
