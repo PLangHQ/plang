@@ -80,9 +80,9 @@ public class IntPlainTests
         var result = await MatrixRunner.RunAsync<IntPlain>(app,
             parameters: new[] { ("count", (object?)"not-a-number") });
         // Lazy: the conversion runs at the typed value door, so the failure surfaces
-        // when the value is materialised (Data<number>.Value()) — not at dispatch.
+        // when the value is asked for — not at dispatch.
         var typed = result.Data as global::app.data.@this<global::app.type.item.number.@this>;
-        await typed!.Value();
+        await typed!.Given();
         await result.Data.IsFailure();
     }
 }

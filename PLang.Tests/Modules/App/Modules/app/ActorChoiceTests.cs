@@ -76,7 +76,7 @@ public class ActorChoiceTests
     {
         var slot = (await ChannelSet("service")).Actor!;
 
-        await Assert.That(await slot.Value()).IsNull();
+        await Assert.That((await slot.Given())!.Success).IsFalse();
         await Assert.That(slot.Error!.Message).Contains("system");
         await Assert.That(slot.Error!.Message).Contains("user");
     }
@@ -97,8 +97,7 @@ public class ActorChoiceTests
         await Ctx.Variable.Set("who", _app.actor.list.System);
         var slot = (await ChannelSet("%who%")).Actor!;
 
-        await Assert.That(await slot.Value()).IsNull();
-        await Assert.That(slot.Success).IsFalse();
+        await Assert.That((await slot.Given())!.Success).IsFalse();
     }
 
     [Test]

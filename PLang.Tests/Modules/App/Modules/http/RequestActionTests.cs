@@ -414,11 +414,10 @@ public class RequestActionTests
     }
 
     [Test]
-    public async Task Get_NullBody_NoContent()
+    public async Task Post_BodyLeftOut_NoContent()
     {
         var action = new request(Ctx) { Url = (global::app.type.item.text.@this)"https://api.example.com/ping",
             Method = (global::app.type.item.choice.@this<global::app.module.http.HttpMethod>)HttpMethod.POST,
-            Body = null,
             Unsigned = (global::app.type.item.@bool.@this)true
         };
         var result = await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);

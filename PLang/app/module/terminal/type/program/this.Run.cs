@@ -26,8 +26,9 @@ public sealed partial class @this
             if (Sandbox != null)
                 return global::app.data.@this<Text>.From(context.Error(new ActionError("A program started as administrator can't be held to permissions.", "PermissionNotEnforced", 400)));
             // Windows starts it through UAC, which passes none of these: a step that gives one is told, not ignored
-            var given = new[] { ("Input", step.Input != null), ("OnOutput", step.OnOutput != null),
-                ("OnError", step.OnError != null), ("Environment", step.Environment != null) }.Where(g => g.Item2).Select(g => g.Item1).ToList();
+            var given = new (string Name, global::app.data.@this? Option)[] { (nameof(step.Input), step.Input), (nameof(step.OnOutput), step.OnOutput),
+                (nameof(step.OnError), step.OnError), (nameof(step.Environment), step.Environment) }
+                .Where(each => each.Option is { IsInitialized: true, HasValue: true }).Select(each => each.Name).ToList();
             if (given.Count > 0)
                 return global::app.data.@this<Text>.From(context.Error(new ActionError(
                     $"A program started as administrator gets no {string.Join(", ", given)}: Windows starts it through UAC, which passes none of them, and only its exit code comes back.",
@@ -81,11 +82,18 @@ public sealed partial class @this
             // judged as the step wrote it: a secret it names goes to the program, one inside something bigger stops
             global::app.data.@this judged;
             global::app.View view;
-            try { (judged, view) = await global::app.View.Send.Judge(new global::app.data.@this("input", step.Input.Peek(), context: context), context); }
+            global::app.type.item.@this? given;
+            try
+            {
+                (judged, view) = await global::app.View.Send.Judge(new global::app.data.@this("input", step.Input.Peek(), context: context), context);
+                given = await judged.Value();
+                if (!judged.Success || judged.Exits) return global::app.data.@this<Text>.From(judged);
+                // one that holds nothing is its setting, which a start trusted by its origin takes none of
+                if (given.IsNull) given = Trusted ? null : await step.Input.Value();
+            }
             catch (global::app.error.AppException ex) { return global::app.data.@this<Text>.From(context.Error(ex.Error)); }
-            var given = await judged.Value();
             if (given is Text t) input = t.Clr<string>();
-            else
+            else if (given != null)
             {
                 using var stream = new MemoryStream();
                 var written = await Text.Encode(stream, context.Ok(given), context, view, null, CancellationToken.None);
@@ -93,8 +101,8 @@ public sealed partial class @this
                 input = Encoding.UTF8.GetString(stream.ToArray());
             }
         }
-        var onOutput = step.OnOutput == null ? null : await step.OnOutput.Value();
-        var onError = step.OnError == null ? null : await step.OnError.Value();
+        var onOutput = await step.OnOutput.Value();
+        var onError = await step.OnError.Value();
         var echo = Setting.Echo.Value;
         var max = (int)Math.Min(Setting.MaxOutputSize.ToDouble(), int.MaxValue);
 
@@ -146,11 +154,14 @@ public sealed partial class @this
     internal async Task<global::app.data.@this<process.@this>> Open(open step)
     {
         var context = asked.Context;
+        // read before the program starts: one that can't be read leaves none running with no handle to it
+        var onOutput = await step.OnOutput.Value();
+        var onError = await step.OnError.Value();
+        var screen = await step.OutputTo.Value();
+        var isBinary = (await step.Binary.Value())!.Value;
+        Pipe = (await step.Pipe.Value())!.Value;
         if (await Prepare() is { } failed) return global::app.data.@this<process.@this>.From(failed);
         Redirect();
-        var onOutput = step.OnOutput == null ? null : await step.OnOutput.Value();
-        var onError = step.OnError == null ? null : await step.OnError.Value();
-        Pipe = (await step.Pipe.Value())!.Value;
         if (Pipe && !OperatingSystem.IsLinux())
             return global::app.data.@this<process.@this>.From(context.Error(new ActionError("A program gets a pipe pair on Linux only.", "NotSupported", 400)));
 
@@ -158,8 +169,7 @@ public sealed partial class @this
         if (!started.Success) return started;
         var running = (await started.Value())!;
         // binary messages when asked — or when the output goes to a screen, which takes nothing else
-        var screen = step.OutputTo == null ? null : await step.OutputTo.Value();
-        if ((await step.Binary.Value())!.Value || screen != null) running.ReadMessages(onOutput, onError, screen, context);
+        if (isBinary || screen != null) running.ReadMessages(onOutput, onError, screen, context);
         else running.Read(onOutput, onError, context);
         return context.Ok<process.@this>(running);
     }

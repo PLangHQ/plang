@@ -30,8 +30,8 @@ public partial class give : IContext
     [Default(false)]
     public partial data.@this<global::app.type.item.@bool.@this> Always { get; init; }
 
-    // whether it has an end: one left out, or written null, is none
-    private async Task<bool> HasEnd() => Expires is { IsInitialized: true } && !(await Expires.Held()).IsNull;
+    // whether it has an end, the step's or its setting's: one that holds nothing, with no setting, is none
+    private async Task<bool> HasEnd() => await Expires.Value() is { IsNull: false };
 
     // for good and for a length of time can't both hold: the error that says so, null when one or neither is given
     private global::app.error.@this? Contradiction(bool always, bool ends) => always && ends
@@ -42,26 +42,27 @@ public partial class give : IContext
     /// step runs.</summary>
     public async Task<global::app.error.@this?> Validate()
         => Always.HasVariable || Expires is { HasVariable: true } ? null
-            : Contradiction(await Always.ToBooleanAsync(), await HasEnd());
+            : Contradiction((await Always.Value())?.IsTruthy() == true, await HasEnd());
 
     /// <summary>The path, its permission on it, signed: the Data's signature holds who gave it and until when.</summary>
     public async Task<data.@this> Start()
     {
         var ends = await HasEnd();
-        // an end that doesn't read fails the give with its own error, never read as none
-        if (Expires is { Success: false } or { Exits: true }) return Expires;
+        if (Expires is { Exits: true }) return Expires;
         // the identity, the path, the always and the verbs named are opened where the permission is born, each one given
-        // that doesn't read failing the give with its own error; Expires rides on whole to the signer. With no end, and not
-        // for good, it is for the run alone
+        // that doesn't read failing the give with its own error; an Expires that holds an end rides on whole to the signer.
+        // With no end, and not for good, it is for the run alone
+        var expires = ends ? Expires : null;
         return await Identity.Use(identity => Path.Use(path => Always.Use(async always =>
             Contradiction(always.Value, ends) is { } error ? Context.Error(error)
-            : Verbs is { IsInitialized: true } ? await Verbs.Use(named => Give(identity, path, named, run: !always.Value && !ends))
-            : await Give(identity, path, null, run: !always.Value && !ends))));
+            : Verbs is { IsInitialized: true } ? await Verbs.Use(named => Give(identity, path, named, expires, run: !always.Value && !ends))
+            : await Give(identity, path, null, expires, run: !always.Value && !ends))));
     }
 
-    // the permission for identity on path, for the verbs named (none: read), signed; for the run alone when run
+    // the permission for identity on path, for the verbs named (none: read), signed until expires (none: with no end); for
+    // the run alone when run
     private async Task<data.@this> Give(global::app.module.identity.Identity identity, global::app.type.item.path.@this path,
-        global::app.type.item.list.@this? named, bool run)
+        global::app.type.item.list.@this? named, data.@this<global::app.type.item.duration.@this>? expires, bool run)
     {
         var verbs = new HashSet<Verb>();
         foreach (var entry in named?.Items(Context) ?? [])
@@ -85,6 +86,6 @@ public partial class give : IContext
         // signed by this app's identity, in plang's store's view, where it is kept and read back: its signature
         // covers the same bytes there
         return await (await Context.App.actor.list.System.Identity(Context))
-            .Use(me => me.Sign(given, global::app.View.Store, Expires, null, Context));
+            .Use(me => me.Sign(given, global::app.View.Store, expires, null, Context));
     }
 }

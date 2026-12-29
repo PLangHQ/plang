@@ -26,9 +26,7 @@ public class ModuleAddTests
         await using var app = global::PLang.Tests.Root.App("/app").Testing();
         var context = app.actor.list.User.Context;
 
-        var add = new Add(context) { Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve("nonexistent_mylib.dll", context)),
-            Namespace = null
-        };
+        var add = new Add(context) { Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve("nonexistent_mylib.dll", context)) };
 
         var result = await add.Start();
 
@@ -110,19 +108,17 @@ public class ModuleAddTests
     }
 
     [Test]
-    public async Task Add_NullNamespace_DefaultsToBuiltInNamespace()
+    public async Task Add_NamespaceLeftOut_DefaultsToBuiltInNamespace()
     {
         var (context, app, assemblyPath) = CreateContextWithAssembly();
         await using (app)
         {
-            var add = new Add(context) { Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve(assemblyPath, context)),
-                Namespace = null
-            };
+            var add = new Add(context) { Path = context.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve(assemblyPath, context)) };
 
             var result = await add.Start();
             await result.IsSuccess();
 
-            // With null namespace, Discover defaults to App.modules
+            // With the namespace left out, Discover defaults to App.modules
             await Assert.That(app.Module("variable")["set"] != null).IsTrue();
         }
     }

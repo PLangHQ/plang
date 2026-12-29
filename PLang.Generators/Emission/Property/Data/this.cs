@@ -165,33 +165,32 @@ public sealed record @this(
 
         sb.AppendLine($"        {TypeName} {Local};");
         // The step's row, read once (null when the step doesn't hold it, so an absent row costs nothing): what the
-        // cascade below takes, and what a slot with no fallback answers when it is given but holds nothing.
-        sb.AppendLine($"        var __d{Name} = action?[\"{ParamName}\"]?.Data(context).As<{InnerType}>();");
+        // cascade below takes, and what a slot with no default answers when it is given but holds nothing. What the step
+        // or a setting gives is an option: a read of it that fails stops the step. It is never opened here: one whose
+        // variable holds nothing asks its setting and its default itself, when the action reads it.
+        sb.AppendLine($"        var __d{Name} = action[\"{ParamName}\"]?.Data(context).Option<{InnerType}>(\"{ParamName}\");");
         // A C#-composed Seed's SET value passes through untouched (no As<T> round-trip); only an
-        // UNSET slot falls to the step value → setting → [Default] cascade below.
+        // UNSET slot falls to the cascade below.
         sb.AppendLine($"        if (__seed?.{Name} is {{ IsInitialized: true }} __sv{Name}) {Local} = __sv{Name};");
         // step value → setting → frozen default (.pr) → [Default]: an explicit setting beats what
         // the build froze; a runtime change of [Default] never does. "Was it given" is presence
         // (HasValue), never truthiness: a written false or 0 is given (list.split's Empty=false stays false).
         sb.AppendLine($"        else if (__d{Name} is {{ HasValue: true }}) {Local} = __d{Name};");
-        sb.AppendLine($"        else if ({settingGet} is {{ IsInitialized: true }} __s{Name}) {Local} = __s{Name}.As<{InnerType}>();");
-        sb.AppendLine($"        else if (action?.Default[\"{ParamName}\"]?.Data(context).As<{InnerType}>() is {{ HasValue: true }} __f{Name}) {Local} = __f{Name};");
-        if (IsNullable)
-            sb.AppendLine($"        else {Local} = global::app.data.@this<{InnerType}>.Uninitialized(\"{ParamName}\", context);");
-        else if (DefaultValue != null)
+        sb.AppendLine($"        else if ({settingGet} is {{ IsInitialized: true }} __s{Name}) {Local} = __s{Name}.Option<{InnerType}>(\"{ParamName}\");");
+        sb.AppendLine($"        else if (action.Default[\"{ParamName}\"]?.Data(context).As<{InnerType}>() is {{ HasValue: true }} __f{Name}) {Local} = __f{Name};");
+        if (DefaultValue != null && !IsNullable)
             sb.AppendLine($"        else {Local} = {Defaulted("context")};");
-        else if (IsNotNull)
+        else if (IsNullable || IsNotNull)
             sb.AppendLine($"        else {Local} = global::app.data.@this<{InnerType}>.Uninitialized(\"{ParamName}\", context);");
         else
         {
             // required: one the step, the settings and the build all leave out is why the step stops
-            sb.AppendLine($"        else if (__d{Name} is null) return (null, new global::app.error.ServiceError("
-                + $"\"Required property '{ParamName}' is missing or null\", __step, \"MissingRequiredProperty\", 400));");
+            sb.AppendLine($"        else if (__d{Name} is null) return (null, action.Refusal(\"{ParamName}\")!);");
             sb.AppendLine($"        else {Local} = __d{Name};");
         }
         EmitValueRequired(sb);
         sb.AppendLine($"        if (!{Local}.Success) return (null, __PrefixActionContext({Local}.Error!, action));");
-        // [Default] also fires when the step value resolves to null (`mime: %unsetVar%`).
+        // a null C# composed the action with, or one a setting holds, is the default
         if (DefaultValue != null)
             sb.AppendLine($"        else if ({Local}.Peek() is global::app.type.item.@null.@this) {Local} = {Defaulted("context")};");
     }
@@ -218,31 +217,34 @@ public sealed record @this(
     {
         if (!IsLiteralSlot) return;
         // A template or a variable is unknown at build (judging must not resolve); an absent
-        // optional slot has nothing to judge. The typed view's own door is the verdict — a
-        // decline lands on the view (Success false, the type's reason in Error).
+        // optional slot has nothing to judge. The typed view's own door is the verdict, asked without stopping
+        // (Given), so every slot is judged: a decline lands on the view (Success false, the type's reason in Error).
         // A key of a type whose values are selected (a goal's name) is selected at run — the one it names may be
         // built later, and only the run knows its caller. Whether the slot holds one shows once it is read, through the
-        // untyped door, which selects nothing.
+        // untyped door, which selects nothing: a copy's first, which stops nothing either, then the slot's own, so the
+        // slot holds what was read.
         sb.AppendLine($"        var __judged{Name} = !{Name}.HasVariable && {Name}.Peek() is {{ IsNull: false }} and not global::app.type.item.variable.@this;");
-        sb.AppendLine($"        if (__judged{Name} && {Name}.IsSelected) await ((global::app.data.@this){Name}).Value();");
-        sb.AppendLine($"        if (__judged{Name} && (!{Name}.Success || !{Name}.IsSelected))");
+        sb.AppendLine($"        if (__judged{Name} && {Name}.IsSelected)");
         sb.AppendLine("        {");
-        sb.AppendLine($"            await {Name}.Value();");
+        sb.AppendLine($"            var __key{Name} = {Name}.Copy();");
+        sb.AppendLine($"            await __key{Name}.Value();");
+        sb.AppendLine($"            __judged{Name} = !__key{Name}.Success;");
+        sb.AppendLine($"            if (!__judged{Name}) await ((global::app.data.@this){Name}).Value();");
+        sb.AppendLine("        }");
         // A decline of a value written in another type than its slot's is a program built against an older catalog:
         // rebuild. The row judged is the one the cascade used: the step's own, else — when no setting sits above it —
         // the default the build froze. One in the slot's own type, or a setting's, is a bad value.
-        sb.AppendLine($"            if (!{Name}.Success)");
-        sb.AppendLine("            {");
-        sb.AppendLine($"                var __slot{Name} = Context.App.type.list[typeof({InnerType})];");
-        sb.AppendLine($"                var __row{Name} = __action?[\"{Name}\"] ?? (__action != null && !(await Context.Setting.Get(__action, \"{ParamName}\")).IsInitialized ? __action.Default[\"{Name}\"] : null);");
-        sb.AppendLine($"                __declined.Add(__row{Name} != null && !__row{Name}.Type.Is(__slot{Name})");
-        sb.AppendLine($"                    ? new global::app.error.@this(");
-        sb.AppendLine($"                        $\"{{__action!.Module}}.{{__action.Name}} was built when {Name} was a {{__row{Name}.Type.Name}}; it is a {{__slot{Name}.Name}} now — rebuild the goal\",");
-        sb.AppendLine($"                        \"Stale\", 400)");
-        sb.AppendLine($"                    : new global::app.error.@this(");
-        sb.AppendLine($"                        $\"property '{Name}' cannot be a {{__slot{Name}}} — {{{Name}.Error?.Message ?? \"the value was declined.\"}}\",");
-        sb.AppendLine($"                        \"PropertyValue\", 400));");
-        sb.AppendLine("            }");
+        sb.AppendLine($"        if (__judged{Name} && await {Name}.Given() is {{ Success: false }})");
+        sb.AppendLine("        {");
+        sb.AppendLine($"            var __slot{Name} = Context.App.type.list[typeof({InnerType})];");
+        sb.AppendLine($"            var __row{Name} = __action?[\"{Name}\"] ?? (__action != null && !(await Context.Setting.Get(__action, \"{ParamName}\")).IsInitialized ? __action.Default[\"{Name}\"] : null);");
+        sb.AppendLine($"            __declined.Add(__row{Name} != null && !__row{Name}.Type.Is(__slot{Name})");
+        sb.AppendLine($"                ? new global::app.error.@this(");
+        sb.AppendLine($"                    $\"{{__action!.Module}}.{{__action.Name}} was built when {Name} was a {{__row{Name}.Type.Name}}; it is a {{__slot{Name}.Name}} now — rebuild the goal\",");
+        sb.AppendLine($"                    \"Stale\", 400)");
+        sb.AppendLine($"                : new global::app.error.@this(");
+        sb.AppendLine($"                    $\"property '{Name}' cannot be a {{__slot{Name}}} — {{{Name}.Error?.Message ?? \"the value was declined.\"}}\",");
+        sb.AppendLine($"                    \"PropertyValue\", 400));");
         sb.AppendLine("        }");
     }
 
@@ -250,17 +252,14 @@ public sealed record @this(
     {
         if (!IsLiteralSlot) return;
         // A whole %variable% the store holds a value for is opened through the typed view — the
-        // run's door; a variable the store doesn't know, or holds as a typed null, is unknown.
+        // run's door, asked without stopping; a variable the store doesn't know, or holds as a typed null, is unknown.
         sb.AppendLine($"        if ({Name}.Peek() is global::app.type.item.source {{ IsVariable: true, Raw: var __ref{Name} }} __source{Name}");
         sb.AppendLine($"            && !{Name}.IsSelected");
-        sb.AppendLine($"            && await __source{Name}.Get(Context) is {{ IsInitialized: true }} __known{Name} && __known{Name}.Peek() is {{ IsNull: false }})");
-        sb.AppendLine("        {");
-        sb.AppendLine($"            await {Name}.Value();");
-        sb.AppendLine($"            if (!{Name}.Success)");
-        sb.AppendLine($"                __declined.Add(new global::app.error.@this(");
-        sb.AppendLine($"                    $\"property '{Name}' is {{__ref{Name}}} ({{__known{Name}.Type}}), which can't be a {{Context.App.type.list[typeof({InnerType})]}} — {{{Name}.Error?.Message ?? \"the value was declined.\"}}\",");
-        sb.AppendLine($"                    \"PropertyType\", 400));");
-        sb.AppendLine("        }");
+        sb.AppendLine($"            && await __source{Name}.Get(Context) is {{ IsInitialized: true }} __known{Name} && __known{Name}.Peek() is {{ IsNull: false }}");
+        sb.AppendLine($"            && await {Name}.Given() is {{ Success: false }})");
+        sb.AppendLine($"            __declined.Add(new global::app.error.@this(");
+        sb.AppendLine($"                $\"property '{Name}' is {{__ref{Name}}} ({{__known{Name}.Type}}), which can't be a {{Context.App.type.list[typeof({InnerType})]}} — {{{Name}.Error?.Message ?? \"the value was declined.\"}}\",");
+        sb.AppendLine($"                \"PropertyType\", 400));");
     }
 
     public override void EmitSnapshotEntry(StringBuilder sb)

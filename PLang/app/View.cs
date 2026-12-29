@@ -217,11 +217,36 @@ public abstract class View
     }
 
     /// <summary>An option of a step, read once, as this view takes it: the Data to use and the view to write it in. Null
-    /// when it holds nothing (null, an empty list or dict, a field a schema has that wasn't sent): as one left out. One
-    /// that can't be read, or isn't there, isn't empty: that stops the step.</summary>
+    /// when it holds nothing (an empty list or dict, or null with no setting for it): as one left out. One that can't be
+    /// read, or isn't there, isn't empty: that stops the step. One that holds null, or a field a schema has that wasn't
+    /// sent, is its action's setting for it. Whoever wrote the setting named each secret in it, so each is judged by
+    /// itself, as this view writes it.</summary>
     internal async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Option(
         global::app.data.@this given, global::app.actor.context.@this context)
     {
+        var (option, view) = await Read(given, context);
+        if (option?.Peek().IsNull == false) return (await option.ToBooleanAsync() ? option : null, view);
+        if (context.call.Current?.Action is not { } action || action.Module[action.Name]?.Property[given.Name] == null) return (null, view);
+        var (setting, _) = await Use.Read(await context.Setting.Get(action, given.Name), context);
+        return (setting != null && await setting.ToBooleanAsync() ? setting : null, this);
+    }
+
+    /// <summary>An option the step wrote a value in, for a step that takes nothing of the settings: as <see cref="Option"/>,
+    /// but one whose variable holds null is null. One the step left out, or wrote as null, may hold its setting already, so
+    /// it isn't asked here.</summary>
+    internal async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Given(
+        global::app.data.@this given, global::app.actor.context.@this context)
+    {
+        var (option, view) = await Read(given, context);
+        return (option != null && await option.ToBooleanAsync() ? option : null, view);
+    }
+
+    // What an option holds, judged and read in this view, and the view to write it in; null when its field wasn't sent.
+    private async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Read(
+        global::app.data.@this given, global::app.actor.context.@this context)
+    {
+        // a setting that was refused says why, never that there is none
+        if (given.Error is { } refused) throw new global::app.error.AppException(refused);
         // as the step wrote it, not yet the type the option is taken as: a secret by itself is no list
         var option = new global::app.data.@this(given.Name, given.Peek(), context: context);
         if (option.IsVariable)
@@ -235,9 +260,9 @@ public abstract class View
         }
         var (judged, view) = await Judge(option, context);
         var settled = await view.Settle(judged);
-        var holds = await settled.ToBooleanAsync();
+        await settled.Held();
         if (settled.Error is { } failed) throw new global::app.error.AppException(failed);
-        return (holds ? settled : null, view);
+        return (settled, view);
     }
 
     /// <summary>What <paramref name="data"/> holds as text, for a place that takes only text (a url, a header, a program's

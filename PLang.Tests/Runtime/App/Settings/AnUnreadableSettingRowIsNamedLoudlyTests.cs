@@ -178,6 +178,32 @@ public class AnUnreadableSettingRowIsNamedLoudlyTests
     private static global::app.type.item.variable.@this Variable(global::app.@this app, string text)
         => new global::app.type.item.variable.parser.@this(text, app.type.list).Whole!;
 
+    // an option that holds nothing is its setting, and a refused one is its refusal: the request never goes without it
+    [Test]
+    [Arguments("")]
+    [Arguments(", Header=%n%")]
+    public async Task AnUnreadableSettingRow_OfAnOptionLeftOutOrEmpty_StopsTheStep(string header)
+    {
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={System.IO.Path.Combine(_dir, ".data", "setting", "data.sqlite")};Pooling=False"))
+        {
+            connection.Open();
+            var write = connection.CreateCommand();
+            write.CommandText = "UPDATE \"setting.user\" SET key = 'app.module.http.request.setting'";
+            write.ExecuteNonQuery();
+        }
+        await using var app = global::PLang.Tests.Root.App(_dir);
+        var context = app.actor.list.User.Context;
+        await (await (await context.Action("variable.set(Name=%n%, Value=null)")).Start(context)).IsSuccess();
+
+        // every other option is written, so only this one asks the row
+        var result = await (await context.Action("http.request(Url=\"http://127.0.0.1:1/a\", Method=\"GET\", Body=\"a\", "
+            + "Content={\"mime\": \"text/plain\"}, Timeout=\"5s\", Unsigned=true, OnStream=output.write(Data=\"a\"), StreamAs=\"Line\", "
+            + "BaseUrl=\"http://127.0.0.1:1\", DefaultHeaders={\"a\": \"b\"}, Redirect={\"max\": 1}, MaxResponseSize=9, "
+            + $"MaxSSEBufferSize=9{header})")).Start(context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("SettingsUnreadable").Because(result.Error?.Message ?? "it went");
+    }
+
     // a whole save, and a remove, open the refused setting as a setting: each answers why
     [Test] public async Task AnUnreadableSettingRow_SavedWholeOrRemoved_IsTheRefusal()
     {

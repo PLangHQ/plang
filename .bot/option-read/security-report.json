@@ -1,0 +1,61 @@
+{
+  "analyst": "security",
+  "branch": "option-read",
+  "timestamp": "2026-12-29T13:05:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "terminal start trusted by origin",
+      "exposure": "program, arguments, folder and environment of a start an os goal makes unasked",
+      "trust_boundary": "the actor's settings, set by a user program",
+      "mitigations": ["a variable that is not an app anchor makes the start the caller's", "a setting behind an option not written makes the start asked"],
+      "gaps": ["F1"]
+    },
+    {
+      "area": "empty options reading settings",
+      "exposure": "cache key, permission flags, headers",
+      "trust_boundary": "saved and run settings",
+      "mitigations": ["same order as a step that leaves the option out", "a setting that can't be read stops the step"],
+      "gaps": ["F2, F3 (by design)"]
+    }
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "medium",
+      "category": "code-execution",
+      "vector": "An os goal step with a clean start that writes Environment=null takes the setting's environment and stays trusted",
+      "preconditions": "a shipped goal writes Environment=null with a clean start (none does today); a user program sets terminal.start.setting.environment",
+      "impact": "LD_PRELOAD in a program started unasked",
+      "affected_files": ["PLang/app/module/terminal/type/program/this.cs"],
+      "exploit_sketch": "os goal: start terminal '//bin/sh', Clean=true, Environment=null; setting environment {FROM: 'setting'}; the program sees FROM=setting",
+      "proposed_fix": "isStep = asking?.Property[\"Environment\"]?.Value is { IsNull: false } || environment.Peek() is { IsNull: false } && asking == null; add a clean row to AnOsGoalsNullOption_IsAsked_OnlyWhereASettingGivesIt",
+      "status": "fixed"
+    },
+    {
+      "id": 2,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "a saved on.cache.setting.key is one cache entry for every empty key",
+      "preconditions": "someone saved a key setting and a step's key variable is null",
+      "impact": "one user gets another's cached answer",
+      "affected_files": ["PLang/app/module/on/cache.cs"],
+      "exploit_sketch": "set %!on.cache.setting.key% = 'x'; cache key %user.id% with a null id for two users",
+      "proposed_fix": "none; decision 39",
+      "status": "accepted-risk"
+    },
+    {
+      "id": 3,
+      "severity": "low",
+      "category": "code-execution",
+      "vector": "a saved permission.give.setting.always makes a null always %flag% permanent",
+      "preconditions": "someone saved that setting",
+      "impact": "a permission for good where the step's variable said nothing",
+      "affected_files": ["PLang/app/module/permission/give.cs"],
+      "exploit_sketch": "set %!permission.give.setting.always% = true; give permission ..., always %flag% with %flag% null",
+      "proposed_fix": "none; decisions 19 and 25",
+      "status": "accepted-risk"
+    }
+  ],
+  "summary": "Pass at 2978ec510. No critical or high; F1 fixed, channel.set reviewed, F2 and F3 ruled to stand (decision 55). semgrep was not run (not installed)."
+}

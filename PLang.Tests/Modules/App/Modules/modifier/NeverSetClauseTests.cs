@@ -129,13 +129,9 @@ public class NeverSetClauseTests : NeverSetFixture
         var result = await Run("variable.set(Name=%t%, Value=\"abc\")", "timer.sleep(Duration=%t%)");
 
         await Assert.That(result.Error!.Key).IsEqualTo("DurationParseFailed").Because(Why(result));
-        // the fault is recorded on the action's frame before the refusal, and the refusal isn't changed by it
+        // the read stops the step, so the action never goes on to a C# fault
         await Assert.That(((global::app.error.@this)result.Error).list.Any()).IsFalse().Because("the refusal is answered as it is");
-        var recorded = Ctx.call.Audit.ToList();
-        var fault = recorded.FindIndex(error => error.Message.Contains("NullReference"));
-        var refusal = recorded.FindIndex(error => error.Key == "DurationParseFailed");
-        await Assert.That(fault).IsGreaterThanOrEqualTo(0).Because("the C# fault is recorded: " + string.Join(" | ", recorded.Select(e => e.Key + " " + e.Message)));
-        await Assert.That(fault).IsLessThan(refusal);
+        await Assert.That(string.Join(" | ", Ctx.call.Audit.Select(error => error.Key))).IsEqualTo("DurationParseFailed");
     }
 
     // K8: a variable holding a failed result, on a handler that ends in a C# fault: that failure, unchanged
@@ -168,16 +164,15 @@ public class NeverSetClauseTests : NeverSetFixture
         await Assert.That(result.Error!.Key).IsEqualTo("ChoiceInvalid").Because(Why(result));
     }
 
-    // K3: an action that fails in its own words while another option was refused keeps its own error
+    // K3: a loop whose Parallel can't be read stops there, and its body never runs
     [Test]
-    public async Task K3_AnActionsOwnError_StaysAsItIs()
+    public async Task K3_AnOptionThatCantBeRead_StopsTheLoopBeforeItsBody()
     {
-        // foreach goes on without a Parallel it can't read; the error is its body's own
         var result = await Run("variable.set(Name=%o%, Value=\"abc\")",
             "loop.foreach(Collection=[1], Parallel=%o%); error.throw(Message=\"boom\", Key=\"Boom\")");
 
         await Assert.That(result.Success).IsFalse();
-        await Assert.That(result.Error!.Key).IsEqualTo("Boom").Because(Why(result));
+        await Assert.That(result.Error!.Key).IsEqualTo("ParallelInvalid").Because(Why(result));
     }
 
     // K4

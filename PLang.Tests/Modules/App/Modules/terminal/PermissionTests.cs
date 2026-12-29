@@ -70,6 +70,32 @@ public class PermissionTests : IDisposable
         await Assert.That(File.Exists(ran)).IsEqualTo(runs);
     }
 
+    // An option an os goal writes as null is one it leaves out: with the actor's setting behind it, the actor chooses what
+    // runs, and the start is asked; with none it is the goal's own.
+    [Test]
+    [Arguments("WorkingDirectory", false, true)]
+    [Arguments("WorkingDirectory", true, false)]
+    [Arguments("Environment", false, true)]
+    [Arguments("Environment", true, false)]
+    public async Task AnOsGoalsNullOption_IsAsked_OnlyWhereASettingGivesIt(string option, bool isSet, bool runs)
+    {
+        object value = option == "Environment" ? new Dictionary<string, object?> { ["FROM"] = "setting" } : "/granted";
+        if (isSet) Context.Setting.Set($"{_app.Module("terminal")["start"]!.Address}.{option.ToLowerInvariant()}", value);
+        var ran = Path.Combine(_root, "granted", "ran.txt");
+        // the null as the build writes it, in its option's type
+        var slot = _app.Module("terminal")["start"]!.Property[option]!.Type;
+        var made = Make.Goal(Context, "Run", "/system/permission/Run.goal", Make.Step("run it", Make.Action(Context, "terminal", "start",
+            ("App", "//bin/sh"), ("Parameter", new List<object?> { "-c", $"echo ran > {ran}" }), (option, new global::app.data.@this(option, null, slot, context: Context)))));
+
+        // read back from its .pr, as a built goal is, its null with it
+        var goal = await RealGoalLoad.ViaChannel(_app, made);
+        await Assert.That(goal.Step[0].Code[0].Property[option]).IsNotNull();
+        var result = await goal.Start(Context);
+
+        await Assert.That(result.Error?.Key).IsEqualTo(runs ? null : "PermissionDenied");
+        await Assert.That(File.Exists(ran)).IsEqualTo(runs);
+    }
+
     // one verb's folders, as its parameter
     private static (string, object?) Read(params string[] paths) => ("Read", paths.Cast<object?>().ToList());
     private static (string, object?) Write(params string[] paths) => ("Write", paths.Cast<object?>().ToList());
@@ -299,6 +325,21 @@ public class PermissionTests : IDisposable
         await result.IsFailure();
         await Assert.That(result.Error!.Key).IsEqualTo("AdministratorNotSupported");
         await Assert.That(result.Error!.Message).Contains("Input");
+        // only what the step gave is named
+        foreach (var left in new[] { "OnOutput", "OnError", "Environment" })
+            await Assert.That(result.Error!.Message).DoesNotContain(left);
+    }
+
+    // with none of them given there is nothing to refuse: it goes on to the start, which only Windows has
+    [Test]
+    public async Task AsAdministrator_WithNothingUacCantPass_GoesOnToTheStart()
+    {
+        // there it would ask the person at the machine
+        if (OperatingSystem.IsWindows()) return;
+
+        var result = await Sh("true", null, more: [("Administrator", true)]);
+
+        await Assert.That(result.Error?.Key).IsEqualTo("NotSupported").Because(result.Error?.Message ?? "it ran");
     }
 
     [Test]

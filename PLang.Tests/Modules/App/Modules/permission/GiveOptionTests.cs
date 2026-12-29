@@ -77,6 +77,57 @@ public class GiveOptionTests
         await Assert.That(given.Signature!.Expires).IsNull();
     }
 
+    // Expires=%n% where n holds nothing is the setting's, as one left out: it has that end, and isn't for the run alone
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AnEmptyEnd_IsTheSetting(bool written)
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Setting(app);
+
+        var given = await Given(app, written ? [("Expires", "%n%")] : []);
+
+        await given.IsSuccess();
+        await Assert.That(given.Signature!.Expires).IsNotNull();
+        await Assert.That(ForTheRun(given)).IsFalse();
+    }
+
+    // and for good beside it contradicts the setting's end
+    [Test]
+    public async Task AnEmptyEnd_WithASetting_AndForGood_FailsTheGive()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await Setting(app);
+
+        await Refused(await Given(app, ("Expires", "%n%"), ("Always", true)), "AlwaysAndExpires");
+    }
+
+    // with no setting it is as left out: for the run alone, with no end
+    [Test]
+    public async Task AnEmptyEnd_WithNoSetting_IsForTheRunAlone()
+    {
+        await using var app = global::PLang.Tests.Root.App(System.IO.Path.Combine(_dir, "app"));
+        await app.actor.list.System.Context.Variable.Set("n", null);
+
+        var given = await Given(app, ("Expires", "%n%"));
+
+        await given.IsSuccess();
+        await Assert.That(given.Signature!.Expires).IsNull();
+        await Assert.That(ForTheRun(given)).IsTrue();
+    }
+
+    // %n% holding nothing, and a setting for how long a permission is good
+    private static async Task Setting(global::app.@this app)
+    {
+        var context = app.actor.list.System.Context;
+        await context.Variable.Set("n", null);
+        context.Setting.Set($"{app.Module("permission")!["give"]!.Address}.expires", "1h");
+    }
+
+    private static bool ForTheRun(global::app.data.@this given)
+        => ((global::app.module.permission.type.permission.@this)given.Properties["permission"]!).Run;
+
     // Always=%keep% where keep holds no bool: refused, never given for good
     [Test]
     public async Task AnAlwaysThatIsNoBool_FailsTheGive()

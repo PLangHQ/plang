@@ -12,8 +12,11 @@ public partial class OnCancel : IContext
 
     public async Task<data.@this> Start()
     {
+        var value = await Value.Value();
+        // a result that can't be read cancels nothing
+        if (!Value.Success) return Value;
         // a Handled answer before an event cancels it, and is its result
-        var cancelled = Data(Value == null ? null : await Value.Value());
+        var cancelled = Data(value);
         cancelled.Handled = true;
         return cancelled;
     }

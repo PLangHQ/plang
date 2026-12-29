@@ -33,7 +33,18 @@ public partial class Set : IContext
     // it replaces one of the same name.
     public async Task<data.@this> Start()
     {
-        var given = await Given();
+        var given = await Context.App.type.list["dict"].Create(new Dictionary<string, object?>
+        {
+            [nameof(Name)] = await Name.Value(),
+            [nameof(Goal)] = await Goal.Value(),
+            [nameof(Buffer)] = await Buffer.Value(),
+            [nameof(Timeout)] = await Timeout.Value(),
+            [nameof(Mime)] = await Mime.Value(),
+            [nameof(Encoding)] = await Encoding.Value(),
+            [nameof(Direction)] = await Direction.Value(),
+            [nameof(Encryption)] = await Encryption.Value(),
+            [nameof(Signing)] = await Signing.Value(),
+        }, Context);
         if (!given.Success) return given;
         return await Context.App.actor.list.Use(Actor, Context, async runs =>
         {

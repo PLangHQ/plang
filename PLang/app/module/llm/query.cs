@@ -16,7 +16,9 @@ public partial class query : IContext, IScope
     /// Answers why the schema can't be used.</summary>
     public async System.Threading.Tasks.Task<global::app.error.@this?> Scope()
     {
-        var shape = Schema is { HasVariable: true } ? Context.Ok() : await Shape();
+        // the format asked without stopping: what a %variable% holds is known only at run
+        var format = await Format.Given() is { Success: true } ? await Kind() : null;
+        var shape = Schema is { HasVariable: true } ? Context.Ok() : await Shape(format);
         if (!shape.Success) return shape.Error;
         if (shape.Peek() is global::app.type.@this type)
             await Context.Variable.Set("!data", new data.@this("!data", type.Empty(Context), type, context: Context));
@@ -97,7 +99,7 @@ public partial class query : IContext, IScope
     }
 
     /// <summary>Whether this ask streams: it names a call for each chunk.</summary>
-    internal async Task<bool> IsStreamed() => OnStream != null && await OnStream.Value() != null;
+    internal async Task<bool> IsStreamed() => await OnStream.Value() != null;
 
     /// <summary>What the answer is to be: a type that says what is in a value, as a step writes one (a schema's file,
     /// <c>{name: "dict", schema: {score: "number"}}</c>, <c>{name: "list", kind: "review.schema.json"}</c>), and the answer
@@ -106,16 +108,16 @@ public partial class query : IContext, IScope
 
     /// <summary>What <see cref="Schema"/> says: the type, each file it names read, or the free words as they were given;
     /// nothing when there is none. A file is named by the step itself, never by a variable. A type's answer is json, so one
-    /// beside another <see cref="Format"/> is refused.</summary>
-    internal async Task<data.@this> Shape()
+    /// beside another <paramref name="format"/> (<see cref="Kind"/>) is refused.</summary>
+    internal async Task<data.@this> Shape(string? format)
     {
         if (Schema == null) return Context.Ok();
         var isStep = !Schema.HasVariable;
         var written = await Schema.Held();
         if (!Schema.Success) return Schema;
-        if (!await Schema.ToBooleanAsync()) return Context.Ok();
+        if (!await written.AsBooleanAsync(Context)) return Context.Ok();
         if (!IsType(written)) return Schema;
-        if (await Kind() is { } format and not "json") return Refused(format);
+        if (format is not (null or "json")) return Refused(format);
         if (written is global::app.type.@this) return Schema;
         var types = Context.App.type.list;
         return await types.schema.Type(isStep ? written.Retype(types["type"]) : written, Context);
@@ -136,7 +138,7 @@ public partial class query : IContext, IScope
 
     /// <summary>The format the step names (json, md), in small letters however the step writes it; null for none.</summary>
     internal async Task<string?> Kind()
-        => Format != null && await Format.ToBooleanAsync() ? (await Format.Value())?.ToString().ToLowerInvariant() : null;
+        => await Format.Value() is { } format && format.IsTruthy() ? format.ToString().ToLowerInvariant() : null;
 
     private data.@this Refused(string format) => Context.Error(new global::app.error.ActionError(
         $"the answer to a schema is json, and the step asks for {format}: leave out the format, or say the schema in words", "FormatInvalid", 400));
@@ -182,9 +184,9 @@ public partial class query : IContext, IScope
     public async Task<data.@this> Build()
     {
         var format = Format is { HasVariable: false } ? await Kind() : null;
-        if (Schema is { HasVariable: false } && await Schema.ToBooleanAsync())
+        if (Schema is { HasVariable: false } && await Schema.Held() is var written && await written.AsBooleanAsync(Context))
         {
-            if (IsType(await Schema.Held())) return format is null or "json" ? Context.Ok() : Refused(format);
+            if (IsType(written)) return format is null or "json" ? Context.Ok() : Refused(format);
             if (Format is not { HasVariable: true }) format ??= "json";
         }
         return format == null ? Context.Ok() : Context.Ok(format);
