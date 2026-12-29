@@ -34,13 +34,14 @@ public partial class OnError : IContext, IClause, IAction
     /// <summary>An on.error must DO something when it takes the failure — retry, recover, or carry on.
     /// A clause with none (an empty on.error, or one that only filters) does nothing. The common mis-build
     /// is the recovery hoisted to a top-level action AFTER the clause instead of inside Recovery; refusing
-    /// the empty clause makes the retry nest it. Structural — reads presence, no words.</summary>
+    /// the empty clause makes the retry nest it. A retry or an ignore that a %variable% holds does something, and only
+    /// the run knows what; one written in the step is judged by what it says: a count of 0 or a false does
+    /// nothing.</summary>
     public async Task<global::app.error.@this?> Validate()
     {
         bool hasRecovery = await Recovery.Value() is { CountRaw: > 0 };
-        // asked without stopping: one that can't be read now (a %variable% the run sets) does nothing here
-        bool hasRetry = await RetryCount.Given() is { Success: true } && await RetryCount.Value() is { } retries && retries.ToInt32() > 0;
-        bool carriesOn = await Ignore.Given() is { Success: true } && (await Ignore.Value())?.IsTruthy() == true;
+        bool hasRetry = RetryCount.HasVariable || await RetryCount.Value() is { } retries && retries.ToInt32() > 0;
+        bool carriesOn = Ignore.HasVariable || (await Ignore.Value())?.IsTruthy() == true;
         if (!hasRecovery && !hasRetry && !carriesOn)
             return new global::app.error.@this(
                 "on.error does nothing: its recovery goes inside Recovery=[...], not as an action after it",
