@@ -96,6 +96,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 82 | A `before` event and an event on a select run at once, also in a transaction: the first can stop it, and a read isn't saved or undone. A goal that fails after the save can't undo it | the architect, from 81 |
 | 83 | A table and a column are items with moments: `%!db.table["users"].column["phone"].on.update%` | the architect |
 | 84 | PostgreSQL is the first other database, to prove that the module works on more than one. It's the last step, when everything else works | Ingi, 2026-12-29: "Just to prove that it works on multiple databases", "the last step of everything after everything is working" |
+| 85 | A database that can't give the old values still starts the event, without them. It then runs at each write to the column, since nothing says whether the value changed; the build warns | Ingi, 2026-12-29: "we would just send the event, without that information"; the second sentence is the architect's, told to Ingi |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 

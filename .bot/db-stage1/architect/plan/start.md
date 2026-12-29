@@ -254,6 +254,7 @@ end;
 ```
 
   The SQL is run in Python, not through plang: the same value gives nothing, three rows give three, an empty value is a change, and an update that is undone gives nothing. It cost some 4 µs an update, and a select first some 3, so it isn't faster for one row. It's chosen since it's one step: nobody changes the row in between, and the rows aren't looked for twice. The user's file holds nothing of it.
+- **A database that can't give the old values still starts the event, without them** (Ingi, 2026-12-29: "we would just send the event, without that information"). `!old` is then empty. It can't tell either whether the value changed, so the event on a column runs each time a step writes to it. The docs for that database say so, and the build warns when a goal there is bound to a column's update (the architect's).
 - The authorizer is asked about what a trigger does too, so plang's own has to be let through, and only that one.
 - A `before` event is handed the step's options, as before any action (`Documentation/v0.2/events.md`): which rows it would touch isn't known yet.
 - A selected column is matched with what the `.pr` says, and a step that reads every column matches them all. SQL that isn't in the `.pr` (stage 2) is matched with what the database says when it's prepared.
@@ -293,6 +294,7 @@ end;
 | E14 | C#: the file after events have run | nothing of the triggers in it |
 | E15 | C#: a program's own `create temp trigger`, and one that names plang's | refused, both |
 | E16 | C#: an event on a table or a column that isn't there | the build says so, and names the ones there are |
+| E16b | C#: the small provider of row 35, which gives no old values; an update with a new value and with the same | the goal runs both times, `!old` is empty, and the build warned |
 | E17 | an `insert` in a setup goal, with an event on that table | the goal doesn't run |
 
 E6 to E8 stand on stage 3, so they are written with it.
