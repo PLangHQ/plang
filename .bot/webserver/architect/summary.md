@@ -15,6 +15,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: files are served from `/public` | 10 | What takes its place is asked |
 | the architect's suggestion: a step of its own names the folders (`serve files from /ui, /img`) | 11 | The wording goes, the intent stays |
 | the architect's suggestion: files are served with no step, by their type | 12 | It still opens files nobody chose to serve |
+| 6, in part: the `on start` goal is handed the server as `%webserver%` | 13 | It isn't handed a variable: the server in play is known, as `%!event%` is the event in play (`event/list/this.cs:41`) and `%!screen%` the screen |
 
 ### Decisions
 
@@ -32,12 +33,13 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 10 | No `/public` folder | "I am not fan of the /public path" | Ingi |
 | 11 | The step `serve files from …` isn't written like that; what it's for is right (12) | "I am not a big fan of that step"; "the intent of serve files step is very valid" | Ingi |
 | 12 | A file is served only when the app says so. v0.1 serves every file of a type it knows, and that is bad | "currently all static Mike [mime] type files supported are more [or] less served which is bad" | Ingi |
+| 13 | In a goal the server calls, no step names the server: `add route "/", call /home/Home` and `before request, call LoadUser` mean the server that called it. A step outside one names it (`to %plang%`) | "I feel like webserver variable is not needed, it's a goal that is called from a webserver" | Ingi |
 
 ### Leaning, not settled
 
 - **One event for serving requests**, in place of v0.1's nine `on …` options (Ingi: "we would probably have one event there for serving requests"). How 8 and 9 are met (the architect's suggestion): `before request` with no path is the dynamic request's, one a route's goal answers. A static file runs nothing and makes no app (a request app costs about 2 ms and 244 KB, `Tools/Bench/record.md`), unless the event names its path: `before request to /video/* on %webserver%, call CheckAccess`. The first wording, `before each file in /video/*`, got a "Maybe" from Ingi.
 - **A static file has a route too:** `add static route "/img/*" to %webserver%`. The server answers only what has a route, a goal's or a static one; anything else is 404. A static route is added, changed and removed while the server runs, as any route (4). Goals and dot folders are never served, also inside one. Asked 2026-12-29.
-- **A request's goal reaches the server it came to** through the request, since `%plang%` is a variable of the app that started the server and a request is an app of its own. Asked 2026-12-29.
+- **13 holds for a page's goal too** (the architect's suggestion): the server that called it is the one the request came to, so an admin page writes `add route "/summer", call /page/Summer`. A page on another server names the one it means by its host: `to webserver plang.is`. With no server calling and none named, the step is refused; it never picks one, as v0.1 does (`default`, else the first). Asked 2026-12-29.
 
 ### Parked
 
