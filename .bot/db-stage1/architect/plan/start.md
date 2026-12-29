@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status, 2026-12-29: the design isn't done.** Ingi is adding events on tables and columns (decisions 70 to 73, not in this plan yet), so nothing is tested or built before that is settled. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
+**Status, 2026-12-29: the design isn't done.** Ingi is adding events on tables and columns, so nothing is tested or built until Ingi says so. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
@@ -62,6 +62,9 @@ CheckAdmin
 | `%user.id%` is empty, or holds `../7` | the step stops: never a database shared by everybody, or somebody else's |
 | `set data source users/%user.id%`, then `call X`, wherever `X` lies | `X` and all it calls are on `users/5`; back in the goal that called `AddOrder`, it's what it was |
 | `select * from orders` in a goal nobody set a data source for, and only the users' databases have `orders` | the step stops and names the data source that has it |
+| `select * from orders, write to %order%`, then `%order.product%`, `%order[2].product%` | the column in the first row, and in the third |
+| `%order!count%`, `!first`, `!last`, `!random`, `!all` | the table's own: how many rows, and so on |
+| `%order.count%` | the column called `count`; when there is none, an error that says to write `%order!count%` |
 | `select * from settings` in a goal that sets no data source, and both `data` and the users' databases have `settings` | the build warns: which one it reads is up to who calls |
 
 ## Stage 1: SQLite
@@ -88,7 +91,16 @@ CheckAdmin
 - **`Sql` holds no variable.** Each `%variable%` is a named parameter beside it, and goes to the database as a value. A variable in `Sql` is refused by the step's check. A list in `in (%ids%)` is a parameter for each.
 - **Each database is one class** under `module/db/code/`. It answers for itself: open, run, which tables and columns, and whether a piece of SQL is right. The actions never ask which database it is.
 - **The data source holds its database** (the architect's). A `[Code]` slot on the action, as `http` and `archive` have, gives the whole app its one default provider (`app.Code.Get<T>()`, `PLang.Generators/Emission/Property/Code/this.cs`), and one app may have both SQL Server and SQLite. So an action goes to its data source and hands itself on, and the data source hands it to its database, which it finds by its kind's name in the same registry at its first use.
+- **A select answers a `table`,** the type a csv is when it's read (`type/table/this.cs`), and it's **built first** in stage 1, since `select` stands on it (Ingi, 2026-12-29: "let's do it now. You can decide in which stage").
+  - **A dot is always a column, and `!` is always the table's own.** `%order.product%` is the first row's, `%order[2].product%` the third's; `!count`, `!first`, `!last`, `!random` and `!all` are the table's. A name that is no column is an error, also in a table with no rows, since a table knows its columns. For `count` and the others it says to write them with `!`. It never gives the number of rows instead: a column called `count` that is added later would then change what a program does.
+  - **It is a kind of list** (the architect's). A list step that is handed a table today makes a list of one out of it, with the whole table as its only row (`type/item/list/this.cs`, `Create`), so `first` would answer the table. As a `list` every list step takes it as it is. A step that answers some of its rows, or the same ones in another order, answers a table. The list class itself isn't changed, and a normal list keeps its dots.
+  - The same for a csv: `.count` becomes `!count`; `.rows` goes, since the table is its rows; `.headers` becomes `!column`, the first column alone and `!column.list` all of them, as `%dict!key%` is (item-doors 39). Each column is its name and its type.
+  - This replaces "a table navigates by row and then column, never `%t.name%`", which `TableTypeTests` holds. What a table writes in plang's own format stays as it is (kept-values 11, 15).
+  - `return 1` answers the row itself, a dict.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
+- **The `.pr` says which table and columns a step touches,** and how: reads, updates, inserts, deletes (Ingi, 2026-12-29). The database says it when the build checks the SQL, never the llm. Run in Python: SQLite's authorizer names them through a join, a view and a cascade too, and a column in the `where` counts as read. An insert's columns are the ones the step names, since SQLite names only the table there.
+  - A step that reads every column of a table says just that, and names none (Ingi: "If there's a star … It's just every column").
+  - It's what the build found, not something the llm fills in or is asked for. The coder shows me its shape in the `.pr` before it's built.
 - **The file:** no step can read `.data` as a file. Opened as plang's own store is (`store/sqlite/this.cs`): through the gate, a pool of its own, the folder its owner's alone. A user is deleted by deleting one folder. What two apps on one folder share is settled with the web server.
 - **In a test** it's in memory and empty, and the app's Setup has run on it. A test never touches the real file.
 
@@ -207,13 +219,51 @@ CheckAdmin
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
+## Events on tables, built right after stage 1
+
+```plang
+Start
+- after phone in users is updated, call PhoneChanged user=%!data%
+- after insert into orders, call SendReceipt order=%!data%
+- before delete from users, call CheckDelete
+- after select from salaries, call LogAccess
+
+PhoneChanged
+- send email to %user.email%, "Hi %user.name%, your number was %user!old.phone% and is now %user.phone%"
+```
+
+- **An event is bound to a table or to a column in it:** updated, inserted, deleted, selected (Ingi, 2026-12-29). The module declares them, as `window` does its own (`[Events(…)]`), so nothing is added to the core.
+- **A column is updated when its value changes** (Ingi: "only when it's updated"). A form that saves the same phone again starts nothing.
+- **The goal runs once for a step, with a table of the rows that changed,** whole rows (Ingi: "we should just send a list of all that is updated"). One row is a table of one, so `%user.name%` works as it is. When nothing changed, it doesn't run.
+- **`!old` is the row as it was** (Ingi), on the table and on each of its rows. After a delete the row is only there; after an insert it's empty.
+- **How the change is known, with no select first:** the provider's. In SQLite a temporary trigger on plang's own connection, made only when an event listens, which writes the rows into a temporary table inside the update itself:
+
+```sql
+create temp trigger phone_changed after update of phone on main.users
+when old.phone is not new.phone
+begin
+    insert into changed values (old.id, old.phone, new.phone);
+end;
+```
+
+  The SQL is run in Python, not through plang: the same value gives nothing, three rows give three, an empty value is a change, and an update that is undone gives nothing. It cost some 4 µs an update, and a select first some 3, so it isn't faster for one row. It's chosen since it's one step: nobody changes the row in between, and the rows aren't looked for twice. The user's file holds nothing of it.
+- The authorizer is asked about what a trigger does too, so plang's own has to be let through, and only that one.
+- A `before` event is handed the step's options, as before any action (`Documentation/v0.2/events.md`): which rows it would touch isn't known yet.
+- A selected column is matched with what the `.pr` says, and a step that reads every column matches them all. SQL that isn't in the `.pr` (stage 2) is matched with what the database says when it's prepared.
+- Rows that go with another (`on delete cascade`) are deleted as any others, and their event runs (the architect's).
+- An event doesn't run inside its own run, as today, so a goal that updates `phone` in `PhoneChanged` doesn't go round for ever.
+- An event says its data source as a step does. With none said it's for every data source that has the table (the architect's).
+- A setup goal's own steps start no table events (the architect's): they run in the middle of somebody else's step.
+
+**Open here:** when the goal runs inside a transaction, being asked of Ingi. How the moment is reached by path, and what the table in the database is called in C#, since `table` is the value a select answers: the architect's, before it's built. Its tests are written when that is settled, and security reads this part too.
+
 ## Stage 2: columns, and SQL from a file or a variable
 
 - `get columns in users` answers each column: its name, its plang type, whether it may be empty, whether it's the key. `get tables` the same way.
 - **SQL in a file of its own:** `query sql/report.sql, minPrice=9`, with `@minPrice` in the file. **The file is read when the step runs, so it can be changed with no new build** (Ingi, 2026-12-28: "It just changes the SQL file. That's really, really good"). The `.pr` holds the file's name, never its SQL. The build checks the file as it is then, and stops when the step gives no value for a name in it; a name added later with no value in the step is the step's error at run.
 - **SQL out of a variable,** with the tables it may touch: `query %sql%, allow users, products` (Ingi: "Yes, so we need that"). With no list the step stops, and the build warns, as `call` does in `allow-list`. The database says which tables a statement touches, never a look at its text. A file whose name is a variable needs the list too.
 - **An update from what was sent** (Ingi: "that's good"): `update users with %form% where id=%id%, name=fullName, phone`, which says its columns as an insert does.
-- A select's answer knows its columns, so `%user.nmae%` stops the build. That's what a schema does for a value today (`Documentation/v0.2/schema.md`), so a row's type should be one, and nothing new.
+- A select's answer is a table that knows its columns, so `%user.nmae%` stops the build. What a schema does for a value today (`Documentation/v0.2/schema.md`) does this for a row from `return 1`.
 
 ## Stage 3: transactions, and several databases together
 
@@ -277,6 +327,10 @@ MoveOrder
 | 10 | `where id in %ids%`, with three and with none | the three; nothing |
 | 11 | `%name%` holds `'; drop table users; --` | saved and read back as it was |
 | 12 | a number, a yes/no, a datetime, a text and an empty value in and out | each comes back as its type |
+| 12b | `orders` with a column called `count`; `%order.count%`, `%order[2].count%`, `%order!count%` | the first row's; the third's; the number of rows |
+| 12c | `%order!first%`, `!last`, `!random`, `!all`, and `%order!column.list%` | a row each; all of them; the columns, each its name and type |
+| 12d | `foreach %order%`; `first of %order%`; a sort and a filter on it | each row; the first row; a table of its rows |
+| 12e | the same as 12b and 12c on a csv file | the same |
 | 13 | `create data source users/%user.id%, setup goal UserTables` in `Setup`; two users, the same insert | each reads only its own |
 | 14 | `set data source …` at the top, then two steps, then one that names `data`, then a call to a goal in another file, which calls one more | the first two in the user's, the third in `data`, both the called goals in the user's |
 | 14b | the goal that called the one with `set data source`, in its next step | on `data` again; and on its own, when it had set one |
@@ -336,6 +390,9 @@ MoveOrder
 | 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
 | 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it, no action knows which one it is, and a SQLite data source in the same app still goes to SQLite |
+| 35b | `%order.count%` with no such column; `%order.prodct%`; both on a table with no rows | an error that says `%order!count%`; one that names the columns; the same |
+| 35c | the `.pr` of `select *`, of `select name … where phone=…`, of a join, of an update, an insert and a delete that takes other rows with it | reads every column; reads `name` and `phone`; both tables; updates the column; inserts the ones the step names; deletes from both |
+| 35d | the llm's answer that says itself which columns are touched | not taken: the database's are |
 
 Each is red before the code. The builder measures row 2's kind, 20 of each in both languages, before anything else is built on it.
 
@@ -403,7 +460,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## The locked core
 
-Nothing, as far as I can see, with one thing to look at first: whether a frame can tell what its caller had when it called (a call in parallel, a call on another actor), and keep it when the run is saved. If that needs a new member on a frame, it comes to me, and to Ingi, before it's built. The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. If a row's type can't be a schema as it is, that comes to Ingi first.
+Nothing, as far as I can see, with one thing to look at first: whether a frame can tell what its caller had when it called (a call in parallel, a call on another actor), and keep it when the run is saved. If that needs a new member on a frame, it comes to me, and to Ingi, before it's built. The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. `table` isn't among the locked value types; its write in plang's own format is, and doesn't change. That it becomes a kind of `list` may show in the surface golden, and is then pinned with decision 75. If a row's type can't be a schema as it is, that comes to Ingi first.
 
 ## Open
 

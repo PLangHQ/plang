@@ -4,7 +4,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | gone through with Ingi 2026-12-29, passed by security; the tests are next, then the code |
+| 1 SQLite | the design isn't done (Ingi, 2026-12-29), so no tests or code yet. Security passed it up to decision 69 |
+| Events on tables, after 1 | being designed with Ingi |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
 | 4 Other databases | pending; which one first is Ingi's |
@@ -81,11 +82,14 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 68 | The builder is to know who calls a goal while it builds it, in a branch of its own. The orchestrator has the message, and Ingi talks to them about it. It replaces 62; stage 1 doesn't wait for it | Ingi, 2026-12-29: "the builder needs to be more context aware when it's building"; that stage 1 doesn't wait is the architect's |
 | 69 | A sub app never has its maker's data source. An event's goal has the one of the step it ran for. A goal called on another actor is on `data` until the frames can lead back to its caller | security; the architect |
 | 70 | The `.pr` of a db step says which table and columns it reads, updates, inserts into or deletes from. A star is every column, and the `.pr` doesn't name them | Ingi, 2026-12-29: "I would love for the PR file to contain which columns are being updated or being used", "If there's a star … It's just every column". That the database says it and not the llm is the architect's, told to Ingi |
-| 71 | An event can be bound to a table or to a column in it: updated, inserted, deleted, selected | Ingi, 2026-12-29. Being designed; which stage it's in isn't settled |
+| 71 | An event can be bound to a table or to a column in it: updated, inserted, deleted, selected | Ingi, 2026-12-29. Being designed (77) |
 | 72 | A column is updated when its value changes, not when a step writes the same value again. The database compares, inside the update, with no select first: in SQLite a trigger on plang's own connection, made only when an event listens (the SQL run in Python, not through plang) | Ingi, 2026-12-29: "yes, only when it's updated"; how is the architect's, shown to Ingi |
 | 73 | The event's goal runs once for an update, with a list of the rows that changed. One row is a list of one, so `%user.name%` works on it as it is | Ingi, 2026-12-29: "we should just send a list of all that is updated" |
 | 74 | `%user!old%` is the row as it was before the change, `%user%` as it is now | Ingi, 2026-12-29: "I think that's an excellent idea. Exclamation point old is good" |
-| 75 | **Open: a select's answer is the type `table`, whose own names are read with `!`** (`%order!count%`, `!first`, `!last`, `!random`, `!all`), so a column can have any of those names. Now or later is being asked. The type is there today, for a csv (`PLang/app/type/table/this.cs`): `.rows`, `.headers` and `.count` with a dot, and no way to a column of the first row | Ingi, 2026-12-29: "maybe we can have it as a property on table … let's just note this down", "Or maybe it's a good thing to touch now" |
+| 75 | **A select's answer is the type `table`, as a csv is. A dot is always a column, and the table's own names are read with `!`** (`%order!count%`, `!first`, `!last`, `!random`, `!all`), with no way round: `%order.count%` with no such column is an error. In stage 1, and built first | Ingi, 2026-12-29: "Yes, let's do it now. You can decide in which stage you do it"; the stage is the architect's |
+| 76 | `table` is a kind of `list`, so every list step takes it; `.headers` becomes `!column`, each a name and its type, and `.rows` goes. What it writes in plang's format stays | the architect; `!column` from item-doors 39 |
+| 77 | Events on tables are a part of their own, built right after stage 1. The `.pr`'s tables and columns are in stage 1. A step that reads every column of a table says just that | the architect, told to Ingi; the last from 70 |
+| 78 | An event that names no data source is for every one that has the table; a setup goal's steps start none; rows deleted along with another start theirs; a `before` event gets the step's options | the architect |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 
@@ -121,6 +125,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | What | By | |
 |---|---|---|
+| "A table navigates by row and then column, never `%t.name%`" (the table type's own, held by `TableTypeTests`), and `.rows`, `.headers`, `.count` | 75, 76 | a dot is a column in the first row |
+| "`db.select` answers the rows" as a plain list | 75 | a table |
 | "For the goals of the same file it calls, not for other files" (10), and "the frames of the step's own file" (51) | 61 | every goal it calls |
 | "A goal reached with two is checked against both at build" (51), and the build that stops when only another data source has the table | 62 | only in a goal that says its data source; else the step stops at run |
 | Only a data source with a variable in its name has the rule about its setup goal (50) | 65 | all of them, since they all run at the first write |
