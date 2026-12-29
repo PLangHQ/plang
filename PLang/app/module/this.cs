@@ -247,19 +247,18 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         // [no-cache] — read off the attribute, its single source, not defaulted.
         var cacheable = clr.GetCustomAttribute<global::app.module.ActionAttribute>()?.Cacheable ?? true;
         var types = App.type.list;
-        // The catalog action is born with its class's properties, reflected on first read.
         _action[actionName] =
             typeof(global::app.module.IClause).IsAssignableFrom(clr)
                 ? new global::app.goal.step.action.clause.@this(types)
-                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) }
+                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr }
             : typeof(global::app.module.ILoop).IsAssignableFrom(clr)
                 ? new global::app.goal.step.action.loop.@this(types)
-                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) }
+                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr }
             : typeof(global::app.module.IKeep).IsAssignableFrom(clr)
                 ? new global::app.goal.step.action.keep.@this(types)
-                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) }
+                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr }
             : new global::app.goal.step.action.@this(types)
-                { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) };
+                { Module = this, Name = actionName, Cacheable = cacheable, Class = clr };
     }
 
     /// <summary>An event bound on a module runs for the module and for each of its actions (each http action).</summary>

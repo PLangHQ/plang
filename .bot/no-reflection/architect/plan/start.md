@@ -54,14 +54,15 @@ property.list ICodeGenerated.Property => new()
 // on the action (goal/step/action/this.cs), in place of `{ get; init; } = new()`
 public property.list Property
 {
-    get => _property ??= Resolver?.Property ?? new();
+    // born from its class: the class's options; any other: its own, what is written in it
+    get => _property ??= Class == null ? new() : Resolver?.Property ?? new();
     init => _property = value;
 }
 ```
 
 (Type names are shortened. `Resolver` is the kept handler each catalog action has already; a run makes it a moment later anyway. It's kept as `Resolver` itself is, so that many apps asking at once keep one list.)
 
-**The trap.** Today every action starts with an empty list of its own, and only the catalog's is given another. With a list that loads itself, an action made for a step and given none would answer with the catalog's options, as if the step had written them: wrong, and silent. Whoever makes a step's action gives it its own empty list. Those are `Program` (the `.pr` reader and formal's go through it; an action, a clause, a loop and a keep each have theirs) and the constructor of a composed action. The one the `.pr` reader makes for a name the module doesn't carry has no class to ask, so it's empty by itself. Test 3 walks them all.
+**The trap.** With a list that loads itself, an action made for a step could answer with the catalog's options, as if the step had written them: wrong, and silent. So the action itself says whether it asks a class. Only the module's action is born holding its `Class` (`Add` in `module/this.cs`, the one place that sets it); a step's, a composed one, and one whose name the module doesn't carry have none, and hold what is written in them. Whoever makes an action has nothing to remember, so `Program` and the composed action's constructor stay as they are. Test 3 walks them all.
 
 **Nothing is prepared.** The list is loaded at its first ask, whoever asks, never at start or when the module takes the action.
 
