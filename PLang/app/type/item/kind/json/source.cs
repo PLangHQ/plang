@@ -26,17 +26,17 @@ public class source : global::app.type.item.source
 
     // A file's characters are filled in as they are, before they are parsed, and json writes each \ as two: the \ right
     // before a % count as the text they stand for has them, and what the fill leaves of them is written as json writes
-    // it. The build's own characters are a step's, where a \ is one.
+    // it, whether they hold a variable or only a \%. The build's own characters are a step's, where a \ is one, and those
+    // off no file are what a file's were filled in to.
     private protected override global::app.type.item.text.@this? Text(global::app.actor.context.@this context)
     {
-        var text = base.Text(context);
-        if (text is null || IsBuilt) return text;
-        var characters = System.Text.RegularExpressions.Regex.Replace(text.ToString(), @"(?<!\\)(?:\\\\)+(?=%)", written =>
+        if (IsBuilt || Origin == null || IsVariable || Type.Template == null || !Characters.Contains(@"\\%")) return base.Text(context);
+        var characters = System.Text.RegularExpressions.Regex.Replace(Characters, @"(?<!\\)(?:\\\\)+(?=%)", written =>
         {
             var count = written.Length / 2;
             return new string('\\', count / 2 * 4 + count % 2);
         });
-        return new(characters, text.Type, Variable);
+        return new(characters, context.App.type.list[typeof(global::app.type.item.text.@this)].Kinded(null, Type.Template), Variable);
     }
 
     internal override global::app.type.item.@this? Parse(global::app.actor.context.@this ctx)

@@ -211,6 +211,18 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return default;
     }
 
+    /// <summary>In formal a text reads back as itself: a template is written as the step gave it, a plain one with each
+    /// <c>\</c> before a <c>%</c> as two, and its <c>%</c> as <c>\%</c> when one would open a variable.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.goal.step.action.formal.Writer writer)
+    {
+        if (Type.Template != null || !_value.Contains('%')) return Write((global::app.type.format.IWriter)writer);
+        var text = System.Text.RegularExpressions.Regex.Replace(_value, @"(?<!\\)\\+(?=%)", written => written.Value + written.Value);
+        if (new global::app.type.item.variable.parser.@this(text, writer.Context.App.type.list).Variable.Count > 0)
+            text = text.Replace("%", "\\%");
+        writer.String(text);
+        return default;
+    }
+
     /// <summary>A text holds what a step quoted by its own characters: a text <c>{"size": 10}</c> holds the step's
     /// <c>{"size": 10}</c>, never only the escaped form a writer would give it.</summary>
     internal override System.Threading.Tasks.ValueTask<bool> Holds(string quoted, global::app.actor.context.@this context)

@@ -43,12 +43,125 @@ public class PlainPercentPlaceTests : NeverSetFixture
     {
         var step = new global::app.goal.step.@this(App.type.list) { Text = @"set %x% = ""\%name% is "" + %name%" };
         var read = await new global::app.goal.step.action.formal.Reader(step, App.module)
-            .Read(@"variable.set(Name=%x%, Value=""\\%name% is %name%"")", Ctx);
+            .Read(@"variable.set(Name=%x%, Value=""\%name% is %name%"")", Ctx);
         await read.IsSuccess();
         foreach (var row in ((global::app.goal.step.action.list.@this)read.Peek()).Items(Ctx))
             step.Code.Add((global::app.goal.step.action.@this)row.Peek());
 
         await Assert.That(string.Join("\n", await step.Cover(Ctx))).IsEqualTo("");
+    }
+
+    private async Task<global::app.goal.step.@this> Step(string text, string answer)
+    {
+        var step = new global::app.goal.step.@this(App.type.list) { Text = text };
+        var read = await new global::app.goal.step.action.formal.Reader(step, App.module).Read(answer, Ctx);
+        await read.IsSuccess();
+        foreach (var row in ((global::app.goal.step.action.list.@this)read.Peek()).Items(Ctx))
+            step.Code.Add((global::app.goal.step.action.@this)row.Peek());
+        return step;
+    }
+
+    [Test]
+    [Arguments(@"set %x% = ""100\% sure""", @"""100\% sure""")]
+    [Arguments(@"set %x% = '\%apple\%'", @"""\%apple\%""")]
+    [Arguments(@"set %x% = '\%%name%\%'", @"""\%%name%\%""")]
+    [Arguments(@"set %x% = \%apple\%", @"""\%apple\%""")]
+    [Arguments(@"set %x% = ""a\nb \% c""", @"""a\nb \% c""")]
+    [Arguments(@"set %x% = ""100% sure""", @"""100% sure""")]
+    public async Task ARightAnswer_IsTaken(string text, string value)
+    {
+        var step = await Step(text, $"variable.set(Name=%x%, Value={value})");
+
+        await Assert.That(string.Join("\n", await step.Cover(Ctx))).IsEqualTo("");
+    }
+
+    [Test]
+    [Arguments(@"set %x% = ""\% off""", @"""\\% off""")]
+    [Arguments(@"set %x% = ""100\% sure""", @"""100\\% sure""")]
+    [Arguments(@"set %x% = '\%%name%\%'", @"""\\%%name%\\%""")]
+    public async Task AnAnswerThatDoublesTheBackslash_IsRefused(string text, string value)
+    {
+        var step = await Step(text, $"variable.set(Name=%x%, Value={value})");
+
+        await Assert.That(string.Join("\n", await step.Cover(Ctx))).Contains("doubles its backslashes");
+    }
+
+    // a plain text with a variable's letters that the step doesn't write is invented, as any other is
+    [Test]
+    public async Task AnInventedPlainText_IsRefused()
+    {
+        var step = await Step("write out what the shop sells", @"output.write(Data=""\%apple\%"")");
+
+        await Assert.That(string.Join("\n", await step.Cover(Ctx))).Contains("your answer writes \"%apple%\"");
+    }
+
+    // ---- a value written in formal reads back as itself ----
+
+    [Test]
+    [Arguments(@"file.read(Path=""a\%b%.txt"")")]
+    [Arguments(@"file.read(Path=""a%b%\%c%.txt"")")]
+    [Arguments(@"variable.set(Name=%x%, Value=[""\%b%"", ""%b%"", ""\% off""])")]
+    [Arguments(@"variable.set(Name=%x%, Value=[""\%b\%"", ""100% sure""])")]
+    [Arguments(@"variable.set(Name=%x%, Value={k: ""\%b\%"", ""\%key"": 1})")]
+    [Arguments(@"goal.call(Name=""Show"", Parameter=[{a: text = ""\%b\%""}, {c: text = ""\%%b%""}])")]
+    [Arguments(@"variable.set(Name=%x%, Value=""C:\\%b% \\\%c%"")")]
+    public async Task AnAction_ReadsBackAsItself(string formal)
+    {
+        var step = new global::app.goal.step.@this(App.type.list) { Text = formal };
+        var reader = new global::app.goal.step.action.formal.Reader(step, App.module);
+
+        var first = await Lines(reader, formal);
+        var second = await Lines(reader, first.Formal);
+
+        await Assert.That(second.Formal).IsEqualTo(first.Formal);
+        await Assert.That(second.Pr).IsEqualTo(first.Pr);
+    }
+
+    // the action as formal writes it, and as its .pr does
+    private async Task<(string Formal, string Pr)> Lines(global::app.goal.step.action.formal.Reader reader, string formal)
+    {
+        var read = await reader.Read(formal, Ctx);
+        await read.IsSuccess();
+        var action = ((global::app.goal.step.action.list.@this)read.Peek()).Items(Ctx).First().Peek();
+        var writer = new global::app.goal.step.action.formal.Writer(Ctx);
+        await action.Output(writer);
+        using var ms = new System.IO.MemoryStream();
+        using (var utf8 = new System.Text.Json.Utf8JsonWriter(ms))
+            await action.Output(new global::app.type.item.kind.json.Writer(utf8, global::app.View.Store, Ctx));
+        return (writer.ToString(), System.Text.Encoding.UTF8.GetString(ms.ToArray()));
+    }
+
+    [Test]
+    public async Task ABackslashThatSaysNothing_IsTheReadersError()
+    {
+        var step = new global::app.goal.step.@this(App.type.list) { Text = "x" };
+
+        var read = await new global::app.goal.step.action.formal.Reader(step, App.module).Read(@"output.write(Data=""\d"")", Ctx);
+
+        await Assert.That(read.Error!.Key).IsEqualTo("FormalInvalid");
+    }
+
+    // ---- a list ----
+
+    [Test]
+    [Arguments(@"[""\%b%"", ""%b%"", ""\% off""]", "%b%|filled|% off")]
+    [Arguments(@"[""\%b%"", ""100\% sure""]", "%b%|100% sure")]
+    [Arguments(@"[[""\%b%""], ""%b%""]", "[\"%b%\"]|filled")]
+    public async Task AList_FillsInOnlyItsVariables(string list, string rows)
+    {
+        var result = await Run("variable.set(Name=%b%, Value=\"filled\")", $"variable.set(Name=%x%, Value={list})",
+            "variable.set(Name=%a%, Value=%x[0]%)", "variable.set(Name=%c%, Value=%x[1]%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        var value = (global::app.type.item.list.@this)(await (await Ctx.Variable.Get("x")).Value())!;
+        var texts = new List<string>();
+        foreach (var row in value.Items(Ctx))
+        {
+            var writer = new global::app.type.item.text.Writer((await Ctx.Setting.Get<global::app.setting.@this>()).Culture, global::app.View.Out, Ctx);
+            await row.Output(writer);
+            texts.Add(writer.Answer(App.type.list["text"]).ToString()!);
+        }
+        await Assert.That(string.Join("|", texts)).IsEqualTo(rows);
     }
 
     [Test]

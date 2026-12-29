@@ -92,8 +92,8 @@ public sealed partial class @this
         // so the retry writes it as the step does
         var values = Values(Code.Items(), context);
         foreach (var l in Literal.Matches(Text).Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).Distinct())
-            if (l.Length > 0 && !await Held(l))
-                problems.Add(l.Contains('\\') && await Held(l.Replace("\\", "\\\\"))
+            if (l.Length > 0 && !await Said(l))
+                problems.Add(l.Contains('\\') && (answer.Contains(l.Replace("\\", "\\\\")) || await Held(l.Replace("\\", "\\\\")))
                     ? $"step {Index}: \"{l}\" is in the step, and your answer doubles its backslashes — write each escape as the step does"
                     : $"step {Index}: \"{l}\" is in the step but not in your answer: copy it exactly");
         // a path the step writes bare is one of its markers as a quoted literal is: held by one of the answer's values
@@ -118,11 +118,17 @@ public sealed partial class @this
         foreach (System.Text.RegularExpressions.Match m in Quoted.Matches(Text))
             if (await Meant(m.Value, context) is { } s) literals.Add(s);
         foreach (System.Text.RegularExpressions.Match m in Literal.Matches(Text))
-            if (m.Groups[2].Success) literals.Add(m.Groups[2].Value);
-        // A text with variables in it is judged by what stands between them, since they are checked above.
-        foreach (var text in (await Texts(Code.Items(), context)).Distinct())
-            foreach (var t in Between(text).Distinct())
+            if (m.Groups[2].Success)
+            {
+                literals.Add(m.Groups[2].Value);
+                if (await Meant(Formal(m.Groups[2].Value), context) is { } s) literals.Add(s);
+            }
+        // A text with variables in it is judged by what stands between them, since they are checked above; one that holds
+        // none is judged whole, a plain % in it as the step writes one.
+        foreach (var (text, isTemplate) in (await Texts(Code.Items(), context)).Distinct())
+            foreach (var t in (isTemplate ? Between(text) : [text]).Distinct())
                 if (t.Length > 0 && !Text.Contains(t, System.StringComparison.OrdinalIgnoreCase)
+                    && (isTemplate || !Text.Contains(t.Replace("%", "\\%"), System.StringComparison.OrdinalIgnoreCase))
                     && !literals.Any(l => l.Contains(t, System.StringComparison.OrdinalIgnoreCase)))
                     problems.Add($"step {Index}: your answer writes \"{t}\"{(t == text ? "" : $" in \"{text}\"")}, which the step doesn't — leave out what the step doesn't give");
         return problems;
@@ -140,6 +146,26 @@ public sealed partial class @this
                 at = from - 1;
             }
             yield return text[from..];
+        }
+
+        // a text as formal quotes it
+        string Formal(string text)
+        {
+            var quoted = new global::app.goal.step.action.formal.Writer(context);
+            quoted.String(text);
+            return quoted.ToString();
+        }
+
+        // Whether the answer says what the step quotes. One with a \% and no variable is held as it is meant, and is not
+        // said by an answer that doubles the \ it starts with: that text holds a \ the step's doesn't.
+        async System.Threading.Tasks.Task<bool> Said(string literal)
+        {
+            if (!literal.Contains("\\%")
+                || new global::app.type.item.variable.parser.@this(literal, context.App.type.list).Variable.Count > 0
+                || (await Meant($"\"{literal}\"", context) ?? await Meant(Formal(literal), context)) is not { } meant)
+                return await Held(literal);
+            var isDoubled = literal.StartsWith('\\') && answer.Contains("\\" + literal) && !Text.Contains("\\" + literal);
+            return !isDoubled && await Held(meant);
         }
 
         async System.Threading.Tasks.Task<bool> Held(string quoted)
@@ -213,10 +239,10 @@ public sealed partial class @this
     // Every text property value the code writes, as written (its own Store writer — a template is not
     // rendered): the actions (their clauses among them), the actions they hold (a callback, a recovery), their
     // bodies. One a step may give in other words (property.IsImplied) is left out: it is no invention.
-    private async System.Threading.Tasks.Task<List<string>> Texts(
+    private async System.Threading.Tasks.Task<List<(string Text, bool IsTemplate)>> Texts(
         IEnumerable<global::app.goal.step.action.@this> actions, global::app.actor.context.@this context)
     {
-        var texts = new List<string>();
+        var texts = new List<(string, bool)>();
         foreach (var a in actions)
         {
             texts.AddRange(await Texts(a.Action.Select(held => held.Action), context));
@@ -225,24 +251,22 @@ public sealed partial class @this
                 if (p.Type?.Name != "text" || p.Value is null || a.Module[a.Name]?.Property[p.Name] is { IsImplied: true }) continue;
                 var writer = new global::app.goal.step.action.formal.Writer(context);
                 await p.Value.Output(writer);
-                if (await Meant(writer.ToString(), context) is { } s) texts.Add(s);
+                if (await Meant(writer.ToString(), context) is { } s) texts.Add((s, p.Value.HasVariable));
             }
             foreach (var child in a.Child.Items()) texts.AddRange(await Texts(child.Code.Items(), context));
         }
         return texts;
     }
 
-    // A double-quoted literal as it means it ("{\"port\":8080}" means {"port":8080}), read by plang's own json — the way
-    // the answer's values are read; null when it is no quoted literal (a malformed escape answers so, never throws).
+    // A double-quoted literal as it means it ("{\"port\":8080}" means {"port":8080}, "50\% off" means 50% off), read by
+    // formal's reader as a set's text — the way the answer's values are read. One that holds a variable is as it was
+    // written; null when it is no quoted literal (a malformed escape answers so, never throws).
     private async System.Threading.Tasks.Task<string?> Meant(string quoted, global::app.actor.context.@this context)
     {
         if (!quoted.StartsWith('"')) return null;
-        // the value made asks its type's create moment, so the asking actor's events load: at a build that is the
-        // builder's own actor (the check context is born on it), whose events its first goal start loaded already
-        var read = await context.App.type.list.Kind("item", "json").Decode(System.Text.Encoding.UTF8.GetBytes(quoted), context);
-        // Reading the literal as the text it means is a USE: the typed ask opens the json source and
-        // parses it to its text ("BuilderChannel"). The untyped .Value() rests (the courier door), so it would
-        // hand back the source, not the text. A literal that isn't one answers a failure there.
-        return await read.Value<global::app.type.item.text.@this>() is { } text && read.Success ? text.ToString() : null;
+        var read = await new global::app.goal.step.action.formal.Reader(this, context.App.module)
+            .Read($"variable.set(Name=%x%, Value: text = {quoted})", context);
+        if (!read.Success || read.Peek() is not global::app.goal.step.action.list.@this code) return null;
+        return code.Items().First()["Value"]?.Value?.RawText;
     }
 }
