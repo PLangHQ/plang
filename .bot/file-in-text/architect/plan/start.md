@@ -2,7 +2,7 @@
 
 Three small things about a file and a folder: what they show inside a text, what a folder shows anywhere, and what `exists` asks.
 
-**Status, 2026-12-29, 20:00:** the tests are in and red (f6b4520f4), the coder's trace is read. Parts 1 and 2 and the one evaluator are being built. Part 3's shape changed after the trace (decision 6) and waits for Ingi's yes; its words are being measured.
+**Status, 2026-12-29, 19:40:** the tests are in and red (f6b4520f4), the coder's trace is read. Parts 1 and 2 and the one evaluator are being built. Part 3's shape changed after the trace (decision 6) and waits for Ingi's yes; its words are being measured.
 
 **The lighter way:** tests first, one review at the end, two hours. Security isn't needed: everything goes through the path's own permission check, as today. What `exists` answers for a refused path is decision 10.
 
