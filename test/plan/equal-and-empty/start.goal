@@ -62,3 +62,37 @@ Part2A
 Part3
 / a request to a server on this machine is answered
 - call /plan/equal-and-empty/module/http/ARequestToAServerHere
+/ a timer says how long it ran
+- call /plan/equal-and-empty/module/timer/ATimerSaysHowLongItRan
+/ ending a timer never started is an error
+- call /plan/equal-and-empty/module/timer/EndingATimerNeverStarted
+/ sleep waits at least that long
+- call /plan/equal-and-empty/module/timer/SleepWaitsAtLeastThatLong
+/ starting a program answers what it said
+- call /plan/equal-and-empty/module/terminal/StartingAProgramAnswersWhatItSaid
+/ an open program's lines call a goal
+- call /plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal
+/ what is sent reaches the program
+- call /plan/equal-and-empty/module/terminal/WhatIsSentReachesTheProgram
+/ waiting for a program gives its exit code
+- call /plan/equal-and-empty/module/terminal/WaitingForAProgramGivesItsExitCode
+/ a stopped program is over
+- call /plan/equal-and-empty/module/terminal/AStoppedProgramIsOver
+/ loaded code brings its provider
+- call /plan/equal-and-empty/module/code/LoadedCodeBringsItsProvider
+/ providers are listed by name
+- call /plan/equal-and-empty/module/code/ProvidersAreListedByName
+/ the default provider is the one set
+- call /plan/equal-and-empty/module/code/TheDefaultProviderIsTheOneSet
+/ a removed provider is gone
+- call /plan/equal-and-empty/module/code/ARemovedProviderIsGone
+/ a shipped module stays when a sub app asks to remove it
+- call /plan/equal-and-empty/module/module/AShippedModuleStaysInASubApp
+/ an opened screen has the size asked
+- call /plan/equal-and-empty/module/screen/AnOpenedScreenHasTheSizeAsked
+/ a closed screen says so
+- call /plan/equal-and-empty/module/screen/AClosedScreenSaysSo
+/ a drawn frame is counted
+- call /plan/equal-and-empty/module/screen/ADrawnFrameIsCounted
+/ input is sent to PlangOS's screen
+- call /plan/equal-and-empty/module/screen/InputIsSentToPlangOsScreen

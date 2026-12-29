@@ -1,0 +1,6 @@
+/ on Linux a screen with no frames output is a view: it keeps its picture in memory, no window
+AnOpenedScreenHasTheSizeAsked
+- open screen 'Test', size 16x8, write to %screen%
+- assert %screen.width% equals 16
+- assert %screen.height% equals 8
+- close screen %screen%

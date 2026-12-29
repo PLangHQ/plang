@@ -1,0 +1,6 @@
+ARemovedProviderIsGone
+- load code 'TestProvider.dll'
+- remove signing provider 'test-signing'
+- list signing providers, write to %providers%
+- assert %providers% does not contain "test-signing"
+- assert %providers% contains "ed25519"
