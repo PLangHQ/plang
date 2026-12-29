@@ -65,7 +65,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 
 27. **A file read with its variables filled in is written out filled in** (the coder's find, older than this branch). Fixed here, in the file's own write: `kept-values` had decided the same for a kept or a sent one, and test 6 stands on it.
 
-28. **A text writes itself in formal its own way:** an override on `text`, which the surface golden counts. The architect told Ingi that nothing new went into the core, which was wrong; it's asked of him.
+28. **A text writes itself in formal its own way:** an override on `text`, which the surface golden counts. `item` has that `Write` already, and an action overrides it too; text's own `Write` for every other format doesn't change. The architect had told Ingi that nothing new went into the core, which was wrong. Asked of him, he said: "Yes, okay, you can do this." (2026-12-29)
 29. **A `.csv` or `.html` file read with its variables filled in is not fixed here;** it goes in the backlog. It never worked: as a value it failed, and written out it came out unfilled with no word. Since decision 27 it stops with its error when it holds a `%`. The coder built a fix that read what the text is filled in to as the type reads its own characters; dict and path can't take that, so it came out again (89615154d, cb891da27).
 30. **Formal's reader asks the text how many `\` are left before a `%`,** in place of halving them itself. The other places can't ask each other without a new member, and stay.
 

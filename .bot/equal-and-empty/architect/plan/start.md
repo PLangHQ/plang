@@ -197,7 +197,7 @@ One test at least for each action that can run without a screen or the network, 
 | Change | Ingi |
 |---|---|
 | the parser: `\%` opens no variable, and closes none | yes, for "`\%` for all of plang" |
-| `text` writes itself in formal its own way (an override of `Write` for formal's writer; nothing new is called) | **open, asked 2026-12-29.** Built, not pinned before his yes |
+| `text` writes itself in formal its own way (an override of `Write` for formal's writer; nothing new is called) | yes, Ingi 2026-12-29 (decision 28) |
 | `IsEmpty` on `data` and on `item`, with the types that override it | 2026-12-29: "The data class itself should actually be able to answer this", "each type should know how to actually answer that question", "The table looks right" |
 | `AreEqual` goes, from 12 types | yes, 2026-12-29 |
 | `path` and `image` override what compares them | yes, 2026-12-29 |
