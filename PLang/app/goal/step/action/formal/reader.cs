@@ -559,7 +559,7 @@ public sealed class Reader
             var text = new global::app.type.item.text.@this(characters!, _context.App.type.list[typeof(global::app.type.item.text.@this)]
                 .Kinded(null, new global::app.type.item.template.kind.plang.@this()), []);
             var value = await text.Value(new global::app.data.@this("", text, context: _context));
-            literal.Plain = $"\"{System.Text.Json.JsonEncodedText.Encode(value.ToString()!, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
+            literal.Plain = $"\"{System.Text.Json.JsonEncodedText.Encode(await value.Letters(_context),System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
             return literal;
         }
 
