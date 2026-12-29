@@ -11,7 +11,15 @@ The plan is `plan/start.md`. It says only what holds now.
 | 10: the option overrides `Value()` | 13 | it can't: `data<T>` hides the virtual `Value()` with one that isn't. A failed `data` goes through `Fail` again instead |
 | 21: the option holds what it falls back on, unread | 25 | it is handed nothing; it finds the setting and the default itself, when it is read |
 | 22: the setting, the frozen default, the `[Default]` | 25 | the order stands; a frozen default can't stand beside an option the step wrote |
-| 23: a private field holds what the option falls back on | 26 | the private field holds the option's action instead |
+| 23: a private field holds what the option falls back on | 26, then 30 | there is no private field |
+| 25: `context.call.Current.Action` isn't used | 30 | it is where the option gets its action. The rest of 25 stands |
+| 26: the option knows its action from birth, by a private reference in `data<T>` | 30 | it asks its context for the action running |
+
+## 2026-12-29: how an empty option finds its action, settled with Ingi
+
+Ingi went over it with the architect after the stop. The option asks its context for the action running, so the private reference he objected to goes. That left a clause's options, since `on.error` runs in the call of the action it wraps. Ingi: "on error should know itself". A clause gets a call of its own, `call.clause`, on this same branch. He said to start again: "let's start this".
+
+All of it is from reading; nothing has been run yet.
 
 ## 2026-12-28: the coder's question on part 1, answered
 
@@ -29,7 +37,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable (17, 19, 20, 24 to 27) is built (66cec5b05) and its runtime code read, the 8 plang tests pass (533cbe52a). Left: Ingi's answer on 26, then `./dev.sh full` and the codeanalyzer |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). Left: 29 to 32, test 21 built, the architect's reading, then `./dev.sh full` and the codeanalyzer |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
@@ -61,10 +69,14 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 23 | What the option falls back on is held in one private field in `data<T>`, 8 bytes on every one, as Ingi was shown it. The coder proposed a `private protected virtual` instead, which costs a literal nothing; it is still a `virtual` in the locked core, so it isn't taken without his yes. The architect's own limit, that a literal costs what it does today, is taken back | the architect, 2026-12-29 |
 | 24 | A required option without `[IsNotNull]` whose variable is empty stops with the refusal a step naming none gets | the coder's proposal, ruled by the architect, 2026-12-29 |
 | 25 | The option finds what it falls back on itself, when it is read: its value; with none, the setting, through its own context; with no setting, the default. Nothing is handed to it, and `context.call.Current.Action` isn't used | Ingi, 2026-12-29: "Data has context, context had access to everything", and "you don't need to access context.call.Current.Action, data contains the value already or not the value, if no value the setting" |
-| 26 | The option knows its action from birth, one private reference in `data<T>`, since a setting's path has the action in it. `Resolve` makes the option from that action, so a clause's option asks its own | the architect, 2026-12-29. **Open: Ingi objects to the private reference ("that private variable he just added that I objected to"). Nothing is built on it, and the coder is stopped on his word, until he has said how `Value()` gets the action** |
+| 26 | The option knows its action from birth, one private reference in `data<T>`, since a setting's path has the action in it. `Resolve` makes the option from that action, so a clause's option asks its own | the architect, 2026-12-29, without Ingi's yes. He objected ("that private variable he just added that I objected to"). Replaced by 30 |
 | 27 | The option's action isn't kept as its `Parent`, which the architect had suggested to Ingi: `Parent` means what a data was read from, so a member read off an action would look like that action's option. It would also cost a data for the action at each run | the architect and the coder, both by reading, 2026-12-29 |
 | 29 | A setting is called `Setting` everywhere and a default `Default`; no new word for either. `action.Option` and `action.Fallback` (66cec5b05) go. `Value()` reads as the three steps: its value; none, `Context.Setting.Get(action, Name)`; none, the default | Ingi, 2026-12-29: "it is called Setting", and "Do I have value -> no, ok, let's get it from setting, hey setting class this is the action running it is enough to find the key -> no setting, use default" |
 | 28 | An option that is empty finds its setting only through `Value()`, so the reads that go another way change in part 2 | the architect, from the coder's count, 2026-12-29 |
+| 30 | `Value()` gets the action from `Context.call.Current.Action`, the action running. No private reference in `data<T>` | Ingi, 2026-12-29: "Ah, yes, he can get the action from that location" |
+| 31 | A clause (`on.error`, `on.cache`, `on.timeout`) runs in a call of its own, `call.clause`, under the call of the action it wraps. So the action running is the clause while it reads its options, and 30 holds for it with no special case | Ingi, 2026-12-29: "on error should know itself", and "Yes, call.clause is good" |
+| 32 | 31 is done on this branch, with 30, not in one of its own as the architect suggested | Ingi, 2026-12-29: "Can't you just do it on the same branch as this all at once?" |
+| 33 | `call.clause` has nothing left to run when a saved run goes on, its goal and step are its caller's, and a retry runs in the wrapped action's call, not in the clause's | the architect, by reading, 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 

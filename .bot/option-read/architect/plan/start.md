@@ -2,7 +2,7 @@
 
 An option that the step gave and that can't be read stops the step, at the moment the action reads it. No action has to check for it.
 
-**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 21). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
+**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 21). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). On 2026-12-29 he settled how an empty option finds its action, and that a clause gets a call of its own on this same branch (decisions 30 to 32). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
 
 ## How it is worked
 
@@ -34,6 +34,7 @@ It was fixed one action at a time on `cleanup-errors`, `never-set` and `schema`,
 | the same, `timer` is "work" | "work" |
 | `call Report in parallel=%p%`, `%p%` is "banana" | the step stops: "banana" is no bool |
 | `on error status=%s%, …`, `%s%` can't be read | the step's own error stands, and why the clause couldn't be read is in its list |
+| `throw error "x", on error status=%s%, call Handle`, `%s%` holds nothing | as today: the filter matches nothing, so the error stands. It never takes `throw`'s own status |
 | `if variable %user.timer% exists`, `set default %user.timer% to "work"` | as today: they ask, so nothing stops |
 
 ## How it works
@@ -61,18 +62,42 @@ So the option is two overrides, `Fail` and `Given()`. It can't override `Value()
 
 1. The generated code makes the option over its variable, unread, as today. **It never calls `.Value()` to find out whether the option is empty** (Ingi: "most important").
 2. The action asks for `Timeout.Value()`, and only then is the variable read.
-3. When it holds nothing, the same read asks the setting, through the option's own context: `Context.Setting.Get(action, Name)`, the call `Resolve` makes today.
-4. With no setting, it is the action's own default for that option: `Property[Name].Default` of the catalog's action, made through the property's type.
+3. When it holds nothing, the same read asks the setting, through the option's own context: `Context.Setting.Get(action, Name)`, the call `Resolve` makes today. `action` is the one running, `Context.call.Current.Action`.
+4. With no setting, it is that action's own default for the option: `Property[Name].Default` of the catalog's action, made through the property's type.
 
 This is what `%!http.request.setting.timeout%` answers already (`PLang/app/type/item/setting/action/this.cs`, `Next`). A default frozen in the `.pr` can't stand beside an option the step wrote (`Unfrozen` in `goal/step/action/this.Build.cs`); it matters only for an option a setting gave.
 
 `Value()` reads as those three steps, and in their own words: a setting is `Setting`, a default is `Default`, never a new name for either (Ingi: "it is called Setting").
 
-**Whose option it is.** A setting's path has the action in it (`http.request.setting.timeout`), so the option knows its action. `Resolve` makes the option from that action, and that is where it learns it. It is never found through `context.call.Current.Action`: for a clause (`on.cache`'s `Sliding`, `on.error`'s `Ignore`) that is the action the clause follows, not the clause.
+**Whose option it is.** A setting's path has the action in it (`http.request.setting.timeout`), and the action is the one running: `Context.call.Current.Action` (Ingi: "he can get the action from that location"). The option holds no reference to it. An action that has no option of that name has neither a setting nor a default for it, so any other empty `data<T>` read while it runs answers nothing, as today. `Setting.Get` is asked only for a name the action has, since it keeps an answer for each name it is asked.
+
+An option nobody gave answers nothing at once, as today: `Resolve` has already asked its setting and its default.
+
+A frame that only binds names (a loop's item, a tool's arguments) has no action. An option read under one finds no setting, so an action reads its options before it pushes such a frame. The coder counts the reads that don't.
 
 One that has neither setting nor default answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option marked `[IsNotNull]` is refused as today, before the action starts. One without the mark (`list.split`'s `Value`) falls back on the refusal a step naming none gets, "Required property 'value' is missing or null", and stops with it.
 
-It goes in the body of `data<T>.Value()`, with the action as one private reference in `data<T>`, set only on an option: no `virtual`, nothing on the surface. The reference costs every `data<T>` 8 bytes.
+It goes in the body of `data<T>.Value()`: no `virtual`, no private field, nothing on the surface.
+
+**The call of a clause.** `on.error`, `on.cache` and `on.timeout` are actions that wrap the action before them. Today they run in that action's call, so the call says `http.request` is running while `on.error` reads its options. Each gets a call of its own, so the call says what is running (Ingi: "on error should know itself"):
+
+```csharp
+Context.call.Current.Action          // on.error
+Context.call.Current.Caller.Action   // http.request, the one it wraps
+```
+
+Then `Ignore` finds `on.error` as `Timeout` finds `http.request`: one rule, no special case.
+
+| Where | What |
+|---|---|
+| `PLang/app/call/clause/this.cs`, NEW | a kind of call beside `call.goal`, `call.step` and `call.action`. Its goal and step are its caller's, as a binding's are, so what runs in a recovery stands in the same step as today, and a saved run reads back. Its `Rest` is nothing, the base's: a clause can't use `call.action`, whose rest is the rest of the step, or a resumed run would run it twice. Its `Action` shows in a trace and isn't kept in a snapshot, as `call.composed`'s |
+| `PLang/app/goal/step/action/clause/this.cs` | overrides `Frame`, the door `composed` already overrides, and pushes it. The door it asks on the call list is internal |
+| `Answer` in `PLang/app/event/clause/this.cs` | runs the clause inside its call: `Bind`, `Missing` and `_fire`. The push is inside the `try`: at the depth limit it throws, and `Answer` answers that error. `Start` still records on the wrapped action's call |
+| `PLang/app/module/on/error.cs` | the call it marks `Handled` is the wrapped action's, `Current.Caller` |
+| `Retry` in the same file | each attempt runs in the wrapped action's call, not in the clause's (`call.Stand` does that for one flow): the action's options find the action again, and what the attempt records lands where it does today |
+| `PLang/app/module/on/cache.cs`, `on/timeout.cs` | the lookup and the deadline are kept on the wrapped action's call, `Current.Caller`, from the clause's run before to its run after |
+
+By reading, an error a clause makes (`on.timeout`'s) still gets the wrapped action's call, since the call is set where the error is recorded (`error.At`). So its callback runs the action again, as today. Test 25 guards it.
 
 **Why not `data<T>` itself.** Tried: a `data<T>` is also what holds the reason when a conversion fails, and code goes on from there. About 50 C# tests went red, and http showed the secret in a url, because the line that puts `****` in its place was skipped.
 
@@ -84,6 +109,7 @@ It goes in the body of `data<T>.Value()`, with the action as one private referen
 |---|---|
 | `data.option<T>`, public, since a module in its own DLL has options too | yes, 2026-12-26: "Yes on . option" |
 | `virtual` on `data.Fail` | the type can't work without it. Shown to him with the code; named here so the re-pin says it |
+| `call.clause`, the call of `on.error`, `on.cache` and `on.timeout` | yes, 2026-12-29: "Yes, call.clause is good" |
 
 Nothing else on the surface. `Given()` is virtual today, so overriding it adds nothing, and the lines in `Value()` and `Held()` are inside their bodies. If more is needed on `data`, the coder stops and asks with a `question` verdict. The surface golden is re-pinned with this table as its reason.
 
@@ -98,7 +124,7 @@ Nothing else on the surface. `Given()` is virtual today, so overriding it adds n
 | the generated `Check` and `Parse` | they gather every problem, so they ask with `Given()`. "Rebuild the goal" (`Stale`) is still what an old `.pr` answers, and a kept step is still opened again |
 | `Parse` of an option whose value is selected (a goal by its name) | it opens the option through the untyped door, so that nothing is selected (`EmitParse` in the generator). `Given()` would select, so that read is asked of the option's `Copy()`, a plain `data`, which is quiet |
 | an action's own `Validate`, `Build` and `Scope` (the build's walk) | the same as `Check`. By reading, these may hold a variable the build doesn't know: `on.error` Recovery, RetryCount, Ignore; `goal.call` Parameter (`call X name=%name%`); `file.read` Type; and in `Scope`, `variable.set` Type and Default, `llm.query` Format, `loop.foreach` Item. The coder counts once more |
-| a clause's options (`on.timeout`, `on.cache`, `on.error`'s filters) | the step's own `on error` still takes a refused clause. When the action has failed, the clause's trouble is one more error in that failure's list, as a missing variable is today. Both end the same way, so they end in one place: `Answer` in `PLang/app/event/clause/this.cs` |
+| a clause's options (`on.timeout`, `on.cache`, `on.error`'s filters) | the step's own `on error` still takes a refused clause. When the action has failed, the clause's trouble is one more error in that failure's list, as a missing variable is today. Both end the same way, so they end in one place: `Answer` in `PLang/app/event/clause/this.cs`. A clause runs in a call of its own (above) |
 | `on.cache`'s key | it still says in its own words that the key can't be read, with the reason in its list |
 | `%!data%` in a `before` event | one option that can't be read holds why, and the others are read as today. By reading, nothing has to change there: each option is settled, which reads a copy. Test 13 guards it |
 
@@ -130,6 +156,7 @@ Part 1 did five of the 19 already, since an empty option finds its setting only 
 
 - Each check of an option's `Success` after its read: `archive` (6), `http` (2), `llm.query`, `output.ask`, `variable.set`, `setting.save`, `setting.remove`, and any other the count finds.
 - `Name == null ? … :` for an option, in every file the branch touches. An option is never null.
+- From 66cec5b05: `action.Option`, `action.Fallback`, the private action in `data<T>` with its constructor, and the action handed to `data.Option<T>()`. The two limits it moved in `SchemaStaysTests` go back.
 - `Refusal(given)` in the action's dispatch, which looks for an unreadable option after a C# fault, if nothing reaches it any more.
 
 ## Tests
@@ -159,13 +186,22 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 18 | 1 | `llm.query Temperature=%n%`, empty, and the same with a field that wasn't sent | the request goes out with no temperature, as on runtime2 | C# |
 | 19 | 1 | an option given a variable, and an action that never reads it | nothing was read and no default was made | C# |
 | 20 | 1 | a clause's option with a default (`on.error`'s `Ignore`, `on.cache`'s `Sliding`), its variable empty, on an action that has a setting saved for an option of the same name | the clause's own setting or default, never the other action's | C# |
+| 21 | 1 | `throw error "x", on error status=%s%, call Handle`, with an empty `%s%` | `Handle` doesn't run and the error stands | plang |
+| 22 | 1 | while a clause runs | `call.Current.Action` is the clause, its caller's `Action` the one it wraps; after it, the wrapped action's call is current again | C# |
+| 23 | 1 | an action's option whose variable is empty, read again in a retry | the action's own setting or default, never `on.error`'s | C# |
+| 24 | 1 | a run that is saved inside a recovery (an ask in the goal `on error` calls), and goes on | the rest of the step runs once, and the next step runs | C# |
+| 25 | 1 | the callback of an `on.timeout` error, resumed | the action runs again, as today | C# |
 
-**Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today. 16 and 17 are red on runtime2, by reading; 18 is red on 31ef8dc6d.
+**Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today. 16 and 17 are red on runtime2, by reading; 18 is red on 31ef8dc6d. 22 is red until the clause has its call. 20 and 21 are red with `call.Current.Action` and no call for the clause; 23 is red when a retry runs in the clause's call.
 
-**Guards,** which pass today: 1, 5, 6, 8, 9, 13, 14. Each is run once against the bare type, when the option throws and nobody asks with `Given()` yet, and the report says which went red there. 9 and 13 are expected to stay green: http makes the url in a `data<T>` of its own, and `%!data%` reads a copy.
+**Guards on the clause's call:** 24 and 25 pass today, by reading. 24 is seen red once with `call.action` in place of `call.clause`.
+
+**Guards on the type,** which pass today: 1, 5, 6, 8, 9, 13, 14. Each is run once against the bare type, when the option throws and nobody asks with `Given()` yet, and the report says which went red there. 9 and 13 are expected to stay green: http makes the url in a `data<T>` of its own, and `%!data%` reads a copy.
 
 Row 10 keeps the fault from coming back. Row 12 is what the trial couldn't answer: `PLang/app/this.cs` catches only some C# errors at the app's start.
 
 ## Cost
 
-A step that works throws nothing. The one that fails by the throw took 7.8 KB in the trial, beside 15.6 KB for one that goes on and fails later. A loop where every row fails is no reason against it (Ingi: "some just program badly, we can never prevent that"). A step that works allocates what it does today, and 8 bytes for each typed `data` it makes (the option's action): the option is made in place of the typed face, not beside it. A byte pin says so.
+A step that works throws nothing. The one that fails by the throw took 7.8 KB in the trial, beside 15.6 KB for one that goes on and fails later. A loop where every row fails is no reason against it (Ingi: "some just program badly, we can never prevent that"). A step that works, with no clause, allocates what it does today: the option is made in place of the typed face, not beside it, and `data<T>` has no new field. A byte pin says so.
+
+A clause costs one call each time it runs: `on.cache` and `on.timeout` before and after each attempt, `on.error` when the action fails. The coder measures it and says the number.

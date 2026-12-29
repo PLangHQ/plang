@@ -244,6 +244,47 @@
         "health": "C# 1 red of 11509, in the baseline; plang tests not run on this commit",
         "notes": ".bot/option-read/coder/v1/result.md"
       }
+    },
+    {
+      "id": "9a4e6c18-2b7f-4d05-8c3a-51f0e7b2d946",
+      "bot": "architect",
+      "timestamp_start": "2026-12-29T01:30:00Z",
+      "timestamp_end": "2026-12-29T10:50:00Z",
+      "intent": "Settle with Ingi how an empty option finds its setting and default, and send it to the coder.",
+      "before": {
+        "assumptions": "an option needs to be told its action",
+        "risk": "every action's options go through data<T>.Value(), in the locked core"
+      },
+      "plan": ".bot/option-read/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/option-read/architect/plan/start.md",
+            ".bot/option-read/architect/summary.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "decisions 25 to 33. Ingi objected to a private reference in data<T>; the option asks its context for the action running, and a clause gets a call of its own, call.clause (his yes to the core addition). By reading only"
+        },
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/module/on",
+            "PLang/app/call"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "read 66cec5b05's runtime code, and what reads the current call while a clause runs"
+        }
+      ],
+      "after": {
+        "status": "settled, sent to the coder",
+        "health": "nothing built or run by the architect",
+        "notes": "timestamp_start is approximate. All work stood still from Ingi's stop until he said to start on 2026-12-29"
+      }
     }
   ]
 }
