@@ -1,0 +1,21 @@
+{
+  "branch": "file-in-text",
+  "sessions": [
+    {
+      "id": "4455c9b1-7964-4709-947d-c322edd3e3fb",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T19:30:00Z",
+      "timestamp_end": "2026-12-29T19:37:36Z",
+      "intent": "Write file-in-text's tests before the code: 14 plang tests and the ten C# rows.",
+      "before": { "assumptions": "Part 3's C# tests might not compile before Exists is there.", "risk": "low" },
+      "plan": ".bot/file-in-text/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang.Tests/Types/App/FileInTextTests", "PLang.Tests/Modules/App/Modules/file/FileInTextTests.cs", "PLang.Tests/Modules/App/Modules/schema/SchemaExistsTests.cs"], "type": "create", "category": "test", "context": "Part 3 asks through the operator and formal, so nothing is held back." },
+        { "paths": ["PLang.Tests/Runtime/App/CompareRedesign/Stage3_PathDemolitionTests.cs", "test/module/file/list/Cut3.test.goal"], "type": "modify", "category": "test", "context": "A folder's claim turned around: its path, never names or contents." },
+        { "paths": ["PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs"], "type": "modify", "category": "test", "context": "Its types and values are internal, so one list serves both." },
+        { "paths": ["test/plan/file-in-text"], "type": "create", "category": "test", "context": "14 plang tests and start.goal; unbuilt." }
+      ],
+      "after": { "status": "tests pushed", "health": "C# red for their reasons; plang tests not built or run" }
+    }
+  ]
+}
