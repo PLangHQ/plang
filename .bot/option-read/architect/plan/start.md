@@ -2,7 +2,7 @@
 
 An option that the step gave and that can't be read stops the step, at the moment the action reads it. No action has to check for it.
 
-**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 14). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
+**Status:** ready to build, 2026-12-28, on runtime2 d26355f4e. Corrected the same day on planghost after a reading against the code (decisions 11 to 17). Ingi said yes to the branch on 2026-12-26, and to building it on planghost on 2026-12-28 ("sure on the option-read"). The trial behind it: `.bot/schema/codeanalyzer/v15/trial-read-throws.md`. The places below were found again by reading runtime2 on 2026-12-28. The coder counts once more before changing them.
 
 ## How it is worked
 
@@ -30,7 +30,7 @@ It was fixed one action at a time on `cleanup-errors`, `never-set` and `schema`,
 | Step | What happens |
 |---|---|
 | `start timer %user.timer%`, `%user%` has no `timer`, and no schema says it may | the step stops with the variable's error |
-| the same, `timer` is there and empty, or a schema has it and it wasn't sent | "default", as when the step names none |
+| the same, `timer` is there and holds nothing (null), or a schema has it and it wasn't sent | "default", as when the step names none. A `""` is a text, and names the timer `""` as today |
 | the same, `timer` is "work" | "work" |
 | `call Report in parallel=%p%`, `%p%` is "banana" | the step stops: "banana" is no bool |
 | `on error status=%s%, …`, `%s%` can't be read | the step's own error stands, and why the clause couldn't be read is in its list |
@@ -70,7 +70,7 @@ So the option is two overrides, `Fail` and `Given()`, and no member of its own. 
 
 Nothing else on the surface. `Given()` is virtual today, so overriding it adds nothing, and the lines in `Value()` and `Held()` are inside their bodies. If more is needed on `data`, the coder stops and asks with a `question` verdict. The surface golden is re-pinned with this table as its reason.
 
-**The name.** `goal/step/action/option.cs` is an internal class called `option` that holds all the options of one run (`%!data%` in a `before` event). With `data.option<T>` beside it, one name would mean two things. It holds many, so it becomes `option.list` (`goal/step/action/option/list/this.cs`), as every collection is named. Nothing outside the core sees it.
+**The name.** `goal/step/action/option.cs`, the internal class that holds all the options of one run (`%!data%` in a `before` event), stays as it is. As `option.list` it would be a folder's `@this`, and every one of those is a type of the app: it came into the core's surface and among the types the decider sends to the LLM (the coder's run, decision 15).
 
 ## The stages
 

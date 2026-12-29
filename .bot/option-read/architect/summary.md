@@ -7,6 +7,7 @@ The plan is `plan/start.md`. It says only what holds now.
 | Replaced | By | What changed |
 |---|---|---|
 | 8: overriding `Given()` is the one place | 13 | an option that has failed stops every read of it, not only the first |
+| 9: the class of one run's options becomes `option.list` | 15 | it stays `option` |
 | 10: the option overrides `Value()` | 13 | it can't: `data<T>` hides the virtual `Value()` with one that isn't. A failed `data` goes through `Fail` again instead |
 
 ## 2026-12-28: the coder's question on part 1, answered
@@ -46,6 +47,9 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 12 | A test of what stays as today is a guard. It is seen red against the bare type, not against runtime2 | the architect, 2026-12-28 |
 | 13 | A read of a failed `data` goes through `Fail` again with the error it holds, in `Value()` and in `Held()`. A plain `data` answers as today; an option throws at every read. The option is two overrides, `Fail` and `Given()` | the coder's proposal, ruled by the architect, 2026-12-28 |
 | 14 | The coder on planghost works in an open session and the architect messages it directly | Ingi, 2026-12-28: "You should send to ph-* coder" |
+| 15 | The rename of 9 is taken back: `goal/step/action/option.cs` stays. A folder's `@this` is a type of the app, so `option.list` came into the surface golden and into the decider's prompt for `variable.set`'s Type, and two PickListTests went red | the coder's run, ruled by the architect, 2026-12-29 |
+| 16 | "Empty" in the plan's table is null. A `""` is a text and stays as on runtime2 | the architect, 2026-12-29 |
+| 17 | A null read through a variable is as the step naming none: an option that may be left out reads null, one with a `[Default]` its default, a required one stops (as today, `Emission/Action/this.cs:378`). **How is open:** the option answering its own default needs `virtual` on `data<T>.Value()`, asked of Ingi 2026-12-29. Run by the coder, `data<T>` against `option<T>`: `Timeout=%n%` stops in both; `Temperature=%n%`, and a field that wasn't sent, go on in the first and stop in the second | the rule: the architect, from the plan's table. The `virtual`: waits for Ingi |
 
 ## Checked against what has been merged since 2026-12-26
 
