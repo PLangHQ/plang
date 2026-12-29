@@ -23,7 +23,7 @@ public partial class Compare : IContext
     public Task<global::app.error.@this?> Validate() => Evaluator.Operands(Operator, Right);
 
     public Task<data.@this> Build()
-        => Task.FromResult(Left.HasVariable || Right?.HasVariable == true ? Context.Ok() : Context.Error(new Unvarying("compare")));
+        => Task.FromResult(Left.HasVariable || Right?.HasVariable == true ? Context.Ok() : Context.Error(new Unvarying()));
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
     {
