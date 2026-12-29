@@ -153,7 +153,7 @@ A file is read by its first asker. Its bytes are asked before its content is dec
 
 **`is null` is taught as `is empty`** in the condition module's tables. `Operator="=="` with `Right=null` still runs as today for whoever writes formal.
 
-**Ten places compare somebody else's value by its text** (backlog, "The value answers its own equality"). The coder finds them again by what they do, since the line numbers there are old, and asks the value instead: `goal/list/setting/this.cs:36` (two choices compared by `ToString`) is one.
+**Ten places compare somebody else's value by its text** (backlog, "The value answers its own equality"). The coder found them again on 2026-12-29, by what they do. One is changed here, since both sides are values and the value has the answer: `module/archive/type/archive/kind/this.cs:40`, which asks whether two paths are the same place. The others go to the backlog: they compare a value with a C# string, or (`goal/list/setting/this.cs:36`) with a list's row that may still be a text.
 
 ### Part 2, step B: one assert
 
