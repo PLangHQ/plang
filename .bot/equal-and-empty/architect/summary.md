@@ -18,7 +18,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 | app-systems 463: `is empty` is "not truthy" | 2, 3 | 0 and false are not empty. A bare `if %x%` is as it was |
 | `schema` 66: an image not read yet equals only itself | 6 | only for .NET's `Equals`. A step's `equals` reads it |
 | 12: the text is kept as written, also in the `.pr` | 25 | only a text that also holds a variable |
-| 31: the Data asks its value twice | 39 | once, if the test over every format holds |
+| 31: the Data asks its value twice | 39, 41 | once, of what it opens to; a file has no answer of its own |
 | the plan: an image's `Equals` and hash go by its bytes | 33 | only `Order`; a step's `equals` is as Ingi decided (6) |
 | 13: formal keeps the `\` as the step has them | 25 | a plain text writes itself so that it reads back |
 | 19: `IsTemplate` on the parser and on `item` | 25 | Ingi: "No, it's not okay to add this" |
@@ -83,6 +83,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 38. **Open, asked of Ingi:** are a table with no rows, code with no characters and an image with no bytes empty? The architect suggests yes, or a file of 0 bytes is empty until it's opened and not after.
 39. **Decision 31 may fall: ask once, of what the value opens to.** The architect had written that a `.json` of 0 bytes can't be decoded. It reads as nothing, and so does a `.plang` (the test designer's find). With yes to 38 a table, code and an image answer for themselves too, and then the file needs no answer of its own and the Data asks only once. A test over every file format with 0 bytes says whether one is left that fails; the simple way is built first.
 40. **A choice is its name.** Two of the same set with the same name are equal, and its hash is the name's, whatever case. Today it asks the C# value behind it, and two of the same operator aren't equal, since that class has no `Equals` (the test designer's find).
+41. **The simple way holds: 39 stands and 31 is gone.** Of 150 extensions only a `.pr` of 0 bytes fails, and that is right: a broken program says so. While 38 is open, `.html` and an image of 0 bytes, which answer yes today, have no row and would answer no.
 
 ### Checked against each other
 

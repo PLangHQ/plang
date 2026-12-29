@@ -147,9 +147,7 @@ public virtual ValueTask<bool> IsEmpty(context context) => new(false);
 | file, url | no bytes, else what its content answers |
 | everything else, number and bool among them | never |
 
-**Built first the simple way** (decision 39): the Data asks what the value opens to, once, through `Held`; a file of 0 bytes reads as nothing or as an empty value of its type. What follows here is only for a format where that fails.
-
-A file is read by its first asker. Its bytes are asked before its content is decoded, since a `.json` of 0 bytes can't be decoded; today `Held` decodes first. So the Data asks the value it holds as it is, before opening it, and then what it opens to (through `Held`, never a copy of it). A file answers the first by its bytes; the second is for what is only known once opened: `[]`, or `"%a%"` where `%a%` is empty.
+**A file is read by its first asker, and the Data asks once:** what the value opens to, through `Held`, is asked whether it's empty. A file has no answer of its own. One of 0 bytes reads as nothing, or as an empty value of its type, in every format there is (a test goes over all 150 extensions). Only a `.pr` of 0 bytes doesn't: it's a broken program and gives its own error, as broken json does.
 
 `isempty` and `isnotempty` in `data/Operator.cs` ask this in place of `Truth`. `Truth` stays for a condition with no operator. `where` and a schema's rules use the same operators, so they follow.
 
