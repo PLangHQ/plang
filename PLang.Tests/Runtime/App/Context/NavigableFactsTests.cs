@@ -26,6 +26,7 @@ public class NavigableFactsTests
         "app.type.item.list.this.Random",
         // a dict's keys, born per ask from its key names: nothing kept, the dict untouched
         "app.type.item.dict.key.this.list",
+        "app.type.table.column.this.list",
         "app.type.item.input.modifier.list.this.list",
         // a signature past its expiry by the asker's clock: the clock read, nothing changed
         "app.type.item.signature.this.Expired",

@@ -18,7 +18,8 @@ public abstract class @this : global::app.type.item.@this
     /// (<c>!kind</c>), which the value it narrows to doesn't have. Who signed the content (<c>!signature</c>) is the one
     /// fact in it: it is decoded for the ask, once for every later use, and nothing of it lands on
     /// <paramref name="parent"/>. Content that can't be read, or whose signature doesn't hold, answers its error; content
-    /// that carries none, null.</summary>
+    /// that carries none, null. A fact that isn't the reference's but its content's by its format (a csv's
+    /// <c>!count</c>) opens the content, as a dot does.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
         if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase))
@@ -43,7 +44,11 @@ public abstract class @this : global::app.type.item.@this
             var answer = (global::app.data.@this)returns.GetProperty("Result")!.GetValue(asked)!;
             return answer.Success && !answer.Exits ? new global::app.data.@this(key, answer.Peek(), parent: parent) : answer;
         }
-        return null;
+        // none of its own: a fact of what it holds (a csv's !count), read for only when the type its format says has it
+        if (await Type.kind.type(parent.Context).Empty(parent.Context).Fact(key, parent) is null) return null;
+        var value = await parent.Value();
+        if (!parent.Success) return parent;
+        return value is @this ? null : await value.Fact(key, parent);
     }
 
     /// <summary>The location — owns scheme, auth gate, stat and fetch.</summary>

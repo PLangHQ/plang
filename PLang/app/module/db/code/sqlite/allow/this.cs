@@ -1,0 +1,14 @@
+namespace app.module.db.code.sqlite.allow;
+
+/// <summary>
+/// What a statement may do: the short list an action goes to the database with. What the list doesn't name is refused, so
+/// something SQLite learns later is refused too. Each action's list is a class of its own.
+/// </summary>
+public abstract class @this
+{
+    /// <summary>The action whose list this is, as its refusal says it.</summary>
+    public abstract string Name { get; }
+
+    /// <summary>Whether a statement under this list may do <paramref name="act"/>.</summary>
+    public abstract bool Allows(act.@this act);
+}

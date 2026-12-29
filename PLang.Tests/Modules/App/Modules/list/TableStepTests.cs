@@ -1,0 +1,111 @@
+using List = global::app.type.item.list.@this;
+using table = global::app.type.table.@this;
+using type = global::app.type.@this;
+
+namespace PLang.Tests.App.actions.list;
+
+/// <summary>
+/// A table is a list, so every list step takes it as it is: its rows, never the whole table as one. A step that answers
+/// some of its rows, or the same ones in another order, answers a table with its columns.
+/// </summary>
+public class TableStepTests
+{
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/test").Testing();
+    private global::app.actor.context.@this Ctx => _app.actor.list.User.Context;
+
+    [After(Test)]
+    public async Task Dispose() => await _app.DisposeAsync();
+
+    // Runs a step with %t% the table it is read to.
+    private async Task<global::app.data.@this> Run(string formal, string csv = "name,count\nGrace,40\nAda,36\nBob,40\nAda,36\n")
+    {
+        await Ctx.Variable.Set("t", global::PLang.Tests.Shared.Make.FromRaw(csv, _app.type.list[new type("table", "csv"), Ctx], Ctx, "t"));
+        return await (await Ctx.Action(formal)).Start(Ctx);
+    }
+
+    private async Task<string> Names(List rows)
+    {
+        var names = new List<string>();
+        foreach (var row in rows.Items(Ctx)) names.Add((await (await row.Get("name")).Value())!.ToString()!);
+        return string.Join(",", names);
+    }
+
+    [Test]
+    [Arguments("list.query(List=%t%, Query={order: \"name\"})", "Ada,Ada,Bob,Grace")]
+    [Arguments("list.query(List=%t%, Query={distinct: true})", "Grace,Ada,Bob")]
+    [Arguments("list.query(List=%t%, Query={where: {field: \"count\", op: \"==\", value: \"40\"}})", "Grace,Bob")]
+    [Arguments("list.query(List=%t%, Query={where: {or: [{field: \"name\", op: \"==\", value: \"Bob\"}, {field: \"name\", op: \"==\", value: \"Grace\"}]}})", "Grace,Bob")]
+    [Arguments("list.query(List=%t%, Query={where: {field: \"name\", op: \"==\", value: \"Nobody\"}})", "")]
+    [Arguments("list.query(List=%t%, Query={where: {or: [{field: \"name\", op: \"==\", value: \"Nobody\"}]}})", "")]
+    [Arguments("list.reverse(ListName=%t%)", "Ada,Bob,Ada,Grace")]
+    [Arguments("list.flatten(ListName=%t%)", "Grace,Ada,Bob,Ada")]
+    public async Task SomeOfItsRows_OrAnotherOrder_IsATableWithItsColumns(string formal, string names)
+    {
+        var answer = await Run(formal);
+
+        await answer.IsSuccess();
+        var rows = await answer.Value();
+        await Assert.That(rows).IsTypeOf<table>();
+        await Assert.That(await Names((table)rows!)).IsEqualTo(names);
+        await Assert.That(string.Join(",", ((table)rows!).Column.Select(column => column.Name))).IsEqualTo("name,count");
+        // a query leaves the table it was asked of as it was; reverse and flatten write their variable
+        if (!formal.StartsWith("list.query")) return;
+        await Assert.That(await Names((List)(await (await Ctx.Variable.Get("t")).Value())!)).IsEqualTo("Grace,Ada,Bob,Ada");
+    }
+
+    [Test]
+    public async Task EachGroupsItems_AreATable()
+    {
+        var answer = await Run("list.query(List=%t%, Query={group: \"name\"})");
+
+        await answer.IsSuccess();
+        var groups = (List)(await answer.Value())!;
+        await Assert.That(groups).IsNotTypeOf<table>();
+        await Assert.That(groups.CountRaw).IsEqualTo(3);
+        var items = await (await groups.At(1, Ctx)!.Get("items")).Value();
+        await Assert.That(items).IsTypeOf<table>();
+        await Assert.That(await Names((table)items!)).IsEqualTo("Ada,Ada");
+    }
+
+    [Test]
+    public async Task First_IsTheFirstRow_NotTheTable()
+    {
+        var answer = await Run("list.first(ListName=%t%)");
+
+        await answer.IsSuccess();
+        await Assert.That((await (await answer.Get("name")).Value())!.ToString()).IsEqualTo("Grace");
+    }
+
+    // a table's rows have its columns: a dict with fewer joins, anything else would leave a table that can't say what it holds
+    [Test]
+    [Arguments("{name: \"Eve\"}", null)]
+    [Arguments("{name: \"Eve\", age: 3}", "age")]
+    [Arguments("5", "dict")]
+    public async Task ARowThatIsntOne_IsRefused(string row, string? why)
+    {
+        var answer = await Run($"list.add(ListName=%t%, Value={row})");
+
+        var t = (table)(await (await Ctx.Variable.Get("t")).Value())!;
+        if (why == null)
+        {
+            await answer.IsSuccess();
+            await Assert.That(await Names(t)).IsEqualTo("Grace,Ada,Bob,Ada,Eve");
+            return;
+        }
+        await answer.IsFailure();
+        await Assert.That(answer.Error!.Key).IsEqualTo("RowRefused");
+        await Assert.That(answer.Error!.Message).Contains(why).And.Contains("name, count");
+        await Assert.That(t.CountRaw).IsEqualTo(4);
+    }
+
+    // a column may be named by a number: with a dot it is the column, in brackets a row
+    [Test]
+    public async Task AColumnNamedByANumber_IsTheColumn()
+    {
+        await Run("list.count(ListName=%t%)", "0,1\na,b\nc,d\n");
+        var text = async (string name) => (await (await new global::app.type.item.variable.parser.@this(name, _app.type.list).Whole!.Start(Ctx)).Value())!.ToString();
+
+        await Assert.That(await text("%t.1%")).IsEqualTo("b");
+        await Assert.That(await text("%t[1].0%")).IsEqualTo("c");
+    }
+}

@@ -34,14 +34,15 @@ public class NavigationAccessTests
         await Assert.That((await (await d.Get("host")).Value())?.ToString()).IsEqualTo("localhost");
     }
 
-    // `table` navigates by row/column — `%t.rows[0].name%` — not flat key lookup.
+    // `table` navigates by row and column (`%t[0].name%`), and a column alone is the first row's (`%t.name%`).
     [Test] public async Task Navigation_TableShape_NavigatesByRowColumn()
     {
         await using var app = NewApp();
         var ctx = app.actor.list.User.Context;
         var d = global::PLang.Tests.Shared.Make.FromRaw("name,age\nAda,36\n", ctx.App.type.list[new type("table", "csv"), ctx], ctx, "t");
-        var cell = (await (await (await d.Get("rows")).Get("0")).Get("name"));
+        var cell = await (await d.Get("0")).Get("name");
         await Assert.That((await cell.Value())?.ToString()).IsEqualTo("Ada");
+        await Assert.That((await (await d.Get("name")).Value())?.ToString()).IsEqualTo("Ada");
     }
 
     // Text has no by-key structure, so what is asked of it isn't there, as a dict answers a key it lacks. Only a

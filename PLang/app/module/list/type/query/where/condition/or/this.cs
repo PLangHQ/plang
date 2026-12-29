@@ -33,7 +33,13 @@ public sealed class @this : condition.@this
             });
             if (!one.Success) return one;
         }
-        return await context.App.type.list["list"].Create(elements.Where(matches.Contains).ToList(), context);
+        // a value keeps its kind without the rows none kept (a table its columns); a program's structure, which is itself
+        // when copied and would lose them, answers a plain list
+        if (rows.Copy() is not List kept || ReferenceEquals(kept, rows))
+            return await context.App.type.list["list"].Create(elements.Where(matches.Contains).ToList(), context);
+        for (int at = elements.Count - 1; at >= 0; at--)
+            if (!matches.Contains(elements[at])) kept = kept.RemoveAt(at);
+        return await kept.Type.Create(kept, context);
     }
 
     internal override async System.Threading.Tasks.ValueTask Output(global::app.type.format.IWriter writer)

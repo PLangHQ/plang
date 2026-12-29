@@ -40,7 +40,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.type.item.size.setting", "signature", "setting", "app.type.item.setting.module",
         "app.type.item.setting.action", "parallel", "app.type.item.note",
         "app.type.item.note.line", "app.type.item.kind.json.setting", "input", "modifier",
-        "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "content", "clipboard",
+        "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "column", "content", "clipboard",
         "clr", "test", "timing", "app.test.setting", "app.test.node", "task", "app.task.list", "store",
         "app.store.sqlite", "shortcut", "app.setting", "app.parent.goal", "module", "window",
         "app.module.window.type.window.list", "process", "app.module.terminal.setting", "app.module.signing.setting",
@@ -108,7 +108,14 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     // a csv's table: its header line, and a row when it has one
     private Data Table(string[] headers, params System.Collections.Generic.Dictionary<string, object?>[] rows) => Held(
-        new global::app.type.table.@this(headers, rows, App.type.list[new global::app.type.@this("table", "csv"), Ctx]));
+        new global::app.type.table.@this(Column(headers), [.. rows], App.type.list[new global::app.type.@this("table", "csv"), Ctx]));
+
+    private global::app.type.property.list.@this Column(string[] headers)
+    {
+        var column = new global::app.type.property.list.@this();
+        foreach (var header in headers) column.Add(new global::app.type.property.@this { Name = header, Type = App.type.list["text"] });
+        return column;
+    }
 
     private Data Code(string source) => Held(new global::app.type.code.@this(source, "py", App.type.list["code"]));
 

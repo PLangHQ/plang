@@ -19,15 +19,16 @@ public static class csv
         string text = new global::app.type.item.text.@this(raw, context.App.type.list[typeof(global::app.type.item.text.@this)]).ToString();
         // csv is how the characters were read; what they are is a table
         var type = context.App.type.list["table"];
-        if (string.IsNullOrEmpty(text)) return new global::app.type.table.@this(System.Array.Empty<string>(),
-            System.Array.Empty<IReadOnlyDictionary<string, object?>>(), type);
+        var column = new global::app.type.property.list.@this();
+        var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
 
         List<List<string>> records = Parse(text);
-        if (records.Count == 0) return new global::app.type.table.@this(System.Array.Empty<string>(),
-            System.Array.Empty<IReadOnlyDictionary<string, object?>>(), type);
+        if (records.Count == 0) return new global::app.type.table.@this(column, rows.ToImmutable(), type);
 
+        // a csv says nothing of what is in a column, so every one is text
         List<string> headers = records[0];
-        var rows = new List<IReadOnlyDictionary<string, object?>>(records.Count - 1);
+        foreach (var header in headers)
+            column.Add(new global::app.type.property.@this { Name = header, Type = context.App.type.list["text"] });
         for (int r = 1; r < records.Count; r++)
         {
             List<string> cells = records[r];
@@ -36,7 +37,7 @@ public static class csv
                 row[headers[c]] = c < cells.Count ? cells[c] : null;
             rows.Add(row);
         }
-        return new global::app.type.table.@this(headers, rows, type);
+        return new global::app.type.table.@this(column, rows.ToImmutable(), type);
     }
 
     // RFC-4180 record/field split. A field is quoted when it opens with '"';

@@ -19,8 +19,8 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             throw new global::app.error.DeclinedException(new global::app.error.@this(
                 "a table is read from its headers and its rows", "CreateItemDeclined", 400));
 
-        var headers = new List<string>();
-        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        var column = new global::app.type.property.list.@this();
+        var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         var dict = new global::app.type.item.dict.serializer.Reader();
         reader.BeginObject();
         while (reader.NextName(out var name))
@@ -29,7 +29,9 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             {
                 case "headers":
                     reader.BeginArray();
-                    while (reader.NextElement()) headers.Add(reader.String());
+                    // the names are all that is written of a column, so what is in one may be any
+                    while (reader.NextElement())
+                        column.Add(new global::app.type.property.@this { Name = reader.String(), Type = context.App.type.list["item"] });
                     reader.EndArray();
                     break;
                 case "rows":
@@ -49,6 +51,6 @@ internal sealed class Plang : global::app.type.reader.ITypeReader
             }
         }
         reader.EndObject();
-        return new global::app.type.table.@this(headers, rows, type);
+        return new global::app.type.table.@this(column, rows.ToImmutable(), type);
     }
 }

@@ -216,15 +216,15 @@ public class KeptFileTests : schema.SchemaFixture
         await Back(way);
 
         var back = At("back", stands);
-        await Assert.That(await Text(back + ".rows[0].name")).IsEqualTo("Ada");
-        await Assert.That(await Text(back + ".rows[1].age")).IsEqualTo("41");
-        await Assert.That(await Text(back + ".headers[1]")).IsEqualTo("age");
+        await Assert.That(await Text(back + "[0].name")).IsEqualTo("Ada");
+        await Assert.That(await Text(back + "[1].age")).IsEqualTo("41");
+        await Assert.That(await Text(back + "!column.list[1].name")).IsEqualTo("age");
         await Assert.That(await Type(back)).IsEqualTo("table");
 
         // and kept again, it is the same table (one that arrived signed itself keeps its signature, which is taken once)
         if (stands == Alone) return;
         await Succeeds($"file.save(Path=\"again.plang\", Value=%{back}%)", "file.read(Path=\"again.plang\"); variable.set(Name=%again%, Value=%!data%)");
-        await Assert.That(await Text("again.rows[1].name")).IsEqualTo("Bob");
+        await Assert.That(await Text("again[1].name")).IsEqualTo("Bob");
         Listen();
         await Succeeds("output.write(Data=%again%)");
         await Assert.That(Output).Contains("Ada").And.Contains("41").And.DoesNotContain("headers");
@@ -241,14 +241,15 @@ public class KeptFileTests : schema.SchemaFixture
         await Succeeds("file.read(Path=\"people.csv\"); variable.set(Name=%people%, Value=%!data%)",
             "file.save(Path=\"kept.plang\", Value=%people%)", "file.read(Path=\"kept.plang\"); variable.set(Name=%back%, Value=%!data%)");
 
-        await Assert.That(await Text("back.count")).IsEqualTo(count);
         var table = (global::app.type.table.@this)(await (await Ctx.Variable.Get("back")).Value())!;
-        await Assert.That(string.Join("|", table.Headers)).IsEqualTo("name|note|age");
+        // the name of a .plang file doesn't say what is in it, so a fact of it is there once it is opened
+        await Assert.That(await Text("back!count")).IsEqualTo(count);
+        await Assert.That(string.Join("|", table.Column.Select(column => column.Name))).IsEqualTo("name|note|age");
         await Assert.That(Written(System.IO.File.ReadAllBytes(At("kept.plang")), Alone)).IsEqualTo("table");
         if (count == "0") return;
-        await Assert.That(await Text("back.rows[0].name")).IsEqualTo("Ada, \"A\"");
-        await Assert.That(await Text("back.rows[0].note")).IsEqualTo("two\nlines");
-        await Assert.That((await Read("back.rows[0].age")).Peek().IsNull).IsTrue();
+        await Assert.That(await Text("back[0].name")).IsEqualTo("Ada, \"A\"");
+        await Assert.That(await Text("back[0].note")).IsEqualTo("two\nlines");
+        await Assert.That((await Read("back[0].age")).Peek().IsNull).IsTrue();
     }
 
     // csv says how to read what nobody has opened; opened it is a table, with no kind
@@ -259,7 +260,7 @@ public class KeptFileTests : schema.SchemaFixture
 
         await Succeeds("file.read(Path=\"people.csv\"); variable.set(Name=%people%, Value=%!data%)");
         await Assert.That((await Ctx.Variable.Get("people")).Type.kind.Name).IsEqualTo("csv");
-        await Succeeds("variable.set(Name=%count%, Value=%people.count%)",
+        await Succeeds("variable.set(Name=%count%, Value=%people!count%)",
             "condition.if(Left=%people%, Operator=\"is\", Right=\"csv\") { variable.set(Name=%yes%, Value=\"yes\") }");
 
         await Assert.That(await Type("people")).IsEqualTo("table");

@@ -1,110 +1,145 @@
+using System.Collections.Immutable;
+using Data = global::app.data.@this;
+
 namespace app.type.table;
 
 /// <summary>
-/// PLang <c>table</c> value — a grid of rows and columns with named headers.
-/// <c>table</c> names tabular data <em>by shape</em> (rows navigated by index,
-/// cells by column name); <c>csv</c> and <c>xlsx</c> are encodings of that shape
-/// (the reader dispatches on <c>(table, csv)</c> / <c>(table, xlsx)</c>): they say how to
-/// read characters nobody has opened, and a table that was read has no kind, as an
-/// opened json is a <c>dict</c>. This is the sibling of <c>dict</c>
-/// (a tree navigated by key) — grouping csv and xlsx under one type is what lets
-/// a renderer draw a grid by dispatching on <c>type=table</c> alone.
+/// PLang <c>table</c> value — a list of rows that knows its columns. <c>table</c> names tabular data <em>by shape</em>;
+/// <c>csv</c> and <c>xlsx</c> are encodings of it (the reader dispatches on <c>(table, csv)</c>): they say how to read
+/// characters nobody has opened, and a table that was read has no kind, as an opened json is a <c>dict</c>.
 ///
-/// <para>The grid is held column-named: each row is a dictionary keyed by the
-/// header, so navigation reads naturally — <c>%t.rows%</c> is the row list,
-/// <c>%t.rows[0]["amount"]%</c> a cell, <c>%t.count%</c> the height. The
-/// header order is preserved on <see cref="Headers"/> so a re-render keeps column
-/// order. <c>foreach %t%</c> iterates the rows directly.</para>
+/// <para>A dot is always a column: <c>%order.product%</c> is the first row's, <c>%order[2].product%</c> the third's. What
+/// is the table's own is read with <c>!</c>: <c>%order!count%</c>, <c>!first</c>, <c>!last</c>, <c>!random</c>,
+/// <c>!all</c>, <c>!column</c>. So a column named <c>count</c> never changes what a program reads. A name that is no column
+/// is an error, with rows or without.</para>
+///
+/// <para>Every list step takes it as the list it is; one that answers some of its rows, or the same in another order,
+/// answers a table with its columns.</para>
 /// </summary>
-// TODO (not built yet): per-column formatting. Let a goal declare a column's
-// plang type/format —
-//     - format of %t["amount"] is currency with 0 decimal points, %t["created"] as datetime
-// — and apply it as the grid enumerates, so each cell materialises as the right
-// plang type (number/currency, datetime) instead of the raw string. When added,
-// EnumerateItems/Navigate would type each cell through the per-column format
-// rather than letting it lift to its default (text/number) type.
-[global::app.Attributes.PlangType("table")]
+[global::app.Attributes.PlangType("table"), global::app.Attributes.Kinds]
 [global::app.Attributes.Format("csv", "text/csv")]
-public sealed class @this : global::app.type.item.@this, global::app.type.item.IEncode<@this>
+public sealed class @this : global::app.type.item.list.@this, global::app.type.item.IEncode<@this>, global::app.type.item.ICreate<@this>
 {
+    /// <summary>It goes by no other name: <c>array</c> is the list's.</summary>
+    public static new IReadOnlyList<string> Alias { get; } = [];
+
+    // How many columns an error names.
+    private const int Most = 20;
+
     /// <summary>Table's format (csv) is text: written as text writes.</summary>
-    public static System.Threading.Tasks.Task<global::app.data.@this> Encode(System.IO.Stream stream,
-        global::app.data.@this data, global::app.actor.context.@this context, global::app.View view,
+    public static System.Threading.Tasks.Task<Data> Encode(System.IO.Stream stream,
+        Data data, global::app.actor.context.@this context, global::app.View view,
         System.Text.Encoding? encoding, System.Threading.CancellationToken ct)
         => global::app.type.item.text.@this.Encode(stream, data, context, view, encoding, ct);
 
-    /// <summary>Column headers in source order.</summary>
-    public IReadOnlyList<string> Headers { get; }
-
-    /// <summary>Rows, each keyed by header — the navigation surface (<c>%t.rows[0]["amount"]%</c>).</summary>
-    public IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows { get; }
-
-    /// <summary>Its type's kind; null for a table that was read, whatever format it was read from.</summary>
-    public string? Kind => Type.kind.IsEmpty ? null : Type.kind.Name;
-
-    /// <summary>A grid, born holding <paramref name="type"/>, the app's <c>table</c>.</summary>
-    public @this(IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows, global::app.type.@this type)
-        : base(type)
+    /// <summary>A table passes; nothing else is made one, since only what a table is read from says its columns.</summary>
+    public static new @this? Create(object? value, global::app.type.@this? type, Data data)
     {
-        Headers = headers;
-        Rows = rows;
+        if (value is @this table) return table;
+        data.Fail(new global::app.error.@this(
+            $"%{data.Name}% holds a {(value as global::app.type.item.@this)?.Type.Name ?? value?.GetType().Name ?? "null"}, and a table is not made from it: "
+            + "a table is what a csv file or a select answers", "CreateItemDeclined", 400));
+        return null;
     }
 
-    /// <summary>
-    /// Navigate <c>rows</c> (the row list), <c>headers</c> (the column names) and <c>count</c> (the
-    /// row count, as list and dict answer it). Indexing and cell access fall out of normal list/dict
-    /// navigation (<c>%t.rows[0]["amount"]%</c>, <c>%t.headers.count%</c>).
-    /// </summary>
-    public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(
-        global::app.data.@this parent, string key)
-        => System.Threading.Tasks.ValueTask.FromResult(key.ToLowerInvariant() switch
-        {
-            "rows" => new global::app.data.@this("rows", Rows, parent: parent),
-            "headers" => new global::app.data.@this("headers", Headers, parent: parent),
-            "count" => new global::app.data.@this(key, Rows.Count, parent: parent),
-            _ => parent.Context.NotFound(key),
-        });
+    /// <summary>The columns in order, each its name and the type of what is in it.</summary>
+    internal global::app.type.property.list.@this Column { get; }
 
-    /// <summary>Writes itself as an array of rows, each row an object keyed by header that writes itself
-    /// (<see cref="EnumerateItems"/> hands each out as its own Data); the writer decides how a list of
-    /// objects looks — json on a json channel, json text on a text one.</summary>
+    /// <summary>A table of <paramref name="rows"/>, each a dict keyed by <paramref name="column"/>, born holding
+    /// <paramref name="type"/>, the app's <c>table</c>.</summary>
+    internal @this(global::app.type.property.list.@this column, ImmutableList<object?> rows, global::app.type.@this type)
+        : base(rows, type) => Column = column;
+
+    /// <summary>An empty table, with no columns: what an unopened one is asked by, whether a table has a fact.</summary>
+    internal @this(global::app.type.@this type) : this(new(), ImmutableList<object?>.Empty, type) { }
+
+    private @this(global::app.type.property.list.@this column, Held held, global::app.type.@this type)
+        : base(held, type) => Column = column;
+
+    /// <summary>A table holding other rows is a table with its columns too. O(1).</summary>
+    private protected override global::app.type.item.list.@this Holding(Held held) => new @this(Column, held, Type);
+
+    /// <summary>Some of its rows are a table with its columns. O(1).</summary>
+    private protected override global::app.type.item.list.@this Of(ImmutableList<object?> rows, global::app.actor.context.@this context)
+        => new @this(Column, rows, Type);
+
+    /// <summary>A row is a dict with none but the table's columns; anything else is refused.</summary>
+    protected override void Admit(object? slot)
+    {
+        var names = (slot is Data data ? data.Peek() : slot) switch
+        {
+            global::app.type.item.dict.@this row => row.KeyNames,
+            IDictionary<string, object?> row => row.Keys,
+            _ => throw Refused("a table's row is a dict"),
+        };
+        foreach (var name in names)
+            if (Column[name] == null) throw Refused($"the table has no column '{name}'");
+
+        global::app.error.AppException Refused(string why)
+            => new(new global::app.error.@this($"This can't be a row: {why}. {Named}", "RowRefused", 400));
+    }
+
+    /// <summary>Another list's elements join as rows, each as one does. O(its count).</summary>
+    protected override void Admit(global::app.type.item.list.@this other)
+    {
+        foreach (var slot in other.Slots()) Admit(slot);
+    }
+
+    /// <summary>A column of the first row, whatever its name; else a number is a row's position; any other name is an error
+    /// that names the columns, and says how the table's own is read.</summary>
+    public override async System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key)
+    {
+        var context = parent.Context;
+        if (Column[key] != null) return First(context) is { } row ? await row.Get(key) : context.NotFound(key);
+        if (int.TryParse(key, out var index)) return At(index, context) ?? context.NotFound(key);
+
+        var bang = IsColumn(key) || Listed(key, context) != null
+            ? $" What is the table's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
+        return context.Error(new global::app.error.@this(
+            $"%{parent.Name}% (a table) has no column '{key}'. {Named}{bang}", "VariableNotFound", 404));
+    }
+
+    /// <summary>In brackets a number is a row's position, also when a column is named by one.</summary>
+    public override System.Threading.Tasks.ValueTask<Data> Get(Data parent, string key, bool isIndex)
+        => isIndex && int.TryParse(key, out var index)
+            ? new(At(index, parent.Context) ?? parent.Context.NotFound(key))
+            : Get(parent, key);
+
+    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, and what a list answers of itself
+    /// (<c>count</c>, <c>first</c>, <c>last</c>, <c>random</c>, <c>all</c>).</summary>
+    internal override System.Threading.Tasks.ValueTask<Data?> Fact(string key, Data parent)
+        => IsColumn(key)
+            ? new(new Data(key, new column.@this(this, parent.Context.App.type.list[typeof(column.@this)]), parent: parent))
+            : Member(parent, key);
+
+    private static bool IsColumn(string key) => string.Equals(key, nameof(column), System.StringComparison.OrdinalIgnoreCase);
+
+    // The columns, as an error names them.
+    private string Named => Column.Count == 0 ? "It has no columns."
+        : $"Its columns are {string.Join(", ", Column.Take(Most).Select(column => column.Name))}{(Column.Count > Most ? $", and {Column.Count - Most} more" : "")}.";
+
+    /// <summary>Writes itself as an array of rows, each row an object keyed by column that writes itself; the writer
+    /// decides how a list of objects looks — json on a json channel, json text on a text one.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
-        writer.BeginArray(Rows.Count);
-        foreach (var (_, row) in EnumerateItems(writer.Context))
-            await row.Output(writer);
+        writer.BeginArray(CountRaw);
+        foreach (var row in Items(writer.Context)) await row.Output(writer);
         writer.EndArray();
     }
 
-    /// <summary>In plang's own format it writes its headers beside its rows, each row as the dict it is: rows alone can't
-    /// say the headers of a table that has none.</summary>
+    /// <summary>In plang's own format it writes its columns' names beside its rows, each row as the dict it is: rows alone
+    /// can't say the columns of a table that has none.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.item.wire.kind.plang.Writer writer)
     {
         writer.BeginObject();
         writer.Name("headers");
-        writer.BeginArray(Headers.Count);
-        foreach (var header in Headers) writer.String(header);
+        writer.BeginArray(Column.Count);
+        foreach (var column in Column) writer.String(column.Name);
         writer.EndArray();
         writer.Name("rows");
-        writer.BeginArray(Rows.Count);
-        foreach (var (_, row) in EnumerateItems(writer.Context)) await row.Peek().Output(writer);
+        writer.BeginArray(CountRaw);
+        foreach (var row in Items(writer.Context)) await row.Peek().Output(writer);
         writer.EndArray();
         writer.EndObject();
     }
-
-    /// <summary><c>foreach %t%</c> iterates the rows — each row a dict keyed by header.</summary>
-    public override System.Collections.Generic.IEnumerable<(global::app.data.@this key, global::app.data.@this value)>
-        EnumerateItems(global::app.actor.context.@this? context)
-    {
-        int i = 0;
-        foreach (var row in Rows)
-            yield return (new global::app.data.@this("", i++, context: context),
-                          new global::app.data.@this("", row, context: context));
-    }
-
-    /// <summary>A table with no rows is empty, whatever headers it has.</summary>
-    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(Rows.Count == 0);
-
-    /// <summary>A table holds its rows by position.</summary>
-    public override bool IsSequence => true;
 }

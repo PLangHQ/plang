@@ -195,6 +195,20 @@
         "health": "compiles; new tests red",
         "notes": "full sweep not run: only the new and changed classes were run"
       }
+    },
+    {
+      "id": "c6d08610-7da8-40a1-8475-b6f23d40c6dc",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T19:38:07Z",
+      "timestamp_end": null,
+      "intent": "Run 1 of stage 1: SQLite opened with its list, and the table type as a kind of list.",
+      "before": {
+        "assumptions": "SQLite's authorizer can be used from C#; a table can be a list with no new member on the locked core",
+        "risk": "runs 2 and 3 stand on both"
+      },
+      "plan": ".bot/db-stage1/coder/v1/plan.md",
+      "actions": [],
+      "after": null
     }
   ]
 }

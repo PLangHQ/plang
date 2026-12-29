@@ -553,6 +553,9 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
             // namespace is `app.module.llm.decider.setting`, never `app.module.llm.setting` (which is llm's own).
             var owner = ct.DeclaringType is { } d ? d.Name.Split('`')[0].TrimStart('@') + "." : "";
             var space = (name == "this" ? ns : ns.Length == 0 ? name : $"{ns}.{owner}{name}").ToLowerInvariant();
+            // a class that says it has kinds is a type of its own, whatever it is built on: a table is a list, never one of
+            // list's kinds
+            if (ct.IsDefined(typeof(global::app.Attributes.KindsAttribute), inherit: false)) return new(space, null);
             for (var b = ct.BaseType; b != null; b = b.BaseType)
                 if (b.IsDefined(typeof(global::app.Attributes.KindsAttribute), inherit: false))
                 {

@@ -422,7 +422,7 @@ public class AllowListTests : variable.NeverSetFixture
         ("an abstract or internal type, with no value of its own",
         [
             "app.type.item.prose", "app.type.item.property.list", "app.type.item.note", "app.type.item.note.line",
-            "content", "key", "item", "table", "warning", "wire", "app.error.validation",
+            "content", "key", "column", "item", "table", "warning", "wire", "app.error.validation",
         ]),
     ];
 

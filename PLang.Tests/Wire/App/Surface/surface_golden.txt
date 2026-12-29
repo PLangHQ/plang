@@ -3283,6 +3283,14 @@ class app.type.serializer.Reader : app.type.reader.ITypeReader
   Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
   ctor()
 
+class app.type.table.column.this : app.type.item.this [PlangType]
+  list(app.actor.context.this context) : app.type.item.list.this [LlmBuilder]
+  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override ToString() : System.String
+  override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
+  protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
+  static Internal : System.Boolean { get; }
+
 class app.type.table.serializer.Reader : app.type.reader.ITypeReader
   Kind : System.String { get; }
   Read<TReader>(TReader& reader, System.String kind) : app.type.item.this
@@ -3291,17 +3299,15 @@ class app.type.table.serializer.Reader : app.type.reader.ITypeReader
 static class app.type.table.serializer.csv
   static Read(System.Object raw, System.String kind, app.actor.context.this context) : System.Object
 
-class app.type.table.this : app.type.item.this, app.type.item.IEncode<app.type.table.this> [Format, PlangType]
-  Headers : System.Collections.Generic.IReadOnlyList<System.String> { get; }
-  Kind : System.String { get; }
-  Rows : System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object>> { get; }
-  ctor(System.Collections.Generic.IReadOnlyList<System.String> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object>> rows, app.type.this type)
-  override EnumerateItems(app.actor.context.this context) : System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>
+class app.type.table.this : app.type.item.list.this, app.type.item.ICreate<app.type.table.this>, app.type.item.IEncode<app.type.table.this> [Format, Kinds, PlangType]
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
-  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
-  override IsSequence : System.Boolean { get; }
+  override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
+  protected override Admit(System.Object slot) : System.Void
+  protected override Admit(app.type.item.list.this other) : System.Void
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask
+  static Alias : System.Collections.Generic.IReadOnlyList<System.String> { get; }
+  static Create(System.Object value, app.type.this type, app.data.this data) : app.type.table.this
   static Encode(System.IO.Stream stream, app.data.this data, app.actor.context.this context, app.View view, System.Text.Encoding encoding, System.Threading.CancellationToken ct) : System.Threading.Tasks.Task<app.data.this>
 
 class app.type.this : app.type.item.this, app.type.item.ICreate<app.type.this>, app.type.item.IList<app.type.this, app.type.list.this>, app.type.item.ILoad<app.type.this>, app.type.item.IMatch<app.type.this>, app.type.item.setting.ISetting<app.type.item.setting.this> [PlangType]
@@ -3707,6 +3713,9 @@ type code.dll.added
 
 type code.dll.loaded
 
+type column
+  .list : list
+
 type content
   .path : path
 
@@ -3930,6 +3939,11 @@ type step
 type store
 
 type table
+  .count : number
+  .first : item
+  .last : item
+  .random : item
+  .all(setting: dict) : list
 
 type tag
 

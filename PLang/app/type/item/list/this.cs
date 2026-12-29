@@ -181,6 +181,19 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// shared, never copied, and a change to it is made in it (Change). O(1).</summary>
     private protected virtual @this Holding(Held held) => new @this(held, Type);
 
+    /// <summary>A list of <paramref name="rows"/>, some of this one's elements or all in another order, as a step answers
+    /// them: a plain list, whatever kind this one is; a kind whose rows are nothing without it (a table's columns)
+    /// answers its own. O(1).</summary>
+    private protected virtual @this Of(System.Collections.Immutable.ImmutableList<object?> rows, actor.context.@this context)
+        => new(rows, context.App.type.list["list"]);
+
+    // Those rows as a step's answer, born through their list's type. O(1).
+    private System.Threading.Tasks.ValueTask<Data> Answer(System.Collections.Immutable.ImmutableList<object?> rows, actor.context.@this context)
+    {
+        var list = Of(rows, context);
+        return list.Type.Create(list, context);
+    }
+
     /// <summary>The rows this list is when it joins another: a value never grows, so its rows, laid out there as the
     /// other's own (its rows, not its elements: nothing is read). A structure is one chunk. O(1).</summary>
     private protected virtual System.Collections.Immutable.ImmutableList<object?> Joined => System.Threading.Volatile.Read(ref _held).Items;
@@ -930,7 +943,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         {
             return context.Error(new global::app.error.ValidationError(ex.Message));
         }
-        return await context.App.type.list["list"].Create(sorted, context);
+        return await Answer(System.Collections.Immutable.ImmutableList.CreateRange<object?>(sorted), context);
     }
 
     /// <summary>The elements with their duplicates dropped (the first of each kept) — equal through the one
@@ -946,7 +959,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
                 if (await element.Compare(k) == global::app.data.Comparison.Equal) { seen = true; break; }
             if (!seen) elements.Add(element);
         }
-        return await context.App.type.list["list"].Create(elements, context);
+        return await Answer(System.Collections.Immutable.ImmutableList.CreateRange<object?>(elements), context);
     }
 
     /// <summary>The elements with every nested list's elements lifted in its place, however deep; any other
@@ -954,7 +967,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public async System.Threading.Tasks.Task<Data> Flatten(actor.context.@this context)
     {
         var flat = await Spread(new @this(context.App.type.list["list"]), context.Ok(this), context);
-        return await context.App.type.list["list"].Create(flat, context);
+        return await Answer(flat.Laid, context);
     }
 
     /// <summary>The elements grouped by their <paramref name="key"/> field, in first-seen order: a list of
@@ -982,7 +995,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         var groups = new List<Dictionary<string, object?>>();
         foreach (var name in order)
         {
-            var items = await each(new @this(buckets[name].ToImmutable(), context.App.type.list["list"]));
+            var items = await each(Of(buckets[name].ToImmutable(), context));
             if (!items.Success) return items;
             groups.Add(new Dictionary<string, object?> { ["key"] = name, ["items"] = items });
         }
@@ -1018,7 +1031,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         }
         if (judged && known != null) return NoField(name, known, context);
         if (failed != null) return failed;
-        return await context.App.type.list["list"].Create(new @this(kept.ToImmutable(), context.App.type.list["list"]), context);
+        return await Answer(kept.ToImmutable(), context);
     }
 
     // ---- Comparison (the unified hook — see app.type.compare) ----

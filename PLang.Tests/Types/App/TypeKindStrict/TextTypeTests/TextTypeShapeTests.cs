@@ -42,8 +42,9 @@ public class TextTypeShapeTests
     {
         await using var app = global::PLang.Tests.Parent.App("/tmp/text-miss-" + System.Guid.NewGuid().ToString("N")[..8]).Testing();
         var ctx = app.actor.list.User.Context;
-        var grid = new global::app.type.table.@this(new[] { "name" },
-            new IReadOnlyDictionary<string, object?>[] { new Dictionary<string, object?> { ["name"] = "Ada" } },
+        var grid = new global::app.type.table.@this(
+            new global::app.type.property.list.@this { new global::app.type.property.@this { Name = "name", Type = ctx.App.type.list["text"] } },
+            [new Dictionary<string, object?> { ["name"] = "Ada" }],
             ctx.App.type.list[new global::app.type.@this("table", "csv"), ctx]);
         await ctx.Variable.Set("t", new global::app.data.@this("t", grid, context: ctx));
 
