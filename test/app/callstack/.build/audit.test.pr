@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %items% = [\"a\", \"b\", \"c\", \"d\"]",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "foreach %items%, call ThrowItem item=%item%, on error set %finalCaught% = true",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -101,37 +103,9 @@
           ]
         },
         {
-          "module": "goal",
-          "name": "call",
-          "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "goal"
-              },
-              "value": "/app/callstack/ThrowItem"
-            },
-            {
-              "name": "Parameter",
-              "type": {
-                "name": "list"
-              },
-              "value": [{"name":"item","type":{"name":"item","template":"plang"},"value":"%item%","variable":[{"text":"%item%","code":[{"variable":"item"}]}]}]
-            }
-          ]
-        },
-        {
           "module": "on",
           "name": "error",
           "property": [
-            {
-              "name": "Order",
-              "type": {
-                "name": "choice",
-                "kind": "errororder"
-              },
-              "value": "GoalFirst"
-            },
             {
               "name": "Recovery",
               "type": {
@@ -190,6 +164,26 @@
               "value": false
             }
           ]
+        },
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "ThrowItem"
+            },
+            {
+              "name": "Parameter",
+              "type": {
+                "name": "list"
+              },
+              "value": [{"name":"item","type":{"name":"item","template":"plang"},"value":"%item%","variable":[{"text":"%item%","code":[{"variable":"item"}]}]}]
+            }
+          ]
         }
       ]
     },
@@ -197,15 +191,16 @@
       "index": 2,
       "text": "assert %finalCaught% is true",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -221,6 +216,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -230,7 +240,8 @@
       "index": 3,
       "text": "set %audit% = %!call.Audit%",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -292,7 +303,8 @@
       "index": 4,
       "text": "filter %audit% where Key equals 'ItemFailed', write to %itemFailed%",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -386,19 +398,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 4 uses variable.set, which the decider was not sure of (0.89)"
-        }
       ]
     },
     {
       "index": 5,
       "text": "list.count %itemFailed%, write to %itemFailedCount%",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -480,22 +487,16 @@
       "index": 6,
       "text": "assert %itemFailedCount% equals 4",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "4"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -511,6 +512,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 4
             }
           ]
         }
@@ -520,7 +536,8 @@
       "index": 7,
       "text": "list.any %audit% where Key equals 'Fourth', write to %hasFourth%",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
@@ -622,11 +639,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 7 uses list.any, which the decider was not sure of (0.97)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 7 uses variable.set, which the decider was not sure of (0.82)"
+          "message": "step 7 uses list.any, which the decider was not sure of (0.98)"
         }
       ]
     },
@@ -634,15 +647,16 @@
       "index": 8,
       "text": "assert %hasFourth% is true",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -658,15 +672,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/callstack/Audit.test.goal",
-  "prPath": "/app/callstack/.build/audit.test.pr",
+  "file": "Audit.test.goal",
   "hash": "e3639e80b3c84cae8874699bb1a82373ebffc1cd2cf51518756c6eace7a3f1b2"
 }

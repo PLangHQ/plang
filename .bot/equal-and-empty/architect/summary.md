@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are built and green; the rest are being built (Ingi's yes); then the ten old actions go |
+| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are built and green; 541 more are too (Ingi's yes; $0.55); nine are left (decision 56), then the ten old actions go |
 | 3 | tests for eight modules | 16 of 20 green, 4 wait for decision 49 and 2B; before 2B if `option-read` isn't merged |
 
 ### Replaced decisions
@@ -101,6 +101,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 53. **An assert leaves a variable as an `if` with the same words leaves it.** `compare` first opened a copy, so a file just read stayed a file after the assert. Found by the builder on 14 rebuilt goals; the architect had read the code and missed it. No special case for a computed value: nothing in plang makes one.
 54. **The 57 goals that wrote an old assert in formal are moved to `assert.compare` in formal,** claim for claim. The ten old actions, their tests and their teaching go in one push when every goal is built.
 55. **`IsNullValue` on the core's `null` goes, if nobody calls it once the ten are gone** (Ingi, 2026-12-29, through plang-orchestrator: "If it's a question about deleting a method that nobody uses, yes, it can be deleted"). Only the old `isNull` and `isNotNull` call it today.
+56. **541 goals are built with `assert.compare`, with nothing red; nine were left, and are ruled one by one.** Built again as they come: Audit (on.error after the loop is what is taught), AnEmptyFolder, LlmSchema (its answer recorded anew). Teaching: two `on error` lines with one filter are one clause. Words: addonask says "after", ProviderSwap names its provider. Code, with the coder: a written `Right=null` refused in `compare`, a duration that loses its standard when the `.pr` holds it as a duration, `%dir% is directory` that fails for a folder.
 
 ### Checked against each other
 
