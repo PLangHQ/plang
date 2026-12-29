@@ -91,4 +91,8 @@ public sealed class @this : global::app.type.item.@this
         => writer.String(await Text(writer.Context));
 
     public override bool IsTruthy() => _pieces.Count > 0;
+
+    /// <summary>Prose that reads as no words is empty.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
+        => (await Text(context)).Length == 0;
 }

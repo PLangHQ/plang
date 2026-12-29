@@ -467,6 +467,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>Empty text is falsy; any non-empty text is truthy.</summary>
     public override bool IsTruthy() => _value.Length > 0;
 
+    /// <summary>A text with no characters is empty; one with only spaces isn't.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(_value.Length == 0);
+
     // ---- Comparison — the value's own behavior (see app.data.Comparison) ----
 
     /// <summary>Specificity floor — every other ranked type outranks text and drives.</summary>
@@ -483,23 +486,23 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         var b = other as @this ?? Create(other, context.App.type.list[typeof(@this)]);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = string.Compare(_value, b._value, System.StringComparison.OrdinalIgnoreCase);
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    // ---- Equality + order (ordinal, case-insensitive — see class doc) ----
+    // the one place two texts are compared: ordinal, capitals or not
+    private int CompareTo(@this other) => string.Compare(_value, other._value, System.StringComparison.OrdinalIgnoreCase);
 
     public bool AreEqual(object? other) => other switch
     {
-        @this t => string.Equals(_value, t._value, System.StringComparison.OrdinalIgnoreCase),
+        @this t => Equals(t),
         string s => string.Equals(_value, s, System.StringComparison.OrdinalIgnoreCase),
         _ => false,
     };
 
-    public bool Equals(@this? other) =>
-        other is not null && string.Equals(_value, other._value, System.StringComparison.OrdinalIgnoreCase);
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(_value);
 }

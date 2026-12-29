@@ -240,6 +240,23 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private (bool ok, string? actualKind)? CheckStrictKind(byte[]? bytes)
         => _requiredKind == null || bytes is not { Length: > 0 } ? null : ValidateKind(bytes, _requiredKind);
 
+    /// <summary>Two images are equal when their bytes are, each read first if it isn't; one that can't be read says why,
+    /// as a thrown program error. They have no order. To .NET, which can't wait for a read, an image is the object it
+    /// is.</summary>
+    protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(
+        global::app.type.item.@this other, global::app.actor.context.@this context)
+    {
+        if (other is not @this image) return await base.Order(other, context);
+        foreach (var each in new[] { this, image })
+        {
+            var read = new global::app.data.@this("", each, context: context);
+            await each.Value(read);
+            if (!read.Success) throw new global::app.error.AppException(read.Error!);
+        }
+        return Bytes.AsSpan().SequenceEqual(image.Bytes)
+            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual;
+    }
+
     public override async System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
     {
         // Truthiness without forcing a full load: in-memory bytes are truthy

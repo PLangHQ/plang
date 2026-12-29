@@ -52,7 +52,7 @@ public class Stage0_NamedChannelsTests
         var raw = Lower<Dictionary<string, object?>>(w1)!;
         await Assert.That((string)raw["action"]!).IsEqualTo("file.read");
         await Assert.That((string)raw["message"]!).IsEqualTo("duplicate");
-        await Assert.That(await w1.AreEqual(w2, _app.actor.list.User.Context)).IsTrue()
+        await Assert.That(await w1.Compare(w2, _app.actor.list.User.Context)).IsEqualTo(global::app.data.Comparison.Equal)
             .Because("Structural dict equality lets consumers de-dup identical warnings.");
     }
 

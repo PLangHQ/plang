@@ -52,8 +52,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     public override bool IsLeaf => true;
 
-    /// <summary>A hidden one is there too: it isn't empty.</summary>
+    /// <summary>A hidden one is there too: it is truthy.</summary>
     public override bool IsTruthy() => Characters.Length > 0;
+
+    /// <summary>A secret with no characters is empty; a hidden one is there, so it isn't.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(actor.context.@this context) => new(Characters.Length == 0);
 
     /// <summary>A sensitive value hands itself over; the writer says how it is written — its characters in plang's own
     /// store, what it shows elsewhere.</summary>

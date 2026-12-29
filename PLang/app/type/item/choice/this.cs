@@ -126,24 +126,20 @@ public sealed class @this<T> : global::app.type.item.@this, global::app.type.ite
     /// <summary>Outranks text — the name string coerces into the choice.</summary>
     public override int Rank => 150;
 
-    /// <summary>Equality-only: <c>Equal</c>/<c>NotEqual</c> by value or by name
-    /// (choice/text), never an order. This choice drives; the other coerces via
-    /// <see cref="AreEqual"/> (a name string / choice matches its member).</summary>
+    /// <summary>Equality-only: <c>Equal</c>/<c>NotEqual</c> by name, capitals or not, never an order — with any
+    /// choice, and with a text that names the option (<c>where method equals 'GET'</c>).</summary>
     protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other, global::app.actor.context.@this context)
-        => new(AreEqual(other) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+        => new(other switch
+        {
+            @this<T> choice => CompareTo(choice) == 0,
+            IChoice choice => string.Equals(ToString(), choice.Symbol, System.StringComparison.OrdinalIgnoreCase),
+            global::app.type.item.text.@this text => text.AreEqual(ToString()),
+            _ => false,
+        } ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 
-    // Equality by value, and by name against a choice/text/string (so
-    // `where method equals 'GET'` reconciles).
-    public bool AreEqual(object? other) => other switch
-    {
-        @this<T> c => Value.Equals(c.Value),
-        T v => Value.Equals(v),
-        IChoice ic => string.Equals(ToString(), ic.Symbol, System.StringComparison.OrdinalIgnoreCase),
-        global::app.type.item.text.@this t => t.AreEqual(ToString()),
-        string s => string.Equals(ToString(), s, System.StringComparison.OrdinalIgnoreCase),
-        _ => false,
-    };
+    // the one place two choices of one set are compared: a choice is its option's name, capitals or not
+    private int CompareTo(@this<T> other) => string.Compare(ToString(), other.ToString(), System.StringComparison.OrdinalIgnoreCase);
 
-    public override bool Equals(object? obj) => AreEqual(obj);
-    public override int GetHashCode() => Value.GetHashCode();
+    public override bool Equals(object? obj) => obj is @this<T> other && CompareTo(other) == 0;
+    public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(ToString());
 }

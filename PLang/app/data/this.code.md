@@ -41,21 +41,22 @@ The callers that decide what a step answers and what a name binds:
   at every place a Data is copied or retyped (`Copy`, `Clone`, `From`, `Settle`, …). They are facts about the
   action's result, not about the value.
 
-# data: truthiness — the one door, and emptiness is its negation
+# data: truthiness and emptiness — two questions, each the value's own answer
 
 Whether a value is truthy is the value's own answer (`item.IsTruthy`, `item.AsBooleanAsync` for I/O: a path's "does
-it exist"). `isempty` is "not truthy" — there is no emptiness check beside it (decision 463). A value that doesn't
-exist is not truthy: an absent Data (`IsInitialized == false`: an operand left out, a field a schema has that wasn't
-sent) holds the null item, and the null item answers false — no `IsInitialized` check anywhere on the way. So null,
-`""`, `0`, `false`, `[]`, `{}` and an absent value are empty; `"  "` is not (whitespace is content). A variable that
+it exist"), and so is whether it is empty (`item.IsEmpty`: nothing in it). They differ: `0` and `false` are not truthy
+and not empty. A value that doesn't exist is not truthy, and is empty: an absent Data (`IsInitialized == false`: an
+operand left out, a field a schema has that wasn't sent) holds the null item, which answers for it — no `IsInitialized`
+check anywhere on the way. So null, `""`, `[]`, `{}` and an absent value are empty; `"  "` is not (whitespace is content).
+A file is asked once opened: one of 0 bytes reads as nothing or as an empty value of its type. A variable that
 names nothing (never set, or a property its value hasn't) is no absent value: its read fails with VariableNotFound, and
 that failure is the answer.
 
 ## Entry points
 
 ```
-data.ToBooleanAsync()                                 data/this.cs:682 — THE door
-└─ Held()                                              :693 — what this holds, read as a question asks it
+data.ToBooleanAsync()                                 data/this.cs:681 — THE door
+└─ Held()                                              :703 — what this holds, read as a question asks it
    ├─ failed already → Peek() (not read again; the failure stays the answer's)
    ├─ Follow(Context)                                  :126 — a reference: the Data it names. One that names nothing is
    │                                                         failed with VariableNotFound; a field a schema has that
@@ -63,7 +64,9 @@ data.ToBooleanAsync()                                 data/this.cs:682 — THE d
    ├─ named.Value()                                         — a literal parses ([] → list), a template renders,
    │                                                         a file's content is read
    └─ a failure on the way (nothing named, a parse, a read, a variable holding one) → this Data's, answer the absent item
-   then item.AsBooleanAsync(context)                  type/item/this.cs:765 — default IsTruthy (:682)
+   then item.AsBooleanAsync(context)                  type/item/this.cs:771 — default IsTruthy (:682)
+data.IsEmpty()                                        data/this.cs:689 — Held() as above, then item.IsEmpty(context);
+                                                             a failure on the way answers false
 data.ToBoolean()                                      :673 — sync: Peek().IsTruthy(), no read
 data.HasValue                                         :549 — presence ("was it given"), a different question:
                                                              "", 0 and false are present
@@ -72,9 +75,10 @@ data.HasValue                                         :549 — presence ("was it
 The questions asked through it (`data/Operator.cs`). In each, a failed operand is the answer, whether it failed before or
 on the way, so a variable that names nothing answers VariableNotFound whichever operator asks:
 - `Operator.Truth(data, context)` :185 — a value's truth as a plang bool, the door's. Asked by: a condition with no
-  Operator (`condition/code/Default.cs:18,21`), `isnotempty` (:49) and `isempty` (:48, negated), each side of `and`/`or`
-  (`Logical` :139; the right only when the left doesn't decide).
-- `Equal` :193, `Contains` :228 (`in` too) and `Worded` :241 (`startswith`, `endswith`) read each side through `Held()`:
+  Operator (`condition/code/Default.cs:18,21`), each side of `and`/`or` (`Logical` :139; the right only when the left
+  doesn't decide).
+- `Empty` :193 — whether the value is empty, `data.IsEmpty`'s. Asked by `isempty` (:48) and `isnotempty` (:49, negated).
+- `Equal` :201, `Contains` :236 (`in` too) and `Worded` :249 (`startswith`, `endswith`) read each side through `Held()`:
   a field a schema has that wasn't sent is null, so `%form.phone% == null` is true, and it contains and starts with
   nothing.
 - `IsType` :153 reads the right through `Held()`; the left is followed, and the Data it names says what it is.
@@ -88,7 +92,7 @@ Presence callers (`HasValue`, never truthiness): the generator's typed slots (`E
 ## Tests
 
 - `PLang.Tests/Modules/App/Modules/condition/IfHandlerTests.cs` — through the real read path: a variable set to null is
-  empty; `""`, `[]`, `{}`, `false`, `0` are empty; the `[]` / `{}` literals; a set value (and `"  "`) is not; `isempty`,
+  empty; `""`, `[]`, `{}` are empty; the `[]` / `{}` literals; a set value (and `"  "`) is not; `isempty`,
   `isnotempty`, `== null`, `!= null` and `>` on a missing property are VariableNotFound, and so is ordering a variable
   never set; `write out` of a missing property surfaces VariableNotFound; a failed read (`%broken.a%` over bad json) is
   MaterializeFailed, not empty.

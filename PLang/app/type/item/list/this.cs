@@ -700,6 +700,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// </summary>
     public override bool IsTruthy() => CountRaw > 0;
 
+    /// <summary>A list with no rows is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(CountRaw == 0);
+
     /// <summary>A stamped container's render depends on outside state — never kept.</summary>
     public override bool Cacheable => Type.Template == null;
 
