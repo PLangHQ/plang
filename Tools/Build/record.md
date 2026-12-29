@@ -1501,3 +1501,11 @@ of one goal are 5 rows.
 | 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheImagesPathInAText.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
 | 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
 | 2026-12-29 | no-reflection | 1310731dd | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | rebuilt; only the called paths changed |
+| 2026-12-29 | cleanup | 5b2d7cf85 | os/system/builder/Build.goal | 12 | 0 | 0 | 0 | rebuild: build.load's path gone; goal calls now as written |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/module/math/IntDivSevenByTwoIsThree.test.goal | 2 | 0 | 0 | 0 | rebuild: intdiv's precision gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/module/on/event/basic/Start.goal | 6 | 0 | 0 | 0 | rebuild: on.event's scope gone, every step as written |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/module/on/event/override/Start.goal | 3 | 0 | 0 | 0 | rebuild: step 0 now binds file.read as written (old .pr bound type.step) |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/day/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/once/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/run/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/cleanup/app/type/text/GrepCountsTheMatchingLines.test.goal | 3 | 0 | 0 | 0 | new build, every step as written |

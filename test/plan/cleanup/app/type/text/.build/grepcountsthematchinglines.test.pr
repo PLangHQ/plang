@@ -1,0 +1,181 @@
+{
+  "name": "GrepCountsTheMatchingLines",
+  "comment": "%text.grep(\"x\").count% is how many lines match",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %text% = \"ax\\nb\\nxc\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "ax\nb\nxc"
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%text%",
+              "variable": [
+                {
+                  "text": "%text%",
+                  "code": [
+                    {
+                      "variable": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %found% = %text.grep(\"x\").count%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%text.grep(\"x\").count%",
+              "variable": [
+                {
+                  "text": "%text.grep(\"x\").count%",
+                  "code": [
+                    {
+                      "variable": "text"
+                    },
+                    {
+                      "method": "grep",
+                      "parameter": [
+                        {
+                          "type": {
+                            "name": "text"
+                          },
+                          "value": "x"
+                        }
+                      ]
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%found%",
+              "variable": [
+                {
+                  "text": "%found%",
+                  "code": [
+                    {
+                      "variable": "found"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %found% equals 2",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%found%",
+              "variable": [
+                {
+                  "text": "%found%",
+                  "code": [
+                    {
+                      "variable": "found"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "GrepCountsTheMatchingLines.test.goal",
+  "hash": "2a4ccc1fe47e3a8b32c37d74cd0605790366b5e63d12127c96b09ed017c5fe08"
+}
