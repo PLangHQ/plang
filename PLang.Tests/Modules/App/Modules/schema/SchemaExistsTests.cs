@@ -1,33 +1,38 @@
 namespace PLang.Tests.App.Modules.schema;
 
-/// <summary>"exists" of what isn't there: no, and no error.</summary>
+/// <summary><c>variable.exists</c> and <c>variable.defined</c> of what isn't there: no, and no error.</summary>
 public class SchemaExistsTests : SchemaFixture
 {
-    private async Task<string?> Asked(string value)
+    private async Task<string?> Asked(string action, string name)
     {
-        await Succeeds("variable.set(Name=%seen%, Value=\"no\")",
-            $"condition.if(Left={value}, Operator=\"exists\") {{ variable.set(Name=%seen%, Value=\"yes\") }}");
+        await Succeeds($"variable.{action}(Name={name}); variable.set(Name=%seen%, Value=%!data%)");
         return await Text("seen");
     }
 
     [Test]
-    public async Task AVariableNeverSet_DoesNotExist() => await Assert.That(await Asked("%never%")).IsEqualTo("no");
+    [Arguments("exists")]
+    [Arguments("defined")]
+    public async Task AVariableNeverSet_IsNo(string action) => await Assert.That(await Asked(action, "%never%")).IsEqualTo("false");
 
     [Test]
-    public async Task ADictsFieldThatIsNotThere_DoesNotExist()
+    [Arguments("exists")]
+    [Arguments("defined")]
+    public async Task ADictsFieldThatIsNotThere_IsNo(string action)
     {
         await Succeeds("variable.set(Name=%user%, Value={\"name\": \"Jon\"})");
 
-        await Assert.That(await Asked("%user.name%")).IsEqualTo("yes");
-        await Assert.That(await Asked("%user.phone%")).IsEqualTo("no");
+        await Assert.That(await Asked(action, "%user.name%")).IsEqualTo("true");
+        await Assert.That(await Asked(action, "%user.phone%")).IsEqualTo("false");
     }
 
     [Test]
-    public async Task AFieldTheSchemaHas_ThatWasNotSent_DoesNotExist()
+    [Arguments("exists")]
+    [Arguments("defined")]
+    public async Task AFieldTheSchemaHas_ThatWasNotSent_IsNo(string action)
     {
         await Made($"{{{Sent}}}");
 
-        await Assert.That(await Asked("%form.name%")).IsEqualTo("yes");
-        await Assert.That(await Asked("%form.phone%")).IsEqualTo("no");
+        await Assert.That(await Asked(action, "%form.name%")).IsEqualTo("true");
+        await Assert.That(await Asked(action, "%form.phone%")).IsEqualTo("false");
     }
 }

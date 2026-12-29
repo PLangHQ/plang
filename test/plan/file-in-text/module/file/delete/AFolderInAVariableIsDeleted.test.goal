@@ -1,0 +1,9 @@
+/ delete %dir% deletes the folder, also after a step has looked inside it
+AFolderInAVariableIsDeleted
+- save 'delete-folder/a.txt' with content 'x'
+- read folder 'delete-folder', write to %dir%
+- assert %dir% contains "a.txt"
+- delete %dir% and everything in it
+- set %still% = "no"
+- if 'delete-folder/a.txt' exists, set %still% = "yes"
+- assert %still% equals "no"
