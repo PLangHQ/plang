@@ -110,11 +110,16 @@ CheckAdmin
 - **`set data source …` holds for the rest of its goal and for every goal it calls, in whatever file, and all they call. When its goal ends, its caller is back on what it had** (Ingi, 2026-12-29: "It's all about the call stack of the execution"). It lies on its goal's frame, and a step looks outward through the frames.
   - The name gets its value when `set` runs. `%customer.id%` changed afterwards moves nothing to another customer's database (security).
   - A goal called in parallel keeps what held when it was called, also when its caller sets another one meanwhile (security). Its first frame's caller is the caller's frame (`module/goal/call.cs`), which a later `set` writes on, so this doesn't come by itself.
-  - A goal called on another actor has its caller's too. That actor's context has a call stack of its own, so whether the frames lead back to the caller is the first thing to see there. What needs a change in the locked core comes to me first.
-- **What the build can know about it** (the architect's). A goal's file doesn't say who calls it, and a caller can change without it. So each goal is judged by what it says itself:
+  - The caller is back on its own however the goal ended: an error the caller handles, a cancel, a time limit.
+  - A goal that an event runs is on the call stack of the step it ran for, so it has that step's data source. One that writes a log in the main database says so, and the docs show it.
+  - A goal that waits for an answer and goes on later has the data source it had. What lies on a frame with `SetItem` isn't kept in a snapshot (`call/this.cs`, `_items`), so this doesn't come by itself.
+  - A goal called on another actor has its caller's too. That call is a chain of its own (`actor/context/this.cs:47`), so this doesn't come by itself either. What needs a change in the locked core comes to me first, and until then such a goal is on `data`, never on a guess (security).
+  - **A sub app never has its maker's.** It has data sources of its own, and begins on its own `data` (security; the architect).
+- **What the build can know about it** (the architect's, until the builder knows who calls a goal: Ingi asked for a branch for that, 2026-12-29, and it replaces this). A goal's file doesn't say who calls it, and a caller can change without it. So each goal is judged by what it says itself:
   - It names or sets a data source: its SQL is checked against that one.
   - It says none: its SQL has to fit one of the app's data sources, any of them. When it fits none the build stops.
-  - **It says none, and its table is in more than one: the build warns and names them.** Otherwise a check of `permissions`, meant for the main database, would quietly read a table the user can write in (security). `in data source …` in the step ends the warning.
+  - **It says none, and its table is in more than one: the build warns and names them.** Otherwise a check of `permissions`, meant for the main database, would quietly read a table the user can write in (security). `in data source …` in the step ends the warning. It isn't a stop, since a goal meant for two data sources (row 16d) couldn't be built then.
+  - The saved SQL of a goal that isn't built again is checked too, on every build, since a table may have come or gone in `Setup` meanwhile. The build checks saved steps already (`goal.Reopen`), so it's the action's own check that has to ask.
   - At run a table the data source doesn't have stops the step, and the error names the one that has it. It's never looked for in another.
 - **Where it lies** (Ingi): its name is its folder under `.data/.db/`, so `users/%user.id%` is `.data/.db/users/5/`. A path can be given instead, and goes through the permission gate as any path does: `create data source archive, path /archive/old.sqlite`.
 - **Every `create data source` is in `Setup`, and names the goal that makes its tables** (Ingi, 2026-12-29: "we can define the goal that creates all the tables and columns and such"). One anywhere else stops the build, which says to move it.
@@ -291,6 +296,11 @@ MoveOrder
 | 17b | a goal that sets no data source, with a table that is in two of them; the same with `in data source data` in the step | the build warns and names both; no warning |
 | 17c | a goal that sets none, with a table only the users' have: called under `users/5`; called with nothing set | builds; reads the user's; stops, names the data source that has it, and nothing is read |
 | 17d | `%customer.id%` changed after `set data source users/%customer.id%`; a call in parallel, and then another `set` in its caller; a goal called on another actor | still the first customer's; the call keeps what it was called with; its caller's |
+| 17e | a called goal that sets a data source and then fails, and the caller handles it; one that is cancelled; one that runs out of time | the caller's next step is on its own, each time |
+| 17f | an event on each step whose goal inserts into `log`, a table both have: with nothing said; with `in data source data` | in the user's; in the main one |
+| 17g | `set data source users/%user.id%`, then an `ask` that waits, and the goal goes on in a new run | on the same user's |
+| 17h | a sub app started from a goal that is on `users/5`, with a `users/%user.id%` of its own | on its own `data`, and nothing of its maker's is touched |
+| 17i | a table added in `Setup`, now in two data sources, and a goal that isn't built again; a column dropped, that a saved step reads | the build warns; the step is built again, and the build stops when nothing fits |
 | 18 | the llm's answer with a variable in `Sql`, with a `drop` under `db.select`, an `insert` under `db.query`, a `create` outside Setup | refused, and what the next question to the llm says |
 | 19 | `attach`, `detach`, `vacuum into`, `load_extension`, `pragma foreign_keys=off`, `pragma writable_schema=1`, `pragma database_list`, `select 1; attach …` | refused in `query`, in `execute`, in Setup and in the build's own check, and no file is made |
 | 19b | one connection from the pool: a `create`, then a `select` with a `drop` in it, then an `attach`; the same SQL prepared under `create` and asked for under `query` | the last two refused; refused. **The first test written** |
@@ -393,7 +403,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## The locked core
 
-Nothing, as far as I can see, with one thing to look at first: whether a frame can tell what its caller had when it called (a call in parallel, a call on another actor). If that needs a new member on a frame, it comes to me, and to Ingi, before it's built. The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. If a row's type can't be a schema as it is, that comes to Ingi first.
+Nothing, as far as I can see, with one thing to look at first: whether a frame can tell what its caller had when it called (a call in parallel, a call on another actor), and keep it when the run is saved. If that needs a new member on a frame, it comes to me, and to Ingi, before it's built. The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. If a row's type can't be a schema as it is, that comes to Ingi first.
 
 ## Open
 

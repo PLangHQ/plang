@@ -78,6 +78,20 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 65 | Every data source's setup goal, with a variable in its name or not, holds only db steps on its own database, and reads only the whole paths in the name | the architect, from 57; security |
 | 66 | The run that sets up a database lies on the call stack: a step under it takes part and never starts it again, and only the setup goal's own steps create, alter and drop | security; the architect |
 | 67 | `create data source users/5` beside `users/%user.id%` stops the build. A value in a name has at most 64 characters, and Windows' device names are coded. A path may not lie in `.data`. A kind that isn't loaded is never loaded | security |
+| 68 | The builder is to know who calls a goal while it builds it, in a branch of its own. The orchestrator has the message, and Ingi talks to them about it. It replaces 62; stage 1 doesn't wait for it | Ingi, 2026-12-29: "the builder needs to be more context aware when it's building"; that stage 1 doesn't wait is the architect's |
+| 69 | A sub app never has its maker's data source. An event's goal has the one of the step it ran for. A goal called on another actor is on `data` until the frames can lead back to its caller | security; the architect |
+
+## Security's read of 3b8130478 (61 to 67; nothing high)
+
+| Point | |
+|---|---|
+| Stop the build at 62, don't only warn | not taken: a goal meant for two data sources couldn't be built. The warning holds until the builder knows who calls (68) |
+| 1 the caller is back on its own, however the goal ended | taken, row 17e |
+| 2 events take the step's data source | taken, in the docs too, row 17f |
+| 3 a goal that goes on later | taken, row 17g; `../` in a name is in row 21 |
+| 4 a sub app | it doesn't have its maker's (69), row 17h |
+| 5 another actor | `data` until it can be the caller's (69) |
+| 6 a table's name in a variable | `Sql` never holds one in stage 1; in stage 2 the step's own list decides at run |
 
 ## Security's read of 9bf967f1a (pass), and what became of each
 
