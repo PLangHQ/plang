@@ -539,6 +539,38 @@
         "health": "good",
         "notes": "Full sweep not re-run: the coder's gate on a9ce50f64."
       }
+    },
+    {
+      "id": "5f0c2a7e-9d41-4b7a-8a53-6c1e2b9f4d10",
+      "bot": "security",
+      "timestamp_start": "2026-12-29T21:47:00Z",
+      "timestamp_end": "2026-12-29T21:50:30Z",
+      "intent": "Review run 1 of stage 1: the SQLite connection and its lists, and the table type.",
+      "before": {
+        "assumptions": "codeanalyzer passed; nothing reaches the connection yet",
+        "risk": "a way past the authorizer list that runs 2 and 3 build on"
+      },
+      "plan": ".bot/db-stage1/security/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/connection/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+            "PLang/app/module/db/code/sqlite/allow/act/this.cs",
+            "PLang/app/module/db/code/sqlite/allow/query.cs",
+            "PLang/app/type/table/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Attacked with a throwaway C# probe, removed and never committed. Pass; three low latent findings."
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "semgrep not installed; full sweep not re-run. Finding 1 (two holders of a connection) must be fixed in run 2."
+      }
     }
   ]
 }

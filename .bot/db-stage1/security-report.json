@@ -1,0 +1,28 @@
+{
+  "analyst": "security",
+  "branch": "db-stage1",
+  "timestamp": "2026-12-29T00:00:00Z",
+  "phase": "both",
+  "attack_surface": [
+    {
+      "area": "sqlite-connection",
+      "exposure": "SQL text run on a connection under an action's list; no action reaches it yet",
+      "trust_boundary": "SQL from a .pr step; later a database file somebody gave",
+      "mitigations": ["authorizer list per statement, everything refused in the pool", "defensive, trusted_schema off, no extensions, no attach, length limits", "one statement per run", "plang's own errors"],
+      "gaps": ["a connection can have two holders", "temp reachable by pragmas and no-column reads", "no interrupt or time limit"]
+    },
+    {
+      "area": "table-from-csv",
+      "exposure": "Headers and rows from an outside file become a table",
+      "trust_boundary": "csv read through path.Authorize",
+      "mitigations": ["rows admitted only with the table's columns", "a column name never changes what ! reads"],
+      "gaps": []
+    }
+  ],
+  "findings": [
+    {"id": 1, "severity": "low", "category": "code-execution", "vector": "Dispose, Take, Dispose gives one connection to two holders; the allow list is a field on it", "preconditions": "a double dispose or use after dispose, and two threads; no caller today", "impact": "a statement runs under another action's list; high once actions exist", "affected_files": ["PLang/app/module/db/code/sqlite/connection/list/this.cs", "PLang/app/module/db/code/sqlite/connection/this.cs"], "exploit_sketch": "a=Take; a.Dispose; b=Take; a.Dispose; c=Take; b==c", "proposed_fix": "Take hands out a lease that is dead once disposed (run 2)", "status": "open"},
+    {"id": 2, "severity": "low", "category": "info-disclosure", "vector": "query's pragma table_list/table_info answer for temp; a read of no column reports no database and IsMain accepts it", "preconditions": "plang has temp tables (events)", "impact": "temp table names, columns and row counts", "affected_files": ["PLang/app/module/db/code/sqlite/allow/query.cs", "PLang/app/module/db/code/sqlite/allow/act/this.cs"], "exploit_sketch": "pragma table_list; select count(*) from <temp>", "proposed_fix": "pragmas only for main; temp names that can't be listed", "status": "open"},
+    {"id": 3, "severity": "low", "category": "resource-exhaustion", "vector": "an endless recursive select; values up to 100 MB", "preconditions": "a step that runs SQL (run 2)", "impact": "a thread held for ever", "affected_files": ["PLang/app/module/db/code/sqlite/connection/this.cs"], "exploit_sketch": "with recursive r(x) as (select 1 union all select x from r) select * from r", "proposed_fix": "progress handler or sqlite3_interrupt on cancel and time limit, as the plan says", "status": "open"}
+  ],
+  "summary": "Run 1 passes. The lists hold; three low latent items for run 2 and events."
+}
