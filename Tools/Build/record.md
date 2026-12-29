@@ -768,3 +768,4 @@ of one goal are 5 rows.
 | 2026-12-29 | option-read | f07d868da | ATimeoutThatCantBeReadIsTakenByOnError, reworded (Fill sets %wait%) | 4 | 0 | 0 | 0 | first answers |
 | 2026-12-29 | option-read | 66cec5b05 | list/split/AnEmptySeparatorIsTheComma and test/plan/option-read/start.goal | 14 | 0 | 0 | 0 | first answers |
 | 2026-12-29 | option-read | 4f126be51 | on/error/AnEmptyStatusTakesNoError and test/plan/option-read/start.goal | 16 | 0 | 0 | 0 | first answers |
+| 2026-12-29 | option-read | e1e70d476 | the two AParallelThatCantBeReadStops, AnIgnoreThatCantBeReadKeepsTheError and test/plan/option-read/start.goal | 36 | 0 | 0 | 0 | first answers as worded. not counted as wrong: 'on error ignore=%t%' first answered right (on.error(Ignore=%t%)) and on.error.Validate refused it as doing nothing; the retry wrote Ignore=true, refused for the missing %t%. its .pr is not committed |

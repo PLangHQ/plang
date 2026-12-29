@@ -217,9 +217,81 @@
           ]
         }
       ]
+    },
+    {
+      "index": 9,
+      "text": "call /plan/option-read/module/goal/call/AParallelThatCantBeReadStops",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "comment": "a call whose `in parallel` can't be read stops the step",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/goal/call/AParallelThatCantBeReadStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "call /plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "comment": "a loop whose `in parallel` can't be read stops before its first item",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "call /plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError",
+      "line": {
+        "number": 27,
+        "indent": 0
+      },
+      "comment": "an `on error` whose `ignore` can't be read leaves the step's own error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError"
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "6e6e5b14014d72c3032a7c12018b28f93a37126ef1dee53af092a4ad8426243a"
+  "hash": "2242a71ffee04b1e8aebd2b4736e42d51e5be9998b5dc278eb66928aab01d3b5"
 }
