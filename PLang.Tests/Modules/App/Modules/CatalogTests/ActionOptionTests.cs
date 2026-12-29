@@ -38,7 +38,6 @@ public class ActionOptionTests : NeverSetFixture
             var value = bare.IsGenericType && bare.GetGenericTypeDefinition() == typeof(global::app.data.@this<>)
                 ? bare.GetGenericArguments()[0] : bare;
             var type = value == typeof(global::app.data.@this) ? types["item"] : types[value]!;
-            if (type.Name == "clr") continue;
 
             var nullable = System.Nullable.GetUnderlyingType(property.PropertyType) != null
                 || new NullabilityInfoContext().Create(property).WriteState == NullabilityState.Nullable;
@@ -177,6 +176,20 @@ public class ActionOptionTests : NeverSetFixture
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(await Held("never")).IsEqualTo("1");
+    }
+
+    // an action is of the class it was made from: its name given to another class later changes nothing about it
+    [Test]
+    public async Task ANameGivenToAnotherClass_LeavesTheFirstActionItsOwnOptions()
+    {
+        App.module.Register("twice", "go", typeof(global::app.module.math.Add));
+        var first = App.module.Named("twice")!["go"]!;
+        App.module.Register("twice", "go", typeof(global::app.module.goal.Call));
+        var second = App.module.Named("twice")!["go"]!;
+
+        await Assert.That(first.Property["A"]).IsNotNull();
+        await Assert.That(first.Property["Parallel"]).IsNull();
+        await Assert.That(second.Property["Parallel"]).IsNotNull();
     }
 
     // ---- many apps asking at once ----

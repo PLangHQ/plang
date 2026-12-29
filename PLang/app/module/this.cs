@@ -348,11 +348,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The class that runs one of this module's actions — its catalog action's.</summary>
     internal System.Type? Handler(string actionName) => this[actionName]?.Class;
 
-    /// <summary>The runnable for one of this module's actions — its class, born with the run's context.</summary>
-    internal ICodeGenerated? Create(string actionName, actor.context.@this context)
-        => Handler(actionName) is { } clr && typeof(ICodeGenerated).IsAssignableFrom(clr)
-            ? (ICodeGenerated)System.Activator.CreateInstance(clr, context)!
-            : null;
+    /// <summary>The runnable for one of this module's actions, which makes it, born with the run's context.</summary>
+    internal ICodeGenerated? Create(string actionName, actor.context.@this context) => this[actionName]?.Create(context);
 
     internal bool Contains(string actionName) => this[actionName] is not null;
 

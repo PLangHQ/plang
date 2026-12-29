@@ -436,8 +436,14 @@ public partial class @this
     /// so no sub app is held — and kept; it never runs itself. Null when the class isn't code-generated.</summary>
     internal module.ICodeGenerated? Resolver
         => _resolver ?? System.Threading.Interlocked.CompareExchange(ref _resolver,
-            Module.Create(Name, Module.App.actor.list.System.Context), null) ?? _resolver;
+            Create(Module.App.actor.list.System.Context), null) ?? _resolver;
     private module.ICodeGenerated? _resolver;
+
+    /// <summary>The runnable this catalog action is: its class, born with <paramref name="context"/>. Null when the class
+    /// isn't code-generated, and for a step's action, which holds none.</summary>
+    internal module.ICodeGenerated? Create(actor.context.@this context)
+        => typeof(module.ICodeGenerated).IsAssignableFrom(Class)
+            ? (module.ICodeGenerated)System.Activator.CreateInstance(Class, context)! : null;
 
     /// <summary>What a value the build wrote in a type its option no longer is answers — the step's own (file.read's
     /// <c>Template</c> written <c>true</c>, a choice now) or a default it froze (list.split's <c>Empty</c>): rebuild the
