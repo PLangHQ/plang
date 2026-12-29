@@ -236,13 +236,10 @@ A type carries `{Name, Kind, Strict, Template, Schema}`. A schema says which fie
 objects and arrays. They are symmetric peers:
 
 - **`dict`** — an ordered key→Data map (`_entries` list + `_index`
-  dictionary for O(1) case-insensitive lookup). Implements
-  `IBooleanResolvable` (empty = falsy) and `IEquatableValue` (structural,
-  order-insensitive). Does **not** implement `IOrderableValue` — dict is
-  equality-only; `Compare.Order` throws for it.
-- **`list`** — an indexed sequence of Data rows. Implements
-  `IBooleanResolvable`, `IEquatableValue` (element-by-element), and
-  `IOrderableValue` (lexicographic). Also implements `IListLeaf` (see
+  dictionary for O(1) case-insensitive lookup). Empty is falsy. Equality
+  only, by key in any order: it has no order.
+- **`list`** — an indexed sequence of Data rows. Empty is falsy. Ordered
+  element by element, a prefix first. Also implements `IListLeaf` (see
   below).
 
 **Collections hold Data end-to-end.** An element stored inside a dict or
@@ -263,37 +260,11 @@ and `List<object?>` at the typed-conversion boundary (record construction,
 `set ... type=json`, wire-shape reconstruction). The in-memory graph stays
 Data-keyed; `ToRaw()` is the read-out form only, not a mutation path.
 
-## `Compare` — single typed-compare mediator
+## Comparing two values
 
-`app.data.Compare` (`PLang/app/data/Compare.cs`) is the one place where
-two values are ordered or tested for equality. Both the condition operators
-(`>`, `<`, `==` via `app.module.condition.Operator`) and `list.query`'s order
-route through it — so `if a.age > b.age` and `order by "age"` can never drift.
+`item.Compare(other, context)` is where two values are ordered or tested for equality: the condition operators (`PLang/app/data/Operator.cs`, through `Data.Compare`) and a list's sort, `contains` and doubles all ask it, so `if a.age > b.age` and `order by "age"` can never drift.
 
-The mediator owns three things only:
-
-1. **Null policy** — both null = equal; null sorts last.
-2. **Coercion** — `Operator.NormalizeTypes` (numeric widening,
-   string↔number) before hitting the scalar leaf.
-3. **Dispatch** — if the left value implements `IEquatableValue` or
-   `IOrderableValue`, call it; otherwise forward to `ScalarComparer`.
-
-`ScalarComparer` (`PLang/app/data/ScalarComparer.cs`) is the one legal
-type-switch over raw CLR scalars (number, string, datetime, duration, bool).
-It is internal; only `Compare` reaches it. A value type that owns its own
-ordering/equality implements the interface and recurses **back through
-`Compare`** for its children — so a nested number inside a list still
-widens, and nested text still compares case-insensitively.
-
-**`Compare.NotOrderableException`** is raised for an equality-only type
-(dict has no natural ordering) or two genuinely different value types. It
-derives from `ArgumentException` so the condition evaluator surfaces it as
-a clean `EvaluationError` rather than an unhandled exception.
-
-**Don't add type-specific cases to `Compare` itself.** A new value type
-that has a natural order implements `IOrderableValue`; the mediator
-dispatches automatically. Adding an `is MyNewType` arm to `Compare` is
-the smell — a *fork* in a dispatcher; behavior belongs on the value.
+The side with the higher `Rank` drives, and the answer is turned back to the caller's order. The driver's `Order(other, context)` reads the other side into its own kind and answers `Less`, `Equal`, `Greater`, `NotEqual` (no order between them) or `Incomparable`. Ordering with `NotEqual` or `Incomparable` is an `EvaluationError`. A new type overrides `Order` (and `Rank`); adding a type's case anywhere else is a *fork*.
 
 ## List chunk/row model and `IListLeaf`
 

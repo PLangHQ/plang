@@ -26,6 +26,8 @@ Store a value in a variable.
 - set default %path% = '.'
 ```
 
+In a quoted text, `\%` is a plain `%` and `\\` before a `%` is one `\`: see [a plain `%`](../../doc/variables.md#a-plain-).
+
 #### `as`: a type or a schema
 
 `as` makes the value that type, or stops the step and leaves the variable as it was.

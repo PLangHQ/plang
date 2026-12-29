@@ -1,6 +1,6 @@
-/ beside this goal: photo.png and copy.png are the same bytes, other.png is another picture
+/ beside this goal: original.png and copy.png are the same bytes, other.png is another picture
 TwoImagesWithTheSameBytes
-- read 'photo.png', write to %photo%
+- read 'original.png', write to %photo%
 - read 'copy.png', write to %copy%
 - read 'other.png', write to %other%
 - set %same% = "no"

@@ -1,5 +1,5 @@
-/ An empty text is falsy — assert.isFalse reads the wrapper's truthiness (an empty text
-/ is falsy, matching empty dict/list/null); a non-empty text is truthy.
+/ An empty text is falsy — "assert %s% is false" holds of it (matching empty dict/list/null);
+/ a non-empty text is truthy.
 TextEmptyIsFalsy
 - set %s% = ""
 - assert %s% is false

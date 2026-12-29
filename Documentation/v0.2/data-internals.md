@@ -2,9 +2,9 @@
 
 > Part of the App architecture notes — index in [`good_to_know.md`](good_to_know.md).
 
-## Data.Compare — Structural JSON Diff
+## Data.Diff — Structural JSON Diff
 
-`Data.Compare(other)` compares two Data objects by serializing both to JSON and walking the tree. Returns a Data whose Value is a dictionary with:
+`Data.Diff(other)` compares two Data objects by serializing both to JSON and walking the tree. Returns a Data whose Value is a dictionary with:
 - `match` (bool) — whether the two objects are structurally equal
 - `fields` — per-field comparison results (for objects)
 - `items` — per-element comparison results (for arrays)
@@ -357,7 +357,9 @@ The earlier one-vowel pair (`Materialise` / `Materialize`) was a footgun; rename
 
 A value's boolean meaning belongs to the value, not to `Data`: each item answers `IsTruthy()` (null, `""`, `0`, `false`, an empty list or dict are not truthy; whitespace is content, so `"  "` is), and `AsBooleanAsync(context)` (`app.data.IBooleanResolvable`, which every item implements; the default asks `IsTruthy`) when the answer needs I/O. **Do not** add type-specific cases to `Data`.
 
-**Empty is not the same question**: `isempty` asks whether there is nothing in the value, `isnotempty` its negation. `Data.IsEmpty()` reads what the Data holds as `ToBooleanAsync()` does, then asks the item (`item.IsEmpty(context)`): null, `""`, `[]`, `{}`, a directory with nothing in it and a file of 0 bytes that reads as one of these are empty; `0`, `false` and `"  "` are not. A new type is never empty unless it overrides it.
+**Empty is not the same question**: `isempty` asks whether there is nothing in the value, `isnotempty` its negation. `Data.IsEmpty()` reads what the Data holds as `ToBooleanAsync()` does, then asks the item (`item.IsEmpty(context)`): null, `""`, `[]`, `{}`, a table with no rows, code with no characters, binary or an image with no bytes, a directory with nothing in it and a file of 0 bytes are empty; `0`, `false` and `"  "` are not. A type that can hold nothing says so itself; every other is never empty. `is null` is taught to the builder as `is empty`.
+
+**Equal is the value's own answer too.** `item.Compare(other, context)` lets the higher `Rank` drive, and the driver's `Order` reads the other side through its own `Create` (`"5"` equals 5, a text beside a path is read as a path). A type with an `Equals` of its own has `Order` and `Equals` ask one private place, so a step and .NET agree, and its hash agrees with its `Equals` (`number` keeps two: a step compares to a set number of digits, .NET exactly). `item`'s own `Order` says equal for the same object or when `Equals` says so. `list` and `dict` may wait for a row, so only `Order` answers for them; an image has an `Order` by its bytes and no `Equals`.
 
 A value that doesn't exist is empty and not truthy: an absent Data (`IsInitialized == false`) holds the null item, which answers for it, so no caller checks `IsInitialized`. Presence — "was it given" — is a different question, `Data.HasValue` (`""`, `0` and `false` are present): the generator's typed slots, an http `Body`, crypto hash/verify ask that.
 
@@ -367,7 +369,7 @@ A value that doesn't exist is empty and not truthy: an absent Data (`IsInitializ
 
 - `IEvaluator.Evaluate` returns `Task<data.@this<bool>>` (`PLang/app/module/condition/code/IEvaluator.cs`).
 - `Operator.Evaluate` is `Func<data.@this?, data.@this?, context, Task<Answer>>` (`PLang/app/data/Operator.cs`); `Operator.Truth` is a value's own truth as a plang bool.
-- `assert.IsTrue` / `assert.IsFalse` are async (`PLang/app/module/assert/code/Default.cs`).
+- `assert.compare` asks the same operators an `if` does (`PLang/app/module/assert/code/Default.cs`).
 
 A new operator or evaluator must `await`. A new type that wants scheme-defined truthiness overrides `AsBooleanAsync` — never edit `Data.ToBooleanAsync()` to special-case it.
 

@@ -91,6 +91,7 @@ public virtual Task<data<bool>> Exists(context context) => Task.FromResult(conte
 public override Task<data<bool>> Exists(context context) => Path.Exists(context);
 ```
 
+- **`if` and `assert` ask one evaluator** (from `equal-and-empty`'s review): today `assert` asks the operator itself, past the condition module's `[Code] IEvaluator`, so a replaced one changes only `if`. The evaluator's three `Evaluate` methods differ only in the action they take; they become one that takes the operator and the two sides, and `assert` asks it too. A module's own interface, so nothing in the core.
 - A variable that isn't there is a no, not an error: that is the question.
 - The value is asked as it stands. A file isn't read to know. A literal not read yet (`"/a.txt" as path`) answers for the path it is.
 - Once a file has been used, the variable holds what was in it, and that is there. So a file deleted after that still answers yes; `if 'a.txt' exists` asks the disk again.

@@ -89,10 +89,11 @@ Non-generic `GetValue(Type)`:
 
 ## 7. Emptiness
 
-Emptiness is truthiness (decision 463): a value is empty when it is not truthy — null, `""`, `0`, `false`, an
-empty list or dict, or a value that doesn't exist (`IsInitialized == false`; it holds the null item, which answers).
-There is no `IsEmpty`; ask `ToBooleanAsync()`. Whitespace is content: `"  "` is not empty. Presence ("was it
-given") is `HasValue`: `""`, `0` and `false` are present.
+Whether there is nothing in a value is its own question, asked of the value: `data.IsEmpty()`, which asks
+`item.IsEmpty(context)`. Null, `""`, an empty list or dict and a value that doesn't exist (`IsInitialized == false`;
+it holds the null item, which answers) are empty; `0` and `false` are never empty, so emptiness is not truthiness.
+Whitespace is content: `"  "` is not empty. Presence ("was it given") is `HasValue`: `""`, `0` and `false` are
+present.
 
 ## 8. Data.Null(name)
 

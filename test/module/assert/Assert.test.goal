@@ -1,16 +1,16 @@
-/ notEquals
+/ a value is not another, is false, is null, is greater or less than another
 Start
 - set %five% = 5
 - assert %five% not equals 10
-/ isFalse
+/ a flag that is false
 - set %flag% = false
 - assert %flag% is false
-/ isNull
+/ a variable set to null
 - set %nothing% = null
 - assert %nothing% is null
-/ greaterThan
+/ a number above another
 - set %ten% = 10
 - assert %ten% is greater than 5
-/ lessThan
+/ a number below another
 - set %three% = 3
 - assert %three% is less than 7

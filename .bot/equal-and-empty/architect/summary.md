@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green, with decision 38 in (table, code and image say themselves whether they're empty) |
-| 2B | one `assert.compare` | done: every goal is built with it (1,151 asserts), the ten are out. Gate on 704421adc: C# 11,904 with 2 red (the known one, and a test's count that ruled 300 to 250), plang 541 of 542 (1 skipped), live llm 13 of 13. The review of the whole branch is next |
+| 2B | one `assert.compare` | done: every goal is built with it (1,151 asserts), the ten are out. The review of the whole branch passed (64). Left: its five small things, the tests' move, docs, the last gate, the merge |
 | 3 | tests for eight modules | 20 tests, green; not tested: decisions 43 and 45 |
 
 ### Replaced decisions
@@ -109,6 +109,8 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 60. **Cut3 proves its claim by saving the folder,** not by putting it into a text. "Write out %dir% is a listing" is decided (335) and a save opens a value the same way. A folder inside a text (`"listing: %dir%"`) gives its path today, so the old test passed only because its assert was a truth check. What a folder is inside a text is Ingi's question, in the backlog; `read all the files in 'x'` stays file.read, 10 of 10.
 61. **An unread file inside a text gives its path, and that isn't fixed here:** older than the branch (at least since 1 October) and not in its plan. It goes in the next small branch, with `exists`.
 62. **A folder always shows its path, also written out** (Ingi, 2026-12-29). Not built here: it goes in the next small branch, and Cut3's claim (60) turns around there.
+63. **A type that can hold nothing says so itself, also a parent, a snapshot, an archive and a thing's own properties.** `%!app.parent%` with no parent was empty before this branch and stopped being it (the review's finding 2). Each answers what its truth already says. No new member, so the architect's, by Ingi's "each type should know how to actually answer that question"; told to him. It takes back the last sentence of 38.
+64. **The review passed, nothing blocks** (b192716b1; every mutation turned a test red, 2,219 texts read back as themselves). In here: 2 (63), 6 (`Plain` in place of a look at `byte[]`), 7 (`image.Read` asks `Open`), 9 (`Sort`, and a summary with no member). In `file-in-text`: 1, `assert` and `if` ask one evaluator. Stays: 3 and 4 (20, 25, 30), and 8 (a path and `""`: read as a path it's the goal's folder, as everywhere in plang). Backlog: 5, and image's verb+noun names.
 
 ### Checked against each other
 
