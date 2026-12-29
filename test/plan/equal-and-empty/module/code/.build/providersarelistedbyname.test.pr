@@ -1,0 +1,129 @@
+{
+  "name": "ProvidersAreListedByName",
+  "step": [
+    {
+      "index": 0,
+      "text": "list signing providers, write to %providers%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "list",
+          "property": [
+            {
+              "name": "Type",
+              "type": {
+                "name": "choice",
+                "kind": "provider"
+              },
+              "value": "signing"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses code.list, which the decider was not sure of (0.96)"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %providers% contains \"ed25519\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "ed25519"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ProvidersAreListedByName.test.goal",
+  "hash": "7fed68789bd0a142b8c36c77bc98f79d66780d0cccb4bbe92d8c9ec7d17bfd43"
+}

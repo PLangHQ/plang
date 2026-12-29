@@ -1,0 +1,209 @@
+{
+  "name": "ARemovedProviderIsGone",
+  "step": [
+    {
+      "index": 0,
+      "text": "load code 'TestProvider.dll'",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "load",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "TestProvider.dll"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "remove signing provider 'test-signing'",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "remove",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "test-signing"
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "choice",
+                "kind": "provider"
+              },
+              "value": "signing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "list signing providers, write to %providers%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "list",
+          "property": []
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %providers% does not contain \"test-signing\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "notContains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "test-signing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %providers% contains \"ed25519\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "ed25519"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ARemovedProviderIsGone.test.goal",
+  "hash": "eed09491952d4ff958e38e2ff7ec9737056c01606f1b8ba5bd473ecfed2156cb"
+}

@@ -798,6 +798,27 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | dd09e4c60+ | the same two probes x10 with the list form taught as {name, kind} (set.examples.md, set.notes.md) | 20 | 0 | 0 | 0 | first answers {name: "list", kind: "path"} 20 of 20. In the second wording the starting line held Type="path" (the element) in 7 of 10; the writer put it right each time |
 | 2026-12-29 | equal-and-empty | 7c3fead90 | test/plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne, rebuilt with the cache skipped; correction of its earlier row | 10 | 0 | 0 | 0 | as worded, first answers; passes. The earlier build's Type="list<path>" was wrong and silent: 10 steps, 1 wrong |
 | 2026-12-29 | equal-and-empty | 7c3fead90 | test/plan/equal-and-empty/start, with the calls to Part2B and Part3 | 45 | 0 | 0 | 0 | as worded |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | correction of the row above: that start.pr holds 46 steps, not 45 | 0 | 0 | 0 | 0 | nothing built |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/ARemovedProviderIsGone | 5 | 1 | 0 | 1 | 'list signing providers' built code.list() with no Type="signing", first answer; the run fails: 'type' has no value (C#: list-all errors) |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/LoadedCodeBringsItsProvider | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/ProvidersAreListedByName | 2 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/TheDefaultProviderIsTheOneSet | 5 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/http/ADownloadIsSavedToTheFileNamed | 7 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/http/AnUploadSendsTheFile | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/module/AShippedModuleStaysInASubApp | 5 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/AClosedScreenSaysSo | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/ADrawnFrameIsCounted | 9 | 0 | 0 | 0 | as worded, first answers; fails 3 of 3: a screen opened without frames to output is a view and takes no draw |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/AnOpenedScreenHasTheSizeAsked | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/InputIsSentToPlangOsScreen | 5 | 1 | 0 | 1 | 'assert %screen% is display': first answer compared %screen!type.kind% and was refused, the retry built equals "display" against the screen itself (assert has no 'is' yet); fails 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/AStoppedProgramIsOver | 7 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/StartingAProgramAnswersWhatItSaid | 2 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/WaitingForAProgramGivesItsExitCode | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/WhatIsSentReachesTheProgram | 5 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/AnOpenProgramsLinesCallAGoal | 4 | 1 | 1 | 0 | 'wait for %program%': first answer task.wait (decider certain, 0.91) refused; the right retry terminal.wait refused for leaving out task.wait. Not built, its broken .pr not kept |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | probe of the same goal x10, the wait step judged | 10 | 9 | 9 | 0 | first answer task.wait 9 of 10, all refused; retry right 7 (decider under 0.90), 2 wrote terminal.wait(Container=) and failed |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/timer/ATimerSaysHowLongItRan | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/timer/EndingATimerNeverStarted | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/timer/SleepWaitsAtLeastThatLong | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
 | 2026-12-29 | option-read | dae15e16e | test/plan/option-read (7 tests and start), built before the C# | 57 | 0 | 1 | 0 | first answers but one: 'set %tries% = %tries% + 1' first left the 1 out, refused and rebuilt. not counted as wrong: ATimeoutThatCantBeReadIsTakenByOnError step 1 was mapped to nothing wrong but the build refuses %wait% = "soon" set in the same goal (PropertyType); its .pr is not committed |
 | 2026-12-29 | option-read | f07d868da | ATimeoutThatCantBeReadIsTakenByOnError, reworded (Fill sets %wait%) | 4 | 0 | 0 | 0 | first answers |
 | 2026-12-29 | option-read | 66cec5b05 | list/split/AnEmptySeparatorIsTheComma and test/plan/option-read/start.goal | 14 | 0 | 0 | 0 | first answers |
