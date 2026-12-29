@@ -29,5 +29,4 @@ Each set an option's C# property to null, which a run never does; they leave it 
 
 ## Seen, not changed
 
-- `terminal.start` as administrator (`type/program/this.Run.cs:29`) lists Input, OnOutput, OnError and Environment as given when they are not null, and an option never is. By reading: every such start is refused as `AdministratorNotSupported`. Older than this branch.
-- `ui.render` keeps its null check on Template, whose comment says it is for actions made in C#.
+Nothing left. `terminal.start` as administrator counted Input, OnOutput, OnError and Environment as given whenever they weren't null, which an option never is, so every such start was refused; it counts what the step gave now (decision 54), and the null checks on `ui.render`'s Template and http's Body are gone.
