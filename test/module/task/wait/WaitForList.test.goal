@@ -4,8 +4,8 @@ Start
 - goal.call(Name="First", Parallel=true); variable.set(Name=%task%, Value=%!data%)
 - goal.call(Name="Second", Parallel=true); variable.set(Name=%task%, Value=%!data%)
 - task.wait(List=%task.list%); variable.set(Name=%results%, Value=%!data%)
-- assert.equals(Expected="first", Actual=%results[0]%, Message="the task written first")
-- assert.equals(Expected="second", Actual=%results[1]%, Message="the task written last")
+- assert.compare(Left=%results[0]%, Operator="==", Right="first", Message="the task written first")
+- assert.compare(Left=%results[1]%, Operator="==", Right="second", Message="the task written last")
 
 First
 - timer.sleep(Duration="200ms")

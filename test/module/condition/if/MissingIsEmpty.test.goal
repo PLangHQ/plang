@@ -4,21 +4,21 @@ Start
 - variable.set(Name=%event%, Value={"mouse": 1})
 - variable.set(Name=%empty%, Value="not stopped")
 - condition.if(Left=%event.guest%, Operator="isempty") { variable.set(Name=%ran%, Value="yes") }; on.error(Recovery=[variable.set(Name=%empty%, Value=%!error.Key%)])
-- assert.equals(Expected="VariableNotFound", Actual=%empty%, Message="is empty of a property its value hasn't stops")
+- assert.compare(Left=%empty%, Operator="==", Right="VariableNotFound", Message="is empty of a property its value hasn't stops")
 - variable.set(Name=%filled%, Value="not stopped")
 - condition.if(Left=%event.guest%, Operator="isnotempty") { variable.set(Name=%ran%, Value="yes") }; on.error(Recovery=[variable.set(Name=%filled%, Value=%!error.Key%)])
-- assert.equals(Expected="VariableNotFound", Actual=%filled%, Message="is not empty of a property its value hasn't stops")
+- assert.compare(Left=%filled%, Operator="==", Right="VariableNotFound", Message="is not empty of a property its value hasn't stops")
 - variable.set(Name=%nothere%, Value=null)
 - variable.set(Name=%unset%, Value="no")
 - condition.if(Left=%nothere%, Operator="isempty") { variable.set(Name=%unset%, Value="yes") }
-- assert.equals(Expected="yes", Actual=%unset%, Message="a variable set to null is empty")
+- assert.compare(Left=%unset%, Operator="==", Right="yes", Message="a variable set to null is empty")
 - variable.set(Name=%list%, Value=[])
 - variable.set(Name=%listEmpty%, Value="no")
 - condition.if(Left=%list%, Operator="isempty") { variable.set(Name=%listEmpty%, Value="yes") }
-- assert.equals(Expected="yes", Actual=%listEmpty%, Message="an empty list is empty")
+- assert.compare(Left=%listEmpty%, Operator="==", Right="yes", Message="an empty list is empty")
 - variable.set(Name=%literalEmpty%, Value="no")
 - condition.if(Left={}, Operator="isempty") { variable.set(Name=%literalEmpty%, Value="yes") }
-- assert.equals(Expected="yes", Actual=%literalEmpty%, Message="an empty dict literal is empty")
+- assert.compare(Left=%literalEmpty%, Operator="==", Right="yes", Message="an empty dict literal is empty")
 - variable.set(Name=%mouseEmpty%, Value="no")
 - condition.if(Left=%event.mouse%, Operator="isempty") { variable.set(Name=%mouseEmpty%, Value="yes") }
-- assert.equals(Expected="no", Actual=%mouseEmpty%, Message="a set value is not empty")
+- assert.compare(Left=%mouseEmpty%, Operator="==", Right="no", Message="a set value is not empty")

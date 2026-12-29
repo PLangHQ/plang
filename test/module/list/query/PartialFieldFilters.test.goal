@@ -3,8 +3,8 @@
 Start
 - variable.set(Name=%users%, Value=[{"name": "a", "age": 30}, {"name": "b"}])
 - list.query(List=%users%, Query={where: {field: "age", op: ">", value: 20}}); variable.set(Name=%old%, Value=%!data%)
-- assert.equals(Expected=1, Actual=%old.Count%, Message="only the item with an age over 20")
-- assert.equals(Expected="a", Actual=%old[0].name%)
+- assert.compare(Left=%old.Count%, Operator="==", Right=1, Message="only the item with an age over 20")
+- assert.compare(Left=%old[0].name%, Operator="==", Right="a")
 - list.query(List=%users%, Query={where: {field: "age", op: "isempty"}}); variable.set(Name=%ageless%, Value=%!data%)
-- assert.equals(Expected=1, Actual=%ageless.Count%, Message="the item without an age")
-- assert.equals(Expected="b", Actual=%ageless[0].name%)
+- assert.compare(Left=%ageless.Count%, Operator="==", Right=1, Message="the item without an age")
+- assert.compare(Left=%ageless[0].name%, Operator="==", Right="b")
