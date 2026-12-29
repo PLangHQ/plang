@@ -15,6 +15,8 @@ It was stopped in the morning ("Stop all work") and goes on after `equal-and-emp
 | 14 | ~~Whoever makes a step's action gives it an empty list of its own (`Program`, the composed action's constructor)~~ (16), and a test walks every action for it | the architect, by reading, 2026-12-29 |
 | 15 | `file-in-text`'s plang tests move into the concept tree here, first and alone | the architect, 2026-12-29: missed before that branch's gate |
 | 16 | The action says itself whether it asks a class: only the module's is born holding its `Class`. No maker has anything to remember | the coder's proposal, 2026-12-29, after 14 turned 33 tests red; the architect checked that nothing else sets `Class` |
+| 17 | The branch goes on: the cold start isn't up (576 ms both) and a root request is 140 KB smaller. Listing every action's options costs 54 ms more, once in a process, and is accepted: only the builder's templates walk the whole catalog, and each such prompt then waits for the llm. A program never does | the architect, 2026-12-29, from the codeanalyzer's numbers |
+| 18 | A test's handler that has options is a real action, never written by hand: the generator is what says its options. Production has no handler written by hand | the coder's proposal, 2026-12-29 |
 
 ### Replaced decisions
 
