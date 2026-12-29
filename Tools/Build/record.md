@@ -1271,3 +1271,25 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/move/stores/A/Start.goal | 9 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
 | 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/permission/check/cancelled/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/permission/give/day/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/good/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/once/A/Start.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/once/A/B/Start.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/run/A/Start.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/request/ignored/A/Start.goal | 7 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/read-signature/app/type/file/AChangedFile_NamesNobody.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/read-signature/app/type/file/ACopyOfAFileJustRead_SaysWhoSignedIt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/read-signature/app/type/file/AFileJustRead_SaysWhoSignedIt.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/app/goal/list/SetVisibilityIsReadBack.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/app/type/dict/on/create/AReviewIsADict.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/AMissingFieldStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/ASchemaNamedAsATypeGoesByItsFileName.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/AnEmployeeIsAPerson.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/IsItsSchema.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/IsItsSchemaInACalledGoal.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/ItsTypeEqualsItsName.test.goal | 20 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ADictReadFromAPlangFile_IsStillADict.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ADictWithATypeAndAValue_StaysADict.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ASentFile_GoesOutAsItCame.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ASentGoal_IsNotRun.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/save/WrittenAsPlainData.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/list/add/ALineAddedIsChecked.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
