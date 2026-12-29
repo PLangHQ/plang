@@ -1,0 +1,21 @@
+/ "banana" doesn't say whether to run in parallel: the loop stops before its first item. Fill sets it, since the build
+/ refuses a "banana" it can see.
+Start
+- set %ran% = "no"
+- call Fill
+- call LoopIt, on error call Caught
+- assert %key% equals "ParallelInvalid"
+- assert %ran% equals "no"
+
+Fill
+- set %p% = "banana"
+- set %items% = [1, 2]
+
+LoopIt
+- foreach %items%, call Each item=%item%, in parallel=%p%
+
+Each
+- set %ran% = "yes"
+
+Caught
+- set %key% = %!error.key%

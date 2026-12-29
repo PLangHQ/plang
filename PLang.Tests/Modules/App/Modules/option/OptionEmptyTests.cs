@@ -189,6 +189,40 @@ public class OptionEmptyTests : NeverSetFixture
         await Assert.That(small.Error?.Key).IsEqualTo("ArchiveTooLarge").Because(Why(small));
     }
 
+    // ── a channel's and a cache's ──
+
+    [Test]
+    public async Task AChannelsEmptyBuffer_IsTheSetting()
+    {
+        Ctx.Setting.Set($"{App.Module("channel")!["set"]!.Address}.buffer", 4321);
+
+        var result = await Run(Empty, "channel.set(Name=\"log\", Goal=output.write(Data=\"a\"), Buffer=%n%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        var channel = (global::app.channel.type.goal.@this)App.actor.list.User.Channel.Get("log")!;
+        await Assert.That(channel.Buffer.ToInt64()).IsEqualTo(4321);
+    }
+
+    [Test]
+    public async Task ACachesEmptyKey_IsTheSetting()
+    {
+        Ctx.Setting.Set($"{App.Module("on")!["cache"]!.Address}.key", "kept");
+
+        var result = await Run(Empty, "math.add(A=1, B=1); on.cache(Duration=\"1m\", Key=\"kept\")",
+            "math.add(A=5, B=5); on.cache(Duration=\"1m\", Key=%n%); variable.set(Name=%sum%, Value=%!data%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("sum")).IsEqualTo("2").Because("what is kept under the setting's key");
+    }
+
+    [Test]
+    public async Task ACachesEmptyKey_WithNoSetting_IsRefused()
+    {
+        var result = await Run(Empty, "math.add(A=1, B=1); on.cache(Duration=\"1m\", Key=%n%)");
+
+        await Assert.That(result.Error?.Key).IsEqualTo("CacheKeyEmpty").Because(Why(result));
+    }
+
     // ── nothing before it is read ──
 
     // error.throw hands a thrown error on before it looks at its Key

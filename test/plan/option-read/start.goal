@@ -19,3 +19,9 @@ Start
 - call /plan/option-read/module/on/error/AnEmptyStatusTakesNoError
 / a timeout that can't be read is taken by the step's own `on error`
 - call /plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError
+/ a call whose `in parallel` can't be read stops the step
+- call /plan/option-read/module/goal/call/AParallelThatCantBeReadStops
+/ a loop whose `in parallel` can't be read stops before its first item
+- call /plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops
+/ an `on error` whose `ignore` can't be read leaves the step's own error
+- call /plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError
