@@ -13,7 +13,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: `before request` runs for files too | 8 | A page with 30 files would run `LoadUser` 31 times. v0.1's own docs say it: "Do not load the user in `on request begin`. It runs for every file too" (`Documentation/patterns/LoadUser.md` on `main`) |
 | the architect's suggestion: a static file never has an event, and a file that isn't for everybody is sent by a route's goal | 9 | The server serves it, ranges and all, once the check has passed |
 | the architect's suggestion: files are served from `/public` | 10 | What takes its place is asked |
-| the architect's suggestion: a step names the folders that hold files (`serve files from /ui, /img`) | 11 | Files are served with no step; what stays closed is asked |
+| the architect's suggestion: a step of its own names the folders (`serve files from /ui, /img`) | 11 | The wording goes, the intent stays |
+| the architect's suggestion: files are served with no step, by their type | 12 | It still opens files nobody chose to serve |
 
 ### Decisions
 
@@ -29,12 +30,13 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 8 | Static and dynamic requests are separate: loading the user for a page must not also load it for each file on the page | "Don't we need to separate static vs dynamic requests … each static file would load user from db" | Ingi |
 | 9 | A static file can have an event: a check runs before a file that is sold is served | "I would like to have events load for some static file, eg. I sell access to MP4 file would need to check access to it before serving it" | Ingi |
 | 10 | No `/public` folder | "I am not fan of the /public path" | Ingi |
-| 11 | No `serve files from …` step | "I am not a big fan of that step" | Ingi |
+| 11 | The step `serve files from …` isn't written like that; what it's for is right (12) | "I am not a big fan of that step"; "the intent of serve files step is very valid" | Ingi |
+| 12 | A file is served only when the app says so. v0.1 serves every file of a type it knows, and that is bad | "currently all static Mike [mime] type files supported are more [or] less served which is bad" | Ingi |
 
 ### Leaning, not settled
 
 - **One event for serving requests**, in place of v0.1's nine `on …` options (Ingi: "we would probably have one event there for serving requests"). How 8 and 9 are met (the architect's suggestion): `before request` with no path is the dynamic request's, one a route's goal answers. A static file runs nothing and makes no app (a request app costs about 2 ms and 244 KB, `Tools/Bench/record.md`), unless the event names its path: `before request to /video/* on %webserver%, call CheckAccess`. The first wording, `before each file in /video/*`, got a "Maybe" from Ingi.
-- **Files are served with no step, by their type:** css, js, images, fonts, sound and video are open; goals, templates, data (`.json`, `.csv`, `.txt`) and dot folders are closed, and a setting opens more. Asked 2026-12-29.
+- **A static file has a route too:** `add static route "/img/*" to %webserver%`. The server answers only what has a route, a goal's or a static one; anything else is 404. A static route is added, changed and removed while the server runs, as any route (4). Goals and dot folders are never served, also inside one. Asked 2026-12-29.
 - **A request's goal reaches the server it came to** through the request, since `%plang%` is a variable of the app that started the server and a request is an app of its own. Asked 2026-12-29.
 
 ### Parked
