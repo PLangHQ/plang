@@ -97,6 +97,39 @@
         "health": "structure holds; numbers good",
         "notes": "Next: coder."
       }
+    },
+    {
+      "id": "1b5f408d-c65f-41f6-b19a-ec86c0d9b779",
+      "bot": "docs",
+      "timestamp_start": "2026-12-29T22:19:14Z",
+      "timestamp_end": "2026-12-29T22:19:14Z",
+      "intent": "Document that an action's class says its own options.",
+      "before": {
+        "assumptions": "The code is in its last review fixes",
+        "risk": "low"
+      },
+      "plan": ".bot/no-reflection/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/architecture.md",
+            "Documentation/v0.2/data-internals.md",
+            "Documentation/v0.2/type-system.md",
+            "Documentation/v0.2/build.md",
+            "Documentation/v0.2/good_to_know.md",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Claims read from the branch's code; nothing built or run."
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "docs match head",
+        "notes": "Waiting for the architect's word on the merge."
+      }
     }
   ]
 }
