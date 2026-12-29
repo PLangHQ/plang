@@ -494,23 +494,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%seen%",
-                  "variable": [
-                    {
-                      "text": "%seen%",
-                      "code": [
-                        {
-                          "variable": "seen"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -523,6 +506,23 @@
                       "code": [
                         {
                           "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%seen%",
+                  "variable": [
+                    {
+                      "text": "%seen%",
+                      "code": [
+                        {
+                          "variable": "seen"
                         }
                       ]
                     }

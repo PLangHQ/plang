@@ -1480,3 +1480,24 @@ of one goal are 5 rows.
 | 2026-12-29 | file-in-text | 5b399447b | test/module/file/list/Cut3.test.goal | 14 | 0 | 0 | 0 | rebuild, every step as written |
 | 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 16 | 0 | 0 | 0 | reworded, every step as written |
 | 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | reworded, every step as written |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/assert/compare/APathExists.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/AFolderThatIsGone.test.goal | 6 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/APathExistsWhenItsFileDoes.test.goal | 18 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/AValueThatIsThereExists.test.goal | 16 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/IsSetAsksTheVariable.test.goal | 10 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/NeverSetDoesntExist.test.goal | 6 | 0 | 0 | 0 | moved, rebuilt; 'does not exist' now builds variable.exists (was variable.defined) |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/copy/AFolderInAVariableIsCopied.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/delete/AFolderInAVariableIsDeleted.test.goal | 7 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/list/TheFilesOfAFolderInAVariable.test.goal | 10 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/save/AFolderIsItsPath.test.goal | 13 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/save/AFolderSavedToPlangIsTheFolder.test.goal | 9 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/save/IntoAFolderInAVariable.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/output/write/AFileInATextWrittenOut.test.goal | 7 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/AFileInATextIsItsContent.test.goal | 5 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/AFolderInATextIsItsPath.test.goal | 9 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/AMissingFileInAText.test.goal | 9 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheFilesPathInAText.test.goal | 7 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheImagesPathInAText.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | rebuilt; only the called paths changed |

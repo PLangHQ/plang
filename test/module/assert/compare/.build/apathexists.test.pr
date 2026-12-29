@@ -73,7 +73,7 @@
               "type": {
                 "name": "type"
               },
-              "value": {"name":"path"}
+              "value": "path"
             }
           ],
           "default": [
@@ -147,11 +147,11 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses assert.compare, which the decider was not sure of (0.94)"
+          "message": "step 2 uses assert.compare, which the decider was not sure of (0.91)"
         },
         {
           "key": "Unsure",
-          "message": "step 2 uses variable.exists, which the decider was not sure of (0.73)"
+          "message": "step 2 uses variable.exists, which the decider was not sure of (0.75)"
         }
       ]
     },
@@ -453,7 +453,7 @@
             },
             {
               "key": "Unsure",
-              "message": "step 0 uses variable.exists, which the decider was not sure of (0.73)"
+              "message": "step 0 uses variable.exists, which the decider was not sure of (0.79)"
             }
           ]
         }
