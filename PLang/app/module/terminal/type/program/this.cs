@@ -94,7 +94,7 @@ public sealed partial class @this(IProgram asked)
 
         // what a clean start keeps of plang's own environment: names, each a plain variable name, never a value
         var names = new List<string>();
-        if (keep != null && (await global::app.View.Use.Option(keep, context)).data?.As<global::app.type.item.list.@this>() is { } kept)
+        if ((await global::app.View.Use.Option(keep, context)).data?.As<global::app.type.item.list.@this>() is { } kept)
         {
             if (await kept.Value() is not { } list) return kept;
             // as it shows: one that is no name is said in the error
@@ -102,6 +102,43 @@ public sealed partial class @this(IProgram asked)
         }
         if (names.FirstOrDefault(k => !System.Text.RegularExpressions.Regex.IsMatch(k, "^[A-Za-z_][A-Za-z0-9_]*$")) is { } bad)
             return context.Error(new ActionError($"Keep names variables to keep, by name: '{bad}' is no variable name.", "KeepInvalid", 400));
+
+        // every option is read before anyone is asked whether the program may run
+        var arguments = new List<string>();
+        if (await global::app.View.Send.Option(parameter, context) is ({ } line, var send))
+        {
+            // judged, and only then made the list it is taken as: a secret by itself is one argument
+            var words = line.As<global::app.type.item.list.@this>();
+            if (await words.Value() is not { } list) return words;
+            foreach (var argument in list.Items(context)) arguments.Add(await send.Text(argument, context) ?? "");
+        }
+
+        // a start trusted by its origin (an os goal naming it all) takes nothing of the actor's settings that changes what
+        // runs: the settings are the actor's, a user program sets them, and an LD_PRELOAD there would run the user's code
+        // inside what started unasked. Its environment is plang's own and what the step names, nothing else. A clean
+        // start takes no environment setting either.
+        var trusted = named && global::app.type.item.path.@this.AskedByOs(context);
+        var isStep = asking?.Property["Environment"] != null || environment.Peek() is { IsNull: false } && asking == null;
+        var variables = new List<(string Name, string? Value)>();
+        global::app.data.@this? settled = null;
+        var view = global::app.View.Send;
+        if (!trusted && !cleanStart)
+        {
+            // Each one's own secret goes to the program: whoever wrote the setting named it.
+            foreach (var entry in (await context.Setting.Get<setting.@this>()).Environment.Entries(context))
+                variables.Add((entry.Name, await global::app.View.Send.Text(entry, context)));
+            (settled, view) = await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context);
+        }
+        // a step that writes no Environment, or one that holds nothing, has the setting's in its option — for a trusted or
+        // clean start that is the same side door: it takes only what the step itself wrote
+        else if (isStep) (settled, view) = await global::app.View.Send.Given(environment, context);
+        if (settled != null)
+        {
+            var entries = settled.As<global::app.type.item.dict.@this>();
+            if (await entries.Value() is not { } dict) return entries;
+            foreach (var entry in dict.Entries(context))
+                variables.Add((entry.Name, await (isStep ? view : global::app.View.Send).Text(entry, context)));
+        }
 
         var name = (await app.Value())!.Clr<string>()!;
         // a name with a folder in it is a plang path; a bare name is the terminal's to find, on this machine's PATH
@@ -116,47 +153,20 @@ public sealed partial class @this(IProgram asked)
         (File, Folder) = ((Place)allowed.Peek(), inside.Peek() as Place);
 
         var info = new ProcessStartInfo(program.Absolute) { WorkingDirectory = (Folder ?? folder ?? context.App.filesystem.root).Absolute };
-        if (parameter != null && await global::app.View.Send.Option(parameter, context) is ({ } line, var send))
-        {
-            // judged, and only then made the list it is taken as: a secret by itself is one argument
-            var arguments = line.As<global::app.type.item.list.@this>();
-            if (await arguments.Value() is not { } list) return arguments;
-            foreach (var argument in list.Items(context))
-                info.ArgumentList.Add(await send.Text(argument, context) ?? "");
-        }
+        foreach (var argument in arguments) info.ArgumentList.Add(argument);
 
         // a program held to permissions, or started clean, starts with none of plang's own environment (its keys among
         // it): only the sandbox's base, what it keeps of plang's by name, and what the step gives it
         if (sandbox || cleanStart)
         {
-            var variables = new Dictionary<string, string?>(info.Environment);
+            var plang = new Dictionary<string, string?>(info.Environment);
             info.Environment.Clear();
             foreach (var (key, value) in Sandbox.Environment) info.Environment[key] = value;
             foreach (var variable in names)
-                if (variables.TryGetValue(variable, out var value) && value != null) info.Environment[variable] = value;
+                if (plang.TryGetValue(variable, out var value) && value != null) info.Environment[variable] = value;
                 else if (context.App.debug is { } debug) await debug.Write($"{program.Name}: plang has no {variable} to keep", context);
         }
-        // a start trusted by its origin (an os goal naming it all) takes nothing of the actor's settings that changes what
-        // runs: the settings are the actor's, a user program sets them, and an LD_PRELOAD there would run the user's code
-        // inside what started unasked. Its environment is plang's own and what the step names, nothing else. A clean
-        // start takes no environment setting either.
-        var trusted = named && global::app.type.item.path.@this.AskedByOs(context);
-        // Each one's own secret goes to the program: whoever wrote the setting named it.
-        if (!trusted && !cleanStart)
-            foreach (var entry in (await context.Setting.Get<setting.@this>()).Environment.Entries(context))
-                info.Environment[entry.Name] = await global::app.View.Send.Text(entry, context);
-        // a step that writes no Environment, or one that holds nothing, reads the setting's through its property — for a
-        // trusted or clean start that is the same side door: it takes only what the step itself wrote
-        var isStep = asking?.Property["Environment"] != null || environment?.Peek() is { IsNull: false } && asking == null;
-        var hasSetting = !(trusted || cleanStart);
-        if (environment != null && (isStep || hasSetting)
-            && await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context, hasSetting) is ({ } settled, var view))
-        {
-            var entries = settled.As<global::app.type.item.dict.@this>();
-            if (await entries.Value() is not { } dict) return entries;
-            foreach (var entry in dict.Entries(context))
-                info.Environment[entry.Name] = await (isStep ? view : global::app.View.Send).Text(entry, context);
-        }
+        foreach (var (variable, value) in variables) info.Environment[variable] = value;
         (Info, Trusted) = (info, trusted);
         return null;
     }
