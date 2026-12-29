@@ -10,7 +10,7 @@
 | 3 | ACall_DoesNotLookUpTheTypeOfAnOptionTheStepLeftOut | red |
 | 4 | AnOptionTheActionNoLongerHas_AsksForARebuild, AStepNamingAChannel_IsNotAnOldPr | green |
 | 5 | AMissingVariableInAnOption_StopsTheStep (4), ANameOption_IsNotReadAsAVariable | green |
-| 6 | TwoRequestsDifferingInAnOption_…, TwoSecretsInASensitiveOption_… | red, a finding |
+| 6 | TwoRequestsDifferingInAnOption_…, TwoSecretsInASensitiveOption_… | green, both sides bound (architect's call) |
 | 7 | AnActionFromAnAddedDll_HasItsOptions | green |
 | 8 | ManyAppsAskingAtOnce_EachOptionIsThereOnce | green |
 | 9 | ARootAppsFirstAskOfGoalCallsOptions_IsCheap | red (29,184 bytes, bound 29,184) |
