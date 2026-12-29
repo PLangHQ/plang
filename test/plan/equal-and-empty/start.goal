@@ -57,3 +57,8 @@ Part2A
 / a module is added, used and removed
 / a request, a download and an upload to a server on this machine
 / screen, window and browser: named here once it's known which of their actions can run without a screen
+- call Part3
+
+Part3
+/ a request to a server on this machine is answered
+- call /plan/equal-and-empty/module/http/ARequestToAServerHere
