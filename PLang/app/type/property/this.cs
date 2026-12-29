@@ -6,56 +6,13 @@ namespace app.type.property;
 /// One property of a class — a named, typed slot, as C#'s <c>PropertyInfo</c> is. A type's
 /// properties (<c>type.Property</c>: a record's fields, a scalar's navigable members) and an
 /// action's properties (<c>action.Property</c> / <c>action.Default</c>) are both these. Each source
-/// fills what it knows: a type's come from its class (Name, Type); a catalog action's from its
-/// handler class (Name, the declared Type, Nullable, the [Default] rule); a program action's from
+/// fills what it knows: a type's come from its class (Name, Type); a catalog action's are said by its
+/// class itself (Name, the declared Type, Nullable, the [Default], its marks); a program action's from
 /// its .pr (Name, the Type the step gave, the raw Value as loaded, the Properties bag). The program
 /// is shared by every run, so a property holds no Data and no context: a run makes its own Data from it.
 /// </summary>
 public sealed class @this : global::app.type.item.note.IAbout
 {
-    /// <summary>Reflects a declared property off its <see cref="PropertyInfo"/>: Name, PLang
-    /// type ENTITY (Data&lt;T&gt;/Nullable&lt;T&gt; unwrap to T; bare Data is the open
-    /// <c>item</c> slot), nullability (Nullable&lt;T&gt; or a nullable reference), and the [Default]
-    /// value. The property builds itself — the catalog loop only filters.</summary>
-    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
-    public @this(PropertyInfo prop, global::app.type.list.@this types)
-    {
-        var propType = prop.PropertyType;
-        Name = prop.Name;
-        Member = prop;
-
-        var bare = System.Nullable.GetUnderlyingType(propType) ?? propType;
-        bool isDataGeneric = bare.IsGenericType
-            && bare.GetGenericTypeDefinition() == typeof(global::app.data.@this<>);
-
-        bool isNullable = System.Nullable.GetUnderlyingType(propType) != null;
-        if (!isNullable && !propType.IsValueType)
-            isNullable = new NullabilityInfoContext().Create(prop).WriteState == NullabilityState.Nullable;
-        Nullable = isNullable;
-
-        var value = isDataGeneric ? bare.GetGenericArguments()[0] : bare;
-        Type = value == typeof(global::app.data.@this) ? types["item"] : types[value];
-
-        // A closed-set default — an enum member or a name — is born as its choice through the door a written value
-        // takes (choice.Create), born holding this property's type, so it names itself (`Promote`, keccak256 the kind),
-        // never its number or a bare string. Without [Default], a type with a default of its own (IDefault<T>) gives it.
-        var attribute = prop.GetCustomAttribute<global::app.module.DefaultAttribute>()?.Value;
-        var @interface = value.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(global::app.type.item.IDefault<>))
-            ? value.GetProperty("Default", BindingFlags.Public | BindingFlags.Static)?.GetValue(null)
-            : null;
-        Default = attribute != null && value.IsGenericType
-                  && value.GetGenericTypeDefinition() == typeof(global::app.type.item.choice.@this<>)
-            ? value.GetMethod("Create", BindingFlags.Public | BindingFlags.Static, new[] { typeof(object), typeof(global::app.type.@this) })!
-                .Invoke(null, new[] { attribute, Type })
-            : attribute ?? @interface;
-        IsInput = prop.GetCustomAttribute<global::app.Attributes.InputAttribute>() != null;
-        IsImplied = prop.GetCustomAttribute<global::app.Attributes.ImpliedAttribute>() != null;
-        Binds = prop.GetCustomAttribute<global::app.module.BindsAttribute>() != null;
-    }
-
-    /// <summary>A property built by hand — a type's field, the synthetic channel property, a .pr row, a builder's.</summary>
-    public @this() { }
-
     /// <summary>The property name — "Path", "Encoding".</summary>
     public required string Name { get; init; }
 

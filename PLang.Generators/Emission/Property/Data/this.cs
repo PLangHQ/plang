@@ -28,6 +28,17 @@ public sealed record @this(
     string? DefaultType = null) // the C# type [Default] is written in; null when absent
     : Base(Name, TypeName)
 {
+    // What a choice chooses among (X of choice<X>, an enum or a set); null when the option is no choice.
+    private string? Choice
+    {
+        get
+        {
+            const string prefix = "global::app.type.item.choice.@this<";
+            return InnerType?.StartsWith(prefix, System.StringComparison.Ordinal) == true
+                ? InnerType.Substring(prefix.Length, InnerType.Length - prefix.Length - 1) : null;
+        }
+    }
+
     /// <summary>This option's row in what the class says its options are (<c>ICodeGenerated.Property</c>): only what it
     /// has is written, the rest is the row's own default.</summary>
     public void EmitRow(StringBuilder sb)
@@ -47,8 +58,8 @@ public sealed record @this(
     // itself, never its number or a bare string. A type's own default is asked of the type.
     private string RowDefault(string type)
         => DefaultType == null ? DefaultValue!
-            : InnerType?.StartsWith("global::app.type.item.choice.@this<", System.StringComparison.Ordinal) == true
-                ? $"{InnerType}.Create((object)({DefaultType})({DefaultValue}), {type})"
+            : Choice != null
+                ?$"{InnerType}.Create((object)({DefaultType})({DefaultValue}), {type})"
                 : $"({DefaultType})({DefaultValue})";
 
     public override void EmitProperty(StringBuilder sb)
@@ -95,16 +106,8 @@ public sealed record @this(
     /// (<c>[Default("keccak256")]</c>) rides as the name: the choice makes its member from it, as from a
     /// written value.</summary>
     private string DefaultRaw
-    {
-        get
-        {
-            const string ChoicePrefix = "global::app.type.item.choice.@this<";
-            return (InnerType != null && InnerType.StartsWith(ChoicePrefix, System.StringComparison.Ordinal)
-                    && DefaultValue?.StartsWith("\"", System.StringComparison.Ordinal) != true)
-                ? $"({InnerType.Substring(ChoicePrefix.Length, InnerType.Length - ChoicePrefix.Length - 1)})({DefaultValue})"
-                : $"{DefaultValue}";
-        }
-    }
+        => Choice != null && DefaultValue?.StartsWith("\"", System.StringComparison.Ordinal) != true
+            ? $"({Choice})({DefaultValue})" : $"{DefaultValue}";
 
     /// <summary>Local variable name the resolved Data lands in inside Resolve().</summary>
     private string Local => $"__{Name}";
@@ -133,10 +136,7 @@ public sealed record @this(
             if (IsPlainData || IsName) return IsName ? "string" : "object";
             if (InnerType == "global::app.type.item.text.@this") return "string";
             if (InnerType == "global::app.type.item.@bool.@this") return "bool";
-            const string cp = "global::app.type.item.choice.@this<";
-            if (InnerType != null && InnerType.StartsWith(cp, System.StringComparison.Ordinal))
-                return InnerType.Substring(cp.Length, InnerType.Length - cp.Length - 1);
-            return "object";
+            return Choice ?? "object";
         }
     }
 

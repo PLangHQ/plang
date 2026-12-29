@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 namespace app.goal.step.action;
 
 // The class-zoom face of the action host — the catalog view. A .pr action carries its steps;
-// the same host at class zoom answers its declared parameter slots (the reflection leaf) for
-// the builder catalog. Reflection happens ONCE here, cached on the element.
+// the same host at class zoom answers for the builder catalog what its class is: its options, which the
+// class says itself, and its marks and what it returns, read off the class.
 public partial class @this : global::app.type.item.note.IAbout
 {
     // The catalog faces reach App by NAVIGATION — this action → its module → the module collection

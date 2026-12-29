@@ -230,8 +230,8 @@ public class ActionOptionTests : NeverSetFixture
     [Test]
     public async Task ARootAppsFirstAskOfGoalCallsOptions_IsCheap()
     {
-        // what finding the options by reflection allocates; to be lowered to between this and the number without it
-        const long bound = 29_184;
+        // between the class saying its options (9,600) and finding them by reflection (29,184 and up)
+        const long bound = 20_000;
 
         await using var first = global::PLang.Tests.Root.App(Dir).Testing();
         FirstAsk(first);   // the process's own first time: JIT, .NET's caches
