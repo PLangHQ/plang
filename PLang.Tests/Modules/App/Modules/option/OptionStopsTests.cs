@@ -99,7 +99,7 @@ public class OptionStopsTests : NeverSetFixture
                         {
                             if (await Went(formal, value) is not { } went) return;
                             asked++;
-                            if (went.Length > 0 && !Stays.ContainsKey($"{action}.{option.Name}")) wrong.Add($"{(option.Member is System.Reflection.PropertyInfo { PropertyType.IsGenericType: true } ? "" : "[plain] ")}{went} <= {formal}");
+                            if (went.Length > 0 && !Stays.ContainsKey($"{action}.{option.Name}")) wrong.Add($"{(module[name]!.Class!.GetProperty(option.Name) is { PropertyType.IsGenericType: true } ? "" : "[plain] ")}{went} <= {formal}");
                         });
                     }
                 }

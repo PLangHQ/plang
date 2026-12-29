@@ -16,7 +16,7 @@ public class OptionDefaultTests : variable.NeverSetFixture
                 var born = module.Create(name, Ctx);
                 foreach (var property in action.Property.Where(property => property.HasDefault))
                 {
-                    if (property.Member is not System.Reflection.PropertyInfo member) continue;
+                    if (action.Class!.GetProperty(property.Name) is not { } member) continue;
                     asked++;
                     var held = await Written((global::app.data.@this)member.GetValue(born)!);
                     var made = await Written(new global::app.data.@this(property.Name, property.Type.Make(property.Default, Ctx), context: Ctx));
