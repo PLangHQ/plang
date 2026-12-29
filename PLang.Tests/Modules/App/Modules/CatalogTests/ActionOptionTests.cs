@@ -85,45 +85,51 @@ public class ActionOptionTests : NeverSetFixture
         await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
     }
 
-    // ---- a type is looked up when somebody asks for it ----
-
-    // Whether the app's type list has been asked for this class's type (it keeps each answer).
-    private static bool LookedUp(global::app.@this app, System.Type clr)
+    // which options hold records. Read by name, so it compiles before an option says it
+    [Test]
+    public async Task EveryActionsOptions_SayWhichHoldRecords()
     {
-        var asked = typeof(global::app.type.list.@this)
-            .GetField("_classes", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(app.type.list)!;
-        return (bool)asked.GetType().GetMethod("ContainsKey")!.Invoke(asked, [clr])!;
+        var says = typeof(global::app.type.property.@this).GetProperty("Records",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        await Assert.That(says).IsNotNull().Because("an option has no Records to ask");
+
+        var wrong = new List<string>();
+        var records = 0;
+        foreach (var action in Actions(App).ToList())
+            foreach (var option in action.Property)
+            {
+                var written = action.Class!.GetProperty(option.Name, BindingFlags.Public | BindingFlags.Instance)
+                    ?.GetCustomAttribute<global::app.Attributes.RecordsAttribute>() != null;
+                if (written) records++;
+                if ((bool)says!.GetValue(option)! != written) wrong.Add($"{action.Module.Name}.{action.Name} {option.Name}");
+            }
+
+        await Assert.That(records).IsGreaterThan(0);
+        await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
     }
 
+    // ---- a step's action holds what its step wrote ----
+
+    // made to be read into (a .pr, formal) or composed in C#, it has no option of its own: never its class's
     [Test]
-    public async Task ACall_DoesNotLookUpTheTypeOfAnOptionTheStepLeftOut()
+    public async Task AStepsAction_HasNoOptionsUntilItsStepsAreRead()
     {
-        // the goals are built in this app; the new root app only reads their .pr
-        var report = Make.Goal(Ctx, "Report", Make.Step("set %done%",
-            Make.Action(Ctx, "variable", "set", ("Name", "done"), ("Value", 1))));
-        var start = Make.Goal(Ctx, "Start", Make.Step("call Report",
-            Make.Action(Ctx, "goal", "call", ("Name", "Report"))));
-        var reportPr = await Ctx.Pr(report);
-        var startPr = await Ctx.Pr(start);
+        var wrong = new List<string>();
+        var actions = Actions(App).ToList();
+        foreach (var action in actions)
+        {
+            var name = $"{action.Module.Name}.{action.Name}";
+            // the class's are asked first: what must not come along is there to come
+            var offered = action.Property.Count;
+            var program = action.Program(null).Property.Count;
+            var composed = new global::app.goal.step.action.composed.@this(action.Module.Create(action.Name, Ctx)!, Ctx)
+                .Property.Count;
+            if (program != 0 || composed != 0)
+                wrong.Add($"{name}: of {offered}, a step's has {program}, a composed one {composed}");
+        }
 
-        await using var root = global::PLang.Tests.Root.App(Dir).Testing();
-        var allow = typeof(global::app.type.item.list.@this<global::app.type.item.text.@this>);
-        var context = root.actor.list.User.Context;
-        root.goal.list.Add(await global::PLang.Tests.Shared.RealGoalLoad.Read(root, reportPr,
-            global::app.type.item.path.@this.Resolve(report.Pr!.Raw, context)));
-        var goal = await global::PLang.Tests.Shared.RealGoalLoad.Read(root, startPr,
-            global::app.type.item.path.@this.Resolve(start.Pr!.Raw, context));
-        root.goal.list.Add(goal);
-        await Assert.That(LookedUp(root, allow)).IsFalse().Because("nothing has run yet");
-
-        var result = await goal.Start(context);
-
-        await Assert.That(result.Success).IsTrue().Because(Why(result));
-        await Assert.That(LookedUp(root, allow)).IsFalse().Because("the step wrote no Allow");
-
-        // asked for, it is looked up: what the assert above watches is the lookup
-        await Assert.That(root.module.Named("goal")!["call"]!.Property["Allow"]!.Type.Name).IsEqualTo("list");
-        await Assert.That(LookedUp(root, allow)).IsTrue();
+        await Assert.That(actions.Count).IsGreaterThan(100);
+        await Assert.That(string.Join("\n", wrong)).IsEqualTo("");
     }
 
     // ---- the two checks before an action starts ----

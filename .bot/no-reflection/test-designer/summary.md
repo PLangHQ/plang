@@ -1,24 +1,21 @@
 # no-reflection — test-designer v1
 
-**What this is:** the source generator is to write what an action's options are, so no app reflects the class at run. These tests pin that.
+**What this is:** the source generator is to write what an action's options are, so no app reflects the class at run.
+These tests pin that. New tests only, no production change. Plan: `.bot/no-reflection/architect/plan/start.md`.
 
-**What was done:** rows 1 and 3–9 of the plan's test table (files in `v1/plan.md`). New tests only, no production change.
+**Files:** `PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs` (rows 1, 3, 4, 5, 8, 9);
+rows 6 and 7 are `BoundCacheTests` and `LibraryOptionTests`.
 
-| Row | Test | Today |
+| Row | Test | Before the code |
 |---|---|---|
-| 1 | EveryActionsOptions_AreWhatItsClassSays | green |
-| 3 | ACall_DoesNotLookUpTheTypeOfAnOptionTheStepLeftOut | red |
-| 4 | AnOptionTheActionNoLongerHas_AsksForARebuild, AStepNamingAChannel_IsNotAnOldPr | green |
-| 5 | AMissingVariableInAnOption_StopsTheStep (4), ANameOption_IsNotReadAsAVariable | green |
-| 6 | TwoRequestsDifferingInAnOption_…, TwoSecretsInASensitiveOption_… | green, both sides bound (architect's call) |
-| 7 | AnActionFromAnAddedDll_HasItsOptions | green |
-| 8 | ManyAppsAskingAtOnce_EachOptionIsThereOnce | green |
-| 9 | ARootAppsFirstAskOfGoalCallsOptions_IsCheap | red (29,184 bytes, bound 29,184) |
+| 1 | EveryActionsOptions_AreWhatItsClassSays; EveryActionsOptions_SayWhichHoldRecords | green; red (no `Records` yet, read by name so it compiles) |
+| 3 | AStepsAction_HasNoOptionsUntilItsStepsAreRead (`Program` and `composed`) | green: it guards a list that loads itself |
+| 9 | ARootAppsFirstAskOfGoalCallsOptions_IsCheap | red (31,640 bytes, bound 29,184; the coder lowers the bound) |
 
-**Finding (row 6):** one `on.event` holding `on.cache` binds only its `When` side. `before` looks up, nothing ever stores, and nothing refuses it: the same request is sent again. Probed with both sides bound (not committed): both cases pass, so the key does tell the two apart.
+The old row 3 (a type not looked up) is gone with the constructor it was for.
 
-**Next:** the architect decides what row 6 should do; the coder lowers row 9's bound.
+Also on this branch: file-in-text's 20 plang tests moved to the concept tree (19542eb97).
 
 ```csharp
-var formal = $"on.event(Event=%!app.module.{action}.on.start%, When=before, Action=on.cache(Duration=\"10m\"))";
+var program = action.Program(null).Property.Count;   // 0: the step has written nothing
 ```
