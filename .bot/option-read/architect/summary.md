@@ -37,8 +37,8 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). 29 to 33 are built and read (4d568aea7; C# 11,516 tests, 1 red, the baseline's). Test 21 is built (ec643b64e). `./dev.sh full` on ec643b64e: C# 11,516 tests, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, in the baseline), plang 492 tests, 491 pass, 0 red, 1 skipped (`DurationPartsAndCompare`). The codeanalyzer's v1: FAIL on one missing test, the behaviour as planned, and the bench shows no growth from the branch. Left: 37, 38 and 40, then the architect's reading |
-| 2: the reads that don't read, and reading before acting | waits for part 1 |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). 29 to 33 are built and read (4d568aea7; C# 11,516 tests, 1 red, the baseline's). Test 21 is built (ec643b64e). `./dev.sh full` on ec643b64e: C# 11,516 tests, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, in the baseline), plang 492 tests, 491 pass, 0 red, 1 skipped (`DurationPartsAndCompare`). The codeanalyzer's v1: FAIL on one missing test, the behaviour as planned, and the bench shows no growth from the branch. 37, 38 and 40 are built and read (9f2527f65; C# 11,521 tests, 1 red, the baseline's; the plang tests weren't run again). Done; the codeanalyzer judges the last fix with part 2 |
+| 2: the reads that don't read, and reading before acting | being built, from 9f2527f65 |
 
 ## Decisions
 
@@ -86,6 +86,9 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 40 | F4 is taken, and from F5 the comment in `data/this.cs` that points at the backlog, both in part 1. The private verb+noun helpers in `OpenAi.cs` get their names in part 2, which changes that file, in a commit of its own. `ToBooleanAsync`, `SetValue` and the other names on `data` are the locked core's, and `Cache.GetAsync`, `SetAsync` and `AskAsync` belong to files this branch doesn't touch: the backlog | the architect, 2026-12-29 |
 | 41 | `data.Face<T>` (private to internal), `data<T>.Made<T>` (private protected) and `action.Refusal` (internal) are the core's own insides, as `data.Option<T>` is in 18: no module's code can call them and none is in the surface golden. `Face`, not `As`, since `As` can answer the setting's own data, and a failed read would then leave its error there | the architect, 2026-12-29 |
 | 42 | After 37, 38 and 40 the coder runs the C# sweep once, not `./dev.sh full` again: two lines of runtime code change, and part 2's full run is the gate before the merge. The architect reads the fix, and the codeanalyzer judges it with part 2 | the architect, 2026-12-29 |
+| 43 | Four quiet asks went back to runtime2's read, since no input makes them stop in the build's walk: `goal.call` Parameter, `loop.foreach` Item, `variable.set` Name, `on.error` Recovery. Each of the others turns test 26 red when it is taken back | the coder's run, by 37, 2026-12-29 |
+| 44 | A text that is no snapshot, given to an option of that type, throws .NET's json error in the build's walk. Older than the branch: the backlog. Test 26 leaves that one pair out and says so | the architect, 2026-12-29 |
+| 45 | No new `.Value()` goes into the generated code in part 2 without the architect's word, since Ingi called that rule the most important (20). It bears on 39: how `channel.set` gets an empty option's setting is shown to the architect before it is built | the architect, 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 
