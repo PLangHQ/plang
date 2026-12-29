@@ -8,7 +8,7 @@ Ingi's yes to the cleanup, with two bugs in it. The list holds some thirty items
 |---|---|---|---|
 | 1 | a cache or a timeout held by `on.event` runs whole | test-designer, coder | pending |
 | 2 | counting in a step builds right the first time | builder, measured first | pending |
-| 3 | code nobody calls goes | coder | pending; nine rows wait for Ingi's yes |
+| 3 | code nobody calls goes | coder | pending; Ingi's yes to the locked rows came 2026-12-29 (decision 6) |
 | 4 | three small ones | coder | pending |
 
 The decisions are at the end of [plan/start.md](plan/start.md). None replaces another.
