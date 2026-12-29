@@ -919,3 +919,14 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/call/SubGoalCallResolves.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/dynamic/GoalCallDynamic.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/missing/GoalCallMissing.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/goal/return/GoalCallReturn.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/identity/autocreate/IdentityAutoCreate.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/ListOps.test.goal | 34 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/ListOps2.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/add/AddInACalledGoalIsAList.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/Cut4.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/Failure_SortMixedIncomparable.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/HighestFirst.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/ManyPart.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/OnePart.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/WriteBack.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |

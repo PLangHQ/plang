@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %players% = [{name: \"a\", score: 10}, {name: \"b\", score: 30}, {name: \"c\", score: 20}]",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "list"
               },
               "value": [{"name":"a","score":10},{"name":"b","score":30},{"name":"c","score":20}]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "list"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "order %players% by score, highest first, write to %ranked%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -161,22 +156,16 @@
       "index": 2,
       "text": "assert that %ranked[0].name% is \"b\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "b"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -200,6 +189,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "b"
             }
           ]
         }
@@ -209,22 +213,16 @@
       "index": 3,
       "text": "assert that %ranked[2].name% is \"a\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "a"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -248,15 +246,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "a"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/build/HighestFirst.test.goal",
-  "prPath": "/module/list/query/build/.build/highestfirst.test.pr",
+  "file": "HighestFirst.test.goal",
   "hash": "b2d31bad5044defbe351fc1ecbc1be96e5830a3f521b3add8c5f3edabf4590ef"
 }
