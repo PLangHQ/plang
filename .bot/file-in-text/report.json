@@ -5,8 +5,8 @@
       "id": "4455c9b1-7964-4709-947d-c322edd3e3fb",
       "bot": "test-designer",
       "timestamp_start": "2026-12-29T19:30:00Z",
-      "timestamp_end": "2026-12-29T19:37:36Z",
-      "intent": "Write file-in-text's tests before the code: 14 plang tests and the ten C# rows.",
+      "timestamp_end": "2026-12-29T21:00:00Z",
+      "intent": "Write file-in-text's tests: the plang tests (20 in the end) and the C# rows (twelve). Later rounds added rows 11 and 12, moved rows 7-10 to variable.exists and variable.defined, and reworded two goals after the build.",
       "before": {
         "assumptions": "Part 3's C# tests might not compile before Exists is there.",
         "risk": "low"
