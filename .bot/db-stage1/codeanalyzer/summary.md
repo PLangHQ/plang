@@ -1,6 +1,6 @@
 # db-stage1 — codeanalyzer summary
 
-**Version:** v4. **Verdict: FAIL, tests only.** Judged `ac3ba128f`. Full findings: `v4/report.md`. Next: coder, then tester.
+**Version:** v5. **Verdict: PASS.** Judged `4567f81df`. Next: the tester. Full findings: `v5/report.md`.
 
 ## What this is
 
@@ -10,18 +10,18 @@ Run 1 of stage 1 of the db module: SQLite opened with a list of what each statem
 ## What was done
 
 v1 failed on an `or` inside an `or` answering no rows. v3 passed the fix (`or` answers through `list.Of`, decision 98).
-v4 reviewed the coder's round 4, the tests the tester asked for. No production line changed. Three refusals are still
-unguarded; each of these rows was tried (green as is, red with the source broken):
+v4 failed on three unguarded refusals. v5: the coder added the rows and a test over every action code; broken source
+turns them red. No production line changed since v3.
 
 ```csharp
-[Arguments("create", "create trigger t after insert on users begin select 1; end", "create the trigger t")]
-[Arguments("create", "create table copy as select name from users", "select")]
-[Arguments("select", "select count(*) from sqlite_temp_master", "read sqlite_temp_master")]
+var allowed = Enumerable.Range(0, 64).Select(code => new allow.act.@this(code, name, "upper", database)).Where(list.Allows);
 ```
 
-Nit: `TableTypeTests.cs:147`, `untouched` → `stream`.
+## Open, not blocking
+
+No test pins which pragma names `query` allows (adding `journal_mode` is red nowhere). For run 2.
 
 ## Tracked elsewhere
 
-`select count(*)` counts a temp table's rows, since SQLite names no database for a read of no column: security v3
-finding 2, to be fixed with events. A connection disposed twice is run 2's.
+`select count(*)` counts a temp table's rows (security v3 finding 2, for the events). A connection disposed twice is
+run 2's.

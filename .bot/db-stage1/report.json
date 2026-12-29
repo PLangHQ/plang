@@ -710,6 +710,43 @@
         "health": "good",
         "notes": "Gate on f48bd6aa9: C# 146 red, none new by name; plang 0 fail."
       }
+    },
+    {
+      "id": "7d2469e0-20b8-4959-a48c-1cd50fa05b33",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T22:15:38Z",
+      "timestamp_end": "2026-12-29T22:15:38Z",
+      "intent": "Review round 5 of db-stage1 run 1 (tests closing the v4 findings)",
+      "before": {
+        "assumptions": "Production unchanged since the v3 pass",
+        "risk": "New allow-list tests may not fail when the lists widen"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Mutations reverted; three rows and six sweep cases red"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v5/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "PASS; next tester"
+        }
+      ],
+      "after": {
+        "status": "PASS",
+        "health": "green apart from the 24 stubs of runs 2 and 3 in SqlAllowListTests",
+        "notes": "Non-blocking: pragma names allowed by query are not swept. Verdict judged 4567f81df0ccf3e022265d8d5b547cee0381b5a8"
+      }
     }
   ]
 }
