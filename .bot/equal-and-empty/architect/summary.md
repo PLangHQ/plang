@@ -6,8 +6,8 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 
 | Part | What | Status |
 |---|---|---|
-| 1 | `\%` is a plain `%` | in progress |
-| 2A | equal and empty, on the values | planned |
+| 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
+| 2A | equal and empty, on the values | in progress |
 | 2B | one `assert.compare` | planned; after `option-read` is merged |
 | 3 | tests for eight modules | planned; before 2B if `option-read` isn't merged |
 
