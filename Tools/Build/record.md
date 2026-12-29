@@ -879,3 +879,25 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictOrderNumber.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Plane_MembershipNeverErrors.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Plane_NullComparisonsWork.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/compound/and/ConditionCompoundAnd.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/compound/or/ConditionCompoundOr.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/file/fileexistssubsteps/ConditionFileExistsSubSteps.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/file/filenotexists/ConditionFileNotExists.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/ACheckOfWhatAValueIs_SetsWhatTheStepSays.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/IfReturnReturns.test.goal | 6 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/MissingIsEmpty.test.goal | 21 | 1 | 0 | 1 | left out, old .pr kept: written in formal (assert.equals(…) is the step), so it keeps its build |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/basic/Condition.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/elsebranch/ConditionElseBranch.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/nested/ConditionNested.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/substepsfalse/ConditionSubStepsFalse.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/substepstrue/ConditionSubStepsTrue.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/contains/ConditionContains.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/endswith/ConditionEndsWith.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/equals/ConditionEquals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/falsy/ConditionFalsy.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/greaterthan/ConditionGreaterThan.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/gte/ConditionGTE.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/lessthan/ConditionLessThan.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/lte/ConditionLTE.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/not/ConditionNot.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/notequals/ConditionNotEquals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |

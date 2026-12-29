@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %flag% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "bool"
               },
               "value": true
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %innerRan% = false",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -91,13 +86,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -116,7 +104,8 @@
       "index": 2,
       "text": "if %flag%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -178,13 +167,6 @@
                         "name": "bool"
                       },
                       "value": true
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "bool"
                     }
                   ],
                   "default": [
@@ -234,13 +216,6 @@
                         "name": "text"
                       },
                       "value": "executed"
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "text"
                     }
                   ],
                   "default": [
@@ -263,15 +238,16 @@
       "index": 5,
       "text": "assert %innerRan% is true, \"indented steps should execute when condition is true\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -289,6 +265,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -303,22 +294,16 @@
       "index": 6,
       "text": "assert %innerValue% equals \"executed\", \"indented set should have run\"",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "executed"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -336,6 +321,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "executed"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -347,9 +347,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/if/substepstrue/ConditionSubStepsTrue.test.goal",
-  "prPath": "/module/condition/if/substepstrue/.build/conditionsubstepstrue.test.pr",
+  "file": "ConditionSubStepsTrue.test.goal",
   "hash": "888393a524c329a40e81527b933b0114abffd1e946cdf62ce92dedf68a08f2a0"
 }

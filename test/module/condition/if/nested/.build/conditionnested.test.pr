@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = 10",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "set %y% = 3",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -102,7 +104,8 @@
       "index": 2,
       "text": "set %innerRan% = \"no\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -150,7 +153,8 @@
       "index": 3,
       "text": "set %outerAfterRan% = \"no\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -198,7 +202,8 @@
       "index": 4,
       "text": "if %x% > 5",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -397,22 +402,16 @@
       "index": 8,
       "text": "assert %innerRan% equals \"no\", \"inner block should be skipped (y not > 100)\"",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "no"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -430,6 +429,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -444,22 +458,16 @@
       "index": 9,
       "text": "assert %outerAfterRan% equals \"yes\", \"outer block step after inner-if should execute\"",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "yes"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -477,6 +485,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "yes"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -488,9 +511,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/if/nested/ConditionNested.test.goal",
-  "prPath": "/module/condition/if/nested/.build/conditionnested.test.pr",
+  "file": "ConditionNested.test.goal",
   "hash": "70a28777f84f5cd77a527c8b7912e072a2ecb0516afd46e5e54c4f089cc39a7a"
 }
