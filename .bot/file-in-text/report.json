@@ -180,6 +180,75 @@
         "status": "waiting on the architect and coder for the two reds",
         "health": "19 pass, 2 fail"
       }
+    },
+    {
+      "id": "fa47da2a-1e7c-454a-9772-2c2a8e8c7852",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T19:30:00Z",
+      "timestamp_end": "2026-12-29T20:55:00Z",
+      "intent": "Build file-in-text: a file in a text is its content, a folder is its path, exists asks the value, and if and assert ask one evaluator.",
+      "before": {
+        "assumptions": "The plan's table says what happens today; a trace checked it first and corrected four rows.",
+        "risk": "medium: Exists is a new member on the locked core, approved by Ingi through the architect"
+      },
+      "plan": ".bot/file-in-text/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/item/text/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 1: each value is opened before it is written into a text."
+        },
+        {
+          "paths": ["PLang/app/type/item/directory/this.cs", "PLang/app/type/item/path/this.cs", "PLang/app/data/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 2: a folder writes its path, reads back from it, and is taken where a path is. A catch added to Data.IsEmpty was taken out again after the review."
+        },
+        {
+          "paths": ["PLang/app/module/condition", "PLang/app/module/assert/code/Default.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One Evaluate in place of three, asked by if, elseif, compare and assert.compare."
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/type/item/source.cs",
+            "PLang/app/type/item/kind/json/source.cs",
+            "PLang/app/type/item/path/this.Operations.cs",
+            "PLang/app/module/variable/exists.cs",
+            "PLang/app/module/variable/defined.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 3: Exists on item with its overrides; variable.defined answers what variable.exists did."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/file/FolderIsItsPathTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/ImageExistsTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/UnreadExistsTests.cs",
+            "PLang.Tests/Modules/App/Modules/condition/OneEvaluatorTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Edges the plan's tests don't hold; the surface re-pinned for decisions 2, 3, 6 and 12."
+        }
+      ],
+      "after": {
+        "status": "done, ready to merge",
+        "health": "gate on c348db40e: C# 12,054 with 1 known red, plang 561 of 562 and 1 skipped, live llm 13 of 13",
+        "notes": "What was left as it was is listed in coder/summary.md."
+      }
     }
   ]
 }
