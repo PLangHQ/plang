@@ -18,12 +18,14 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 2 | Starting a server is a step about as sketched: `start webserver, port 443, certificate "cert.pem"`. The wording isn't final | "Starting a web server, yeah, that's something like that, like you saw." | Ingi |
 | 3 | A server is bound to a host and written to a variable, and a route is added to that server. Several servers can run in one app | "we would bind each web server to a specific host. Then we would write that web server instance into a variable, and we could modify that variable in some way" | Ingi |
 | 4 | Routes are added and changed on a running server | "We need to have routes added dynamically … we need to be able to modify it now live in the live web servers" | Ingi |
+| 5 | A server never answers before its routes are there: nobody gets a 404 for a page that is about to exist | "there will be a split second when the route doesn't exist … That's not good" | Ingi |
 
 ### Leaning, not settled
 
+- **How 5 is met** (the architect's suggestion, asked 2026-12-29): `create webserver …, write to %plang%` makes the server and answers nobody, the routes and the `before request` event are added to it, and `start %plang%` opens the port. The same steps change it later, while it runs. Adding a route that is there replaces it in one go.
 - **One event for serving requests**, in place of v0.1's nine `on …` options (Ingi: "we would probably have one event there for serving requests"). Asked, not answered: whether it also runs for a request that is served a file.
 - **A request's goal reaches the server it came to** through the request, since `%plang%` is a variable of the app that started the server and a request is an app of its own. Asked 2026-12-29.
 
 ### Parked
 
-What a visitor gets between the start and the first route (it matters when a new version takes over the port); two servers on one port, told apart by host. Which files are served; forms that ask the user; the open connection to the page; automatic certificates.
+Two servers on one port, told apart by host. Which files are served; forms that ask the user; the open connection to the page; automatic certificates.
