@@ -17,6 +17,8 @@ Part1
 - call /plan/file-in-text/module/variable/set/AMissingFileInAText
 / %content!path% in a text is the file's path
 - call /plan/file-in-text/module/variable/set/TheFilesPathInAText
+/ %photo!path% is an image's path, before and after it is used
+- call /plan/file-in-text/module/variable/set/TheImagesPathInAText
 
 Part2
 / a folder in a text is its path, also after a step has looked inside it
@@ -27,6 +29,10 @@ Part2
 - call /plan/file-in-text/module/file/save/IntoAFolderInAVariable
 / list files in %dir% gives the files
 - call /plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable
+/ delete %dir% deletes the folder
+- call /plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted
+/ copy %dir% copies the folder
+- call /plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied
 
 Part3
 / if %path% exists asks the disk: yes when the file is there, no when it's gone
