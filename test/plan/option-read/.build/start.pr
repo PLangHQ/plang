@@ -100,9 +100,33 @@
     },
     {
       "index": 4,
-      "text": "call /plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing",
+      "text": "call /plan/option-read/module/list/split/AnEmptySeparatorIsTheComma",
       "line": {
         "number": 13,
+        "indent": 0
+      },
+      "comment": "an empty one is the option's default",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/list/split/AnEmptySeparatorIsTheComma"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing",
+      "line": {
+        "number": 15,
         "indent": 0
       },
       "comment": "asking whether it is there, or giving it a default, stops nothing",
@@ -123,10 +147,10 @@
       ]
     },
     {
-      "index": 5,
+      "index": 6,
       "text": "call /plan/option-read/module/on/error/AStatusThatCantBeReadKeepsTheError",
       "line": {
-        "number": 15,
+        "number": 17,
         "indent": 0
       },
       "comment": "an `on error` that can't be read leaves the step's own error",
@@ -147,10 +171,10 @@
       ]
     },
     {
-      "index": 6,
+      "index": 7,
       "text": "call /plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError",
       "line": {
-        "number": 17,
+        "number": 19,
         "indent": 0
       },
       "comment": "a timeout that can't be read is taken by the step's own `on error`",
@@ -173,5 +197,5 @@
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "cf3a7f2039dcc841965db6a60180ba3d7437998268a6da61c026a3458403b2eb"
+  "hash": "5debaf7e4e3418dd7048bc5e68779791324895e1faa4e1b74d789afe88bd364d"
 }
