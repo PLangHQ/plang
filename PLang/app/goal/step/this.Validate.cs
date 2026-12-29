@@ -131,11 +131,13 @@ public sealed partial class @this
         IEnumerable<string> Between(string text)
         {
             var from = 0;
-            foreach (var v in new global::app.type.item.variable.parser.@this(text, context.App.type.list).Variable)
+            var parser = new global::app.type.item.variable.parser.@this(text, context.App.type.list);
+            for (var at = text.IndexOf('%'); at >= 0; at = text.IndexOf('%', at + 1))
             {
-                var at = text.IndexOf(v.Text, from, System.StringComparison.Ordinal);
+                if (parser.Read(at) is not { } v) continue;
                 yield return text[from..at];
                 from = at + v.Text.Length;
+                at = from - 1;
             }
             yield return text[from..];
         }

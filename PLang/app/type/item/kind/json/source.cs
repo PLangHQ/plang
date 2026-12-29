@@ -24,6 +24,21 @@ public class source : global::app.type.item.source
     // the characters as they are: bytes are their UTF-8
     private string Characters => Raw as string ?? System.Text.Encoding.UTF8.GetString((byte[])Raw);
 
+    // A file's characters are filled in as they are, before they are parsed, and json writes each \ as two: the \ right
+    // before a % count as the text they stand for has them, and what the fill leaves of them is written as json writes
+    // it. The build's own characters are a step's, where a \ is one.
+    private protected override global::app.type.item.text.@this? Text(global::app.actor.context.@this context)
+    {
+        var text = base.Text(context);
+        if (text is null || IsBuilt) return text;
+        var characters = System.Text.RegularExpressions.Regex.Replace(text.ToString(), @"(?<!\\)(?:\\\\)+(?=%)", written =>
+        {
+            var count = written.Length / 2;
+            return new string('\\', count / 2 * 4 + count % 2);
+        });
+        return new(characters, text.Type, Variable);
+    }
+
     internal override global::app.type.item.@this? Parse(global::app.actor.context.@this ctx)
     {
         if (_opened != null && _opened.TryGetValue(ctx, out var weak) && weak.TryGetTarget(out var opened)) return opened;

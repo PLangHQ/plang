@@ -151,7 +151,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // in place through its value's own door (its Output into a text writer: a wire materializes to
     // bare content, a container renders its json text, a null prints nothing). A variable whose read
     // fails stops the render with that read's error; one that isn't there is an error at the reference.
-    // One a secret is written into is a secret: the writer answers what it wrote.
+    // One a secret is written into is a secret: the writer answers what it wrote. The \ right before a % are taken away
+    // here and nowhere else: \\ is written as one, and the % after an odd one is a plain percent.
     private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Rendered(global::app.actor.context.@this context)
     {
         var w = new global::app.type.item.text.Writer(
@@ -159,6 +160,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         int pos = 0;
         for (int at = _value.IndexOf('%'); at >= 0; at = _value.IndexOf('%', at + 1))
         {
+            var start = at;
+            while (start > pos && _value[start - 1] == '\\') start--;
+            var count = at - start;
+            if (count > 0)
+            {
+                w.String(_value[pos..(start + count / 2)]);
+                pos = at;
+            }
+            if (count % 2 == 1) continue;
             var variable = At(at);
             if (variable == null) continue;
             w.String(_value[pos..at]);
