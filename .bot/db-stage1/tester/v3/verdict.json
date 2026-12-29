@@ -1,0 +1,1 @@
+{ "status": "fail", "hash": "28c9a0c59c414a62f0d744a114577262e1d1edac", "summary": "Tests only: connection settings, allow-list contents, a list joining a table, !column and !random are unguarded (mutations stay green)." }

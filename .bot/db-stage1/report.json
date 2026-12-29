@@ -571,6 +571,42 @@
         "health": "good",
         "notes": "semgrep not installed; full sweep not re-run. Finding 1 (two holders of a connection) must be fixed in run 2."
       }
+    },
+    {
+      "id": "c3b1f7d4-2a68-4e0b-9f55-8d1e6a7b3c90",
+      "bot": "tester",
+      "timestamp_start": "2026-12-29T21:52:00Z",
+      "timestamp_end": "2026-12-29T21:59:00Z",
+      "intent": "Judge the tests of db-stage1 run 1.",
+      "before": {
+        "assumptions": "codeanalyzer and security passed; the coder's full gate on a9ce50f64 stands",
+        "risk": "bodies that check less than their comments"
+      },
+      "plan": ".bot/db-stage1/tester/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Bodies read against comments; two batches of mutations, all reverted."
+        },
+        {
+          "paths": [".bot/db-stage1/test-report.json", ".bot/db-stage1/tester/v3/result.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "code holds, gaps in tests",
+        "notes": "Tests only; no source change asked."
+      }
     }
   ]
 }
