@@ -261,7 +261,7 @@ Each is seen red before its change. The plang tests are in `start.goal`, in word
 | 11 | 2A | a path against a text that names another place, a text that is no path, a url in another case | not equal, never an error |
 | 12 | 2A | two images, one not read yet: a step's `equals`, and .NET's | equal; not equal |
 | 13 | 2B | each operator, once in an assert and once in an `if`, over the same values | the same answer |
-| 14 | 2B | an assert of a value written in the step | the build refuses it, as today |
+| 14 | 2B | an assert with no variable on either side (`true`, `5 == 5`, `10 > 5`, `"" isempty`) | the build refuses it; one with a variable on either side builds |
 
 The commit that changes teaching re-runs the decider's fixtures and the page goldens, as `CLAUDE.md` says.
 
