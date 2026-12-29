@@ -1,0 +1,1 @@
+{"status": "fail", "hash": "ac3ba128fa04d44ec08fdc7c768e8ed0a1f8090a", "summary": "Tests only: create's refusal of a trigger and of create-as-select, and IsMain's sqlite_temp half, can be broken with no red test. Three rows in WhatAnActionIsNotFor_ItsListRefuses (in v4/report.md, tried) close it. Coder, then tester."}

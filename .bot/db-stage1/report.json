@@ -650,6 +650,37 @@
         "health": "good",
         "notes": "Gate on ce89c75da: C# 146 red, the baseline's names, no new; plang 0 fail."
       }
+    },
+    {
+      "id": "7c1f4b2e-9a35-4d0e-8f6a-2b5d9e3c4a17",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T22:05:00Z",
+      "timestamp_end": "2026-12-29T22:09:00Z",
+      "intent": "Review run 1 round 4: the tests added after the tester's fail.",
+      "before": {
+        "assumptions": "only tests changed since round 3, which passed",
+        "risk": "a new test that is green whatever the source does"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs",
+            "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/KeptFileTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Three refusals survive mutation (create trigger, create-as-select, IsMain's sqlite_temp half). Proposed rows tried green and red; all mutations and probes reverted."
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "code good, three test rows missing",
+        "notes": "Coder next, then tester."
+      }
     }
   ]
 }
