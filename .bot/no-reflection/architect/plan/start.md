@@ -122,6 +122,8 @@ All C#, seen red first where the row says so. Most are written (4ff391a57, fc11c
 | the cold start of the CLI and of a root app (`Tools/Bench`, `cold`) | not up. In October a table for all the types, made at build, cost 39 to 43 ms of JIT. This one is made only for the actions an app runs, but it is measured early: the coder pushes the first state that works and stops, and the codeanalyzer measures it against runtime2. If it's up, the architect decides before anything more is built |
 | a build that lists the whole catalog | not slower outside the noise: every action's handler is made then, where only its class was walked before |
 
+Measured on 049bd2972 (`codeanalyzer/v1/measure.md`): a root request 140 KB less, the cold start the same (576 ms both). The whole catalog takes 54 ms more, once in a process, and that is accepted (decision 17).
+
 ## Also here
 
 `file-in-text`'s 20 plang tests move from `test/plan/file-in-text/` to their places in the concept tree, first, in a commit of their own. They should have moved before that branch's gate.
