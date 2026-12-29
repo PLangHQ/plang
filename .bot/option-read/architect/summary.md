@@ -38,7 +38,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | Part | Status |
 |---|---|
 | 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). 29 to 33 are built and read (4d568aea7; C# 11,516 tests, 1 red, the baseline's). Test 21 is built (ec643b64e). `./dev.sh full` on ec643b64e: C# 11,516 tests, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, in the baseline), plang 492 tests, 491 pass, 0 red, 1 skipped (`DurationPartsAndCompare`). The codeanalyzer's v1: FAIL on one missing test, the behaviour as planned, and the bench shows no growth from the branch. 37, 38 and 40 are built and read (9f2527f65; C# 11,521 tests, 1 red, the baseline's; the plang tests weren't run again). Done; the codeanalyzer judges the last fix with part 2 |
-| 2: the reads that don't read, and reading before acting | built and read (71ffec8a5; C# 11,575 tests, 2 red: the baseline's and the one that waits for `channel.set`). In review by the codeanalyzer and security. `channel.set` and the generated `Given()`'s removal come in a commit of their own (53), then one full run |
+| 2: the reads that don't read, and reading before acting | built, read and reviewed (0280b0c75; C# 11,598 tests, 1 red, the baseline's; the plan's 12 plang tests pass). Security passed 2978ec510, the codeanalyzer 0280b0c75. Left: one full run on the last commit, the llm tests live, then the merge, which Ingi decides |
 
 ## Decisions
 
