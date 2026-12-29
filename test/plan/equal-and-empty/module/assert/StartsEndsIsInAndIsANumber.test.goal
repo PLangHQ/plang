@@ -1,0 +1,29 @@
+/ each says what it says: one that holds, and one that doesn't
+StartsEndsIsInAndIsANumber
+- set %name% = "Ada"
+- set %names% = ["Ada", "Grace"]
+- assert %name% starts with "A"
+- assert %name% ends with "a"
+- assert %name% is in %names%
+- set %count% = 5
+- assert %count% is a number
+- call Starts, on error set %starts% = %!error.Key%
+- assert %starts% equals "AssertionFailed"
+- call Ends, on error set %ends% = %!error.Key%
+- assert %ends% equals "AssertionFailed"
+- call In, on error set %in% = %!error.Key%
+- assert %in% equals "AssertionFailed"
+- call Number, on error set %number% = %!error.Key%
+- assert %number% equals "AssertionFailed"
+
+Starts
+- assert %name% starts with "d"
+
+Ends
+- assert %name% ends with "d"
+
+In
+- assert "Alan" is in %names%
+
+Number
+- assert %name% is a number

@@ -1,0 +1,13 @@
+/ it stops there, and its error shows what was asked, what was met and the step's own message
+AnAssertThatDoesNotHoldStops
+- set %score% = -1
+- set %after% = "not reached"
+- call Check, on error set %message% = %!error.Message%
+- assert %after% equals "not reached"
+- assert %message% contains "the score went below zero"
+- assert %message% contains ">= 0"
+- assert %message% contains "Actual: -1"
+
+Check
+- assert %score% is at least 0, "the score went below zero"
+- set %after% = "reached"
