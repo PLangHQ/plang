@@ -851,3 +851,4 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | c25373dce | rebuild test/plan/equal-and-empty/module/code/ARemovedProviderIsGone | 5 | 0 | 0 | 0 | as worded, first answers; Type=signing now |
 | 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal | 4 | 1 | 1 | 0 | 'wait for %program%' first answer task.wait, refused; retry terminal.wait |
 | 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/app/type/table/ACsvWithOnlyItsHeader | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f41fa5ffa | rebuild test/plan/equal-and-empty/module/assert/APathsOwnTruth (reworded by the test designer) | 8 | 0 | 0 | 0 | as worded, first answers |
