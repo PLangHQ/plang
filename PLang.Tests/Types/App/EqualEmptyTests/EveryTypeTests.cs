@@ -30,18 +30,19 @@ public class EveryTypeTests : System.IAsyncDisposable
     [
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
-        "size", "culture", "status", "image", "table", "code",
+        "size", "culture", "status", "image", "table", "code", "archive", "snapshot", "app.parent",
+        "app.type.item.property.list",
     ];
 
     private static readonly string[] Structures =
     [
         "app", "warning", "type", "node", "app.type.node.root", "item", "wire", "variable",
         "app.type.item.size.setting", "signature", "setting", "app.type.item.setting.module",
-        "app.type.item.setting.action", "app.type.item.property.list", "parallel", "app.type.item.note",
+        "app.type.item.setting.action", "parallel", "app.type.item.note",
         "app.type.item.note.line", "app.type.item.kind.json.setting", "input", "modifier",
         "app.type.item.input.modifier.list", "app.type.item.duration.setting", "key", "content", "clipboard",
         "clr", "test", "timing", "app.test.setting", "app.test.node", "task", "app.task.list", "store",
-        "app.store.sqlite", "snapshot", "shortcut", "app.setting", "app.parent", "app.parent.goal", "module", "window",
+        "app.store.sqlite", "shortcut", "app.setting", "app.parent.goal", "module", "window",
         "app.module.window.type.window.list", "process", "app.module.terminal.setting", "app.module.signing.setting",
         "screen", "element", "app.module.screen.type.element.list", "app.module.screen.setting", "permission", "ask",
         "app.module.math.setting", "app.module.math.setting.equal", "tool.call", "message", "limit", "exchange",
@@ -49,7 +50,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "progress", "entity", "app.module.debug", "app.module.debug.setting", "app.module.debug.setting.llm",
         "app.module.debug.setting.length", "hash", "code.dll", "code.dll.loaded", "code.dll.added", "app.module.build",
         "app.module.build.setting", "cursor", "app.module.browser.type.cdp", "app.module.browser.type.cdp.session",
-        "browser", "archive", "held", "app.module.archive.setting", "goal", "step", "action", "app.goal.pattern",
+        "browser", "held", "app.module.archive.setting", "goal", "step", "action", "app.goal.pattern",
         "app.goal.list.setting", "event", "app.event.setting", "on", "app.event.list", "app.event.inherited",
         "app.event.code", "app.event.clause", "app.event.call", "error", "app.error.validation", "channel",
         "app.channel.setting", "app.channel.list", "format", "app.call", "app.call.step", "app.call.setting",
@@ -111,6 +112,20 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     private Data Code(string source) => Held(new global::app.type.code.@this(source, "py", App.type.list["code"]));
 
+    // held in memory, as `pack` answers it
+    private Data Archive(byte[] bytes) => Held(new global::app.module.archive.type.archive.@this(bytes,
+        new global::app.module.archive.type.archive.held.@this(
+            App.type.list[typeof(global::app.module.archive.type.archive.held.@this)], "file"),
+        App.type.list["archive"].Kinded("gzip")));
+
+    // what a program added to a thing
+    private Data Property(bool filled)
+    {
+        var property = new item.property.list.@this(App.type.list["app.type.item.property.list"]);
+        if (filled) property.Add("a", Held(1L));
+        return Held(property);
+    }
+
     private Data Choice(string name)=> Held(new item.choice.@this<Operator>(new Operator(name),
         App.type.list[typeof(item.choice.@this<Operator>)]));
 
@@ -148,6 +163,11 @@ public class EveryTypeTests : System.IAsyncDisposable
             ? Table(["name"], new System.Collections.Generic.Dictionary<string, object?> { ["name"] = "Ada" })
             : Table(["name"]),
         "code" => Code(filled ? "print(1)" : ""),
+        "archive" => Archive(filled ? [1] : []),
+        "snapshot" => Held(new global::app.snapshot.@this(filled ? (await Value("dict", filled: true)).Peek() : null, Ctx)),
+        "app.parent" => Held(new global::app.parent.@this(App.type.list["app.parent"])
+            { Link = filled ? _ => Task.CompletedTask : null }),
+        "app.type.item.property.list" => Property(filled),
         "size" => Held(item.size.@this.Create(filled ? 5 : 0, Ctx)),
         "culture" => await Born("culture", filled ? "is-IS" : "en-US"),
         "status" => await Born("status", filled ? 404 : 200),
@@ -177,6 +197,10 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("image")]
     [Arguments("table")]
     [Arguments("code")]
+    [Arguments("archive")]
+    [Arguments("snapshot")]
+    [Arguments("app.parent")]
+    [Arguments("app.type.item.property.list")]
     public async Task NothingInIt_IsEmpty(string type) => await IsEmpty(await Value(type, filled: false), true);
 
     [Test]
@@ -194,6 +218,10 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("image")]
     [Arguments("table")]
     [Arguments("code")]
+    [Arguments("archive")]
+    [Arguments("snapshot")]
+    [Arguments("app.parent")]
+    [Arguments("app.type.item.property.list")]
     public async Task SomethingInIt_IsNotEmpty(string type) => await IsEmpty(await Value(type, filled: true), false);
 
     // Everything else is never empty: its zero, and another of it.

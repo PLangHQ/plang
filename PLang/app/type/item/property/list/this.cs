@@ -41,6 +41,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Whether a program added anything (here, or under a layer).</summary>
     public override bool IsTruthy() => !_property.IsEmpty || Under?.IsTruthy() == true;
 
+    /// <summary>Properties are empty when no program added any (here, or under a layer).</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(!IsTruthy());
+
     /// <summary>The property named <paramref name="name"/>: its own, else the one under's; null when none is.</summary>
     public global::app.data.@this? this[string name] => _property.TryGetValue(name, out var property) ? property : Under?[name];
 
