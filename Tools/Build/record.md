@@ -1456,3 +1456,25 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/AValuesOwnPercent.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/plan/equal-and-empty/start.goal | 47 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
 | 2026-12-29 | equal-and-empty | b5e93b5c8 | assert rebuild test/module/assert/APathsOwnTruth.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/assert/compare/APathExists.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/AFolderThatIsGone.test.goal | 6 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes.test.goal | 18 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 10 | 4 | 4 | 0 | steps 5-8 refused: the body is %count% + 1; the formal offered variable.set(Value=%!data%) outside the if, and no math.add; .pr not committed |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/IsSetAsksTheVariable.test.goal | 10 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/NeverSetDoesntExist.test.goal | 6 | 1 | 0 | 1 | step 4 'if %neverSet% does not exist' built variable.defined: the decider offered only it (0.87), the writer's first answer said exists and was refused; same answer at run |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable.test.goal | 10 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/AFolderIsItsPath.test.goal | 13 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/IntoAFolderInAVariable.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/output/write/AFileInATextWrittenOut.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | builds as written; red at run: the channel's goal gets the folder, not its text |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AFileInATextIsItsContent.test.goal | 5 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AFolderInATextIsItsPath.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AMissingFileInAText.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheFilesPathInAText.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheImagesPathInAText.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/module/file/list/Cut3.test.goal | 14 | 0 | 0 | 0 | rebuild, every step as written |

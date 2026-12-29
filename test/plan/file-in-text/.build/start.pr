@@ -1,0 +1,581 @@
+{
+  "name": "Start",
+  "comment": "file-in-text: what a file and a folder show inside a text, and what \"exists\" asks. This goal is the plan's index and\nits proof: each comment a behaviour, the step under it runs its test. The plan is\n.bot/file-in-text/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Part1",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Part2",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call Part3",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Part3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Part1",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/file-in-text/module/variable/set/AFileInATextIsItsContent",
+          "line": {
+            "number": 11,
+            "indent": 0
+          },
+          "comment": "a file just read, put into a text, is its content",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/variable/set/AFileInATextIsItsContent"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/file-in-text/module/variable/set/TheSameLineTwice",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "comment": "the same line gives the same answer before and after a step has used the file",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/variable/set/TheSameLineTwice"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/file-in-text/module/output/write/AFileInATextWrittenOut",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "comment": "write out \"got: %content%\" prints the content",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/output/write/AFileInATextWrittenOut"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/file-in-text/module/variable/set/AMissingFileInAText",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "comment": "a file that is gone stops the step with its own error",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/variable/set/AMissingFileInAText"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/file-in-text/module/variable/set/TheFilesPathInAText",
+          "line": {
+            "number": 19,
+            "indent": 0
+          },
+          "comment": "%content!path% in a text is the file's path",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/variable/set/TheFilesPathInAText"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /plan/file-in-text/module/variable/set/TheImagesPathInAText",
+          "line": {
+            "number": 21,
+            "indent": 0
+          },
+          "comment": "%photo!path% is an image's path, before and after it is used",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/variable/set/TheImagesPathInAText"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "ad363da8b8061083408be06940ff637d8311b2348cd5fa301e35f50d1251ed76"
+    },
+    {
+      "name": "Part2",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/file-in-text/module/variable/set/AFolderInATextIsItsPath",
+          "line": {
+            "number": 25,
+            "indent": 0
+          },
+          "comment": "a folder in a text is its path, also after a step has looked inside it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/variable/set/AFolderInATextIsItsPath"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/file-in-text/module/file/save/AFolderIsItsPath",
+          "line": {
+            "number": 27,
+            "indent": 0
+          },
+          "comment": "a folder saved to a file is its path, never its files' names or their contents",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/file/save/AFolderIsItsPath"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/file-in-text/module/file/save/IntoAFolderInAVariable",
+          "line": {
+            "number": 29,
+            "indent": 0
+          },
+          "comment": "save 'hi' to \"%dir%/b.txt\" lands in the folder",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/file/save/IntoAFolderInAVariable"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable",
+          "line": {
+            "number": 31,
+            "indent": 0
+          },
+          "comment": "list files in %dir% gives the files",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/file-in-text/module/output/write/AFolderWrittenOut",
+          "line": {
+            "number": 33,
+            "indent": 0
+          },
+          "comment": "write out %dir% shows the folder's path, also after a step has looked inside it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/output/write/AFolderWrittenOut"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /plan/file-in-text/module/condition/if/AFolderThatIsGone",
+          "line": {
+            "number": 35,
+            "indent": 0
+          },
+          "comment": "\"if %dir%\" is a no when the folder is gone, with no error",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/condition/if/AFolderThatIsGone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder",
+          "line": {
+            "number": 37,
+            "indent": 0
+          },
+          "comment": "a folder saved to a .plang file and read back is the folder",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "text": "call /plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted",
+          "line": {
+            "number": 39,
+            "indent": 0
+          },
+          "comment": "delete %dir% deletes the folder",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "text": "call /plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied",
+          "line": {
+            "number": 41,
+            "indent": 0
+          },
+          "comment": "copy %dir% copies the folder",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "a5e721877900bb96da6a21ed2f2cf920912162651ca88c6a050173c76e279625"
+    },
+    {
+      "name": "Part3",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes",
+          "line": {
+            "number": 45,
+            "indent": 0
+          },
+          "comment": "if %path% exists asks the disk: yes when the file is there, no when it's gone",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/file-in-text/module/condition/if/AValueThatIsThereExists",
+          "line": {
+            "number": 47,
+            "indent": 0
+          },
+          "comment": "a value that is there exists, also 0, \"\" and an empty list",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/condition/if/AValueThatIsThereExists"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/file-in-text/module/condition/if/NeverSetDoesntExist",
+          "line": {
+            "number": 49,
+            "indent": 0
+          },
+          "comment": "a variable that was never set doesn't exist, and that is no error",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/condition/if/NeverSetDoesntExist"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/file-in-text/module/condition/if/IsSetAsksTheVariable",
+          "line": {
+            "number": 51,
+            "indent": 0
+          },
+          "comment": "if %path% is set asks about the variable, whatever is on the disk",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/condition/if/IsSetAsksTheVariable"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/file-in-text/module/assert/compare/APathExists",
+          "line": {
+            "number": 53,
+            "indent": 0
+          },
+          "comment": "assert %path% exists says the same as the if",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/file-in-text/module/assert/compare/APathExists"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "2b9d68d9d47b251d18a5d4a3ad9bd3a52e8c63f460a326ae7be2daa0bd9c8fd3"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "ebea531158f7ad7615dee26098c57031efc1bc7e1a9c22332022577f6e4375e6"
+}
