@@ -1,49 +1,49 @@
 / equal-and-empty: a plain % in a text, what equal and empty mean, and tests for the modules that have none. This goal
 / is the plan's index and its proof: each comment a behaviour, the step under it runs its test. The plan is
-/ .bot/equal-and-empty/architect/plan/start.md. A part is called here once its tests are written.
+/ .bot/equal-and-empty/architect/plan/start.md. The plan is done, so its tests live in the concept tree.
 Start
 - call Part1
 
 Part1
 / "\%apple\%" is %apple%, seven characters, and no variable is read
-- call /plan/equal-and-empty/module/variable/set/APercentIsWritten
+- call /module/variable/set/APercentIsWritten
 / "\%%name%\%" is the name between two plain %
-- call /plan/equal-and-empty/module/variable/set/APercentBesideAVariable
+- call /module/variable/set/APercentBesideAVariable
 / "100% sure" and "100\% sure" say the same
-- call /plan/equal-and-empty/module/output/write/HundredPercentSure
+- call /module/output/write/HundredPercentSure
 / "C:\\%name%" is one \ and the name, as it is today
-- call /plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable
+- call /module/variable/set/ABackslashBeforeAVariable
 / a name that holds "50%" is put into a text as it is
-- call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent
+- call /module/variable/set/AValuesOwnPercent
 / a file read with its variables filled in is written out and saved filled in
-- call /plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut
+- call /module/file/read/AFilledInFileIsWrittenOut
 - call Part2A
 
 Part2A
 / 0 and false are not empty; "if %quantity%" is still no for 0
-- call /plan/equal-and-empty/module/condition/if/ZeroAndFalseAreNotEmpty
+- call /module/condition/if/ZeroAndFalseAreNotEmpty
 / "", no value, an empty list and an empty dict are empty
-- call /plan/equal-and-empty/module/condition/if/NothingInItIsEmpty
+- call /module/condition/if/NothingInItIsEmpty
 / a folder with nothing in it is empty, one with a file isn't
-- call /plan/equal-and-empty/app/type/directory/AnEmptyFolder
+- call /app/type/directory/AnEmptyFolder
 / a .csv with only its header line is empty, one with a row isn't
-- call /plan/equal-and-empty/app/type/table/ACsvWithOnlyItsHeader
+- call /app/type/table/ACsvWithOnlyItsHeader
 / a .json of 0 bytes is empty, and so is one that holds []
-- call /plan/equal-and-empty/app/type/file/AnEmptyJson
+- call /app/type/file/AnEmptyJson
 / "is null" says the same as "is empty"
-- call /plan/equal-and-empty/module/condition/if/IsNullAsIsEmpty
+- call /module/condition/if/IsNullAsIsEmpty
 / a variable that was never set is an error, not empty
-- call /plan/equal-and-empty/module/condition/if/ANameNeverSet
+- call /module/condition/if/ANameNeverSet
 / a path equals a text that names the same place, also through ..
-- call /plan/equal-and-empty/app/type/path/APathEqualsItsPlace
+- call /app/type/path/APathEqualsItsPlace
 / a list of paths holds a path given as text
-- call /plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne
+- call /app/type/list/AListOfPathsHoldsOne
 / two images with the same bytes are equal, two with different bytes aren't
-- call /plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes
+- call /app/type/image/TwoImagesWithTheSameBytes
 / a path and a guid contain their letters
-- call /plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters
+- call /app/type/path/APathAndAGuidContainTheirLetters
 / on error key=… is still found whatever its case
-- call /plan/equal-and-empty/module/on/error/AKeyInAnotherCase
+- call /module/on/error/AKeyInAnotherCase
 
 / Part2B: one assert
 - call Part2B
@@ -59,54 +59,54 @@ Part2A
 
 Part2B
 / at least, at most
-- call /plan/equal-and-empty/module/assert/AtLeastAndAtMost
+- call /module/assert/AtLeastAndAtMost
 / starts with, ends with, is in, is a number
-- call /plan/equal-and-empty/module/assert/StartsEndsIsInAndIsANumber
+- call /module/assert/StartsEndsIsInAndIsANumber
 / "assert %x% is empty" and "is not empty" answer as an if does, for "" and for no value
-- call /plan/equal-and-empty/module/assert/IsEmptyAnswersAsAnIfDoes
+- call /module/assert/IsEmptyAnswersAsAnIfDoes
 / an assert that doesn't hold stops, and shows both sides and its own message
-- call /plan/equal-and-empty/module/assert/AnAssertThatDoesNotHoldStops
+- call /module/assert/AnAssertThatDoesNotHoldStops
 / "assert %path% exists" is the path's own truth
-- call /plan/equal-and-empty/module/assert/APathsOwnTruth
+- call /module/assert/APathsOwnTruth
 
 Part3
 / a request to a server on this machine is answered
-- call /plan/equal-and-empty/module/http/ARequestToAServerHere
+- call /module/http/ARequestToAServerHere
 / a download is saved to the file named
-- call /plan/equal-and-empty/module/http/ADownloadIsSavedToTheFileNamed
+- call /module/http/ADownloadIsSavedToTheFileNamed
 / an upload sends the file
-- call /plan/equal-and-empty/module/http/AnUploadSendsTheFile
+- call /module/http/AnUploadSendsTheFile
 / a timer says how long it ran
-- call /plan/equal-and-empty/module/timer/ATimerSaysHowLongItRan
+- call /module/timer/ATimerSaysHowLongItRan
 / ending a timer never started is an error
-- call /plan/equal-and-empty/module/timer/EndingATimerNeverStarted
+- call /module/timer/EndingATimerNeverStarted
 / sleep waits at least that long
-- call /plan/equal-and-empty/module/timer/SleepWaitsAtLeastThatLong
+- call /module/timer/SleepWaitsAtLeastThatLong
 / starting a program answers what it said
-- call /plan/equal-and-empty/module/terminal/StartingAProgramAnswersWhatItSaid
+- call /module/terminal/StartingAProgramAnswersWhatItSaid
 / an open program's lines call a goal
-- call /plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal
+- call /module/terminal/AnOpenProgramsLinesCallAGoal
 / what is sent reaches the program
-- call /plan/equal-and-empty/module/terminal/WhatIsSentReachesTheProgram
+- call /module/terminal/WhatIsSentReachesTheProgram
 / waiting for a program gives its exit code
-- call /plan/equal-and-empty/module/terminal/WaitingForAProgramGivesItsExitCode
+- call /module/terminal/WaitingForAProgramGivesItsExitCode
 / a stopped program is over
-- call /plan/equal-and-empty/module/terminal/AStoppedProgramIsOver
+- call /module/terminal/AStoppedProgramIsOver
 / loaded code brings its provider
-- call /plan/equal-and-empty/module/code/LoadedCodeBringsItsProvider
+- call /module/code/LoadedCodeBringsItsProvider
 / providers are listed by name
-- call /plan/equal-and-empty/module/code/ProvidersAreListedByName
+- call /module/code/ProvidersAreListedByName
 / the default provider is the one set
-- call /plan/equal-and-empty/module/code/TheDefaultProviderIsTheOneSet
+- call /module/code/TheDefaultProviderIsTheOneSet
 / a removed provider is gone
-- call /plan/equal-and-empty/module/code/ARemovedProviderIsGone
+- call /module/code/ARemovedProviderIsGone
 / a shipped module stays when a sub app asks to remove it
-- call /plan/equal-and-empty/module/module/AShippedModuleStaysInASubApp
+- call /module/module/AShippedModuleStaysInASubApp
 / an opened screen has the size asked
-- call /plan/equal-and-empty/module/screen/AnOpenedScreenHasTheSizeAsked
+- call /module/screen/AnOpenedScreenHasTheSizeAsked
 / a closed screen says so
-- call /plan/equal-and-empty/module/screen/AClosedScreenSaysSo
+- call /module/screen/AClosedScreenSaysSo
 / a drawn frame is counted
-- call /plan/equal-and-empty/module/screen/ADrawnFrameIsCounted
+- call /module/screen/ADrawnFrameIsCounted
 / input is sent to PlangOS's screen
-- call /plan/equal-and-empty/module/screen/InputIsSentToPlangOsScreen
+- call /module/screen/InputIsSentToPlangOsScreen
