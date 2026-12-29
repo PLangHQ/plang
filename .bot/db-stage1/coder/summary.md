@@ -85,7 +85,10 @@ select's table overrides to read the rest first. No new member for others. Two t
   its `.pr` is the builder's.
 - **`ACsvToo.test.goal` isn't built:** it's the builder's part. What it reads is green from C#.
 
-GATE
+**The gate** (`./dev.sh full` on b566e0ab5; every red by name in `v1/gate-tests.md`): C# 12,097 tests, 146 red, all in
+Modules: 145 are the stubs of runs 2 and 3, and one was red before this work
+(`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 541 pass, 0 fail, 1 skipped, 26 stale (all in
+`test/plan/db/`, not built yet). Commits after b566e0ab5 touch only `.bot/`.
 
 ## Smells checked
 

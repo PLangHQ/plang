@@ -200,15 +200,62 @@
       "id": "c6d08610-7da8-40a1-8475-b6f23d40c6dc",
       "bot": "coder",
       "timestamp_start": "2026-12-29T19:38:07Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-29T19:55:23Z",
       "intent": "Run 1 of stage 1: SQLite opened with its list, and the table type as a kind of list.",
       "before": {
         "assumptions": "SQLite's authorizer can be used from C#; a table can be a list with no new member on the locked core",
         "risk": "runs 2 and 3 stand on both"
       },
       "plan": ".bot/db-stage1/coder/v1/plan.md",
-      "actions": [],
-      "after": null
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "The list is a field the one registered callback reads; in force at prepare and at every step, since vacuum into and pragma tables are asked about only while running."
+        },
+        {
+          "paths": [
+            "PLang/app/type/table",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/module/list/type/query/where/condition/or/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "table is a list with its columns; one private protected virtual (Of) in list, no member for others."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Three stubs written and four tests added in SqlAllowListTests; TableStepTests is new; golden re-pinned for 75 and 76, table's lines only."
+        },
+        {
+          "paths": [
+            "test/plan/kind-is-type/app/type/csv/ReadIntoIsATable.test.goal"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "%r.count% as the row count is replaced by decision 75; rebuilt by the builder."
+        }
+      ],
+      "after": {
+        "status": "run 1 done but for ACsvToo.test.goal, which the builder builds",
+        "health": "gate on b566e0ab5: no new red; 146 red of 12,097 C#, 145 of them stubs of runs 2 and 3",
+        "notes": "what a row not read yet needs from list is in summary.md"
+      }
     }
   ]
 }
