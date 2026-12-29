@@ -2,7 +2,7 @@
 
 Three small things about a file and a folder: what they show inside a text, what a folder shows anywhere, and what `exists` asks.
 
-**Status, 2026-12-29, 19:40:** the tests are in and red (f6b4520f4), the coder's trace is read. Parts 1 and 2 and the one evaluator are being built. Part 3's shape changed after the trace (decision 6) and waits for Ingi's yes; its words are being measured.
+**Status, 2026-12-29, 19:40:** the tests are in and red (f6b4520f4), the coder's trace is read. Parts 1 and 2 and the one evaluator are being built. Part 3's shape changed after the trace (decision 6, with Ingi's yes); its words are being measured.
 
 **The lighter way:** tests first, one review at the end, two hours. Security isn't needed: everything goes through the path's own permission check, as today. What `exists` answers for a refused path is decision 10.
 
@@ -113,7 +113,7 @@ public override Task<data<bool>> Exists(context context) => Path.Exists(context)
 | a directory writes its path; `Listed` and its `Open` and `Value` go | yes, 2026-12-29: "the output … would always be the path of the folder", "it should show the path (from app root, so it starts with /) on write out" |
 | `Exists` on `item`, with `path`, `file`, `url` and `directory` as overrides | yes, 2026-12-29: shown to him with its code, then "Okay, I agree" to keeping `exists` and `is set` apart, which it's for |
 | ~~the operators `exists` and `notexists`~~ | he said yes; not added after all (decision 6) |
-| the action `variable.defined` (a module's own, not in the core) | **asked 2026-12-29** |
+| the action `variable.defined` (a module's own, not in the core) | yes, 2026-12-29, through plang-orchestrator |
 
 ## What goes
 
