@@ -1,0 +1,13 @@
+/ a goal that is the output channel gets what is written, so the test reads what a person would
+HundredPercentSure
+- delete file 'sure.txt', ignore if not found
+- set output channel as KeepIt
+- write out "100% sure"
+- read file 'sure.txt', write to %plain%
+- assert %plain% equals "100% sure"
+- write out "100\% sure"
+- read file 'sure.txt', write to %escaped%
+- assert %escaped% equals "100% sure"
+
+KeepIt
+- save %!data% to file 'sure.txt'

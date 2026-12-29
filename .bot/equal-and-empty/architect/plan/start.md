@@ -67,7 +67,22 @@ Nothing changes for the developer.
 
 **The text is kept as the step wrote it**, in the `.pr` too. The one place that fills in a text's variables (`Rendered` in `type/item/text/this.cs`) also takes the `\` away. Today it finds a variable by comparing letters (`At`), so in `"\%name% %name%"` it would fill in the first one too: it has to skip a `%` that opens nothing.
 
-**A text with a `\` before a `%` is a template**, though it holds no variable, since only a template is rendered. Today the build marks it by "holds a variable" (`Born` in `goal/step/action/formal/reader.cs`). So a text from outside, a file read plainly or a value a person sent, never loses a `\`: nobody marked it.
+**A text with a `\` before a `%` is a template**, though it holds no variable, since only a template is rendered. Today the build marks it by "holds a variable" (`Born` in `goal/step/action/formal/reader.cs`). A file read plainly has no mark, so it never loses a `\`.
+
+**"Must be filled in" is a question of its own.** Today plang asks a value whether it holds a variable (`HasVariable`) and fills in the ones that do, so nobody would touch `"\%apple\%"`. That question can't be widened, since `read`, `save` and others skip their build check by it. Two internal members, one word (the coder's trace, 2026-12-29; **they wait for Ingi's yes**):
+
+- the parser's `IsTemplate`: a variable opens in the text, or a `\` stands right before a `%`. The build marks by it.
+- the value's `IsTemplate`: by default whether it holds a variable; text, source, list and dict say it themselves. `Data.Settle`, the view's writes and its variable list, a source's text and a json slot ask it in place of `HasVariable`.
+
+The mark on the type can't answer it: a file marked for filling in is filled when it's read, not before, and a value from another plang can arrive marked. Such a value is not a template here: only the build's own bytes, and a file or url read with its variables filled in, are. So nothing from outside loses a `\`.
+
+A row in the `.pr` that is a template with no variable writes `"variable": []`, since one with no list is refused as an old `.pr`.
+
+**`\%` doesn't close a variable either:** `"20%off\%"` is `20%off%`.
+
+**A `.json` file read with its variables filled in** is filled in before it's parsed, as raw characters, where json writes each `\` as two. So json's own source counts them as json does: `"\\%name%"` in the file is `\%name%` in the text, a plain `%name%`. Without that, the file's `"C:\\%name%"` would come out as broken json.
+
+**A dict's key is never filled in,** so it needs no `\` and keeps one it's given.
 
 **Formal keeps the `\` right before a `%` as the step wrote them, one or many.** Today it quotes a text as JSON does (`Quote` in `goal/step/action/formal/writer.cs`) and reads it back as JSON. That goes wrong in three ways:
 
@@ -188,7 +203,8 @@ One test at least for each action that can run without a screen or the network, 
 
 | Change | Ingi |
 |---|---|
-| the parser: `\%` opens no variable | yes, for "`\%` for all of plang" |
+| the parser: `\%` opens no variable, and closes none | yes, for "`\%` for all of plang" |
+| `IsTemplate` on the parser and on `item`, both internal | **open, asked 2026-12-29.** Not built before his yes |
 | `IsEmpty` on `data` and on `item`, with the types that override it | 2026-12-29: "The data class itself should actually be able to answer this", "each type should know how to actually answer that question", "The table looks right" |
 | `AreEqual` goes, from 12 types | yes, 2026-12-29 |
 | `path` and `image` override what compares them | yes, 2026-12-29 |
@@ -235,7 +251,10 @@ Each is seen red before its change. The plang tests are in `start.goal`, in word
 | 4 | 1 | `Cover` with a right answer to `"\%apple\%"`, and to `"C:\\%name%"` | no complaint |
 | 5 | 1 | a path option, a list's row and a dict's value with `\%` | a plain `%` in each |
 | 6 | 1 | a file read plainly that holds `\%`; the same file read with its variables filled in | as it is; `%` |
-| 7 | 1 | a `.json` file that holds `"\\%name%"`, read with its variables filled in | a plain `%name%`, no error |
+| 7 | 1 | a `.json` file that holds `"\\%name%"` and `"\\\\%name%"`, read with its variables filled in | a plain `%name%`; a `\` and the name |
+| 7b | 1 | a value from another plang, marked a template and holding `\%` | kept as it came |
+| 7c | 1 | `"20%off\%"` | `20%off%`, no variable |
+| 7d | 1 | `Cover` with `"\%name% %name%"` | cut at the second one, no complaint |
 | 8 | 2A | every type: is it empty, with nothing in it and with something | the table; a new type without a row fails |
 | 9 | 2A | every type: two equal ones have the same hash, `Equals` answers the same both ways, and `Order` agrees for two of a type | holds |
 | 10 | 2A | a file that can't be read, asked `is empty` | its own error, not "yes" |
