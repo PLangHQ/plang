@@ -636,6 +636,7 @@ interface app.module.IClause
 interface app.module.ICodeGenerated
   abstract Start() : System.Threading.Tasks.Task<app.data.this>
   virtual Attach(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<app.error.this>
+  virtual Property : app.type.property.list.this { get; }
   virtual Resolve(app.goal.step.action.this action, app.actor.context.this context) : System.Threading.Tasks.Task<System.ValueTuple<app.module.ICodeGenerated, app.error.this>>
   virtual SnapshotParams() : System.Collections.Generic.List<app.error.ParamSnapshot>
 
@@ -3255,13 +3256,13 @@ class app.type.property.this : app.type.item.note.IAbout
   Owner : System.String { get; init; }
   Properties : app.data.Properties { get; init; }
   Read(app.type.item.this owner, app.data.this parent) : System.Threading.Tasks.ValueTask<app.data.this>
+  Records : System.Boolean { get; init; }
   Required : System.Boolean { get; }
   Row(app.goal.step.action.formal.Writer writer, System.Boolean frozen) : System.Threading.Tasks.ValueTask
   Type : app.type.this { get; init; }
   Value : app.type.item.this { get; init; }
   Write(app.type.item.this owner, System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.this>
   ctor()
-  ctor(System.Reflection.PropertyInfo prop, app.type.list.this types)
 
 interface app.type.reader.ITypeReader
   abstract Kind : System.String { get; }
