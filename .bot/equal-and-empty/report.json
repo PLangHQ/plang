@@ -277,7 +277,7 @@
       "id": "6b25b84b-c77d-4870-9811-3af5c9b70d85",
       "bot": "builder",
       "timestamp_start": "2026-12-29T00:00:00Z",
-      "timestamp_end": "2026-12-29T15:00:00Z",
+      "timestamp_end": "2026-12-29T21:00:00Z",
       "intent": "Build and teach equal-and-empty's parts in the builder, and judge every build",
       "before": {
         "assumptions": "Start time not recorded; the entry is written at the end."
@@ -312,11 +312,32 @@
           "type": "modify",
           "category": "test",
           "confidence": "high"
+        },
+        {
+          "paths": [
+            "test",
+            "Tools/Build/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "2B: the goals that assert rebuilt on assert.compare in batches; nine left out on their old .pr, listed in builder/summary.md"
+        },
+        {
+          "paths": [
+            "os/system/modules/variable/set.notes.md",
+            "os/system/modules/variable/set.examples.md",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "add X to %list% is list.add unless the step's types say text; ClearThenAdd 30/40 to 39/40; pin moved by that text only"
         }
       ],
       "after": {
-        "status": "2B's first 20 built; the rest wait for Ingi",
-        "health": "131 of 131 in the folders run"
+        "status": "2B built; nine goals await a ruling",
+        "health": "suite 539 pass, 0 fail, 2 stale, 1 skipped at d301f9e44"
       }
     }
   ]
