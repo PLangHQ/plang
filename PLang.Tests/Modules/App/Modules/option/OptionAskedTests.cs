@@ -39,6 +39,31 @@ public class OptionAskedTests : GateFixture
         await Assert.That(Shown.Contains("execute")).IsEqualTo(file == "y").Because("arguments nobody may read are no reason to ask about the program");
     }
 
+    // A clean start takes no environment setting, whatever the step's own Environment holds: one an os goal writes as null
+    // starts unasked, one in a variable is the caller's and is asked about
+    [Test]
+    [Arguments(null, false)]
+    [Arguments("%n%", true)]
+    public async Task AnOsGoalsCleanStart_WithAnEmptyEnvironment_TakesNoneFromTheSetting(string? environment, bool isAsked)
+    {
+        Typed("y");
+        var user = User(_sub);
+        await user.Variable.Set("n", null);
+        var start = _sub.Module("terminal")["start"]!;
+        user.Setting.Set($"{start.Address}.environment", new Dictionary<string, object?> { ["FROM"] = "setting" });
+        var ran = At("app", "sub", "ran.txt");
+        object given = environment ?? (object)new global::app.data.@this("Environment", null, start.Property["Environment"]!.Type, context: user);
+        var goal = await global::PLang.Tests.Shared.RealGoalLoad.ViaChannel(_sub, Make.Goal(user, "Run", "/system/permission/Run.goal",
+            Make.Step("run it", Make.Action(user, "terminal", "start", ("App", "//bin/sh"),
+                ("Parameter", new List<object?> { "-c", $"echo \"from=[$FROM]\" > {ran}" }), ("Clean", true), ("Environment", given)))));
+
+        var result = await goal.Start(user);
+
+        await Assert.That(result.Error?.Key).IsNull().Because(result.Error?.Message ?? "");
+        await Assert.That(System.IO.File.ReadAllText(ran).Trim()).IsEqualTo("from=[]");
+        await Assert.That(Shown.Contains("execute")).IsEqualTo(isAsked);
+    }
+
     [Test]
     public async Task AnOptionNamingAFileTheAnswerIsntThereFor_Waits()
     {

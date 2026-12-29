@@ -118,7 +118,8 @@ public sealed partial class @this(IProgram asked)
         // inside what started unasked. Its environment is plang's own and what the step names, nothing else. A clean
         // start takes no environment setting either.
         var trusted = named && global::app.type.item.path.@this.AskedByOs(context);
-        var isStep = asking?.Property["Environment"] != null || environment.Peek() is { IsNull: false } && asking == null;
+        // whether the step wrote a value there: one left out, or written as null, holds the setting's in its option
+        var isStep = asking?.Property["Environment"]?.Value is { IsNull: false } || environment.Peek() is { IsNull: false } && asking == null;
         var variables = new List<(string Name, string? Value)>();
         global::app.data.@this? settled = null;
         var view = global::app.View.Send;
@@ -129,8 +130,8 @@ public sealed partial class @this(IProgram asked)
                 variables.Add((entry.Name, await global::app.View.Send.Text(entry, context)));
             (settled, view) = await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context);
         }
-        // a step that writes no Environment, or one that holds nothing, has the setting's in its option — for a trusted or
-        // clean start that is the same side door: it takes only what the step itself wrote
+        // a trusted or clean start takes only what the step itself wrote: the setting's, in the option of a step that wrote
+        // no value, is never opened
         else if (isStep) (settled, view) = await global::app.View.Send.Given(environment, context);
         if (settled != null)
         {

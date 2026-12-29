@@ -231,8 +231,9 @@ public abstract class View
         return (setting != null && await setting.ToBooleanAsync() ? setting : null, this);
     }
 
-    /// <summary>An option as the step gave it, for a step that takes nothing of the settings: as <see cref="Option"/>, but
-    /// one that holds null is null.</summary>
+    /// <summary>An option the step wrote a value in, for a step that takes nothing of the settings: as <see cref="Option"/>,
+    /// but one whose variable holds null is null. One the step left out, or wrote as null, may hold its setting already, so
+    /// it isn't asked here.</summary>
     internal async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Given(
         global::app.data.@this given, global::app.actor.context.@this context)
     {
