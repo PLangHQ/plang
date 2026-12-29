@@ -484,6 +484,25 @@
         }
       ],
       "after": { "status": "FAIL, next coder", "health": "12/12 plang; bench adds nothing", "notes": "see v2/report.md" }
+    },
+    {
+      "id": "9e4c2b71-6a0d-4f58-8c3e-1d7a5b9f0e42",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T14:00:00Z",
+      "timestamp_end": "2026-12-29T14:30:00Z",
+      "intent": "Check the fixes to v2, bc129dfcc..0280b0c75.",
+      "before": { "assumptions": "decisions 56 to 58 rule what closes", "risk": "a fix breaking a neighbour" },
+      "plan": ".bot/option-read/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/permission/give.cs", "PLang/app/module/file/read.cs", "PLang/app/module/terminal/type/program/this.Run.cs", "PLang/app/module/http/code/Default.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and temporary mutations, all reverted"
+        }
+      ],
+      "after": { "status": "PASS", "health": "12/12 plang", "notes": "see the last section of v2/report.md" }
     }
   ]
 }

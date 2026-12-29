@@ -1,5 +1,5 @@
 {
-  "status": "fail",
-  "hash": "2978ec510",
-  "summary": "Part 2: an empty permission.give Expires with a saved setting gives a run-only permission with an end, and Always with an end (branch); an empty Actor, Template, Signature, Verbs or Expires with no setting is refused instead of read as left out; terminal.start's empty Input is not its setting; a permission question is asked before some options that then stop the step. Bench adds nothing; plang 12/12."
+  "status": "pass",
+  "hash": "0280b0c75",
+  "summary": "The v2 findings are closed as decisions 56 to 58 say; each fix's test goes red without it; plang 12/12. Not blocking: test 11 still can't see llm.query's change."
 }

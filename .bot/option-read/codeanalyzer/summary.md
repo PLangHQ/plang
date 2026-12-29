@@ -1,6 +1,6 @@
 # codeanalyzer, option-read
 
-**Version:** v2 (part 2, `3bc7b6274..2978ec510`). Verdict: FAIL, next: coder.
+**Version:** v2 (part 2, `3bc7b6274..2978ec510`). Verdict: FAIL. The fixes (`bc129dfcc..0280b0c75`) then **PASS**; see the last section of `v2/report.md`. Next: the coder's full run. The list below is the FAIL's, closed by decisions 56 to 58.
 v1 (part 1): FAIL on one missing test, fixed (decisions 37 to 41).
 
 ## What this is

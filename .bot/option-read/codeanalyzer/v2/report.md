@@ -102,3 +102,23 @@ Plain `data` excepted, the empty options that don't give setting then default ar
 - **Shape smells on the diff:** glued name no new; creative name no; naked collection no; middleman yes (smaller 3); cross-file lock no; stored twice no; split lifecycle no; flat copy no; raw hand-off no; stray helper no new; broken seal no; opened box no; clr leak no; late stamp no; envelope no; fork no new; eager placement no (`Tool.Parallel` is read ahead on purpose); second answer yes (smaller 4, and F1's `Held` beside `Value`); verb+noun yes (smaller 5).
 - **ObpScan:** run on `View`, `terminal.type.program`, `http.code.Default`, `llm.code.OpenAi`, `error.Throw`, `permission.give`. No shape flags.
 - **Root cause:** F1 and F2 are the same root: an option's "was it given" is asked apart from "does it hold something".
+
+---
+
+# The fixes, `bc129dfcc..0280b0c75`: **PASS**
+
+Only this diff, against decisions 56 to 58. Run on `0280b0c75` (tree at `e2bdd85ca`, same code). The coder's sweep (11,598, 1 baseline red) was not repeated.
+
+| Finding | Now |
+|---|---|
+| F1 `Expires` | closed. `GiveOptionTests` 3 red without it. An unreadable end, with and without `Always`, still fails the give (run) |
+| F2 | closed as 56: `Template` as left out (red without it); six refusals have a row (they keep behaviour, so they pass before too) |
+| F3 `Input` | closed. The empty-input row red without it; the trusted guard taken out alone turns `AnOsGoalsStart_WithAnEmptyInput` red. An os goal that leaves `Input` out while a setting holds one is asked, not run unasked (run) |
+| F4 | closed as 58: test 11's `http.request` and `http.upload`, now with a file outside the app, red without it |
+| F5 timer | closed: red with part 2's timer change taken out. Test 11's `llm.query` row is unchanged: the `OnToolCall` / `OnValidateResponse` move still has no test |
+| F6 | `Always.Given()` gone; `Always=%bad%` fails `BoolParseFailed` (run) |
+| `error.throw` | `[null]` gone, red without it |
+
+The extra fix, an unreadable `Input` stops the step: right, red without it. `0280b0c75` is names only (word diff). Beside the fixes: 12 of 12 plang tests. Bench not re-run: the goals it runs use none of the touched actions.
+
+Not blocking: `terminal.start` as administrator with an empty `Input` is still refused ("gets no Input"), which 56 allows.
