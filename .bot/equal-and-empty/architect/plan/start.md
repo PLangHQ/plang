@@ -2,7 +2,7 @@
 
 Three parts on one branch: a plain `%` in a text, what "equal" and "empty" mean, and plang tests for the eight modules that have none. One review and one merge into runtime2, when all three are done.
 
-**Status, 2026-12-29:** parts 1, 2A and 3 are done and green. In 2B every goal is built with `assert.compare` (1,151 asserts); the ten old actions go out now, then the full gate, one review, docs and the merge.
+**Status, 2026-12-29:** parts 1, 2A and 3 are done and green. In 2B every goal is built with `assert.compare` (1,151 asserts); the ten old actions are out, and the full gate is green. What's left: the one review, docs and the merge.
 
 **The lighter way:** tests first, two hours a part, one review at the branch's end. What hangs on the LLM is measured before it's built. Security isn't needed, unless what C#'s `Equals` answers for two paths, or a path's hash, turns out to change (permission grants stand on them).
 

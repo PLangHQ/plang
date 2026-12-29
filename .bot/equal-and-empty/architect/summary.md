@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green, with decision 38 in (table, code and image say themselves whether they're empty) |
-| 2B | one `assert.compare` | every goal is built with it (1,151 asserts, none of the ten left); the ten old actions go out now, then the full gate |
+| 2B | one `assert.compare` | done: every goal is built with it (1,151 asserts), the ten are out. Gate on 704421adc: C# 11,904 with 2 red (the known one, and a test's count that ruled 300 to 250), plang 541 of 542 (1 skipped), live llm 13 of 13. The review of the whole branch is next |
 | 3 | tests for eight modules | 20 tests, green; not tested: decisions 43 and 45 |
 
 ### Replaced decisions
