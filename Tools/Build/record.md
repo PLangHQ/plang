@@ -1405,3 +1405,5 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/plan/kind-is-type/app/type/item/JsonIsItemsKind.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: step "read file 'cut3dir', write to %dir%" builds as file.list, so "%dir% is directory" is false; the assert step is right now |
 | 2026-12-29 | equal-and-empty | 6630fd644 | assert rebuild test/app/type/duration/KeepsItsKind.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: with read built file.read the is-directory check holds, but "listing: %dir%" writes the folder's path, no file names; the goal expects a listing |
+| 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
