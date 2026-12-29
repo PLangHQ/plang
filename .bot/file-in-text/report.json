@@ -16,6 +16,20 @@
         { "paths": ["test/plan/file-in-text"], "type": "create", "category": "test", "context": "14 plang tests and start.goal; unbuilt." }
       ],
       "after": { "status": "tests pushed", "health": "C# red for their reasons; plang tests not built or run" }
+    },
+    {
+      "id": "b1f3a6c2-5d0e-4a7b-9c41-2e8f7d93a015",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T20:00:00Z",
+      "timestamp_end": "2026-12-29T20:35:00Z",
+      "intent": "The one review of file-in-text's C#.",
+      "before": { "assumptions": "The teaching comes later and belongs to this review.", "risk": "low" },
+      "plan": ".bot/file-in-text/codeanalyzer/v1/plan.md",
+      "actions": [
+        { "paths": ["PLang/app/data/this.cs", "PLang/app/type/item/text/this.cs", "PLang/app/type/item/directory/this.cs", "PLang/app/type/item/this.cs", "PLang/app/type/item/source.cs", "PLang/app/module/condition/code/Default.cs", "PLang/app/module/assert/code/Default.cs", "PLang/app/module/variable/exists.cs", "PLang/app/module/variable/defined.cs"], "type": "review", "category": "code", "confidence": "high", "context": "Read whole, probed and mutated; probes and mutations reverted." },
+        { "paths": [".bot/file-in-text/codeanalyzer/v1/report.md", ".bot/file-in-text/codeanalyzer/v1/verdict.json"], "type": "create", "category": "doc", "context": "PASS; finding 1 recommended for this branch." }
+      ],
+      "after": { "status": "pass", "health": "nothing blocks", "notes": "Teaching under os/ not yet reviewed." }
     }
   ]
 }
