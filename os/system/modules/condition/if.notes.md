@@ -1,18 +1,18 @@
 Left — the value tested · say: the value right after `if` · builder: as the step writes it
 Operator — the comparison, a choice<operator> · say: `>`, `is`, `is not`, `contains`, `starts with`, `is empty`, `is in […]`, `is a <type>`, … · builder: a quoted text after one `=` (`Operator="=="`, never `Operator=="=="`); a negation is its own operator; left out when the step names only Left (then the condition is Left's own truth). The table below maps the words.
-Right — what Left is compared to · say: the value after the operator · builder: left out for isempty / isnotempty, and when Operator is
+Right — what Left is compared to · say: the value after the operator · builder: left out for isempty / isnotempty, and when Operator is left out
 
 | the step says | Operator | Right |
 |---|---|---|
 | `if %x%` alone (is it true — only that) | left out | left out |
-| `is 5`, `equals %b%`, `is "x"`, `is true`, `is null` | `Operator="=="` | the value |
-| `is not 5`, `does not equal %b%`, `is not null` | `Operator="!="` | the value |
+| `is 5`, `equals %b%`, `is "x"`, `is true` | `Operator="=="` | the value |
+| `is not 5`, `does not equal %b%` | `Operator="!="` | the value |
 | `is less than`, `is more than`, `is at least`, `is at most` | `Operator="<"`, `">"`, `">="`, `"<="` | the value |
 | `contains` / `does not contain` | `Operator="contains"` / `"notcontains"` | the value |
 | `starts with` / `does not start with` | `Operator="startswith"` / `"notstartswith"` | the value |
 | `ends with` / `does not end with` | `Operator="endswith"` / `"notendswith"` | the value |
 | `is in [..]` / `is not in [..]` | `Operator="in"` / `"notin"` | the list |
-| `is empty` / `is not empty`, and any other words asking whether it has anything in it (of a thing that lacks a part: Left is that part, `%thing.part%`) | `Operator="isempty"` / `"isnotempty"` | left out |
+| `is empty` / `is not empty`, `is null` / `is not null`, and any other words asking whether it has anything in it (of a thing that lacks a part: Left is that part, `%thing.part%`) | `Operator="isempty"` / `"isnotempty"` | left out |
 | `is a number` / `is not a list` / `is file` / `is not dict` | `Operator="is"` / `"isnot"` | the type name: number, list, file, dict, path, … |
 
 **`is` / `is not` followed by a TYPE'S NAME — any plang type (`file`, `dict`, `path`, `text`, `number`, `list`, `datetime`, …), with or without `a`/`an` — is the TYPE CHECK `is`/`isnot`, Right the type's name.** `is file` → `Operator="is", Right="file"`; `is not a dict` → `Operator="isnot", Right="dict"`. Never `==`/`!=` (those compare two VALUES — `is "file"` as a quoted string is an equality, but a bare type word is a type check) and never `Operator="not"`.
