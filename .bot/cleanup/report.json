@@ -1,0 +1,20 @@
+{
+  "branch": "cleanup",
+  "sessions": [
+    {
+      "id": "073bc336-b374-4f80-afd2-e020e277d9a1",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T22:55:00Z",
+      "timestamp_end": "2026-12-29T23:26:34Z",
+      "intent": "Tests for a cache or a timeout held by on.event, red before the code.",
+      "before": { "assumptions": "The timeout's deadline fault is real (read, not run).", "risk": "low" },
+      "plan": ".bot/cleanup/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang.Tests/Modules/App/Modules/event/HeldClauseTests.cs"], "type": "create", "category": "test", "confidence": "high", "context": "Seen red; the timeout fault confirmed by a run (next step Cancelled)." },
+        { "paths": ["PLang.Tests/Generator/Generator/Matrix/Snapshot/BoundCacheTests.cs", "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs"], "type": "modify", "category": "test", "confidence": "high", "context": "Binds once; the walk asks goal.Invalid and finds 5 stale .pr." },
+        { "paths": ["test/plan/cleanup"], "type": "create", "category": "test", "confidence": "medium", "context": "Two of five plang tests; three wait for the builder's wordings." }
+      ],
+      "after": { "status": "waiting on plang-builder's wordings", "health": "C# red for their reasons" }
+    }
+  ]
+}

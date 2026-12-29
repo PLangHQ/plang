@@ -75,14 +75,14 @@ Checked against a7c3f11fd: production calls none of these.
 | `ActionError`'s constructor that takes a step | `error/ActionError.cs:14` |
 | `build.load`'s `Path` option, and its teaching | `module/build/load.cs` (moves the decider's pins) |
 
-**Waits for Ingi's yes** (locked surface):
+**Goes too, on the locked surface** (Ingi's yes to all of them, 2026-12-29, decision 6). `grepCount` goes once test 5 is seen green:
 
 | What | Where | What does its job |
 |---|---|---|
 | `%text.grepCount("x")%` | `text`, `IGrep`, its teaching file | `%text.grep("x").count%` |
 | `path.WithExtension`, `path.InFolder` | `path`, file and http | nothing needs it |
 | `number.ExactEquals`, `number.ToBigInteger` | `number` | `Equals`; the kind |
-| `Data.Parent` | `data/this.cs:107` | nothing reads it; it keeps a whole file in memory for one field |
+| `Data.Parent` | `data/this.cs:107` | the path it was read for is handed on instead (decision 7); it keeps a whole file in memory for one field |
 | `DynamicData`, `computed` | `data`, `type/item/computed.cs` | nothing makes one |
 | `IWriter.Value(object?)` | `IWriter` and each writer | `value.Output(writer)` |
 | `variable.Convert` | `type/item/variable/this.cs:364` | the parser |
@@ -144,3 +144,5 @@ Each stays in `.bot/architect/backlog.md`.
 3. What one run of the step bound is taken off together.
 4. `IClause` stays as it is: it already answers for each side.
 5. Part 2 is measured, and its cause reported, before anything is changed.
+6. All of part 3's second table goes from the locked surface. (Ingi, 2026-12-29, through plang-orchestrator: "1", all of them, of "may the public members nobody calls be removed from the core?") The surface golden is re-pinned with this decision, and only these names leave it.
+7. `Data.Parent` had readers after all, inside `Data`: four that make a new Data over the same value handed it on, for its path alone. They hand the path on instead. A copy under a name (`Copy(name)`) is a slot of its own, and its path is its name; every other copy keeps its path. (plang-coder found it; the architect's search had missed it.)
