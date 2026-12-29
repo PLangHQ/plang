@@ -6,7 +6,8 @@
       "index": 0,
       "text": "file.read photo.png, write to %photo%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -88,15 +89,16 @@
       "index": 1,
       "text": "assert %photo% is not null",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -112,6 +114,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
@@ -121,22 +131,16 @@
       "index": 2,
       "text": "assert %photo.Mime% equals \"image/png\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "image/png"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -155,15 +159,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "image/png"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/image/ReadPhotoStampsImage.test.goal",
-  "prPath": "/app/type/image/.build/readphotostampsimage.test.pr",
+  "file": "ReadPhotoStampsImage.test.goal",
   "hash": "8926336072eb355534894208272981114edc57c277429d75a5544b2cd16a179c"
 }

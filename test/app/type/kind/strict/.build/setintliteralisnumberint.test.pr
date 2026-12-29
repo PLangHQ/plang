@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = 5",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -54,17 +55,18 @@
       "index": 1,
       "text": "assert %x!type.name% equals \"number\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
+              "name": "Left",
               "type": {
-                "name": "text",
+                "name": "item",
                 "template": "plang"
               },
               "value": "%x!type.name%",
@@ -86,7 +88,15 @@
               ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -100,15 +110,16 @@
       "index": 2,
       "text": "assert %x% is int",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -124,15 +135,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "is"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "int"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/kind/strict/SetIntLiteralIsNumberInt.test.goal",
-  "prPath": "/app/type/kind/strict/.build/setintliteralisnumberint.test.pr",
+  "file": "SetIntLiteralIsNumberInt.test.goal",
   "hash": "7ac34638600aed3ef3650dbd3b1f155908973a04db1ae7ed37bb03ac706e5029"
 }

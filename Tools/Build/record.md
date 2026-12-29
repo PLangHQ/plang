@@ -1070,3 +1070,23 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateDatetimeSortFamiliesSeparate.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateIsDateNotDatetime.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateReturnsDateOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/datetime/DatetimeAcceptsClrDateTime.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/datetime/DatetimeBornNative.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/dict/DictIsItemKeepsNoOrder.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/duration/DurationPartsAndCompare.test.goal | 7 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/duration/DurationRoundTrip.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/file/CreateFiresOnBirth.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/image/ReadPhotoStampsImage.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/item/BareLiteralJudgedByForm.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/item/JsonReadIsItemUntilTouch.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/item/SetChildOnAValueIsAnError.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsImageGifStrictMatching.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsImageGifStrictMismatch.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsImageStrictNoKind.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextDefaultNoValidation.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextSlashMarkdownNormalises.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextSlashMarkdownStrictUnverifiable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextUppercase.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetIntLiteralIsNumberInt.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/list/ListIsItemSortsAsBefore.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/list/TypedListHoldsItsType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
