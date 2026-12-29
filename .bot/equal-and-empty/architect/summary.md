@@ -65,6 +65,9 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 
 27. **A file read with its variables filled in is written out filled in** (the coder's find, older than this branch). Fixed here, in the file's own write: `kept-values` had decided the same for a kept or a sent one, and test 6 stands on it.
 
+28. **A text writes itself in formal its own way:** an override on `text`, which the surface golden counts. The architect told Ingi that nothing new went into the core, which was wrong; it's asked of him.
+29. **A `.csv` or `.html` file read with its variables filled in is filled in and then read as its type.** Older than this branch: used as a value it failed, and written out it came out unfilled with no word. Since decision 27 the write stops with that error, so it's fixed here, in the source's own class: what the text is filled in to is the file's characters, read as any file's are.
+
 ### Checked against each other
 
 Read together on 2026-12-29: 1, 11, 20, 22, 23, 25 and 26 hold at once: one rule for what a `\` before a `%` means, and each value reads its own. 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
