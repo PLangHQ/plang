@@ -1,6 +1,6 @@
 / file-in-text: what a file and a folder show inside a text, and what "exists" asks. This goal is the plan's index and
 / its proof: each comment a behaviour, the step under it runs its test. The plan is
-/ .bot/file-in-text/architect/plan/start.md.
+/ .bot/file-in-text/architect/plan/start.md. The plan is done, so its tests live in the concept tree.
 Start
 - call Part1
 - call Part2
@@ -8,46 +8,46 @@ Start
 
 Part1
 / a file just read, put into a text, is its content
-- call /plan/file-in-text/module/variable/set/AFileInATextIsItsContent
+- call /module/variable/set/AFileInATextIsItsContent
 / the same line gives the same answer before and after a step has used the file
-- call /plan/file-in-text/module/variable/set/TheSameLineTwice
+- call /module/variable/set/TheSameLineTwice
 / write out "got: %content%" prints the content
-- call /plan/file-in-text/module/output/write/AFileInATextWrittenOut
+- call /module/output/write/AFileInATextWrittenOut
 / a file that is gone stops the step with its own error
-- call /plan/file-in-text/module/variable/set/AMissingFileInAText
+- call /module/variable/set/AMissingFileInAText
 / %content!path% in a text is the file's path
-- call /plan/file-in-text/module/variable/set/TheFilesPathInAText
+- call /module/variable/set/TheFilesPathInAText
 / %photo!path% is an image's path, before and after it is used
-- call /plan/file-in-text/module/variable/set/TheImagesPathInAText
+- call /module/variable/set/TheImagesPathInAText
 
 Part2
 / a folder in a text is its path, also after a step has looked inside it
-- call /plan/file-in-text/module/variable/set/AFolderInATextIsItsPath
+- call /module/variable/set/AFolderInATextIsItsPath
 / a folder saved to a file is its path, never its files' names or their contents
-- call /plan/file-in-text/module/file/save/AFolderIsItsPath
+- call /module/file/save/AFolderIsItsPath
 / save 'hi' to "%dir%/b.txt" lands in the folder
-- call /plan/file-in-text/module/file/save/IntoAFolderInAVariable
+- call /module/file/save/IntoAFolderInAVariable
 / list files in %dir% gives the files
-- call /plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable
+- call /module/file/list/TheFilesOfAFolderInAVariable
 / write out %dir% shows the folder's path, also after a step has looked inside it
-- call /plan/file-in-text/module/output/write/AFolderWrittenOut
+- call /module/output/write/AFolderWrittenOut
 / "if %dir%" is a no when the folder is gone, with no error
-- call /plan/file-in-text/module/condition/if/AFolderThatIsGone
+- call /module/condition/if/AFolderThatIsGone
 / a folder saved to a .plang file and read back is the folder
-- call /plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder
+- call /module/file/save/AFolderSavedToPlangIsTheFolder
 / delete %dir% deletes the folder
-- call /plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted
+- call /module/file/delete/AFolderInAVariableIsDeleted
 / copy %dir% copies the folder
-- call /plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied
+- call /module/file/copy/AFolderInAVariableIsCopied
 
 Part3
 / if %path% exists asks the disk: yes when the file is there, no when it's gone
-- call /plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes
+- call /module/condition/if/APathExistsWhenItsFileDoes
 / a value that is there exists, also 0, "" and an empty list
-- call /plan/file-in-text/module/condition/if/AValueThatIsThereExists
+- call /module/condition/if/AValueThatIsThereExists
 / a variable that was never set doesn't exist, and that is no error
-- call /plan/file-in-text/module/condition/if/NeverSetDoesntExist
+- call /module/condition/if/NeverSetDoesntExist
 / if %path% is set asks about the variable, whatever is on the disk
-- call /plan/file-in-text/module/condition/if/IsSetAsksTheVariable
+- call /module/condition/if/IsSetAsksTheVariable
 / assert %path% exists says the same as the if
-- call /plan/file-in-text/module/assert/compare/APathExists
+- call /module/assert/compare/APathExists
