@@ -18,6 +18,7 @@ public class FolderIsItsPathTests : NeverSetFixture
     [Test]
     [Arguments("condition.if(Left=%dir%, Operator=\"contains\", Right=\"in.txt\") { variable.set(Name=%seen%, Value=1) }")]
     [Arguments("condition.if(Left=%dir%, Operator=\"isempty\") { variable.set(Name=%seen%, Value=1) }")]
+    [Arguments("assert.compare(Left=%dir%, Operator=\"isempty\")")]
     [Arguments("assert.compare(Left=%dir%, Operator=\"isnotempty\")")]
     public async Task AFolderThatIsGone_AskedWhatIsInIt_IsItsOwnError(string step)
     {
