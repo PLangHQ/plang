@@ -15,6 +15,8 @@ Part1
 - call /plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable
 / a name that holds "50%" is put into a text as it is
 - call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent
+/ a file read with its variables filled in is written out and saved filled in
+- call /plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut
 
 / Part2A: equal and empty, on the values
 / 0 and false are not empty; "if %quantity%" is still no for 0
