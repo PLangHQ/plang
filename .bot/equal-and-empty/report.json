@@ -124,6 +124,59 @@
         "status": "83 C# cases, 16 red, 67 green",
         "notes": "table, code and an empty image wait for Ingi"
       }
+    },
+    {
+      "id": "5d1c9f0e-3a62-4b7e-9c84-e2b6a7d05f19",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T13:00:00Z",
+      "timestamp_end": "2026-12-29T13:45:00Z",
+      "intent": "Build part 2A: a value says itself whether it is empty, and compares itself in one place",
+      "before": {
+        "assumptions": "Every file format of 0 bytes reads as nothing or as an empty value, so the Data asks once",
+        "risk": "A member that goes has an asker nobody found"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/data/Operator.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/directory/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "IsEmpty on data and item; asked once, through Held"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/choice/this.cs",
+            "PLang/app/type/item/path/this.cs",
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/number/this.Equality.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one CompareTo asked by Order and Equals; AreEqual gone but for text"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "decision",
+          "category": "test",
+          "confidence": "high",
+          "context": "decisions 3, 6, 7, 16, 34, 40"
+        }
+      ],
+      "after": {
+        "status": "part 2A done; table, code and image wait for Ingi",
+        "health": "gate counts are in the report to the architect",
+        "notes": "timestamps approximate"
+      }
     }
   ]
 }

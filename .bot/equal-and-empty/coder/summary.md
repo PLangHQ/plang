@@ -1,6 +1,41 @@
 # equal-and-empty — coder
 
-**Version:** v1, part 1 (`\%` is a plain `%`). Parts 2 and 3 are not started. The plan is `../architect/plan/start.md`.
+**Version:** v1, part 1 (`\%` is a plain `%`) and part 2A (equal and empty). Parts 2B and 3 are not started. The plan is `../architect/plan/start.md`.
+
+# Part 2A: equal and empty
+
+## What this is
+
+`is empty` meant "not truthy", so 0 and false were empty. Now a value says itself whether there is nothing in it. And a type compared itself in up to three places that could differ; now it does so in one.
+
+## What was done
+
+- **Empty:** `data.IsEmpty()` (`data/this.cs`) opens what it holds once (`Held`) and asks `item.IsEmpty(context)`, which is false unless the type says otherwise: null, text, tag, prose, sensitive, list, dict, binary, base64, directory. `isempty` / `isnotempty` (`data/Operator.cs`) ask it. A file has no answer of its own; one of 0 bytes reads as an empty value in every format but `.pr`, which gives its error.
+- **Equal:** each ordered type has one private `CompareTo`, asked by `Order` (a step) and `Equals` (.NET). `AreEqual` is gone from every type but text (`on error key=` asks it). `Equals` takes only a value of the same type.
+- **A choice** is its name, capitals or not. **A path** compares itself, and reads a text beside it as a path. **Two images** are equal in a step when their bytes are. **A path and a guid** answer `contains` by their letters.
+- `item`'s own `Order` asks `Equals`.
+
+```csharp
+private int CompareTo(@this other) => Value.CompareTo(other.Value);              // the one place
+public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;  // .NET; Order asks CompareTo too
+```
+
+## Open
+
+- **For Ingi:** whether a table with no rows, code with no characters and an image with no bytes are empty. Until then a `.csv`, `.html` or `.png` of 0 bytes is not.
+- The builder commits the `is null` teaching with its pins, and builds the eleven plang tests.
+
+## Where else values are compared by their text (for the backlog)
+
+Only `module/archive/type/archive/kind/this.cs:40` was changed here. Paths under `PLang/app`:
+
+- Both sides plang values: `goal/list/setting/this.cs:36` (rows may be text, and it has no context to read them), `shortcut/this.cs:21`.
+- A value against a C# string: `goal/step/pick/question/this.cs:72`, `type/property/this.cs:144` and `type/item/note/this.cs:53` (one question: the note's line by this name), `goal/list/this.cs:324`, `type/schema/list/this.cs:213`, `goal/step/action/list/this.Route.cs:38`, `goal/step/action/keep/this.cs:17`, `goal/step/pick/list/this.cs:281`, `type/schema/serializer/Reader.cs:322`, `type/item/input/modifier/list/this.cs:31`, `module/archive/type/archive/held/this.cs:30`, `serializer/Snapshot.cs:27`, `module/llm/decider.exchange.cs:76`, `type/item/directory/this.cs:93`.
+- In files `option-read` changes: `module/code/this.Snapshot.cs:104`, `module/on/error.cs:162`.
+
+Also for the backlog: a whole number past 2^53 equals the double it rounds to but has another hash; two NaN are equal in a step and not to .NET; an identity with no key doesn't equal itself to .NET.
+
+# Part 1: `\%`
 
 ## What this is
 
