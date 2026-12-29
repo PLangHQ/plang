@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | next: `option-read` is merged |
+| 2B | one `assert.compare` | tests written (c8d757738); `runtime2` is taken in (062d4c76e) |
 | 3 | tests for eight modules | in progress; before 2B if `option-read` isn't merged |
 
 ### Replaced decisions
@@ -93,6 +93,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 45. **`module.add` gets no plang test here.** No module built outside plang compiles, and hasn't since June: the generated code calls members only plang can reach (`As`, `Option`, `Variable`). It's in the backlog already ("No module DLL outside PLang compiles"), and its fix needs one public door in the core, which is Ingi's. The architect first wrote that it came with `schema` and could be fixed here with nothing public; both were wrong. The fixture's source is kept in the test designer's folder for that fix.
 46. **The teaching for `as list of path` was wrong, not the code:** it showed the type as the text `list<path>`, which isn't read as a type. It's written `{name, kind}` as in the examples beside it.
 47. **`option-read` is in runtime2** (c8e643a0e). This branch takes it in now; `text.AreEqual` goes with its last asker, and 2B can start.
+48. **An assert with no variable on either side is refused by the build,** whatever its operator: it gives the same answer every run. Today only `isTrue`, `isFalse`, `isNull` and `isNotNull` are refused, and `equals(5, 5)` goes through. Of 1,064 built asserts five have no variable: four in assert's own tests and one in a test made to fail; each gets a variable. Told to Ingi.
 
 ### Checked against each other
 
