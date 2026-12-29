@@ -6,7 +6,8 @@
       "index": 0,
       "text": "file.read photo.png, write to %photo%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -88,7 +89,8 @@
       "index": 1,
       "text": "set %exists% = %photo!path.exists%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -153,15 +155,16 @@
       "index": 2,
       "text": "assert %exists% is true",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -177,15 +180,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/path/PhotoPathExistsNavigation.test.goal",
-  "prPath": "/app/type/path/.build/photopathexistsnavigation.test.pr",
+  "file": "PhotoPathExistsNavigation.test.goal",
   "hash": "6183277c34e616dbe60e568321700739ca65d817bc38b3d5ec3e30fbc5b28b5c"
 }

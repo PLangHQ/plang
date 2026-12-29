@@ -1090,3 +1090,23 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetIntLiteralIsNumberInt.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/list/ListIsItemSortsAsBefore.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/list/TypedListHoldsItsType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/null/NullBareOnJson.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/null/NullsSortLast.test.goal | 5 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/AsPathIsABirth.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/OutsidePermissionDenied.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/OwnFolderNeedsNoAccess.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/PathRoundTripAfterNormalize.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/PhotoPathExistsMissingFile.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/PhotoPathExistsNavigation.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextBareOnJson.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextBornNative.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextEmptyIsFalsy.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextForEachDoesNotIterateChars.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextLengthOp.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/time/TimeIsTimeNotUnhandled.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/time/TimeReturnsTimeOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/AValueIsAValue.test.goal | 24 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/NowIsReadFresh.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/ValueSaysWhoSignedIt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/SetRunsItsEvent/SetRunsItsEvent.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/system/IdentityIsNoneLocally.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
