@@ -1368,3 +1368,6 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/cancel/WaitOnCancelledFails.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/wait/FailedTaskFailsWait.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/wait/LateWaitGetsFailure.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitAnswersResult.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitForList.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitForSeveral.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
