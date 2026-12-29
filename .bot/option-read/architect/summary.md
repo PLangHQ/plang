@@ -37,7 +37,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). Left: 29 to 32, test 21 built, the architect's reading, then `./dev.sh full` and the codeanalyzer |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). 29 to 33 are built and read (4d568aea7; C# 11,516 tests, 1 red, the baseline's). Left: test 21 built, then `./dev.sh full` and the codeanalyzer |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
@@ -77,6 +77,9 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 31 | A clause (`on.error`, `on.cache`, `on.timeout`) runs in a call of its own, `call.clause`, under the call of the action it wraps. So the action running is the clause while it reads its options, and 30 holds for it with no special case | Ingi, 2026-12-29: "on error should know itself", and "Yes, call.clause is good" |
 | 32 | 31 is done on this branch, with 30, not in one of its own as the architect suggested | Ingi, 2026-12-29: "Can't you just do it on the same branch as this all at once?" |
 | 33 | `call.clause` has nothing left to run when a saved run goes on, its goal and step are its caller's, and a retry runs in the wrapped action's call, not in the clause's | the architect, by reading, 2026-12-29 |
+| 34 | A run saved inside a recovery's own action can't go on: the action isn't in its step's code, so its frame saves index -1 and the resume refuses it (`ActionNotFound`). It was so before this branch, so it goes to the backlog, not here. The plan's row 24 had said it works today; that was the architect's reading, and wrong | the coder's run, ruled by the architect, 2026-12-29 |
+| 35 | 4d568aea7's runtime code read whole by the architect: it is as decided (29 to 33). A clause's call costs 1.3 to 1.5 KB each time it runs, taken as the price of 31. One smell stays for now: `Value()` makes the default from the property's own members, which the property should answer; `type/property` is `no-reflection`'s file until this branch is merged | the architect, 2026-12-29 |
+| 36 | `option-read` is merged before `no-reflection`, which takes it in. Until then neither touches the other's files: `type/property`, `Fingerprint` and `ICodeGenerated` are theirs | both architects, 2026-12-29, after Ingi: "sync and see if you're writing over each other code" |
 
 ## Checked against what has been merged since 2026-12-26
 

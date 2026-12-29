@@ -189,12 +189,12 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 21 | 1 | `throw error "x", on error status=%s%, call Handle`, with an empty `%s%` | `Handle` doesn't run and the error stands | plang |
 | 22 | 1 | while a clause runs | `call.Current.Action` is the clause, its caller's `Action` the one it wraps; after it, the wrapped action's call is current again | C# |
 | 23 | 1 | an action's option whose variable is empty, read again in a retry | the action's own setting or default, never `on.error`'s | C# |
-| 24 | 1 | a run that is saved inside a recovery (an ask in the goal `on error` calls), and goes on | the rest of the step runs once, and the next step runs | C# |
+| 24 | 1 | a run saved in a goal that stands under a clause's call, and goes on | the rest of the step runs once, and the next step runs | C# |
 | 25 | 1 | the callback of an `on.timeout` error, resumed | the action runs again, as today | C# |
 
 **Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today. 16 and 17 are red on runtime2, by reading; 18 is red on 31ef8dc6d. 22 is red until the clause has its call. 20 and 21 are red with `call.Current.Action` and no call for the clause; 23 is red when a retry runs in the clause's call.
 
-**Guards on the clause's call:** 24 and 25 pass today, by reading. 24 is seen red once with `call.action` in place of `call.clause`.
+**Guards on the clause's call:** 25 passes before and after. 24 is red with `call.action` in place of `call.clause`: the rest of the step runs twice (the coder's run). Row 24 puts the called goal straight under the clause's call, since a run saved inside a recovery's own action can't go on, on runtime2 either (decision 34, in the backlog).
 
 **Guards on the type,** which pass today: 1, 5, 6, 8, 9, 13, 14. Each is run once against the bare type, when the option throws and nobody asks with `Given()` yet, and the report says which went red there. 9 and 13 are expected to stay green: http makes the url in a `data<T>` of its own, and `%!data%` reads a copy.
 
@@ -204,4 +204,4 @@ Row 10 keeps the fault from coming back. Row 12 is what the trial couldn't answe
 
 A step that works throws nothing. The one that fails by the throw took 7.8 KB in the trial, beside 15.6 KB for one that goes on and fails later. A loop where every row fails is no reason against it (Ingi: "some just program badly, we can never prevent that"). A step that works, with no clause, allocates what it does today: the option is made in place of the typed face, not beside it, and `data<T>` has no new field. A byte pin says so.
 
-A clause costs one call each time it runs: `on.cache` and `on.timeout` before and after each attempt, `on.error` when the action fails. The coder measures it and says the number.
+A clause costs one call each time it runs: `on.cache` and `on.timeout` before and after each attempt, `on.error` when the action fails. That is 1.3 to 1.5 KB each time (the coder, Debug, 4d568aea7): a step with `on.timeout` went from 24,440 to 27,480 bytes, with `on.cache` from 34,592 to 37,104, with `on.error` from 29,992 to 30,392. It is the price of decision 31.
