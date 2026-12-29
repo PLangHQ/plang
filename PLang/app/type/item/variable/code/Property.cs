@@ -67,16 +67,6 @@ public sealed class Property : Hop
     {
         var key = Name[1..];
         global::app.data.@this? empty = null;
-        // a step's own literal that names no kind (`"PT5M"`, a duration) leaves it to the value, born in one (iso): read
-        // once, and kept. Read through a copy, as a variable's use is, so one that doesn't read is what its row declares,
-        // with no failure left on the variable.
-        if (key.Equals(nameof(global::app.data.@this.Type), System.StringComparison.OrdinalIgnoreCase)
-            && previous.Peek() is source { IsBuilt: true, HasVariable: false, Type.kind.IsEmpty: true })
-        {
-            var read = previous.Copy();
-            await read.Value();
-            if (read.Success) previous.Carry(read);
-        }
         var member = typeof(global::app.data.@this).GetProperty(key, Public)
                      ?? previous.GetType().GetProperty(key, Public);
         if (member != null)
