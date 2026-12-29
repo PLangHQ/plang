@@ -224,13 +224,14 @@ public class EveryTypeTests : System.IAsyncDisposable
     public async Task AFile_WithBytes_AnswersAsItsContentDoes(string name, string content, bool empty)
         => await IsEmpty(File(name, content), empty);
 
-    // A structure says nothing of its own about being empty. (Green before IsEmpty exists: there is nothing to override.)
+    // A structure says nothing of its own about being empty: none overrides item's answer. (item declares it, and is no override.)
     [Test]
     public async Task AStructure_HasNoAnswerOfItsOwn()
     {
         var says = App.type.list.Types.Where(type => Structures.Contains(type.Name) && type.ClrType != null)
             .Where(type => type.ClrType!.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
-                    | System.Reflection.BindingFlags.DeclaredOnly).Any(method => method.Name == "IsEmpty"))
+                    | System.Reflection.BindingFlags.DeclaredOnly)
+                .Any(method => method.Name == "IsEmpty" && method.GetBaseDefinition().DeclaringType != method.DeclaringType))
             .Select(type => type.Name);
         await Assert.That(string.Join(", ", says)).IsEqualTo("");
     }

@@ -3,7 +3,7 @@ using Operator = global::app.data.Operator;
 namespace PLang.Tests.App.EqualEmptyTests;
 
 // A file of 0 bytes is empty, whatever format its name says it is. Each format a file can have is a row here: a new one
-// fails until it is put in one of the two lists.
+// fails until it is put in one of the two lists. A program (.pr) has its own case.
 public class EveryFormatTests : System.IAsyncDisposable
 {
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
@@ -41,7 +41,7 @@ public class EveryFormatTests : System.IAsyncDisposable
         ".qcow2", ".ova", ".apk", ".aab", ".ipa", ".xapk", ".crt", ".cer", ".pem", ".der", ".p12", ".pfx",
         ".key", ".conf", ".cfg", ".toml", ".properties", ".env", ".log", ".pt", ".pth", ".pb", ".onnx",
         ".joblib", ".eml", ".msg", ".ics", ".shp", ".geojson", ".kml", ".gpx", ".sha256", ".md5", ".sfv",
-        ".pr",
+       
     ];
 
     // Waiting for Ingi, as an image with no bytes, code with no characters and a table with no rows do.
@@ -52,12 +52,32 @@ public class EveryFormatTests : System.IAsyncDisposable
         ".ps1",
     ];
 
+    // A .pr with no bytes is a broken program: asking it is empty gives its own error, never yes or no.
+    private const string Program = ".pr";
+
+    [Test]
+    public async Task APrOfNoBytes_AskedIsEmpty_AnswersItsOwnError()
+    {
+        _ = App;
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(_root, "a" + Program), []);
+        Data Held() => new("x", new global::app.type.item.file.@this(
+            global::app.type.item.path.@this.Resolve("a" + Program, Ctx), Ctx), context: Ctx);
+        var read = Held();
+        await read.Value();
+        await Assert.That(read.Success).IsFalse();
+
+        var answer = await new Operator("isempty").Evaluate(Held(), null, Ctx);
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Key).IsEqualTo(read.Error!.Key);
+    }
+
     [Test]
     public async Task EveryFormat_IsInOneOfTheLists()
     {
         var formats = App.type.list.Types.Select(type => type.kind).OfType<global::app.type.kind.empty.@this>()
             .SelectMany(kinds => kinds.Kinds).SelectMany(kind => kind.Extension);
-        var missing = formats.Where(extension => !Asked.Contains(extension) && !Waiting.Contains(extension));
+        var missing = formats.Where(extension => !Asked.Contains(extension) && !Waiting.Contains(extension) && extension != Program);
         await Assert.That(string.Join(", ", missing)).IsEqualTo("");
     }
 
