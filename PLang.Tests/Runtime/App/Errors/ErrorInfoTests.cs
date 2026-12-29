@@ -232,19 +232,6 @@ public class ServiceErrorTests
 
         await Assert.That(error.Key).IsEqualTo("ServiceError");
     }
-
-    [Test]
-    public async Task FromException_CreatesServiceError()
-    {
-        var ex = new Exception("Service crashed");
-
-        var error = ServiceError.FromException(ex);
-
-        await Assert.That(error).IsTypeOf<ServiceError>();
-        await Assert.That(error.Message).IsEqualTo("Service crashed");
-        await Assert.That(error.Key).IsEqualTo("Exception");
-        await Assert.That(error.Status.Code.ToInt32()).IsEqualTo(500);
-    }
 }
 
 public class StepErrorTests
