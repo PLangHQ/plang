@@ -1061,6 +1061,7 @@ class app.type.code.this : app.type.item.this, app.type.item.IEncode<app.type.co
   Source : System.String { get; } [Out, Store]
   ctor(System.String source, System.String language, app.type.this type)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override ToString() : System.String
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static DetectLanguage(System.String source) : System.String
@@ -1646,6 +1647,7 @@ class app.type.item.image.this : app.type.item.this, app.data.IKindValidatable, 
   ctor(System.Byte[] bytes, app.type.this type)
   ctor(app.type.item.path.this path, app.type.this type)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   override RawBytes : System.Byte[] { get; }
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
@@ -3296,6 +3298,7 @@ class app.type.table.this : app.type.item.this, app.type.item.IEncode<app.type.t
   ctor(System.Collections.Generic.IReadOnlyList<System.String> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object>> rows, app.type.this type)
   override EnumerateItems(app.actor.context.this context) : System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsSequence : System.Boolean { get; }
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask
