@@ -24,8 +24,21 @@ Untested: Icelandic steps (6 in the data), single-step speed, a larger small mod
 **Side finding:** some test builds have `Expected` and `Actual` swapped, for example
 `test/module/math/intdivsevenbytwoisthree` (`Expected=%quotient%`). The trained model wrote them the way the step says.
 
-**Next (waiting on Ingi):** a second round with many more varied examples generated from the action catalog,
-including Icelandic; try cutting long literals out before the model and putting them back after.
+**Round two:** 5,000 generated examples (English and Icelandic, labels right by construction) added to the 1,111.
+Every value exact, round one → round two:
+
+| set | action given | 6 actions offered |
+|---|---|---|
+| unseen Icelandic wording (92) | 58% → 86% | 26% → 59% |
+| unseen English wording (94) | 70% → 93% | 50% → 78% |
+| test steps (383) | 89% → 89% | 85% → 85% |
+| non-test goals (73) | 71% → 70% | 67% → 66% |
+
+The data helps where it covers. Non-test code did not move: 15 of its 73 steps use an action or property the
+generator never made; the rest are 79% exact. The unseen-wording sets have the same author as the training data.
+
+**Next (waiting on Ingi):** round three with every action and property covered; then a larger small model
+(0.5–1B) on the same data to see what size buys.
 
 Scripts, result rows and full notes: `/shared/research/local-builder-llm/`. No production code changed.
 

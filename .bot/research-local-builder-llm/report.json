@@ -92,6 +92,32 @@
         "health": "no production code changed",
         "notes": "Labels are the builder's output and some are wrong"
       }
+    },
+    {
+      "id": "c7b1a0de-95f2-4f6a-a3b4-0d8e2f61b937",
+      "bot": "research",
+      "timestamp_start": "2026-12-28T19:35:00Z",
+      "timestamp_end": "2026-12-29T00:55:00Z",
+      "intent": "Second fine-tune round on generated English and Icelandic examples",
+      "before": {
+        "assumptions": "More varied data fixes new wording, long literals and non-test code",
+        "risk": "The same author writes the training wordings and the unseen-wording sets"
+      },
+      "plan": ".bot/research-local-builder-llm/research/v2/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/research-local-builder-llm/research/summary.md"],
+          "type": "review",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Unseen wording much better (Icelandic 26% to 59% with 6 actions offered, 58% to 86% with the action given); test and non-test sets unchanged"
+        }
+      ],
+      "after": {
+        "status": "round two measured, waiting on Ingi",
+        "health": "no production code changed",
+        "notes": "Non-test code is held back by actions and properties the generator did not cover"
+      }
     }
   ]
 }
