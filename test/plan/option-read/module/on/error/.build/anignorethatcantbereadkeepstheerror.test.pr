@@ -1,0 +1,443 @@
+{
+  "name": "Start",
+  "comment": "\"banana\" doesn't say whether to ignore the error: the step's own error stands, and why the clause couldn't be read is\nin its list. Fill sets it, since the build refuses a \"banana\" it can see.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Fill",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Fill"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call Fail, on error call Caught",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Fail"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "goal",
+                  "name": "call",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "goal"
+                      },
+                      "value": "Caught"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %key% equals \"Boom\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "Boom"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%key%",
+              "variable": [
+                {
+                  "text": "%key%",
+                  "code": [
+                    {
+                      "variable": "key"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %why% contains \"bool\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "contains",
+          "property": [
+            {
+              "name": "Container",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%why%",
+              "variable": [
+                {
+                  "text": "%why%",
+                  "code": [
+                    {
+                      "variable": "why"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "bool"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Fill",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %t% = \"banana\"",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%t%",
+                  "variable": [
+                    {
+                      "text": "%t%",
+                      "code": [
+                        {
+                          "variable": "t"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "banana"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "669bbd5b0ae9055890c1cb476c979641aca73a836e2871a1142f6131f5c0b9d2"
+    },
+    {
+      "name": "Fail",
+      "step": [
+        {
+          "index": 0,
+          "text": "throw error \"it broke\" key=\"Boom\", on error ignore=%t%",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "error",
+              "name": "throw",
+              "property": [
+                {
+                  "name": "Message",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "it broke"
+                },
+                {
+                  "name": "Key",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "Boom"
+                }
+              ],
+              "default": [
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "status"
+                  },
+                  "value": 400
+                }
+              ]
+            },
+            {
+              "module": "on",
+              "name": "error",
+              "property": [
+                {
+                  "name": "Ignore",
+                  "type": {
+                    "name": "bool",
+                    "template": "plang"
+                  },
+                  "value": "%t%",
+                  "variable": [
+                    {
+                      "text": "%t%",
+                      "code": [
+                        {
+                          "variable": "t"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "3e1d51b5eb64218df0db370f122b29fba9d840d6bfb03271e6c92669da261e8e"
+    },
+    {
+      "name": "Caught",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %key% = %!error.key%",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%key%",
+                  "variable": [
+                    {
+                      "text": "%key%",
+                      "code": [
+                        {
+                          "variable": "key"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.key%",
+                  "variable": [
+                    {
+                      "text": "%!error.key%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "key"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "set %why% = %!error.list[0].message%",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%why%",
+                  "variable": [
+                    {
+                      "text": "%why%",
+                      "code": [
+                        {
+                          "variable": "why"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.list[0].message%",
+                  "variable": [
+                    {
+                      "text": "%!error.list[0].message%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "list"
+                        },
+                        {
+                          "index": {
+                            "number": 0
+                          }
+                        },
+                        {
+                          "property": "message"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "cac2641953278359cd102b741a51b8f1deb33bd551d14df58c1f0486530e554d"
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnIgnoreThatCantBeReadKeepsTheError.test.goal",
+  "hash": "790f7aa981fc50bc7a4c025fba30f77ceb76cc2d67bcc63a01cdc7e09cd0e8bd"
+}
