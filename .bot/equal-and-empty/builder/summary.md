@@ -14,15 +14,13 @@ ten assert actions, and tests for modules that had none.
 - Teaching: a step's "on error" lines with one filter are one `on.error` clause (4 and 9 of 10 before, 10 of 10
   after); its Order question asks what follows "on error", not the step's own `call` (the decider had claimed
   `GoalFirst` for a clause with no recovery).
-- Whole suite at 4d7a5474d: 542 total, 541 pass, 0 fail, 0 stale, 1 skipped, as before the rebuild.
-
-## Left: one goal keeps its old `.pr`
-`test/module/file/list/Cut3`: "read file 'cut3dir'" is built `file.list` 8 of 10 (`file.read` 2), so
-`%dir% is directory` is false. The decider offers only the one it picks; the writer never sees the other.
+- Teaching: `file.read` says it reads a file or a folder ("read" on a folder: 1, 7 and 9 of 10 before, 10 after).
+- No `.pr` under `test/` holds an old assert action; the ten's markdown and the two template filter lines are removed.
+- Whole suite at 4d7a5474d: 541 pass, 0 fail, 1 skipped, as before the rebuild (the builds after it ran by folder).
 
 ## Next
-The architect rules on Cut3. Then: delete the ten's markdown (`os/system/modules/assert`) and the two filter lines
-in the decider templates, re-pin, and push it together with the coder's commit that removes the C#.
+plang-coder removes the ten in C# on top of 1e426bfd1 and runs the full gate. Between that push and their report
+nothing else is built or pushed. No prompt pin moved with the removal; theirs is the run that says they hold.
 
 ## Open (backlog, with the architect)
 - `wait for %program%` answers `task.wait` first, and comes right on the retry.
