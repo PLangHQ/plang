@@ -793,3 +793,4 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/output/write/HundredPercentSure, its .goal changed | 10 | 1 | 1 | 0 | first answer put on.error (ignore NotFound) on the last delete, which says no such thing; refused, the retry right |
 | 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/start | 19 | 0 | 0 | 0 | as worded, first answers |
 | 2026-12-29 | equal-and-empty | ad1cad49c | probe copy of AnEmptyFolder x10, steps 'read 'bare'' and 'read 'full'' judged | 20 | 6 | 0 | 6 | 'read 'bare'' file.list 6 of 10, file.read 4; the decider splits the same way. 'read 'full'' file.read 10 of 10 |
+| 2026-12-29 | equal-and-empty | 544d4bd7a | test/plan/equal-and-empty/module/http/ARequestToAServerHere | 5 | 0 | 0 | 0 | as worded, first answers; passes 11 of 11 runs. The decider was split on 'wait for %server%' (task.wait 0.64, terminal.wait 0.64), the writer took terminal.wait |
