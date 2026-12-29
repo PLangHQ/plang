@@ -15,8 +15,8 @@ public class EveryTypeTests : System.IAsyncDisposable
     private readonly HttpTestServer _server = new();
     private global::app.@this? _app;
 
-    private global::app.@this App => _app ??= global::PLang.Tests.Root.App(_root).Testing();
-    private global::app.actor.context.@this Ctx => App.actor.list.User.Context;
+    internal global::app.@this App => _app ??= global::PLang.Tests.Root.App(_root).Testing();
+    internal global::app.actor.context.@this Ctx => App.actor.list.User.Context;
 
     public async System.Threading.Tasks.ValueTask DisposeAsync()
     {
@@ -26,7 +26,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     }
 
     // The types with a value here. A structure's name goes in Structures.
-    private static readonly string[] Values =
+    internal static readonly string[] Values =
     [
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
@@ -131,7 +131,7 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     // A value of the type: the one with nothing in it, or the one with something. A type that is never empty still has
     // two: its zero and another, so row 9 has two that differ.
-    private async Task<Data> Value(string type, bool filled) => type switch
+    internal async Task<Data> Value(string type, bool filled) => type switch
     {
         "null" => Held(null),
         "text" => Held(filled ? "a" : ""),

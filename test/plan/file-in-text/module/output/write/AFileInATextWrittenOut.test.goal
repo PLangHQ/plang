@@ -1,0 +1,11 @@
+/ write out "got: %content%" prints the content of a file just read
+AFileInATextWrittenOut
+- set channel "seen" call Keep
+- save 'printed.txt' with content 'hello from the file'
+- read 'printed.txt', write to %content%
+- write "got: %content%" to "seen" channel
+- assert %seen% equals "got: hello from the file"
+- delete file 'printed.txt'
+
+Keep
+- set %seen% = %!data%

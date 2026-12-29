@@ -1,0 +1,11 @@
+/ a folder in a text is its path, from the app's root, also after a step has looked inside it
+AFolderInATextIsItsPath
+- save 'text-folder/inside.txt' with content 'x'
+- read folder 'text-folder', write to %dir%
+- set %before% = "at: %dir%"
+- assert %dir% contains "inside.txt"
+- set %after% = "at: %dir%"
+- assert %after% equals %before%
+- assert %after% starts with "at: /"
+- assert %after% ends with "/text-folder"
+- delete file 'text-folder/inside.txt'

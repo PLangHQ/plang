@@ -1,0 +1,41 @@
+/ file-in-text: what a file and a folder show inside a text, and what "exists" asks. This goal is the plan's index and
+/ its proof: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/file-in-text/architect/plan/start.md.
+Start
+- call Part1
+- call Part2
+- call Part3
+
+Part1
+/ a file just read, put into a text, is its content
+- call /plan/file-in-text/module/variable/set/AFileInATextIsItsContent
+/ the same line gives the same answer before and after a step has used the file
+- call /plan/file-in-text/module/variable/set/TheSameLineTwice
+/ write out "got: %content%" prints the content
+- call /plan/file-in-text/module/output/write/AFileInATextWrittenOut
+/ a file that is gone stops the step with its own error
+- call /plan/file-in-text/module/variable/set/AMissingFileInAText
+/ %content!path% in a text is the file's path
+- call /plan/file-in-text/module/variable/set/TheFilesPathInAText
+
+Part2
+/ a folder in a text is its path, also after a step has looked inside it
+- call /plan/file-in-text/module/variable/set/AFolderInATextIsItsPath
+/ a folder saved to a file is its path, never its files' names or their contents
+- call /plan/file-in-text/module/file/save/AFolderIsItsPath
+/ save 'hi' to "%dir%/b.txt" lands in the folder
+- call /plan/file-in-text/module/file/save/IntoAFolderInAVariable
+/ list files in %dir% gives the files
+- call /plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable
+
+Part3
+/ if %path% exists asks the disk: yes when the file is there, no when it's gone
+- call /plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes
+/ a value that is there exists, also 0, "" and an empty list
+- call /plan/file-in-text/module/condition/if/AValueThatIsThereExists
+/ a variable that was never set doesn't exist, and that is no error
+- call /plan/file-in-text/module/condition/if/NeverSetDoesntExist
+/ if %path% is set asks about the variable, whatever is on the disk
+- call /plan/file-in-text/module/condition/if/IsSetAsksTheVariable
+/ assert %path% exists says the same as the if
+- call /plan/file-in-text/module/assert/compare/APathExists

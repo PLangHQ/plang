@@ -1,0 +1,12 @@
+/ a value that is there exists, also 0, an empty text, an empty list and no value
+AValueThatIsThereExists
+- set %zero% = 0
+- set %text% = ""
+- set %list% = []
+- set %nothing% = null
+- set %count% = 0
+- if %zero% exists, set %count% = %count% + 1
+- if %text% exists, set %count% = %count% + 1
+- if %list% exists, set %count% = %count% + 1
+- if %nothing% exists, set %count% = %count% + 1
+- assert %count% equals 4

@@ -1,0 +1,9 @@
+/ %content!path% in a text is the file's path, from the app's root, not what is in it
+TheFilesPathInAText
+- save 'named.txt' with content 'what is in the file'
+- read 'named.txt', write to %content%
+- set %text% = "at: %content!path%"
+- assert %text% starts with "at: /"
+- assert %text% ends with "/named.txt"
+- assert %text% not contains "what is in the file"
+- delete file 'named.txt'

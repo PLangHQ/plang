@@ -160,37 +160,44 @@ public class Stage3_PathDemolitionTests
             await Assert.That(entry.Peek()).IsAssignableTo<global::app.type.item.path.@this>();
     }
 
+    // A directory is its path wherever it is written, before and after somebody has looked inside it: never its files'
+    // names, never their contents.
     [Test]
-    public async Task Directory_WriteOut_EmitsFlatListingOfLocations_NotContents()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Directory_InEveryView_IsItsPath(bool listedFirst)
     {
         var (app, context, dir) = MakeApp();
         await using var _ = app;
         Directory.CreateDirectory(Path.Combine(dir, "docs"));
         File.WriteAllText(Path.Combine(dir, "docs", "a.txt"), "TOP-SECRET-CONTENT");
+        var result = await Read(context, global::app.type.item.path.@this.Resolve("docs", context));
+        var directory = (global::app.type.item.directory.@this)result.Peek()!;
+        if (listedFirst) await (await directory.List(context)).IsSuccess();
 
-        var result = await Read(context, context.File(Path.Combine(dir, "docs")));
-        var json = await WriteOut(result);
-        await Assert.That(json).Contains("a.txt");
-        await Assert.That(json).DoesNotContain("TOP-SECRET-CONTENT");
-    }
+        async Task<string> Encoded(global::app.View view)
+        {
+            using var ms = new MemoryStream();
+            await context.Format("application/plang").Encode(ms, result, context, view);
+            return Encoding.UTF8.GetString(ms.ToArray());
+        }
 
-    // Only a channel opens a directory: a store keeps the location, a dump does no I/O.
-    [Test]
-    public async Task Directory_StoreAndDebug_NeverList()
-    {
-        var (app, context, dir) = MakeApp();
-        await using var _ = app;
-        Directory.CreateDirectory(Path.Combine(dir, "docs"));
-        File.WriteAllText(Path.Combine(dir, "docs", "a.txt"), "x");
-        var directory = new global::app.type.item.directory.@this(context.File(Path.Combine(dir, "docs")), context.App.type.list[typeof(global::app.type.item.directory.@this)]);
+        await using var console = new global::app.channel.type.stream.@this(app.actor.list.User.Channel, "out", new System.IO.MemoryStream());
+        await (await console.Write(result)).IsSuccess();
+        var written = Encoding.UTF8.GetString(((System.IO.MemoryStream)console.Stream).ToArray()).TrimEnd();
 
-        using var ms = new MemoryStream();
-        await app.actor.list.User.Context.Format("application/plang").Encode(ms, new Data("d", directory, context: context), context, global::app.View.Store);
-        var dumped = await directory.Debug(context);
-
-        await Assert.That(directory.Listed).IsNull();
-        await Assert.That(Encoding.UTF8.GetString(ms.ToArray())).DoesNotContain("a.txt");
-        await Assert.That(dumped).DoesNotContain("a.txt");
+        await Assert.That(written).IsEqualTo("/docs").Because("write out");
+        var views = new (string View, string Text)[]
+        {
+            ("channel", await WriteOut(result)), ("out", await Encoded(global::app.View.Out)),
+            ("store", await Encoded(global::app.View.Store)), ("debug", await directory.Debug(context)),
+        };
+        foreach (var (view, text) in views)
+        {
+            await Assert.That(text).Contains("docs").Because(view);
+            await Assert.That(text).DoesNotContain("a.txt").Because(view);
+            await Assert.That(text).DoesNotContain("TOP-SECRET-CONTENT").Because(view);
+        }
     }
 
     [Test]
