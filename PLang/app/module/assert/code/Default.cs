@@ -19,8 +19,10 @@ public class Default : IAssert
     /// showing both sides.</summary>
     public async Task<data.@this<global::app.type.item.@bool.@this>> Compare(Compare action)
     {
-        var left = await Side(action.Left, action.Context);
-        var right = action.Right == null ? null : await Side(action.Right, action.Context);
+        // the Data a variable names, never a copy: what the operator opens stays opened, as in an if. Settled, so a text
+        // that holds variables is rendered once and the failure shows what the operator read
+        var left = await (await action.Left.Follow(action.Context)).Settle();
+        var right = action.Right == null ? null : await (await action.Right.Follow(action.Context)).Settle();
         if (action.Operator is not { IsInitialized: true } written)
             return await Answer(await Operator.Truth(left, action.Context), null, left, right, action);
         return data.@this<global::app.type.item.@bool.@this>.From(await written.Use(async choice =>
@@ -28,15 +30,6 @@ public class Default : IAssert
             Operator @operator = choice!;
             return await Answer(await @operator.Evaluate(left, right, action.Context), @operator, left, right, action);
         }));
-    }
-
-    // A side as the operator is asked of it: the Data its variable names, never a copy, so what the operator opens stays
-    // opened, as in an if. A computed value (%now%) is taken as it is now, and a text holding one is rendered, so the
-    // failure shows what the operator read.
-    private async Task<data.@this> Side(data.@this written, actor.context.@this context)
-    {
-        var named = await written.Follow(context);
-        return named.Item is global::app.type.item.computed ? named.Copy() : await named.Settle();
     }
 
     // An operator's answer as the assertion's: true and an error as they are; false is the failure, which expected what

@@ -198,36 +198,31 @@ public class CompareTests
 
     // --- each operand is read once: what was judged is what a failure shows, and what a read costs is paid once ---
 
+    // %two.random% is "" or "x", picked anew at every read: were it read again for the failure, one of the 60 would show
+    // the value that holds
     [Test]
-    [Arguments("assert.compare(Left=%read%)")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"==\", Right=\"x\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"==\", Right=\"y\")")]
-    [Arguments("assert.compare(Left=\"x\", Operator=\"==\", Right=%read%)")]
-    [Arguments("assert.compare(Left=\"y\", Operator=\"==\", Right=%read%)")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"!=\", Right=\"x\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"isempty\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"isnotempty\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"contains\", Right=\"x\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"contains\", Right=\"y\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\"notcontains\", Right=\"x\")")]
-    [Arguments("assert.compare(Left=%read%, Operator=\">\", Right=\"y\")")]
-    public async Task AnOperand_IsReadOnce(string formal)
+    [Arguments("Left=%two.random%", "Expected: true, Actual: \"\"")]
+    [Arguments("Left=%two.random%, Operator=\"==\", Right=\"x\"", "Expected: == \"x\", Actual: \"\"")]
+    [Arguments("Left=\"x\", Operator=\"==\", Right=%two.random%", "Expected: == \"\", Actual: \"x\"")]
+    [Arguments("Left=%two.random%, Operator=\"!=\", Right=\"x\"", "Expected: != \"x\", Actual: \"x\"")]
+    [Arguments("Left=%two.random%, Operator=\"isempty\"", "Expected: isempty, Actual: \"x\"")]
+    [Arguments("Left=%two.random%, Operator=\"isnotempty\"", "Expected: isnotempty, Actual: \"\"")]
+    [Arguments("Left=%two.random%, Operator=\"contains\", Right=\"x\"", "Expected: contains \"x\", Actual: \"\"")]
+    [Arguments("Left=%two.random%, Operator=\"notcontains\", Right=\"x\"", "Expected: notcontains \"x\", Actual: \"x\"")]
+    [Arguments("Left=%two.random%, Operator=\">\", Right=\"a\"", "Expected: > \"a\", Actual: \"\"")]
+    public async Task AnOperand_IsReadOnce(string properties, string failure)
     {
         await using var app = App();
         var context = app.actor.list.User.Context;
-        var reads = 0;
-        await context.Variable.Set(new global::app.data.DynamicData("read", asker => { reads++; return asker.Ok("x"); }, context));
-        var operand = (await context.Action(formal)).Property.Single(option => option.Data(context).IsVariable).Data(context);
-        reads = 0;
-        await operand.Held();
-        var once = reads;
-        var action = await context.Action(formal);
-        reads = 0;
+        await (await (await context.Action("variable.set(Name=%two%, Value=[\"\", \"x\"])")).Start(context)).IsSuccess();
+        var failures = new List<string>();
 
-        await action.Start(context);
+        for (var run = 0; run < 60; run++)
+            if ((await (await context.Action($"assert.compare({properties})")).Start(context)).Error is { } error)
+                failures.Add(error.Message);
 
-        await Assert.That(once).IsGreaterThan(0);
-        await Assert.That(reads).IsEqualTo(once);
+        await Assert.That(failures.Count).IsBetween(1, 59);
+        await Assert.That(string.Join(" | ", failures.Distinct())).IsEqualTo(failure);
     }
 
     [Test]

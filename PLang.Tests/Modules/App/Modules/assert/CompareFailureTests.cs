@@ -21,18 +21,20 @@ public class CompareFailureTests : NeverSetFixture
         await Assert.That(result.Error!.Message).IsEqualTo(message);
     }
 
-    // the operator and the failure see one read of each side
+    // %two.random% is picked anew at every read: were the text rendered again for the failure, one of the 60 would show
+    // the value that holds
     [Test]
-    public async Task AComputedSide_IsReadOnce_AndShownAsItWasRead()
+    public async Task ATextHoldingAVariable_IsRenderedOnce_AndShownAsItWasRead()
     {
-        var reads = 0;
-        await Ctx.Variable.Set(new global::app.data.DynamicData("next",
-            asker => asker.Ok((global::app.type.item.number.@this)(++reads)), Ctx));
+        await (await Run("variable.set(Name=%two%, Value=[1, 2])")).IsSuccess();
+        var failures = new List<string>();
 
-        var result = await Run("assert.compare(Left=%next%, Operator=\">\", Right=5)");
+        for (var run = 0; run < 60; run++)
+            if ((await Run("assert.compare(Left=\"no %two.random%\", Operator=\"==\", Right=\"no 1\")")).Error is { } error)
+                failures.Add(error.Message);
 
-        await Assert.That(result.Error!.Message).IsEqualTo("Expected: > 5, Actual: 1");
-        await Assert.That(reads).IsEqualTo(1);
+        await Assert.That(failures.Count).IsBetween(1, 59);
+        await Assert.That(string.Join(" | ", failures.Distinct())).IsEqualTo("Expected: == \"no 1\", Actual: \"no 2\"");
     }
 
     [Test]
