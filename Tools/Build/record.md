@@ -930,3 +930,26 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/ManyPart.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/OnePart.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/WriteBack.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmCache.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmContinue.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmFormat.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmProperties.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmQuery.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmSchema.test.goal | 3 | 1 | 0 | 1 | left out, old .pr kept: [0] "[llm] … scheme: {sentiment:string, score:number}": Schema came {name: dict, schema: …} (was {type: json, …}), so the test asks the LLM a question with no recorded answer |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/Loop.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/BodyWritesReachTheCaller.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/LoopItemEndsWithTheLoop.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/dictionary/ForeachDictionary.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/empty/ForeachEmpty.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/ACalculationOnAVariableChangesIt.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/AddRoundTripDecimal.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/BigIntegerSumOverflowsUInt_LandsCorrect.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/Cut1_LiteralKindArithmeticOutput.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/DivideSevenByTwoIsThreeHalves.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/DoublePlusDecimal_IsDecimal.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/IntDivSevenByTwoIsThree.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/Math.test.goal | 26 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/OverflowPromoteWidens.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/OverflowThrowSettingHonored.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/on/ClausesCompose.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/on/DataIsLeftAloneAfterAClause.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
