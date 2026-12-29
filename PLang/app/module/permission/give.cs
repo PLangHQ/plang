@@ -48,8 +48,7 @@ public partial class give : IContext
     public async Task<data.@this> Start()
     {
         var ends = await HasEnd();
-        // an end that doesn't read fails the give with its own error, never read as none
-        if (Expires is { Success: false } or { Exits: true }) return Expires;
+        if (Expires is { Exits: true }) return Expires;
         // the identity, the path, the always and the verbs named are opened where the permission is born, each one given
         // that doesn't read failing the give with its own error; Expires rides on whole to the signer. With no end, and not
         // for good, it is for the run alone

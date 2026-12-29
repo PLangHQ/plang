@@ -17,7 +17,6 @@ public partial class Save : IContext
     public async Task<data.@this> Start()
     {
         var setting = (await Setting.Value())!;
-        if (!Setting.Success) return Context.Error(Setting.Error!);
         if (setting.Refusal is { } refused) return Context.Error(refused);
         return await Context.Setting.Save(setting) is { Success: false } failed ? failed : Context.Ok();
     }

@@ -99,7 +99,7 @@ public partial class query : IContext, IScope
     }
 
     /// <summary>Whether this ask streams: it names a call for each chunk.</summary>
-    internal async Task<bool> IsStreamed() => OnStream != null && await OnStream.Value() != null;
+    internal async Task<bool> IsStreamed() => await OnStream.Value() != null;
 
     /// <summary>What the answer is to be: a type that says what is in a value, as a step writes one (a schema's file,
     /// <c>{name: "dict", schema: {score: "number"}}</c>, <c>{name: "list", kind: "review.schema.json"}</c>), and the answer

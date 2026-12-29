@@ -390,22 +390,9 @@ public partial class @this
         // A failure — returned or thrown — carries the handler's parameters.
         if (result.Success || result.Error is not { } err) return result;
         var given = real?.SnapshotParams();
-        // a fault in an action with an option that couldn't be read: that read's error says what was wrong, so it is the
-        // answer, as it is (a variable may hold it); the fault is on the frame before it
-        if (fault != null && Refusal(given) is { } refusal)
-        {
-            fault.Params = given;
-            call.Record(fault, context);
-            err = refusal;
-            result = context.Error(refusal);
-        }
         err.Params ??= given;
         return result;
     }
-
-    // Why the first option that couldn't be read couldn't, as the handler's read of it left it; null when each could.
-    private global::app.error.@this? Refusal(List<global::app.error.ParamSnapshot>? given)
-        => given?.Select(option => (option.FinalValue as global::app.data.@this)?.Error).FirstOrDefault(error => error != null);
 
     /// <summary>This action, instantiated — the live object carrying its typed parameters and
     /// Run. The action asks the module element it HOLDS for its own name; no registry re-resolves

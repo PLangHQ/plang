@@ -228,9 +228,9 @@ public class Fluid : ITemplate
         fluidContext.AmbientValues["context"] = action.Context;
 
         // Override with explicit parameters
-        if ((action.Parameter == null ? null : await action.Parameter.Value()) != null)
+        if (await action.Parameter.Value() is { } parameters)
         {
-            foreach (var param in (await action.Parameter.Value())!.Items(action.Context))
+            foreach (var param in parameters.Items(action.Context))
             {
                 fluidContext.SetValue(param.Name, FluidValue.Create(await param.Value(), options));
             }

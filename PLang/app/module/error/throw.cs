@@ -40,8 +40,8 @@ public partial class Throw : IContext
     {
         // An error is a point-in-time capture (like the callstack snapshot), so the
         // attached values bind at throw, not at display.
-        global::app.type.item.@this? thrown = Data == null ? null : await Data.Value();
-        if (Data is { Success: false }) return Data;
+        global::app.type.item.@this? thrown = await Data.Value();
+        if (!Data.Success) return Data;
         // A fix left out, or empty, is none — asked through its truthiness, so an error thrown without a
         // fix gets none rather than "".
         string? fix = await Read(FixSuggestion) is { } suggestion && suggestion.IsTruthy() ? await Shown(suggestion) : null;
@@ -83,7 +83,7 @@ public partial class Throw : IContext
         // The errors that caused this one are held whole as its causes — the same errors, never rebuilt from their
         // messages. A cause list holds errors only: anything else is refused, naming what it is.
         var causes = new List<global::app.error.@this>();
-        if (Cause != null && await Cause.Value() is { } errors)
+        if (await Cause.Value() is { } errors)
         {
             var at = 0;
             foreach (var (_, row) in errors.EnumerateItems(Context))
