@@ -102,6 +102,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
                           new global::app.data.@this("", row, context: context));
     }
 
+    /// <summary>A table with no rows is empty, whatever headers it has.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(Rows.Count == 0);
+
     /// <summary>A table holds its rows by position.</summary>
     public override bool IsSequence => true;
 }

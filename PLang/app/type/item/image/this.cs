@@ -240,6 +240,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private (bool ok, string? actualKind)? CheckStrictKind(byte[]? bytes)
         => _requiredKind == null || bytes is not { Length: > 0 } ? null : ValidateKind(bytes, _requiredKind);
 
+    /// <summary>An image with no bytes is empty; one still to be read isn't known to be.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
+        => new(_bytes == null ? Path == null : _bytes.Length == 0);
+
     /// <summary>Two images are equal when their bytes are, each read first if it isn't; one that can't be read says why,
     /// as a thrown program error. They have no order. To .NET, which can't wait for a read, an image is the object it
     /// is.</summary>
