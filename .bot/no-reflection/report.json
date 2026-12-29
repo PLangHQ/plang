@@ -130,6 +130,73 @@
         "health": "docs match head",
         "notes": "Waiting for the architect's word on the merge."
       }
+    },
+    {
+      "id": "1e7836ac-4986-4fbb-8f3c-241a85a24532",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T20:56:36Z",
+      "timestamp_end": "2026-12-29T22:28:17Z",
+      "intent": "The generator writes what an action's options are; no app reflects the class for it.",
+      "before": {
+        "assumptions": "Every option's facts can be read by the generator",
+        "risk": "A step's action answering with the catalog's options; the cold start going up"
+      },
+      "plan": ".bot/no-reflection/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Generators/Discovery/this.cs",
+            "PLang.Generators/Emission/Action/this.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs",
+            "PLang/app/module/ICodeGenerated.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/this.Fingerprint.cs",
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang/app/module/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Only an action holding its Class asks it (decision 16), so no maker of a step's action has anything to remember."
+        },
+        {
+          "paths": [
+            "PLang/app/type/property/list/this.cs",
+            "PLang/app/type/property/this.cs",
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The reflection goes. A setting's rows used the same constructor, which the plan didn't name; they take their type from the type list."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.Schema.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One note per action: a race older than the branch, found by a test that failed now and then."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs",
+            "PLang.Tests/Modules/App/Modules/option/OptionDefaultTests.cs",
+            "PLang.Tests/Modules/App/Modules/option/OptionStopsTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The golden by the plan's table. The two option tests read the member off the class, by the architect's yes."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 0cde3bb75: C# 12,071 with 2 red (one known, one a test fixed after it), plang 561 of 562 with 1 skipped, live llm 13 of 13",
+        "notes": "After the gate only two test files changed; both classes were run and are green."
+      }
     }
   ]
 }
