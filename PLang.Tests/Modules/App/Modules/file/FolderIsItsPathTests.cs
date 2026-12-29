@@ -30,6 +30,23 @@ public class FolderIsItsPathTests : NeverSetFixture
         await Assert.That(result.Error.Key).IsEqualTo("NotFound");
     }
 
+    // the failure is the question's: the folder back, its variable works
+    [Test]
+    [Arguments("condition.if(Left=%dir%, Operator=\"isempty\") { variable.set(Name=%seen%, Value=1) }")]
+    [Arguments("assert.compare(Left=%dir%, Operator=\"isempty\")")]
+    public async Task AFolderThatCameBack_WorksAfterAQuestionThatFailed(string step)
+    {
+        Box();
+        var asked = await Run(Read, "file.delete(Path=\"box\", Recursive=true)", step);
+        await Assert.That(asked.Error?.Key).IsEqualTo("NotFound").Because(Why(asked));
+
+        Box();
+        var result = await Run("assert.compare(Left=%dir%, Operator=\"contains\", Right=\"in.txt\")", "variable.set(Name=%t%, Value=\"at %dir%\")");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(await Held("t")).IsEqualTo("at /box");
+    }
+
     [Test]
     public async Task AFolder_ComparedWithAText_IsAnError()
     {

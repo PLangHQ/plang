@@ -1,9 +1,8 @@
 namespace app.type.item.text;
 
 /// <summary>
-/// PLang <c>text</c> type — the canonical name for textual content (replaces
-/// the historical primitive <c>string</c> on the PLang surface; <c>string</c>
-/// stays as an accepted alias). Mirrors <c>image</c> but text-backed instead
+/// PLang <c>text</c> type — the canonical name for textual content; <c>string</c>
+/// is an accepted alias. Mirrors <c>image</c> but text-backed instead
 /// of bytes-backed.
 ///
 /// <para>Kind is open (no advertised vocabulary): a <c>text</c> value's kind
@@ -377,7 +376,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return ClrConvert(_value, target);
     }
 
-    // ---- Ops (the behavioral targets of the `is string` sweep) ----
+    // ---- Ops ----
 
     /// <summary>Codepoint (Unicode scalar) count — surrogate pairs count once.
     /// Returns the PLang <c>number</c> (the public surface answers in PLang values).</summary>
