@@ -2,7 +2,7 @@
 
 What an action's options are is written into the action by the source generator when plang is built. No app finds it out with .NET reflection while it runs.
 
-**Status, 2026-12-29, 21:15:** goes on, after `equal-and-empty` and `file-in-text` (Ingi: "the no reflection should continue once the equal entity is merged"). The plan is written again to the structure he and the architect listed that morning, and to the measured numbers. The branch takes in runtime2 1bfe7885f first. The lighter way: tests first, one review at the end, two hours. Security isn't needed, unless the cache key (below) turns out to change.
+**Status, 2026-12-29, 21:00:** goes on, after `equal-and-empty` and `file-in-text` (Ingi: "the no reflection should continue once the equal entity is merged"). The plan is written again to the structure he and the architect listed that morning, and to the measured numbers. The branch takes in runtime2 1bfe7885f first. The lighter way: tests first, one review at the end, two hours. Security isn't needed, unless the cache key (below) turns out to change.
 
 ## Why
 
