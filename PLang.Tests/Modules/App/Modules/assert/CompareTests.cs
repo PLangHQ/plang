@@ -17,6 +17,13 @@ public class CompareTests
     private static readonly (string Operator, string Left, string? Right, bool Holds)[] Rows =
     [
         ("==", "5", "5", true), ("==", "5", "6", false),
+        ("==", "5", "5.0", true), ("==", "\"hello\"", "\"hello\"", true), ("==", "false", "false", true),
+        ("==", "null", "null", true), ("==", "null", "5", false),
+        ("isempty", "null", null, true), ("isempty", "\"hello\"", null, false),
+        ("isnotempty", "\"hello\"", null, true), ("isnotempty", "null", null, false),
+        // Left holds Right, never the other way round
+        ("contains", "2", "[1, 2]", false), ("contains", "null", "\"x\"", false),
+        ("<", "10", "5", false), (">", "3", "5", false),
         ("!=", "5", "6", true), ("!=", "5", "5", false),
         (">", "6", "5", true), (">", "5", "5", false),
         ("<", "4", "5", true), ("<", "5", "5", false),
@@ -147,6 +154,92 @@ public class CompareTests
         await context.Variable.Set("nothing", new Data("nothing", (object?)null, context: context));
 
         await (await (await context.Action(formal)).Start(context)).IsSuccess();
+    }
+
+    // --- a value on its own is asked for its truth ---
+
+    [Test]
+    [Arguments("true", true)]
+    [Arguments("false", false)]
+    [Arguments("42", true)]
+    [Arguments("0", false)]
+    [Arguments("null", false)]
+    public async Task AValueAlone_IsItsTruth(string written, bool holds)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+
+        var result = await (await context.Action($"assert.compare(Left={written})")).Start(context);
+
+        if (holds) await result.IsSuccess();
+        else await Assert.That(result.Error).IsTypeOf<AssertionError>();
+    }
+
+    // a path's truth is whether what it names is there, on its own and against false
+    [Test]
+    [Arguments("assert.compare(Left=%there%)", true)]
+    [Arguments("assert.compare(Left=%missing%)", false)]
+    [Arguments("assert.compare(Left=%there%, Operator=\"==\", Right=false)", false)]
+    [Arguments("assert.compare(Left=%missing%, Operator=\"==\", Right=false)", true)]
+    public async Task APath_IsAskedWhetherItIsThere(string formal, bool holds)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var there = global::app.type.item.path.@this.Resolve("/there.txt", context);
+        await (await there.WriteText("x", context)).IsSuccess();
+        await context.Variable.Set("there", there);
+        await context.Variable.Set("missing", global::app.type.item.path.@this.Resolve("/missing.txt", context));
+
+        var result = await (await context.Action(formal)).Start(context);
+
+        if (holds) await result.IsSuccess();
+        else await Assert.That(result.Error).IsTypeOf<AssertionError>();
+    }
+
+    // --- each operand is read once: what was judged is what a failure shows, and what a read costs is paid once ---
+
+    [Test]
+    [Arguments("assert.compare(Left=%read%)")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"==\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"==\", Right=\"y\")")]
+    [Arguments("assert.compare(Left=\"x\", Operator=\"==\", Right=%read%)")]
+    [Arguments("assert.compare(Left=\"y\", Operator=\"==\", Right=%read%)")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"!=\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"isempty\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"isnotempty\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"contains\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"contains\", Right=\"y\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\"notcontains\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%read%, Operator=\">\", Right=\"y\")")]
+    public async Task AnOperand_IsReadOnce(string formal)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var reads = 0;
+        await context.Variable.Set(new global::app.data.DynamicData("read", asker => { reads++; return asker.Ok("x"); }, context));
+        var operand = (await context.Action(formal)).Property.Single(option => option.Data(context).IsVariable).Data(context);
+        reads = 0;
+        await operand.Held();
+        var once = reads;
+        var action = await context.Action(formal);
+        reads = 0;
+
+        await action.Start(context);
+
+        await Assert.That(once).IsGreaterThan(0);
+        await Assert.That(reads).IsEqualTo(once);
+    }
+
+    [Test]
+    public async Task TheStepsMessage_IsTheErrorsUserMessage()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+
+        var result = await (await context.Action("assert.compare(Left=1, Operator=\"==\", Right=2, Message=\"Sum check\")"))
+            .Start(context);
+
+        await Assert.That((result.Error as AssertionError)?.UserMessage).IsEqualTo("Sum check");
     }
 
     // --- one action for comparing ---

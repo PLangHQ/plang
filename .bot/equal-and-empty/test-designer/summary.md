@@ -29,10 +29,6 @@ pinned either way.
 **Since `assert.compare` landed:** the 57 test goals that write an assert in formal (121 steps) and the C# tests that only
 use one are on `assert.compare`. No built `.pr` of those 57 is new yet (plang-builder).
 
-**Go with the ten:** `assert/AssertTests.cs` (its operand behaviours are now in `CompareTests` and
-`CompareFailureTests`), and in `builder/DataBuildTests.cs` `AnAssertOfAValueWrittenInTheStep_IsRefused` and
-`AnAssertOfAVariable_AndEqualsOfAWrittenValue_AreTaken`.
-
-**Still on an old action, not in formal text** (they break when the ten go): `AfterActionPayloadTests`,
-`AssertionErrorVariablesTests`, `FailureReportTests`, `RunActionTests`, `PlainReadTests`,
-`SensitivePropertyFilterTests`, and four names in `OptionStopsTests`' list.
+**Goes with the ten:** `assert/AssertTests.cs`, in the coder's commit (`v2/asserttests-table.md` says where each
+behaviour is tested now). In the same commit, the four `assert.<old>.Message` names in `OptionStopsTests`' list.
+The other C# tests that used an old action, in formal or in code, are on `compare`.

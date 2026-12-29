@@ -112,7 +112,7 @@ public class AfterActionPayloadTests
     {
         var goal = await RealGoalLoad.ViaChannel(_app, Make.Goal(_app.actor.list.User.Context, "FailGoal",
             Make.Step("bad assert",
-                Make.Action(_app.actor.list.User.Context, "assert", "equals", ("Expected", 1), ("Actual", 2)))));
+                Make.Action(_app.actor.list.User.Context, "assert", "compare", ("Left", 2), ("Operator", "=="), ("Right", 1)))));
         _app.goal.list.Add(goal);
 
         Data? captured = null;
