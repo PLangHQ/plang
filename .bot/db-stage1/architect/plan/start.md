@@ -105,7 +105,8 @@ CheckAdmin
   - **One connection for each data source in a run,** shared by all its open answers; a call in parallel has its own. So a goal with many open selects never waits for a connection it holds itself (security). Who waits for one from the pool stops after a time, with an error in plang's words, and never hangs. Before a run waits for somebody's answer (`ask`), the rest is read and the connection goes back.
   - A reading that isn't finished holds its connection, and the database's log grows meanwhile. So it ends with the last row, and what is left at its goal's end is read then, since the variable may live on. At worst that costs what reading everything at once does.
   - **What tells it that the goal has ended** (90): an open answer lies on its goal's frame, and the run's connection on the run's outermost one, both with `SetItem`. The frame disposes what lies on it when it ends, which it doesn't today (`call/this.cs`, `DisposeAsync`). That is behaviour inside the locked core with no new member, and Ingi's own way for a transaction ("dispose method should close the transaction if it's open"), used here first. After a cancel it's closed, not read. An error while the rest is read is kept, and is the answer to whoever asks for those rows.
-  - What a list has to open up for this is inside it, with no new member for others. If it needs one, it comes to me first.
+  - **The rows a list holds do the reading** (100). They have a class of their own inside `list` (`Held`, `type/item/list/this.Held.cs`): all that a list does goes through it, so one that is filled as it's asked makes every list step right at once, and `table` stays one class. Asked for a position it reads that far, asked for all of it or for how many it reads the rest, and walked it gives each row as it comes. `list` gets no new member for others, and `is empty` and `if %order%` ask for the first row, never for the count.
+  - An error while the rest is read is kept, and thrown as an `AppException` that carries it, since a list's members have no result to answer with. SQLite reads on the thread that asks. A database over the network would hold that thread meanwhile, which stage 4 has to answer.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
 - **The `.pr` says which table and columns a step touches,** and how: reads, updates, inserts, deletes (Ingi, 2026-12-29). The database says it when the build checks the SQL, never the llm. Run in Python: SQLite's authorizer names them through a join, a view and a cascade too, and a column in the `where` counts as read. An insert's columns are the ones the step names, since SQLite names only the table there.
   - A step that reads every column of a table says just that, and names none (Ingi: "If there's a star … It's just every column").
@@ -216,6 +217,7 @@ CheckAdmin
 - **A statement is prepared once on a connection and kept,** by its SQL and its action's list. Prepared each time, as run 1 does it, an insert took 5.9 µs and a select of one row 8.9; kept, 2.0 and 2.2 (Python on planghost, the machine busy; not through plang or C#).
   - The same SQL under another action's list is another statement, so what security asked for (64) holds.
   - When it has run it's reset and its parameters are cleared, so it keeps no value and no old view of the database. A connection keeps a set number of them, and the one used longest ago goes first.
+  - One whose rows are still being read is never handed out again: the same step in a loop, with an answer nobody has finished, gets another.
 - **The rows of an answer share their columns' names and positions.** A `dict` has both of its own today, and only a copy of it shares the positions (`type/item/dict/this.cs`, `_index`). In an answer with 100,000 rows that is the same names and places 100,000 times. A row's own is its values.
 - **A value is made once** on its way from SQLite to the variable: no list of cells first and rows after, as the csv reader has it.
 - **What a program writes out is written row by row,** never gathered first.
@@ -235,15 +237,16 @@ CheckAdmin
 - An id says when it was made and can be guessed, so it's never a secret, and an `insert` or `upsert` with an id from a request can land on somebody else's row. The docs say so.
 - When the provider connects several databases for a transaction, it does so itself, by paths that have been through the gate.
 - **A sent field's name is never put into SQL.** It's looked for among the table's columns, and one that isn't there stops the step.
-- A step's time limit and a cancel stop a statement that is running. A cancelled token alone doesn't: SQLite has to be told (`sqlite3_interrupt`, or its progress handler).
+- A step's time limit and a cancel stop a statement that is running. A cancelled token alone doesn't: SQLite has to be told. By its documentation `sqlite3_interrupt` stops everything that is running on the connection, so also a select that is half read, while its progress handler stops only the statement that is running then. So it's the progress handler, unless the coder finds it otherwise (nobody has run it).
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
-**Stage 1 is built in three runs** (92), each reviewed before the next one stands on it:
+**Stage 1 is built in four runs** (92, 101), each reviewed before the next one stands on it:
 
-1. The `table` type, and SQLite opened with its list of what a statement may do.
-2. `Setup`, data sources, `create`, `insert` and `select`, with its rows read when they're asked for.
-3. The other actions, the build's check, and what the `.pr` says about tables and columns.
+1. The `table` type, and SQLite opened with its list of what a statement may do. Done 2026-12-29 (029762a96).
+2. SQLite gives rows, fast: values in and out, statements that are kept, rows read when they're asked for, and the bench. No action yet, all of it in C#.
+3. `Setup`, data sources, `create`, `insert` and `select`.
+4. The other actions, the build's check, and what the `.pr` says about tables and columns.
 
 ## Events on tables, built right after stage 1
 
@@ -444,8 +447,8 @@ MoveOrder
 | 18 | the llm's answer with a variable in `Sql`, with a `drop` under `db.select`, an `insert` under `db.query`, a `create` outside Setup | refused, and what the next question to the llm says |
 | 19 | `attach`, `detach`, `vacuum into`, `load_extension`, `pragma foreign_keys=off`, `pragma writable_schema=1`, `pragma database_list`, `select 1; attach …` | refused in `query`, in `execute`, in Setup and in the build's own check, and no file is made |
 | 19b | one connection from the pool: a `create`, then a `select` with a `drop` in it, then an `attach`; the same SQL prepared under `create` and asked for under `query` | the last two refused; refused. **The first test written** |
-| 19c | one step run 1,000 times on a connection; the same SQL then under another action's list; more statements than a connection keeps; a value from the run before | prepared once; prepared again under its own list, and refused if that says so; the one used longest ago goes; never there |
-| 19d | what 10,000 rows of five columns weigh once read | well under what they weigh when each has its own names: a byte pin between the two states |
+| 19e | one step run 1,000 times on a connection; the same SQL then under another action's list; more statements than a connection keeps; a value from the run before; the same SQL while its first answer is half read | prepared once; prepared again under its own list, and refused if that says so; the one used longest ago goes; never there; both answers are whole |
+| 19f | what 10,000 rows of five columns weigh once read | well under what they weigh when each has its own names: a byte pin between the two states |
 | 19c | `create temp table`, `create virtual table`, a view and a trigger, under `query` and `execute` | refused |
 | 20 | the table of what Setup has run, in a `select`, an `insert`, a `drop`, an `alter … rename to`, a view, a trigger, in quotes and as `main.…` | refused, each |
 | 20b | `create data source` with a path to `.data/setting/data.sqlite`, into `.data/.db/users/5`, through a link and through `../` | refused, each |

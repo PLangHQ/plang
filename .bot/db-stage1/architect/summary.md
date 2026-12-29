@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in three runs (92); the first has its brief, `plan/brief-run-1.md` |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in four runs (92, 101). Run 1 passed its reviews 2026-12-29 (029762a96); run 2 has its brief, `plan/brief-run-2.md` |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -111,6 +111,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 97 | Fast is a rule for every run: a statement is prepared once on a connection and kept, by its SQL and its action's list (64 still holds); an answer's rows share their columns' names and positions; a value is made once; the bench gets a part `db`, beside SQLite alone. It starts in run 2, since the coder had built run 1 when it was said | Ingi, 2026-12-29: "Make sure coder thinks about speed, overhead, memory. Fast fast fast"; the ways are the architect's |
 | 98 | `list.Of` ("a list of these rows, the same kind as me") is `internal`, so that `or` answers through it as `Where` does, instead of taking rows away one at a time | Ingi, 2026-12-29, after being shown what a table is and what `Of` does: "Yes" |
 | 99 | `set %t.name% = …` on a table stays refused and names the row to write to; `if %t% is list` is false for a table and `is table` true, since a yes would change `type.Is` for every type | the architect; Ingi was told |
+| 100 | The rows a list holds (`Held`, inside `list`) do the reading of an open answer, instead of a method on `list` that a second table class overrides, as the coder proposed: every list step already goes through them | the architect, after reading `list` |
+| 101 | Stage 1 is built in four runs. Run 2 of the three was too large for one careful review, so it's cut in two: SQLite gives rows, fast, all in C#; then `Setup`, data sources, `create`, `insert` and `select` | the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 

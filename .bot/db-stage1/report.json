@@ -87,6 +87,19 @@
           "category": "doc",
           "confidence": "high",
           "context": "How the architect starts the next bot on planghost, and the wish for shared memory, both from Ingi 2026-12-29; sent to host."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md",
+            ".bot/db-stage1/architect/plan/brief-run-1.md",
+            ".bot/db-stage1/architect/plan/brief-run-2.md",
+            ".bot/db-stage1/architect/plan/brief-run-3.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Decisions 93 to 101: connection string, Source and the provider, fast as a rule, list.Of internal, the rows a list holds do the reading, stage 1 in four runs. Run 1 passed its reviews at 029762a96"
         }
       ],
       "after": null
@@ -788,20 +801,33 @@
       "plan": ".bot/db-stage1/tester/v5/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db/code/sqlite", "PLang/app/type/table", "PLang/app/type/item/content/this.cs"],
+          "paths": [
+            "PLang/app/module/db/code/sqlite",
+            "PLang/app/type/table",
+            "PLang/app/type/item/content/this.cs"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "mutated and reverted; each of v3's findings turns a test red"
         },
         {
-          "paths": [".bot/db-stage1/test-report.json", ".bot/db-stage1/tester/v5/result.md", ".bot/db-stage1/tester/v5/verdict.json", ".bot/db-stage1/tester/summary.md"],
+          "paths": [
+            ".bot/db-stage1/test-report.json",
+            ".bot/db-stage1/tester/v5/result.md",
+            ".bot/db-stage1/tester/v5/verdict.json",
+            ".bot/db-stage1/tester/summary.md"
+          ],
           "type": "create",
           "category": "doc"
         }
       ],
       "timestamp_end": "2026-12-29T22:22:00Z",
-      "after": { "status": "pass", "health": "good", "notes": "two minor gaps for run 2" }
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "two minor gaps for run 2"
+      }
     }
   ]
 }
