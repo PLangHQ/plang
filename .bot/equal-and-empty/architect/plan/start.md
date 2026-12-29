@@ -265,6 +265,7 @@ The commit that changes teaching re-runs the decider's fixtures and the page gol
 
 ## Not in this branch
 
+- A `.csv` or `.html` file read with its variables filled in (backlog): it stops with an error.
 - `path.RootComparison`, which is a static, and the sandbox's own compare of paths (backlog).
 - The other calls of `ToString()` that make text to show it.
 - The 39 plang tests switched off by their name (`*.test.goal2`).
