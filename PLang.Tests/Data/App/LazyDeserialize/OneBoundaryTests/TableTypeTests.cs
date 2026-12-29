@@ -135,9 +135,9 @@ public class TableTypeTests
         var column = await Read(app, Csv, "%t!column%");
         await column.IsSuccess();
 
-        using var untouched = new System.IO.MemoryStream();
-        await (await ctx.Format("application/json").Encode(untouched, column, ctx)).IsSuccess();
-        await Assert.That(System.Text.Encoding.UTF8.GetString(untouched.ToArray())).IsEqualTo("{\"name\":\"name\",\"type\":{\"name\":\"text\"}}");
+        using var stream = new System.IO.MemoryStream();
+        await (await ctx.Format("application/json").Encode(stream, column, ctx)).IsSuccess();
+        await Assert.That(System.Text.Encoding.UTF8.GetString(stream.ToArray())).IsEqualTo("{\"name\":\"name\",\"type\":{\"name\":\"text\"}}");
 
         // its value is that column too, a dict as each in the list is
         var value = await column.Value();

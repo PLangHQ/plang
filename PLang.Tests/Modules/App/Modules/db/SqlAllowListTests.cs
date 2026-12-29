@@ -238,6 +238,11 @@ public class SqlAllowListTests
     [Arguments("create", "create temp table t(a)", "sqlite_temp_master")]
     [Arguments("create", "create index temp.i on hidden(a)", "sqlite_temp_master")]
     [Arguments("create", "pragma table_info(users)", "use the pragma table_info")]
+    [Arguments("create", "create trigger t after insert on users begin select 1; end", "create the trigger t")]
+    // the rows of another table would be copied out under an action that may not read them
+    [Arguments("create", "create table copy as select name from users", "select")]
+    // a read of no column: SQLite says no database for it, so its name tells
+    [Arguments("select", "select count(*) from sqlite_temp_master", "read sqlite_temp_master")]
     public async Task WhatAnActionIsNotFor_ItsListRefuses(string action, string sql, string act)
     {
         await using var app = NewApp();
@@ -250,6 +255,33 @@ public class SqlAllowListTests
         var all = new everything();
         await Assert.That((await connection.Run("insert into users(name) values ('Ada')", all)).Error?.Key).IsEqualTo("ValueExists");
         await (await connection.Run("insert into users(name) values ('Eve')", all)).IsSuccess();
+    }
+
+    // each list asked about everything SQLite asks about (its codes are 0 to 33), and codes it hasn't yet: what is here is
+    // allowed, in that database and to that name, and all the rest is refused
+    [Test]
+    [Arguments("select", "main", "users", "20 read users | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("select", null, "users", "20 read users | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("select", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("select", null, "sqlite_temp_master", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("query", "main", "users", "20 read users | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("query", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("query", null, "sqlite_temp_master", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("create", "main", "users", "1 create the index users | 2 create the table users | 8 create the view users | "
+        + "20 read users | 27 build the index users again | 31 call the function upper")]
+    [Arguments("create", "main", "sqlite_master", "1 create the index sqlite_master | 2 create the table sqlite_master | "
+        + "8 create the view sqlite_master | 18 make a table, an index, a view or a trigger | 20 read sqlite_master | "
+        + "23 change a table, an index, a view or a trigger | 27 build the index sqlite_master again | 31 call the function upper")]
+    [Arguments("create", "temp", "sqlite_master", "31 call the function upper")]
+    [Arguments("create", null, "sqlite_temp_master", "31 call the function upper")]
+    [Arguments("nothing", "main", "users", "")]
+    public async Task AList_AllowsWhatItNames_AndNothingElse(string action, string? database, string name, string acts)
+    {
+        allow.@this list = action == "nothing" ? new allow.nothing() : List(action);
+
+        var allowed = Enumerable.Range(0, 64).Select(code => new allow.act.@this(code, name, "upper", database)).Where(list.Allows);
+
+        await Assert.That(string.Join(" | ", allowed.Select(act => $"{act.Code} {act}"))).IsEqualTo(acts);
     }
 
     // what follows the first statement is read by SQLite: a second one is refused and neither has run, a comment is fine

@@ -681,6 +681,19 @@
         "health": "code good, three test rows missing",
         "notes": "Coder next, then tester."
       }
+    },
+    {
+      "id": "5d0b7f0e-3c0a-4b57-9d5e-6a1f2c84e913",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T22:09:13Z",
+      "timestamp_end": null,
+      "intent": "Run 1 round 5: guard the three refusals the codeanalyzer found unguarded, and every other.",
+      "before": {
+        "assumptions": "the code is right and only tests are missing, as the report says",
+        "risk": "another refusal nobody has listed"
+      },
+      "plan": ".bot/db-stage1/coder/v5/plan.md",
+      "actions": []
     }
   ]
 }
