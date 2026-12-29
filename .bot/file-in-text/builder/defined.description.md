@@ -1,0 +1,1 @@
+Ask whether a variable is there at all — it is set, is defined, was ever given, or the step itself calls it a variable — whatever it holds, and answer true or false; what a variable that is there holds, or has had put into it (nothing, empty), is a comparison, not this, and whether the thing it points to exists is variable.exists
