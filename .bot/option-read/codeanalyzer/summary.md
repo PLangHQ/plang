@@ -1,25 +1,25 @@
 # codeanalyzer, option-read
 
-**Version:** v1 (the one review of part 1, `d26355f4e..3bc7b6274`). Verdict: FAIL.
+**Version:** v2 (part 2, `3bc7b6274..2978ec510`). Verdict: FAIL, next: coder.
+v1 (part 1): FAIL on one missing test, fixed (decisions 37 to 41).
 
 ## What this is
-An option a step gave that can't be read now stops the step when the action reads it (`data.option<T>`). One whose variable is empty reads as the action's setting, else its default. A clause (`on.error`, `on.cache`, `on.timeout`) runs in a call of its own (`call.clause`).
+An option a step gave that can't be read stops the step when the action reads it (`data.option<T>`). An empty one reads as when the step names none: the action's setting, else its default.
 
 ## What was done
-Review only, no production code changed. Full findings: `v1/report.md`.
+Review only, no production change. Findings, and the hash each run was on: `v2/report.md`.
 
-- **F1, blocking:** no test walks the build over options naming variables nothing has set. With `Given()` reverted, `variable.set` `Default` and `file.read` `Type` throw out of the build walk and the sweep stays green. The coder adds that test.
-- **F2:** a plain `data<T>` answers the default with a setting's error on it.
-- **F3 (for part 2):** an empty option's `Peek()` is null where `Value()` finds the setting (`channel.set`, `on.cache` `Key`).
-- F4 small, F5 older smells in touched files.
-- Bench on planghost: branch equals base.
-
-Next: the architect rules on each finding.
+- **F1:** `permission.give` `Expires` empty, with a saved setting: a run-only permission with an end; `Always` with an end accepted.
+- **F2:** an empty `Actor`, `Template`, `Signature`, `Verbs` or `Expires` with no setting is refused (`ValueRequired`).
+- **F3:** `terminal.start`'s empty `Input` is not its setting.
+- **F4:** a permission question is asked before some options that then stop the step. The architect weighs it.
+- **F5, F6:** the timer test passes for the wrong reason; test 11 can't see `llm.query`'s change; `permission.give`'s `Always.Given()` is unreachable.
+- Bench adds nothing; the 12 plang tests pass.
 
 ## Code example
-The pattern F2 and F3 are about, one question with two answers:
+The root of F1 and F2, "was it given" asked apart from "does it hold something":
 
 ```csharp
-if (await Read(await Context.Setting.Get(action, Name)) is { IsNull: false } setting) return setting;
-// F2, suggested: if (!Success) return null;
+private async Task<bool> HasEnd() => … !(await Expires.Held()).IsNull;   // never asks the setting
+… me.Sign(given, View.Store, Expires, …)                                 // reads Value(), which does
 ```

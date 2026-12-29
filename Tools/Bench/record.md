@@ -70,6 +70,7 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-29 | option-read | 71ffec8a5 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read part2) | 2.78 | 0.07 ms, 39 KB | 10.06 ms, 2186 KB | 0.66 ms, 208 KB | 15.48 ms, 3642 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read | 3bc7b6274 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 1.36 | 0.07 ms, 39 KB | 10.02 ms, 2187 KB | 0.66 ms, 210 KB | 15.35 ms, 3635 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read | 3bc7b6274 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 2.36 | 0.07 ms, 39 KB | 9.80 ms, 2192 KB | 0.66 ms, 210 KB | 15.57 ms, 3633 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | option-read base | d26355f4e (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, option-read review) | 1.68 | 0.07 ms, 39 KB | 9.97 ms, 2195 KB | 0.65 ms, 210 KB | 15.22 ms, 3645 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |

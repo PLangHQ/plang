@@ -458,6 +458,32 @@
         "health": "no open finding",
         "notes": "semgrep not run"
       }
+    },
+    {
+      "id": "5d2e8a47-1c6b-4f39-9a80-3e7b4c1f6d25",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T12:40:00Z",
+      "timestamp_end": "2026-12-29T13:20:00Z",
+      "intent": "Review part 2 of option-read, 3bc7b6274..2978ec510.",
+      "before": { "assumptions": "v1's findings are fixed in this diff", "risk": "every action's option reads changed" },
+      "plan": ".bot/option-read/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/View.cs", "PLang/app/data/this.cs", "PLang/app/module"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and temporary mutations, all reverted"
+        },
+        {
+          "paths": [".bot/option-read/codeanalyzer/v2/report.md", ".bot/option-read/codeanalyzer/v2/verdict.json", "Tools/Bench/record.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "report, verdict, one bench row"
+        }
+      ],
+      "after": { "status": "FAIL, next coder", "health": "12/12 plang; bench adds nothing", "notes": "see v2/report.md" }
     }
   ]
 }
