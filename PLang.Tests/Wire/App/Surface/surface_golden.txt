@@ -2766,6 +2766,7 @@ class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.i
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   override Variable : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> { get; }
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
+  protected override Write(app.goal.step.action.formal.Writer writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Alias : System.Collections.Generic.IReadOnlyList<System.String> { get; }
   static Create(System.Object raw, app.type.this type) : app.type.item.text.this
