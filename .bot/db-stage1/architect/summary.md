@@ -65,6 +65,12 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 52 | The app store's `setup` table, `IsExecuted`, `Record`, `IsTolerableError` and `context.Setup` go | the architect |
 | 53 | SQLite's authorizer is run from C# before anything is built on it | the architect |
 | 54 | A setup step that has only moved is no change, and gives no warning | the architect, from 44 |
+| 55 | `create data source` names the goal that makes its tables, and all of them are in `Setup`. The goal has any name and lies anywhere | Ingi, 2026-12-29: "we can define the goal that creates all the tables and columns and such", "we can call the other goals whatever we like" |
+| 56 | Each step in `Setup` runs once in the whole life of the app, however often it restarts, whatever kind of step it is. What should run at every start is in `Start` | Ingi, 2026-12-29: "one execution in the lifetime of the application itself" |
+| 57 | A data source's setup goal runs at the database's first write, the same with a variable in the name or without | Ingi, 2026-12-29: "Maybe it's not good to have separate logic, so maybe it should be created on first use"; the architect |
+| 58 | That a setup step has run is kept where it did its work: a db step in its database, any other in the system database | the architect |
+| 59 | A step that fails in `Setup`: what ran before it stays, and the next start goes on from it. In a data source's setup goal nothing of that run is saved | the architect |
+| 60 | `create`, `alter` and `drop` run only in `Setup` and while a database is being set up. The folder `/setup/` says nothing any more, apart from `/setup/Setup.goal` | the architect, from 55 |
 
 ## Replaced
 
@@ -81,7 +87,11 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | One action, `db.source`, for both create and set | 40 | |
 | Each database is a `[Code]` provider on the actions, as `http` has | 49 | the data source finds it by its kind |
 | "A change is always a new step at the end" | 44 | anywhere in the file |
-| Setup files found by their first step, wherever they lie | 46 | they lie in `/setup/` |
+| A setup file for each data source, with `create data source` as its first step (46, 47) | 55 | the step in `Setup` names the goal; that the main one is `/Setup.goal` or `/setup/Setup.goal`, never both, holds |
+| `create data source` writes its row at each start (41) | 56 | once, as every step in `Setup` |
+| Each database remembers all its setup steps, and the app store's `setup` table, `IsExecuted` and `Record` go (44, 52) | 58 | the table stays for the steps that aren't db steps; `IsTolerableError` and `context.Setup` go |
+| "Nothing of that run is saved" for `Setup` too | 59 | only for a data source's setup goal |
+| "A setup file whose name has a variable" (43, 50) | 55 | the setup goal of a data source with a variable in its name; the rules hold |
 
 ## Open
 
