@@ -686,14 +686,30 @@
       "id": "5d0b7f0e-3c0a-4b57-9d5e-6a1f2c84e913",
       "bot": "coder",
       "timestamp_start": "2026-12-29T22:09:13Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-29T22:13:09Z",
       "intent": "Run 1 round 5: guard the three refusals the codeanalyzer found unguarded, and every other.",
       "before": {
         "assumptions": "the code is right and only tests are missing, as the report says",
         "risk": "another refusal nobody has listed"
       },
       "plan": ".bot/db-stage1/coder/v5/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The report's three rows, and one test that asks each list about every code, since the gap had come back statement by statement. Seen red with the three broken; no production line changed."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "good",
+        "notes": "Gate on f48bd6aa9: C# 146 red, none new by name; plang 0 fail."
+      }
     }
   ]
 }

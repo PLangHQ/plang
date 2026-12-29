@@ -1,6 +1,26 @@
 # db-stage1 — coder summary
 
-**Version:** v4 (run 1 of stage 1, `architect/plan/brief-run-1.md`, after the tester's round 1)
+**Version:** v5 (run 1 of stage 1, `architect/plan/brief-run-1.md`, after the codeanalyzer's v4)
+
+## Round 5: every refusal of a list
+
+The codeanalyzer broke three refusals with no red test: `create` making a trigger, `create` selecting (create-as-select),
+and the `sqlite_temp` half of `act.IsMain`, which only a read of no column reaches. **No production line changed.**
+
+- Its three rows are in `WhatAnActionIsNotFor_ItsListRefuses` (25 now).
+- Gaps in the lists came back twice, statement by statement, so `AList_AllowsWhatItNames_AndNothingElse` asks each list
+  about every code SQLite has (0 to 33) and those up to 63 it hasn't: what it allows is written out, and anything else a
+  list lets through is red. Main, temp and none said; a program's table and SQLite's own.
+
+```csharp
+[Arguments("select", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+```
+
+- Seen red with the three broken at once: the three rows, and the six of the new test they touch. Reverted.
+- `untouched` is `stream` (`TableTypeTests`).
+- When a list gets a new right in runs 2 and 3, its rows in that test change with it, on purpose.
+- That `select count(*)` counts a temporary table's rows still holds (security's finding 2): SQLite says no database for
+  the program's own table there either. For the events.
 
 ## Round 4: the tests the tester found missing
 
@@ -150,10 +170,10 @@ select's table overrides to read the rest first. No new member for others. Two t
   its `.pr` is the builder's.
 - `ACsvToo.test.goal` is built by the builder and passes.
 
-**The gate** (`./dev.sh full` on ce89c75da, `v4/gate-tests.md`): C# 12,160 tests, 146 red, all in Modules, none new by name:
+**The gate** (`./dev.sh full` on f48bd6aa9, `v5/gate-tests.md`): C# 12,175 tests, 146 red, all in Modules, none new by name:
 145 are the stubs of runs 2 and 3, one was red before this work
 (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 542 pass, 0 fail, 1 skipped, 25 stale (all in
-`test/plan/db/`, not built yet). Commits after ce89c75da touch only `.bot/`.
+`test/plan/db/`, not built yet). Commits after f48bd6aa9 touch only `.bot/`.
 
 New in v2: an `or` in an `or`, and one under an `and` in an `or`, on a plain list and on a table; an `or` over a program's
 structure; a write to a column; a secret in a table's row. The nested ones and the structure's were seen red with the old
@@ -168,6 +188,6 @@ New names: `sqlite`, `connection`, `connection.list`, `allow`, `act`, `nothing`,
 
 ## What's left
 
-- The tester looks at round 4's tests; then runs 2 and 3. Security's three findings (`../security/v3/result.md`) are run 2's
+- Codeanalyzer and the tester look at the tests of rounds 4 and 5; then runs 2 and 3. Security's three findings (`../security/v3/result.md`) are run 2's
   and the events'.
 - Nothing teaches the llm `!count` or `!column.list` for a table yet; the builder's to see when it builds that test.
