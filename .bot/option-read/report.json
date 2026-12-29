@@ -107,6 +107,32 @@
         "health": "nothing built or run",
         "notes": "both timestamps are approximate"
       }
+    },
+    {
+      "id": "5c2e9a7b-1d34-4f86-b0a2-7e9c4d1f8a36",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T00:10:00Z",
+      "timestamp_end": "2026-12-29T00:23:00Z",
+      "intent": "Build and run the plang tests of option-read part 1.",
+      "before": {
+        "assumptions": "the steps build as worded before the C# change; two tests red, five green",
+        "risk": "a step that builds wrong makes a test green for the wrong reason"
+      },
+      "plan": ".bot/option-read/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["test/plan/option-read", "Tools/Build/record.md"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "seven .pr committed, each read against its step; the timeout test's .pr is left out, its build is refused"
+        }
+      ],
+      "after": {
+        "status": "4 green, 3 red; the third red needs other words in one test",
+        "health": "no teaching and no C# touched",
+        "notes": "timestamps are approximate"
+      }
     }
   ]
 }
