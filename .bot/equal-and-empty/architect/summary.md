@@ -100,6 +100,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 52. **`assert %x% exists` asks whether the variable is there, as in an `if`.** A path's own truth is `assert %path%`. The first 20 goals: 17 right at the first answer, 131 of 134 steps, no claim changed but "is null" as decided. All of them (496 goals, 1,037 asserts) cost about $0.55 for the writer and 1.5 hours; the decider's price isn't known. **Ingi, 2026-12-29: "Yes, you can rebuild them all."**
 53. **An assert leaves a variable as an `if` with the same words leaves it.** `compare` first opened a copy, so a file just read stayed a file after the assert. Found by the builder on 14 rebuilt goals; the architect had read the code and missed it. No special case for a computed value: nothing in plang makes one.
 54. **The 57 goals that wrote an old assert in formal are moved to `assert.compare` in formal,** claim for claim. The ten old actions, their tests and their teaching go in one push when every goal is built.
+55. **`IsNullValue` on the core's `null` goes, if nobody calls it once the ten are gone** (Ingi, 2026-12-29, through plang-orchestrator: "If it's a question about deleting a method that nobody uses, yes, it can be deleted"). Only the old `isNull` and `isNotNull` call it today.
 
 ### Checked against each other
 
