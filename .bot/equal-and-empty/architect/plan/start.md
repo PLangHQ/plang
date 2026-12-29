@@ -45,7 +45,8 @@ A `%` inside a value never needs a `\`: `%name%` holding `50%` is put in as it i
 | `if %quantity% is empty`, holding 0 or false | yes | no |
 | `if %quantity%`, holding 0 | no | no, as today |
 | `if %x% is empty`, holding "", no value, an empty list or dict, a folder with nothing in it | yes; a folder that exists: no | yes |
-| `if %file% is empty`, a file of 0 bytes | a `.json` fails, others yes | yes, whatever its format |
+| `if %file% is empty`, a file of 0 bytes | a `.csv`: no; others yes | yes, whatever its format |
+| `if %prices% is empty`, a `.csv` with only its header line | no | yes |
 | `if %file% is empty`, `orders.json` holding `[]` | yes | yes |
 | `if %x% is null` | only for no value | the same as `is empty` |
 | `assert %x% is empty` | only for "" | the same as in an `if` |
@@ -142,7 +143,9 @@ public virtual ValueTask<bool> IsEmpty(context context) => new(false);
 | null | always |
 | text, tag, prose, sensitive | no characters |
 | list, dict | no rows, no entries |
-| binary, base64 | no bytes |
+| binary, base64, image | no bytes |
+| table | no rows, with or without headers |
+| code | no characters |
 | directory | nothing in it |
 | file, url | no bytes, else what its content answers |
 | everything else, number and bool among them | never |
