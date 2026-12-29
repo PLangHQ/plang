@@ -20,6 +20,15 @@ It was stopped in the morning ("Stop all work") and goes on after `equal-and-emp
 | 19 | An action's notes are kept once, as its options are. Today two apps asking at once can each make one, and the one that read its own then gets the other's, unread: none of the action's options is asked about in that build. Older than the branch, but in a file it touches, and it turned a test red now and then | the architect, 2026-12-29, by reading, from the coder's count of a flaky test |
 | 20 | An option typed `clr` is shown like any other. No action in plang has one, and a hidden one couldn't be written by any step: it was refused as an option the action doesn't have | the architect, 2026-12-29, on the review's finding 1; the plan's "What goes" already said it |
 | 21 | The module's action makes its handler from the `Class` it holds, not by searching its module for its own name | the codeanalyzer's finding 4, 2026-12-29 |
+| 22 | Two tests that found an option's C# member through the option read it off the action's class instead. What they ask is unchanged | the coder's question, the architect's yes, 2026-12-29 |
+
+### The gate, on 0cde3bb75
+
+C# 12,071: 2 red, the known one (`ATeachingFileThatCantBeRead_…`, tests run as root) and the one decision 22 answers. Plang 562: 561 pass, 1 skipped. Live llm 13 of 13. After it only two test files and `.bot/`.
+
+### Checked against each other before the merge
+
+1 to 22 hold together, with 3, 6, 7 and 14 replaced as the table says. 20 is the plan's "What goes"; 21 is 10's fourth owner, down to how the handler is made. Left for later, in the backlog: `Fingerprint`'s one reflection (8), and the other reflection in production.
 
 ### Replaced decisions
 
