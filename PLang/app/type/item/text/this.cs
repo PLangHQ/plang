@@ -148,9 +148,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
 
     // The template rendered: one pass in order — each literal written as it is, each variable written
-    // in place through its value's own door (its Output into a text writer: a wire materializes to
-    // bare content, a container renders its json text, a null prints nothing). A variable whose read
-    // fails stops the render with that read's error; one that isn't there is an error at the reference.
+    // in place through its value's own door (opened as write out opens it, so a file is its content, then its
+    // Output into a text writer: a wire materializes to bare content, a container renders its json text, a null
+    // prints nothing). A variable whose value can't be read stops the render with that read's error; one that
+    // isn't there is an error at the reference.
     // One a secret is written into is a secret: the writer answers what it wrote. The \ right before a % are taken away
     // here and nowhere else: \\ is written as one, and the % after an odd one is a plain percent.
     private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Rendered(global::app.actor.context.@this context)
@@ -187,7 +188,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             if (outer.Contains(value))
                 throw new global::app.error.AppException($"variable resolve cycle: {variable.Text} holds a template that renders {variable.Text}", "VarResolveCycle", 400);
             rendering.Value = outer.Add(value);
-            try { await bound.Output(w); }
+            try
+            {
+                if (await value.Open(context) is { } unopened) throw new global::app.error.AppException(unopened);
+                await bound.Output(w);
+            }
             finally { rendering.Value = outer; }
             at = pos - 1;
         }
