@@ -1834,6 +1834,7 @@ class app.type.item.kind.json.setting.this : app.type.item.setting.this
 class app.type.item.kind.json.source : app.type.item.source
   ctor(System.Object raw, app.type.this type, app.type.item.kind.json.this json, app.type.item.path.this origin = …, System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> variable = …, System.Boolean built = …)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
+  override Exists(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.bool.this>>
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   override Rank : System.Int32 { get; }
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
