@@ -1,0 +1,5 @@
+/ "soon" is no length of time: the step's own `on error` takes it, and nothing is written out.
+Start
+- set %wait% = "soon"
+- write out "made-up words", timeout after %wait%, on error set %key% = %!error.key%
+- assert %key% equals "DurationParseFailed"

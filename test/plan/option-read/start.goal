@@ -1,0 +1,17 @@
+/ option-read: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/option-read/architect/plan/start.md.
+Start
+/ a step naming a variable a later goal sets builds
+- call /plan/option-read/module/goal/call/AVariableALaterGoalSetsBuilds
+/ an option that isn't there stops the step
+- call /plan/option-read/module/timer/start/ANameThatIsntThereStops
+/ one that is there and holds nothing is as none named
+- call /plan/option-read/module/timer/start/AnEmptyNameIsDefault
+/ one that is there is used
+- call /plan/option-read/module/timer/start/ANameThatIsThereIsUsed
+/ asking whether it is there, or giving it a default, stops nothing
+- call /plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing
+/ an `on error` that can't be read leaves the step's own error
+- call /plan/option-read/module/on/error/AStatusThatCantBeReadKeepsTheError
+/ a timeout that can't be read is taken by the step's own `on error`
+- call /plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError

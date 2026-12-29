@@ -1,0 +1,8 @@
+/ The timer is there and holds nothing: it is "default", as when the step names none. A stop that finds no timer says the
+/ name of the last one started.
+Start
+- set %user% = {"name": "Ann", "timer": null}
+- start timer %user.timer%
+- stop timer
+- stop timer, on error set %message% = %!error.message%
+- assert %message% contains "'default'"
