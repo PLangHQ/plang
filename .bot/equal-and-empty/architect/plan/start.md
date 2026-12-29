@@ -189,8 +189,8 @@ One test at least for each action that can run without a screen or the network, 
 | window | open, navigate, call, post, screenshot, reload, close |
 | browser | start, send, stop |
 
-- **http** goes against a server on this machine, never one on the net. What a plang test can start for it is settled first.
-- **screen, window, browser:** first see what their C# tests stand on. This container has a virtual screen (Xvfb) and no Chromium outside plang's own. An action that can't run here is written down as such, not given a test that proves nothing.
+- **http** goes against a server on this machine, never one on the net: a small script beside the tests, started with the terminal module (decision 42).
+- **screen:** open, send, draw and close. **Not tested here:** `screen.listen`, window and browser (decision 43).
 - `test/module/http` has two files that don't run; they are made to run or go.
 - A bug found on the way goes in the backlog, unless this branch caused it.
 

@@ -85,6 +85,12 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 40. **A choice is its name.** Two of the same set with the same name are equal, and its hash is the name's, whatever case. Today it asks the C# value behind it, and two of the same operator aren't equal, since that class has no `Equals` (the test designer's find).
 41. **The simple way holds: 39 stands and 31 is gone.** Of 150 extensions only a `.pr` of 0 bytes fails, and that is right: a broken program says so. While 38 is open, `.html` and an image of 0 bytes, which answer yes today, have no row and would answer no.
 
+**Part 3, from what the test designer found by reading** (2026-12-29; the rows are in the test designer's `v2/part3.md`):
+
+42. **http is answered by a small script beside the tests,** which the test starts with the terminal module, as a developer would. No server is added to plang or to its test runner: that would be runtime code for tests. One test is tried first; if a script can't be used, http stays with its C# tests and that is written down.
+43. **Not tested here, and written down so:** `screen.listen` (it reads plang's own input), all of window, and all of browser: plang's goals name a Chromium that isn't in this container. That goes to the backlog.
+44. **`module.add` gets a DLL of its own with one action,** made in the test fixtures.
+
 ### Checked against each other
 
 Read together on 2026-12-29: 1, 11, 20, 22, 23, 25 and 26 hold at once: one rule for what a `\` before a `%` means, and each value reads its own. 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
