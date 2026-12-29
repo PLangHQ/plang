@@ -62,6 +62,26 @@ The words of the first two are mine. What a developer says for "cache every requ
 3. **Report the cause to me before changing anything.** If it's in C#, the coder fixes it; if it's in the teaching, the builder. No matching on a step's text.
 4. **Done when** each wording builds right at the first answer in 10 of 10, and no wording that was right before is worse.
 
+**Measured, and the cause** (plang-builder, 159cbf18b, `.bot/cleanup/builder/part2.md`). The `set` alone is right 10 of 10. In `if %ready%` it's right 4, 8 and 10 of 10 (plus one, minus one, plus a variable), in `if %ready% exists` 0 of 10, and no wrong first answer was saved by a retry. The writer can only use the actions the decider lists, and `math.add` isn't listed:
+
+- Stage 1 asks which one module does the step's main work, and stage 2 asks only the top two of the answer (`pick/list`, `Asked`). A module a certain common action has already answered (`condition` by `condition.if`) still takes one of the two places.
+- On the retry the writer writes `math.add(…); variable.set(…)`, which is right, and it's refused: an action the decider didn't list is asked about in the main work and in a recovery, but refused unasked in a condition's body (`Agree`). `build-checks` left the body out only because the question's words weren't measured for one.
+- `cache every http request …` is the same rule from the other side: `on.cache` is certain, that settles `on`, and `on.event` is never offered.
+
+**What changes:**
+
+| What | Who |
+|---|---|
+| A settled module takes none of stage 2's places: the two are the first two of the modules still open. The step's own main module is asked as today; another needs 0.1 or more of its own, and 0.2 or more of what the settled ones leave (`Part`). In the decider's fixture (78 steps) that asks two more questions | coder |
+| An action in a condition's body the decider didn't list is asked about, as one in the main work is: a place of its own (`Place.Body`), standing on 0.9. One held by an option's call or an event stays refused | coder |
+| That question's words, in `confirm.template` | builder, measured |
+| `on.cache` and `on.timeout` in `decider.json`: they're about the step's own work. A step that says it of other actions (every request, each read) binds an event, so it's a no | builder, measured |
+| `variable.set`'s note "`set %x% = …` is one variable.set" against math's own example; the `variable` module's description says nothing of `exists` | builder |
+
+`math.add` doesn't become a common action: that asks more of every step in every program, and helps only math. The rule above helps any module in an `if`.
+
+**The bar:** in `if %x%`, right at the first answer 10 of 10. In `if %x% exists`, right after the retry 10 of 10, since the decider gives math 0.01 there. If the retry doesn't get there, the refusal's words come next: today it says "expected ," where it should say that a calculation is an action of its own.
+
 ## Part 3: code nobody calls (coder)
 
 Checked against a7c3f11fd: production calls none of these.
@@ -146,3 +166,6 @@ Each stays in `.bot/architect/backlog.md`.
 5. Part 2 is measured, and its cause reported, before anything is changed.
 6. All of part 3's second table goes from the locked surface. (Ingi, 2026-12-29, through plang-orchestrator: "1", all of them, of "may the public members nobody calls be removed from the core?") The surface golden is re-pinned with this decision, and only these names leave it.
 7. `Data.Parent` had readers after all, inside `Data`: four that make a new Data over the same value handed it on, for its path alone. They hand the path on instead. A copy under a name (`Copy(name)`) is a slot of its own, and its path is its name; every other copy keeps its path. (plang-coder found it; the architect's search had missed it.)
+8. A module that a certain common action has settled takes none of stage 2's two places. (The builder's cause; the bars from the architect's count over the decider's fixture.)
+9. An unlisted action in a condition's body is asked about, not refused. This replaces `build-checks`' "a body is refused as today", which waited for measured words. One held by an option's call or an event is still refused.
+10. `on.cache` and `on.timeout` are yes only for the step's own work.
