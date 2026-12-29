@@ -255,8 +255,8 @@
         }
       ],
       "after": {
-        "status": "part 1 pushed, waiting for the architect's read",
-        "health": "C# sweep 11,516, 1 red (the baseline's); plang tests not run on this version",
+        "status": "part 1 done, the gate passed on ec643b64e",
+        "health": "C# 11,516, 1 red (the baseline's); plang 492, 491 pass, 1 skipped",
         "notes": "a run saved inside a recovery's own action can't be resumed, as before the branch"
       }
     },

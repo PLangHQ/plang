@@ -1,6 +1,19 @@
 # option-read, part 1: result
 
-`./dev.sh full` waits for the builder (test 21) and the architect's word.
+**The gate:** `./dev.sh full`, once, on ec643b64e, a clean tree.
+
+| Suite | Total | Red |
+|---|---|---|
+| Modules | 6861 | 1 |
+| Types | 1112 | 0 |
+| Wire | 701 | 0 |
+| Data | 987 | 0 |
+| Generator | 205 | 0 |
+| Runtime | 1650 | 0 |
+| C# in all | 11,516 | 1 |
+| plang | 492 | 0 (491 pass, 1 skipped, 0 stale) |
+
+The one red is the baseline's: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil` (the container runs as root). Skipped: `/app/type/duration/DurationPartsAndCompare`. All 9 plang tests of the plan pass.
 
 ## What changed
 
@@ -83,7 +96,7 @@ Red before the change: 2 (first case), 4, 7, 12, 15. Row 13's first test was red
 | 23 | a retry runs in the clause's call |
 | 24 | `call.action` in place of `call.clause`: the rest of the step runs twice (a mutation, reverted) |
 | 25 | never: it passes before and after |
-| 21 | not run: its goal is written, not built |
+| 21 | not seen red by the coder: built and passing at ec643b64e |
 
 **Row 24 is not as the plan says.** A run saved inside a recovery's own action can't be resumed: the action isn't in its step's code, so its frame saves index -1, and the resume refuses it ("the saved action -1 is past the end of step 1", `ActionNotFound`). It was so before the clause had a call: seen with the clause's call not yet built, and neither `goal/step/action/this.cs:32` nor `call/action/this.cs` is changed here. The C# test saves a run in a goal that stands straight under the clause's call.
 
