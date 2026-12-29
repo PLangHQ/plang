@@ -1,15 +1,11 @@
 namespace app.type.item;
 
 /// <summary>
-/// A born-with-bytes value — the undecoded source form (<c>string</c> for a
-/// text source, <c>byte[]</c> for a binary one) carrying its declared
-/// <c>{type, kind}</c> judgement (stamped by the channel boundary from mime, or
-/// by the wire reader). It IS the declared type, unparsed: <see cref="Mint"/>
-/// answers the declaration, <see cref="Peek"/> answers the raw form, and
-/// <see cref="Ready"/> parses through the reader registry for (type, kind) —
-/// the holding <c>Data</c> rebinds to the parsed answer, this source riding its
-/// prior chain. Verbatim passthrough (serialize-without-parse) reads
-/// <see cref="Raw"/> as long as no parse happened.
+/// A value not read yet: its raw form (<c>string</c> for characters, <c>byte[]</c> for bytes) and the type it is
+/// declared, by a channel from its mime or by whoever read it off the wire. Its <c>Type</c> is the declaration,
+/// <see cref="Peek"/> answers the raw form, and <see cref="Value"/> reads it through the reader of its type and kind:
+/// the <c>Data</c> that holds it keeps what it reads to, with this source in that value's history. Written while
+/// unread, it writes <see cref="Raw"/> as it is.
 /// </summary>
 public class source : @this
 {
@@ -107,7 +103,7 @@ public class source : @this
     /// <c>binary</c>/<c>bytes</c> raw STAYS bytes: peeking never sniffs "is this valid UTF-8?"
     /// (access-driven resolution; binary's face is its bytes — decode to text is the explicit <c>as
     /// text</c>). A structured declaration (table/xlsx, image/png) keeps its bytes — the parse stays
-    /// behind <see cref="Ready"/>.
+    /// behind <see cref="Value"/>.
     /// </summary>
     public override object? Peek()
     {
@@ -123,7 +119,7 @@ public class source : @this
     }
 
     /// <summary>Shared by reference — a source is immutable (its raw + declared
-    /// judgement are readonly; Ready parses into a NEW instance rather than
+    /// judgement are readonly; <see cref="Value"/> parses into a NEW instance rather than
     /// mutating). Sharing the instance is safe precisely because nothing mutates it.</summary>
     protected internal override @this Clone() => this;
 

@@ -4,8 +4,9 @@ using Filed = app.type.item.path.@this;
 namespace PLang.Tests.App.Modules.builder;
 
 /// <summary>Every built goal under <c>os/</c> and <c>test/</c>, walked as a build walks a goal it has steps to build in:
-/// the steps that keep their code are checked against what the steps above leave. None is refused (schema 220). No key,
-/// no network, and it writes nothing. A goal whose <c>.pr</c> is older than its <c>.goal</c> can be red until it is built.</summary>
+/// its saved code holds against today's catalogue (no action or option it names is gone), and the steps that keep their
+/// code are checked against what the steps above leave. None is refused. No key, no network, and it writes nothing. A goal
+/// whose <c>.pr</c> is older than its <c>.goal</c> can be red until it is built.</summary>
 public class BuiltGoalWalkTests
 {
     // the top folders whose built files aren't the runtime's and the tests': what's held for them or by them
@@ -66,6 +67,8 @@ public class BuiltGoalWalkTests
                     continue;
                 }
                 read++;
+                // asked before the walk, which reads the steps anew: its saved code against today's catalogue, its sub-goals' too
+                if (await top.Invalid(context) is { } invalid) refused.Add($"{name} {top.Name}: {invalid.Message}");
 
                 var all = new Queue<Built>([top]);
                 while (all.TryDequeue(out var goal))

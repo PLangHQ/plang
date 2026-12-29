@@ -338,18 +338,16 @@ public partial class @this
     }
 
     /// <summary>
-    /// Applies a declared type judgement to this Data's instance after
-    /// construction — the build pipeline's stamping seam (the schema overrides
-    /// an LLM-emitted shape; a kind hook refines an authored literal). Same
-    /// rules as the entry lift's judgement fold (<see cref="type.Judge"/>).
+    /// Makes what this Data holds into <paramref name="type"/>, by the type's own birth door
+    /// (<see cref="type.Make(object?, actor.context.@this, item.path.@this?)"/>): what settles into a typed slot is that type's
+    /// (<see cref="Settle"/>). A type that says nothing of its value (null, or a polymorphic one) leaves it as it is.
     /// </summary>
     internal void Declare(type type, global::app.actor.context.@this? ctx = null)
     {
         if (type is not { IsNull: false } || type.Polymorphic) return;
-        // The after-the-fact stamp routes through the SAME door as the ctor: the type
-        // builds from the current (already-built) value — a value already of the type
-        // holds (re-kind if needed), a different built type re-types, a %ref%/variable
-        // leaf is left for its own resolution. No Build/Judge context fork.
+        // The same door as the constructor's: the type makes itself from the value held — a value already of the type
+        // stays (re-kinded if needed), one of another type is re-typed, a %ref%/variable leaf is left for its own
+        // resolution.
         // A program-structure Data (an action's param, read context-free) carries no context of
         // its own — the ASK supplies it (the build normalization is the ask). Context travels with
         // the ask: prefer the Data's own, else the caller's.
