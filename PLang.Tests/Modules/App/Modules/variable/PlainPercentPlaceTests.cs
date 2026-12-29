@@ -37,6 +37,70 @@ public class PlainPercentPlaceTests : NeverSetFixture
         await Assert.That(await Held("y")).IsEqualTo(filled);
     }
 
+    // ---- a file read with its variables filled in, written out as it is ----
+
+    [Test]
+    [Arguments("t.txt", @"Hi %name%, 100\% \\%name%", @"Hi Anna, 100% \Anna")]
+    [Arguments("t.txt", @"100\% C:\\%", @"100% C:\%")]
+    [Arguments("t.txt", @"a\b 5", @"a\b 5")]
+    [Arguments("t.json", @"{ ""k"": ""%name%"" }", @"{""k"":""Anna""}")]
+    [Arguments("t.json", @"{ ""k"": 1 }", @"{ ""k"": 1 }")]
+    [Arguments("t.md", "# %name%", "# Anna")]    [Arguments("t.xml", "<a>%name%</a>", "<a>Anna</a>")]
+    public async Task ATemplateFile_WrittenOutOrSaved_IsItsTextFilledIn(string name, string content, string filled)
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, name), content);
+        Listen();
+
+        var result = await Run("variable.set(Name=%name%, Value=\"Anna\")",
+            $"file.read(Path=\"{name}\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)",
+            "output.write(Data=%x%)", "file.save(Path=\"other.txt\", Value=%x%)", "file.save(Path=\"other.txt\", Value=%x%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(Output.TrimEnd()).IsEqualTo(filled);
+        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(Dir, "other.txt")).TrimEnd()).IsEqualTo(filled);
+    }
+
+    [Test]
+    public async Task ATemplateFile_NamingWhatIsNotSet_StopsTheWrite()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "t.txt"), "Hi %missing%");
+        Listen();
+
+        var result = await Run("file.read(Path=\"t.txt\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)", "output.write(Data=%x%)");
+
+        await Assert.That(result.Error!.Message).Contains("%missing%");
+    }
+
+    // bytes that are no text hold nothing to fill in, whatever their characters
+    [Test]
+    public async Task ATemplateFileOfBytes_StaysItsBytes()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(@"PK %name% \%");
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(Dir, "t.zip"), bytes);
+
+        var result = await Run("variable.set(Name=%name%, Value=\"Anna\")",
+            "file.read(Path=\"t.zip\", Template=\"plang\"); variable.set(Name=%x%, Value=%!data%)", "file.save(Path=\"other.zip\", Value=%x%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Dir, "other.zip"))).IsEquivalentTo(bytes);
+    }
+
+    // a dump shows where the file is, and reads nothing
+    [Test]
+    public async Task ATemplateFile_InADump_IsNotRead()
+    {
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Dir, "t.txt"), "Hi %name%");
+        var file = new global::app.type.item.file.@this(global::app.type.item.path.@this.Resolve("t.txt", Ctx), Ctx,
+            new global::app.type.item.template.kind.plang.@this());
+        var writer = new global::app.type.item.text.Writer((await Ctx.Setting.Get<global::app.setting.@this>()).Culture,
+            global::app.View.Debug, Ctx);
+
+        await file.Output(writer);
+
+        await Assert.That(file.IsLoaded).IsFalse();
+        await Assert.That(writer.Answer(App.type.list["text"]).ToString()!).Contains("t.txt");
+    }
+
     // the step gives the text in two pieces, the answer in one: what is judged is what stands between the variables
     [Test]
     public async Task AnAnswersText_IsCutWhereItsVariableStands()
