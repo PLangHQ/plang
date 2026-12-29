@@ -21,8 +21,8 @@ the permission gate's event tests (run as guards, unchanged). `%text.grep("x").c
 
 ## Plang (`test/plan/cleanup/`)
 
-Written, unbuilt: counting as the body of an `if`, grep's count. **Waiting:** tests 1–3 (cache on every read,
-unbound, timeout on every sleep) need plang-builder's wordings.
+All five written, unbuilt. Tests 1–3 use the plan's "before each …" shape; no wording builds reliably yet
+(plang-builder's counts: read 7/10, http 9/10 and 0/10; the sleep one not counted yet).
 
 ```
 on.event(Event=%!app.module.file.read.on.start%, When=before, Action=on.cache(Duration="10m"))   // both sides

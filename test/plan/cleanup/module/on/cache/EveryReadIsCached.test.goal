@@ -1,0 +1,10 @@
+/ a cache bound on every read: the second read is the first's answer, though the file changed
+EveryReadIsCached
+- save 'cached-every-read.txt' with content 'first'
+- before each file.read, cache for 10 minutes
+- read 'cached-every-read.txt', write to %first%
+- assert %first% equals "first"
+- save 'cached-every-read.txt' with content 'changed'
+- read 'cached-every-read.txt', write to %second%
+- assert %second% equals "first"
+- delete file 'cached-every-read.txt'
