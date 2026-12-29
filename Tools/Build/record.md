@@ -766,3 +766,5 @@ of one goal are 5 rows.
 | 2026-12-28 | read-signature | b221ad15d | AChangedFile_NamesNobody back to 'is null', .goal and .pr taken from d11e64591 (not rebuilt); 3 of 3 pass | 0 | 0 | 0 | 0 | nothing built |
 | 2026-12-28 | own-names | 94fccfb98 | test/plan/own-names (4 goals and start), built before the code | 31 | 0 | 0 | 0 | as worded, first answers |
 | 2026-12-28 | own-names | ca4e93198 | APlangNameIsNotWritten rebuilt: the path goes into a text before contains; 4 of 4 pass | 12 | 0 | 0 | 0 | as worded, first answer |
+| 2026-12-29 | equal-and-empty | 7b16160a3 | 5 one-step probe goals with a \% or \\% (S2–S5 x10, S1 x1), a measurement before the code | 41 | 2 | 2 | 0 | first answers: 38 of 40 wrote the backslashes as the step has them; 2 of 40 doubled them (the single-quoted step), refused by the check, the retry copied them. Only S4 (C:\\%name%) builds today: the other 31 builds fail in C# on JsonException, since \% is no json escape (S1 before the writer is asked) |
+| 2026-12-29 | equal-and-empty | 7b16160a3 | probe Replay (sends S1's writer prompt as it would be sent; its 10 answers are not builds) | 5 | 0 | 0 | 0 | as worded, first answer |
