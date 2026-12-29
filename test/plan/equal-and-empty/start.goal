@@ -26,6 +26,8 @@ Part2A
 - call /plan/equal-and-empty/module/condition/if/NothingInItIsEmpty
 / a folder with nothing in it is empty, one with a file isn't
 - call /plan/equal-and-empty/app/type/directory/AnEmptyFolder
+/ a .csv with only its header line is empty, one with a row isn't
+- call /plan/equal-and-empty/app/type/table/ACsvWithOnlyItsHeader
 / a .json of 0 bytes is empty, and so is one that holds []
 - call /plan/equal-and-empty/app/type/file/AnEmptyJson
 / "is null" says the same as "is empty"
