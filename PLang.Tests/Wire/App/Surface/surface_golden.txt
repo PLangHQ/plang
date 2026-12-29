@@ -4005,52 +4005,6 @@ action assert.compare
   Right : item
   Message : text
 
-action assert.contains
-  Value : item
-  Container : item
-  Message : text
-
-action assert.equals
-  Expected : item
-  Actual : item
-  Message : text
-
-action assert.greaterThan
-  A : item
-  B : item
-  Message : text
-
-action assert.isFalse
-  Value : item
-  Message : text
-
-action assert.isNotNull
-  Value : item
-  Message : text
-
-action assert.isNull
-  Value : item
-  Message : text
-
-action assert.isTrue
-  Value : item
-  Message : text
-
-action assert.lessThan
-  A : item
-  B : item
-  Message : text
-
-action assert.notContains
-  Value : item
-  Container : item
-  Message : text
-
-action assert.notEquals
-  Expected : item
-  Actual : item
-  Message : text
-
 action browser.send
   Data : input required
   Browser : browser required
