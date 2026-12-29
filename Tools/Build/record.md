@@ -1014,3 +1014,12 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/_isolation/AIsolationPollute.fixture.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/_isolation/BIsolationProbe.fixture.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/tag/TestTagAccumulatesUserTagsOnRun.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/render/RenderTakesNamedArguments.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/renderfile/RenderFile.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/renderinclude/RenderInclude.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/renderinline/RenderInline.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/basic/Variables.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/contextvars/advanced/ContextVars2.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/indexing/VariableIndexing.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/op/VariableOps.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/set/AddATextToAText.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
