@@ -166,17 +166,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "CannotRemoveDefault"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -192,6 +185,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "CannotRemoveDefault"
             }
           ]
         }
@@ -230,12 +238,6 @@
                   "value": "signing"
                 }
               ]
-            }
-          ],
-          "warning": [
-            {
-              "key": "Unsure",
-              "message": "step 0 uses code.remove, which the decider was not sure of (0.98)"
             }
           ]
         }

@@ -1112,3 +1112,27 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/system/IdentityIsNoneLocally.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 36bf410e3 | assert rebuild test/channel/goal/EachWriteSeesItsOwnMessage.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 36bf410e3 | assert rebuild test/channel/goal/ParallelWritesSeeTheirOwn.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/AGoalWrittenInTheStepNeedsNoList.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/AListedFolderHoldsItsGoals.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/AListedNameRuns.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/ANameOffTheListStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/ANameWithNoListStops.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/EachNameInALoopHasToBeListed.test.goal | 18 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AFractionIsNoInt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/ALargeDecimalKeepsEveryDigit.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsADecimal.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AStandardAskedForIsTheOneWritten.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AVariablesNumberBecomesDecimal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AWholeNumberCanBeDecimal.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/DecimalsAddExactly.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal | 28 | 1 | 0 | 1 | left out, old .pr kept: [19] "add "apple" to %cart%": list.add became variable.set "%cart%apple" (adding to a text); the test fails |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 1 | 0 | 1 | left out, old .pr kept: [5] "read 'bare'": file.list became file.read (the known split of 10 probes: file.list 6, file.read 4) |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/file/AnEmptyJson.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/path/APathEqualsItsPlace.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/module/code/LoadedCodeBringsItsProvider.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/module/code/ProvidersAreListedByName.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/module/code/TheDefaultProviderIsTheOneSet.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
