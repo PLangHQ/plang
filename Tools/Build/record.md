@@ -1233,3 +1233,19 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/variable/set/DefaultThenAsk.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/option-read/module/goal/call/AParallelThatCantBeReadStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/option-read/module/goal/call/AVariableALaterGoalSetsBuilds.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/base64/Base64ComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/bool/ABoolComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/date/ADateComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/datetime/ADatetimeComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/duration/ADurationComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/guid/AGuidComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/list/AListComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/number/ADecimalComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/number/AWholeNumberComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/signature/ASignatureComesBack.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/size/ASizeComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/text/TextComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/time/ATimeComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/module/file/save/AReadTextFileIsKept.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal | 28 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
