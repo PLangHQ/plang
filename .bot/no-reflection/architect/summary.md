@@ -2,6 +2,31 @@
 
 The plan is `plan/start.md`.
 
+## 2026-12-29, evening: it goes on, with the plan written again
+
+It was stopped in the morning ("Stop all work") and goes on after `equal-and-empty` and `file-in-text`. What Ingi and the architect settled in between is in the plan now, and so are the codeanalyzer's numbers: 93 of the 101 KB a root request spends on options is .NET's answer to whether each has a `?`.
+
+| # | Decision | From |
+|---|---|---|
+| 10 | The structure, six owners: the class says its options, an option says what it is, the list only holds and finds, the module's action asks its class at the first need, the step's action holds what the step wrote, the module finds an action | listed for Ingi, 2026-12-29, after "is this following the correct structure? … OBP"; he went on to its two open points |
+| 11 | The member answers a `property.list`, and reaches the type list through its own `Context`; nothing is handed to it | the architect, from Ingi's question, 2026-12-29 |
+| 12 | `property` gets `Records` | Ingi, 2026-12-29: "Yes, on the records, I'm okay with this" |
+| 13 | No new constructor on `property`, and a type doesn't wait for its own ask: it would save about 1 KB of 101 | the architect, 2026-12-29, from the numbers |
+| 14 | Whoever makes a step's action gives it an empty list of its own (`Program`, the composed action's constructor), and a test walks every action for it | the architect, by reading, 2026-12-29 |
+| 15 | `file-in-text`'s plang tests move into the concept tree here, first and alone | the architect, 2026-12-29: missed before that branch's gate |
+
+### Replaced decisions
+
+| Replaced | By | What changed |
+|---|---|---|
+| 3: a type is looked up when somebody asks for it | 13 | it's looked up when the list is made, as before the branch |
+| 6: a constructor from a name, a class and the type list | 13 | none; the rows are written with `init`. Ingi was told not to answer that question |
+| 7: waits for Ingi | 12 | his yes |
+
+### Checked against each other
+
+1, 2, 4, 5, 8 and 9 hold with 10 to 15. 2 (the first ask) is 10's fourth owner. 5 and 8 are untouched: `Fingerprint` changed in `option-read`, but it reads the seed's value the same way.
+
 ## 2026-12-29: planned
 
 It came from the codeanalyzer's measurement of `allow-list`: one new option on `goal.call` costs every root app about 18 KB. Ingi asked why, and then "Using reflection???".
@@ -10,10 +35,10 @@ It came from the codeanalyzer's measurement of `allow-list`: one new option on `
 |---|---|---|
 | 1 | The generator writes what an action's options are into the action. No app reflects the class for it | Ingi, 2026-12-29: "Yes", to a small branch, after seeing the constructor and the loop |
 | 2 | It's loaded at its first ask, as today, never at start | the architect; the October table of all the types cost 39 to 43 ms at start |
-| 3 | An option's type is looked up when somebody asks for it, and a run asks only for the options the step wrote | the architect, 2026-12-29 |
+| 3 | ~~An option's type is looked up when somebody asks for it, and a run asks only for the options the step wrote~~ (13) | the architect, 2026-12-29 |
 | 4 | The naming of a C# class as a plang type stays in the type list, its one owner | the architect, 2026-12-29 |
 | 5 | A cache key covers an option's real value, never its `******` | the architect, by reading, 2026-12-29 |
-| 6 | An option is made from its name, its class and the type list, in one constructor that takes the old one's place. Without it a type can't wait for its first ask. That it takes a moment is known from the class, so it's no new fact | the coder's proposal, 2026-12-29; **waits for Ingi** |
-| 7 | An option says that its elements are records | the architect, 2026-12-29; **waits for Ingi** |
+| 6 | ~~An option is made from its name, its class and the type list, in one constructor that takes the old one's place~~ (13) | the coder's proposal, 2026-12-29 |
+| 7 | An option says that its elements are records (12) | the architect, 2026-12-29 |
 | 8 | `Fingerprint` reads the value C# gave from the seed's class with reflection, there only. A second member on `ICodeGenerated` for one rare asker is more locked surface than it's worth | the coder's proposal, the architect's ruling, 2026-12-29 |
 | 9 | The cold start is measured by the codeanalyzer, on the coder's first working state | Ingi's rule of 2025-10-25; the architect had it wrong in the brief |
