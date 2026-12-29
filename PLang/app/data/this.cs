@@ -698,7 +698,14 @@ public partial class @this
     public async ValueTask<bool> IsEmpty()
     {
         var value = await Held();
-        return Success && await value.IsEmpty(_context);
+        if (!Success) return false;
+        // a value that has to look (a folder) says why it couldn't as a thrown program error
+        try { return await value.IsEmpty(_context); }
+        catch (global::app.error.AppException ex)
+        {
+            Fail(ex.Error);
+            return false;
+        }
     }
 
     /// <summary>

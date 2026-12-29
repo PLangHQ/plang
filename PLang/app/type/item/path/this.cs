@@ -75,12 +75,13 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
     /// door.</summary>
     public static @this? Create(object? value) => value as @this;
 
-    /// <summary>The ICreate courier face — a <c>path</c> passes through; a string builds a scheme
+    /// <summary>The ICreate courier face — a <c>path</c> passes through; a <c>directory</c> is its path; a string builds a scheme
     /// path via <see cref="Resolve"/> (uses <c>data.Context</c>); a wrong type or an unregistered
     /// scheme declines with the reason on <paramref name="data"/>.</summary>
     public static @this? Create(object? value, global::app.type.@this? type, global::app.data.@this data)
     {
         if (value is @this self) return self;
+        if (value is global::app.type.item.directory.@this directory) return directory.Path;
         if (((value as global::app.type.item.@this)?.Clr<object>() ?? value) is not string raw)
         {
             data.Fail(new global::app.error.@this($"Cannot convert {((value as global::app.type.item.@this)?.Type.Name ?? value?.GetType().Name)} to path.", "PathConversionFailed", 400));
