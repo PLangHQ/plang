@@ -37,7 +37,7 @@ public sealed class OpenAi : ILlm
         ("gpt-5.4",      2.50m, 0.25m,  15.00m),
     };
 
-    private static (decimal input, decimal cached, decimal output)? PriceFor(string? model)
+    private static (decimal input, decimal cached, decimal output)? Price(string? model)
     {
         if (string.IsNullOrEmpty(model)) return null;
         (string prefix, decimal input, decimal cached, decimal output)? best = null;
@@ -76,7 +76,7 @@ public sealed class OpenAi : ILlm
         // --- Build messages ---
         // %vars% in the message content (e.g. %goalForLlm%) are resolved when Messages materializes —
         // a template=plang container resolves its string leaves at .Value() (dict/list.Value).
-        var messages = CloneMessages(rawMessages);
+        var messages = Clone(rawMessages);
         var format = await action.Kind();
         var shape = await action.Shape(format);
         if (!shape.Success) return shape;
@@ -122,11 +122,11 @@ public sealed class OpenAi : ILlm
         if (!shape.Success) return shape;
 
         // Snapshot originals BEFORE format mutation
-        var originalMessages = CloneMessages(messages);
+        var originalMessages = Clone(messages);
 
         // Append format/schema instruction: the answer to a schema is json when the step names no format
         var effectiveFormat = format ?? (schema != null ? "json" : null);
-        var formatInstruction = BuildFormatInstruction(effectiveFormat, schema);
+        var formatInstruction = Instruction(effectiveFormat, schema);
         if (formatInstruction != null)
         {
             var systemMsg = messages.Find(m => m.Role == "system");
@@ -156,13 +156,13 @@ public sealed class OpenAi : ILlm
             && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
         if (!skipped && (await action.Cache.Value())?.Value == global::app.module.cache.type.cache.use && goalTools == null)
         {
-            cacheKey = ComputeCacheKey(messages, model, temperature?.ToDouble(), topP?.ToDouble(), limit.Token, schema, format);
+            cacheKey = Key(messages, model, temperature?.ToDouble(), topP?.ToDouble(), limit.Token, schema, format);
             var cached = await app.store.Get<global::app.type.item.@this>(CacheTable, cacheKey);
             // A missing key returns the null citizen (Ok(null) → Peek is null.this),
             // which is a real instance — test .IsNull, not a C# != null reference check.
-            if (cached.Success && cached.Peek() is { IsNull: false } && await RestoreFromCache(cached, type) is { } kept)
+            if (cached.Success && cached.Peek() is { IsNull: false } && await Restore(cached, type) is { } kept)
             {
-                SetProp(kept, "Schema", (object?)type ?? schema);
+                Set(kept, "Schema", (object?)type ?? schema);
                 return kept;
             }
         }
@@ -178,7 +178,7 @@ public sealed class OpenAi : ILlm
                 {
                     ["name"] = t.Name,
                     ["description"] = "",
-                    ["parameters"] = BuildParamSchema(t.Declared, context)
+                    ["parameters"] = Schema(t.Declared, context)
                 }
             }).ToList();
         }
@@ -196,7 +196,7 @@ public sealed class OpenAi : ILlm
         while (true)
         {
             // --- Build request body ---
-            var (apiMessages, unread) = await ToApiMessages(messages, app, context);
+            var (apiMessages, unread) = await Message(messages, app, context);
             if (unread != null) return unread;
             var body = new Dictionary<string, object?>
             {
@@ -239,7 +239,7 @@ public sealed class OpenAi : ILlm
 
                 // Cost: prompt_tokens includes the cached portion, so bill cached
                 // separately and subtract it from the non-cached input bucket.
-                var price = PriceFor(model);
+                var price = Price(model);
                 if (price is { } p)
                 {
                     int nonCachedInput = Math.Max(0, callPrompt.ToInt32() - callCached.ToInt32());
@@ -298,7 +298,7 @@ public sealed class OpenAi : ILlm
             }
 
             // --- Tool calls? ---  navigate them off the clr(json) response (no dict lowering).
-            var toolCalls = await ParseToolCalls(response);
+            var toolCalls = await Parse(response);
             if (toolCalls.Count > 0)
             {
                 if (toolCallCount >= limit.Tool.ToInt64())
@@ -398,7 +398,7 @@ public sealed class OpenAi : ILlm
                 // The answer is the validator's %response% and its first %!data%, in a frame for it — never the caller's own
                 // variables: the value the schema made of it, else its text.
                 data.@this validationResult;
-                object? value = type != null ? result.Peek() : ExtractResponse(content ?? "", effectiveFormat);
+                object? value = type != null ? result.Peek() : Extract(content ?? "", effectiveFormat);
                 await using (context.call.Push([new data.@this("response", value, context: context), new data.@this("!data", value, context: context)],
                                  await context.call.Setting(), validator))
                     validationResult = await validator.Start(context);
@@ -447,21 +447,21 @@ public sealed class OpenAi : ILlm
             }
 
             // --- Populate response properties ---
-            SetProp(result, "RawResponse", raw);
-            SetProp(result, "Model", model);
-            SetProp(result, "Messages", conversed);
-            SetProp(result, "Temperature", temperature);
-            SetProp(result, "Limit", limit);
-            SetProp(result, "Cached", false);
-            SetProp(result, "PromptTokens", totalPromptTokens);
-            SetProp(result, "CompletionTokens", totalCompletionTokens);
-            SetProp(result, "TotalTokens", totalPromptTokens + totalCompletionTokens);
-            SetProp(result, "CachedTokens", totalCachedTokens);
-            SetProp(result, "Cost", totalCost);
-            SetProp(result, "ToolCallCount", toolCallCount);
-            SetProp(result, "ValidationRetries", validationRetries);
-            SetProp(result, "Format", effectiveFormat);
-            SetProp(result, "Schema", (object?)type ?? schema);
+            Set(result, "RawResponse", raw);
+            Set(result, "Model", model);
+            Set(result, "Messages", conversed);
+            Set(result, "Temperature", temperature);
+            Set(result, "Limit", limit);
+            Set(result, "Cached", false);
+            Set(result, "PromptTokens", totalPromptTokens);
+            Set(result, "CompletionTokens", totalCompletionTokens);
+            Set(result, "TotalTokens", totalPromptTokens + totalCompletionTokens);
+            Set(result, "CachedTokens", totalCachedTokens);
+            Set(result, "Cost", totalCost);
+            Set(result, "ToolCallCount", toolCallCount);
+            Set(result, "ValidationRetries", validationRetries);
+            Set(result, "Format", effectiveFormat);
+            Set(result, "Schema", (object?)type ?? schema);
 
             return result;
         }
@@ -481,14 +481,14 @@ public sealed class OpenAi : ILlm
             return context.Error(new ActionError(
                 $"the model called tools {toolCallCount} times, all it may, and gave no {type}. Raise limit.tool", "ResponseIncomplete", 400));
         var exitResult = context.Ok(lastContent);
-        SetProp(exitResult, "Model", model);
-        SetProp(exitResult, "ToolCallCount", toolCallCount);
-        SetProp(exitResult, "PromptTokens", totalPromptTokens);
-        SetProp(exitResult, "CompletionTokens", totalCompletionTokens);
-        SetProp(exitResult, "TotalTokens", totalPromptTokens + totalCompletionTokens);
-        SetProp(exitResult, "CachedTokens", totalCachedTokens);
-        SetProp(exitResult, "Cost", totalCost);
-        SetProp(exitResult, "Truncated", true);
+        Set(exitResult, "Model", model);
+        Set(exitResult, "ToolCallCount", toolCallCount);
+        Set(exitResult, "PromptTokens", totalPromptTokens);
+        Set(exitResult, "CompletionTokens", totalCompletionTokens);
+        Set(exitResult, "TotalTokens", totalPromptTokens + totalCompletionTokens);
+        Set(exitResult, "CachedTokens", totalCachedTokens);
+        Set(exitResult, "Cost", totalCost);
+        Set(exitResult, "Truncated", true);
         return exitResult;
     }
 
@@ -554,7 +554,7 @@ public sealed class OpenAi : ILlm
 
     // The messages as the api takes them; or, when an image can't be read, or its permission is a question that waits, that
     // answer to hand back whole: nothing is sent.
-    private static async Task<(List<object>? Messages, data.@this? Unread)> ToApiMessages(List<LlmMessage> messages, global::app.@this app, actor.context.@this context)
+    private static async Task<(List<object>? Messages, data.@this? Unread)> Message(List<LlmMessage> messages, global::app.@this app, actor.context.@this context)
     {
         var result = new List<object>();
         foreach (var msg in messages)
@@ -601,7 +601,7 @@ public sealed class OpenAi : ILlm
 
                 foreach (var image in msg.Images)
                 {
-                    var (imageContent, unread) = await ResolveImage(image, app, context);
+                    var (imageContent, unread) = await Image(image, app, context);
                     if (imageContent == null) return (null, unread);
                     contentParts.Add(imageContent);
                 }
@@ -625,7 +625,7 @@ public sealed class OpenAi : ILlm
     }
 
     // One image as the api takes it; or the read's answer to hand back whole when there is none.
-    private static async Task<(object? Image, data.@this? Unread)> ResolveImage(string image, global::app.@this app, actor.context.@this context)
+    private static async Task<(object? Image, data.@this? Unread)> Image(string image, global::app.@this app, actor.context.@this context)
     {
         if (image.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || image.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -679,7 +679,7 @@ public sealed class OpenAi : ILlm
 
     // --- Format handling ---
 
-    private static string? BuildFormatInstruction(string? format, string? schema)
+    private static string? Instruction(string? format, string? schema)
     {
         if (format == null) return null;
         return (format == "json" ? "You MUST respond in JSON" : $"You MUST respond in ```{format}``` code block")
@@ -688,7 +688,7 @@ public sealed class OpenAi : ILlm
 
     // The part of the model's answer its format asks for: the answer as it is when no format was asked; the
     // content of a code block fenced as the format (or any code block) — a json answer fenced as ```json too.
-    private static string ExtractResponse(string content, string? format)
+    private static string Extract(string content, string? format)
     {
         if (format == null)
             return content;
@@ -718,7 +718,7 @@ public sealed class OpenAi : ILlm
     private async Task<data.@this> Answer(string rawResponse, string? format, global::app.type.@this? type, actor.context.@this context)
     {
         var types = context.App.type.list;
-        var said = ExtractResponse(rawResponse, format);
+        var said = Extract(rawResponse, format);
         // the response's format by its MIME or extension (never an app-wide search by bare name)
         var kind = format != null && types.Format(format) is { Owner: not null } read ? read : types.Mime("text/plain");
         var answer = await kind.Decode(Encoding.UTF8.GetBytes(said), context);
@@ -752,7 +752,7 @@ public sealed class OpenAi : ILlm
 
     // --- Parameter schema ---
 
-    private static Dictionary<string, object> BuildParamSchema(IReadOnlyList<data.@this> parameters, actor.context.@this context)
+    private static Dictionary<string, object> Schema(IReadOnlyList<data.@this> parameters, actor.context.@this context)
     {
         var writer = new global::app.type.schema.serializer.Writer(context);
         if (parameters.Count == 0)
@@ -788,7 +788,7 @@ public sealed class OpenAi : ILlm
 
     // --- Caching ---
 
-    private static string ComputeCacheKey(List<LlmMessage> messages, string model,
+    private static string Key(List<LlmMessage> messages, string model,
         double? temperature, double? topP, global::app.type.item.number.@this token, string? schema, string? format)
     {
         var sb = new StringBuilder();
@@ -813,7 +813,7 @@ public sealed class OpenAi : ILlm
 
     // Tool calls are just part of the response — navigate them off the clr(json) through its own
     // kind (enumerate the array, navigate each element), never lowering json to a dict/list.
-    private static async System.Threading.Tasks.ValueTask<List<type.tool.call.@this>> ParseToolCalls(data.@this response)
+    private static async System.Threading.Tasks.ValueTask<List<type.tool.call.@this>> Parse(data.@this response)
     {
         var result = new List<type.tool.call.@this>();
         var arr = await response.Get("choices[0].message.tool_calls");
@@ -846,7 +846,7 @@ public sealed class OpenAi : ILlm
     /// can't be read, or what they say is no <paramref name="type"/>, and the model is asked.
     /// The cache stores metadata as a dictionary since Data.Properties is [JsonIgnore].
     /// </summary>
-    private async Task<data.@this?> RestoreFromCache(data.@this cached, global::app.type.@this? type)
+    private async Task<data.@this?> Restore(data.@this cached, global::app.type.@this? type)
     {
         // a stored dict is still its characters until it is read
         var cachedValue = await cached.Value();
@@ -879,14 +879,14 @@ public sealed class OpenAi : ILlm
         if (AsText(props.GetValueOrDefault("RawResponse")) is not { } said) return null;
         var result = await Answer(said, AsText(props.GetValueOrDefault("Format")), type, cached.Context);
         if (!result.Success) return null;
-        SetProp(result, "Cached", true);
+        Set(result, "Cached", true);
         foreach (var kvp in props)
-            SetProp(result, kvp.Key, kvp.Value);
-        SetProp(result, "RawResponse", await Raw(said, result, type, cached.Context));
+            Set(result, kvp.Key, kvp.Value);
+        Set(result, "RawResponse", await Raw(said, result, type, cached.Context));
         return result;
     }
 
-    private static void SetProp(data.@this data, string name, object? value)
+    private static void Set(data.@this data, string name, object? value)
     {
         data.Properties[name] = value;
     }
@@ -959,7 +959,7 @@ public sealed class OpenAi : ILlm
         return tools;
     }
 
-    private static List<LlmMessage> CloneMessages(List<LlmMessage> messages)
+    private static List<LlmMessage> Clone(List<LlmMessage> messages)
     {
         return messages.Select(m => new LlmMessage
         {
