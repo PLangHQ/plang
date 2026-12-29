@@ -139,10 +139,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "greaterThan",
+          "name": "compare",
           "property": [
             {
-              "name": "A",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -160,7 +160,15 @@
               ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },

@@ -14,13 +14,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "docs"
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -36,6 +29,13 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "docs"
             }
           ],
           "default": [
@@ -63,6 +63,23 @@
           "name": "set",
           "property": [
             {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%folder%",
+              "variable": [
+                {
+                  "text": "%folder%",
+                  "code": [
+                    {
+                      "variable": "folder"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "name": "Value",
               "type": {
                 "name": "text",
@@ -75,23 +92,6 @@
                   "code": [
                     {
                       "variable": "name"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%folder%",
-              "variable": [
-                {
-                  "text": "%folder%",
-                  "code": [
-                    {
-                      "variable": "folder"
                     }
                   ]
                 }
@@ -120,17 +120,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 7
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -149,6 +142,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 7
             }
           ]
         }
@@ -164,10 +172,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -185,7 +193,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
