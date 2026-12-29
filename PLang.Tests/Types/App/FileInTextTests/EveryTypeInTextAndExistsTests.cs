@@ -1,11 +1,10 @@
 using EveryType = PLang.Tests.App.EqualEmptyTests.EveryTypeTests;
 using HttpTestServer = PLang.Tests.App.Types.PathTests.Http.HttpTestServer;
-using Operator = global::app.data.Operator;
 using item = global::app.type.item;
 
 namespace PLang.Tests.App.FileInTextTests;
 
-// Asked of every plang type: a text shows what write out shows, and "exists" has an answer. The types and a value of
+// Asked of every plang type: a text shows what write out shows, and "exists" and "defined" have an answer. The types and a value of
 // each are EveryTypeTests' own, so a new type joins one list (it fails EveryType_IsInOneOfTheLists until it does) and
 // is then asked here too.
 public class EveryTypeInTextAndExistsTests
@@ -57,13 +56,15 @@ public class EveryTypeInTextAndExistsTests
         await Assert.That(textRead).IsEqualTo(writtenUnread).Because("read in a text against write out");
     }
 
-    // ---------- row 7: exists ----------
+    // ---------- row 7: variable.exists asks the thing, variable.defined whether the variable is set ----------
 
-    private static async Task<bool> Exists(EveryType every, Data value)
+    // `variable.<asked>` of a variable holding the value
+    private static async Task<bool> Asked(EveryType every, string asked, Data value)
     {
-        var answer = await new Operator("exists").Evaluate(value, null, every.Ctx);
+        await every.Ctx.Variable.Set("v", value);
+        var answer = await (await every.Ctx.Action($"variable.{asked}(Name=%v%)")).Start(every.Ctx);
         await Assert.That(answer.Success).IsTrue().Because(answer.Error?.Message ?? "");
-        return answer.ToBoolean();
+        return (await answer.Value())!.ToString() == "true";
     }
 
     // with something in it or nothing: it is there
@@ -73,8 +74,36 @@ public class EveryTypeInTextAndExistsTests
     {
         await using var every = new EveryType();
 
-        await Assert.That(await Exists(every, await every.Value(type, filled: false))).IsTrue().Because("nothing in it");
-        await Assert.That(await Exists(every, await every.Value(type, filled: true))).IsTrue().Because("something in it");
+        await Assert.That(await Asked(every, "exists", await every.Value(type, filled: false))).IsTrue().Because("nothing in it");
+        await Assert.That(await Asked(every, "exists", await every.Value(type, filled: true))).IsTrue().Because("something in it");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Types))]
+    public async Task AVariableThatHoldsOne_IsDefined(string type)
+    {
+        await using var every = new EveryType();
+
+        await Assert.That(await Asked(every, "defined", await every.Value(type, filled: false))).IsTrue().Because("nothing in it");
+        await Assert.That(await Asked(every, "defined", await every.Value(type, filled: true))).IsTrue().Because("something in it");
+    }
+
+    // a path, a file or a folder, naming what is there or what is not
+    private static Data At(EveryType every, string type, bool there)
+    {
+        var root = every.App.filesystem.root.Absolute;
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "there"));
+        System.IO.File.WriteAllText(System.IO.Path.Combine(root, "there.txt"), "x");
+        var name = (there ? "there" : "gone") + (type == "directory" ? "" : ".txt");
+
+        var path = global::app.type.item.path.@this.Resolve(name, every.Ctx);
+        object value = type switch
+        {
+            "path" => path,
+            "file" => new item.file.@this(path, every.Ctx),
+            _ => new item.directory.@this(path, every.App.type.list["directory"]),
+        };
+        return new Data("x", value, context: every.Ctx);
     }
 
     [Test]
@@ -84,32 +113,27 @@ public class EveryTypeInTextAndExistsTests
     public async Task APlaceOnDisk_ExistsWhenSomethingIsThere(string type)
     {
         await using var every = new EveryType();
-        var root = every.App.filesystem.root.Absolute;
-        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "there"));
-        System.IO.File.WriteAllText(System.IO.Path.Combine(root, "there.txt"), "x");
 
-        Data At(string name)
-        {
-            var path = global::app.type.item.path.@this.Resolve(name, every.Ctx);
-            object value = type switch
-            {
-                "path" => path,
-                "file" => new item.file.@this(path, every.Ctx),
-                _ => new item.directory.@this(path, every.App.type.list["directory"]),
-            };
-            return new Data("x", value, context: every.Ctx);
-        }
+        await Assert.That(await Asked(every, "exists", At(every, type, there: true))).IsTrue();
+        await Assert.That(await Asked(every, "exists", At(every, type, there: false))).IsFalse();
+    }
 
-        var (there, gone) = type == "directory" ? ("there", "gone") : ("there.txt", "gone.txt");
+    // the variable is set, whatever is on the disk
+    [Test]
+    [Arguments("path")]
+    [Arguments("file")]
+    [Arguments("directory")]
+    public async Task APlaceThatIsNotThere_IsStillDefined(string type)
+    {
+        await using var every = new EveryType();
 
-        await Assert.That(await Exists(every, At(there))).IsTrue();
-        await Assert.That(await Exists(every, At(gone))).IsFalse();
+        await Assert.That(await Asked(every, "defined", At(every, type, there: false))).IsTrue();
     }
 
     [Test]
     [Arguments(200, true)]
     [Arguments(404, false)]
-    public async Task AUrl_ExistsWhenTheServerSaysSo(int status, bool exists)
+    public async Task AUrl_ExistsWhenTheServerSaysSo_AndIsDefinedEitherWay(int status, bool exists)
     {
         await using var every = new EveryType();
         using var server = new HttpTestServer();
@@ -117,8 +141,9 @@ public class EveryTypeInTextAndExistsTests
         if (status != 200) server.MapStatus(new System.Uri(address).AbsolutePath, status);
         var path = global::app.type.item.path.@this.Resolve(address, every.Ctx);
         await every.App.Give(path);
+        Data Url() => new("x", new item.url.@this(path, every.Ctx), context: every.Ctx);
 
-        await Assert.That(await Exists(every, new Data("x", new item.url.@this(path, every.Ctx), context: every.Ctx)))
-            .IsEqualTo(exists);
+        await Assert.That(await Asked(every, "exists", Url())).IsEqualTo(exists);
+        await Assert.That(await Asked(every, "defined", Url())).IsTrue();
     }
 }

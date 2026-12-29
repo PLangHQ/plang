@@ -148,10 +148,10 @@ public class FileInTextTests : NeverSetFixture
     {
         OnDisk("here.txt", "x");
 
-        await Done("file.read(Path=\"here.txt\"); variable.set(Name=%c%, Value=%!data%)", "variable.set(Name=%seen%, Value=\"no\")",
-            "condition.if(Left=%c%, Operator=\"exists\") { variable.set(Name=%seen%, Value=\"yes\") }");
+        await Done("file.read(Path=\"here.txt\"); variable.set(Name=%c%, Value=%!data%)",
+            "variable.exists(Name=%c%); variable.set(Name=%seen%, Value=%!data%)");
 
-        await Assert.That(await Held("seen")).IsEqualTo("yes");
+        await Assert.That(await Held("seen")).IsEqualTo("true");
         await Assert.That(((global::app.type.item.file.@this)(await Ctx.Variable.Get("c")).Peek()).IsLoaded).IsFalse();
     }
 
@@ -163,29 +163,119 @@ public class FileInTextTests : NeverSetFixture
         await App.Give(global::app.type.item.path.@this.Resolve(address, Ctx));
 
         await Done($"file.read(Path=\"{address}\"); variable.set(Name=%c%, Value=%!data%)",
-            "condition.if(Left=%c%, Operator=\"exists\") { variable.set(Name=%seen%, Value=\"yes\") }");
+            "variable.exists(Name=%c%); variable.set(Name=%seen%, Value=%!data%)");
 
-        await Assert.That(await Held("seen")).IsEqualTo("yes");
+        await Assert.That(await Held("seen")).IsEqualTo("true");
         await Assert.That(server.Requests.Where(request => request.Method == "GET")).IsEmpty();
     }
 
-    // ---------- row 10: refused by the build ----------
+    // ---------- row 10: a path that's refused: the check couldn't be made, which is not a no ----------
 
     [Test]
-    public async Task Exists_WithARight_IsRefusedByTheBuild()
+    public async Task ARefusedPath_AskedExists_IsTheRefusal()
     {
-        var refused = await (await Ctx.Action("condition.if(Left=%x%, Operator=\"exists\", Right=5)")).Build(Ctx);
+        await Rooted();
+        var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-asked-" + System.Guid.NewGuid().ToString("N")[..8] + ".txt");
+        System.IO.File.WriteAllText(outside, "x");
+        try
+        {
+            await Ctx.Variable.Set("p", global::app.type.item.path.@this.Resolve("/" + outside, Ctx));
 
-        await Assert.That(refused).IsNotNull();
-        await Assert.That(refused!.list.Select(cause => cause.Key).Append(refused.Key)).Contains("OperandExtra");
+            var result = await Run("variable.exists(Name=%p%); variable.set(Name=%seen%, Value=%!data%)");
+
+            await Assert.That(result.Success).IsFalse().Because(Why(result));
+            await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied").Because(result.Error.Message);
+            await Assert.That(await IsSet("seen")).IsFalse();
+        }
+        finally { System.IO.File.Delete(outside); }
+    }
+
+    // ---------- row 11: a folder is taken where a path is ----------
+
+    private const string ReadBox = "file.read(Path=\"box\"); variable.set(Name=%dir%, Value=%!data%)";
+    private const string LookedInside =
+        "condition.if(Left=%dir%, Operator=\"contains\", Right=\"a.txt\") { variable.set(Name=%looked%, Value=true) }";
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AFolder_ListedByAnOptionThatTakesAPath(bool lookedFirst)
+    {
+        OnDisk("box/a.txt", "x");
+
+        await Done([ReadBox, .. lookedFirst ? [LookedInside] : System.Array.Empty<string>(),
+            "file.list(Path=%dir%); variable.set(Name=%files%, Value=%!data%)", "variable.set(Name=%t%, Value=\"%files%\")"]);
+
+        await Assert.That(await Held("t")).Contains("/box/a.txt");
     }
 
     [Test]
-    public async Task AnAssertExists_WithNoVariable_IsRefusedByTheBuild()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AFolder_DeletedByAnOptionThatTakesAPath(bool lookedFirst)
     {
-        var refused = await (await Ctx.Action("assert.compare(Left=\"a.txt\", Operator=\"exists\")")).Build(Ctx);
+        OnDisk("box/a.txt", "x");
 
-        await Assert.That(refused).IsNotNull();
-        await Assert.That(refused!.list.Select(cause => cause.Key)).Contains("AssertUnvarying");
+        await Done([ReadBox, .. lookedFirst ? [LookedInside] : System.Array.Empty<string>(),
+            "file.delete(Path=%dir%, Recursive=true)"]);
+
+        await Assert.That(System.IO.Directory.Exists(On("box"))).IsFalse();
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AFolder_CopiedByAnOptionThatTakesAPath(bool lookedFirst)
+    {
+        OnDisk("box/a.txt", "x");
+
+        await Done([ReadBox, .. lookedFirst ? [LookedInside] : System.Array.Empty<string>(),
+            "file.copy(Source=%dir%, Destination=\"c\")"]);
+
+        await Assert.That(System.IO.File.Exists(On("c/a.txt"))).IsTrue();
+    }
+
+    [Test]
+    public async Task AFolder_SavedToAPlangFile_ReadsBackAsTheFolder()
+    {
+        OnDisk("box/a.txt", "x");
+
+        await Done(ReadBox, LookedInside, "file.save(Path=\"folder.plang\", Value=%dir%)",
+            "file.read(Path=\"folder.plang\"); variable.set(Name=%back%, Value=%!data%)",
+            "variable.set(Name=%t%, Value=\"at: %back%\")",
+            "file.list(Path=%back%); variable.set(Name=%files%, Value=%!data%)", "variable.set(Name=%f%, Value=\"%files%\")");
+
+        await Assert.That((await Ctx.Variable.Get("back")).Peek()).IsTypeOf<global::app.type.item.directory.@this>();
+        await Assert.That(await Held("t")).IsEqualTo("at: /box");
+        await Assert.That(await Held("f")).Contains("/box/a.txt");
+    }
+
+    [Test]
+    public async Task AFolderThatIsGone_IsNoInAnIf()
+    {
+        OnDisk("box/a.txt", "x");
+        await Done(ReadBox);
+        System.IO.Directory.Delete(On("box"), true);
+
+        await Done("variable.set(Name=%seen%, Value=\"no\")",
+            "condition.if(Left=%dir%) { variable.set(Name=%seen%, Value=\"yes\") }");
+
+        await Assert.That(await Held("seen")).IsEqualTo("no");
+    }
+
+    // ---------- row 12: %photo!path% ----------
+
+    [Test]
+    public async Task AnImagesPath_IsItsPath_BeforeAndAfterItIsUsed()
+    {
+        System.IO.File.WriteAllBytes(On("p.png"), [137, 80, 78, 71, 13, 10, 26, 10]);
+        Listen();
+
+        await Done("file.read(Path=\"p.png\"); variable.set(Name=%photo%, Value=%!data%)",
+            "variable.set(Name=%before%, Value=\"%photo!path%\")", "output.write(Data=%photo%)",
+            "variable.set(Name=%after%, Value=\"%photo!path%\")");
+
+        await Assert.That(await Held("before")).IsEqualTo("/p.png");
+        await Assert.That(await Held("after")).IsEqualTo("/p.png");
     }
 }
