@@ -18,9 +18,13 @@ ten assert actions, and tests for modules that had none.
 - No `.pr` under `test/` holds an old assert action; the ten's markdown and the two template filter lines are removed.
 - Whole suite at 4d7a5474d: 541 pass, 0 fail, 1 skipped, as before the rebuild (the builds after it ran by folder).
 
+## The plan's tests moved
+47 goals built where they now live: 86 of their folders' tests pass. Beside paths, 40 builds are as before; 7 differ by
+the test designer's own changes (a file name, comments, call targets) or the order an action's parts are written in.
+`plan/equal-and-empty/start.goal` builds but doesn't run: its calls name goals of `.test.goal` files (GoalNotFound).
+
 ## Next
-plang-coder removes the ten in C# on top of 1e426bfd1 and runs the full gate. Between that push and their report
-nothing else is built or pushed. No prompt pin moved with the removal; theirs is the run that says they hold.
+plang-coder runs the last gate on the pushed head; nothing is built or pushed until their report.
 
 ## Open (backlog, with the architect)
 - `wait for %program%` answers `task.wait` first, and comes right on the retry.
