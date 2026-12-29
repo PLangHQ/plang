@@ -221,12 +221,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 2 uses variable.set, which the decider was not sure of (0.88)"
-        }
       ]
     },
     {
@@ -369,28 +363,10 @@
           "code": [
             {
               "module": "assert",
-              "name": "equals",
+              "name": "compare",
               "property": [
                 {
-                  "name": "Expected",
-                  "type": {
-                    "name": "item",
-                    "template": "plang"
-                  },
-                  "value": "%item%",
-                  "variable": [
-                    {
-                      "text": "%item%",
-                      "code": [
-                        {
-                          "variable": "item"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Actual",
+                  "name": "Left",
                   "type": {
                     "name": "item",
                     "template": "plang"
@@ -402,6 +378,32 @@
                       "code": [
                         {
                           "variable": "answer"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "=="
+                },
+                {
+                  "name": "Right",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%item%",
+                  "variable": [
+                    {
+                      "text": "%item%",
+                      "code": [
+                        {
+                          "variable": "item"
                         }
                       ]
                     }
@@ -438,23 +440,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%seen%",
-                  "variable": [
-                    {
-                      "text": "%seen%",
-                      "code": [
-                        {
-                          "variable": "seen"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -467,6 +452,23 @@
                       "code": [
                         {
                           "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%seen%",
+                  "variable": [
+                    {
+                      "text": "%seen%",
+                      "code": [
+                        {
+                          "variable": "seen"
                         }
                       ]
                     }

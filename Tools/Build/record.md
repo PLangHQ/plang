@@ -1110,3 +1110,5 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/ValueSaysWhoSignedIt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/SetRunsItsEvent/SetRunsItsEvent.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/system/IdentityIsNoneLocally.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 36bf410e3 | assert rebuild test/channel/goal/EachWriteSeesItsOwnMessage.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 36bf410e3 | assert rebuild test/channel/goal/ParallelWritesSeeTheirOwn.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
