@@ -14,6 +14,7 @@ Run 2 builds `Setup`, the data sources, `create`, `insert`, and `select` with la
 Then:
 
 - An open answer reads through `list` in the way you describe in your summary of run 1. I say yes or no to that here when run 1 is read.
+- A connection that is disposed twice, after somebody else has taken it, is held by two (the codeanalyzer, run 1). The pool is shared for the first time in this run, so it's fixed here, with a test seen red first.
 - `main` and `temp` are refused as names of a data source.
 - The test `AGoalCalledOnAnotherActor_HasItsCallers` holds the old answer: a goal on another actor is on `data` (69). Its name changes too.
 - `test/app/setupgoal` goes.

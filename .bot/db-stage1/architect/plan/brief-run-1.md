@@ -6,6 +6,26 @@ For everyone in the chain: coder, builder, codeanalyzer, security and tester. Th
 
 Runs 2 and 3 stand on this one, so it's reviewed before they start. Build only what is here.
 
+## Round 3: the answer to the codeanalyzer's question (2026-12-29)
+
+All that is left of run 1. What stands below this section is built and reviewed.
+
+**`list.Of` becomes `internal`** (decision 98; Ingi: "Yes"). It stays virtual, `table` overrides it as before, and no other member of `list` opens.
+
+**Coder:**
+- `or` (`where/condition/or/this.cs`) answers its kept rows through `Of`, in the rows' order, as `Where` does. The copy, the empty list that is added to see what happens, the `RemoveAt` for each row that goes, and the arm for a program's structure all go.
+- `or`, `and` and a comparison answer the same type. A test on a `list<dict>` with one row kept, seen red first: all three answer `list`. The tests of a nested `or`, of a table and of a program's structure stay green as they are.
+- One new list for the answer, however many rows go (Ingi, 2026-12-29: "Fast fast fast"; `start.md`, "Fast"). Say in your summary what `where or` on 20,000 rows allocates before and after. The codeanalyzer measured 73 MB in round 1 and 52 for a plain `where`.
+- `surface_golden.txt` shouldn't move, since it holds only what is public or protected. If it does, stop and ask.
+- Nothing else. A connection that is disposed twice goes to run 2.
+- `./dev.sh full` on your last commit, as below.
+
+**Settled, so no question any more** (decision 99): `set %t.name% = …` on a table stays refused and names the row to write to. `if %t% is list` stays false for a table, and `is table` is true.
+
+**Codeanalyzer:** `or` and `Of`, and whether anybody else now builds "some of these rows" beside `Of`. The rest you have passed.
+
+**Security and tester:** all of run 1, as it's said below. You haven't seen it yet.
+
 ## Coder
 
 **1. SQLite, opened with its list.** First, since nobody has run SQLite's authorizer from C# yet. If it can't be done as the plan says, stop and ask (see "Questions").

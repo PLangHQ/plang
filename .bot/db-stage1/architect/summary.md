@@ -109,6 +109,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 95 | runtime2 (8b03d0c29, with `equal-and-empty`) is taken in before run 1, which was stopped after a few minutes for it. It changes `list`, `table`, the surface golden and every assert, which run 1 would otherwise do twice | the architect; the news came from plang-architect through the orchestrator, 2026-12-29 |
 | 96 | An action has `Source`, from the step or the call stack, and the data source has the provider, found by its kind's name in the code registry (`app.Code.Get<T>(name)`). Never a `[Code]` slot on the action: it gives the app's one default, before the parameters are read | Ingi, 2026-12-29, shown the C#: "Yes" |
 | 97 | Fast is a rule for every run: a statement is prepared once on a connection and kept, by its SQL and its action's list (64 still holds); an answer's rows share their columns' names and positions; a value is made once; the bench gets a part `db`, beside SQLite alone. It starts in run 2, since the coder had built run 1 when it was said | Ingi, 2026-12-29: "Make sure coder thinks about speed, overhead, memory. Fast fast fast"; the ways are the architect's |
+| 98 | `list.Of` ("a list of these rows, the same kind as me") is `internal`, so that `or` answers through it as `Where` does, instead of taking rows away one at a time | Ingi, 2026-12-29, after being shown what a table is and what `Of` does: "Yes" |
+| 99 | `set %t.name% = …` on a table stays refused and names the row to write to; `if %t% is list` is false for a table and `is table` true, since a yes would change `type.Is` for every type | the architect; Ingi was told |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
