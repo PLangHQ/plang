@@ -173,10 +173,304 @@
               ]
             }
           ]
+        },
+        {
+          "index": 6,
+          "text": "call Part2A",
+          "line": {
+            "number": 20,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "Part2A"
+                }
+              ]
+            }
+          ]
         }
       ],
       "visibility": "Private",
-      "hash": "d5ff960c99b5d5fe06426018edf018daa516d8710cb23b272b62dd6b75e9b866"
+      "hash": "97a55d5391e82b72ced23838f1054ca3a3e7d6ea589d0a63bbd7885c4e1a01ce"
+    },
+    {
+      "name": "Part2A",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/equal-and-empty/module/condition/if/ZeroAndFalseAreNotEmpty",
+          "line": {
+            "number": 24,
+            "indent": 0
+          },
+          "comment": "0 and false are not empty; \"if %quantity%\" is still no for 0",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/condition/if/ZeroAndFalseAreNotEmpty"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/equal-and-empty/module/condition/if/NothingInItIsEmpty",
+          "line": {
+            "number": 26,
+            "indent": 0
+          },
+          "comment": "\"\", no value, an empty list and an empty dict are empty",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/condition/if/NothingInItIsEmpty"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/equal-and-empty/app/type/directory/AnEmptyFolder",
+          "line": {
+            "number": 28,
+            "indent": 0
+          },
+          "comment": "a folder with nothing in it is empty, one with a file isn't",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/app/type/directory/AnEmptyFolder"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/equal-and-empty/app/type/file/AnEmptyJson",
+          "line": {
+            "number": 30,
+            "indent": 0
+          },
+          "comment": "a .json of 0 bytes is empty, and so is one that holds []",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/app/type/file/AnEmptyJson"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/equal-and-empty/module/condition/if/IsNullAsIsEmpty",
+          "line": {
+            "number": 32,
+            "indent": 0
+          },
+          "comment": "\"is null\" says the same as \"is empty\"",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/condition/if/IsNullAsIsEmpty"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /plan/equal-and-empty/module/condition/if/ANameNeverSet",
+          "line": {
+            "number": 34,
+            "indent": 0
+          },
+          "comment": "a variable that was never set is an error, not empty",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/condition/if/ANameNeverSet"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /plan/equal-and-empty/app/type/path/APathEqualsItsPlace",
+          "line": {
+            "number": 36,
+            "indent": 0
+          },
+          "comment": "a path equals a text that names the same place, also through ..",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/app/type/path/APathEqualsItsPlace"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "text": "call /plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne",
+          "line": {
+            "number": 38,
+            "indent": 0
+          },
+          "comment": "a list of paths holds a path given as text",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "text": "call /plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes",
+          "line": {
+            "number": 40,
+            "indent": 0
+          },
+          "comment": "two images with the same bytes are equal, two with different bytes aren't",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "text": "call /plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters",
+          "line": {
+            "number": 42,
+            "indent": 0
+          },
+          "comment": "a path and a guid contain their letters",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "text": "call /plan/equal-and-empty/module/on/error/AKeyInAnotherCase",
+          "line": {
+            "number": 44,
+            "indent": 0
+          },
+          "comment": "on error key=… is still found whatever its case",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/on/error/AKeyInAnotherCase"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "fd14609d94d92748c288b72a2d5352a5c05d7daecafb6d6b6844ca9630a6f571"
     }
   ],
   "visibility": "Public",

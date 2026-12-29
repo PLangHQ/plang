@@ -619,6 +619,70 @@
           ]
         }
       ]
+    },
+    {
+      "index": 11,
+      "text": "delete file 'written.txt'",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "written.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "delete file 'copy.txt'",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "copy.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -629,7 +693,7 @@
           "index": 0,
           "text": "save %!data% to file 'written.txt'",
           "line": {
-            "number": 16,
+            "number": 18,
             "indent": 0
           },
           "code": [
@@ -673,5 +737,5 @@
   ],
   "visibility": "Public",
   "file": "AFilledInFileIsWrittenOut.test.goal",
-  "hash": "41c34a4041002340a99cd1e8b463349b20845f8080a9f974ef46ecf0ab9e5dfb"
+  "hash": "6a83b957cbda201d689f70b990a9bc36cea5dfcd45cb69746af76020f7fa138c"
 }

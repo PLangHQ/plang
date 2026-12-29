@@ -393,6 +393,38 @@
           ]
         }
       ]
+    },
+    {
+      "index": 8,
+      "text": "delete file 'sure.txt'",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "sure.txt"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -403,7 +435,7 @@
           "index": 0,
           "text": "save %!data% to file 'sure.txt'",
           "line": {
-            "number": 13,
+            "number": 14,
             "indent": 0
           },
           "code": [
@@ -447,5 +479,5 @@
   ],
   "visibility": "Public",
   "file": "HundredPercentSure.test.goal",
-  "hash": "f615c1a68d8d8014cf2d67f09277e08df4e1e4559a880f70f02bd4b4b36ee853"
+  "hash": "6274027d05984d092b602f05df6993b9903ff59489d4a4f2d31b0f75b0e0ad78"
 }
