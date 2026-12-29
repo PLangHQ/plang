@@ -9,6 +9,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | Was | Now | What changed |
 |---|---|---|
 | the architect's suggestion: `add route` steps come before `start webserver` | 3 | Ingi: "no, I wouldn't say that": with several servers, nothing says which one a route belongs to |
+| the architect's suggestion: `create webserver`, then the routes, then `start %plang%` | 6 | Its reason was wrong: the server can be handed to the goal `on start` calls |
 
 ### Decisions
 
@@ -19,10 +20,11 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 3 | A server is bound to a host and written to a variable, and a route is added to that server. Several servers can run in one app | "we would bind each web server to a specific host. Then we would write that web server instance into a variable, and we could modify that variable in some way" | Ingi |
 | 4 | Routes are added and changed on a running server | "We need to have routes added dynamically … we need to be able to modify it now live in the live web servers" | Ingi |
 | 5 | A server never answers before its routes are there: nobody gets a 404 for a page that is about to exist | "there will be a split second when the route doesn't exist … That's not good" | Ingi |
+| 6 | `on start` is the one option on the start step: `start webserver, …, on start call ConfigureWebserver, write to %plang%`. Its goal is handed the server as `%webserver%` (as `http.request` hands its goal `%chunk%`, `[GoalCallback]`), and runs before the port opens; if it fails, the server doesn't start. Every other moment is an event, bound in that goal or later while the server runs. This is how 5 is met | "Why doesn't the plan[g] go into that action?"; then "Yes" | Ingi |
+| 7 | In the docs and examples that goal isn't called `AddRoutes`, since it does much more. The architect's name for it: `ConfigureWebserver` | "let's not call that goal AddRoute as it does much more" | Ingi; the name the architect's |
 
 ### Leaning, not settled
 
-- **How 5 is met.** The architect first suggested `create webserver`, then the routes, then `start %plang%`, since `%plang%` isn't written while `on start` runs. Ingi: "Why doesn't the plan[g] go into that action?" It can: a goal an option calls is handed a value by name today (`[GoalCallback("chunk")]`, `http/request.cs:47`). So the suggestion is now v0.1's form: `start webserver, …, on start call AddRoutes, write to %plang%`, the goal handed the server as `%webserver%`, run before the port opens. No `create`, no server that is made but not started. The other moments are events, bound in that goal. Adding a route that is there replaces it in one go. Asked 2026-12-29.
 - **One event for serving requests**, in place of v0.1's nine `on …` options (Ingi: "we would probably have one event there for serving requests"). Asked, not answered: whether it also runs for a request that is served a file.
 - **A request's goal reaches the server it came to** through the request, since `%plang%` is a variable of the app that started the server and a request is an app of its own. Asked 2026-12-29.
 
