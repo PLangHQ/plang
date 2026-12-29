@@ -106,6 +106,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 58. **The build keeps a written `null` for whatever has an `Operator`,** `assert.compare` as well as `if`; it named the condition module before.
 59. **`read 'x'` is file.read also when x is a folder;** `list files in x` is file.list. The decider took a name with no extension for a folder and chose the list 8 times of 10. Said in file.read's description, and counted.
 60. **Cut3 proves its claim by saving the folder,** not by putting it into a text. "Write out %dir% is a listing" is decided (335) and a save opens a value the same way. A folder inside a text (`"listing: %dir%"`) gives its path today, so the old test passed only because its assert was a truth check. What a folder is inside a text is Ingi's question, in the backlog; `read all the files in 'x'` stays file.read, 10 of 10.
+61. **An unread file inside a text gives its path, and that isn't fixed here:** older than the branch (at least since 1 October) and not in its plan. It goes in the next small branch, with `exists`.
 
 ### Checked against each other
 
