@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status, 2026-12-29: the design isn't done.** Ingi is adding events on tables and columns, so nothing is tested or built until Ingi says so. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
+**Status, 2026-12-29:** events on tables and columns are designed with Ingi too, and nothing is tested or built until Ingi says the design is done. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
@@ -262,7 +262,40 @@ end;
 - An event says its data source as a step does. With none said it's for every data source that has the table (the architect's).
 - A setup goal's own steps start no table events (the architect's): they run in the middle of somebody else's step.
 
-**Open here:** when the goal runs inside a transaction, being asked of Ingi. How the moment is reached by path, and what the table in the database is called in C#, since `table` is the value a select answers: the architect's, before it's built. Its tests are written when that is settled, and security reads this part too.
+- **In a transaction the goal runs after it has ended and is saved** (Ingi, 2026-12-29: "it should be after the transaction end"). What is undone starts nothing. The rest here is the architect's:
+  - The goals run in the order of the steps, once for each step, each with the rows as that step left them. What waits lies in the same temporary table as the change, so it's undone with it.
+  - A transaction that joined another's waits for the outer one.
+  - A goal that fails then can't undo what is saved. Its error goes up as any `after` event's does, from the end of the transaction.
+  - It has the data source it would have had right after the step.
+  - A `before` event runs at once, inside the transaction, and can stop it. So does an event on a select, since a read isn't saved or undone.
+  - With no transaction the goal runs right after its step.
+- **The path** (the architect's): `%!db.table["users"].on.insert%`, `%!db.table["users"].column["phone"].on.update%`, and `%!db.source["shop"].table["users"]…` for one data source. `Build` in `on.event` walks it, so a table or a column that isn't there is said at build.
+
+**Open here, the architect's before it's built:** what plang calls the type of a table in a database, since `table` is the value a select answers and a name has one type. Security reads this part too.
+
+**Its tests** (plang in words, unless it says C#):
+
+| # | What | Expected |
+|---|---|---|
+| E1 | an event on `phone`; a form saved with the same phone; with a new one; with an empty one | nothing; the goal runs once; once |
+| E2 | the same, on an update that changes three rows and leaves two as they were | once, with a table of the three |
+| E3 | `%user.name%`, `%user.phone%` and `%user!old.phone%` in the goal; in a `foreach` over the rows | the row as it is, and as it was; each row's own |
+| E4 | an insert of three; a delete; a delete that takes other rows with it | `!old` is empty; only `!old` is there; the other table's event runs too |
+| E5 | an event on a select from `salaries`; on the column `amount`, with `select *`, with `select name`, and with `amount` only in the `where` | runs; runs, doesn't, runs |
+| E6 | a transaction with an insert and then an error; the same that goes well | the goal never runs; runs after the save, and reads the row in the database |
+| E7 | two inserts and an update in one transaction, an event on each | three runs, in the order of the steps |
+| E8 | a goal in the transaction whose own part is undone, and the rest saved | nothing for what was undone, the rest runs |
+| E9 | a `before` event on delete that throws, inside a transaction and outside | the row is there |
+| E10 | the event's goal fails after the save | the error comes up, and the row is there |
+| E11 | the event's goal updates the same column | no round after round |
+| E12 | an event with no data source, and one on `shop` only; the table in both | runs for both; for `shop` |
+| E13 | C#: with no event listening, and after the event is taken off | no trigger on the connection, and the update costs what it did |
+| E14 | C#: the file after events have run | nothing of the triggers in it |
+| E15 | C#: a program's own `create temp trigger`, and one that names plang's | refused, both |
+| E16 | C#: an event on a table or a column that isn't there | the build says so, and names the ones there are |
+| E17 | an `insert` in a setup goal, with an event on that table | the goal doesn't run |
+
+E6 to E8 stand on stage 3, so they are written with it.
 
 ## Stage 2: columns, and SQL from a file or a variable
 

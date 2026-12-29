@@ -5,7 +5,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | Stage | Status |
 |---|---|
 | 1 SQLite | the design isn't done (Ingi, 2026-12-29), so no tests or code yet. Security passed it up to decision 69 |
-| Events on tables, after 1 | being designed with Ingi |
+| Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81); security hasn't read it |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
 | 4 Other databases | pending; which one first is Ingi's |
@@ -92,6 +92,9 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 78 | An event that names no data source is for every one that has the table; a setup goal's steps start none; rows deleted along with another start theirs; a `before` event gets the step's options | the architect |
 | 79 | A select's rows are read when they're asked for. `!count`, `!last`, `!random` and `!all` read the rest when they're asked, and nothing is set beforehand | Ingi, 2026-12-29: "only count the rows if somebody asks for it. So it has to be lazy, like everything" |
 | 80 | The step reads the first row, so SQL that fails does so in its own step. What is left is read before the same transaction changes anything, and at the goal's end: the table is as it was when the step ran | the architect, from a run in Python; told to Ingi |
+| 81 | In a transaction an event's goal runs after it has ended and is saved. What is undone starts nothing | Ingi, 2026-12-29: "it should be after the transaction end" |
+| 82 | A `before` event and an event on a select run at once, also in a transaction: the first can stop it, and a read isn't saved or undone. A goal that fails after the save can't undo it | the architect, from 81 |
+| 83 | A table and a column are items with moments: `%!db.table["users"].column["phone"].on.update%` | the architect |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 
