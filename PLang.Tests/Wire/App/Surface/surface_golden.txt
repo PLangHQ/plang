@@ -9,9 +9,6 @@ class app.DefaultAttribute : System.Attribute
 interface app.IExitsGoal
   virtual ShouldExit() : System.Boolean
 
-class app.InAttribute : System.Attribute
-  ctor()
-
 class app.LlmBuilderAttribute : System.Attribute
   ctor()
 
@@ -323,11 +320,6 @@ enum app.data.Comparison
 static class app.data.ComparisonExtensions
   static Invert(app.data.Comparison c) : app.data.Comparison
 
-class app.data.DynamicData : app.data.this
-  ctor(System.String name, System.Func<app.actor.context.this, app.data.this> found, app.actor.context.this context, app.type.this declared = …)
-  override Peek() : app.type.item.this
-  override Replace(System.Func<System.Threading.Tasks.ValueTask<app.type.item.this>> previous) : System.Threading.Tasks.ValueTask<app.data.this>
-
 interface app.data.IBooleanResolvable
   abstract AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
 
@@ -384,7 +376,6 @@ class app.data.Wire
 
 class app.data.code.Default : app.data.code.IGrep, app.module.code.ICode
   Grep(app.data.this data, System.String pattern, System.Int32 contextLines = …) : app.data.this
-  GrepCount(app.data.this data, System.String pattern) : app.data.this
   IsBuiltIn : System.Boolean { get; set; }
   Name : System.String { get; }
   Source : System.String { get; set; }
@@ -392,7 +383,6 @@ class app.data.code.Default : app.data.code.IGrep, app.module.code.ICode
 
 interface app.data.code.IGrep : app.module.code.ICode
   abstract Grep(app.data.this data, System.String pattern, System.Int32 contextLines = …) : app.data.this
-  abstract GrepCount(app.data.this data, System.String pattern) : app.data.this
 
 class app.data.option<T> : app.data.this<T>
   override Fail(app.error.this error) : System.Void
@@ -450,7 +440,6 @@ class app.data.this
   Kind : System.String { get; }
   Name : System.String { get; set; }
   Output(app.type.format.IWriter writer, System.Boolean layer = …) : System.Threading.Tasks.ValueTask
-  Parent : app.data.this { get; } [LlmIgnore]
   ReturnDepth : System.Int32 { get; set; }
   Returned : System.Boolean { get; set; }
   Set(System.String key, System.Boolean isIndex, System.Object value, System.Boolean keeps = …) : System.Threading.Tasks.ValueTask<app.data.this>
@@ -1126,7 +1115,6 @@ interface app.type.format.IWriter
   abstract Null() : System.Void
   abstract String(System.String value) : System.Void
   abstract TimeSpan(System.TimeSpan value) : System.Void
-  abstract Value(System.Object normalized) : System.Void
   abstract View : app.View { get; }
   virtual BeginRecord(app.data.this record, System.Boolean layer) : System.Threading.Tasks.ValueTask
   virtual EndRecord(app.data.this record) : System.Threading.Tasks.ValueTask
@@ -1374,17 +1362,6 @@ class app.type.item.clipboard.this : app.type.item.this, app.type.item.ICreate<a
   static Create(System.Object raw) : app.type.item.clipboard.this
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.clipboard.this
   static Shape : System.String { get; }
-
-class app.type.item.computed : app.type.item.this
-  ctor(System.Func<app.actor.context.this, app.type.item.this> factory, app.type.this type)
-  override Cacheable : System.Boolean { get; }
-  override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
-  override IsTruthy() : System.Boolean
-  override Peek() : System.Object
-  override ToString() : System.String
-  override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
-  protected override Clone() : app.type.item.this
-  protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
 
 abstract class app.type.item.content.this : app.type.item.this [PlangType]
   Bytes : System.Byte[] { get; }
@@ -1818,7 +1795,6 @@ class app.type.item.kind.json.Writer : app.type.format.IWriter
   Raw(System.String value) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
-  Value(System.Object normalized) : System.Void
   View : app.View { get; }
   Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
   ctor(System.Text.Json.Utf8JsonWriter writer, app.View view, app.actor.context.this context)
@@ -1880,7 +1856,6 @@ class app.type.item.kind.jsonl.Writer : System.IAsyncDisposable, app.type.format
   Null() : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
-  Value(System.Object normalized) : System.Void
   View : app.View { get; }
   Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
   ctor(System.IO.Stream stream, app.View view, app.actor.context.this context)
@@ -2174,10 +2149,9 @@ class app.type.item.number.this : app.type.item.this, System.IComparable, System
   CompareTo(app.type.item.number.this other) : System.Int32
   Divide(app.type.item.number.this b, app.type.item.choice.this<app.type.item.number.this+Overflow> overflow, app.type.item.choice.this<app.type.item.number.this+Precision> precision) : app.type.item.number.this
   Equals(app.type.item.number.this other) : System.Boolean
-  ExactEquals(app.type.item.number.this other) : System.Boolean
   Floor() : app.type.item.number.this [LlmBuilder]
   GetTypeCode() : System.TypeCode
-  IntDivide(app.type.item.number.this b, app.type.item.choice.this<app.type.item.number.this+Overflow> overflow, app.type.item.choice.this<app.type.item.number.this+Precision> precision) : app.type.item.number.this
+  IntDivide(app.type.item.number.this b, app.type.item.choice.this<app.type.item.number.this+Overflow> overflow) : app.type.item.number.this
   Kind : app.type.item.number.kind.this { get; }
   Max(app.type.item.number.this b) : app.type.item.number.this [LlmBuilder]
   Min(app.type.item.number.this b) : app.type.item.number.this [LlmBuilder]
@@ -2188,7 +2162,6 @@ class app.type.item.number.this : app.type.item.this, System.IComparable, System
   Round(app.type.item.number.this decimals) : app.type.item.number.this [LlmBuilder]
   Sqrt() : app.type.item.number.this [LlmBuilder]
   Subtract(app.type.item.number.this b, app.type.item.choice.this<app.type.item.number.this+Overflow> overflow, app.type.item.choice.this<app.type.item.number.this+Precision> precision) : app.type.item.number.this
-  ToBigInteger() : System.Numerics.BigInteger
   ToBoolean(System.IFormatProvider p) : System.Boolean
   ToByte(System.IFormatProvider p) : System.Byte
   ToChar(System.IFormatProvider p) : System.Char
@@ -2320,7 +2293,6 @@ class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   override Delete(app.type.item.bool.this recursive, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Exists(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.bool.this>>
   override Expect(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
-  override InFolder(System.String folder) : app.type.item.path.this
   override List(app.type.item.text.this pattern, app.type.item.bool.this recursive, app.actor.context.this context, app.type.item.path.Entry entry = …) : System.Threading.Tasks.Task<app.data.this<app.type.item.list.this<app.type.item.path.this>>>
   override LoadAssemblyAsync(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   override Mkdir(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
@@ -2334,7 +2306,6 @@ class app.type.item.path.file.this : app.type.item.path.this [PathScheme]
   override Save(app.data.this value, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Scheme : System.String { get; } [Out, Store]
   override Stat(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this+StatInfo>>
-  override WithExtension(System.String extension) : app.type.item.path.this
   override WithName(System.String name) : app.type.item.path.this
   override Write(System.IO.Stream content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
@@ -2354,7 +2325,6 @@ class app.type.item.path.http.this : app.type.item.path.this, app.type.item.ICre
   override Exists(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.bool.this>>
   override Expect(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   override Extension : app.type.item.text.this { get; }
-  override InFolder(System.String folder) : app.type.item.path.this
   override List(app.type.item.text.this pattern, app.type.item.bool.this recursive, app.actor.context.this context, app.type.item.path.Entry entry = …) : System.Threading.Tasks.Task<app.data.this<app.type.item.list.this<app.type.item.path.this>>>
   override Mkdir(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Parent : app.type.item.path.this { get; }
@@ -2363,7 +2333,6 @@ class app.type.item.path.http.this : app.type.item.path.this, app.type.item.ICre
   override Save(app.data.this value, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override Scheme : System.String { get; } [Out, Store]
   override Stat(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this+StatInfo>>
-  override WithExtension(System.String extension) : app.type.item.path.this
   override WithName(System.String name) : app.type.item.path.this
   override WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   override WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
@@ -2406,7 +2375,6 @@ abstract class app.type.item.path.this : app.type.item.this, app.type.item.ICrea
   abstract Delete(app.type.item.bool.this recursive, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   abstract Exists(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.bool.this>> [LlmBuilder]
   abstract Expect(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
-  abstract InFolder(System.String folder) : app.type.item.path.this
   abstract List(app.type.item.text.this pattern, app.type.item.bool.this recursive, app.actor.context.this context, app.type.item.path.Entry entry = …) : System.Threading.Tasks.Task<app.data.this<app.type.item.list.this<app.type.item.path.this>>>
   abstract Mkdir(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   abstract Parent : app.type.item.path.this { get; } [LlmBuilder]
@@ -2414,7 +2382,6 @@ abstract class app.type.item.path.this : app.type.item.this, app.type.item.ICrea
   abstract Save(app.data.this value, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   abstract Scheme : System.String { get; } [Out, Store]
   abstract Stat(app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this+StatInfo>>
-  abstract WithExtension(System.String extension) : app.type.item.path.this
   abstract WithName(System.String name) : app.type.item.path.this
   abstract WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   abstract WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
@@ -2716,7 +2683,6 @@ class app.type.item.text.Writer : app.type.format.IWriter
   Sensitive(app.type.item.sensitive.this secret) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
-  Value(System.Object normalized) : System.Void
   View : app.View { get; }
   Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
   ctor(System.IO.Stream stream, System.Text.Encoding encoding, app.type.item.culture.this culture, app.View view, app.actor.context.this context)
@@ -2735,7 +2701,6 @@ class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.i
   EndsWith(System.String other) : System.Boolean
   Equals(app.type.item.text.this other) : System.Boolean
   Grep(app.type.item.text.this pattern, app.actor.context.this context, app.type.item.number.this lines = …) : System.Threading.Tasks.Task<app.data.this<app.type.item.list.this<app.type.item.text.this>>> [LlmBuilder]
-  GrepCount(app.type.item.text.this pattern, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.number.this>> [LlmBuilder]
   IndexOf(System.String other) : System.Int32
   Length : app.type.item.number.this { get; } [LlmBuilder]
   MaxLength(app.type.item.number.this max) : app.type.item.text.this [LlmBuilder]
@@ -3021,7 +2986,6 @@ class app.type.item.variable.this : app.type.item.this, app.type.item.ICreate<ap
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   override Variable : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> { get; }
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
-  static Convert(System.Object value, System.String kind, app.actor.context.this context) : app.data.this
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.type.item.variable.this
   static List(app.this app) : app.type.item.list.this<app.type.item.variable.this>
   static Of(app.actor.context.this context) : app.type.item.list.this<app.type.item.variable.this>
@@ -3053,7 +3017,6 @@ class app.type.item.wire.kind.plang.Writer : app.type.format.IWriter
   Raw(System.String value) : System.Void
   String(System.String value) : System.Void
   TimeSpan(System.TimeSpan value) : System.Void
-  Value(System.Object normalized) : System.Void
   View : app.View { get; }
   Write(app.type.item.this value) : System.Threading.Tasks.ValueTask
   ctor(System.Text.Json.Utf8JsonWriter writer, app.View view, app.actor.context.this context)
@@ -3957,7 +3920,6 @@ type text
   .replace(old: text, new: text) : text
   .maxLength(max: number) : text
   .grep(pattern: text, lines: number) : list<text>
-  .grepCount(pattern: text) : number
 
 type time
   .hour : number
@@ -4038,7 +4000,6 @@ action build.goalsSave
   Goal : goal required
 
 action build.load
-  Path : path
 
 action build.match
   Goal : goal required
@@ -4366,7 +4327,6 @@ action math.intdiv
   A : item required
   B : item required
   Overflow : choice<overflow>
-  Precision : choice<precision>
 
 action math.max
   A : item required
