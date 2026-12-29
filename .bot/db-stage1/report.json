@@ -747,6 +747,34 @@
         "health": "green apart from the 24 stubs of runs 2 and 3 in SqlAllowListTests",
         "notes": "Non-blocking: pragma names allowed by query are not swept. Verdict judged 4567f81df0ccf3e022265d8d5b547cee0381b5a8"
       }
+    },
+    {
+      "id": "509fe88e-d347-4d2b-b360-76e8d5b082ad",
+      "bot": "security",
+      "timestamp_start": "2026-12-29T22:17:57Z",
+      "timestamp_end": "2026-12-29T22:17:57Z",
+      "intent": "Review db-stage1 run 1 after coder rounds 4 and 5",
+      "before": {
+        "assumptions": "v3 passed a9b0eaef1",
+        "risk": "the connection's allow list"
+      },
+      "plan": ".bot/db-stage1/security/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang/app/module/db/code/sqlite/connection/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Only tests changed since v3; throwaway probe for statements run without the list being asked, not committed."
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "Timestamps are the time of writing. semgrep not installed."
+      }
     }
   ]
 }

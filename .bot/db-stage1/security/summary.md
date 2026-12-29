@@ -1,18 +1,18 @@
 # security summary: db-stage1
 
-**Version:** v3 (run 1 of stage 1 as built, a9b0eaef1). v1 and v2 read the plan.
+**Version:** v4 (run 1 of stage 1, e202c67f3). v1 and v2 read the plan, v3 the code.
 
 **What this is:** plang's database module. Run 1 builds SQLite opened with a list of what each action's statement may
 do, and `table` as a kind of list. Security checks the connection and its list.
 
-**What was done:** read the sqlite classes and the table diff, attacked the lists with a throwaway C# probe (not
-committed). `v3/result.md`: **pass**, no critical, high or medium. Three low, latent: (1) a connection can have two
-holders, high if actions run before run 2 fixes it; (2) `temp` is reachable by `query`'s pragmas and by a no-column
-read, to fix with events (with v2's E-C1); (3) nothing interrupts a running statement.
+**What was done:** v3 read the code and attacked the lists: pass. v4: only tests changed since; read them, and probed
+for statements SQLite runs without asking the list. Those found are no-ops. `v4/result.md`: **pass**. Three low, latent:
+(1) a connection can have two holders, high if actions run before run 2 fixes it; (2) `temp` is reachable by `query`'s
+pragmas, a no-column read and `drop … if exists` (with events, along with v2's E-C1); (3) nothing interrupts a statement.
 
 **Next:** at run 2 check 1 first, then the list before every read of an open answer, interrupt, the setup table's
-refusal (also a read with column `""`), `View.Send` on SQL values. Events: E-C1 to E-C7 and finding 2.
+refusal (also a read with column `""`), `View.Send` on SQL values, `query`'s pragmas pinned by name.
 
 ```sql
-select count(*) from hidden   -- temp table: SQLite names no database, IsMain says main
+drop table if exists hidden   -- under select: refused if a temp table has the name, else succeeds
 ```
