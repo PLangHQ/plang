@@ -1,0 +1,11 @@
+/ beside this goal: photo.png and copy.png are the same bytes, other.png is another picture
+TwoImagesWithTheSameBytes
+- read 'photo.png', write to %photo%
+- read 'copy.png', write to %copy%
+- read 'other.png', write to %other%
+- set %same% = "no"
+- if %photo% equals %copy%, set %same% = "yes"
+- assert %same% equals "yes"
+- set %different% = "no"
+- if %photo% equals %other%, set %different% = "yes"
+- assert %different% equals "no"

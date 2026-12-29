@@ -17,19 +17,31 @@ Part1
 - call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent
 / a file read with its variables filled in is written out and saved filled in
 - call /plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut
+- call Part2A
 
-/ Part2A: equal and empty, on the values
+Part2A
 / 0 and false are not empty; "if %quantity%" is still no for 0
+- call /plan/equal-and-empty/module/condition/if/ZeroAndFalseAreNotEmpty
 / "", no value, an empty list and an empty dict are empty
+- call /plan/equal-and-empty/module/condition/if/NothingInItIsEmpty
 / a folder with nothing in it is empty, one with a file isn't
+- call /plan/equal-and-empty/app/type/directory/AnEmptyFolder
 / a .json of 0 bytes is empty, and so is one that holds []
+- call /plan/equal-and-empty/app/type/file/AnEmptyJson
 / "is null" says the same as "is empty"
+- call /plan/equal-and-empty/module/condition/if/IsNullAsIsEmpty
 / a variable that was never set is an error, not empty
+- call /plan/equal-and-empty/module/condition/if/ANameNeverSet
 / a path equals a text that names the same place, also through ..
+- call /plan/equal-and-empty/app/type/path/APathEqualsItsPlace
 / a list of paths holds a path given as text
+- call /plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne
 / two images with the same bytes are equal, two with different bytes aren't
+- call /plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes
 / a path and a guid contain their letters
+- call /plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters
 / on error key=… is still found whatever its case
+- call /plan/equal-and-empty/module/on/error/AKeyInAnotherCase
 
 / Part2B: one assert
 / at least, at most

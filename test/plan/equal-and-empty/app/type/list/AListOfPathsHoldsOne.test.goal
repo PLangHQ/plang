@@ -1,0 +1,12 @@
+/ a list of paths holds a path given as text, also written another way
+AListOfPathsHoldsOne
+- set %files% as list of path = ["a.txt", "b.txt"]
+- set %holds% = "no"
+- if %files% contains "a.txt", set %holds% = "yes"
+- assert %holds% equals "yes"
+- set %round% = "no"
+- if %files% contains "sub/../b.txt", set %round% = "yes"
+- assert %round% equals "yes"
+- set %other% = "no"
+- if %files% contains "c.txt", set %other% = "yes"
+- assert %other% equals "no"

@@ -1,16 +1,18 @@
-# equal-and-empty — test-designer v1 (part 1)
+# equal-and-empty — test-designer v2 (part 2A)
 
-**What this is:** `\%` is to be a plain `%` in any text of plang, read where `\n` is read. Tests first; no production code.
+**What this is:** what "empty" and "equal" mean, on the values. Tests first; no production code. Part 1 (`\%`) is done and green.
 
-**What was done:** C# rows 1–7h in `PLang.Tests/Modules/App/Modules/variable/PlainPercentTests.cs`, row 7h in `.../builder/PlainPercentBuildTests.cs` (37 cases: 27 red, 10 green), five plang tests and `start.goal` under `test/plan/equal-and-empty/`.
+**What was done**
+- C# rows 8 and 9: `PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs`. Rows 10, 11, 12: `EqualAndEmptyEdgeTests.cs`. 83 cases: 16 red, 67 green.
+- Eleven plang tests, one per comment under Part2A in `test/plan/equal-and-empty/start.goal`, with fixtures (json and png files) beside them. Unbuilt.
+- Part 1's two tests that left files in the tree now delete them.
 
-**Green today, kept as guards:** the parser on `\\%a%`, `\% off`, `50\%`; a plain `50\% off` and `C:\temp "q"` read back from formal; a template `\%%name%` read back; `Cover` on `"C:\\%name%"`; a file read plainly; 7g's `'\%%name%\%'`.
+**Row 8** asks through the `isempty` operator, so it needs no new member. `table`, `code` and `image` with nothing in them wait for Ingi (`Waiting`); an image with bytes is asked.
 
-**7b:** built directly as a text marked a template with no variables. Through the signed wire, a text holding a readable `%a%` fails its hash, on an `Out` and a `Store` read (backlog, for security).
+**Row 9** covers the types with an `Equals` of their own. A new value type that declares one and isn't listed fails `EveryValueWithItsOwnEquals_IsAskedInRow9`.
 
-**Next:** the coder implements part 1; then the builder builds the five plang tests.
-
-```plang
-- set %like% = "\%apple\%"
-- assert %like.length% equals 7
+```csharp
+var answer = await new Operator("isempty").Evaluate(value, null, Ctx);
 ```
+
+**Next:** the coder implements 2A; then the builder builds the plang tests.

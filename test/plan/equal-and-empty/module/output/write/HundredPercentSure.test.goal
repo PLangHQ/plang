@@ -8,6 +8,7 @@ HundredPercentSure
 - write out "100\% sure"
 - read file 'sure.txt', write to %escaped%
 - assert %escaped% equals "100% sure"
+- delete file 'sure.txt'
 
 KeepIt
 - save %!data% to file 'sure.txt'

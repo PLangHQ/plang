@@ -1,0 +1,14 @@
+/ beside this goal: none.json is 0 bytes, list.json holds [] and one.json holds [1]
+AnEmptyJson
+- read 'none.json', write to %none%
+- set %noneEmpty% = "no"
+- if %none% is empty, set %noneEmpty% = "yes"
+- assert %noneEmpty% equals "yes"
+- read 'list.json', write to %list%
+- set %listEmpty% = "no"
+- if %list% is empty, set %listEmpty% = "yes"
+- assert %listEmpty% equals "yes"
+- read 'one.json', write to %one%
+- set %oneEmpty% = "no"
+- if %one% is empty, set %oneEmpty% = "yes"
+- assert %oneEmpty% equals "no"

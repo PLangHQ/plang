@@ -1,0 +1,18 @@
+/ a text with no characters, no value, a list with no rows and a dict with no entries are empty
+NothingInItIsEmpty
+- set %text% = ""
+- set %nothing% = null
+- set %rows% = []
+- set %entries% = {}
+- set %textEmpty% = "no"
+- if %text% is empty, set %textEmpty% = "yes"
+- assert %textEmpty% equals "yes"
+- set %nothingEmpty% = "no"
+- if %nothing% is empty, set %nothingEmpty% = "yes"
+- assert %nothingEmpty% equals "yes"
+- set %rowsEmpty% = "no"
+- if %rows% is empty, set %rowsEmpty% = "yes"
+- assert %rowsEmpty% equals "yes"
+- set %entriesEmpty% = "no"
+- if %entries% is empty, set %entriesEmpty% = "yes"
+- assert %entriesEmpty% equals "yes"

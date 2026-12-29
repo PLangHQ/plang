@@ -11,6 +11,8 @@ AFilledInFileIsWrittenOut
 - assert %written% contains "Hi Ada"
 - read file 'copy.txt', write to %copy%
 - assert %copy% contains "Hi Ada"
+- delete file 'written.txt'
+- delete file 'copy.txt'
 
 KeepIt
 - save %!data% to file 'written.txt'
