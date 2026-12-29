@@ -365,7 +365,13 @@ MoveOrder
   - Which rows changed, with old and new: a temporary trigger in SQLite. PostgreSQL 18 gives both from the update itself (`returning old.phone, new.phone`, postgresql.org/docs/18/sql-update.html).
   - The build's check, which has no database in memory there.
 - **So from stage 1 on the module asks its database questions, and never how it knows:** what does this SQL do, what does it touch, is it right, which rows changed. "Authorizer" and "trigger" are words in SQLite's class and nowhere else. A database that can't answer one says so, and the build says so (row 35).
-- The connection is a setting, and its password a secret.
+- **The connection string** (Ingi, 2026-12-29, as v0.1 does it). `create data source shop, postgresql` says no more than that, and plang asks the person for the string:
+  - It's asked for as a secret, through the ask the llm's key uses (`module/llm/setting/IKey.cs`), with an example that the provider has. The llm never sees it, and neither does the `.pr`.
+  - **The secret in it is marked as sensitive** (Ingi, 2026-12-29). Hiding only that part means the string has to be parsed, and Ingi wants to look at that when we come to it. Until then the whole string is the secret.
+  - plang tries to connect with it. When that fails, it says why and asks again. v0.1 printed the whole string in that error, password and all (`ModuleSettings.cs`, `SetDatabaseConnectionString`). Here the error never has it (the architect's).
+  - When it works it's saved in the settings database, on the data source's own row (that it's on that row is the architect's).
+  - **Only `create data source` asks, when it's built and when it runs in `Setup`, and never a later step** (the architect's). In a web app the one who'd be asked later is a visitor. Whichever of the two comes first asks, and the other finds it saved.
+  - A saved string that stops working is kept, and the step stops with an error: the database may only be down (the architect's).
 - **The check at build** is each provider's own (Ingi, 2026-12-28). One way for it is to have the developer's own test database prepare the SQL and not run it. A provider that couldn't check says so, and the build warns and goes on.
 - The columns come from the database itself, since not every table there is made by our Setup.
 
@@ -516,7 +522,9 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 | # | What | Expected | Kind |
 |---|---|---|---|
 | 64 | a provider from a DLL loaded by a step | the steps run on it, and the module isn't changed | C# |
-| 65 | the connection's password, written out, in an error, in debug and in the `.pr` | `****`, and never in the `.pr` | C# |
+| 65 | the connection string, written out, in an error, in debug, in what the llm is sent and in the `.pr` | `****`, and never in the `.pr` | C# |
+| 65b | `create data source shop, postgresql`, answered with a string that doesn't work and then with one that does; the app started again | asked twice, the first error says why and doesn't have the string; saved; not asked again | C# |
+| 65c | a step on `shop` when its string is gone, and when the database is down | stops, and nobody is asked; the saved string is still there | C# |
 | 66 | a build against a database with rows, on a goal that has a `delete` and a `drop` | nothing is changed there: SQL is prepared, never run | C# |
 | 67 | a provider that can't check SQL | the build warns, says so, and goes on | C# |
 | 68 | a table our Setup didn't make, with a key of its own | its columns are known at build, and an insert answers that key | C# |
@@ -541,4 +549,5 @@ No new member, as far as I can see. A frame keeps the `set`s in its `property` a
 
 1. What plang calls the type of a table in a database (the architect's, before the events are built).
 2. What the tests of stage 3 showed: the five points marked the architect's there.
-3. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
+3. The connection string, both when stage 4 comes: whether only the password in it is hidden (Ingi: "let's look at that when we come to it"), and how a server gets it when nobody is there to answer. For the llm's key that is an environment variable.
+4. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.

@@ -104,6 +104,9 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 90 | What lies on a frame is disposed when the frame ends. An open answer reads its rest there, and the run's connection goes back to the pool | the architect, from Ingi's word on transactions, 2026-12-28: "dispose method should close the transaction if it's open" |
 | 91 | A warning while `Setup` runs is a line on the running actor's `error` channel. The `warning` type is the build's | the architect; test-designer asked |
 | 92 | Stage 1 is built in three runs of the chain, each reviewed. The chain itself, with nobody watching, is Ingi's choice | the architect; Ingi, 2026-12-29: "I think just all in one go" |
+| 93 | The connection string to another database is asked of the person, never sent to the llm, tried, asked for again with the error when it doesn't work, and saved in the settings database | Ingi, 2026-12-29: "It never sends that connection string to the [LLM]. It just runs test on that connection string to see if it works. If it doesn't work, it gives error and asks for it again. We then need to store that connection string somewhere in the settings data"; that the secret in it is marked as sensitive: "when we come to it" for how |
+| 94 | Only `create data source` asks for it, at build and in `Setup`; the error never shows it; it lies on the data source's row; one that stops working is kept | the architect, told to Ingi |
+| 95 | runtime2 (8b03d0c29, with `equal-and-empty`) is taken in before run 1, which was stopped after a few minutes for it. It changes `list`, `table`, the surface golden and every assert, which run 1 would otherwise do twice | the architect; the news came from plang-architect through the orchestrator, 2026-12-29 |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
