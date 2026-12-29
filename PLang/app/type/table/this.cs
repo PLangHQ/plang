@@ -60,7 +60,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     private protected override global::app.type.item.list.@this Holding(Held held) => new @this(Column, held, Type);
 
     /// <summary>Some of its rows are a table with its columns. O(1).</summary>
-    private protected override global::app.type.item.list.@this Of(ImmutableList<object?> rows, global::app.actor.context.@this context)
+    internal override global::app.type.item.list.@this Of(ImmutableList<object?> rows, global::app.actor.context.@this context)
         => new @this(Column, rows, Type);
 
     /// <summary>A row is a dict with none but the table's columns; anything else is refused.</summary>

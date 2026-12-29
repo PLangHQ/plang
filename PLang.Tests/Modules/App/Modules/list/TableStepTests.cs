@@ -56,6 +56,27 @@ public class TableStepTests
         await Assert.That(await Names((List)(await (await Ctx.Variable.Get("t")).Value())!)).IsEqualTo("Grace,Ada,Bob,Ada");
     }
 
+    // some of a list's rows are a plain list, whatever joins the conditions and whatever the list says its rows are
+    [Test]
+    [Arguments("{field: \"name\", op: \"==\", value: \"b\"}")]
+    [Arguments("{and: [{field: \"name\", op: \"==\", value: \"b\"}]}")]
+    [Arguments("{or: [{field: \"name\", op: \"==\", value: \"b\"}]}")]
+    public async Task OneRowOfAListOfDict_IsAPlainList_WhateverTheConditionIs(string where)
+    {
+        var typed = _app.type.list[new type("list", "dict"), Ctx];
+        await Ctx.Variable.Set("l", global::PLang.Tests.Shared.Make.FromRaw(new List<object?> {
+            new Dictionary<string, object?> { ["name"] = "a" }, new Dictionary<string, object?> { ["name"] = "b" } }, typed, Ctx, "l"));
+        await Assert.That((await (await Ctx.Variable.Get("l")).Value())!.Type.ToString()).IsEqualTo("list<dict>");
+
+        var answer = await (await Ctx.Action($"list.query(List=%l%, Query={{where: {where}}})")).Start(Ctx);
+
+        await answer.IsSuccess();
+        var rows = (List)(await answer.Value())!;
+        await Assert.That(await Names(rows)).IsEqualTo("b");
+        await Assert.That(rows.Type.ToString()).IsEqualTo("list");
+        await Assert.That(answer.Type.ToString()).IsEqualTo("list");
+    }
+
     // what a program is made of changes where it stands, so an `or` over it answers a plain list and takes nothing from it
     [Test]
     [Arguments("b", "b")]

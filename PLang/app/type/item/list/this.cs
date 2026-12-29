@@ -179,7 +179,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>A list of <paramref name="rows"/>, some of this one's elements or all in another order, as a step answers
     /// them: a plain list, whatever kind this one is; a kind whose rows are nothing without it (a table's columns)
     /// answers its own. O(1).</summary>
-    private protected virtual @this Of(System.Collections.Immutable.ImmutableList<object?> rows, actor.context.@this context)
+    internal virtual @this Of(System.Collections.Immutable.ImmutableList<object?> rows, actor.context.@this context)
         => new(rows, context.App.type.list["list"]);
 
     // Those rows as a step's answer, born through their list's type. O(1).

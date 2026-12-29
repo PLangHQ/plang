@@ -403,14 +403,21 @@
       "plan": ".bot/db-stage1/builder/v2/plan.md",
       "actions": [
         {
-          "paths": ["test", "os"],
+          "paths": [
+            "test",
+            "os"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "git diff 440ef7a83..HEAD: no .goal, .pr or teaching changed. Nothing rebuilt or rerun."
         },
         {
-          "paths": [".bot/db-stage1/builder/summary.md", ".bot/db-stage1/builder/v2/plan.md", ".bot/db-stage1/builder/v2/v1_review_summary.md"],
+          "paths": [
+            ".bot/db-stage1/builder/summary.md",
+            ".bot/db-stage1/builder/v2/plan.md",
+            ".bot/db-stage1/builder/v2/v1_review_summary.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high"
@@ -435,14 +442,24 @@
       "plan": ".bot/db-stage1/codeanalyzer/v2/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/list/type/query/where/condition/or/this.cs", "PLang/app/type/table/this.cs", "PLang/app/type/table/column/this.cs", "PLang/app/module/db/code/sqlite/connection/this.cs", "PLang/app/type/item/list/this.cs"],
+          "paths": [
+            "PLang/app/module/list/type/query/where/condition/or/this.cs",
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/table/column/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/this.cs",
+            "PLang/app/type/item/list/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v1's blocking findings fixed. `or` on list<dict> answers list<dict> where compare and `and` answer list (throwaway probe, removed). Full sweep, plang --test and bench not rerun; no mutation run."
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v2/report.md", ".bot/db-stage1/codeanalyzer/v2/verdict.json", ".bot/db-stage1/codeanalyzer/summary.md"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v2/report.md",
+            ".bot/db-stage1/codeanalyzer/v2/verdict.json",
+            ".bot/db-stage1/codeanalyzer/summary.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high"
@@ -453,6 +470,18 @@
         "health": "touched test classes pass; SqlAllowListTests reds are the stubs of runs 2 and 3",
         "notes": "double dispose of a pooled connection is carried to run 2"
       }
+    },
+    {
+      "id": "e3a44f66-db51-4166-b7de-c316e359d926",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T21:38:58Z",
+      "intent": "Round 3 of run 1: list.Of is internal, and `or` answers through it.",
+      "before": {
+        "assumptions": "Of never changes the list it's asked on, so the structure arm goes",
+        "risk": "a nested or loses its rows if the elements aren't the same objects"
+      },
+      "plan": ".bot/db-stage1/coder/v3/plan.md",
+      "actions": []
     }
   ]
 }
