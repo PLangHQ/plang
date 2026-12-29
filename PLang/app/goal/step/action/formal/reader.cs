@@ -547,15 +547,20 @@ public sealed class Reader
         private static Literal Scalar(string json, System.Text.Json.JsonValueKind kind, bool variable = false)
             => new() { Json = json, Kind = kind, IsVariable = variable };
 
-        // A quoted text: json's escapes, and the \ right before a %, which formal has as the step wrote them. An odd one is
-        // the %'s own (\% is a plain %), the others stand two for one.
-        private Literal Text(string quoted)
+        // A quoted text: json's escapes, and the \ right before a %, which formal has as the step wrote them. What it is with
+        // no variable beside it is the text's own answer, asked of a template that holds none.
+        private async System.Threading.Tasks.Task<Literal> Text(string quoted)
         {
-            var text = Scalar(Escaped.Replace(quoted, written => written.Value + written.Value), System.Text.Json.JsonValueKind.String);
-            text.Plain = Escaped.Replace(quoted, written => written.Value[(written.Length % 2)..]);
-            try { using var _ = System.Text.Json.JsonDocument.Parse(text.Plain); }
+            var literal = Scalar(Escaped.Replace(quoted, written => written.Value + written.Value), System.Text.Json.JsonValueKind.String);
+            string? characters = null;
+            try { characters = System.Text.Json.JsonSerializer.Deserialize<string>(literal.Json!); }
             catch (System.Text.Json.JsonException) { Fail($"{quoted} does not read as a text: in quotes a `\\` is written `\\\\` and a new line `\\n`"); }
-            return text;
+            if (literal.Json == quoted) return literal;
+            var text = new global::app.type.item.text.@this(characters!, _context.App.type.list[typeof(global::app.type.item.text.@this)]
+                .Kinded(null, new global::app.type.item.template.kind.plang.@this()), []);
+            var value = await text.Value(new global::app.data.@this("", text, context: _context));
+            literal.Plain = $"\"{System.Text.Json.JsonEncodedText.Encode(value.ToString()!, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
+            return literal;
         }
 
         // ---------------------------------------------------------------- values
@@ -569,7 +574,7 @@ public sealed class Reader
             {
                 var s = Match(Quoted);
                 if (s == null) Fail("a text is not closed");
-                var text = Text(s!);
+                var text = await Text(s!);
                 _pos += s!.Length;
                 return text;
             }

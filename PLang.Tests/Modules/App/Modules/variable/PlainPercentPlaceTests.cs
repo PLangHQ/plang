@@ -186,6 +186,7 @@ public class PlainPercentPlaceTests : NeverSetFixture
     [Arguments(@"variable.set(Name=%x%, Value={k: ""\%b\%"", ""\%key"": 1})")]
     [Arguments(@"goal.call(Name=""Show"", Parameter=[{a: text = ""\%b\%""}, {c: text = ""\%%b%""}])")]
     [Arguments(@"variable.set(Name=%x%, Value=""C:\\%b% \\\%c%"")")]
+    [Arguments(@"variable.set(Name=%x%, Value=""\\\\\%c% \\% \""þú\""\n\\d \%"")")]
     public async Task AnAction_ReadsBackAsItself(string formal)
     {
         var step = new global::app.goal.step.@this(App.type.list) { Text = formal };
