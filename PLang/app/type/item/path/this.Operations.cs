@@ -171,7 +171,8 @@ public abstract partial class @this
     /// <summary>
     /// Answers "is this path truthy" — for a path that means "does it exist".
     /// Routed through here by <c>Data.ToBooleanAsync()</c> (which passes its own context)
-    /// so a comparison like <c>if %path% exists</c> asks the path itself, as the asker.
+    /// so a bare <c>if %path%</c> asks the path itself, as the asker. A probe that fails or is
+    /// refused is a no here; <see cref="Exists"/> answers why.
     /// FilePath probes the filesystem; HttpPath issues an HTTP HEAD.
     /// </summary>
     public abstract override Task<bool> AsBooleanAsync(actor.context.@this context);

@@ -42,17 +42,12 @@ The module has one action, `assert.compare`. It asks what an `if` with the same 
 
 `is empty` holds for a variable or field with nothing in it, an empty text, list or dict, a table with no rows, a folder with nothing in it and a file of 0 bytes. `0` and `false` are not empty. `is null` is the same question as `is empty`.
 
-A variable that was never set is not a pass: the step stops with `VariableNotFound`. To assert that a variable is or isn't there:
+A variable that was never set is not a pass: the step stops with `VariableNotFound`. To assert that a variable is or isn't set, or that the thing is there, use the [two questions](../../doc/variables.md#a-variable-that-was-never-set) an `if` uses:
 
 ```plang
-- assert variable %result% exists
-- check if variable %cache% exists, write to %there%
-- assert %there% is false
-```
-
-To assert that a file is there:
-
-```plang
+- assert %result% is set
+- assert %cache% is not set
+- assert %report% exists
 - assert file 'summary.pdf' exists
 ```
 

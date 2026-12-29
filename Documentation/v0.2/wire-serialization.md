@@ -25,6 +25,8 @@ A `file` or a `url` refers to content. In plang's own format (a `.plang` file, a
 - Content that can't be read stops the write: the read's error, or `PermissionDenied` where the read would have to ask.
 - Opening parses, so a big json file is parsed to be saved, and json nested deeper than plang's format takes is an error.
 - Debug output (`View.Debug`) and a paused program (`View.Snapshot`) keep what refers to the content and never read it.
+
+A `directory` is no content: it is written as its path in every view, listed or not, and is read back from that text.
 - Saved in the format it already has (`order.json` to `orders2.json`), a file's bytes are written as they are: that is the format's writer, not plang's.
 
 ## Domain types ride the wire as property bags, not bespoke JSON converters

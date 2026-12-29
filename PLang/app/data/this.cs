@@ -309,8 +309,7 @@ public partial class @this
     /// Holds an already-deserialized <paramref name="instance"/> — no type work.
     /// The "decide the type / deserialize" step (the reader) runs at the call site
     /// BEFORE this; Data just carries the result. This is the born-typed shape: a
-    /// value arrives as its type, and Data is a dumb holder. (Replaces the
-    /// <c>(name, value, type)</c> ctor's Lift+Judge path — see <see cref="type.Deserialize"/>.)
+    /// value arrives as its type, and Data is a dumb holder.
     /// </summary>
     public @this(string name, global::app.type.item.@this instance, @this? parent = null,
         actor.context.@this? context = null)
@@ -693,19 +692,13 @@ public partial class @this
     /// <summary>
     /// Whether there is nothing in what this holds (<see cref="Held"/>), the value's own answer: no characters, no rows,
     /// no bytes. A value that doesn't exist is the null item, which is empty; <c>0</c> and <c>false</c> are something. A
-    /// failure on the way is this Data's (its <c>Success</c> says so), answering false.
+    /// failed read is this Data's (its <c>Success</c> says so), answering false; a value that has to look (a folder) and
+    /// can't throws why, which is the step's error.
     /// </summary>
     public async ValueTask<bool> IsEmpty()
     {
         var value = await Held();
-        if (!Success) return false;
-        // a value that has to look (a folder) says why it couldn't as a thrown program error
-        try { return await value.IsEmpty(_context); }
-        catch (global::app.error.AppException ex)
-        {
-            Fail(ex.Error);
-            return false;
-        }
+        return Success && await value.IsEmpty(_context);
     }
 
     /// <summary>
