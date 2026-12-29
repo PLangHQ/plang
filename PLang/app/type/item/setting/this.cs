@@ -384,7 +384,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return false;
     }
 
-    // A composite the walk found null: one that takes a context gets the asker's; else parameterless.
+    // A composite the walk found null, born holding the app's type for its class.
     private object Construct(System.Type t, global::app.actor.context.@this context)
         => System.Activator.CreateInstance(t, context.App.type.list[t])!;
 

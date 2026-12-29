@@ -61,7 +61,7 @@ public partial class @this : global::app.type.item.note.IAbout
     /// <summary>The PLang type this action returns, read off <c>Start()</c>'s signature. Every Start
     /// returns a Data, so there is always a type: <c>Task&lt;Data&lt;T&gt;&gt;</c> names T, and an
     /// undefined T (bare <c>Task&lt;Data&gt;</c> or <c>Data&lt;object&gt;</c>) is <c>item</c> — the
-    /// unconstrained plang type, C#'s <c>object</c>. Null only when <c>Run</c> isn't Data-shaped
+    /// unconstrained plang type, C#'s <c>object</c>. Null only when <c>Start</c> isn't Data-shaped
     /// at all, which no real action is.</summary>
     [JsonIgnore, LlmBuilder]
     public global::app.type.@this? Return

@@ -6,9 +6,9 @@ namespace PLang.Generators.Emission.Property.Data;
 /// <summary>
 /// Emits a parameter property whose declared type is Data&lt;T&gt; or plain Data
 /// (Data&lt;object&gt;-equivalent). The property is a plain <c>init</c> auto-property;
-/// Resolve() decodes the .pr parameter into a local and binds it via the object
-/// initializer. Inline C# composition (prebound) sets the params it needs; the
-/// field-initializer fallback covers an absent slot.
+/// Resolve() decodes the .pr parameter into a local, which its private constructor takes.
+/// Inline C# composition (prebound) sets the params it needs; the context constructor gives
+/// every other its fallback.
 /// </summary>
 public sealed record @this(
     string Name,

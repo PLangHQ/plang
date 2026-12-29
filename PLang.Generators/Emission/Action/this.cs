@@ -11,7 +11,7 @@ namespace PLang.Generators.Emission.Action;
 /// Per-handler emission. A handler instance is the per-execution home, built fresh
 /// for every action run:
 ///   Resolve(action, context) — validates, decodes each .pr parameter into a local,
-///     constructs a fresh instance via the object initializer (init auto-props), then
+///     constructs a fresh instance with them (its private constructor takes every parameter), then
 ///     Attach()es runtime markers. Returns the ready handler (or a resolution error).
 ///   Attach(action, context)  — sets Context / Action / Step / Static / Channel / [Code]
 ///     provider on THIS instance. Called by Resolve, and directly on prebound
@@ -97,8 +97,8 @@ public static class @this
 
     private static void EmitInstanceState(StringBuilder sb)
     {
-        // The action is held only so __SnapshotParams can read the .pr-side values on
-        // the failure path. Set in Attach.
+        // The action this run is of, set in Attach: the build's verdicts (Parse, Check), the channel's lookup (__Live)
+        // and the failure path's snapshot (__SnapshotParams) read what the step wrote on it.
         sb.Append("""
                 private global::app.goal.step.action.@this? __action;
 
@@ -207,7 +207,7 @@ public static class @this
 
             """);
 
-        // Seed = a C#-composed action (app.RunAction). Its SET params pass through Resolve
+        // Seed = what C# composed the action with (action.composed). Its SET params pass through Resolve
         // untouched (no round-trip); UNSET params resolve from bag → setting → [Default].
         // Declared first so the required-param validations can see seed-provided values.
         sb.AppendLine($"        var __seed = action?.Seed as {info.ClassName};");
