@@ -775,3 +775,4 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/variable/set/AValuesOwnPercent | 3 | 0 | 0 | 0 | as worded, first answers |
 | 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut | 12 | 0 | 0 | 0 | as worded, first answers |
 | 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/start | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | the same 5 one-step probe goals with a \% or \\% x10, the count again on the coder's code | 50 | 0 | 0 | 0 | 50 of 50 first answers wrote the backslashes as the step has them (none doubled, so the check was not put to work); all 50 save with no retry. .pr: a \% text with no variable is kept as the plain %, one with a variable as written, marked plang |
