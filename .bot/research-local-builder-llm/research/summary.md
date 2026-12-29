@@ -37,8 +37,10 @@ Every value exact, round one → round two:
 The data helps where it covers. Non-test code did not move: 15 of its 73 steps use an action or property the
 generator never made; the rest are 79% exact. The unseen-wording sets have the same author as the training data.
 
-**Next (waiting on Ingi):** round three with every action and property covered; then a larger small model
-(0.5–1B) on the same data to see what size buys.
+**The bar (Ingi):** the cloud model is at 98%+. The 270M model is at 66% on non-test code, so it is not enough, and a
+plain accept/refuse check does not lift what it keeps above 94%.
+
+**Next (waiting on Ingi):** either one test of a larger model (~0.6B) on the same data and steps, or park the idea.
 
 Scripts, result rows and full notes: `/shared/research/local-builder-llm/`. No production code changed.
 
