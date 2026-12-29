@@ -5,8 +5,8 @@ AFolderWrittenOut
 - read folder 'written-folder', write to %dir%
 - assert %dir% contains "inside.txt"
 - write %dir% to "seen" channel
-- set %shown% = "%seen%"
-- assert %shown% starts with "/"
+- set %shown% = "shown: %seen%"
+- assert %shown% starts with "shown: /"
 - assert %shown% ends with "/written-folder"
 - assert %shown% not contains "inside.txt"
 - delete file 'written-folder/inside.txt'

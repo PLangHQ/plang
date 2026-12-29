@@ -4,9 +4,15 @@ AValueThatIsThereExists
 - set %text% = ""
 - set %list% = []
 - set %nothing% = null
-- set %count% = 0
-- if %zero% exists, set %count% = %count% + 1
-- if %text% exists, set %count% = %count% + 1
-- if %list% exists, set %count% = %count% + 1
-- if %nothing% exists, set %count% = %count% + 1
-- assert %count% equals 4
+- set %zeroThere% = "no"
+- set %textThere% = "no"
+- set %listThere% = "no"
+- set %nothingThere% = "no"
+- if %zero% exists, set %zeroThere% = "yes"
+- if %text% exists, set %textThere% = "yes"
+- if %list% exists, set %listThere% = "yes"
+- if %nothing% exists, set %nothingThere% = "yes"
+- assert %zeroThere% equals "yes"
+- assert %textThere% equals "yes"
+- assert %listThere% equals "yes"
+- assert %nothingThere% equals "yes"
