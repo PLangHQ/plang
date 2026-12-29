@@ -1,6 +1,6 @@
 # option-read, part 1: result
 
-`./dev.sh full` waits for the builder (test 16) and the architect's word.
+`./dev.sh full` waits for the builder (test 21) and the architect's word.
 
 ## What changed
 
@@ -59,28 +59,56 @@ Red before the change: 2 (first case), 4, 7, 12, 15. Row 13's first test was red
 - An option's error often names neither the option nor the value: "Cannot convert text to number.", "a status is a code (404) or {code, text} — not a text". An unsent field says "Cannot convert number to number."
 - By reading, not run: `on error retry %n% times` with no recovery and an `%n%` the build doesn't know is refused at build as doing nothing.
 
-## An empty variable (decisions 19 to 26)
+## An empty variable, and a clause's own call (decisions 24 to 33)
 
 | Where | What |
 |---|---|
-| `PLang/app/goal/step/action/this.cs` | the order, once: `Option` (the setting, else `Fallback`), `Fallback` (the frozen default, else the `[Default]`), `Refusal` (why a required one stops) |
-| `PLang/app/data/this.cs` | `data<T>.Value()`: an option that holds nothing asks its action; one private reference to the action. `Value<T>()` makes no `T` of a null and leaves no error |
-| `PLang/app/data/option.cs` | an option is made from its action and its name |
-| `PLang.Generators/Emission/Property/Data/this.cs` | `Resolve` asks `action.Option`, and reads no option |
-| `PLang/app/type/item/setting/action/this.cs` | `%!http.request.setting.timeout%` asks `action.Option` too |
-| `goal.call`, `loop.foreach` (`Parallel`), `on.error` (`Ignore`), `output.ask` (`Sensitive`), `variable.set` (`Default`) | asked with `Value()`: `ToBooleanAsync()` reads the variable alone, and never the setting |
-| `archive/code/Default.cs` | an empty `Level` or `Max` is the setting's |
-| `code/this.Snapshot.cs` | a provider row that holds nothing is refused, `SnapshotRowUnread`, never taken as restored |
+| `PLang/app/data/this.cs` | `data<T>.Value()`: its value; none, `Context.Setting.Get(action, Name)`; none, the default. `action` is `Context.call.Current.Action`, asked only when it has an option of that name. No reference to the action is held |
+| `PLang/app/data/option.cs` | an option is made from its name |
+| `PLang.Generators/Emission/Property/Data/this.cs` | `Resolve` asks the setting and then the default itself, and reads no option |
+| `PLang/app/goal/step/action/this.cs` | `Option` and `Fallback` are gone. `Refusal(name)` says why a required option stops, for `Resolve` and `Value()` |
+| `PLang/app/type/item/setting/action/this.cs` | as before 66cec5b05 |
+| `PLang/app/call/clause/this.cs`, new | the call of `on.error`, `on.cache`, `on.timeout`; pushed by `call.list`'s internal `Clause` |
+| `goal/step/action/clause/this.cs`, `event/clause/this.cs` | a clause runs inside its call, the push in the `try` |
+| `on/error.cs`, `on/cache.cs`, `on/timeout.cs` | `Handled`, the lookup and the deadline are on the wrapped action's call; a retry's attempts run in it (`call.Stand`) |
+| `goal.call`, `loop.foreach` (`Parallel`), `on.error` (`Ignore`), `output.ask` (`Sensitive`), `variable.set` (`Default`) | asked with `Value()` |
+| `archive/code/Default.cs`, `code/this.Snapshot.cs` | an empty `Level` or `Max` is the setting's; a provider row that holds nothing is refused, `SnapshotRowUnread` |
 
-- An option that falls back on a default is a `data.option<T>` too now; one with nothing to fall back on is a plain `data<T>`.
-- `%!http.request.setting.timeout%` with nothing set answers its default as the option's type, where it answered the bare `[Default]`.
-- A given value its type makes nothing of (a text that holds no snapshot) is no empty variable: it takes no default.
-- An empty option whose setting is empty too reads the setting, then takes the default.
-- Every catalog default is the value the class is born with (`OptionDefaultTests`).
-- Bytes, Debug: `data<T>` and `option<T>` 120 each, 8 of them the reference. Writing a field 4032 to 4048, a row of two fields 3483 to 3514; `SchemaStaysTests`' two limits moved to stay between that and one more object per field.
-- Mutations: with the option read early, test 19 is red; with `call.Current.Action` in place of the option's action, both rows of test 20 are red.
-- C# sweep, 11,509 tests: 1 red, the baseline's.
+**What was seen red**
 
-Not covered: an action that reads its option another way than `Value()` gets no fallback from it: `View.Option` (http's headers, a program's environment and arguments), `error.throw`'s `Message` and `FixSuggestion`, `math`'s numbers (`Value<number>()`), `llm.query`'s `Schema`, `Format` and `Tool` where they are asked with `ToBooleanAsync()`. None of them has a default; only a setting for one would be missed.
+| Test | Red when |
+|---|---|
+| 20, `on.error` | the option asks the action running and the clause has no call |
+| 22 | before the clause has its call |
+| 23 | a retry runs in the clause's call |
+| 24 | `call.action` in place of `call.clause`: the rest of the step runs twice (a mutation, reverted) |
+| 25 | never: it passes before and after |
+| 21 | not run: its goal is written, not built |
 
-For part 2: `timer.start` reads its `Name` with `Clr<string>("default")`.
+**Row 24 is not as the plan says.** A run saved inside a recovery's own action can't be resumed: the action isn't in its step's code, so its frame saves index -1, and the resume refuses it ("the saved action -1 is past the end of step 1", `ActionNotFound`). It was so before the clause had a call: seen with the clause's call not yet built, and neither `goal/step/action/this.cs:32` nor `call/action/this.cs` is changed here. The C# test saves a run in a goal that stands straight under the clause's call.
+
+**Counts** (a temporary probe in `Value()`, taken out again; one C# sweep; armed, as one class of 18 tests logged 21 empty options, each under its own action)
+
+- Options read empty under a call that has no action: 0.
+- A `data<T>` that is no option, read empty, with the name of an option of the action running: 0.
+- The plang tests were not run with the probe.
+
+**Bytes** (Debug, the least of 300 runs of a goal of one step; 799c987f3 beside this)
+
+| Step | Before | Now |
+|---|---|---|
+| `list.split` | 15,768 | 15,704 |
+| with `on.timeout` | 24,440 | 27,480 |
+| with `on.cache` | 34,592 | 37,104 |
+| `error.throw` | 19,264 | 18,848 |
+| with `on.error(Ignore=true)` | 29,992 | 30,392 |
+
+A clause's call is about 1.3 to 1.5 KB for each time it runs; `on.timeout` and `on.cache` run twice. The two limits 66cec5b05 moved in `SchemaStaysTests` are back.
+
+**`BoundCacheTests`** (from `origin/no-reflection`, not committed): both red here, and both red with the same numbers on 799c987f3. They bind `on.cache` with `When=before` only, so nothing is ever stored. With `after` bound too, both are green here.
+
+**OBP.** Checked against the catalog. Fixed: `erroredCall` in `on/error.cs`, a glued name. Left: `Value()` makes the default from the property's own members (`Value`, `Type`, `Default`), which is the property's to answer; `type/property/*` is another branch's now.
+
+C# sweep, 11,516 tests: 1 red, the baseline's. The surface golden gains `call.clause` and nothing else (decision 31).
+
+Not covered: an action that reads its option another way than `Value()` gets no setting from it: `View.Option` (http's headers, a program's environment and arguments), `error.throw`'s `Message` and `FixSuggestion`, `math`'s numbers (`Value<number>()`), `llm.query`'s `Schema`, `Format` and `Tool`. For part 2, with `timer.start`'s `Name` (`Clr<string>("default")`).

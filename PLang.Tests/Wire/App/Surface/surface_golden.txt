@@ -70,6 +70,13 @@ class app.call.child.list.this : System.Collections.Generic.IEnumerable<app.call
   Item[System.Int32] : app.call.this { get; }
   Remove(app.call.this child) : System.Void
 
+class app.call.clause.this : app.call.this, app.type.item.ICreate<app.call.clause.this>
+  override Action : app.goal.step.action.this { get; } [Debug, Out]
+  override Goal : app.goal.this { get; }
+  override Step : app.goal.step.this { get; }
+  static Create(System.Object raw, app.type.this type, app.data.this data) : app.call.clause.this
+  static Internal : System.Boolean { get; }
+
 class app.call.composed.this : app.call.this, app.type.item.ICreate<app.call.composed.this>
   override Action : app.goal.step.action.this { get; } [Debug, Out]
   static Create(System.Object raw, app.type.this type, app.data.this data) : app.call.composed.this
@@ -3441,6 +3448,19 @@ type app.call.binding
   .step : step
   .property : app.type.item.property.list
   .action : action
+  .caller : app.call
+  .errors : list<error>
+  .diffs : list<clr>
+  .tags : dict
+  .parameter : app.type.item.property.list
+  .list : list<app.call>
+  .depth : number
+
+type app.call.clause
+  .action : action
+  .goal : goal
+  .step : step
+  .property : app.type.item.property.list
   .caller : app.call
   .errors : list<error>
   .diffs : list<clr>

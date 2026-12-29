@@ -75,7 +75,7 @@ public partial class OnCache : IContext, IClause
             key = $"step:goal:{fingerprint.Peek()}";
         }
         var cached = await context.App!.Cache.GetAsync(key);
-        context.call.Current?.SetItem(new Lookup(key, duration, cached != null));
+        context.call.Current?.Caller?.SetItem(new Lookup(key, duration, cached != null));
         if (cached == null) return result;
         var hit = cached.Copy();
         hit.Handled = true;
@@ -86,7 +86,7 @@ public partial class OnCache : IContext, IClause
     /// nothing.</summary>
     public async Task<global::app.data.@this> End(global::app.data.@this result, actor.context.@this context)
     {
-        var frame = context.call.Current;
+        var frame = context.call.Current?.Caller;
         if (frame?.GetItem<Lookup>() is not { Hit: false } lookup || !result.Success) return result;
         frame.SetItem(lookup with { Hit = true });   // stored — this attempt's lookup is spent
         // A lazy reference result (file/url/image) caches with its CONTENT in memory — a hit must not re-read

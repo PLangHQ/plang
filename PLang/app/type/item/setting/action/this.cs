@@ -38,9 +38,8 @@ public sealed class @this : global::app.type.item.setting.@this
     protected override async System.Threading.Tasks.ValueTask<global::app.data.@this> Next(global::app.data.@this parent, string key)
     {
         if (_action.Property[key] is not { } option) return parent.Context.Error(Unknown(key, parent.Context));
-        var set = await _action.Option(option.Name, parent.Context);
-        // an option with neither is there, holding nothing
-        return set.IsInitialized ? set : new global::app.data.@this(key, null, parent: parent);
+        var set = await parent.Context.Setting.Get(_action, option.Name);
+        return set.IsInitialized ? set : new global::app.data.@this(key, option.Default, parent: parent);
     }
 
     /// <summary>This run's value for one of the action's options (<c>set %!http.request.setting.timeout% = 5</c>),

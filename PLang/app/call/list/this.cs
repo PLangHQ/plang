@@ -218,9 +218,14 @@ public sealed partial class @this : global::app.type.item.@this
     public call.@this Compose(global::app.goal.step.action.@this action, setting.@this setting, Variables? variables = null)
         => Push((action, variables), setting, static (stack, s) => new call.composed.@this(stack._types[typeof(call.composed.@this)], stack, s.action, s.variables));
 
-    // A call frame (a goal's, a step's, an action's) pushed: past MaxDepth (its caller's depth), or with the thread's
-    // stack run short, it is the overflow, refused before anything of it is made — a stack that overflows can't be
-    // caught and ends the process. Its state rides in, so the making captures nothing.
+    /// <summary>Pushes the frame of a clause running, under the frame of the action it wraps. <paramref name="variables"/>
+    /// is the store for diff capture (when Diff is on).</summary>
+    internal call.@this Clause(global::app.goal.step.action.@this action, setting.@this setting, Variables? variables = null)
+        => Push((action, variables), setting, static (stack, s) => new call.clause.@this(stack._types[typeof(call.clause.@this)], stack, s.action, s.variables));
+
+    // A call frame (a goal's, a step's, an action's, a clause's) pushed: past MaxDepth (its caller's depth), or with the
+    // thread's stack run short, it is the overflow, refused before anything of it is made — a stack that overflows can't
+    // be caught and ends the process. Its state rides in, so the making captures nothing.
     private call.@this Push<TState>(TState state, setting.@this setting, Func<@this, TState, call.@this> make)
     {
         if (_current.Value is { } caller)

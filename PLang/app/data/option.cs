@@ -4,15 +4,15 @@ namespace app.data;
 /// An option an action was given, by its step or by a setting: the same binding as the Data it is made over, typed as the
 /// action takes it. One that can't be read stops the step: every read of it throws why, and the action's dispatch answers
 /// that error whole. One that holds nothing reads as its action's setting for it, else its default. Whoever checks a step
-/// and doesn't run it asks with <see cref="Given()"/>, which doesn't stop. An option nobody gave, that has no default, is a
-/// plain <see cref="@this{T}"/>, and so is a copy of one.
+/// and doesn't run it asks with <see cref="Given()"/>, which doesn't stop. An option nobody gave is a plain
+/// <see cref="@this{T}"/>, its default in it when it has one, and so is a copy of one.
 /// </summary>
 public sealed class option<T> : @this<T>
     where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
 {
-    /// <summary><paramref name="action"/>'s option <paramref name="name"/>, over <paramref name="given"/>: its value,
-    /// unread, what it carries and its result, all shared.</summary>
-    internal option(@this given, global::app.goal.step.action.@this action, string name) : base(name, given, action)
+    /// <summary>The option <paramref name="name"/> over <paramref name="given"/>: its value, unread, what it carries and
+    /// its result, all shared.</summary>
+    internal option(@this given, string name) : base(name, default, null, given.Parent, given.Context)
     {
         Attachment = given.Attachment;
         IsInitialized = given.IsInitialized;

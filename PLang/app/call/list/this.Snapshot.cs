@@ -33,9 +33,10 @@ public sealed partial class @this
         foreach (var frame in _diffing) frame.Record(store, name, before);
     }
 
-    /// <summary>For the write that follows in this flow, the run stands at <paramref name="frame"/>, with its callers:
-    /// an error's callback is written standing where the error happened, whose frames have ended by the time its
-    /// handler takes it. Set in the flow of its awaited caller, it is undone when that caller returns.</summary>
+    /// <summary>For what follows in this flow, the run stands at <paramref name="frame"/>, with its callers: an error's
+    /// callback is written standing where the error happened, whose frames have ended by the time its handler takes it,
+    /// and a retry runs in the call of the action it retries, not in its clause's. Set in the flow of its awaited caller,
+    /// it is undone when that caller returns.</summary>
     internal void Stand(call.@this frame) => _current.Value = frame;
 
     /// <summary>Why this stack's run can't be saved now, or null when it can: a running task's first frame sits among its

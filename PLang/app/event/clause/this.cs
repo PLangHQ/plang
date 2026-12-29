@@ -58,21 +58,25 @@ public sealed class @this : global::app.@event.@this
         return answer;
     }
 
-    // What the clause answers on running's moment. An option of its that can't be read stops it, and so does, before the
-    // moment, a variable its options read that isn't there: why is the answer, or — when the action has failed — one more
-    // error in that failure's list, the failure standing as with no clause. After the moment no variable is asked for: what
-    // the clause began is ended, whatever the action removed.
+    // What the clause answers on running's moment, run in a call of its own under running's. An option of its that can't
+    // be read stops it, and so does, before the moment, a variable its options read that isn't there, and a call past the
+    // depth limit: why is the answer, or — when the action has failed — one more error in that failure's list, the failure
+    // standing as with no clause. After the moment no variable is asked for: what the clause began is ended, whatever the
+    // action removed.
     private async Task<global::app.data.@this> Answer(global::app.goal.step.action.@this running,
         global::app.data.@this result, global::app.actor.context.@this context)
     {
-        var (handler, error) = await _clause.Bind(context);
-        if (error != null) return context.Error(error);
-        var stop = When.Value == global::app.@event.When.after ? null : await _clause.Missing(context);
-        if (stop == null)
+        global::app.error.@this? stop;
+        var setting = await context.call.Setting();
+        try
         {
-            try { return await _fire(handler!, running, result, context); }
-            catch (global::app.error.AppException ex) { stop = ex.Error; }
+            await using var call = _clause.Frame(context.call, setting, context.Variable);
+            var (handler, error) = await _clause.Bind(context);
+            if (error != null) return context.Error(error);
+            stop = When.Value == global::app.@event.When.after ? null : await _clause.Missing(context);
+            if (stop == null) return await _fire(handler!, running, result, context);
         }
+        catch (global::app.error.AppException ex) { stop = ex.Error; }
         if (result.Error is not { } failure) return context.Error(stop);
         // one that is the failure itself (the option's variable holds it) is no cause of it
         if (!ReferenceEquals(stop, failure)) failure.list.Add(stop);

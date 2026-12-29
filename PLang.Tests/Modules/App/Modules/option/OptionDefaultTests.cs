@@ -1,6 +1,6 @@
 namespace PLang.Tests.App.Modules.option;
 
-/// <summary>The default an option falls back on, made from the catalog's property, is the one the action's class is born
+/// <summary>The default an empty option reads as, made from the catalog's property, is the one the action's class is born
 /// with: the same type, kind and value, for every option that has one.</summary>
 public class OptionDefaultTests : variable.NeverSetFixture
 {
@@ -19,8 +19,8 @@ public class OptionDefaultTests : variable.NeverSetFixture
                     if (property.Member is not System.Reflection.PropertyInfo member) continue;
                     asked++;
                     var held = await Written((global::app.data.@this)member.GetValue(born)!);
-                    var fallback = await Written(action.Fallback(property.Name, Ctx));
-                    if (held != fallback) different.Add($"{module.Name}.{name} {property.Name}: {held} / {fallback}");
+                    var made = await Written(new global::app.data.@this(property.Name, property.Type.Make(property.Default, Ctx), context: Ctx));
+                    if (held != made) different.Add($"{module.Name}.{name} {property.Name}: {held} / {made}");
                 }
             }
 

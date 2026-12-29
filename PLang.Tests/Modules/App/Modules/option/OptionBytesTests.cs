@@ -9,7 +9,6 @@ public class OptionBytesTests : NeverSetFixture
     public async Task AnOption_AllocatesWhatTheTypedDataDoes()
     {
         var given = new global::app.data.@this("name", "work", context: Ctx);
-        var action = await Ctx.Action("timer.start()");
         // the bytes one of what make makes allocates, the JIT and statics paid first
         long Bytes(System.Func<object> make)
         {
@@ -19,7 +18,7 @@ public class OptionBytesTests : NeverSetFixture
             return (System.GC.GetAllocatedBytesForCurrentThread() - from) / 100;
         }
 
-        var option = Bytes(() => given.Option<global::app.type.item.text.@this>(action, "name"));
+        var option = Bytes(() => given.Option<global::app.type.item.text.@this>("name"));
         var typed = Bytes(() => given.As<global::app.type.item.text.@this>());
 
         // one made over a typed Data of its own would be twice this

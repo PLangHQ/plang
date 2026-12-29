@@ -460,21 +460,8 @@ public partial class @this
 
     private Task<global::app.error.@this?>? _stale;
 
-    /// <summary>What the option <paramref name="name"/> is when the step gives it nothing: what the settings hold for it,
-    /// unread, else its <see cref="Fallback"/>.</summary>
-    internal async System.Threading.Tasks.ValueTask<global::app.data.@this> Option(string name, actor.context.@this context)
-        => await context.Setting.Get(this, name) is { IsInitialized: true } setting ? setting : Fallback(name, context);
-
-    /// <summary>What the option <paramref name="name"/> is when no setting holds anything either: the default the build
-    /// froze, else its class's <c>[Default]</c>, made as the option's type; not set when it has none.</summary>
-    internal global::app.data.@this Fallback(string name, actor.context.@this context)
-        => Default[name]?.Data(context) is { HasValue: true } frozen ? frozen
-         : Module[Name]?.Property[name] is { Default: { } value } property
-            ? new global::app.data.@this(name, property.Type.Make(value, context), context: context)
-         : global::app.data.@this.NotFound(name, context);
-
-    /// <summary>Why the step stops when the option <paramref name="name"/> holds nothing and has nothing to fall back on;
-    /// null when it may be left out.</summary>
+    /// <summary>Why the step stops when the option <paramref name="name"/> holds nothing, and has no setting and no
+    /// default; null when it may be left out.</summary>
     internal global::app.error.@this? Refusal(string name) => Module[Name]?.Property[name] is not { Required: true } ? null
         : new global::app.error.ServiceError($"Required property '{name}' is missing or null", Step!, "MissingRequiredProperty", 400);
 

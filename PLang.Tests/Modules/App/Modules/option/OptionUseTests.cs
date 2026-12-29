@@ -12,7 +12,7 @@ public class OptionUseTests : NeverSetFixture
     [Test]
     public async Task AnOptionJudgedUnreadable_StopsInUse_WithTheSameError()
     {
-        var option = Given.Option<Number>(await Ctx.Action("timer.start()"), "count");
+        var option = Given.Option<Number>("count");
         await Assert.That((await option.Given())!.Success).IsFalse();
         var why = option.Error;
         var used = false;

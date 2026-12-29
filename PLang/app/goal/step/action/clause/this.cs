@@ -17,6 +17,9 @@ public class @this : global::app.goal.step.action.@this
     internal override global::app.goal.step.action.@this Program(global::app.goal.step.@this? step)
         => new @this(Module.App.type.list) { Module = Module, Name = Name, Step = step };
 
+    internal override global::app.call.@this Frame(global::app.call.list.@this stack, global::app.call.setting.@this setting, Variables? variables)
+        => stack.Clause(this, setting, variables);
+
     /// <summary>Binds this clause on <paramref name="before"/>'s own events — its handler knows which, and on
     /// which side.</summary>
     internal override void Attach(global::app.goal.step.action.@this? before, global::app.goal.step.action.list.@this code)

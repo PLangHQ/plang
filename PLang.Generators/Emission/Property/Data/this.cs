@@ -158,21 +158,29 @@ public sealed record @this(
             return;
         }
 
+        // An action param IS the innermost scope of a setting. When the step gives no value, the
+        // settings answer this action's option (this run's, then the saved rows — the action's before the
+        // module's); a set setting is an initialized Data, an unset one is NotFound → falls on down.
+        var settingGet = $"await context.Setting.Get(action, \"{ParamName}\")";
+
         sb.AppendLine($"        {TypeName} {Local};");
         // The step's row, read once (null when the step doesn't hold it, so an absent row costs nothing): what the
-        // cascade below takes, and what a slot with no fallback answers when it is given but holds nothing. An option
-        // that is given, or falls back on something, stops the step when a read of it fails; it is never opened here:
-        // one whose variable holds nothing finds what it falls back on itself, when the action reads it.
-        sb.AppendLine($"        var __d{Name} = action[\"{ParamName}\"]?.Data(context).Option<{InnerType}>(action, \"{ParamName}\");");
+        // cascade below takes, and what a slot with no default answers when it is given but holds nothing. What the step
+        // or a setting gives is an option: a read of it that fails stops the step. It is never opened here: one whose
+        // variable holds nothing asks its setting and its default itself, when the action reads it.
+        sb.AppendLine($"        var __d{Name} = action[\"{ParamName}\"]?.Data(context).Option<{InnerType}>(\"{ParamName}\");");
         // A C#-composed Seed's SET value passes through untouched (no As<T> round-trip); only an
         // UNSET slot falls to the cascade below.
         sb.AppendLine($"        if (__seed?.{Name} is {{ IsInitialized: true }} __sv{Name}) {Local} = __sv{Name};");
-        // The step's value, else what the action falls back on (action.Option: the setting, the frozen default, the
-        // [Default]). "Was it given" is presence (HasValue), never truthiness: a written false or 0 is given
-        // (list.split's Empty=false stays false).
+        // step value → setting → frozen default (.pr) → [Default]: an explicit setting beats what
+        // the build froze; a runtime change of [Default] never does. "Was it given" is presence
+        // (HasValue), never truthiness: a written false or 0 is given (list.split's Empty=false stays false).
         sb.AppendLine($"        else if (__d{Name} is {{ HasValue: true }}) {Local} = __d{Name};");
-        sb.AppendLine($"        else if (await action.Option(\"{ParamName}\", context) is {{ IsInitialized: true }} __o{Name}) {Local} = __o{Name}.Option<{InnerType}>(action, \"{ParamName}\");");
-        if (IsNullable || DefaultValue != null || IsNotNull)
+        sb.AppendLine($"        else if ({settingGet} is {{ IsInitialized: true }} __s{Name}) {Local} = __s{Name}.Option<{InnerType}>(\"{ParamName}\");");
+        sb.AppendLine($"        else if (action.Default[\"{ParamName}\"]?.Data(context).As<{InnerType}>() is {{ HasValue: true }} __f{Name}) {Local} = __f{Name};");
+        if (DefaultValue != null && !IsNullable)
+            sb.AppendLine($"        else {Local} = {Defaulted("context")};");
+        else if (IsNullable || IsNotNull)
             sb.AppendLine($"        else {Local} = global::app.data.@this<{InnerType}>.Uninitialized(\"{ParamName}\", context);");
         else
         {
@@ -184,7 +192,7 @@ public sealed record @this(
         sb.AppendLine($"        if (!{Local}.Success) return (null, __PrefixActionContext({Local}.Error!, action));");
         // a null C# composed the action with, or one a setting holds, is the default
         if (DefaultValue != null)
-            sb.AppendLine($"        else if ({Local}.Peek() is global::app.type.item.@null.@this) {Local} = action.Fallback(\"{ParamName}\", context).Option<{InnerType}>(action, \"{ParamName}\");");
+            sb.AppendLine($"        else if ({Local}.Peek() is global::app.type.item.@null.@this) {Local} = {Defaulted("context")};");
     }
 
     // An [IsNotNull] slot, asked as it was worked out, whoever gave it: one nobody gave, or a null. A Data C# composed the

@@ -63,10 +63,10 @@ public partial class OnError : IContext, IClause, IAction
     {
         if (failed.Error is not { } error || !await Matches(error)) return failed;
 
-        // The failing frame is LIVE and it is the current one: the error outcome fires inside the frame the
-        // action pushed for its whole run, so the frame that recorded the error is the one we stand in. Marking
-        // it Handled is what takes the error out of play for %!error%.
-        var erroredCall = context.call.Current;
+        // The failing frame is LIVE and it is this clause's caller: the error outcome fires inside the frame the
+        // action pushed for its whole run, so the frame that recorded the error is the one the clause's stands under.
+        // Marking it Handled is what takes the error out of play for %!error%.
+        var call = context.call.Current?.Caller;
 
         var order = (Order == null ? null : await Order.Value()) ?? ErrorOrder.RetryFirst;
         var recovery = Recovery == null ? null : await Recovery.Value();
@@ -88,12 +88,12 @@ public partial class OnError : IContext, IClause, IAction
             var retryResult = await Retry(action, context);
             if (retryResult?.Success == true)
             {
-                if (erroredCall != null) erroredCall.Handled = true;
+                if (call != null) call.Handled = true;
                 return retryResult;
             }
             if (recoveryResult is { Success: true })
             {
-                if (erroredCall != null) erroredCall.Handled = true;
+                if (call != null) call.Handled = true;
                 return recoveryResult;
             }
         }
@@ -106,7 +106,7 @@ public partial class OnError : IContext, IClause, IAction
                 var recoveryResult = await Recover(recovery!, context);
                 if (recoveryResult.Success)
                 {
-                    if (erroredCall != null) erroredCall.Handled = true;
+                    if (call != null) call.Handled = true;
                     return recoveryResult;
                 }
                 Chain(failed.Error!, recoveryResult.Error!);
@@ -117,7 +117,7 @@ public partial class OnError : IContext, IClause, IAction
         // stays in the audit; the frame is marked handled, and the ignore is visible under --debug.
         if ((await Ignore.Value())?.IsTruthy() == true)
         {
-            if (erroredCall != null) erroredCall.Handled = true;
+            if (call != null) call.Handled = true;
             await (context.App.debug?.Write(
                 $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}", context) ?? Task.CompletedTask);
             return context.Ok();
@@ -172,6 +172,9 @@ public partial class OnError : IContext, IClause, IAction
 
         var over = RetryOver == null ? null : await RetryOver.Value();
         System.TimeSpan pause = over is { IsNull: false } ? (System.TimeSpan)over / count : System.TimeSpan.Zero;
+
+        // an attempt is the action's, so it runs in the action's call; this clause's is current again as this returns
+        if (context.call.Current?.Caller is { } call) context.call.Stand(call);
 
         global::app.data.@this? last = null;
         for (int attempt = 0; attempt < count; attempt++)

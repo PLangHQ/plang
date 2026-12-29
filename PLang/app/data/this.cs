@@ -646,10 +646,10 @@ public partial class @this
     internal @this<T> As<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
         => this is @this<T> already ? already : Face<T>(_context);
 
-    /// <summary>This binding as <paramref name="action"/>'s option <paramref name="name"/>, typed as the action takes it
-    /// and unread (<see cref="option{T}"/>): a read that fails stops the step.</summary>
-    internal option<T> Option<T>(global::app.goal.step.action.@this action, string name)
-        where T : global::app.type.item.@this, global::app.type.item.ICreate<T> => new(this, action, name);
+    /// <summary>This binding as an action's option <paramref name="name"/>, typed as the action takes it and unread
+    /// (<see cref="option{T}"/>): a read that fails stops the step.</summary>
+    internal option<T> Option<T>(string name)
+        where T : global::app.type.item.@this, global::app.type.item.ICreate<T> => new(this, name);
 
     // The typed face over this binding's value, born under the given context.
     internal @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
@@ -804,37 +804,35 @@ public class @this<T> : @this
     /// <typeparamref name="T"/>: the same one-line typed ask (the TARGET
     /// constructs itself via its Create), answering the instance directly.
     /// A decline lands its typed error on THIS binding (the slot the handler
-    /// observes), answer null. An action's option that holds nothing answers what it falls back on.
+    /// observes), answer null. An option of the action running that holds nothing answers its setting; with no
+    /// setting, its default; one that is required and has neither stops the step.
     /// </summary>
-    public new ValueTask<T?> Value() => _action == null ? Value<T>() : Option(_action);
-
-    // The action this is an option of; none for any other Data.
-    private readonly global::app.goal.step.action.@this? _action;
-
-    /// <summary>An option of <paramref name="action"/>, named <paramref name="name"/>, where <paramref name="given"/> is.</summary>
-    private protected @this(string name, @this given, global::app.goal.step.action.@this action)
-        : this(name, default, null, given.Parent, given.Context) => _action = action;
-
-    // The option read: what it holds; holding nothing, the action's setting for it; with none, its default. Each is made
-    // only when the one before it holds nothing. A required one with none of them stops the step.
-    private async ValueTask<T?> Option(global::app.goal.step.action.@this action)
+    public new async ValueTask<T?> Value()
     {
-        var held = Peek();
-        // a name is what the slot takes, never what it names
-        if (T.IsName && held is T) return await Value<T>();
-        var value = await base.Value();
-        var made = await Made<T>(value);
-        if (!Success || !value.IsNull) return made;
-        var option = await action.Option(Name, Context);
-        // the option a setting gave is that setting, already read
-        if (!ReferenceEquals(option.Peek(), held) && await Read(option) is { IsNull: false } set) return set;
-        if (Success && await Read(action.Fallback(Name, Context)) is { IsNull: false } fallback) return fallback;
+        // a name slot takes the name, never what it names; one nobody gave answers nothing at once
+        if (T.IsName || !IsInitialized) return await Value<T>();
+        var item = await base.Value();
+        var value = await Made<T>(item);
+        if (!Success || !item.IsNull) return value;
+
+        // the action running, whose option this is when it has one of this name
+        if (Context?.call.Current?.Action is not { } action
+            || action.Module[action.Name]?.Property[Name] is not { } option) return value;
+
+        if (await Read(await Context.Setting.Get(action, Name)) is { IsNull: false } setting) return setting;
+
+        // the default the build froze, else the class's
+        var property = action.Default[Name] ?? option;
+        if (await Read(new global::app.data.@this(Name,
+                property.Value ?? property.Type.Make(property.Default, Context), context: Context)) is { IsNull: false } @default)
+            return @default;
+
         // an open slot takes the null itself
-        if (Success && made == null && action.Refusal(Name) is { } refusal) Fail(refusal);
-        return made;
+        if (value == null && action.Refusal(Name) is { } refusal) Fail(refusal);
+        return value;
     }
 
-    // What the option falls back on, read as this slot's type; why it can't be is this option's failure.
+    // A setting or a default, read as this slot's type; why it can't be is this option's failure, which stops it.
     private async ValueTask<T?> Read(@this given)
     {
         if (!given.IsInitialized) return null;

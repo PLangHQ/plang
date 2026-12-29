@@ -237,12 +237,27 @@
           "category": "test",
           "confidence": "high",
           "context": "tests 16 to 20 and the readers; 16 is still to be built"
+        },
+        {
+          "paths": [
+            "PLang/app/data",
+            "PLang/app/call",
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/goal/step/action",
+            "PLang/app/module/on",
+            "PLang.Generators/Emission/Property/Data/this.cs",
+            "PLang.Tests/Modules/App/Modules/option/ClauseCallTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decisions 29 to 33: action.Option and Fallback go, an empty option asks the action running, a clause runs in call.clause and a retry in the wrapped action's call"
         }
       ],
       "after": {
-        "status": "part 1's code done; test 16 waits for the builder, dev.sh full for the architect's word",
-        "health": "C# 1 red of 11509, in the baseline; plang tests not run on this commit",
-        "notes": ".bot/option-read/coder/v1/result.md"
+        "status": "part 1 pushed, waiting for the architect's read",
+        "health": "C# sweep 11,516, 1 red (the baseline's); plang tests not run on this version",
+        "notes": "a run saved inside a recovery's own action can't be resumed, as before the branch"
       }
     },
     {
