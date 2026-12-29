@@ -282,8 +282,8 @@
         }
       ],
       "after": {
-        "status": "part 2 pushed whole, security's F1 fixed; the codeanalyzer's review and the one full run are left",
-        "health": "C# 11,577, 1 red (the baseline's); plang tests not run on part 2",
+        "status": "part 2 pushed whole, security's F1 and the codeanalyzer's v2 findings fixed; its check of that diff and the one full run are left",
+        "health": "C# 11,598, 1 red (the baseline's); plang tests not run on part 2",
         "notes": "a run saved inside a recovery's own action can't be resumed, as before the branch"
       }
     },

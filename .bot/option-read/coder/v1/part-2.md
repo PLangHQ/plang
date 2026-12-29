@@ -12,6 +12,15 @@
 
 Then: b553e83d4, a start as administrator and the last null checks (54); 95ff7678e, `channel.set` reads its options itself and the generated `Given()` goes, the surface golden 17 lines fewer and none added (39, 47, and 53, Ingi's yes); and the commit after it, security's F1: a clean start of an os goal that writes `Environment=null` took the setting's environment, unasked (red first).
 
+After the codeanalyzer's v2 (decisions 56 to 58), one commit of fixes and one of names in `http/code/Default.cs`:
+
+- `permission.give`: an empty `Expires` is its setting, or none: for the run alone.
+- `file.read`: an empty `Template` is none.
+- `terminal.start`: an empty `Input` is its setting, but not for a start trusted by its origin. An `Input` that can't be read stops the step; it was dropped and the program got nothing.
+- `http.request`, `http.upload`: every option is read before the body or content is opened, the upload's `As` too.
+- `error.throw` with no data leaves `%!error.data%` empty.
+- Six empty options stay refused with `ValueRequired`, one test: `Actor`, `permission.give` Verbs, `file.read` Signature, `signing.verify` Contracts, `signing.sign` Expires, `condition.if` Operator.
+
 ## Seen red first, or by a mutation
 
 - A refused settings row behind `http.request(Header=%n%)`, `%n%` null: the request went out without its headers.
