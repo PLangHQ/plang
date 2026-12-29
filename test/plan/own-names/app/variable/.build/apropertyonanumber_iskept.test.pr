@@ -1,0 +1,195 @@
+{
+  "name": "APropertyOnANumber_IsKept",
+  "comment": "a number has no place for a property, so the variable keeps it beside the number",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %weight% = 80",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%weight%",
+              "variable": [
+                {
+                  "text": "%weight%",
+                  "code": [
+                    {
+                      "variable": "weight"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 80
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "set %weight.unit% = \"kg\"",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%weight.unit%",
+              "variable": [
+                {
+                  "text": "%weight.unit%",
+                  "code": [
+                    {
+                      "variable": "weight"
+                    },
+                    {
+                      "property": "unit"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "kg"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %weight.unit% equals \"kg\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "text"
+              },
+              "value": "kg"
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%weight.unit%",
+              "variable": [
+                {
+                  "text": "%weight.unit%",
+                  "code": [
+                    {
+                      "variable": "weight"
+                    },
+                    {
+                      "property": "unit"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %weight% equals 80",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "equals",
+          "property": [
+            {
+              "name": "Expected",
+              "type": {
+                "name": "number"
+              },
+              "value": 80
+            },
+            {
+              "name": "Actual",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%weight%",
+              "variable": [
+                {
+                  "text": "%weight%",
+                  "code": [
+                    {
+                      "variable": "weight"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "APropertyOnANumber_IsKept.test.goal",
+  "hash": "2c3fa37ad2b17c80416a25edb1f0ac947aa3455465a135e80a03e5348d50d9b5"
+}

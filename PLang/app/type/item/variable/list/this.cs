@@ -291,6 +291,9 @@ public partial class @this
         // Rebind over what it held: its properties kept, the value new.
         var rebound = expected.Copy(name);
         rebound.SetValue(value);
+        // it is the same variable, so it keeps what the binding carries: a property written there meanwhile is on this one
+        // too. What was read beyond where the write lands (a task's caller's) is another variable's: its copy, as above
+        if (held != null) rebound.Attachment = expected.Attachment;
         if (frame != null) frame.Set(name, rebound);
         else if (held != null ? !Rows.TryUpdate(name, rebound, expected) : !Rows.TryAdd(name, rebound)) return await Get(name);
         return await After(variable, name, expected.IsInitialized ? expected.Peek() : null, rebound);

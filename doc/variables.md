@@ -79,7 +79,7 @@ Three kinds of step name a variable without reading it, so they never stop on it
 - listening to it: `after %total% is set, call Recount`
 - asking whether it exists
 
-One write does need the variable there: a property written with `!` (`set %report!format% = "md"`) goes on the variable itself, so on one never set it stops.
+One write does need the variable there: a property written with `!` (`set %report!format% = "md"`) goes on the variable itself, so on one never set it stops. A name PLang answers itself can't be written that way: `set %config!path% = "x"` on a file is refused with `VariableNotWritable`. And it is a change, so the value no longer names who signed it. A property a task sets on its caller's variable is the task's own: the caller doesn't see it. On a file, `%config!size%` is the file's size, before and after the file's content is used.
 
 Steps under an `if`, in an `on error` or in a callback are asked when they run. An `if` that is false does not stop on a variable its steps read.
 

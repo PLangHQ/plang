@@ -1,0 +1,11 @@
+/ own-names: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/own-names/architect/plan/start.md.
+Start
+/ a name plang answers for a value isn't written: the step is the error, and plang's answer stands
+- call /plan/own-names/app/data/APlangNameIsNotWritten
+/ a property set on a text is kept
+- call /plan/own-names/app/variable/APropertyOnAText_IsKept
+/ and on a number
+- call /plan/own-names/app/variable/APropertyOnANumber_IsKept
+/ a note put on a file just read is a change, so nobody signed it
+- call /plan/own-names/app/type/file/ANoteOnAFile_NamesNobody
