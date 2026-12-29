@@ -14,7 +14,7 @@ Part1
 - call /plan/equal-and-empty/module/variable/set/APercentBesideAVariable
 / "100% sure" and "100\% sure" say the same
 - call /plan/equal-and-empty/module/output/write/HundredPercentSure
-/ "C:\\%name%" is one \ and the name; "C:\temp" is as written
+/ "C:\\%name%" is one \ and the name, as it is today
 - call /plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable
 / a name that holds "50%" is put into a text as it is
 - call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent

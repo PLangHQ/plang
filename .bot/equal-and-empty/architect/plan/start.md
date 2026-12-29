@@ -29,11 +29,11 @@ Traces to: the decisions in `../summary.md`, numbered there.
 | `set %like% = "\%apple\%"` | reads a variable, stops | `%apple%`, seven characters |
 | `set %like% = "\%%name%\%"` | stops | `%`, the name, `%` |
 | `write out "100% sure"` | `100% sure` | the same; no `\` is needed |
-| `write out "100\% sure"` | `100\% sure` | `100% sure` |
-| `set %folder% = "C:\\%name%"` | `C:\\` and the name | `C:\` and the name |
-| `set %folder% = "C:\%name%"` | `C:\` and the name | `C:%name%`, as written |
+| `write out "100\% sure"` | `100\% sure`, if the build gets past the `\%`, which JSON can't read | `100% sure` |
+| `set %folder% = "C:\\%name%"` | `C:\` and the name | the same |
+| `set %folder% = "C:\%name%"` | `C:\` and the name, if the build gets past it | `C:%name%`, no variable read |
 
-The rule: a `\` means something only right before a `%`. `\%` is a plain `%`, `\\` is a plain `\`. Everywhere else a `\` is only itself, so `C:\temp` is as it was. The last row changes what a step says today; no goal in `os/` or `test/` has one.
+The rule: right before a `%`, `\%` is a plain `%` and `\\` is a plain `\`. Everywhere else a `\` is what it is today (`\n` in double quotes is still a new line). The last row changes what a step says; no goal in `os/` or `test/` has a `\%`.
 
 A `%` inside a value never needs a `\`: `%name%` holding `50%` is put in as it is.
 
@@ -69,7 +69,13 @@ Nothing changes for the developer.
 
 **A text with a `\` before a `%` is a template**, though it holds no variable, since only a template is rendered. Today the build marks it by "holds a variable" (`Born` in `goal/step/action/formal/reader.cs`). So a text from outside, a file read plainly or a value a person sent, never loses a `\`: nobody marked it.
 
-**Formal writes `\%` as the step does.** Formal quotes a text as JSON does, so it would double the `\`: `"\\%apple\\%"`. Then `Cover` (`goal/step/this.Validate.cs`), which reads the answer for its variables, finds one that isn't in the step, and refuses a right answer. And an LLM that copies the step's `\%` writes something JSON can't read. So in formal, `\%` stands for the text's own `\%`, both written and read. The rest of JSON's escapes are as they were.
+**Formal keeps the `\` right before a `%` as the step wrote them, one or many.** Today it quotes a text as JSON does (`Quote` in `goal/step/action/formal/writer.cs`) and reads it back as JSON. That goes wrong in three ways:
+
+- Written, `\%apple\%` becomes `"\\%apple\\%"`. `Cover` (`goal/step/this.Validate.cs`) reads the answer for its variables, finds one that isn't in the step, and refuses a right answer.
+- Read, the `\%` an LLM copies from the step isn't JSON at all.
+- Read as JSON, `"C:\\%name%"` becomes `C:\%name%`, and then nobody can tell it from a step that wrote `\%`.
+
+So the `\` right before a `%` are neither doubled nor halved in formal; they are resolved in the one place above. JSON's other escapes are as they were. `Meant`, in the same file as `Cover`, reads the step's own quoted text as JSON; it asks formal's reader instead, so the two can't differ. The `.pr` is plain JSON, as today.
 
 **The LLM is told once,** in the kernel (`os/system/builder/llm/Properties.llm`): copy `\%` as the step writes it. The builder first measures how often it comes out right without the sentence; if it does, no sentence is added.
 
@@ -225,8 +231,8 @@ Each is seen red before its change. The plang tests are in `start.goal`, in word
 |---|---|---|---|
 | 1 | 1 | the parser: `\%a%`, `\\%a%`, `\\\%a%`, `\%` at the start and at the end | none, `%a%`, none, none |
 | 2 | 1 | `"\%name% %name%"` | only the second is filled in |
-| 3 | 1 | formal: a text with `\%`, `\\%name%`, `\n` and `"` written and read back | the same text |
-| 4 | 1 | `Cover` with a right answer holding `\%` | no complaint |
+| 3 | 1 | formal: a text with `\%`, `\\%name%`, a new line, a `\` elsewhere and a `"`, written and read back | the same text; `\%` and `\\%` stand in formal as in the step |
+| 4 | 1 | `Cover` with a right answer to `"\%apple\%"`, and to `"C:\\%name%"` | no complaint |
 | 5 | 1 | a path option, a list's row and a dict's value with `\%` | a plain `%` in each |
 | 6 | 1 | a file read plainly that holds `\%`; the same file read with its variables filled in | as it is; `%` |
 | 7 | 1 | a `.json` file that holds `"\\%name%"`, read with its variables filled in | a plain `%name%`, no error |

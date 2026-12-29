@@ -38,7 +38,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 
 11. **A `\` counts only right before a `%`;** `\\%` is a `\` and then the `%` as usual. Otherwise `C:\` before a variable couldn't be written.
 12. **The text is kept as the step wrote it, and the `\` goes where its variables are filled in.** Taking it away at the build would leave a `.pr` that says `%apple%`, which formal and `Cover` read as a variable.
-13. **Formal has `\%` as the step has it.** JSON's doubling turns it into a `\` and a variable.
+13. **Formal keeps the `\` right before a `%` as the step has them,** neither doubled nor halved. As JSON, `\%` can't be read, and `\\%name%` becomes `\%name%`, the same as a plain `%`. So `"C:\\%name%"` says what it says today.
 14. **A file of 0 bytes is empty whatever its format,** so a `.json` of 0 bytes doesn't fail.
 15. **`is null` is taught as `is empty`.** It follows from Ingi's "the intent of that is both null and \"\"" (2026-12-24) and "say empty, never null"; he hasn't said yes to this one itself, and is told.
 16. **`contains` on a path and a guid asks the letters,** as `starts with` does. Told to Ingi.
