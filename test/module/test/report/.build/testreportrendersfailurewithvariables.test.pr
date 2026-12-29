@@ -6,7 +6,8 @@
       "index": 0,
       "text": "test.discover tests in '_fixtures_fail' recursive, pattern='*.fixture.goal', write to %tests%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -95,7 +96,8 @@
       "index": 1,
       "text": "test.run tests %tests%, write to %results%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -173,19 +175,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 1 uses variable.set, which the decider was not sure of (0.87)"
-        }
       ]
     },
     {
       "index": 2,
       "text": "test.report, write to %report%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -249,22 +246,16 @@
       "index": 3,
       "text": "assert %report!summaryFail% equals 1",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -283,6 +274,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             }
           ]
         }
@@ -292,22 +298,16 @@
       "index": 4,
       "text": "assert %report!variableSnapshotCount% equals 1",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -326,15 +326,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/report/TestReportRendersFailureWithVariables.test.goal",
-  "prPath": "/module/test/report/.build/testreportrendersfailurewithvariables.test.pr",
+  "file": "TestReportRendersFailureWithVariables.test.goal",
   "hash": "ebb18d016270a38a3b6c5026836fc79575ee89a43886f0a1a1830e3f506e939d"
 }

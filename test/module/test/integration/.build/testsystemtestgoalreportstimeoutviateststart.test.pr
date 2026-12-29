@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read file '/system/test.goal', write to %goalText%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -88,15 +89,16 @@
       "index": 1,
       "text": "assert %goalText% contains 'test.start'",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -114,7 +116,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -125,9 +135,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/integration/TestSystemTestGoalReportsTimeoutViaTestStart.test.goal",
-  "prPath": "/module/test/integration/.build/testsystemtestgoalreportstimeoutviateststart.test.pr",
+  "file": "TestSystemTestGoalReportsTimeoutViaTestStart.test.goal",
   "hash": "0ba8f2c30c63795b5f68b228527b89726a77edf306fe8380e215cfa2646a4e8b"
 }

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "test.discover tests in '_fixtures' recursive, pattern='*.fixture.goal', write to %tests%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -95,7 +96,8 @@
       "index": 1,
       "text": "list.count %tests%, write to %count%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -177,22 +179,16 @@
       "index": 2,
       "text": "assert %count% equals 1",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -208,6 +204,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             }
           ]
         }
@@ -217,7 +228,8 @@
       "index": 3,
       "text": "list.any %tests% where Name equals 'Próf', write to %hasProf%",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -327,15 +339,16 @@
       "index": 4,
       "text": "assert %hasProf% is true",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -351,15 +364,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/edgecase/TestDiscoverHandlesIcelandicGoalNames.test.goal",
-  "prPath": "/module/test/edgecase/.build/testdiscoverhandlesicelandicgoalnames.test.pr",
+  "file": "TestDiscoverHandlesIcelandicGoalNames.test.goal",
   "hash": "88228dc3912dd6a04841a0d33e7a67b3afc530007ef89c94a75b56b12c840f44"
 }
