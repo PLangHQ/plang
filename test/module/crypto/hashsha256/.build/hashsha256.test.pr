@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %data% = \"hello world\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "text"
               },
               "value": "hello world"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "hash %data% using sha256, write to %hash%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -152,22 +147,16 @@
       "index": 2,
       "text": "assert %hash% is not empty, \"sha256 hash should produce non-empty result\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notEquals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": ""
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -185,6 +174,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -196,9 +193,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/crypto/hashsha256/HashSHA256.test.goal",
-  "prPath": "/module/crypto/hashsha256/.build/hashsha256.test.pr",
+  "file": "HashSHA256.test.goal",
   "hash": "253d1d84b5a9ded724f1a1f7c04aa6494b9c55118141d440333447c6d0dbfbbb"
 }

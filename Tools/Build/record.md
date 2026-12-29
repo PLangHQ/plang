@@ -901,3 +901,21 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/lte/ConditionLTE.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/not/ConditionNot.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/notequals/ConditionNotEquals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/condition/operator/startswith/ConditionStartsWith.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/condition/operator/truthy/ConditionTruthy.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/hashdefault/HashDefault.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/hashobject/HashObject.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/hashsha256/HashSHA256.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/providerswap/ProviderSwap.test.goal | 4 | 1 | 0 | 1 | left out, old .pr kept: [0] "set the crypto provider as default": Name was "default", came "crypto" (no such provider; the test fails) |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/verifywronghash/VerifyWrongHash.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/debug/tag/TagBareLabelWritesTrue.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/debug/tag/TagWritesPairsOntoCurrentCall.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/error/ThrowAttachesData.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/File.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/exists/IfExists.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: [3] "assert %dir% is directory": was isTrue, came the type check is "directory" (a listing is a list; the test fails). The words are unclear |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/read/IgnoreNonce.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/call/ParameterEndsWithTheCall.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/call/SubGoalCallResolves.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/dynamic/GoalCallDynamic.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/missing/GoalCallMissing.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |

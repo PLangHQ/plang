@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call NonExistentGoal, on error call HandleMissing",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -26,14 +27,6 @@
           "module": "on",
           "name": "error",
           "property": [
-            {
-              "name": "Order",
-              "type": {
-                "name": "choice",
-                "kind": "errororder"
-              },
-              "value": "GoalFirst"
-            },
             {
               "name": "Recovery",
               "type": {
@@ -73,22 +66,16 @@
       "index": 1,
       "text": "assert %missingCaught% equals true",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -104,15 +91,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/goal/missing/GoalCallMissing.test.goal",
-  "prPath": "/module/goal/missing/.build/goalcallmissing.test.pr",
+  "file": "GoalCallMissing.test.goal",
   "hash": "7b2282f7b9344b56b8aaac2fdca50215e5eb502c263154054e1b22561089dd02"
 }
