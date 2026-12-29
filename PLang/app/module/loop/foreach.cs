@@ -42,6 +42,10 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
         // Item is %item% unless the step names one ([Default])
         if (await Item!.Value() is not { } itemVariable) return Item;
         var keyVariable = Key is { IsInitialized: true } ? await Key.Value() : null;
+        var side = await Parallel.Value();
+        // before a task is answered: one whose items can't be read has no loop to run
+        await Collection.Value();
+        if (!Collection.Success) return Collection;
 
         // an item's turn: the actions this loop runs, a chain of their own
         var chain = __action?.Body;
@@ -49,7 +53,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
             => chain?.Start(context) ?? Task.FromResult(context.Ok());
 
         // in parallel the loop answers a task at once; one after another, {count, complete} once the items have run
-        return Parallel != null && await Parallel.Value() is { } side && side.IsTruthy() && Step?.Goal is { } goal
+        return side?.IsTruthy() == true && Step?.Goal is { } goal
             ? Context.Ok(Started(goal, side, itemVariable, keyVariable, body))
             : await Run(itemVariable, keyVariable, body);
     }

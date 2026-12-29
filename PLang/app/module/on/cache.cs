@@ -33,9 +33,9 @@ public partial class OnCache : IContext, IClause
         on.Add(Event(clause, on.item!, "start", global::app.@event.When.after)!);
     }
 
-    // What this attempt's lookup found, and how long its result is kept, held on the action's frame from before its start
-    // to after it.
-    private sealed record Lookup(string Key, global::app.type.item.duration.@this Duration, bool Hit);
+    // What this attempt's lookup found, and how long its result is kept (sliding: counted again at each hit), held on the
+    // action's frame from before its start to after it.
+    private sealed record Lookup(string Key, global::app.type.item.duration.@this Duration, bool Sliding, bool Hit);
 
     /// <summary>Before an attempt starts: a cached result answers in its place (handled — the work is skipped);
     /// a miss lets it run. What is no duration is the answer, and the attempt doesn't run.</summary>
@@ -46,6 +46,7 @@ public partial class OnCache : IContext, IClause
     private async Task<global::app.data.@this> Begin(global::app.type.item.duration.@this duration, global::app.goal.step.action.@this action,
         global::app.data.@this result, actor.context.@this context)
     {
+        var sliding = (await Sliding.Value())?.IsTruthy() == true;
         // every key under `step:`, so no step reaches what another owner keeps in the app's cache (an arrival's `nonce:`);
         // the key a step names under `key:`, the action's under `goal:`, so a named key never reads another step's answer
         string key;
@@ -53,12 +54,13 @@ public partial class OnCache : IContext, IClause
         {
             // The handler USES the key — the door, not Peek: an authored template key ("user-%id%") renders per
             // run here; Peek would hand the literal holes and every user would share one entry.
-            // What it holds first, then that as a text: nothing there (null, or a read that answers 404) is an empty key;
-            // any other failure is a key that is there and can't be read (a secret is no text). Read off a copy, which
-            // stops nothing: why it can't be read is said here, in the cache's own words.
+            // What it holds first, then that as a text: null is the setting for it, and with none, or when the read answers
+            // 404, the key is empty; any other failure is a key that is there and can't be read (a secret is no text). Read
+            // off a copy, which stops nothing: why it can't be read is said here, in the cache's own words.
             var written = Key.Copy();
             var named = context.Ok(await written.Value());
-            var text = written.Success && !named.Peek().IsNull ? await named.Value<global::app.type.item.text.@this>() : null;
+            var text = !written.Success ? null
+                : named.Peek().IsNull ? await Key.Value() : await named.Value<global::app.type.item.text.@this>();
             var error = written.Error ?? named.Error;
             if (error is { Status.IsNotFound: false })
                 return context.Error(new global::app.error.@this("the cache key the step names can't be read",
@@ -75,7 +77,7 @@ public partial class OnCache : IContext, IClause
             key = $"step:goal:{fingerprint.Peek()}";
         }
         var cached = await context.App!.Cache.GetAsync(key);
-        context.call.Current?.Caller?.SetItem(new Lookup(key, duration, cached != null));
+        context.call.Current?.Caller?.SetItem(new Lookup(key, duration, sliding, cached != null));
         if (cached == null) return result;
         var hit = cached.Copy();
         hit.Handled = true;
@@ -92,9 +94,8 @@ public partial class OnCache : IContext, IClause
         // A lazy reference result (file/url/image) caches with its CONTENT in memory — a hit must not re-read
         // the source; that is the point of the cache. .Value() is the materialize door (idempotent).
         await result.Value();
-        var sliding = (await Sliding.Value())?.IsTruthy() ?? false;
         await context.App!.Cache.SetAsync(lookup.Key, result,
-            new CacheSettings { DurationMs = (long)lookup.Duration.Value.TotalMilliseconds, Sliding = sliding });
+            new CacheSettings { DurationMs = (long)lookup.Duration.Value.TotalMilliseconds, Sliding = lookup.Sliding });
         return result;
     }
 }

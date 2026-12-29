@@ -93,8 +93,8 @@ public sealed partial class @this
                 input = Encoding.UTF8.GetString(stream.ToArray());
             }
         }
-        var onOutput = step.OnOutput == null ? null : await step.OnOutput.Value();
-        var onError = step.OnError == null ? null : await step.OnError.Value();
+        var onOutput = await step.OnOutput.Value();
+        var onError = await step.OnError.Value();
         var echo = Setting.Echo.Value;
         var max = (int)Math.Min(Setting.MaxOutputSize.ToDouble(), int.MaxValue);
 
@@ -146,11 +146,14 @@ public sealed partial class @this
     internal async Task<global::app.data.@this<process.@this>> Open(open step)
     {
         var context = asked.Context;
+        // every option before the program may be asked for: one that can't be read leaves none running with no handle to it
+        var onOutput = await step.OnOutput.Value();
+        var onError = await step.OnError.Value();
+        var screen = await step.OutputTo.Value();
+        var isBinary = (await step.Binary.Value())!.Value;
+        Pipe = (await step.Pipe.Value())!.Value;
         if (await Prepare() is { } failed) return global::app.data.@this<process.@this>.From(failed);
         Redirect();
-        var onOutput = step.OnOutput == null ? null : await step.OnOutput.Value();
-        var onError = step.OnError == null ? null : await step.OnError.Value();
-        Pipe = (await step.Pipe.Value())!.Value;
         if (Pipe && !OperatingSystem.IsLinux())
             return global::app.data.@this<process.@this>.From(context.Error(new ActionError("A program gets a pipe pair on Linux only.", "NotSupported", 400)));
 
@@ -158,8 +161,7 @@ public sealed partial class @this
         if (!started.Success) return started;
         var running = (await started.Value())!;
         // binary messages when asked — or when the output goes to a screen, which takes nothing else
-        var screen = step.OutputTo == null ? null : await step.OutputTo.Value();
-        if ((await step.Binary.Value())!.Value || screen != null) running.ReadMessages(onOutput, onError, screen, context);
+        if (isBinary || screen != null) running.ReadMessages(onOutput, onError, screen, context);
         else running.Read(onOutput, onError, context);
         return context.Ok<process.@this>(running);
     }

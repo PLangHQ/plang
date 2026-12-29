@@ -61,7 +61,7 @@ public sealed class OpenAi : ILlm
         var llm = await context.Setting.Get<global::app.module.llm.setting.@this>();
         var (answer, error) = app.Code.Get<IAnswer>();
         if (answer == null) return context.Error(error!);
-        var model = action.Model == null ? null : (await action.Model.Value())?.ToString();
+        var model = (await action.Model.Value())?.ToString();
         if (string.IsNullOrEmpty(model)) model = llm.Model.ToString();
 
         // --- Validate ---
@@ -81,9 +81,8 @@ public sealed class OpenAi : ILlm
         var shape = await action.Shape(format);
         if (!shape.Success) return shape;
 
-        // a record that refuses what the step wrote answers why
-        if (await action.Conversation.Value() is not { } conversation) return context.Error(action.Conversation.Error!);
-        if (await action.Limit.Value() is not { } limit) return context.Error(action.Limit.Error!);
+        var conversation = (await action.Conversation.Value())!;
+        var limit = (await action.Limit.Value())!;
         // the conversation continued rides on the response it continues: its messages, and its schema when this
         // query gives none, nor a format that schema's answer isn't in
         if (conversation.Continue is { } continued)
@@ -145,10 +144,13 @@ public sealed class OpenAi : ILlm
         // in any order holds. Gating cacheKey also skips the write below (guarded by cacheKey != null), so skip is a full
         // bypass: no read, no stale entry left behind.
         List<Tool>? goalTools = await ToolsOf(action);
+        // what is called on the way, read before anything is asked: an answer nobody can check is paid for nothing
+        var onToolCall = await action.OnToolCall.Value();
+        var validator = await action.OnValidateResponse.Value();
         // the step's temperature; none given, the request sends none and the model uses its own
-        var temperature = action.Temperature == null ? null : await action.Temperature.Value();
+        var temperature = await action.Temperature.Value();
         // the step's top-p, as its temperature: none given, none sent
-        var topP = action.TopP == null ? null : await action.TopP.Value();
+        var topP = await action.TopP.Value();
         string? cacheKey = null;
         var skipped = context.App.Mode.Value == global::app.Mode.Build
             && (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.skip;
@@ -322,20 +324,20 @@ public sealed class OpenAi : ILlm
                 // its call has ended, and they go back in call order.
                 // a Parallel tool's call answers its task: the result is made once the task has ended
                 async Task<string> Ended(type.tool.call.@this tc, data.@this called)
-                    => await Result(action, tc, await called.Use<global::app.task.@this>(task => task.Wait()));
+                    => await Result(onToolCall, tc, context, await called.Use<global::app.task.@this>(task => task.Wait()));
 
                 var ending = new List<Task<string>>();
                 var running = new List<Task<string>>();
                 foreach (var tc in toolCalls)
                 {
                     var tool = goalTools?.Find(t => t.Name == tc.Name);
-                    var side = tool != null && await tool.Call.Parallel.Value() is { } parallel && parallel.IsTruthy() ? parallel : null;
+                    var side = tool?.Parallel?.IsTruthy() == true ? tool.Parallel : null;
                     // a Parallel tool waits for a place first: at most its cpu run at once
                     if (side != null)
                         while (running.Count(r => !r.IsCompleted) >= side.At)
                             await Task.WhenAny(running.Where(r => !r.IsCompleted));
-                    var called = await Call(action, tc, goalTools);
-                    var end = called.Success && side != null ? Ended(tc, called) : Task.FromResult(await Result(action, tc, called));
+                    var called = await Call(onToolCall, tc, goalTools, context);
+                    var end = called.Success && side != null ? Ended(tc, called) : Task.FromResult(await Result(onToolCall, tc, context, called));
                     if (called.Success && side != null) running.Add(end);
                     ending.Add(end);
                 }
@@ -391,7 +393,7 @@ public sealed class OpenAi : ILlm
             }
 
             // --- Custom validation ---
-            if ((action.OnValidateResponse == null ? null : await action.OnValidateResponse.Value()) is { } validator)
+            if (validator != null)
             {
                 // The answer is the validator's %response% and its first %!data%, in a frame for it — never the caller's own
                 // variables: the value the schema made of it, else its text.
@@ -494,15 +496,15 @@ public sealed class OpenAi : ILlm
 
     // The tool call made: OnToolCall "starting", then the held goal.call with the model's arguments — its answer (a
     // Parallel call's is its task), or why it couldn't be made (an unknown tool, arguments that don't read).
-    private static async Task<data.@this> Call(query action, type.tool.call.@this toolCall, List<Tool>? tools)
+    private static async Task<data.@this> Call(global::app.goal.step.action.@this? onToolCall, type.tool.call.@this toolCall,
+        List<Tool>? tools, actor.context.@this context)
     {
-        var context = action.Context;
         // one ask for the tool call: its OnToolCall frame and the tool's own are pushed through this door
         var setting = await context.call.Setting();
 
         // OnToolCall — starting. The run-state binds in a frame for the held call (never the caller's own
         // variables: a user's %name% stays theirs); the held call runs as itself.
-        if (action.OnToolCall != null && await action.OnToolCall.Value() is { } onToolCall)
+        if (onToolCall != null)
             await using (context.call.Push(toolCall.State(type.tool.call.status.starting, null, context), setting, onToolCall))
                 await onToolCall.Start(context);
 
@@ -523,9 +525,9 @@ public sealed class OpenAi : ILlm
 
     // What goes back to the model for an ended tool call: its result as json ("" for none), or "Error: " and why;
     // then OnToolCall "completed".
-    private static async Task<string> Result(query action, type.tool.call.@this toolCall, data.@this ended)
+    private static async Task<string> Result(global::app.goal.step.action.@this? onToolCall, type.tool.call.@this toolCall,
+        actor.context.@this context, data.@this ended)
     {
-        var context = action.Context;
         string result;
         if (!ended.Success)
             result = "Error: " + (ended.Error?.Message ?? "Unknown error");
@@ -541,7 +543,7 @@ public sealed class OpenAi : ILlm
         }
 
         // OnToolCall — completed
-        if (action.OnToolCall != null && await action.OnToolCall.Value() is { } onToolCall)
+        if (onToolCall != null)
             await using (context.call.Push(toolCall.State(type.tool.call.status.completed, ended, context), await context.call.Setting(), onToolCall))
                 await onToolCall.Start(context);
 
@@ -890,10 +892,11 @@ public sealed class OpenAi : ILlm
     }
 
     // A tool as the loop needs it: the held goal.call (run as itself) and its bound handler, whose own
-    // typed properties answer the goal, the declared parameters and whether it may run in parallel.
-    // The function name the model sees is the goal's leaf name — a model function name cannot carry
-    // the '/' of an app-absolute address.
-    private sealed record Tool(global::app.goal.step.action.@this Held, global::app.module.goal.Call Call, string Name)
+    // typed properties answer the goal, the declared parameters and whether it may run in parallel (read
+    // before the model is asked). The function name the model sees is the goal's leaf name — a model
+    // function name cannot carry the '/' of an app-absolute address.
+    private sealed record Tool(global::app.goal.step.action.@this Held, global::app.module.goal.Call Call,
+        global::app.type.item.parallel.@this? Parallel, string Name)
     {
         public IReadOnlyList<data.@this> Declared
             => (Call.Parameter?.Peek() as global::app.type.item.list.@this)?.Items(Call.Context).ToList()
@@ -951,7 +954,7 @@ public sealed class OpenAi : ILlm
             if ((await tool.Bind(action.Context)).Handler is not global::app.module.goal.Call call) continue;
             // a tool goes by its goal's name as written, the leaf of an address
             var goal = tool["Name"]?.Value?.RawText ?? "";
-            tools.Add(new Tool(tool, call, goal[(goal.LastIndexOf('/') + 1)..]));
+            tools.Add(new Tool(tool, call, await call.Parallel.Value(), goal[(goal.LastIndexOf('/') + 1)..]));
         }
         return tools;
     }

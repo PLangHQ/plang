@@ -69,8 +69,12 @@ public partial class OnError : IContext, IClause, IAction
         // Marking it Handled is what takes the error out of play for %!error%.
         var call = context.call.Current?.Caller;
 
-        var order = (Order == null ? null : await Order.Value()) ?? ErrorOrder.RetryFirst;
-        var recovery = Recovery == null ? null : await Recovery.Value();
+        // every option before anything is tried: one that can't be read leaves nothing half done
+        var order = (await Order.Value()) ?? ErrorOrder.RetryFirst;
+        var recovery = await Recovery.Value();
+        var retries = await RetryCount.Value();
+        var over = await RetryOver.Value();
+        var ignore = (await Ignore.Value())?.IsTruthy() == true;
         bool hasRecovery = recovery != null && recovery.CountRaw > 0;
 
         if (order == ErrorOrder.GoalFirst)
@@ -86,7 +90,7 @@ public partial class OnError : IContext, IClause, IAction
                 recoveryResult = await Recover(recovery!, context);
                 if (!recoveryResult.Success) Chain(failed.Error!, recoveryResult.Error!);
             }
-            var retryResult = await Retry(action, context);
+            var retryResult = await Retry(action, retries, over, context);
             if (retryResult?.Success == true)
             {
                 if (call != null) call.Handled = true;
@@ -100,7 +104,7 @@ public partial class OnError : IContext, IClause, IAction
         }
         else
         {
-            var retryResult = await Retry(action, context);
+            var retryResult = await Retry(action, retries, over, context);
             if (retryResult?.Success == true) return retryResult;
             if (hasRecovery)
             {
@@ -116,7 +120,7 @@ public partial class OnError : IContext, IClause, IAction
 
         // Ignore is the final fallback — after retry and recovery are exhausted. The error
         // stays in the audit; the frame is marked handled, and the ignore is visible under --debug.
-        if ((await Ignore.Value())?.IsTruthy() == true)
+        if (ignore)
         {
             if (call != null) call.Handled = true;
             await (context.App.debug?.Write(
@@ -162,16 +166,16 @@ public partial class OnError : IContext, IClause, IAction
         return true;
     }
 
-    /// <summary>Retries the action RetryCount times — each a fresh attempt — spread over RetryOver. Answers the
-    /// first success, or the last attempt's failure; null when no retry is configured.</summary>
-    private async Task<global::app.data.@this?> Retry(Action action, actor.context.@this context)
+    /// <summary>Retries the action <paramref name="retries"/> times — each a fresh attempt — spread over
+    /// <paramref name="over"/>. Answers the first success, or the last attempt's failure; null when no retry is
+    /// configured.</summary>
+    private async Task<global::app.data.@this?> Retry(Action action, global::app.type.item.number.@this? retries,
+        global::app.type.item.duration.@this? over, actor.context.@this context)
     {
-        var retries = RetryCount == null ? null : await RetryCount.Value();
         if (retries == null) return null;
         int count = retries.ToInt32();
         if (count <= 0) return null;
 
-        var over = RetryOver == null ? null : await RetryOver.Value();
         System.TimeSpan pause = over is { IsNull: false } ? (System.TimeSpan)over / count : System.TimeSpan.Zero;
 
         // an attempt is the action's, so it runs in the action's call; this clause's is current again as this returns

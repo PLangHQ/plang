@@ -96,8 +96,11 @@ public sealed class Default : IHttp
 
         var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, holdsSecret);
 
-        var onStream = action.OnStream == null ? null : await action.OnStream.Value();
+        // every option before it is sent: an answer nothing can take is a request made for nothing
+        var onStream = await action.OnStream.Value();
+        var streamAs = (await action.StreamAs.Value())?.Value;
         var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
+        var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
@@ -108,9 +111,8 @@ public sealed class Default : IHttp
         if (onStream == null)
             return await ParseResponse(response, requestMessage, unsigned, action.Context, maxResponseSize, sw, cts.Token);
 
-        var maxSSEBuffer = (await action.MaxSSEBufferSize.Value())!.ToInt64();
         return await HandleStreaming(
-            response, requestMessage, onStream, (action.StreamAs == null ? null : await action.StreamAs.Value())?.Value,
+            response, requestMessage, onStream, streamAs,
             unsigned, action.Context, maxResponseSize, maxSSEBuffer, cts.Token);
     });
 
@@ -122,6 +124,18 @@ public sealed class Default : IHttp
 
         var headers = await Headers(action, action.Header, action.DefaultHeaders);
         var requestMessage = Message(SysHttpMethod.Get, url, null, headers);
+
+        // every option before it is asked for: what can't be kept isn't fetched
+        var maxDownloadSize = (await action.MaxDownloadSize.Value())!;
+        var onProgress = await action.OnProgress.Value();
+        System.Func<data.@this, Task>? report = onProgress == null ? null
+            : progress => RunCallback(onProgress, progress, null, "progress", action.Context);
+        // the digest the body must have, its algorithm the value's
+        var expected = await action.Hash.Value();
+        if (expected != null && expected.Algorithm == null)
+            return action.Context.Error(new global::app.error.@this(
+                "a download's Hash names its algorithm: sha256:<hex>", "HashInvalid", 400));
+        var path = await action.Path.Value();
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(action.Context.CancellationToken);
         cts.CancelAfter(timeout);
@@ -135,23 +149,9 @@ public sealed class Default : IHttp
         }
 
         var totalBytes = response.Content.Headers.ContentLength;
-        var maxDownloadSize = (await action.MaxDownloadSize.Value())!;
-        var onProgress = action.OnProgress == null ? null : await action.OnProgress.Value();
-        System.Func<data.@this, Task>? report = onProgress == null ? null
-            : progress => RunCallback(onProgress, progress, null, "progress", action.Context);
-
-        // the digest the body must have, its algorithm the value's
-        var expected = action.Hash == null || !action.Hash.IsInitialized ? null : await action.Hash.Value();
-        if (action.Hash != null && action.Hash.IsInitialized && !action.Hash.Success) return action.Hash;
-        if (expected != null && expected.Algorithm == null)
-            return action.Context.Error(new global::app.error.@this(
-                "a download's Hash names its algorithm: sha256:<hex>", "HashInvalid", 400));
-
         using var responseStream = await response.Content.ReadAsStreamAsync(cts.Token);
         await using var body = new body(responseStream, totalBytes, maxDownloadSize, sent: false, report, expected, action.Context);
 
-        var path = action.Path == null || !action.Path.IsInitialized ? null : await action.Path.Value();
-        if (action.Path != null && action.Path.IsInitialized && !action.Path.Success) return action.Path;
         if (path == null)
         {
             using var buffer = new MemoryStream();
@@ -189,17 +189,17 @@ public sealed class Default : IHttp
         cts.CancelAfter(timeout);
 
         // with a progress goal, the content is sent through a body that reports it
-        var onProgress = action.OnProgress == null ? null : await action.OnProgress.Value();
+        var onProgress = await action.OnProgress.Value();
         if (onProgress != null && httpContent != null)
             httpContent = new content(httpContent,
                 progress => RunCallback(onProgress, progress, null, "progress", action.Context), action.Context);
 
         var requestMessage = Message(ToSystemMethod((await action.Method.Value())!.Value), url, httpContent, headers, view.HoldsSecret);
+        var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
 
         using var response = await Send(url.Address, requestMessage, redirect, cts.Token);
         requestMessage = response.RequestMessage!;
 
-        var maxResponseSize = (await action.MaxResponseSize.Value())!.ToInt64();
         return await ParseResponse(response, requestMessage, unsigned, action.Context, maxResponseSize, sw, cts.Token);
     });
 
@@ -747,7 +747,7 @@ public sealed class Default : IHttp
             return Encoding.GetEncoding(encoding).GetString(ms.ToArray());
         }
 
-        if ((action.As == null ? null : await action.As.Value()) is { } asChoice && (ContentAs?)asChoice is { } contentAs)
+        if (await action.As.Value() is { } asChoice && (ContentAs?)asChoice is { } contentAs)
         {
             switch (contentAs)
             {
