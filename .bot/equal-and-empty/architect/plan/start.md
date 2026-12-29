@@ -2,7 +2,7 @@
 
 Three parts on one branch: a plain `%` in a text, what "equal" and "empty" mean, and plang tests for the eight modules that have none. One review and one merge into runtime2, when all three are done.
 
-**Status:** plan written 2026-12-29 on runtime2 5d970927a. Part 1 is started, on Ingi's yes the same day. The next part starts when the one before it is green.
+**Status, 2026-12-29:** parts 1, 2A and 3 are done and green. In 2B every goal is built with `assert.compare` (1,151 asserts); the ten old actions are out, and the full gate is green. What's left: the one review, docs and the merge.
 
 **The lighter way:** tests first, two hours a part, one review at the branch's end. What hangs on the LLM is measured before it's built. Security isn't needed, unless what C#'s `Equals` answers for two paths, or a path's hash, turns out to change (permission grants stand on them).
 
@@ -171,11 +171,9 @@ public virtual ValueTask<bool> IsEmpty(context context) => new(false);
 | `isTrue`, `isFalse` | `==` true, `==` false |
 | `isNull`, `isNotNull` | `isempty`, `isnotempty` |
 
-**The price: 495 goals are built anew**, with 1,020 asserts. That is the one thing here that costs money and time, so:
+**The price:** every goal with an assert is built anew, about 550 with 1,151 asserts. Ingi said yes to it on 2026-12-29, after the first 20 goals had shown what it costs: about $0.55 for the writer. Each assert's old and new `.pr` were held together by the table above, and one that wasn't what the table says was read by eye, so no test lost what it proved without anyone seeing it.
 
-1. **It waits for `option-read`**, which changes how every option is read. If that isn't merged by then, part 3 goes first.
-2. The builder builds 20 goals and says what they cost in time and money. The architect tells Ingi the price for all of them before the rest is built.
-3. Every assert's old and new `.pr` are held together by the table above, by a script that isn't kept. One that isn't what the table says is read by a person's eye. So no test loses what it proved without anyone seeing it.
+**An assert with no variable on either side is refused by the build,** whatever its operator, since it gives the same answer every run. `!=` between two kinds of value is an error, as in an `if`. An assert leaves a variable as an `if` with the same words leaves it.
 
 ### Part 3
 
@@ -274,4 +272,7 @@ The commit that changes teaching re-runs the decider's fixtures and the page gol
 - `path.RootComparison`, which is a static, and the sandbox's own compare of paths (backlog).
 - The other calls of `ToString()` that make text to show it.
 - The 39 plang tests switched off by their name (`*.test.goal2`).
-- Moving finished plans' tests into the concept tree.
+- Moving other finished plans' tests into the concept tree.
+- A file nobody has read, put into a text, gives its path (`"got: %c%"`). It's older than this branch, and goes in the next small one, with `%file% exists` (decision 61).
+- What `!type` says of a value nobody has read, and a `create` moment for it (backlog).
+- A plang test for `module.add` (decision 45), `screen.listen`, window and browser (43).
