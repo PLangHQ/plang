@@ -43,13 +43,18 @@ The words of the first two are mine. What a developer says for "cache every requ
 
 **What happens today.** `on.event(Event=%!app.module.file.read.on.start%, When="before", Action=on.cache(Duration="10m"))` adds one event, the side `When` names (`module/on/event.cs`, `Start`). A cache is two: before the start it looks, after it it stores (`module/on/cache.cs`, `Event` and `Bind`). A timeout is made the same way (`module/on/timeout.cs`).
 
-**What it becomes.** The clause knows its own sides, so `When` isn't asked of it. Held on a moment, a clause runs on every side its kind has there: cache and timeout before and after a start, `on.error` before an error, as now. A moment its kind has no side of is refused with `ClauseNoEvent`, as now.
+Binding both sides isn't enough (plang-coder, run): an actor's after events run once, after the action's `on.error`, while its before events run at each attempt. So under a held timeout the action's `on error key 'Timeout'` never sees it, a retry leaves deadlines on, and a held cache keeps a recovery's answer.
 
-- The kind already answers this: `IClause.Event(clause, item, name, when)` is null on a side it doesn't run on. Asking it for both sides is enough; `IClause` doesn't change.
-- `action.Event(…)` (internal) answers the events that run it: a goal call one, a clause one for each of its sides. `on.event` adds each and doesn't know which kind it holds.
-- They stand and fall together. `on.event` answers one of them, and `unbind` of it takes off all that step run bound; so does unbinding another of them. Half a cache or half a deadline is the bug this part removes.
-- A sub app takes in both, or with `Sub="none"` neither.
-- `%!app.event.list%` shows a row for each side.
+**What it becomes.** An attempt of an action has a beginning and an end, and the clauses are what it begins and ends (`goal/step/action/attempt/this.cs`, internal).
+
+- A cache or a timeout is **one** event, before the start. When it comes, it gives its clause to the running action's attempt, one held by `on.event` and one written on the action alike. It begins nothing itself.
+- `Attempt`: the actor's before events and the action's own clauses, which only hand over; then the attempt begins them in order, the action is dispatched, and the attempt ends each one it began, last one first, whatever happened between.
+- So a check bound before each read runs also when the cache holds the answer, whichever was bound first. And a held timeout and the action's own both hold, the tighter one first.
+- What a clause knows between its begin and its end is its own, on the handler made for that run; nothing of it lies on the call's frame.
+- `on.event` binds one event and answers it, so `unbind` takes it whole, a sub app takes it in whole, and `%!app.event.list%` shows one row. An unbind while the action runs ends what has begun.
+- `When` isn't asked of a clause: its kind knows. A moment its kind doesn't run on is refused with `ClauseNoEvent`, as now. `on.error` stays as it is; it answers a failure, after the attempt.
+- An action with no clause makes nothing new.
+- `IClause`, `event` and `on` get no new member.
 
 **Teaching.** `on/event.notes.md` says `When` is `before` or `after`; it gets that a clause runs on its own sides whichever is written, and one example with a cache. The builder writes it with part 2.
 
@@ -123,8 +128,8 @@ A test that exists only for one of these goes with it. A test of real behaviour 
 
 | Part | Pattern | How |
 |---|---|---|
-| 1 | one question, one answer, on the element (12) | which sides a clause runs on is the kind's own answer; `on.event` stops choosing |
-| 1 | the first asker loads it (11) | nothing is prepared: both events are bound when the step runs |
+| 1 | one question, one answer, on the element (12) | where a clause runs is the kind's own answer; `on.event` stops choosing |
+| 1 | a flag means a missing owner | the attempt owns what begins and ends with it; no `Spent`, no `Hit`, no "is this one of the attempt's" |
 | 3 | one door | `grep(...).count`, not a second member for the number |
 | 4 | one door | `call.Stand` |
 
@@ -140,10 +145,13 @@ plang:
 5. `%text.grep("x").count%` gives how many lines match
 
 C#:
-- `When` written `before` or `after`: the same two events for a cache, and it hits either way
+- `When` written `before` or `after`: the same one event for a cache, and it hits either way
 - `BoundCacheTests` binds once, not twice; its claims stand
-- unbinding either event leaves none, and a step bound twice loses only its own pair
-- a sub app takes in both, and with `Sub="none"` neither
+- unbinding it leaves none, and a step bound twice loses only its own
+- a sub app takes it in, and with `Sub="none"` not
+- under a held timeout, the action's `on error key 'Timeout'` takes it, and a retry leaves no deadline on; under a held cache, a recovery's answer isn't kept
+- a check bound after the cache runs on a hit too
+- a held timeout and the action's own: the tighter one's `Timeout`, and nothing left on
 - `on.cache` held on an error, and `on.error` held on a start, are refused with `ClauseNoEvent` (no test says this today)
 - `on.error` held on every action's error works as before, `permission.check`'s os event too
 - the built-goal walk is red for a goal that names an option that went
@@ -160,12 +168,13 @@ Each stays in `.bot/architect/backlog.md`.
 ## Decisions
 
 1. The branch holds the two bugs, the dead code and the small ones above. (Ingi, 2026-12-29: "Yes on cleanup", with the two bugs.) What goes in from the list is the architect's cut.
-2. A clause held by `on.event` runs on all its own sides of the moment; `When` isn't asked of it. So `after`, held with an `on.error`, binds where it was refused.
-3. What one run of the step bound is taken off together.
-4. `IClause` stays as it is: it already answers for each side.
+2. `When` isn't asked of a clause held by `on.event`: its kind knows where it runs. So `after`, held with an `on.error`, binds where it was refused. (Each side an event of its own: replaced by 11.)
+3. (Replaced by 11: there is one event, so there is no pair to take off together.)
+4. `IClause` stays as it is.
 5. Part 2 is measured, and its cause reported, before anything is changed.
 6. All of part 3's second table goes from the locked surface. (Ingi, 2026-12-29, through plang-orchestrator: "1", all of them, of "may the public members nobody calls be removed from the core?") The surface golden is re-pinned with this decision, and only these names leave it.
 7. `Data.Parent` had readers after all, inside `Data`: four that make a new Data over the same value handed it on, for its path alone. They hand the path on instead. A copy under a name (`Copy(name)`) is a slot of its own, and its path is its name; every other copy keeps its path. (plang-coder found it; the architect's search had missed it.)
 8. A module that a certain common action has settled takes none of stage 2's two places. (The builder's cause; the bars from the architect's count over the decider's fixture.)
 9. An unlisted action in a condition's body is asked about, not refused. This replaces `build-checks`' "a body is refused as today", which waited for measured words. One held by an option's call or an event is still refused.
 10. `on.cache` and `on.timeout` are yes only for the step's own work.
+11. A clause belongs to the attempt, which begins it and ends it; its event only hands it over. (plang-coder found that two events bound right still run at the wrong times, and asked for a member on `event` that says which; the architect chose this instead, since it needs none and gets two cases right that the other doesn't: a check bound after a cache, and two timeouts on one action.) The tests that change with it: a cache's and a timeout's sides are `start.before` alone, a step run twice binds 2, not 4, and unbinding has one event to try.
