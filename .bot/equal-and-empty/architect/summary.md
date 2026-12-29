@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are being built for the price |
+| 2B | one `assert.compare` | the action is in (ef985e40c); the first 20 goals are built; the rest wait for Ingi's word on the price |
 | 3 | tests for eight modules | 16 of 20 green, 4 wait for decision 49 and 2B; before 2B if `option-read` isn't merged |
 
 ### Replaced decisions
@@ -97,6 +97,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 49. **Part 3's tests found three faults, fixed here since the tests need them:** `code.list` with no type never listed anything (it asks whether the option is null, and an option left out never is); a screen's view refuses a frame just read from a file, because it doesn't open it; the decider takes `wait for %program%` as waiting for a task, which terminal's description settles.
 50. **An image not yet read is read to know whether it's empty,** as a file is (Ingi's rule for files), through the same read its comparison uses.
 51. **`!=` between two kinds of value is an error in `assert.compare`, as in an `if`.** The old `notEquals` said yes. The builder looks for it in the goals built anew.
+52. **`assert %x% exists` asks whether the variable is there, as in an `if`.** A path's own truth is `assert %path%`. The first 20 goals: 17 right at the first answer, 131 of 134 steps, no claim changed but "is null" as decided. All of them (496 goals, 1,037 asserts) cost about $0.55 for the writer and 1.5 hours; the decider's price isn't known. Asked of Ingi.
 
 ### Checked against each other
 

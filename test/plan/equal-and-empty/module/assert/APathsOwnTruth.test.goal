@@ -1,12 +1,12 @@
-/ "exists" asks the path itself: a file that is there holds, one that isn't stops
+/ a path's own truth is whether it is there: named alone, a file that is there holds, one that isn't stops
 APathsOwnTruth
 - write "x" to there.txt
 - set %there% = "there.txt" as path
 - set %gone% = "gone.txt" as path
-- assert %there% exists
+- assert %there%
 - call Gone, on error set %key% = %!error.Key%
 - assert %key% equals "AssertionFailed"
 - delete file 'there.txt'
 
 Gone
-- assert %gone% exists
+- assert %gone%
