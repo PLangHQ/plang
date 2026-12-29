@@ -1478,3 +1478,5 @@ of one goal are 5 rows.
 | 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-29 | file-in-text | 5b399447b | test/module/file/list/Cut3.test.goal | 14 | 0 | 0 | 0 | rebuild, every step as written |
+| 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 16 | 0 | 0 | 0 | reworded, every step as written |
+| 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | reworded, every step as written |

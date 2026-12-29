@@ -239,7 +239,7 @@
     },
     {
       "index": 5,
-      "text": "set %shown% = \"%seen%\"",
+      "text": "set %shown% = \"shown: %seen%\"",
       "line": {
         "number": 8,
         "indent": 0
@@ -272,7 +272,7 @@
                 "name": "text",
                 "template": "plang"
               },
-              "value": "%seen%",
+              "value": "shown: %seen%",
               "variable": [
                 {
                   "text": "%seen%",
@@ -299,7 +299,7 @@
     },
     {
       "index": 6,
-      "text": "assert %shown% starts with \"/\"",
+      "text": "assert %shown% starts with \"shown: /\"",
       "line": {
         "number": 9,
         "indent": 0
@@ -340,7 +340,7 @@
               "type": {
                 "name": "text"
               },
-              "value": "/"
+              "value": "shown: /"
             }
           ]
         }
@@ -548,5 +548,5 @@
   ],
   "visibility": "Public",
   "file": "AFolderWrittenOut.test.goal",
-  "hash": "4dbf607a78f5920fa29f27f5505f8eb3ab654b2a87fcaedb46e82cd02e240586"
+  "hash": "1ba6b2cbc62e255d8ef5198102b9fec66900ff4636396f6cb8e3ac7dcc2e90ef"
 }
