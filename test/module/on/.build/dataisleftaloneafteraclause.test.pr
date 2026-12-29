@@ -218,17 +218,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "first"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -244,6 +237,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "first"
             },
             {
               "name": "Message",
@@ -277,17 +285,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "first"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -303,6 +304,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "first"
             },
             {
               "name": "Message",
@@ -375,19 +391,6 @@
             },
             {
               "module": "on",
-              "name": "timeout",
-              "property": [
-                {
-                  "name": "After",
-                  "type": {
-                    "name": "duration"
-                  },
-                  "value": "5s"
-                }
-              ]
-            },
-            {
-              "module": "on",
               "name": "cache",
               "property": [
                 {
@@ -405,6 +408,19 @@
                     "name": "bool"
                   },
                   "value": false
+                }
+              ]
+            },
+            {
+              "module": "on",
+              "name": "timeout",
+              "property": [
+                {
+                  "name": "After",
+                  "type": {
+                    "name": "duration"
+                  },
+                  "value": "5s"
                 }
               ]
             },

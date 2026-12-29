@@ -444,6 +444,7 @@ class app.data.this
   Held() : System.Threading.Tasks.ValueTask<app.type.item.this>
   Is(System.String name, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   Is(app.type.this other) : System.Boolean
+  IsEmpty() : System.Threading.Tasks.ValueTask<System.Boolean>
   IsInitialized : System.Boolean { get; set; }
   IsVariable : System.Boolean { get; }
   Kind : System.String { get; }
@@ -1060,6 +1061,7 @@ class app.type.code.this : app.type.item.this, app.type.item.IEncode<app.type.co
   Source : System.String { get; } [Out, Store]
   ctor(System.String source, System.String language, app.type.this type)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override ToString() : System.String
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static DetectLanguage(System.String source) : System.String
@@ -1234,6 +1236,7 @@ class app.type.item.base64.serializer.Reader : app.type.reader.ITypeReader
 
 class app.type.item.base64.this : app.type.item.this, app.type.item.ICreate<app.type.item.base64.this> [PlangType]
   ctor(System.String value, app.type.this type)
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override Rank : System.Int32 { get; }
@@ -1254,11 +1257,11 @@ class app.type.item.binary.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.binary.this : app.type.item.this, app.type.item.ICreate<app.type.item.binary.this>, app.type.item.IEncode<app.type.item.binary.this> [Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, Format, PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Value : System.Byte[] { get; }
   ctor(System.Byte[] value, app.type.this type)
   override Equals(System.Object obj) : System.Boolean
   override GetHashCode() : System.Int32
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override Plain : System.Byte[] { get; }
@@ -1286,7 +1289,6 @@ class app.type.item.bool.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.bool.this : app.type.item.this, System.IEquatable<app.type.item.bool.this>, app.type.item.ICreate<app.type.item.bool.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Equals(app.type.item.bool.this other) : System.Boolean
   Value : System.Boolean { get; }
   ctor(System.Boolean value, app.type.this type)
@@ -1337,7 +1339,6 @@ abstract class app.type.item.choice.set.this : app.type.kind.this
   static For(System.Type clr, app.type.list.this types) : app.type.item.choice.set.this
 
 class app.type.item.choice.this<T> : app.type.item.this, app.type.item.ICreate<app.type.item.choice.this<T>>, app.type.item.choice.IChoice [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Value : T { get; }
   ctor(T value, app.type.this type)
   override Equals(System.Object obj) : System.Boolean
@@ -1416,7 +1417,6 @@ class app.type.item.date.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.date.this : app.type.item.this, System.IEquatable<app.type.item.date.this>, app.type.item.ICreate<app.type.item.date.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Day : System.Int32 { get; }
   Equals(app.type.item.date.this other) : System.Boolean
   Month : System.Int32 { get; }
@@ -1441,7 +1441,6 @@ class app.type.item.datetime.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.datetime.this : app.type.item.this, System.IEquatable<app.type.item.datetime.this>, app.type.item.ICreate<app.type.item.datetime.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Date(app.actor.context.this context) : app.type.item.date.this [LlmBuilder]
   Day(app.actor.context.this context) : app.data.this<app.type.item.number.this> [LlmBuilder]
   Equals(app.type.item.datetime.this other) : System.Boolean
@@ -1485,7 +1484,6 @@ class app.type.item.dict.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.dict.this : app.type.item.this, app.type.item.ICreate<app.type.item.dict.this> [PlangType]
-  AreEqual(System.Object other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   Count : app.type.item.number.this { get; } [LlmBuilder]
   Entries(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
   Get(System.String key, app.actor.context.this context) : app.data.this
@@ -1502,6 +1500,7 @@ class app.type.item.dict.this : app.type.item.this, app.type.item.ICreate<app.ty
   override EnumerateItems(app.actor.context.this context) : System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>
   override Field(System.String name, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsTruthy() : System.Boolean
   override Rank : System.Int32 { get; }
   override Rows(app.actor.context.this context) : System.Collections.Generic.IEnumerable<app.data.this>
@@ -1526,6 +1525,7 @@ class app.type.item.directory.this : app.type.item.this, app.type.item.ICreate<a
   ctor(app.type.item.path.this path, app.type.this type)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
   override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   override ToString() : System.String
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
@@ -1567,7 +1567,6 @@ class app.type.item.duration.span.this : app.type.item.duration.this, app.type.i
   static Internal : System.Boolean { get; }
 
 abstract class app.type.item.duration.this : app.type.item.this, System.IEquatable<app.type.item.duration.this>, app.type.item.ICreate<app.type.item.duration.this>, app.type.item.setting.ISetting<app.type.item.duration.setting.this> [Choice, Kinds, PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Days(app.actor.context.this context) : app.data.this<app.type.item.number.this> [LlmBuilder]
   Equals(app.type.item.duration.this other) : System.Boolean
   Hours(app.actor.context.this context) : app.data.this<app.type.item.number.this> [LlmBuilder]
@@ -1607,10 +1606,10 @@ class app.type.item.guid.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.guid.this : app.type.item.this, System.IEquatable<app.type.item.guid.this>, app.type.item.ICreate<app.type.item.guid.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Equals(app.type.item.guid.this other) : System.Boolean
   Value : System.Guid { get; }
   ctor(System.Guid value, app.type.this type)
+  override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
   override Equals(System.Object obj) : System.Boolean
   override GetHashCode() : System.Int32
   override IsLeaf : System.Boolean { get; }
@@ -1648,9 +1647,11 @@ class app.type.item.image.this : app.type.item.this, app.data.IKindValidatable, 
   ctor(System.Byte[] bytes, app.type.this type)
   ctor(app.type.item.path.this path, app.type.this type)
   override AsBooleanAsync(app.actor.context.this context) : System.Threading.Tasks.Task<System.Boolean>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override Open(app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.error.this>
   override RawBytes : System.Byte[] { get; }
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Create(System.Object raw, app.actor.context.this context) : app.type.item.image.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.image.this
@@ -1984,6 +1985,7 @@ class app.type.item.list.this : app.type.item.this, app.type.item.ICreate<app.ty
   override EnumerateItems(app.actor.context.this context) : System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>
   override Field(System.String name, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsSequence : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override Rank : System.Int32 { get; }
@@ -2044,11 +2046,11 @@ class app.type.item.note.this : app.type.item.this
   static Internal : System.Boolean { get; }
 
 class app.type.item.null.this : app.type.item.this, app.type.item.ICreate<app.type.item.null.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   override Debug(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.String>
   override Equals(System.Object obj) : System.Boolean
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override GetHashCode() : System.Int32
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsNull : System.Boolean { get; }
   override IsTruthy() : System.Boolean
@@ -2056,7 +2058,6 @@ class app.type.item.null.this : app.type.item.this, app.type.item.ICreate<app.ty
   override ToString() : System.String
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter w) : System.Threading.Tasks.ValueTask
-  static IsNullValue(System.Object value) : System.Boolean
   static Shape : System.String { get; }
 
 enum app.type.item.number.NumberKind
@@ -2416,10 +2417,13 @@ abstract class app.type.item.path.this : app.type.item.this, app.type.item.ICrea
   abstract WriteBytes(System.Byte[] content, app.type.item.bool.this overwrite, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   abstract WriteText(System.String content, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this<app.type.item.path.this>>
   ctor(System.String path, app.type.this type)
+  override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
   override Equals(System.Object obj) : System.Boolean
   override GetHashCode() : System.Int32
+  override Rank : System.Int32 { get; }
   override ToString() : System.String
   protected Reference(System.String type, app.actor.context.this context) : app.type.this
+  protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Create(System.Object value) : app.type.item.path.this
   static Create(System.Object value, app.type.this type, app.data.this data) : app.type.item.path.this
@@ -2457,6 +2461,7 @@ class app.type.item.property.list.this : app.type.item.this, app.type.item.ICrea
   ctor(app.type.this type)
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsSequence : System.Boolean { get; }
   override IsTruthy() : System.Boolean
@@ -2471,6 +2476,7 @@ class app.type.item.prose.this : app.type.item.this
   Or(app.type.item.prose.this other) : app.type.item.prose.this
   ctor(app.type.this type, System.Object[] pieces)
   override Cacheable : System.Boolean { get; }
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
@@ -2485,6 +2491,7 @@ class app.type.item.sensitive.serializer.Reader : app.type.reader.ITypeReader
 class app.type.item.sensitive.this : app.type.item.this, app.type.item.ICreate<app.type.item.sensitive.this> [PlangType]
   ctor(System.String characters, app.type.this type)
   override Contains(app.data.this needle) : System.Threading.Tasks.ValueTask<System.Boolean>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override Pour(System.IO.Stream into, app.actor.context.this context) : System.Threading.Tasks.Task<app.data.this>
@@ -2661,12 +2668,12 @@ class app.type.item.tag.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.tag.this : app.type.item.this, System.IEquatable<app.type.item.tag.this>, app.type.item.ICreate<app.type.item.tag.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Equals(app.type.item.tag.this other) : System.Boolean
   Value : System.String { get; }
   ctor(System.String value, app.type.this type)
   override Equals(System.Object obj) : System.Boolean
   override GetHashCode() : System.Int32
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override Rank : System.Int32 { get; }
@@ -2721,7 +2728,6 @@ class app.type.item.text.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.item.text.this>, app.type.item.ICreate<app.type.item.text.this>, app.type.item.IEncode<app.type.item.text.this> [Format, Format, Format, Format, Format, Format, Format, Format, Format, Kinds, PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Contains(System.String other) : System.Boolean
   EndsWith(System.String other) : System.Boolean
   Equals(app.type.item.text.this other) : System.Boolean
@@ -2749,6 +2755,7 @@ class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.i
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
   override GetHashCode() : System.Int32
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsTruthy() : System.Boolean
   override IsVariable : System.Boolean { get; }
@@ -2760,6 +2767,7 @@ class app.type.item.text.this : app.type.item.this, System.IEquatable<app.type.i
   override Value(app.data.this data) : System.Threading.Tasks.ValueTask<app.type.item.this>
   override Variable : System.Collections.Generic.IReadOnlyList<app.type.item.variable.this> { get; }
   protected override Order(app.type.item.this other, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.Comparison>
+  protected override Write(app.goal.step.action.formal.Writer writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   static Alias : System.Collections.Generic.IReadOnlyList<System.String> { get; }
   static Create(System.Object raw, app.type.this type) : app.type.item.text.this
@@ -2802,6 +2810,7 @@ abstract class app.type.item.this : app.data.IBooleanResolvable, app.type.item.I
   virtual Get(app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
+  virtual IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   virtual IsLeaf : System.Boolean { get; }
   virtual IsNull : System.Boolean { get; }
   virtual IsSequence : System.Boolean { get; }
@@ -2829,7 +2838,6 @@ class app.type.item.time.serializer.Reader : app.type.reader.ITypeReader
   ctor()
 
 class app.type.item.time.this : app.type.item.this, System.IEquatable<app.type.item.time.this>, app.type.item.ICreate<app.type.item.time.this> [PlangType]
-  AreEqual(System.Object other) : System.Boolean
   Equals(app.type.item.time.this other) : System.Boolean
   Hour : System.Int32 { get; } [LlmBuilder]
   Minute : System.Int32 { get; }
@@ -3290,6 +3298,7 @@ class app.type.table.this : app.type.item.this, app.type.item.IEncode<app.type.t
   ctor(System.Collections.Generic.IReadOnlyList<System.String> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<System.String, System.Object>> rows, app.type.this type)
   override EnumerateItems(app.actor.context.this context) : System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsSequence : System.Boolean { get; }
   protected override Write(app.type.format.IWriter writer) : System.Threading.Tasks.ValueTask
   protected override Write(app.type.item.wire.kind.plang.Writer writer) : System.Threading.Tasks.ValueTask
@@ -3990,50 +3999,10 @@ action archive.unpack
   Format : choice<archive>
   Max : size
 
-action assert.contains
-  Value : item
-  Container : item
-  Message : text
-
-action assert.equals
-  Expected : item
-  Actual : item
-  Message : text
-
-action assert.greaterThan
-  A : item
-  B : item
-  Message : text
-
-action assert.isFalse
-  Value : item
-  Message : text
-
-action assert.isNotNull
-  Value : item
-  Message : text
-
-action assert.isNull
-  Value : item
-  Message : text
-
-action assert.isTrue
-  Value : item
-  Message : text
-
-action assert.lessThan
-  A : item
-  B : item
-  Message : text
-
-action assert.notContains
-  Value : item
-  Container : item
-  Message : text
-
-action assert.notEquals
-  Expected : item
-  Actual : item
+action assert.compare
+  Left : item required
+  Operator : choice<operator>
+  Right : item
   Message : text
 
 action browser.send

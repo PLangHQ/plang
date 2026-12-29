@@ -6,7 +6,8 @@
       "index": 0,
       "text": "test.discover tests in '_fixtures' recursive, pattern='*.fixture.goal', write to %tests%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -95,7 +96,8 @@
       "index": 1,
       "text": "list.count %tests%, write to %count%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -177,22 +179,16 @@
       "index": 2,
       "text": "assert %count% equals 3",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 3
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -208,15 +204,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/discover/TestDiscoverFindsTestGoals.test.goal",
-  "prPath": "/module/test/discover/.build/testdiscoverfindstestgoals.test.pr",
+  "file": "TestDiscoverFindsTestGoals.test.goal",
   "hash": "33d3059b0b956195b68f9eaaf99e5fc97309aa75133583b27b902b68bf51ff03"
 }

@@ -79,14 +79,14 @@ public class NeverSetQuestionTests : NeverSetFixture
 
     // B5: with VariableNotFound, not as a failed assertion
     [Test]
-    [Arguments("assert.isNull(Value=%nme%)")]
-    [Arguments("assert.isNotNull(Value=%nme%)")]
-    [Arguments("assert.isTrue(Value=%nme%)")]
-    [Arguments("assert.isFalse(Value=%nme%)")]
-    [Arguments("assert.equals(Expected=\"x\", Actual=%nme%)")]
-    [Arguments("assert.notEquals(Expected=\"x\", Actual=%nme%)")]
-    [Arguments("assert.contains(Container=%nme%, Value=\"x\")")]
-    [Arguments("assert.notContains(Container=%nme%, Value=\"x\")")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"isempty\")")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"isnotempty\")")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"==\", Right=true)")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"==\", Right=false)")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"==\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"!=\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"contains\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%nme%, Operator=\"notcontains\", Right=\"x\")")]
     public async Task B5_AnAssertOnOneNeverSet_StopsAsMissing(string step)
     {
         var result = await Run(step);
@@ -99,7 +99,7 @@ public class NeverSetQuestionTests : NeverSetFixture
     [Test]
     public async Task B6_APassingAssertionNamingOneNeverSetInItsMessage_Stops()
     {
-        var result = await Run("assert.equals(Expected=1, Actual=1, Message=\"name is %nme%\")");
+        var result = await Run("assert.compare(Left=1, Operator=\"==\", Right=1, Message=\"name is %nme%\")");
 
         await Stops(result, "%nme%");
     }

@@ -90,7 +90,8 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "duration",
+                "kind": "iso"
               },
               "value": "PT5M"
             },
@@ -116,7 +117,7 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"took 30s\", Actual=\"took %short%\", Message=\"30s stays 30s\")",
+      "text": "assert.compare(Left=\"took %short%\", Operator=\"==\", Right=\"took 30s\", Message=\"30s stays 30s\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -124,17 +125,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "took 30s"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "text",
                 "template": "plang"
@@ -152,6 +146,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "took 30s"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -164,7 +173,7 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"short\", Actual=%short!type.kind.name%, Message=\"its kind is short\")",
+      "text": "assert.compare(Left=%short!type.kind.name%, Operator=\"==\", Right=\"short\", Message=\"its kind is short\")",
       "line": {
         "number": 8,
         "indent": 0
@@ -172,17 +181,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "short"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -209,6 +211,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "short"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -221,7 +238,7 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"took PT5M\", Actual=\"took %iso%\", Message=\"PT5M stays PT5M\")",
+      "text": "assert.compare(Left=\"took %iso%\", Operator=\"==\", Right=\"took PT5M\", Message=\"PT5M stays PT5M\")",
       "line": {
         "number": 9,
         "indent": 0
@@ -229,17 +246,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "took PT5M"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "text",
                 "template": "plang"
@@ -257,6 +267,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "took PT5M"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -269,7 +294,7 @@
     },
     {
       "index": 5,
-      "text": "assert.equals(Expected=\"iso\", Actual=%iso!type.kind.name%, Message=\"its kind is iso\")",
+      "text": "assert.compare(Left=%iso!type.kind.name%, Operator=\"==\", Right=\"iso\", Message=\"its kind is iso\")",
       "line": {
         "number": 10,
         "indent": 0
@@ -277,17 +302,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "iso"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -314,6 +332,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "iso"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -327,5 +360,5 @@
   ],
   "visibility": "Public",
   "file": "KeepsItsKind.test.goal",
-  "hash": "de25d8228d40033b162b222720f868dda29ba2b984b19b8438c3b7e29a9db84e"
+  "hash": "0e7462d5688b5685bf5f82d77df88d74a47f06e142417da8fba436a90652469b"
 }

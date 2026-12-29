@@ -4,9 +4,6 @@ Formal: `variable.set(Name=%x%, Value=5)` — no `Type`; the value is plainly a 
 Step text: `add 5 to %total%`
 Formal: `math.add(A=%total%, B=5); variable.set(Name=%total%, Value=%!data%)` — `%total%` holds a number (`=> types`), so adding to it is arithmetic, and the set keeps the sum.
 
-Step text: `add " world" to %note%`
-Formal: `variable.set(Name=%note%, Value="%note% world")` — `%note%` holds a text (`=> types`), so adding to it is the text it held followed by what is added; no math.
-
 Step text: `clear %cart%`
 Formal: `variable.set(Name=%cart%, Value=null)` — one variable made to hold nothing, whatever it held (clearing it and emptying it are the same); the variable stays.
 
@@ -38,7 +35,7 @@ Step text: `set %n% = "42" as int`
 Formal: `variable.set(Name=%n%, Value="42", Type={"name": "number", "kind": "int"})` — `int` is a kind of `number`, never a name of its own.
 
 Step text: `set %files% as list of path = ["a.txt", "b.txt"]`
-Formal: `variable.set(Name=%files%, Value=["a.txt", "b.txt"], Type="list<path>")` — `as list of <type>` keeps the element type: Type is the whole `list<path>`, never a bare `list`; each element is born the element type.
+Formal: `variable.set(Name=%files%, Value=["a.txt", "b.txt"], Type={"name": "list", "kind": "path"})` — `as list of <type>` keeps the element type: the list's `kind` is its element, never a bare `list`; each element is born the element type.
 
 Step text: `set %cfg% = '{"port": 8080}', type=json`
 Formal: `variable.set(Name=%cfg%, Value="{\"port\": 8080}", Type={"name": "item", "kind": "json"})` — `type=json` (or `as json`) keeps the value as json text, written exactly as the step's literal; never parsed into a dict: `Type` is `item` of kind `json`, never `dict`, and never `json` as a name.

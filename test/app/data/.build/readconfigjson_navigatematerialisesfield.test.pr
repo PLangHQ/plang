@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read file 'config.json', write to %cfg%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -88,15 +89,16 @@
       "index": 1,
       "text": "assert %cfg.port% equals 8080",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -117,7 +119,15 @@
               ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -128,9 +138,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/data/ReadConfigJson_NavigateMaterialisesField.test.goal",
-  "prPath": "/app/data/.build/readconfigjson_navigatematerialisesfield.test.pr",
+  "file": "ReadConfigJson_NavigateMaterialisesField.test.goal",
   "hash": "f89e584bb0db1833d2eb4885bf69a9cf7706b6fbbfb2e106b78d9087cb2b6b20"
 }

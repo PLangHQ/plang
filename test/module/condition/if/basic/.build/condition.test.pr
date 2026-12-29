@@ -5,7 +5,8 @@
       "index": 0,
       "text": "set %flag% = true",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -35,13 +36,6 @@
                 "name": "bool"
               },
               "value": true
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -60,7 +54,8 @@
       "index": 1,
       "text": "if %flag%, call SetTrue",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -91,7 +86,8 @@
               "index": 0,
               "text": "goal.call(Name=\"SetTrue\")",
               "line": {
-                "number": 3
+                "number": 3,
+                "indent": 0
               },
               "code": [
                 {
@@ -117,15 +113,16 @@
       "index": 2,
       "text": "assert %wasTrue% is true, \"if-true branch should execute\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -143,6 +140,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -157,7 +169,8 @@
       "index": 3,
       "text": "set %noFlag% = false",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -187,13 +200,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -212,7 +218,8 @@
       "index": 4,
       "text": "if %noFlag%, call SetWrong, else call SetFalse",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -243,7 +250,8 @@
               "index": 0,
               "text": "goal.call(Name=\"SetWrong\")",
               "line": {
-                "number": 6
+                "number": 6,
+                "indent": 0
               },
               "code": [
                 {
@@ -272,7 +280,8 @@
               "index": 0,
               "text": "goal.call(Name=\"SetFalse\")",
               "line": {
-                "number": 6
+                "number": 6,
+                "indent": 0
               },
               "code": [
                 {
@@ -298,15 +307,16 @@
       "index": 5,
       "text": "assert %wasFalse% is true, \"else branch should execute\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -324,6 +334,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -335,9 +360,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/if/basic/Condition.test.goal",
-  "prPath": "/module/condition/if/basic/.build/condition.test.pr",
+  "file": "Condition.test.goal",
   "hash": "2f22b2b18cb16a743403602aed4ad707635b3c0ecab0f3bedebb7995d49e7c54"
 }

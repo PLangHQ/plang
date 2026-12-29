@@ -37,13 +37,6 @@
                 "name": "number"
               },
               "value": 0
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -122,18 +115,22 @@
                     "type": {
                       "name": "goal"
                     },
-                    "value": "/module/on/event/afterstep/TrackAfterStep"
+                    "value": "TrackAfterStep"
                   }
                 ]
               }
             }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Reopened",
-          "message": "step 1's saved code no longer holds — rebuilt: step 1 'after step call TrackAfterStep': on.event: the default frozen for 'scope' is no option of this action any more."
         }
       ]
     },
@@ -172,13 +169,6 @@
                 "name": "text"
               },
               "value": "hello"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -228,13 +218,6 @@
                 "name": "text"
               },
               "value": "world"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -259,10 +242,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "greaterThan",
+          "name": "compare",
           "property": [
             {
-              "name": "A",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -280,7 +263,15 @@
               ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },

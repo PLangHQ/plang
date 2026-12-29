@@ -1,0 +1,432 @@
+{
+  "name": "AStoppedProgramIsOver",
+  "comment": "long.sh would run 30 seconds: waiting for it returns at once only because it was stopped",
+  "step": [
+    {
+      "index": 0,
+      "text": "start timer 'stop'",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "start",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "stop"
+            }
+          ],
+          "default": [
+            {
+              "name": "scope",
+              "type": {
+                "name": "text"
+              },
+              "value": "goal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "run terminal './long.sh', keep running, write to %program%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "open",
+          "property": [
+            {
+              "name": "App",
+              "type": {
+                "name": "text"
+              },
+              "value": "./long.sh"
+            }
+          ],
+          "default": [
+            {
+              "name": "binary",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "pipe",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "clean",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%program%",
+              "variable": [
+                {
+                  "text": "%program%",
+                  "code": [
+                    {
+                      "variable": "program"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "stop %program%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "stop",
+          "property": [
+            {
+              "name": "Process",
+              "type": {
+                "name": "process",
+                "template": "plang"
+              },
+              "value": "%program%",
+              "variable": [
+                {
+                  "text": "%program%",
+                  "code": [
+                    {
+                      "variable": "program"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "wait for %program%, write to %exitCode%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "wait",
+          "property": [
+            {
+              "name": "Process",
+              "type": {
+                "name": "process",
+                "template": "plang"
+              },
+              "value": "%program%",
+              "variable": [
+                {
+                  "text": "%program%",
+                  "code": [
+                    {
+                      "variable": "program"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%exitCode%",
+              "variable": [
+                {
+                  "text": "%exitCode%",
+                  "code": [
+                    {
+                      "variable": "exitCode"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses terminal.wait, which the decider was not sure of (0.81)"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "end timer 'stop', write to %elapsed%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "end",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "stop"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%elapsed%",
+              "variable": [
+                {
+                  "text": "%elapsed%",
+                  "code": [
+                    {
+                      "variable": "elapsed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %exitCode% does not equal 0",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%exitCode%",
+              "variable": [
+                {
+                  "text": "%exitCode%",
+                  "code": [
+                    {
+                      "variable": "exitCode"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "!="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %elapsed% is less than \"20s\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%elapsed%",
+              "variable": [
+                {
+                  "text": "%elapsed%",
+                  "code": [
+                    {
+                      "variable": "elapsed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "<"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "20s"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AStoppedProgramIsOver.test.goal",
+  "hash": "7f378dd77d1e11c45f84c969635806f15d496cddf497efd24f70e2278a31445e"
+}

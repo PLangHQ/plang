@@ -6,7 +6,8 @@
       "index": 0,
       "text": "throw error \"boom\", on error call HandleErrorCallback",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -75,21 +76,28 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.error, which the decider was not sure of (0.88)"
+        }
       ]
     },
     {
       "index": 1,
       "text": "assert %callbackSeen% is true, \"on-error handler should have run and read callback\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -105,6 +113,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -126,7 +149,8 @@
           "index": 0,
           "text": "set %cb% = %!error.callback%",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -188,15 +212,16 @@
           "index": 1,
           "text": "assert %cb% is not null",
           "line": {
-            "number": 9
+            "number": 9,
+            "indent": 0
           },
           "code": [
             {
               "module": "assert",
-              "name": "isNotNull",
+              "name": "compare",
               "property": [
                 {
-                  "name": "Value",
+                  "name": "Left",
                   "type": {
                     "name": "item",
                     "template": "plang"
@@ -212,6 +237,14 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "isnotempty"
                 }
               ]
             }
@@ -221,7 +254,8 @@
           "index": 2,
           "text": "set %callbackSeen% = true",
           "line": {
-            "number": 10
+            "number": 10,
+            "indent": 0
           },
           "code": [
             {
@@ -251,13 +285,6 @@
                     "name": "bool"
                   },
                   "value": true
-                },
-                {
-                  "name": "Type",
-                  "type": {
-                    "name": "type"
-                  },
-                  "value": "bool"
                 }
               ],
               "default": [
@@ -273,15 +300,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/callback/errorcallbacksurface/Start.test.goal",
-      "prPath": "/module/callback/errorcallbacksurface/.build/start.test.pr",
       "hash": "8d277769c6c04276c6d4dfd4a711603922ad1a81a7ffb053232c48ba6780824b"
     }
   ],
   "visibility": "Public",
-  "path": "/module/callback/errorcallbacksurface/Start.test.goal",
-  "prPath": "/module/callback/errorcallbacksurface/.build/start.test.pr",
+  "file": "Start.test.goal",
   "hash": "6aa8e6ac321ca8bf4d278f04f68e6e497465d4163065f135ab0c63044c45fc4d"
 }

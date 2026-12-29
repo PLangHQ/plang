@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read report.csv, write to %r%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -86,24 +87,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=2, Actual=%r.count%, Message=\"the first read gives two rows through the csv type\")",
+      "text": "assert.compare(Left=%r.count%, Operator=\"==\", Right=2, Message=\"the first read gives two rows through the csv type\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 2
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -124,6 +119,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 2
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -138,7 +148,8 @@
       "index": 2,
       "text": "condition.if(Left=%r%, Operator=\"is\", Right=\"table\") { variable.set(Name=%isTable%, Value=true) }",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -184,7 +195,8 @@
               "index": 0,
               "text": "variable.set(Name=%isTable%, Value=true)",
               "line": {
-                "number": 9
+                "number": 9,
+                "indent": 0
               },
               "code": [
                 {
@@ -234,24 +246,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=true, Actual=%isTable%, Message=\"after the read, %r% is a plang table\")",
+      "text": "assert.compare(Left=%isTable%, Operator=\"==\", Right=true, Message=\"after the read, %r% is a plang table\")",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -267,6 +273,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -291,9 +312,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/plan/kind-is-type/app/type/csv/ReadIntoIsATable.test.goal",
-  "prPath": "/plan/kind-is-type/app/type/csv/.build/readintoisatable.test.pr",
-  "hash": "4fb02532fb410acfb53d810c086ee8766cdd31c604068882026577fbdb59b4ca"
+  "file": "ReadIntoIsATable.test.goal",
+  "hash": "988d2ef713fff75893216606dc6f614cf6ab8e9219cfd0d4c5ea940fe89d41ee"
 }

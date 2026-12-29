@@ -6,7 +6,8 @@
       "index": 0,
       "text": "goal.call(Name=\"Quick\", Parallel=true); variable.set(Name=%quick%, Value=%!data%)",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -85,7 +86,8 @@
       "index": 1,
       "text": "task.wait(Task=%quick%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -118,7 +120,8 @@
       "index": 2,
       "text": "task.cancel(Task=%quick%); variable.set(Name=%ended%, Value=%!data%)",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -199,24 +202,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"quick done\", Actual=%ended%, Message=\"an ended task's cancel answers its result\")",
+      "text": "assert.compare(Left=%ended%, Operator=\"==\", Right=\"quick done\", Message=\"an ended task's cancel answers its result\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "quick done"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -234,6 +231,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "quick done"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -248,7 +260,8 @@
       "index": 4,
       "text": "goal.call(Name=\"Slow\", Parallel=true); variable.set(Name=%slow%, Value=%!data%)",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -327,7 +340,8 @@
       "index": 5,
       "text": "task.cancel(Task=%slow%); variable.set(Name=%stopped%, Value=%!data%)",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -408,17 +422,18 @@
     },
     {
       "index": 6,
-      "text": "assert.isNull(Value=%stopped%, Message=\"a cancel that stopped the task answers nothing\")",
+      "text": "assert.compare(Left=%stopped%, Operator=\"isempty\", Message=\"a cancel that stopped the task answers nothing\")",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -434,6 +449,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
             },
             {
               "name": "Message",
@@ -455,7 +478,8 @@
           "index": 0,
           "text": "goal.return(Data=\"quick done\")",
           "line": {
-            "number": 12
+            "number": 12,
+            "indent": 0
           },
           "code": [
             {
@@ -483,10 +507,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/task/cancel/CancelAnswer.test.goal",
-      "prPath": "/module/task/cancel/.build/cancelanswer.test.pr",
       "hash": "016745ac4c943aec16e4bd1621dd1e9c64649e38af7f4710b225196f27a8bce8"
     },
     {
@@ -496,7 +517,8 @@
           "index": 0,
           "text": "timer.sleep(Duration=\"2s\")",
           "line": {
-            "number": 15
+            "number": 15,
+            "indent": 0
           },
           "code": [
             {
@@ -515,15 +537,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/task/cancel/CancelAnswer.test.goal",
-      "prPath": "/module/task/cancel/.build/cancelanswer.test.pr",
       "hash": "643b2f631ec1c551ec1f9d901db980cbb2913bf8590291493d83c1ca7e135aef"
     }
   ],
   "visibility": "Public",
-  "path": "/module/task/cancel/CancelAnswer.test.goal",
-  "prPath": "/module/task/cancel/.build/cancelanswer.test.pr",
-  "hash": "c406b57613370bc73ba684e2b8717a32af32bb250eace85168e377dbc0ee37d2"
+  "file": "CancelAnswer.test.goal",
+  "hash": "31aa8b807f3572beaeb69184ef04f2cf0d6037676fcc905c08007705ed9650ac"
 }

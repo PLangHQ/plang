@@ -6,13 +6,21 @@
       "index": 0,
       "text": "set %data% = \"hello world\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello world"
+            },
             {
               "name": "Name",
               "type": {
@@ -29,20 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "hello world"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "hash %data%, write to %hash%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -103,23 +98,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%hash%",
-              "variable": [
-                {
-                  "text": "%hash%",
-                  "code": [
-                    {
-                      "variable": "hash"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -132,6 +110,23 @@
                   "code": [
                     {
                       "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%hash%",
+              "variable": [
+                {
+                  "text": "%hash%",
+                  "code": [
+                    {
+                      "variable": "hash"
                     }
                   ]
                 }
@@ -154,22 +149,16 @@
       "index": 2,
       "text": "assert %hash% is not empty, \"hash should produce non-empty result\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notEquals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": ""
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -187,6 +176,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -198,9 +195,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/crypto/hashdefault/HashDefault.test.goal",
-  "prPath": "/module/crypto/hashdefault/.build/hashdefault.test.pr",
+  "file": "HashDefault.test.goal",
   "hash": "88b593e5ec5c7b9d3a54a4493b7aa9de93a42b6897fe0eebfe933fcb649e0019"
 }

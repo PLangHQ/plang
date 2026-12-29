@@ -41,7 +41,7 @@ public class SensitiveShownTests : SensitiveFixture
         Listen();
         await Secret("password");
 
-        var result = await Run("assert.equals(Expected=\"x\", Actual=%password%); on.error(Recovery=[output.write(Data=%!error%)])");
+        var result = await Run("assert.compare(Left=%password%, Operator=\"==\", Right=\"x\");on.error(Recovery=[output.write(Data=%!error%)])");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
         await Assert.That(Output).DoesNotContain(Password);

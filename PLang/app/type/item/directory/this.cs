@@ -99,6 +99,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public override System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
         => Path.AsBooleanAsync(context);
 
+    /// <summary>A directory with nothing in it is empty. One that can't be listed says why, as a thrown program
+    /// error.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
+    {
+        var listed = await List(context);
+        if (!listed.Success) throw new global::app.error.AppException(listed.Error!);
+        return (await listed.Value())!.CountRaw == 0;
+    }
+
     public override string ToString() => Path.ToString();
 
     /// <summary>A directory writes itself, in every view, as a flat listing of its children's locations — never their

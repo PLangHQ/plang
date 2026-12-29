@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%users%, Value=[{name: \"a\", age: 30}, {name: \"b\", age: 10}])",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "list.query(List=%users%, Query={order: \"agee\"}); on.error(Key=\"FieldNotFound\", Recovery=[goal.call(Name=\"Caught\")]); variable.set(Name=%sorted%, Value=%!data%)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -196,24 +198,18 @@
     },
     {
       "index": 2,
-      "text": "assert.contains(Value=\"order: \", Container=%caught%, Message=\"the error names the part\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"contains\", Right=\"order: \", Message=\"the error names the part\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "order: "
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -229,6 +225,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "order: "
             },
             {
               "name": "Message",
@@ -243,24 +254,18 @@
     },
     {
       "index": 3,
-      "text": "assert.contains(Value=\"agee\", Container=%caught%, Message=\"and the misspelled field\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"contains\", Right=\"agee\", Message=\"and the misspelled field\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "agee"
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -276,6 +281,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "agee"
             },
             {
               "name": "Message",
@@ -297,7 +317,8 @@
           "index": 0,
           "text": "variable.set(Name=%caught%, Value=%!error.Message%)",
           "line": {
-            "number": 9
+            "number": 9,
+            "indent": 0
           },
           "code": [
             {
@@ -356,15 +377,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/list/query/OrderUnknownField.test.goal",
-      "prPath": "/module/list/query/.build/orderunknownfield.test.pr",
       "hash": "9e24b3d3005503e82d9a19b8467341599dd3036c67dd9fa5ceedfb60de7d0199"
     }
   ],
   "visibility": "Public",
-  "path": "/module/list/query/OrderUnknownField.test.goal",
-  "prPath": "/module/list/query/.build/orderunknownfield.test.pr",
-  "hash": "9ba2c7d80470d57d8ea8328c4c533f740397e41986855bbdc4efd7fa05be5b97"
+  "file": "OrderUnknownField.test.goal",
+  "hash": "9fa6374cd7cdd464b28143333e3ef29102d948701b40cba23a2990505484baca"
 }

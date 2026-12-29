@@ -288,7 +288,7 @@ Copy a file or folder from Source to Destination, optionally overwriting and inc
 **Returns:** the destination path.
 
 ## read
-Read a file's content; optionally resolve %var% patterns in the text before returning
+Read what a step says to read, a file or a folder: a file gives its content, a folder the folder itself; optionally resolve %var% patterns in the text before returning
 
 - read file.txt, write to %content%
 - read 'config/settings.json'

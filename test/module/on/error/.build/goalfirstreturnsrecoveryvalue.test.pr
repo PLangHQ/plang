@@ -6,7 +6,8 @@
       "index": 0,
       "text": "throw error \"boom\", on error set %content% = \"from-recovery\", order GoalFirst",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -109,28 +110,28 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses on.error, which the decider was not sure of (0.87)"
+        }
       ]
     },
     {
       "index": 1,
       "text": "assert %content% equals \"from-recovery\", \"recovery's variable.set must have executed in GoalFirst path\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "from-recovery"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -148,6 +149,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "from-recovery"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -162,15 +178,16 @@
       "index": 2,
       "text": "assert %!error% is null, \"Handled flag suppresses the error — proves the recoveryResult-return branch was taken\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -188,6 +205,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -199,9 +224,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/GoalFirstReturnsRecoveryValue.test.goal",
-  "prPath": "/module/on/error/.build/goalfirstreturnsrecoveryvalue.test.pr",
+  "file": "GoalFirstReturnsRecoveryValue.test.goal",
   "hash": "b94028e5d68c4fcf92f6d15eae889443ed74bf3662ffd87a15ca11b649e5461f"
 }

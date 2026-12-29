@@ -114,7 +114,7 @@ public class SensitiveCompareTests : SensitiveFixture
         await Secret("password");
         await Secret("again");
 
-        var result = await Run("assert.equals(Expected=%password%, Actual=%again%)");
+        var result = await Run("assert.compare(Left=%again%, Operator=\"==\", Right=%password%)");
 
         await Assert.That(result.Success).IsTrue().Because(Why(result));
     }
@@ -124,7 +124,7 @@ public class SensitiveCompareTests : SensitiveFixture
     {
         await Secret("password");
 
-        var result = await Run("assert.equals(Expected=\"x\", Actual=%password%)");
+        var result = await Run("assert.compare(Left=%password%, Operator=\"==\", Right=\"x\")");
 
         await StopsKeeping(result);
     }

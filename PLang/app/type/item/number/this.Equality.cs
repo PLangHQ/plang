@@ -65,12 +65,7 @@ public sealed partial class @this
         return AsDouble() == other.AsDouble();
     }
 
-    public override bool Equals(object? obj) => obj switch
-    {
-        @this n => Equals(n),
-        global::app.type.item.@this it => Create(it) is { } m && Equals(m),
-        _ => false,
-    };
+    public override bool Equals(object? obj) => Equals(obj as @this);
 
     public int CompareTo(@this? other)
     {

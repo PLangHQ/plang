@@ -1,0 +1,8 @@
+/ server.py beside this goal answers whether what was sent held uploaded.txt's line
+AnUploadSendsTheFile
+- run terminal './server.py', keep running, on output call Upload, write to %server%
+- wait for %server%
+- assert %answer% equals "the file arrived"
+
+Upload
+- upload 'uploaded.txt' to http://127.0.0.1:%!data%/upload, write to %answer%

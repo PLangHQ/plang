@@ -36,6 +36,9 @@ public sealed class @this : global::app.type.item.@this
     /// <summary>There is a parent only when something links this plang to one (<c>if %!app.parent%</c>).</summary>
     public override bool IsTruthy() => Link is not null;
 
+    /// <summary>With nothing that links this plang to one, the parent is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(!IsTruthy());
+
     /// <summary>One step by dot: <c>goal</c> — the parent's goals, picked by name.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
         => string.Equals(key, "goal", StringComparison.OrdinalIgnoreCase)

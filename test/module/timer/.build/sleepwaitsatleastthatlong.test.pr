@@ -1,0 +1,185 @@
+{
+  "name": "SleepWaitsAtLeastThatLong",
+  "step": [
+    {
+      "index": 0,
+      "text": "start timer 'sleep'",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "start",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "sleep"
+            }
+          ],
+          "default": [
+            {
+              "name": "scope",
+              "type": {
+                "name": "text"
+              },
+              "value": "goal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "sleep 100 ms",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "sleep",
+          "property": [
+            {
+              "name": "Duration",
+              "type": {
+                "name": "duration"
+              },
+              "value": "100ms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "end timer 'sleep', write to %elapsed%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "end",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text"
+              },
+              "value": "sleep"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%elapsed%",
+              "variable": [
+                {
+                  "text": "%elapsed%",
+                  "code": [
+                    {
+                      "variable": "elapsed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %elapsed% is greater than \"80ms\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%elapsed%",
+              "variable": [
+                {
+                  "text": "%elapsed%",
+                  "code": [
+                    {
+                      "variable": "elapsed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "80ms"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SleepWaitsAtLeastThatLong.test.goal",
+  "hash": "cab32b8bfbb9cc32ad7e2f915a5ee4d379deb214725a8e62c9d69a614eb5bca0"
+}

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "debug.tag critical=true, owner=checkout",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -28,22 +29,16 @@
       "index": 1,
       "text": "assert %!call.Scope.Tags.critical% equals \"true\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "true"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -68,6 +63,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "true"
             }
           ]
         }
@@ -77,22 +87,16 @@
       "index": 2,
       "text": "assert %!call.Scope.Tags.owner% equals \"checkout\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "checkout"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -117,15 +121,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "checkout"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/debug/tag/TagWritesPairsOntoCurrentCall.test.goal",
-  "prPath": "/module/debug/tag/.build/tagwritespairsontocurrentcall.test.pr",
+  "file": "TagWritesPairsOntoCurrentCall.test.goal",
   "hash": "56714e4afb0a51cf8716cd3f725b054e339557b59282e7eba4c59c119def8a88"
 }

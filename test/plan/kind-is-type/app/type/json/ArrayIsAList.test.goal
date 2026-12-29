@@ -3,6 +3,6 @@
 / a C# JsonElement, so `is list` reads false even after a successful index read.
 ArrayIsAList
 - read list.json, write to %l%
-- assert.equals(Expected=1, Actual=%l[0]%, Message="the first read goes through the json type")
+- assert.compare(Left=%l[0]%, Operator="==", Right=1, Message="the first read goes through the json type")
 - condition.if(Left=%l%, Operator="is", Right="list") { variable.set(Name=%isList%, Value=true) }
-- assert.equals(Expected=true, Actual=%isList%, Message="after the read, %l% is a plang list")
+- assert.compare(Left=%isList%, Operator="==", Right=true, Message="after the read, %l% is a plang list")

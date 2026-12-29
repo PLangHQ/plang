@@ -467,7 +467,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // sync comparator won't do; the typed IncomparableException propagates straight up
     // (no sync-comparator exception unwrap needed). Bottom-up over one array and one buffer of the same length: runs of
     // 1, 2, 4… merged pairwise, the two swapping roles each pass. O(n log n) compares, O(n) memory once.
-    private static async System.Threading.Tasks.ValueTask<List<Data>> SortAsync(
+    private static async System.Threading.Tasks.ValueTask<List<Data>> Sort(
         List<Data> items, System.Func<Data, Data, System.Threading.Tasks.ValueTask<int>> cmp)
     {
         var from = items.ToArray();
@@ -700,6 +700,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// </summary>
     public override bool IsTruthy() => CountRaw > 0;
 
+    /// <summary>A list with no rows is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(CountRaw == 0);
+
     /// <summary>A stamped container's render depends on outside state — never kept.</summary>
     public override bool Cacheable => Type.Template == null;
 
@@ -915,7 +918,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         List<Data> sorted;
         try
         {
-            sorted = await SortAsync(flat, async (a, b) =>
+            sorted = await Sort(flat, async (a, b) =>
             {
                 var (ka, va) = keys[a];
                 var (kb, vb) = keys[b];

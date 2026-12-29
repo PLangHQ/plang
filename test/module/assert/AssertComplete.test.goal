@@ -1,15 +1,16 @@
-/ equals
+/ a value equals another, is true, is not null, holds another
 Start
-- assert 5 equals 5
+- set %five% = 5
+- assert %five% equals 5
 
-/ isTrue
+/ a flag that is true
 - set %flag% = true
 - assert %flag% is true
 
-/ isNotNull
+/ a variable that holds a text
 - set %val% = "something"
 - assert %val% is not null
 
-/ contains
+/ a text that holds a word
 - set %text% = "hello world"
 - assert %text% contains "world"

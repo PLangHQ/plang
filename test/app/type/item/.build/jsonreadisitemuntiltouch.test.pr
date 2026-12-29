@@ -6,13 +6,21 @@
       "index": 0,
       "text": "set %x% = {\"field\": 42}",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"field":42}
+            },
             {
               "name": "Name",
               "type": {
@@ -29,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "dict"
-              },
-              "value": {"field":42}
             }
           ],
           "default": [
@@ -54,30 +55,14 @@
       "index": 1,
       "text": "set %field% = %x.field%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%field%",
-              "variable": [
-                {
-                  "text": "%field%",
-                  "code": [
-                    {
-                      "variable": "field"
-                    }
-                  ]
-                }
-              ]
-            },
             {
               "name": "Value",
               "type": {
@@ -94,6 +79,23 @@
                     },
                     {
                       "property": "field"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%field%",
+              "variable": [
+                {
+                  "text": "%field%",
+                  "code": [
+                    {
+                      "variable": "field"
                     }
                   ]
                 }
@@ -116,22 +118,16 @@
       "index": 2,
       "text": "assert %field% equals 42",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 42
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -147,15 +143,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 42
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/item/JsonReadIsItemUntilTouch.test.goal",
-  "prPath": "/app/type/item/.build/jsonreadisitemuntiltouch.test.pr",
+  "file": "JsonReadIsItemUntilTouch.test.goal",
   "hash": "07866e970125559ef763ffbd094552106f8d00805cc81b31041aed1bc23475ef"
 }

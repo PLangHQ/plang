@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %obj% = { \"name\": \"Alice\", \"age\": 30 }",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "dict"
               },
               "value": {"name":"Alice","age":30}
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "dict"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "hash %obj%, write to %hash1%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -154,7 +149,8 @@
       "index": 2,
       "text": "hash %obj%, write to %hash2%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -247,15 +243,16 @@
       "index": 3,
       "text": "assert %hash1% equals %hash2%, \"hashing same object twice should produce identical hash\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -273,7 +270,15 @@
               ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -302,9 +307,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/crypto/hashobject/HashObject.test.goal",
-  "prPath": "/module/crypto/hashobject/.build/hashobject.test.pr",
+  "file": "HashObject.test.goal",
   "hash": "f9c707f1d8c99e1dca0cf67ce7a5a0f33333d2d1684a96840d0f6b962b5c9cd5"
 }

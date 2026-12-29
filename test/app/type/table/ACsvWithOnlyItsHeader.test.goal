@@ -1,0 +1,10 @@
+/ a .csv with only its header line is empty, one with a row isn't
+ACsvWithOnlyItsHeader
+- read header.csv, write to %none%
+- set %empty% = "no"
+- if %none% is empty, set %empty% = "yes"
+- assert %empty% equals "yes"
+- read prices.csv, write to %prices%
+- set %empty% = "no"
+- if %prices% is empty, set %empty% = "yes"
+- assert %empty% equals "no"

@@ -5,7 +5,8 @@
       "index": 0,
       "text": "write out \"test output message\"",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -27,7 +28,8 @@
       "index": 1,
       "text": "set %afterWrite% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -57,13 +59,6 @@
                 "name": "bool"
               },
               "value": true
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -82,15 +77,16 @@
       "index": 2,
       "text": "assert %afterWrite% is true, \"write should complete without error\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -108,6 +104,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -119,9 +130,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/output/Output.test.goal",
-  "prPath": "/module/output/.build/output.test.pr",
+  "file": "Output.test.goal",
   "hash": "39d72e0c02b42b1fc9b19d2291efba18ba49499b123c4f4659ea7e472b961dfe"
 }

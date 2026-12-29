@@ -60,6 +60,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>Non-empty bytes, or a file, are truthy.</summary>
     public override bool IsTruthy() => _at != null || Value?.Value.Length > 0;
 
+    /// <summary>An archive of no bytes is empty; one resting in a file never is.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(!IsTruthy());
+
     /// <summary>The packed bytes, to read as they stream — from memory, or from the file it rests in (gated as a read);
     /// or why they can't be read. The caller disposes the stream.</summary>
     internal async Task<(System.IO.Stream? stream, global::app.data.@this? refused)> Open(global::app.actor.context.@this context)

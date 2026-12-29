@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %people% = [{\"name\":\"b\"}, {\"name\":\"a\"}]",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "sort %people%, on error call Caught",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -137,6 +139,15 @@
                 }
               ]
             }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
           ]
         },
         {
@@ -176,27 +187,22 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 1 uses list.query, which the decider was not sure of (0.98)"
-        }
       ]
     },
     {
       "index": 2,
       "text": "assert %caught% is true",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -212,6 +218,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -226,7 +247,8 @@
           "index": 0,
           "text": "set %caught% = true",
           "line": {
-            "number": 10
+            "number": 10,
+            "indent": 0
           },
           "code": [
             {
@@ -271,15 +293,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/app/type/dict/DictIsItemKeepsNoOrder.test.goal",
-      "prPath": "/app/type/dict/.build/dictisitemkeepsnoorder.test.pr",
       "hash": "042ba1a10796aa9ad45f537565f2353c3bf5b4b243fc21cec6223d4d6c6c21cd"
     }
   ],
   "visibility": "Public",
-  "path": "/app/type/dict/DictIsItemKeepsNoOrder.test.goal",
-  "prPath": "/app/type/dict/.build/dictisitemkeepsnoorder.test.pr",
+  "file": "DictIsItemKeepsNoOrder.test.goal",
   "hash": "b4d8eccb68fd966f133c911bff2a098b174e7b56ab76a5f006b5f99a3ce94f9d"
 }

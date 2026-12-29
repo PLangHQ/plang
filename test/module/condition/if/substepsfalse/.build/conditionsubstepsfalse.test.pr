@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %flag% = false",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %innerRan% = \"no\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -91,13 +86,6 @@
                 "name": "text"
               },
               "value": "no"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -116,7 +104,8 @@
       "index": 2,
       "text": "if %flag%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -178,13 +167,6 @@
                         "name": "text"
                       },
                       "value": "yes"
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "text"
                     }
                   ],
                   "default": [
@@ -207,22 +189,16 @@
       "index": 4,
       "text": "assert %innerRan% equals \"no\", \"indented steps should be skipped when condition is false\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "no"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -240,6 +216,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -251,9 +242,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/if/substepsfalse/ConditionSubStepsFalse.test.goal",
-  "prPath": "/module/condition/if/substepsfalse/.build/conditionsubstepsfalse.test.pr",
+  "file": "ConditionSubStepsFalse.test.goal",
   "hash": "d98ddd4f364e11504c20780963d41b4485dfaaab0d1bb239dd413798fa2530aa"
 }

@@ -1,0 +1,161 @@
+{
+  "name": "LoadedCodeBringsItsProvider",
+  "comment": "TestProvider.dll beside this goal brings a signing provider named test-signing",
+  "step": [
+    {
+      "index": 0,
+      "text": "load code 'TestProvider.dll'",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "load",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "TestProvider.dll"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "list signing providers, write to %providers%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "code",
+          "name": "list",
+          "property": [
+            {
+              "name": "Type",
+              "type": {
+                "name": "choice",
+                "kind": "provider"
+              },
+              "value": "signing"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses code.list, which the decider was not sure of (0.98)"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %providers% contains \"test-signing\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%providers%",
+              "variable": [
+                {
+                  "text": "%providers%",
+                  "code": [
+                    {
+                      "variable": "providers"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "test-signing"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "LoadedCodeBringsItsProvider.test.goal",
+  "hash": "1637f95f9de3ccfbcfa6a47202e3bf3976e862499006fe05d69e1b17bdb9c587"
+}

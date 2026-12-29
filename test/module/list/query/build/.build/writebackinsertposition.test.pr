@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %people% = [{name: \"a\", age: 40}, {name: \"b\", age: 18}, {name: \"c\", age: 25}]",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "list.query(List=%people%, Query={order: \"age\"}); output.write(Data=\"done\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -137,6 +139,15 @@
                 }
               ]
             }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
           ]
         },
         {
@@ -156,24 +167,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"b\", Actual=%people[0].name%, Message=\"youngest first: the set read the query, not output.write\")",
+      "text": "assert.compare(Left=%people[0].name%, Operator=\"==\", Right=\"b\", Message=\"youngest first: the set read the query, not output.write\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "b"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -199,6 +204,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "b"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -211,24 +231,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"a\", Actual=%people[2].name%, Message=\"oldest last\")",
+      "text": "assert.compare(Left=%people[2].name%, Operator=\"==\", Right=\"a\", Message=\"oldest last\")",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "a"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -254,6 +268,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "a"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -265,9 +294,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/build/WriteBackInsertPosition.test.goal",
-  "prPath": "/module/list/query/build/.build/writebackinsertposition.test.pr",
-  "hash": "29661e21afeb3c9f15689f5fa06895d9dab7b28fc7e4502b3cf4e6f4210bf04a"
+  "file": "WriteBackInsertPosition.test.goal",
+  "hash": "c07b2d4d6dcf50340673ce52c25e6b423e101453bc3f7a8664b23325be01ef23"
 }

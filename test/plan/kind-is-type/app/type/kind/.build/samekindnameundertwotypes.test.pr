@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%n%, Value=\"5\", Type={name:\"number\", kind:\"short\"})",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "variable.set(Name=%d%, Value=\"30s\", Type={name:\"duration\", kind:\"short\"})",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -114,24 +116,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"number\", Actual=%n!type.name%, Message=\"n is a number\")",
+      "text": "assert.compare(Left=%n!type.name%, Operator=\"==\", Right=\"number\", Message=\"n is a number\")",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "number"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -155,6 +151,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "number"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -167,24 +178,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"duration\", Actual=%d!type.name%, Message=\"d is a duration\")",
+      "text": "assert.compare(Left=%d!type.name%, Operator=\"==\", Right=\"duration\", Message=\"d is a duration\")",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "duration"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -208,6 +213,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "duration"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -220,24 +240,18 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"short\", Actual=%n!type.kind.name%, Message=\"number's short is reached through number\")",
+      "text": "assert.compare(Left=%n!type.kind.name%, Operator=\"==\", Right=\"short\", Message=\"number's short is reached through number\")",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "short"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -264,6 +278,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "short"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -276,24 +305,18 @@
     },
     {
       "index": 5,
-      "text": "assert.equals(Expected=\"short\", Actual=%d!type.kind.name%, Message=\"duration's short is reached through duration\")",
+      "text": "assert.compare(Left=%d!type.kind.name%, Operator=\"==\", Right=\"short\", Message=\"duration's short is reached through duration\")",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "short"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -320,6 +343,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "short"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -331,8 +369,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "SameKindNameUnderTwoTypes.test.goal",
-  "hash": "7f565f32053d174bea6823054113b2a7e364e5f544d1128b82a4a6da04d9dfeb"
+  "hash": "2ebb6f17bf781540d019d21b7dea88745354fd4f1a1a502518c44f22c08ecef2"
 }

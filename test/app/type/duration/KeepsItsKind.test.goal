@@ -4,7 +4,7 @@
 Start
 - variable.set(Name=%short%, Value="30s", Type="duration")
 - variable.set(Name=%iso%, Value="PT5M", Type="duration")
-- assert.equals(Expected="took 30s", Actual="took %short%", Message="30s stays 30s")
-- assert.equals(Expected="short", Actual=%short!type.kind.name%, Message="its kind is short")
-- assert.equals(Expected="took PT5M", Actual="took %iso%", Message="PT5M stays PT5M")
-- assert.equals(Expected="iso", Actual=%iso!type.kind.name%, Message="its kind is iso")
+- assert.compare(Left="took %short%", Operator="==", Right="took 30s", Message="30s stays 30s")
+- assert.compare(Left=%short!type.kind.name%, Operator="==", Right="short", Message="its kind is short")
+- assert.compare(Left="took %iso%", Operator="==", Right="took PT5M", Message="PT5M stays PT5M")
+- assert.compare(Left=%iso!type.kind.name%, Operator="==", Right="iso", Message="its kind is iso")

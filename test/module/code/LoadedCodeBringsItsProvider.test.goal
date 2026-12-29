@@ -1,0 +1,5 @@
+/ TestProvider.dll beside this goal brings a signing provider named test-signing
+LoadedCodeBringsItsProvider
+- load code 'TestProvider.dll'
+- list signing providers, write to %providers%
+- assert %providers% contains "test-signing"

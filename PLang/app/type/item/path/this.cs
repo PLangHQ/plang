@@ -12,8 +12,6 @@ namespace app.type.item.path;
 [global::app.Attributes.PlangType("path"), global::app.Attributes.Kinds]
 public abstract partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
-    /// <summary>Catalog example — read via reflection by the schema builder.</summary>
-
     /// <summary>
     /// Scheme name for this path (e.g. "file", "http", "https"). Subclasses
     /// implement. Used by Permission canonical-form and diagnostic surfaces.
@@ -73,7 +71,8 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
 
     /// <summary>THE PURE CORE — a <c>path</c> passes through; construction from a string needs the
     /// scheme registry (a context), so it lives in the courier below. Any non-path value declines
-    /// (<c>null</c>) here. path isn't rank-compared, so the core is never a coercion door.</summary>
+    /// (<c>null</c>) here. A compare reads a text beside a path through that courier too, so the core is never a coercion
+    /// door.</summary>
     public static @this? Create(object? value) => value as @this;
 
     /// <summary>The ICreate courier face — a <c>path</c> passes through; a string builds a scheme
@@ -289,15 +288,26 @@ public abstract partial class @this : global::app.type.item.@this, global::app.t
         return default;
     }
 
+    /// <summary>Whether its letters, the location as it shows, hold the needle's, capitals or not. The needle is read
+    /// through its value door; one that holds nothing is in no path.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> Contains(global::app.data.@this needle)
+        => await needle.Value() is { IsNull: false } value && (await Letters(needle.Context))
+            .Contains(await value.Letters(needle.Context), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Above text: a text beside a path is read as a path.</summary>
+    public override int Rank => 130;
+
+    /// <summary>Equality only: a path equals another, or a text read as a path as a step's is, when the two name one
+    /// place. A text that can be no path equals none.</summary>
+    protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(
+        global::app.type.item.@this other, actor.context.@this context)
+        => other is not global::app.type.item.text.@this text ? await base.Order(other, context)
+            : Create(text, null, new global::app.data.@this("", text, context: context)) is { } path && Equals(path)
+            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual;
 
     // Two paths are one when they name one place, by their scheme's comparison: /srv/x and /SRV/x are two files on
     // Linux and one on Windows, and two URLs that differ in case are two everywhere.
-    public override bool Equals(object? obj) => obj switch
-    {
-        @this other => string.Equals(Absolute, other.Absolute, Comparison),
-        string str => string.Equals(Absolute, str, Comparison),
-        _ => false
-    };
+    public override bool Equals(object? obj) => obj is @this other && string.Equals(Absolute, other.Absolute, Comparison);
 
     public override int GetHashCode() =>
         StringComparer.FromComparison(Comparison).GetHashCode(Absolute);

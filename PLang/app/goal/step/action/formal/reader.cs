@@ -69,6 +69,7 @@ public sealed class Reader
     private sealed class Literal
     {
         public string? Json;                                   // a scalar: "text", 5, true, null, "%x%"
+        public string? Plain;                                  // a quoted text as it reads with no variable beside it: \% is %
         public global::app.goal.step.action.@this? Action;     // an action held as a value
         public int At;                                         // where that action starts
         public List<Literal>? Items;                           // [ … ]
@@ -146,6 +147,7 @@ public sealed class Reader
         private static readonly System.Text.RegularExpressions.Regex TextWord = new(@"\G[A-Za-z_]\w*(?![\w.(%])");
         private static readonly System.Text.RegularExpressions.Regex Span = new(@"\G-?(?:P[0-9A-Za-z.]+|\d+(?:\.\d+)?(?:ms|s|m|h|d))(?![\w.(%])");
         private static readonly System.Text.RegularExpressions.Regex Quoted = new(@"\G""(?:[^""\\]|\\.)*""");
+        private static readonly System.Text.RegularExpressions.Regex Escaped = new(@"(?<!\\)\\+(?=%)");
         private static readonly System.Text.RegularExpressions.Regex Number = new(@"\G-?\d+(?:\.\d+)?(?![\w.])");
         private static readonly System.Text.RegularExpressions.Regex Bare = new(@"\G[A-Za-z_/][\w./-]*");
         private static readonly System.Text.RegularExpressions.Regex Constant = new(@"\G(?:true|false|null)\b");
@@ -370,7 +372,7 @@ public sealed class Reader
             else value = await Value();
 
             var raw = value.Json != null && value.Kind == System.Text.Json.JsonValueKind.String
-                ? System.Text.Json.JsonSerializer.Deserialize<string>(value.Json) : null;
+                ? System.Text.Json.JsonSerializer.Deserialize<string>(value.Plain ?? value.Json) : null;
             // a variable is the run's to check: what it holds is known only then, as for every typed slot
             if (options is { Count: > 0 } && !value.IsVariable && (raw == null || !options.Contains(raw)))
                 Fail($"`{prop}` is one of {string.Join(", ", options)}; `{raw ?? value.Json}` is not", at);
@@ -398,10 +400,14 @@ public sealed class Reader
             var holdsRecords = property.Member?.IsDefined(typeof(global::app.Attributes.RecordsAttribute), inherit: false) == true;
             if (value.Action != null) born = value.Action;
             else if (holdsRecords && value.Items is { } records && records.All(r => r.Dict is [_]))
-                born = Born(type, await Arguments(records), marks: false);
+                born = Born(type, await Arguments(records), []);
             else if (holdsRecords && !value.IsVariable)
             { Fail($"`{prop}` takes a list of arguments, each a record: {prop}=[{{name: type = value}}, {{other: type = %x%}}]", at); return default; }
-            else born = Born(type, Json(value));
+            else
+            {
+                var (json, variables) = Written(value);
+                born = Born(type, json, variables);
+            }
             // a value born a template (it holds %variables%) is declared one in the .pr too, so it renders
             // again when the .pr is read
             return (new global::app.type.property.@this
@@ -410,11 +416,10 @@ public sealed class Reader
 
         // Each value born through the type's own door — the one a .pr row's value reads through.
         // The marker is born HERE, at build, and nowhere else: the programmer's own literal holding
-        // %variables% is typed a plang template; its row carries the mark from then on (unless `marks` is off).
-        private global::app.type.item.@this Born(global::app.type.@this type, string json, bool marks = true)
+        // %variables% is typed a plang template; its row carries the mark from then on. One holding none is plain.
+        private global::app.type.item.@this Born(global::app.type.@this type, string json, List<global::app.type.item.variable.@this> variables)
         {
-            var variables = Variables(json);
-            var marked = marks && type.Template == null && variables.Count > 0
+            var marked = type.Template == null && variables.Count > 0
                 ? _context.App.type.list[new global::app.type.@this(type.Name, type.kind.Name, type.Strict,
                     new global::app.type.item.template.kind.plang.@this()), _context]
                 : type;
@@ -425,6 +430,15 @@ public sealed class Reader
             var written = new global::app.type.item.source(bytes, marked, marked.Template != null ? variables : null, built: true);
             var reader = new global::app.type.item.kind.json.Reader(utf8, bytes, global::app.View.Store, _context, written);
             return marked.Read(ref reader);
+        }
+
+        // A value as json, with the variables it holds. One that holds a variable keeps its texts as the step wrote them:
+        // each takes the \ before a % away as it fills itself in. In one that holds none, \% is read here, as \n is.
+        private (string Json, List<global::app.type.item.variable.@this> Variable) Written(Literal value)
+        {
+            var json = Json(value);
+            var variables = Variables(json);
+            return (variables.Count > 0 ? json : Json(value, plain: true), variables);
         }
 
         // The variables a value written as json holds: those in each of its texts, as written.
@@ -463,14 +477,15 @@ public sealed class Reader
                 System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False => "bool",
                 System.Text.Json.JsonValueKind.Number => "number",
                 System.Text.Json.JsonValueKind.Null => "item",
-                // a quoted text in one type's strict standard form is that type; any other text is text
+                // a quoted text in one type's strict standard form is that type, and that form's kind of it when the type
+                // has kinds; any other text is text
                 System.Text.Json.JsonValueKind.String when v.Json != null
                     && System.Text.Json.JsonSerializer.Deserialize<string>(v.Json) is { } text => text switch
                     {
                         _ when global::app.type.item.datetime.@this.IsStandard(text) => "datetime",
                         _ when global::app.type.item.date.@this.IsStandard(text) => "date",
                         _ when global::app.type.item.time.@this.IsStandard(text) => "time",
-                        _ when global::app.type.item.duration.@this.IsStandard(text) => "duration",
+                        _ when global::app.type.item.duration.@this.IsStandard(text) => "duration<iso>",
                         _ => "text",
                     },
                 _ => "text",
@@ -486,8 +501,8 @@ public sealed class Reader
             var rows = new List<string>();
             foreach (var e in records.Select(r => r.Dict![0]))
             {
-                var json = Json(e.Value);
-                var variables = Variables(json).DistinctBy(x => x.Text).ToList();
+                var (json, written) = Written(e.Value);
+                var variables = written.DistinctBy(x => x.Text).ToList();
                 rows.Add("{\"name\":" + System.Text.Json.JsonSerializer.Serialize(e.Key)
                     + ",\"type\":{\"name\":" + System.Text.Json.JsonSerializer.Serialize(TypeName(e.Type ?? LiteralType(e.Value)))
                     + (TypeKind(e.Type ?? LiteralType(e.Value)) is { } k ? ",\"kind\":" + System.Text.Json.JsonSerializer.Serialize(k) : "")
@@ -512,26 +527,42 @@ public sealed class Reader
         private static string TypeName(string face) => face.Contains('<') ? face[..face.IndexOf('<')] : face;
         private static string? TypeKind(string face) => face.Contains('<') ? face[(face.IndexOf('<') + 1)..^1] : null;
 
-        private string Json(Literal v)
+        private string Json(Literal v, bool plain = false)
         {
-            if (v.Json != null) return v.Json;
-            if (v.Items != null) return "[" + string.Join(",", v.Items.Select(Json)) + "]";
+            if (v.Json != null) return plain ? v.Plain ?? v.Json : v.Json;
+            if (v.Items != null) return "[" + string.Join(",", v.Items.Select(item => Json(item, plain))) + "]";
             // an object's entries keep their type: a typed one is the row a dict writes for it, its type and its value
             if (v.Dict != null)
                 return "{" + string.Join(",", v.Dict.Select(e => System.Text.Json.JsonSerializer.Serialize(e.Key) + ":"
-                    + (e.Type is { } type ? Typed(type, e.Value) : Json(e.Value)))) + "}";
+                    + (e.Type is { } type ? Typed(type, e.Value, plain) : Json(e.Value, plain)))) + "}";
             Fail("an action can't be a value here");
             return "";
         }
 
         // a value with the type it was written with, as a dict's typed entry reads back
-        private string Typed(string face, Literal value)
+        private string Typed(string face, Literal value, bool plain)
             => "{\"type\":{\"name\":" + System.Text.Json.JsonSerializer.Serialize(TypeName(face))
                + (TypeKind(face) is { } kind ? ",\"kind\":" + System.Text.Json.JsonSerializer.Serialize(kind) : "")
-               + "},\"value\":" + Json(value) + "}";
+               + "},\"value\":" + Json(value, plain) + "}";
 
         private static Literal Scalar(string json, System.Text.Json.JsonValueKind kind, bool variable = false)
             => new() { Json = json, Kind = kind, IsVariable = variable };
+
+        // A quoted text: json's escapes, and the \ right before a %, which formal has as the step wrote them. What it is with
+        // no variable beside it is the text's own answer, asked of a template that holds none.
+        private async System.Threading.Tasks.Task<Literal> Text(string quoted)
+        {
+            var literal = Scalar(Escaped.Replace(quoted, written => written.Value + written.Value), System.Text.Json.JsonValueKind.String);
+            string? characters = null;
+            try { characters = System.Text.Json.JsonSerializer.Deserialize<string>(literal.Json!); }
+            catch (System.Text.Json.JsonException) { Fail($"{quoted} does not read as a text: in quotes a `\\` is written `\\\\` and a new line `\\n`"); }
+            if (literal.Json == quoted) return literal;
+            var text = new global::app.type.item.text.@this(characters!, _context.App.type.list[typeof(global::app.type.item.text.@this)]
+                .Kinded(null, new global::app.type.item.template.kind.plang.@this()), []);
+            var value = await text.Value(new global::app.data.@this("", text, context: _context));
+            literal.Plain = $"\"{System.Text.Json.JsonEncodedText.Encode(await value.Letters(_context),System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
+            return literal;
+        }
 
         // ---------------------------------------------------------------- values
 
@@ -544,8 +575,9 @@ public sealed class Reader
             {
                 var s = Match(Quoted);
                 if (s == null) Fail("a text is not closed");
+                var text = await Text(s!);
                 _pos += s!.Length;
-                return Scalar(s, System.Text.Json.JsonValueKind.String);
+                return text;
             }
             if (c == '%')
             {

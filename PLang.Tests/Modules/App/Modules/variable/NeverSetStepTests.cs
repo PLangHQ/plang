@@ -231,7 +231,7 @@ public class NeverSetStepTests : NeverSetFixture
     // A5: a text holding a name, in an option that is optional, and in one that is not
     [Test]
     [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"cat\"], Input=\"user-%id%\")")]
-    [Arguments("assert.equals(Expected=1, Actual=1, Message=\"user-%id%\")")]
+    [Arguments("assert.compare(Left=1, Operator=\"==\", Right=1, Message=\"user-%id%\")")]
     [Arguments("output.write(Data=\"user-%id%\")")]
     [Arguments("variable.set(Name=%x%, Value=\"user-%id%\")")]
     public async Task A5_ATextNamingOneNeverSet_StopsTheStep(string step)

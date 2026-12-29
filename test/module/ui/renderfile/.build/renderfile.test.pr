@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %name% = 'PLang'",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "render file 'template.html', write to %result%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -67,6 +69,13 @@
                 "name": "text"
               },
               "value": "template.html"
+            },
+            {
+              "name": "IsFile",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         },
@@ -126,22 +135,16 @@
       "index": 2,
       "text": "assert %result% equals 'Hello PLang!'",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Hello PLang!"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -157,15 +160,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Hello PLang!"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/ui/renderfile/RenderFile.test.goal",
-  "prPath": "/module/ui/renderfile/.build/renderfile.test.pr",
+  "file": "RenderFile.test.goal",
   "hash": "c8966318d2ded44d705d509033db2b580e6f1ddcab03f785a10a257934ab203b"
 }

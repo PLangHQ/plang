@@ -42,11 +42,13 @@ public class NullWrapperTests : System.IAsyncDisposable
     public async Task Null_Equality_NullEqualsNullNothingElse()
     {
         // null == null true; null == 0/""/false all false (no truthy collapse).
-        await Assert.That(Nul.AreEqual(Nul)).IsTrue();
-        await Assert.That(Nul.AreEqual(null)).IsTrue();
-        await Assert.That(Nul.AreEqual(0L)).IsFalse();
-        await Assert.That(Nul.AreEqual("")).IsFalse();
-        await Assert.That(Nul.AreEqual(false)).IsFalse();
+        var context = app.actor.list.User.Context;
+        async Task<global::app.data.Comparison> Compare(object? other)
+            => await Nul.Compare(new Data("", other, context: context).Peek(), context);
+        await Assert.That(await Nul.Compare(Nul, context)).IsEqualTo(global::app.data.Comparison.Equal);
+        await Assert.That(await Compare(0L)).IsEqualTo(global::app.data.Comparison.NotEqual);
+        await Assert.That(await Compare("")).IsEqualTo(global::app.data.Comparison.NotEqual);
+        await Assert.That(await Compare(false)).IsEqualTo(global::app.data.Comparison.NotEqual);
     }
 
     [Test]

@@ -14,7 +14,7 @@ public class FailureReportTests
         await context.Variable.Set("who", "Checkout");
         var goal = Make.Goal(context, "Checkout", "/Checkout.test.goal",
             Make.Step("assert %who% equals \"Start\"",
-                Make.Action(context, "assert", "equals", ("Expected", "Start"), ("Actual", "%who%"))));
+                Make.Action(context, "assert", "compare", ("Left", "%who%"), ("Operator", "=="), ("Right", "Start"))));
         var result = await goal.Start(context);
         await result.IsFailure();
 

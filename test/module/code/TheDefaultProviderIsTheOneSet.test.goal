@@ -1,0 +1,9 @@
+/ the default of a kind can't be removed, so the refusal says which one is the default
+TheDefaultProviderIsTheOneSet
+- load code 'TestProvider.dll'
+- set default signing provider to 'test-signing'
+- call Remove, on error set %refused% = %!error.Key%
+- assert %refused% equals "CannotRemoveDefault"
+
+Remove
+- remove signing provider 'test-signing'

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %data% = { \"payload\": \"unsigned\" }",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "verify %data% with contracts ['C0'], on error call HandleNoSig",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -131,15 +133,16 @@
       "index": 2,
       "text": "assert %noSig% is true, \"verify unsigned data should fail\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -155,6 +158,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -176,7 +194,8 @@
           "index": 0,
           "text": "set %noSig% = true",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -221,15 +240,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/signing/verifyunsigned/SigningVerifyUnsigned.test.goal",
-      "prPath": "/module/signing/verifyunsigned/.build/signingverifyunsigned.test.pr",
       "hash": "7945b90f0ca7ad935b9e91a14cb49e553fec319ca57ea34cfa8510759396e4bb"
     }
   ],
   "visibility": "Public",
-  "path": "/module/signing/verifyunsigned/SigningVerifyUnsigned.test.goal",
-  "prPath": "/module/signing/verifyunsigned/.build/signingverifyunsigned.test.pr",
+  "file": "SigningVerifyUnsigned.test.goal",
   "hash": "81c33cba427658b86a08c7514fffd9df87c023a095a64da159c1bd27e9f3b8e1"
 }

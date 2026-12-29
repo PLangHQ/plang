@@ -4,14 +4,14 @@ Right — the second value · say: the value after the comparison · builder: le
 
 | the step says | Operator | Right |
 |---|---|---|
-| `is 5`, `equals %b%`, `is "x"`, `is true`, `is null` | `Operator="=="` | the value |
-| `is not 5`, `does not equal %b%`, `is not null` | `Operator="!="` | the value |
+| `is 5`, `equals %b%`, `is "x"`, `is true` | `Operator="=="` | the value |
+| `is not 5`, `does not equal %b%` | `Operator="!="` | the value |
 | `is less than`, `is more than`, `is at least`, `is at most` | `Operator="<"`, `">"`, `">="`, `"<="` | the value |
 | `contains` / `does not contain` | `Operator="contains"` / `"notcontains"` | the value |
 | `starts with` / `does not start with` | `Operator="startswith"` / `"notstartswith"` | the value |
 | `ends with` / `does not end with` | `Operator="endswith"` / `"notendswith"` | the value |
 | `is in [..]` / `is not in [..]` | `Operator="in"` / `"notin"` | the list |
-| `is empty` / `is not empty` | `Operator="isempty"` / `"isnotempty"` | left out |
+| `is empty` / `is not empty`, `is null` / `is not null` | `Operator="isempty"` / `"isnotempty"` | left out |
 | `is a number` / `is not a list` | `Operator="is"` / `"isnot"` | the type name: number, list |
 
 - `is` and `isnot` take only a type name; a value after "is" is `==`.

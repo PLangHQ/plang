@@ -26,14 +26,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A null of <paramref name="type"/> — born holding the type as declared, its class with it.</summary>
     internal @this(global::app.type.@this type) : base(type) { }
 
-    /// <summary>
-    /// Is this raw value "null" in PLang's sense — a C# null reference OR the born-native
-    /// null singleton? A literal <c>set %x% = null</c> stores a C# null in Data.Value while a
-    /// json/navigated null stores this singleton; both are the same null value. Null-ness
-    /// dissolves onto the type, so callers ask here instead of writing <c>== null || is @this</c>.
-    /// </summary>
-    public static bool IsNullValue(object? value) => value is null or @this;
-
     /// <summary>The null citizen — the one value that IS null.</summary>
     public override bool IsNull => true;
 
@@ -56,16 +48,17 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// (never Incomparable — anything is equality-comparable to null). Ordering against null
     /// has no order, so <c>%x% &lt; null</c> errors at the boundary, as it should.</summary>
     protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this other, global::app.actor.context.@this context)
-        => new(other is @this ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
+        => new(Equals(other) ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual);
 
-    /// <summary>Null is never truthy — so it is empty; that is what a value that doesn't exist answers
-    /// (an absent Data holds this item).</summary>
+    /// <summary>Null is never truthy; that is what a value that doesn't exist answers (an absent Data holds this
+    /// item).</summary>
     public override bool IsTruthy() => false;
+
+    /// <summary>Null is always empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(true);
 
     public override bool IsLeaf => true;
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter w) { w.Null(); return default; }
-
-    /// <summary>The raw form of null is C# null.</summary>
 
     /// <summary>The CLR exit door — null converts to the absent value of any target.</summary>
     internal override object? Clr(System.Type target) => null;
@@ -76,9 +69,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A diagnostic shows the absence plainly, apart from the text "null".</summary>
     public override System.Threading.Tasks.ValueTask<string> Debug(global::app.actor.context.@this context) => new("(null)");
 
-    /// <summary><c>null == null</c> only — a C# null reference or the singleton; nothing else.</summary>
-    public bool AreEqual(object? other) => other is null || other is @this;
-
-    public override bool Equals(object? obj) => obj is null || obj is @this;
+    /// <summary>A null equals any other null, and nothing else.</summary>
+    public override bool Equals(object? obj) => obj is @this;
     public override int GetHashCode() => 0;
 }

@@ -1,0 +1,13 @@
+/ "contains" on a path and on a guid asks their letters
+APathAndAGuidContainTheirLetters
+- set %path% = "orders/new.txt" as path
+- set %id% = "3f2504e0-4f89-11d3-9a0c-0305e82c3301" as guid
+- set %pathHolds% = "no"
+- if %path% contains "orders", set %pathHolds% = "yes"
+- assert %pathHolds% equals "yes"
+- set %idHolds% = "no"
+- if %id% contains "-", set %idHolds% = "yes"
+- assert %idHolds% equals "yes"
+- set %pathLacks% = "no"
+- if %path% contains "invoices", set %pathLacks% = "yes"
+- assert %pathLacks% equals "no"

@@ -202,7 +202,7 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=true, Actual=%nIs%, Message=\"a variable holding a number is a number\")",
+      "text": "assert.compare(Left=%nIs%, Operator=\"==\", Right=true, Message=\"a variable holding a number is a number\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -210,17 +210,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -236,6 +229,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -399,7 +407,7 @@
     },
     {
       "index": 6,
-      "text": "assert.equals(Expected=false, Actual=%nIsText%, Message=\"and not a text\")",
+      "text": "assert.compare(Left=%nIsText%, Operator=\"==\", Right=false, Message=\"and not a text\")",
       "line": {
         "number": 10,
         "indent": 0
@@ -407,17 +415,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -433,6 +434,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             },
             {
               "name": "Message",
@@ -645,7 +661,7 @@
     },
     {
       "index": 10,
-      "text": "assert.equals(Expected=false, Actual=%nobodyIs%, Message=\"a variable that holds nothing is no type\")",
+      "text": "assert.compare(Left=%nobodyIs%, Operator=\"==\", Right=false, Message=\"a variable that holds nothing is no type\")",
       "line": {
         "number": 14,
         "indent": 0
@@ -653,17 +669,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": false
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -681,6 +690,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -694,5 +718,5 @@
   ],
   "visibility": "Public",
   "file": "IsType.test.goal",
-  "hash": "6e40a7f81663cac3aff58b549c3efe3541608e37e6798bc6015cced3a41bfc51"
+  "hash": "eaf141ca7035654246d44c1b55959825313dbefb6a4712362f88d89c2d2a2c2a"
 }

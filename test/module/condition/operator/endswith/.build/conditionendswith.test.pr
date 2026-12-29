@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %name% = \"hello world\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "text"
               },
               "value": "hello world"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "if %name% endswith \"world\", call WhenEnds",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -107,7 +102,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenEnds\")",
               "line": {
-                "number": 4
+                "number": 4,
+                "indent": 0
               },
               "code": [
                 {
@@ -133,22 +129,16 @@
       "index": 2,
       "text": "assert %result% equals \"ends\", \"GoalIfTrue should have been called for endswith\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "ends"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -166,6 +156,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "ends"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -177,9 +182,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/operator/endswith/ConditionEndsWith.test.goal",
-  "prPath": "/module/condition/operator/endswith/.build/conditionendswith.test.pr",
+  "file": "ConditionEndsWith.test.goal",
   "hash": "7b7de32c5a1ad7cfb6759d32baf0fd925ba05d1d38e7d0ee3ce5d124faa6d06e"
 }

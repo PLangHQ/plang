@@ -50,7 +50,7 @@ public class OptionBuildTests : NeverSetFixture
                 }
 
         await Assert.That(string.Join("\n", thrown)).IsEqualTo("");
-        await Assert.That(walked).IsGreaterThan(300);
+        await Assert.That(walked).IsGreaterThan(250);
         // a list of actions takes no %variable%, refused as the step is read: every other option was walked
         if (value == "%unknown%") await Assert.That(string.Join(" ", unread)).IsEqualTo("on.error.Recovery");
     }

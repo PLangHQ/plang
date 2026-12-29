@@ -1,0 +1,190 @@
+{
+  "name": "AClosedScreenSaysSo",
+  "step": [
+    {
+      "index": 0,
+      "text": "open screen 'Test', size 16x8, write to %screen%",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "screen",
+          "name": "open",
+          "property": [
+            {
+              "name": "Title",
+              "type": {
+                "name": "text"
+              },
+              "value": "Test"
+            },
+            {
+              "name": "Width",
+              "type": {
+                "name": "number"
+              },
+              "value": 16
+            },
+            {
+              "name": "Height",
+              "type": {
+                "name": "number"
+              },
+              "value": 8
+            }
+          ],
+          "default": [
+            {
+              "name": "tooutput",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%screen%",
+              "variable": [
+                {
+                  "text": "%screen%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "close screen %screen%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "screen",
+          "name": "close",
+          "property": [
+            {
+              "name": "Screen",
+              "type": {
+                "name": "screen",
+                "template": "plang"
+              },
+              "value": "%screen%",
+              "variable": [
+                {
+                  "text": "%screen%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %screen.closed% is true",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%screen.closed%",
+              "variable": [
+                {
+                  "text": "%screen.closed%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    },
+                    {
+                      "property": "closed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AClosedScreenSaysSo.test.goal",
+  "hash": "d99352e3f987af6f10082fae4022dd1516a285d937dc6678933c3b9d6797bce4"
+}

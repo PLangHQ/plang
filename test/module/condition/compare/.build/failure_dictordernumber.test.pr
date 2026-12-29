@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %d% = '{\"a\": 1}', type=json",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "dict"
+              "value": {"name":"item","kind":"json"}
             }
           ],
           "default": [
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "set %n% = 5",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -109,7 +111,8 @@
       "index": 2,
       "text": "set %caught% = \"\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -157,7 +160,8 @@
       "index": 3,
       "text": "compare %d% > %n%, on error call Caught",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -247,28 +251,28 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses condition.compare, which the decider was not sure of (0.89)"
+        }
       ]
     },
     {
       "index": 4,
       "text": "assert %caught% equals \"EvaluationError\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "EvaluationError"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -284,6 +288,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "EvaluationError"
             }
           ]
         }
@@ -298,7 +317,8 @@
           "index": 0,
           "text": "set %caught% = %!error.Key%",
           "line": {
-            "number": 10
+            "number": 10,
+            "indent": 0
           },
           "code": [
             {
@@ -357,15 +377,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/condition/compare/Failure_DictOrderNumber.test.goal",
-      "prPath": "/module/condition/compare/.build/failure_dictordernumber.test.pr",
       "hash": "ec0f5fc53113edce508631be46166dab0372210530613172a5ff489cca506038"
     }
   ],
   "visibility": "Public",
-  "path": "/module/condition/compare/Failure_DictOrderNumber.test.goal",
-  "prPath": "/module/condition/compare/.build/failure_dictordernumber.test.pr",
+  "file": "Failure_DictOrderNumber.test.goal",
   "hash": "f6b767a5fedc9fa54934663f29b90a445298a16e081dffccd21316133e92a77f"
 }

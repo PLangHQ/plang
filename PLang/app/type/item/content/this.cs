@@ -209,7 +209,7 @@ public abstract class @this : global::app.type.item.@this
 
     /// <summary>A reference writes its content once sampled, as what its format makes of its bytes, unread (json
     /// content pastes into json; any other is bytes of its format, the writer deciding how they look); a whole Data, as
-    /// the value it holds; unsampled, its location.</summary>
+    /// the value it holds; one marked a template, as what its text is filled in to; unsampled, its location.</summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         if (!IsLoaded) { writer.String(ToString()); return; }
@@ -219,6 +219,20 @@ public abstract class @this : global::app.type.item.@this
             if (!read.Success) throw new global::app.error.AppException(read.Error!);
             await read.Output(writer);
             return;
+        }
+        // text with no % in it, and bytes that are no text, have nothing to fill in
+        if (Type.Template != null && Plain == null && Bytes.AsSpan().Contains((byte)'%'))
+        {
+            var read = await Decoded(writer.Context);
+            if (!read.Success) throw new global::app.error.AppException(read.Error!);
+            if (read.Peek().Peek() is not byte[])
+            {
+                // one that holds variables is the view's to write, by the variables of who writes it; any other is its value
+                var value = read.Peek().HasVariable ? read.Peek() : await read.Value();
+                if (!read.Success) throw new global::app.error.AppException(read.Error!);
+                await writer.View.Write(value, writer);
+                return;
+            }
         }
         var format = _format ?? Type.kind;
         await format.Make(Bytes, writer.Context.App.type.list.Of(format, writer.Context), Path).Output(writer);

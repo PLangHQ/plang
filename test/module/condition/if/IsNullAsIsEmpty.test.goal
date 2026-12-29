@@ -1,0 +1,18 @@
+/ "is null" answers as "is empty" does: yes for no value, "" and an empty list, no for 0
+IsNullAsIsEmpty
+- set %nothing% = null
+- set %text% = ""
+- set %rows% = []
+- set %quantity% = 0
+- set %nothingNull% = "no"
+- if %nothing% is null, set %nothingNull% = "yes"
+- assert %nothingNull% equals "yes"
+- set %textNull% = "no"
+- if %text% is null, set %textNull% = "yes"
+- assert %textNull% equals "yes"
+- set %rowsNull% = "no"
+- if %rows% is null, set %rowsNull% = "yes"
+- assert %rowsNull% equals "yes"
+- set %quantityNull% = "no"
+- if %quantity% is null, set %quantityNull% = "yes"
+- assert %quantityNull% equals "no"

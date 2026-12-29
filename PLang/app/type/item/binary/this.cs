@@ -226,6 +226,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>Non-empty bytes are truthy.</summary>
     public override bool IsTruthy() => Value.Length > 0;
 
+    /// <summary>Binary with no bytes is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(actor.context.@this context) => new(Value.Length == 0);
+
     /// <summary>Bare base64 — the serializer renders this.</summary>
     public override string ToString() => System.Convert.ToBase64String(Value);
 
@@ -247,18 +250,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var b = other as @this ?? Create(other, context.App.type.list[typeof(@this)]);
         return new(b is null ? global::app.data.Comparison.Incomparable
-                 : Value.AsSpan().SequenceEqual(b.Value) ? global::app.data.Comparison.Equal
+                 : Equals(b) ? global::app.data.Comparison.Equal
                  : global::app.data.Comparison.NotEqual);
     }
 
-    public bool AreEqual(object? other) => other switch
-    {
-        @this b => Value.AsSpan().SequenceEqual(b.Value),
-        byte[] arr => Value.AsSpan().SequenceEqual(arr),
-        _ => false,
-    };
-
-    public override bool Equals(object? obj) => AreEqual(obj);
+    public override bool Equals(object? obj) => obj is @this other && Value.AsSpan().SequenceEqual(other.Value);
     // the hash .NET gives a text, over the bytes: it has a key, so a sender can't choose many with one hash. Two bytes are a
     // character; the last of an odd number is beside them.
     public override int GetHashCode()

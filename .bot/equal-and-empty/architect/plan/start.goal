@@ -1,0 +1,69 @@
+/ equal-and-empty: a plain % in a text, what equal and empty mean, and tests for the modules that have none. This goal
+/ is the plan's index and its proof: each comment a behaviour, the test under it proves it. The text is start.md. The
+/ steps say what each test shows; the test designer writes them as plang that builds, keeping what each one proves.
+Start
+- call Part1
+- call Part2A
+- call Part2B
+- call Part3
+
+Part1
+/ "\%apple\%" is %apple%, seven characters, and no variable is read
+- call /plan/equal-and-empty/module/variable/set/APercentIsWritten
+/ "\%%name%\%" is the name between two plain %
+- call /plan/equal-and-empty/module/variable/set/APercentBesideAVariable
+/ "100% sure" and "100\% sure" say the same
+- call /plan/equal-and-empty/module/output/write/HundredPercentSure
+/ "C:\\%name%" is one \ and the name, as it is today
+- call /plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable
+/ a name that holds "50%" is put into a text as it is
+- call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent
+
+Part2A
+/ 0 and false are not empty; "if %quantity%" is still no for 0
+- call /plan/equal-and-empty/module/condition/if/ZeroIsNotEmpty
+/ "", no value, an empty list and an empty dict are empty
+- call /plan/equal-and-empty/module/condition/if/NothingInItIsEmpty
+/ a folder with nothing in it is empty, one with a file isn't
+- call /plan/equal-and-empty/module/condition/if/AnEmptyFolder
+/ a .json of 0 bytes is empty, and so is one that holds []
+- call /plan/equal-and-empty/module/condition/if/AnEmptyFile
+/ "is null" says the same as "is empty"
+- call /plan/equal-and-empty/module/condition/if/NullIsEmpty
+/ a variable that was never set is an error, not empty
+- call /plan/equal-and-empty/module/condition/if/NeverSetIsNoEmpty
+/ a path equals a text that names the same place, also through ..
+- call /plan/equal-and-empty/module/condition/if/APathEqualsItsText
+/ a list of paths holds a path given as text
+- call /plan/equal-and-empty/module/condition/if/AListHoldsAPath
+/ two images with the same bytes are equal, two with different bytes aren't
+- call /plan/equal-and-empty/module/condition/if/TheSamePicture
+/ a path and a guid contain their letters
+- call /plan/equal-and-empty/module/condition/if/LettersInAPath
+/ on error key=… is still found whatever its case
+- call /plan/equal-and-empty/module/on/error/AKeyInAnyCase
+
+Part2B
+/ at least, at most
+- call /plan/equal-and-empty/module/assert/compare/AtLeast
+/ starts with, ends with, is in, is a number
+- call /plan/equal-and-empty/module/assert/compare/WhatAnIfCanSay
+/ "assert %x% is empty" and "is not empty" answer as an if does, for "" and for no value
+- call /plan/equal-and-empty/module/assert/compare/Empty
+/ an assert that doesn't hold stops, and shows both sides and its own message
+- call /plan/equal-and-empty/module/assert/compare/ShowsBothSides
+/ "assert %path% exists" is the path's own truth
+- call /plan/equal-and-empty/module/assert/compare/APathExists
+
+Part3
+/ a program is started, written to, waited for and stopped
+- call /plan/equal-and-empty/module/terminal/AProgram
+/ a timer is started and ended, and says how long it took; sleep waits
+- call /plan/equal-and-empty/module/timer/ATimer
+/ a DLL is loaded, listed, made the default and removed
+- call /plan/equal-and-empty/module/code/ALibrary
+/ a module is added, used and removed
+- call /plan/equal-and-empty/module/module/AModule
+/ a request, a download and an upload to a server on this machine
+- call /plan/equal-and-empty/module/http/ARequest
+/ screen, window and browser: named here once it's known which of their actions can run without a screen

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "get random number between 1 and 100, write to %rand%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,23 +37,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%rand%",
-              "variable": [
-                {
-                  "text": "%rand%",
-                  "code": [
-                    {
-                      "variable": "rand"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -65,6 +49,23 @@
                   "code": [
                     {
                       "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%rand%",
+              "variable": [
+                {
+                  "text": "%rand%",
+                  "code": [
+                    {
+                      "variable": "rand"
                     }
                   ]
                 }
@@ -87,48 +88,16 @@
       "index": 1,
       "text": "assert %rand% is not null",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%rand%",
-              "variable": [
-                {
-                  "text": "%rand%",
-                  "code": [
-                    {
-                      "variable": "rand"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 2,
-      "text": "assert %rand% is greater than 0",
-      "line": {
-        "number": 5
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "greaterThan",
-          "property": [
-            {
-              "name": "A",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -146,7 +115,63 @@
               ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses assert.compare, which the decider was not sure of (0.99)"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %rand% is greater than 0",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%rand%",
+              "variable": [
+                {
+                  "text": "%rand%",
+                  "code": [
+                    {
+                      "variable": "rand"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -160,15 +185,16 @@
       "index": 3,
       "text": "assert %rand% is less than 101",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "lessThan",
+          "name": "compare",
           "property": [
             {
-              "name": "A",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -186,7 +212,15 @@
               ]
             },
             {
-              "name": "B",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "<"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -197,9 +231,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/math/Math2.test.goal",
-  "prPath": "/module/math/.build/math2.test.pr",
+  "file": "Math2.test.goal",
   "hash": "057525b2c4008e45da5bc67ee006ffba6a0cc8748e0c494225627894ee9bc62b"
 }

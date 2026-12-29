@@ -1,0 +1,11 @@
+/ on error key=… takes the error whatever the case of its key, and no other key
+AKeyInAnotherCase
+- set %taken% = "no"
+- throw error "it broke", key "Broke", on error key "broke", set %taken% = "yes"
+- assert %taken% equals "yes"
+- set %other% = "not taken"
+- call Break, on error set %other% = %!error.Key%
+- assert %other% equals "Broke"
+
+Break
+- throw error "it broke", key "Broke", on error key "bent", set %other% = "taken"

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "goal.call(Name=\"Fails\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -85,7 +86,8 @@
       "index": 1,
       "text": "task.wait(Task=%task%); on.error(Key=\"Broke\", Recovery=[goal.call(Name=\"Caught\")])",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -160,24 +162,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"Broke\", Actual=%caught%, Message=\"the task's failure fails the wait\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"==\", Right=\"Broke\", Message=\"the task's failure fails the wait\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Broke"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -193,6 +189,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Broke"
             },
             {
               "name": "Message",
@@ -214,7 +225,8 @@
           "index": 0,
           "text": "error.throw(Message=\"it broke\", Key=\"Broke\")",
           "line": {
-            "number": 8
+            "number": 8,
+            "indent": 0
           },
           "code": [
             {
@@ -249,10 +261,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/task/wait/FailedTaskFailsWait.test.goal",
-      "prPath": "/module/task/wait/.build/failedtaskfailswait.test.pr",
       "hash": "36c841985bf722c12aa42cf024f92a023b5d796e5df450a2b63b213b664fd141"
     },
     {
@@ -262,7 +271,8 @@
           "index": 0,
           "text": "variable.set(Name=%caught%, Value=%!error.Key%)",
           "line": {
-            "number": 11
+            "number": 11,
+            "indent": 0
           },
           "code": [
             {
@@ -321,15 +331,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/task/wait/FailedTaskFailsWait.test.goal",
-      "prPath": "/module/task/wait/.build/failedtaskfailswait.test.pr",
       "hash": "1c82b97e2056f80bcbcad9e9db5ab5b387ba5b6e2872e4d16535ad2b53cd4937"
     }
   ],
   "visibility": "Public",
-  "path": "/module/task/wait/FailedTaskFailsWait.test.goal",
-  "prPath": "/module/task/wait/.build/failedtaskfailswait.test.pr",
-  "hash": "b9dd4739f3226e32f17b93a9b4a705fd033377588802d32a90cce1615ff8b92b"
+  "file": "FailedTaskFailsWait.test.goal",
+  "hash": "8fdc228dcf5bd9b70acbaafd0aebfaf9bd86b7c3daeda3bedf42b57c66be4dd9"
 }

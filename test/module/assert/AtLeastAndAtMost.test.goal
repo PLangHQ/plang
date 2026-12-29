@@ -1,0 +1,15 @@
+/ "at least" and "at most" hold of the number itself, and not of one past it
+AtLeastAndAtMost
+- set %score% = 0
+- assert %score% is at least 0
+- assert %score% is at most 0
+- call Below, on error set %below% = %!error.Key%
+- assert %below% equals "AssertionFailed"
+- call Above, on error set %above% = %!error.Key%
+- assert %above% equals "AssertionFailed"
+
+Below
+- assert %score% is at least 1
+
+Above
+- assert %score% is at most -1

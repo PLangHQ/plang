@@ -5,4 +5,4 @@
 / today the llm settings class is a kind under a shared `setting` family (decision 48),
 / so `%!llm.setting!type.name%` reads `"setting"`, not `"app.module.llm.setting"`.
 SettingClassIsAType
-- assert.equals(Expected="app.module.llm.setting", Actual=%!llm.setting!type.name%, Message="llm settings class is a type named by its namespace")
+- assert.compare(Left=%!llm.setting!type.name%, Operator="==", Right="app.module.llm.setting", Message="llm settings class is a type named by its namespace")

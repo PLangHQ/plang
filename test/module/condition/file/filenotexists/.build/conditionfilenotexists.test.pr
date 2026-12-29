@@ -6,7 +6,8 @@
       "index": 0,
       "text": "if missing_file_abc123.txt exists, call WhenExists, else call WhenMissing",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -50,7 +51,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenExists\")",
               "line": {
-                "number": 3
+                "number": 3,
+                "indent": 0
               },
               "code": [
                 {
@@ -79,7 +81,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenMissing\")",
               "line": {
-                "number": 3
+                "number": 3,
+                "indent": 0
               },
               "code": [
                 {
@@ -99,28 +102,28 @@
             }
           ]
         }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 0 uses condition.if, which the decider was not sure of (0.77)"
+        }
       ]
     },
     {
       "index": 1,
       "text": "assert %result% equals \"missing\", \"GoalIfFalse should run when file doesn't exist\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "missing"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -138,6 +141,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "missing"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -149,9 +167,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/file/filenotexists/ConditionFileNotExists.test.goal",
-  "prPath": "/module/condition/file/filenotexists/.build/conditionfilenotexists.test.pr",
+  "file": "ConditionFileNotExists.test.goal",
   "hash": "2b01ea90cf1660bb2a0aea2e7d9f790cadf2fe10d7fe9c4a5536a0c1db853b32"
 }

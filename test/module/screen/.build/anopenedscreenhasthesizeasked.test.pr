@@ -1,0 +1,243 @@
+{
+  "name": "AnOpenedScreenHasTheSizeAsked",
+  "comment": "on Linux a screen with no frames output is a view: it keeps its picture in memory, no window",
+  "step": [
+    {
+      "index": 0,
+      "text": "open screen 'Test', size 16x8, write to %screen%",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "screen",
+          "name": "open",
+          "property": [
+            {
+              "name": "Title",
+              "type": {
+                "name": "text"
+              },
+              "value": "Test"
+            },
+            {
+              "name": "Width",
+              "type": {
+                "name": "number"
+              },
+              "value": 16
+            },
+            {
+              "name": "Height",
+              "type": {
+                "name": "number"
+              },
+              "value": 8
+            }
+          ],
+          "default": [
+            {
+              "name": "tooutput",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%screen%",
+              "variable": [
+                {
+                  "text": "%screen%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %screen.width% equals 16",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%screen.width%",
+              "variable": [
+                {
+                  "text": "%screen.width%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    },
+                    {
+                      "property": "width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %screen.height% equals 8",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%screen.height%",
+              "variable": [
+                {
+                  "text": "%screen.height%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    },
+                    {
+                      "property": "height"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "close screen %screen%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "screen",
+          "name": "close",
+          "property": [
+            {
+              "name": "Screen",
+              "type": {
+                "name": "screen",
+                "template": "plang"
+              },
+              "value": "%screen%",
+              "variable": [
+                {
+                  "text": "%screen%",
+                  "code": [
+                    {
+                      "variable": "screen"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "AnOpenedScreenHasTheSizeAsked.test.goal",
+  "hash": "a05d6f56bc5fa1d34b1b0d37cf2f5f20239687e43469e4cb9a953dddc8840c29"
+}

@@ -94,8 +94,8 @@ public class SensitiveBuiltTextTests : SensitiveFixture
     // what only shows is no use of the secret: a thrown or asserted message prints the built text piece by piece
     [Test]
     [Arguments("error.throw(Message=\"bad code %password%\")", "bad code ****")]
-    [Arguments("assert.equals(Expected=1, Actual=2, Message=\"bad code %password%\")", "bad code ****")]
-    [Arguments("assert.equals(Expected=1, Actual=2, Message=\"for %name%\")", "for Jón")]
+    [Arguments("assert.compare(Left=2, Operator=\"==\", Right=1, Message=\"bad code %password%\")", "bad code ****")]
+    [Arguments("assert.compare(Left=2, Operator=\"==\", Right=1, Message=\"for %name%\")", "for Jón")]
     public async Task AMessageThatOnlyShows_PrintsPieceByPiece(string step, string message)
     {
         await Ctx.Variable.Set("name", "Jón");

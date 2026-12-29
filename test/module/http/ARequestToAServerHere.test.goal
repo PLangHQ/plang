@@ -1,0 +1,9 @@
+/ server.py beside this goal takes a free port, says which, answers one request and ends
+ARequestToAServerHere
+- run terminal './server.py', keep running, on output call Ask, write to %server%
+- wait for %server%, write to %exitCode%
+- assert %exitCode% equals 0
+- assert %answer% equals "hello from this machine"
+
+Ask
+- get http://127.0.0.1:%!data%/hello, write to %answer%

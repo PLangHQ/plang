@@ -4,7 +4,7 @@ namespace PLang.Tests.App.Modules.builder;
 
 /// <summary>
 /// What the build refuses in an answer, by its code alone: <c>%!data%</c> first in a block when the step doesn't name it,
-/// an assert of a value written in the step. An on error's key is taken as the writer gives it. A refused answer is
+/// a compare with no variable. An on error's key is taken as the writer gives it. A refused answer is
 /// asked again: here the writer's second answer is right, and is what is saved.
 /// </summary>
 public class DataBuildTests : RefusedAnswerBuildTests
@@ -99,31 +99,28 @@ public class DataBuildTests : RefusedAnswerBuildTests
         await Assert.That(Steps()!.ToJsonString()).Contains("\"%!data%\"");
     }
 
-    // ── an assert of a written value ──
+    // ── an assert with no variable ──
 
+    // the first answer lost the step's variable, so it asks only of written values; the second names it
     [Test]
-    [Arguments("assert true is true", "assert.isTrue(Value=true)", "true")]
-    [Arguments("assert false is false", "assert.isFalse(Value=false)", "false")]
-    [Arguments("assert null is null", "assert.isNull(Value=null)", "null")]
-    [Arguments("assert \"a\" is not null", "assert.isNotNull(Value=\"a\")", "\"a\"")]
-    public async Task AnAssertOfAValueWrittenInTheStep_IsRefused(string step, string wrong, string value)
+    [Arguments("assert %x% is true", "Left=true", "Left=%x%")]
+    [Arguments("assert %x% is null", "Left=null, Operator=\"isempty\"", "Left=%x%, Operator=\"isempty\"")]
+    [Arguments("assert %x% equals \"a\"", "Left=\"a\", Operator=\"==\", Right=\"a\"", "Left=%x%, Operator=\"==\", Right=\"a\"")]
+    [Arguments("assert %x% is above 5", "Left=10, Operator=\">\", Right=5", "Left=%x%, Operator=\">\", Right=5")]
+    public async Task ACompareWithNoVariable_IsRefused_AndTheNextAnswerIsSaved(string step, string wrong, string right)
     {
-        // the second answer says the same by a comparison, which is taken
-        var right = $"assert.equals(Expected={value}, Actual={value})";
-
-        await Assert.That(await Taken(step, "[0] " + wrong, "[0] " + right)).IsFalse();
-        // refused for the written value: a pick that chooses equals would refuse the first answer too
-        await Assert.That(_requests[1]).Contains("written in the step");
-        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).Contains("equals");
+        await Assert.That(await Taken(step, $"[0] assert.compare({wrong})", $"[0] assert.compare({right})")).IsFalse();
+        // refused as unvarying, not for something else in the answer
+        await Assert.That(_requests[1]).Contains("asks only of values written in the step");
+        await Assert.That(Steps()![0]!["code"]!.ToJsonString()).Contains("%x%");
     }
 
     [Test]
-    [Arguments("assert %x% is true", "[0] assert.isTrue(Value=%x%)")]
-    [Arguments("assert %x% is false", "[0] assert.isFalse(Value=%x%)")]
-    [Arguments("assert %x% is null", "[0] assert.isNull(Value=%x%)")]
-    [Arguments("assert %x% is not null", "[0] assert.isNotNull(Value=%x%)")]
-    [Arguments("assert \"a\" equals \"a\"", "[0] assert.equals(Expected=\"a\", Actual=\"a\")")]
-    public async Task AnAssertOfAVariable_AndEqualsOfAWrittenValue_AreTaken(string step, string answer)
+    [Arguments("assert %x% is true", "[0] assert.compare(Left=%x%)")]
+    [Arguments("assert %x% is null", "[0] assert.compare(Left=%x%, Operator=\"isempty\")")]
+    [Arguments("assert %x% equals \"a\"", "[0] assert.compare(Left=%x%, Operator=\"==\", Right=\"a\")")]
+    [Arguments("assert \"a\" is in %x%", "[0] assert.compare(Left=\"a\", Operator=\"in\", Right=%x%)")]
+    public async Task ACompareWithAVariable_IsTaken(string step, string answer)
         => await Assert.That(await Taken(step, answer, answer)).IsTrue();
 
     // ── a calculation nobody uses ──

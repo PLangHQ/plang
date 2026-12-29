@@ -4,24 +4,18 @@
   "step": [
     {
       "index": 0,
-      "text": "assert.equals(Expected=\"goal\", Actual=%!app.goal.type.name%, Message=\"the running goal is of type goal\")",
+      "text": "assert.compare(Left=%!app.goal.type.name%, Operator=\"==\", Right=\"goal\", Message=\"the running goal is of type goal\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "goal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -48,6 +42,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "goal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -62,7 +71,8 @@
       "index": 1,
       "text": "set %g% = %!app.goal[\"GoalIsOfTypeGoal\"]%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -129,7 +139,8 @@
       "index": 2,
       "text": "set %shown% = \"type: %g!type%\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -189,24 +200,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"type: goal\", Actual=%shown%, Message=\"a goal's type, written, is goal\")",
+      "text": "assert.compare(Left=%shown%, Operator=\"==\", Right=\"type: goal\", Message=\"a goal's type, written, is goal\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "type: goal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -224,6 +229,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "type: goal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -235,8 +255,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "GoalIsOfTypeGoal.test.goal",
-  "hash": "7724796cde86e3e5bd5bb156e840afae8ef00146adfb04128bfe5fe5c81a0d36"
+  "hash": "45ff5101b2d74973c06fa01cb9199cfe7960e555975beba671767f4b3c4ab4bd"
 }

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read list.json, write to %l%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -86,24 +87,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=1, Actual=%l[0]%, Message=\"the first read goes through the json type\")",
+      "text": "assert.compare(Left=%l[0]%, Operator=\"==\", Right=1, Message=\"the first read goes through the json type\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -126,6 +121,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -140,7 +150,8 @@
       "index": 2,
       "text": "condition.if(Left=%l%, Operator=\"is\", Right=\"list\") { variable.set(Name=%isList%, Value=true) }",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -186,7 +197,8 @@
               "index": 0,
               "text": "variable.set(Name=%isList%, Value=true)",
               "line": {
-                "number": 7
+                "number": 7,
+                "indent": 0
               },
               "code": [
                 {
@@ -236,24 +248,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=true, Actual=%isList%, Message=\"after the read, %l% is a plang list\")",
+      "text": "assert.compare(Left=%isList%, Operator=\"==\", Right=true, Message=\"after the read, %l% is a plang list\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -269,6 +275,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -293,9 +314,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/plan/kind-is-type/app/type/json/ArrayIsAList.test.goal",
-  "prPath": "/plan/kind-is-type/app/type/json/.build/arrayisalist.test.pr",
-  "hash": "3de3dd7d36993bec015bb1772d5174fbb85761b07bec400d26a51fd0c65481b1"
+  "file": "ArrayIsAList.test.goal",
+  "hash": "fd0a7762ae4a2f92c5f549448eae475eb9b3f5525ee3a7d7c091ffae2601c3c0"
 }

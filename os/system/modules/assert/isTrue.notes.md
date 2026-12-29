@@ -1,1 +1,0 @@
-`isTrue` asserts that the value IS the boolean true — ONLY for an actual boolean, or for the answer of asking first whether a file or folder is there (file.exists, then isTrue on %!data%). It is not a catch-all for "the check passes": `assert %name% is not empty` is `notEquals` with `Expected` empty, not `isTrue`.

@@ -10,11 +10,11 @@ public class SensitiveAsideTests : SensitiveFixture
     public async Task AFailedAssert_WhoseMessageCantBeWritten_SaysWhy()
     {
         var result = await Run("variable.set(Name=%user%, Value={\"name\": \"Jón\"})",
-            "assert.isTrue(Value=false, Message=\"%user.nme% is out\")");
+            "assert.compare(Left=false, Message=\"%user.nme% is out\")");
 
         await Assert.That(result.Success).IsFalse();
         await Assert.That(result.Error!.Key).IsEqualTo("AssertionFailed");
-        await Assert.That(result.Error.Message).StartsWith("Expected truthy value");
+        await Assert.That(result.Error.Message).StartsWith("Expected: true, Actual: false");
         await Assert.That(result.Error.list.Single().Key).IsEqualTo("VariableNotFound");
         await Assert.That(result.Error.list.Single().Message).Contains("nme");
     }
@@ -24,7 +24,7 @@ public class SensitiveAsideTests : SensitiveFixture
     {
         await Ctx.Variable.Set("name", "Jón");
 
-        var result = await Run("assert.isTrue(Value=false, Message=\"%name% is out\")");
+        var result = await Run("assert.compare(Left=false, Message=\"%name% is out\")");
 
         await Assert.That(result.Error!.Message).StartsWith("Jón is out");
         await Assert.That(result.Error.list.Count).IsEqualTo(0);

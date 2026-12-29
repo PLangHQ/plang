@@ -52,9 +52,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public override System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
         => System.Threading.Tasks.Task.FromResult(!string.IsNullOrEmpty(Source));
 
+    /// <summary>Code with no characters is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(Source.Length == 0);
+
     public override string ToString() => Source;
 
-    /// <summary>The code renders itself as its source text — uniform across formats.</summary>
     /// <summary>Code writes its own form — its source — in every view.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {

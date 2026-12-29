@@ -15,6 +15,13 @@
           "name": "set",
           "property": [
             {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "{\"port\":8080}"
+            },
+            {
               "name": "Name",
               "type": {
                 "name": "variable"
@@ -30,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "{\"port\":8080}"
             }
           ],
           "default": [
@@ -64,23 +64,6 @@
           "name": "set",
           "property": [
             {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%p%",
-              "variable": [
-                {
-                  "text": "%p%",
-                  "code": [
-                    {
-                      "variable": "p"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -96,6 +79,23 @@
                     },
                     {
                       "property": "port"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%p%",
+              "variable": [
+                {
+                  "text": "%p%",
+                  "code": [
+                    {
+                      "variable": "p"
                     }
                   ]
                 }
@@ -194,10 +194,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -213,6 +213,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }

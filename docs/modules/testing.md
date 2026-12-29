@@ -193,8 +193,8 @@ Every action handler fire is observed via an `AfterAction` event. The report ren
 
 ```
 Module.action coverage:
-  [x] assert.equals
-  [ ] assert.greaterThan
+  [x] assert.compare
+  [ ] file.copy
   [x] file.read
   [ ] http.download
   ...

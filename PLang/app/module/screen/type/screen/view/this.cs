@@ -96,9 +96,13 @@ public sealed class @this : screen.@this
     }
 
     internal override async Task<global::app.data.@this> Draw(global::app.data.@this frame, global::app.actor.context.@this context)
-        => frame.Peek()?.RawBytes is { } bytes && Show(bytes, await Max(context))
+    {
+        var value = await frame.Value();
+        if (!frame.Success) return frame;
+        return value?.RawBytes is { } bytes && Show(bytes, await Max(context))
             ? context.Ok()
             : context.Error(new global::app.error.ActionError("A view shows what PlangOS's screen sends, nothing else.", "BadFrame", 400));
+    }
 
     internal override Task<global::app.data.@this> Send(global::app.data.@this line, global::app.actor.context.@this context)
         => Task.FromResult(context.Error(new global::app.error.ActionError("A view shows frames; its input comes from this app's input (screen.listen).", "NotSupported", 400)));

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "variable.set(Name=%users%, Value=[{name: \"a\", age: 25}, {name: \"b\", age: 18}, {name: \"c\", age: 40}])",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "variable.set(Name=%min%, Value=30)",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -102,7 +104,8 @@
       "index": 2,
       "text": "list.query(List=%users%, Query={where: {field: \"age\", op: \">\", value: %min%}}); variable.set(Name=%kept%, Value=%!data%)",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -211,24 +214,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=1, Actual=%kept.Count%, Message=\"only the one over %min%\")",
+      "text": "assert.compare(Left=%kept.Count%, Operator=\"==\", Right=1, Message=\"only the one over %min%\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -247,6 +244,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Message",
@@ -272,24 +284,18 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"c\", Actual=%kept[0].name%)",
+      "text": "assert.compare(Left=%kept[0].name%, Operator=\"==\", Right=\"c\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "c"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -313,15 +319,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "c"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/WhereVariable.test.goal",
-  "prPath": "/module/list/query/.build/wherevariable.test.pr",
-  "hash": "64f390fb4796b5536eaf741ace1fe02166e0d8b02b3afb3dfb96c911fc879020"
+  "file": "WhereVariable.test.goal",
+  "hash": "40ddabf21b0a3f0ef2bd56ebd09dae7edeb60bd014a66b76013c780ec47db4b6"
 }

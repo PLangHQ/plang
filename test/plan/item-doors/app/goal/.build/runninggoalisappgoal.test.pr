@@ -4,24 +4,18 @@
   "step": [
     {
       "index": 0,
-      "text": "assert.equals(Expected=\"RunningGoalIsAppGoal\", Actual=%!app.goal.name%, Message=\"a dot reads the running goal\")",
+      "text": "assert.compare(Left=%!app.goal.name%, Operator=\"==\", Right=\"RunningGoalIsAppGoal\", Message=\"a dot reads the running goal\")",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "RunningGoalIsAppGoal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -45,6 +39,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "RunningGoalIsAppGoal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -59,7 +68,8 @@
       "index": 1,
       "text": "set %running% = %!app.goal%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -119,24 +129,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"RunningGoalIsAppGoal\", Actual=%running.name%, Message=\"alone it is the running goal\")",
+      "text": "assert.compare(Left=%running.name%, Operator=\"==\", Right=\"RunningGoalIsAppGoal\", Message=\"alone it is the running goal\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "RunningGoalIsAppGoal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -157,6 +161,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "RunningGoalIsAppGoal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -168,8 +187,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "RunningGoalIsAppGoal.test.goal",
-  "hash": "2fdf5cba4c2277b55a7b3ece0a06c9a28c759edc593091b820763c560635a4b5"
+  "hash": "d20fcadb773abb1b7e95f97eac212dd6a3c398bf4317cfd58a529c2cfd755004"
 }

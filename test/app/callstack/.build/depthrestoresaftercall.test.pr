@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %before% = %!call.Current.Depth%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -71,7 +72,8 @@
       "index": 1,
       "text": "call Inner",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -93,7 +95,8 @@
       "index": 2,
       "text": "set %after% = %!call.Current.Depth%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -158,33 +161,16 @@
       "index": 3,
       "text": "assert %after% equals %before%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%before%",
-              "variable": [
-                {
-                  "text": "%before%",
-                  "code": [
-                    {
-                      "variable": "before"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -200,15 +186,39 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%before%",
+              "variable": [
+                {
+                  "text": "%before%",
+                  "code": [
+                    {
+                      "variable": "before"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/callstack/DepthRestoresAfterCall.test.goal",
-  "prPath": "/app/callstack/.build/depthrestoresaftercall.test.pr",
+  "file": "DepthRestoresAfterCall.test.goal",
   "hash": "c491f6072efa0facbd71d4ec633f90390ad5f1d0fdbf30a38fa55b4dd94fc4f5"
 }

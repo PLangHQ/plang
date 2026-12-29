@@ -153,7 +153,8 @@ public class SensitivePropertyFilterTests
     {
         var actual = new LeakySecretRecord("alice", "topsecret-PLAINTEXT-777");
         var ctx = _app.actor.list.User.Context;
-        var failed = await new global::app.goal.step.action.composed.@this(new global::app.module.assert.Equals(ctx) { Expected = ctx.Ok("nope"), Actual = ctx.Ok(actual) }, ctx).Start(ctx);
+        await ctx.Variable.Set(new Data("actual", actual, context: ctx));
+        var failed = await (await ctx.Action("assert.compare(Left=%actual%, Operator=\"isempty\")")).Start(ctx);
         var error = failed.Error!;
 
         await Assert.That(error.Message).DoesNotContain("topsecret-PLAINTEXT-777");

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "throw error \"boom\", on error set %content% = \"from-recovery\", order RetryFirst, retry 1",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -122,22 +123,16 @@
       "index": 1,
       "text": "assert %content% equals \"from-recovery\", \"recovery's variable.set must have executed after retry exhausted\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "from-recovery"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -155,6 +150,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "from-recovery"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -169,15 +179,16 @@
       "index": 2,
       "text": "assert %!error% is null, \"Handled flag must be set in the RetryFirst path too — symmetric with GoalFirst\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -195,6 +206,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -206,9 +225,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/RetryFirstReturnsRecoveryValue.test.goal",
-  "prPath": "/module/on/error/.build/retryfirstreturnsrecoveryvalue.test.pr",
+  "file": "RetryFirstReturnsRecoveryValue.test.goal",
   "hash": "a43853bc9335de3c21aeff32a08186f8157982ce14ad3b6fecca2be43edcfb0e"
 }

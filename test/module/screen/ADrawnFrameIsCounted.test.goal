@@ -1,0 +1,15 @@
+/ frame.bin is one red 2x2 frame as PlangOS sends it; a screen puts its frames on its own thread
+ADrawnFrameIsCounted
+- open screen 'Test', size 16x8, write to %screen%
+- read frame.bin, write to %frame%
+- draw %frame% on %screen%
+- call Drawn
+- assert %screen.frames% equals 1
+- close screen %screen%
+
+Drawn
+- if %screen.frames% equals 0, call NotYet
+
+NotYet
+- wait for 10 ms
+- call Drawn
