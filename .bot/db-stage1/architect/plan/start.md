@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status: a draft, 2026-12-28. The tests of all four stages are in, and what Ingi still has to say is under Open.** Ingi has said: DB before the web server, on planghost, the concept from v0.1 and none of its code, SQL checked at build in an in-memory SQLite, setup files, columns can be asked for, other databases can be used, each database's provider checks its own SQL, and a step can name its data source (a database for each user is the pattern plang recommends, not a requirement). What is marked "the architect's" below hasn't been gone through with him.
+**Status, 2026-12-29: stage 1 is gone through with Ingi and goes to security.** It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
@@ -22,7 +22,7 @@ Start
 - get columns in users, write to %columns%
 ```
 
-And a database for each user, with a setup file of its own:
+And a database for each user, with a setup file of its own, `/setup/SetupUser.goal`:
 
 ```plang
 SetupUser
@@ -44,11 +44,12 @@ AddOrder
 | `write out %user.nmae%` | the build stops: a row of `users` has no `nmae` (stage 2) |
 | `%name%` holds `'; drop table users` | it's a name like any other: a value never becomes SQL |
 | a row that isn't there, `return 1` | `%user%` is empty |
-| a new step at the end of `Setup` | runs once, at the next start |
+| a new step in `Setup`, at the end or between others | runs once, at the next start |
 | `users` has an `id`, though Setup never says so | every table has one, and plang makes each row's id |
 | the first step that writes to `users/5` | the database is made, and `SetupUser` runs on it |
-| a `select` from `users/9`, which nobody has written to | finds nothing, and makes nothing |
-| a new step at the end of `SetupUser` | runs once on each user's database, when it's next used |
+| a `select` from `users/9`, which nobody has written to | finds nothing, and makes nothing; `select count(*)` gives 0 |
+| a new step in `SetupUser`, at the end or between others | runs once on each user's database, when it's next used, by a `select` too |
+| a setup file in `/setup/` that doesn't begin with `create data source` | the build stops |
 | `%user.id%` is empty, or holds `../7` | the step stops: never a database shared by everybody, or somebody else's |
 | `select * from orders`, and only the users' databases have `orders` | the build stops and names the data source that has it |
 
@@ -63,15 +64,19 @@ AddOrder
 | `db.update`, `db.delete` | how many rows | Ingi |
 | `db.query` | rows, from any other SQL that only reads (`explain`, `pragma table_info`) | Ingi |
 | `db.execute` | how many rows, from any other SQL that changes something | Ingi |
-| `db.create`, `db.alter`, `db.drop` | nothing | Ingi, 2026-12-28: "create, alter, and drop is the right actions" |
+| `db.create`, `db.alter`, `db.drop` | nothing | Ingi, 2026-12-28: "create, alter, and drop is the right actions"; again 2026-12-29 |
+| `db.upsert` | the row's id | Ingi |
+| `db.source` | nothing: `create data source …` | Ingi, 2026-12-29: "db.source it is" |
+| `db.set` | nothing: `set data source …` | Ingi, 2026-12-29: "db.set is fine" |
 
 - `create`, `alter` and `drop` are SQL's own words, and each takes whatever SQL lets it: a table, an index, a view, a column, a foreign key. So there's no action for each thing that can be made, and a new one needs no new action. The rule that only a setup file changes the structure is then about three actions.
-- **An action holds what it says.** SQL that deletes, under `db.select`, is refused, and so is SQL that creates something under `db.execute`. The provider says what a statement does, never a look at its text. For SQLite that's to be tried first: SQLite itself can say whether a statement only reads, and what it's about to do (its authorizer), and whether we reach that from C# isn't checked yet.
+- **An action holds what it says.** SQL that deletes, under `db.select`, is refused, and so is SQL that creates something under `db.execute`. The provider says what a statement does, never a look at its text. SQLite says it itself, before a statement runs (its authorizer; security has tried it). The library plang ships has the calls (`sqlite3_set_authorizer`, `sqlite3_stmt_readonly`, `sqlite3_interrupt`, seen by name in SQLitePCLRaw 2.1.13 and its native library), and nobody has run them from C#. **That is the coder's first task,** before anything stands on it.
 - SQLite can't add a foreign key to a table that is there; the table has to be made again and its rows moved. What the llm is told about that is SQLite's provider's to say.
 - **The step says what is meant, and the llm writes the SQL** (Ingi, 2026-12-28: "the builder should fix the SQL from the user ... which is not a valid SQL statement, but the intent is there"). It sees the tables and columns, so `user` becomes `users` and `larger than` becomes `>`. It never makes up a column: one that nothing in the table fits stops the build. The build shows the SQL it wrote, so a wrong guess is seen. It's taught and measured, in English and Icelandic, and no code looks for a word in the step.
 
 - **`Sql` holds no variable.** Each `%variable%` is a named parameter beside it, and goes to the database as a value. A variable in `Sql` is refused by the step's check. A list in `in (%ids%)` is a parameter for each.
-- **Each database is one class,** a `[Code]` provider under `module/db/code/`, as `http` and `archive` have. It answers for itself: open, run, which tables and columns, and whether a piece of SQL is right. The actions never ask which database it is.
+- **Each database is one class** under `module/db/code/`. It answers for itself: open, run, which tables and columns, and whether a piece of SQL is right. The actions never ask which database it is.
+- **The data source holds its database** (the architect's). A `[Code]` slot on the action, as `http` and `archive` have, gives the whole app its one default provider (`app.Code.Get<T>()`, `PLang.Generators/Emission/Property/Code/this.cs`), and one app may have both SQL Server and SQLite. So an action goes to its data source and hands itself on, and the data source hands it to its database, which it finds by its kind's name in the same registry at its first use.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
 - **The file:** no step can read `.data` as a file. Opened as plang's own store is (`store/sqlite/this.cs`): through the gate, a pool of its own, the folder its owner's alone. A user is deleted by deleting one folder. What two apps on one folder share is settled with the web server.
 - **In a test** it's in memory and empty, and the app's Setup has run on it. A test never touches the real file.
@@ -87,11 +92,14 @@ AddOrder
 
 **Data sources** (Ingi, 2026-12-28: "it needs to be able to find that data source"):
 
-- **`Setup.goal` is the data source `data`, with nothing said, and `data` is the default** (Ingi, 2026-12-28). A simple app never names one.
-- **Which one a step uses:** the one it names; else the one set above it; else `data`. In v0.1 a step that named none got whichever the builder had decided, which its own docs warn about.
+- **`Setup.goal` is the data source `data`, with nothing said, and `data` is the default** (Ingi, 2026-12-28). A simple app never names one. It lies at `/Setup.goal` or `/setup/Setup.goal` (Ingi, 2026-12-29); when both are there the build stops (the architect's).
+- **`create data source` says what a data source is, `set data source` picks one** (Ingi, 2026-12-29: "Setting the data source. Creating is another thing"). What it is: its name as written, its path when one is given, its kind and its setup file. The kind is said there and nowhere else (`create data source shop, sqlserver`), and SQLite is the default, as in v0.1 (the architect's, told to Ingi).
+- **The app's data sources are kept in the system database,** the app's own store (`.data/setting/data.sqlite`), a row for each (Ingi, 2026-12-29: "We need to have a list of data sources somewhere stored in systemdb"). A row is the data source itself, written by its own tags. The step writes it at the app's start, when it's new or says something else than the row does.
+- **Which one a step uses:** the one it names; else the one set above it; else `data`. In v0.1 a step that named none got whichever the builder had decided, which its own docs warn about. What was set lies on the goal's frame, and a step looks outward through the frames for as long as they are of its own file (the architect's). A goal that two goals of its file call, each with its own data source, has the caller's when it runs, and the build checks its SQL against both.
 - **`set data source …` holds for the rest of its goal** (Ingi: "maybe at the top we would say set the data source … and then after that it just uses that one"), and for the goals of the same file that it calls. A goal in another file has its own, or `data` (the architect's, told to Ingi 2026-12-28): the build checks each file by itself, so it has to see in the file where the SQL goes.
 - **Where it lies** (Ingi): its name is its folder under `.data/.db/`, so `users/%user.id%` is `.data/.db/users/5/`. A path can be given instead, and goes through the permission gate as any path does: `create data source archive, path /archive/old.sqlite`.
-- Any other data source is made in a setup file of its own, by the file's first step. Setup looks only for `/Setup.goal` and `/Setup/Setup.goal` today (`goal/setup/this.cs`), so it has to find these too. Its name can hold variables: `users/%user.id%`. The step finds it by the parts that are written: `users/%id%` in a step is the `users/%user.id%` of the setup file.
+- **Any other data source has a setup file of its own in `/setup/`, and `create data source` is its first step, and there only** (Ingi, 2026-12-29). v0.1 reads it from the first step but never says so when it's missing; here the build stops, on a file without it, on a second one in a file, and on one anywhere else, and says where to move it. That is what plang calls a setup goal already (`goal.IsSetup`). Setup looks only for `/Setup.goal` and `/Setup/Setup.goal` today (`goal/setup/this.cs`), so it lists that one folder instead, never every `.pr`.
+- Its name can hold variables: `users/%user.id%`. A step finds it by the parts that are written: `users/%id%` in a step is the `users/%user.id%` of the setup file. Two setup files whose names have the same written parts stop the build.
 - **A variable in the name is one name** (security, 2026-12-28; otherwise two users end up in one database):
   - It's a text, a whole number or a guid. Empty, a secret, a yes/no, a date, a list or a dict stops the step. A secret would give every user the folder `****`.
   - `aB` and `Ab` are two users, also where the file system says they're one. A small letter, a digit, `_` and `-` stand as they are in the folder's name, and anything else is written as `~` and its code. So `5` is still `users/5`, and a `/` or a `..` reaches nothing.
@@ -100,21 +108,27 @@ AddOrder
   - This is SQLite's, whose database is a file. Another database is a provider of its own and names things as it likes (Ingi, 2026-12-28: "that's a different code provider, so he can do what he likes").
   - `main` and `temp` are SQLite's own words, so no data source has them.
   - A link in place of a user's folder is refused. The file is opened through the gate, and looked at again right before SQLite opens it, as plang's store does.
-- **Reading makes nothing.** A `select` from a database that isn't there reads one in memory with the setup file's tables and no rows, as plang's own store does (`blank` in `store/sqlite/this.cs`). The first write makes it. Otherwise somebody who tries a thousand ids leaves a thousand databases. Each read looks for the file anew, so the first write is seen by the next read; and the one in memory is that read's own, never shared by two names (security). A program that writes for whatever id it's sent still makes one for each: that check is the program's, and the docs say so.
+- **A live database is always a file on disk. Reading makes none; the first write does** (Ingi, 2026-12-29: "let's go with the one in memory"). A `select` from one that isn't there runs on an empty one in memory, made for that `select` by the setup file's steps and thrown away after, so it finds only what the setup file itself puts in. An empty list would be wrong for `count(*)`, `sum` and `exists`, which always give a row. Making the file would leave one for every visitor who only looks. It costs some 0.3 ms with 10 tables and 5 indexes, against 4 ms and 64 KB for a file (measured in Python on planghost, not through plang). Each read looks for the file anew, so the first write is seen by the next read; and the one in memory is that read's own, never shared by two names (security): a setup step can put the user's id in a row. A program that writes for whatever id it's sent still makes one for each: that check is the program's, and the docs say so.
 - A database is opened by the first step that needs it. Thousands of users mean thousands of files, so one that nobody uses is closed again. What an open one costs is measured.
 - Which kind of database it is and its connection belong to the data source, so one app can have its main one in SQL Server and its users' in SQLite.
 
-**Setup** exists: `goal/setup/this.cs` runs each step of `Setup.goal` once, and remembers it by its text.
+**Setup is written, and nothing starts it.** `goal/setup/this.cs` has the class, and only tests call its `Start`, `IsExecuted`, `Record` and `IsTolerableError`. Run on c8e643a0e: an app with a built `Setup.goal` and `Start.goal` runs `Start` alone, and `plang Setup` is refused. So it's built here:
 
+- **The app's start runs Setup before its goal** (`Launch` in `app/this.cs`). A setup file whose name has no variable runs whole, so its database is made there and a mistake shows at start. In one whose name has a variable only `create data source` runs then. A build doesn't run Setup, and neither does a sub app on its maker's folder, whose maker has (the architect's).
+- **The rest of `SetupUser` runs when a step uses `users/5`** (Ingi, 2026-12-29): the first write makes the database and runs it all. When the database is there, whatever in the file hasn't run on it runs first, before a `select` too, which would otherwise stop on a missing column.
+- **Each database remembers its own setup steps, each by the hash of its text, and when it ran** (Ingi, 2026-12-29: "we should know each setup step, what has run"). What a step did and that it ran are saved together, or neither is. Where a step stands in the file doesn't matter, so a step can be added between others (Ingi: "which has been a problem before"). On a database that is there it runs after those that have run; on a new one, in its place. v0.1 kept one hash for the file and ran all of it again, so an `insert` in it gave a second row.
+- **A step whose text is changed is a new step, and runs.** Two steps with the same text are told apart by which of them it is: a column added, dropped and added again is three steps (told to Ingi).
+- **A setup file whose name has a variable holds only db steps, and reads only the variables in its name** (the architect's). It runs in the middle of whatever step first uses the database, so it can't hang on what that step's goal has set. They get their value from the name that is used: with `set data source users/%customer.id%`, the `%user.id%` in `SetupUser` is the customer's, never the one who is signed in. The build stops on anything else.
+- These go, since the database says it now: the `setup` table in the app's store, `IsExecuted`, `Record`, `IsTolerableError`, and `context.Setup`, which nobody reads. None is in the surface golden.
 - A table is made and changed only in Setup. Elsewhere the build refuses it, as v0.1 does.
-- What a step did and that it ran are written together, or neither is. Today they're two writes. So each database keeps for itself which setup steps have run on it, and a new one runs when that database is next opened. v0.1 ran a user's whole setup file again after each change; here only the new steps run.
-- **A table or a column that is there already is a warning, never an error** (Ingi, 2026-12-28: "it should just note that it's a warning, basically"). The step counts as run, and Setup goes on. When the table that is there lacks a column the step names, the warning names that column, since nothing else would tell. Today `IsTolerableError` looks for "already exists" in the error's text. The provider answers instead whether it's there; SQLite gives no error code of its own for it, so its provider looks at the tables it has.
-- v0.1's warning when a step that has run is changed, moved or removed comes along. A change is always a new step at the end.
+- **A table or a column that is there already is a warning, never an error** (Ingi, 2026-12-28: "it should just note that it's a warning, basically"). The step counts as run, and Setup goes on. When the table that is there lacks a column the step names, the warning names that column, since nothing else would tell. The provider answers whether it's there, never the error's text; SQLite gives no error code of its own for it, so its provider looks at the tables it has.
+- v0.1's warning when a step that has been built is changed or removed comes along. A moved one is no change.
 
 **The build's check:**
 
 - **The provider checks its own SQL** (Ingi, 2026-12-28: "Each database needs to know how to validate the SQL statement"). The build only asks it. What follows is SQLite's way.
-- The first db step that is checked opens a database in memory, one for each data source, and runs the SQL of its setup file's db steps on it, nothing else of Setup. The rest of the build uses the same ones.
+- **The build makes the data sources itself, in memory, as v0.1's does** (Ingi, 2026-12-29: "it will run the create of those tables, and that's all SQLite in memory"). `create data source` gives one, and each create, alter and drop is run on it as it's built, so the tables are checked and every later step's SQL is checked against them. That is the build's list; it doesn't read or write the app's.
+- A setup file that hasn't changed isn't built again, so its saved SQL is run in memory when a step first needs it. Only the db steps of a setup file are run there, nothing else of it.
 - Each step's SQL is prepared there, not run. What the database says goes back to the llm with the columns of the tables it named, and it answers again.
 - **Better than answering again is knowing first:** the writer is shown the app's tables and columns when a db action is listed for the goal, as it's shown the app's `*.schema.json` files today (`BuildGoal/Properties.goal`).
 - A Setup that isn't built yet is said as that, not as bad SQL.
@@ -199,7 +213,7 @@ MoveOrder
 
 - **The history of every change:** not here. Ingi, 2026-12-28: "I think we will implement this differently in ... runtime 2. So let's wait with that."
 - A column of the type secret, so what it holds stays hidden when it's read back.
-- SQLite extensions, running all of Setup again while an app is being made, and a list of the data sources there are.
+- SQLite extensions, running all of Setup again while an app is being made, and a step that shows the app's data sources.
 - **Exact amounts in SQLite** (a note only; Ingi, 2026-12-28: "it's not a concern now"). SQLite has no exact decimal of its own: a number with a point is kept as a double. Its own decimal functions aren't in the usual build (sqlite.org/floatingpoint.html). Other databases have the type.
 
 ## Tests, stage 1
@@ -224,6 +238,10 @@ MoveOrder
 | 14 | `set data source …` at the top, then two steps, then one that names `data` | the first two in the user's, the last in `data`; a goal of the same file has the user's, one of another file `data` |
 | 15 | `query` and `execute` with other SQL (`pragma table_info(users)`; `insert … select`) | the rows; the number of rows |
 | 16 | Setup with a table and a column that are there already | goes on, and a warning for each |
+| 16a | an app with a `Setup.goal`, started twice | its steps have run before `Start` the first time, and none of them runs the second |
+| 16b | `select count(*)` and `select *` for a user nobody has written for | 0; no rows; and no file |
+| 16c | a step added between two others in `SetupUser`, with an `insert` among the old ones; then a `select` for a user who has a database | the new one alone has run, and the inserted row is there once |
+| 16d | a goal called by two goals of its file, each with a data source of its own | each time the caller's |
 
 **C#:**
 
@@ -237,10 +255,15 @@ MoveOrder
 | 21b | `create data source Shop`; a path with a capital letter; `Old.sqlite` there and no `old.sqlite` | `shop`; lower case; stops, says to rename it, and nothing is made |
 | 22 | an id that is empty, never set, a secret, a yes/no, a date, a list, a dict | stops, and no folder is made |
 | 23 | a user's folder that is a link to another's, before the first use and swapped while in use | refused |
+| 18b | a file in `/setup/` whose first step isn't `create data source`; one with two; one in an ordinary goal; both `/Setup.goal` and `/setup/Setup.goal`; two files whose names have the same written parts | the build stops each time, and says what to do |
+| 18c | in a setup file whose name has a variable: a step that isn't a db step; a variable that isn't in the name | the build stops |
 | 24 | 1,000 selects on ids nobody has; then one insert; then a select | nothing new on disk; one database; the row |
+| 24b | two selects at once, for two users nobody has written for, with `insert into settings, owner=%user.id%` in the setup file | each finds its own id, never the other's |
+| 24c | signed in as 1, `set data source users/%customer.id%` with 5, then a first write | in `users/5`, the setup file's `%user.id%` was 5 |
 | 25 | two steps that write to a new user's database at once | one database, its setup run once, both rows |
-| 26 | a setup step that fails in the middle of a new run, for `data` and for a user's | loud, nothing of that run saved, and it's tried again at the next start |
-| 27 | a new step at the end of a user's setup file | runs once on that database at its next use, the older ones not again |
+| 26 | a setup step that fails in the middle of a new run, for `data` and for a user's | loud, nothing of that run saved, and it's tried again: at the next start; at that database's next use |
+| 27 | a setup step whose text is changed; a column added, dropped and added again with the same words | the changed one runs, and the build warned; all three have run, and the column is there |
+| 27b | `create data source` with its path changed, and the app started again | the row in the system database says the new path, and there is one row |
 | 28 | a table that is there and lacks a column the step names | the warning names the column |
 | 29 | an endless query under a step's time limit, and one that is cancelled | stops on time, and the next step on that database works |
 | 30 | a unique value twice, a missing required one, a foreign key to nothing | plang's own keys, and no value of the row in the message |
@@ -248,7 +271,7 @@ MoveOrder
 | 32 | 100,000 ids from eight threads; a list and an `insert … select` | no two the same |
 | 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
-| 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it; no action knows which one it is |
+| 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it, no action knows which one it is, and a SQLite data source in the same app still goes to SQLite |
 
 Each is red before the code. The builder measures row 2's kind, 20 of each in both languages, before anything else is built on it.
 
@@ -307,17 +330,20 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 | Pattern | Where |
 |---|---|
-| A choice belongs on the element | the database answers for itself; no `if sqlite` in an action |
-| The first asker loads it | the build's databases in memory; the app's own and each user's at the first write |
-| One question, one answer | the columns the writer sees, `get columns` gives and the check uses are one list |
+| Saved data is the object, by its tags (1) | a data source's row is the data source |
+| A choice belongs on the element (3) | the data source holds its database, and the database answers for itself; no `if sqlite` in an action, and no default provider for the whole app |
+| Whoever names it finds it (4) | what `set data source` set lies on the goal's frame, and a step looks outward from its own |
+| The value answers (8) | a value on its way to the database is judged once, by `View.Send`; an action passes it on whole |
+| The first asker loads it (11) | the build's databases in memory; a user's database at its first write; the kind of database at the data source's first use |
+| One question, one answer (12) | the columns the writer sees, `get columns` gives and the check uses are one list; the database alone says which setup steps have run on it |
 
 ## The locked core
 
-Nothing, as far as I can see. The provider's line in `module/code/this.cs` is the one every module has. If a row's type can't be a schema as it is, that comes to Ingi first.
+Nothing, as far as I can see. The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. If a row's type can't be a schema as it is, that comes to Ingi first.
 
 ## Open
 
 1. Which other database first? (It doesn't hold stage 1.)
 2. What the tests of stage 3 showed: the five points marked the architect's there.
-3. The names of the actions Ingi hasn't named. My suggestions: `db.source` (which data source the steps after it use; in a setup file, which one the file is for), `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
-4. Security reads the plan once more before stage 1, since decisions 28 to 38 came after its first read.
+3. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.
+4. Security reads the plan once more before stage 1, since decisions 28 to 54 came after its first read.

@@ -1,6 +1,13 @@
 # db: the log
 
-The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is built. Built on planghost.
+The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stage1`, cut from runtime2 c8e643a0e; the plan and this log came from the branch `db` (6a95b9625) and live here now. Built on planghost.
+
+| Stage | Status |
+|---|---|
+| 1 SQLite | gone through with Ingi 2026-12-29; security reads the plan, then the coder |
+| 2 Columns, SQL from a file or a variable | pending |
+| 3 Transactions | pending; five points not gone through with Ingi |
+| 4 Other databases | pending; which one first is Ingi's |
 
 | # | Decision | From |
 |---|---|---|
@@ -43,6 +50,21 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | 37 | A step on a data source outside the transaction is saved at once, and the build warns | the architect; the same |
 | 38 | Every provider goes through the same tests, and those that need a server run apart from the usual full run | the architect, 2026-12-28 |
 | 39 | How SQLite keeps an exact amount is a note in the plan and no more | Ingi, 2026-12-28: "it's not a concern now" |
+| 40 | `create data source` and `set data source` are two actions, `db.source` and `db.set`. `db.create` stays SQL's own; he asked about `db.table` for a table and `db.create` for a data source, and kept these | Ingi, 2026-12-29: "Creating is another thing", "let's keep the naming in the way we decided. db.source it is" |
+| 41 | The app's data sources are a list in the system database, the app's own store, written by `create data source` at the app's start | Ingi, 2026-12-29: "a list of data sources somewhere stored in systemdb" |
+| 42 | The build makes the data sources and their tables itself, in memory, and checks all SQL against them, as v0.1 does | Ingi, 2026-12-29: "This is what 0.1 version does" |
+| 43 | A setup file whose data source has a variable in its name runs when a step first writes to that database | Ingi, 2026-12-29 |
+| 44 | Each database remembers which setup steps have run on it, each by the hash of its text, and when. A step can be added between others. A changed one is a new one; equal ones are told apart by which of them it is | Ingi, 2026-12-29: "we should know each setup step, what has run"; the last two the architect, told to Ingi |
+| 45 | A `select` on a database that isn't there runs on an empty one in memory, made for it and thrown away; a live database is otherwise always a file. A `select` on one that is there runs the setup steps it lacks first | Ingi, 2026-12-29: "let's go with the one in memory"; the last the architect, told to Ingi |
+| 46 | Setup files: `/Setup.goal` or `/setup/Setup.goal` for the main database, and one in `/setup/` for each other data source, whose first step is `create data source` | Ingi, 2026-12-29: "I think we need to keep that" |
+| 47 | Both main setup files at once, a second `create data source` in a file, one outside Setup, and two names with the same written parts stop the build | the architect; all but the last told to Ingi |
+| 48 | Setup is started by the app's start, before its goal. Nothing starts it today, though the plan said it ran (read, and run on c8e643a0e). A sub app on its maker's folder doesn't run it again | the architect; the first told to Ingi |
+| 49 | The data source says its kind, and holds its database; the actions have no `[Code]` slot, which gives the whole app one default | the architect, told to Ingi 2026-12-29 |
+| 50 | A setup file whose name has a variable holds only db steps and reads only the variables in its name, which get their value from the name that is used, never from the goal that happens to use it first | the architect |
+| 51 | What `set data source` set is looked for outward through the frames of the step's own file. A goal reached with two is checked against both at build | the architect |
+| 52 | The app store's `setup` table, `IsExecuted`, `Record`, `IsTolerableError` and `context.Setup` go | the architect |
+| 53 | SQLite's authorizer is run from C# before anything is built on it | the architect |
+| 54 | A setup step that has only moved is no change, and gives no warning | the architect, from 44 |
 
 ## Replaced
 
@@ -55,6 +77,11 @@ The plan is `plan/start.md`. A draft: being talked through with Ingi, nothing is
 | `update … with %form%, allow name, phone` (18) | 29 | the columns are named, not allowed |
 | An escape character is asked about (21) | 30 | it has Ingi's yes, in a branch of its own |
 | My exception for a database file that is there with a capital letter | 28 | |
+| "Setup exists: it runs each step once" | 48 | nothing starts it |
+| One action, `db.source`, for both create and set | 40 | |
+| Each database is a `[Code]` provider on the actions, as `http` has | 49 | the data source finds it by its kind |
+| "A change is always a new step at the end" | 44 | anywhere in the file |
+| Setup files found by their first step, wherever they lie | 46 | they lie in `/setup/` |
 
 ## Open
 

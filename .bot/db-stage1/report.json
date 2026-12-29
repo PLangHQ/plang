@@ -35,6 +35,16 @@
           "category": "code",
           "confidence": "high",
           "context": "nothing starts Setup (read, and run on c8e643a0e); a [Code] slot gives the whole app one default provider, so an app couldn't have two kinds of database; a setup goal is one named Setup or in /setup/, so the plan's SetupUser isn't one where it stands. Not in the plan yet: to be talked through with Ingi first"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "stage 1 gone through with Ingi: decisions 40 to 54, each marked as Ingi's or the architect's. v0.1's DbModule was read at the tag v1-reference for how its build and its setup files work. Every earlier decision was checked against the new ones; what was replaced is in the log's table"
         }
       ],
       "after": null
