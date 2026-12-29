@@ -5,7 +5,7 @@ Message — only when the step names a custom error message (the quoted text aft
 
 | the step says | Operator | Right |
 |---|---|---|
-| `assert %x%` alone, or that what `%x%` holds exists (it is true — only that) | left out | left out |
+| `assert %x%` alone (is it true — only that) | left out | left out |
 | `is 5`, `equals %b%`, `is "x"`, `is true`, `is false` | `Operator="=="` | the value |
 | `is not 5`, `does not equal %b%` | `Operator="!="` | the value |
 | `is less than`, `is more than`, `is at least`, `is at most` | `Operator="<"`, `">"`, `">="`, `"<="` | the value |
