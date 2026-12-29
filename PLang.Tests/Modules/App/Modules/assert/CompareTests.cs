@@ -108,6 +108,47 @@ public class CompareTests
         await Assert.That(refused).IsNull().Because(refused?.Message ?? "");
     }
 
+    // --- an operand that can't be read, and one set to null ---
+
+    // no assertion holds of a file that can't be read, whatever it asks: the read's error is the answer
+    [Test]
+    [Arguments("assert.compare(Left=%gone%)")]
+    [Arguments("assert.compare(Left=%gone%, Operator=\"==\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=\"x\", Operator=\"!=\", Right=%gone%)")]
+    [Arguments("assert.compare(Left=%gone%, Operator=\"isempty\")")]
+    [Arguments("assert.compare(Left=\"abc\", Operator=\"notcontains\", Right=%gone%)")]
+    [Arguments("assert.compare(Left=%gone%, Operator=\">\", Right=1)")]
+    public async Task AnOperandThatCantBeRead_IsTheAnswer(string formal)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var path = global::app.type.item.path.@this.Resolve("/gone.txt", context);
+        await (await path.WriteText("x", context)).IsSuccess();
+        await context.Variable.Set("gone", await path.Read(context));
+        await (await path.Delete(context)).IsSuccess();
+
+        var result = await (await context.Action(formal)).Start(context);
+
+        await result.IsFailure();
+        await Assert.That(result.Error).IsNotTypeOf<AssertionError>();
+        await Assert.That(result.Error!.Message).Contains("gone.txt");
+    }
+
+    // a variable set to null is null, and asking so is no error (one never set stops: NeverSetQuestionTests)
+    [Test]
+    [Arguments("assert.compare(Left=%nothing%, Operator=\"isempty\")")]
+    [Arguments("assert.compare(Left=%nothing%, Operator=\"==\", Right=false)")]
+    [Arguments("assert.compare(Left=%nothing%, Operator=\"!=\", Right=\"x\")")]
+    [Arguments("assert.compare(Left=%nothing%, Operator=\"notcontains\", Right=\"x\")")]
+    public async Task AVariableSetToNull_IsNull(string formal)
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("nothing", new Data("nothing", (object?)null, context: context));
+
+        await (await (await context.Action(formal)).Start(context)).IsSuccess();
+    }
+
     // --- one action for comparing ---
 
     [Test]

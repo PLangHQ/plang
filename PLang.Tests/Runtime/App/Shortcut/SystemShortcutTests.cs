@@ -80,7 +80,7 @@ public class SystemShortcutTests
         await equal.IsSuccess();
         await Assert.That((await equal.Value())!.ToString()).IsEqualTo("true");
 
-        await (await (await Ctx.Action($"assert.isNull(Value={none})")).Start(Ctx)).IsSuccess();
+        await (await (await Ctx.Action($"assert.compare(Left={none}, Operator=\"isempty\")")).Start(Ctx)).IsSuccess();
     }
 
     // and a use of it is null: a set takes the null, a text prints nothing there
