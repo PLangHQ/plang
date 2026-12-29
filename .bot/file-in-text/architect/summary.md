@@ -43,6 +43,9 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 
 17. **The review of the C# passed** (34780cc99). 1: the catch in `Data.IsEmpty` goes, since it left the variable failed. 2 and 3: the design, told to Ingi (a path built from a file variable holds its content; `throw "cannot use %c%"` with a file that's gone stops on `NotFound`, not on the developer's own error; a url in a text is fetched). 4: backlog. 5: the comments are fixed; `LoadAssemblyAsync` waits on Ingi's list. An app's own evaluator written for the old three methods won't load: accepted.
 
+18. **The review of the teaching passed** (2003ee71d). T1 is counted before the gate, since it could be a step that built right before the branch (`if variable %total% is empty`); T2 to T4 and what is said twice are in the backlog.
+19. **Two plang tests got other words:** `AValueThatIsThereExists` counts no more (an `if` whose body holds `+ 1` doesn't build; backlog), and `AFolderWrittenOut` claims what the goal got, put into a text, since a channel's goal gets the value itself and no step makes a file a channel. Write out itself is held by the C# test.
+
 ### Checked against each other
 
 1 to 16 hold together, 5 replaced by 6. 12 follows from 3 and 10; 14 from 8. 2 is an exception to nothing, since `write out %dir%` shows the path too, so 4 covers a folder; 7 and 9 follow from 2: a folder behaves as its path. 3 holds whichever way 6 goes, and with `never-set`: asking about a variable that isn't there is no error. 10 agrees with "`assert` and `if` never judge a value they couldn't read".
