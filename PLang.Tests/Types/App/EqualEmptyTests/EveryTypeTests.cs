@@ -366,6 +366,10 @@ public class EveryTypeTests : System.IAsyncDisposable
     [global::app.Attributes.PlangType("word"), global::app.Attributes.Choice]
     private sealed class Word(string word)
     {
+        // a closed set, as a choice's must be: the test assembly is loaded whole by another test
+        [global::app.Attributes.Choices]
+        public static string[] Choices(global::app.actor.context.@this? context) => ["open", "shut"];
+
         public override string ToString() => word;
     }
 
