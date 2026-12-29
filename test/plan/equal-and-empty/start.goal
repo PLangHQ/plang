@@ -1,0 +1,45 @@
+/ equal-and-empty: a plain % in a text, what equal and empty mean, and tests for the modules that have none. This goal
+/ is the plan's index and its proof: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/equal-and-empty/architect/plan/start.md. A part is called here once its tests are written.
+Start
+- call Part1
+
+Part1
+/ "\%apple\%" is %apple%, seven characters, and no variable is read
+- call /plan/equal-and-empty/module/variable/set/APercentIsWritten
+/ "\%%name%\%" is the name between two plain %
+- call /plan/equal-and-empty/module/variable/set/APercentBesideAVariable
+/ "100% sure" and "100\% sure" say the same
+- call /plan/equal-and-empty/module/output/write/HundredPercentSure
+/ "C:\\%name%" is one \ and the name, as it is today
+- call /plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable
+/ a name that holds "50%" is put into a text as it is
+- call /plan/equal-and-empty/module/variable/set/AValuesOwnPercent
+
+/ Part2A: equal and empty, on the values
+/ 0 and false are not empty; "if %quantity%" is still no for 0
+/ "", no value, an empty list and an empty dict are empty
+/ a folder with nothing in it is empty, one with a file isn't
+/ a .json of 0 bytes is empty, and so is one that holds []
+/ "is null" says the same as "is empty"
+/ a variable that was never set is an error, not empty
+/ a path equals a text that names the same place, also through ..
+/ a list of paths holds a path given as text
+/ two images with the same bytes are equal, two with different bytes aren't
+/ a path and a guid contain their letters
+/ on error key=… is still found whatever its case
+
+/ Part2B: one assert
+/ at least, at most
+/ starts with, ends with, is in, is a number
+/ "assert %x% is empty" and "is not empty" answer as an if does, for "" and for no value
+/ an assert that doesn't hold stops, and shows both sides and its own message
+/ "assert %path% exists" is the path's own truth
+
+/ Part3: tests for the modules that have none
+/ a program is started, written to, waited for and stopped
+/ a timer is started and ended, and says how long it took; sleep waits
+/ a DLL is loaded, listed, made the default and removed
+/ a module is added, used and removed
+/ a request, a download and an upload to a server on this machine
+/ screen, window and browser: named here once it's known which of their actions can run without a screen

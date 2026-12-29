@@ -1,0 +1,6 @@
+APercentBesideAVariable
+- set %name% = "anna"
+- set %search% = "\%%name%\%"
+- assert %search.length% equals 6
+- assert %search% contains "anna"
+- assert %search% equals "\%anna\%"

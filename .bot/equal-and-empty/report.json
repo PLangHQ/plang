@@ -1,0 +1,24 @@
+{
+  "branch": "equal-and-empty",
+  "sessions": [
+    {
+      "id": "c4e0a7d2-5b18-4f93-a6c1-2d8e9b7f3a15",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T02:00:00Z",
+      "timestamp_end": "2026-12-29T02:30:00Z",
+      "intent": "Write part 1's tests (\\% is a plain %), red before any code",
+      "before": { "assumptions": "The plan's rows on C:\\\\%name% and formal are from reading", "risk": "A row green today that should be red" },
+      "plan": ".bot/equal-and-empty/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/variable/PlainPercentTests.cs", "test/plan/equal-and-empty"],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "plang tests written in words, not built until the code is in"
+        }
+      ],
+      "after": { "status": "done", "health": "16 red, 6 green", "notes": "timestamps approximate" }
+    }
+  ]
+}
