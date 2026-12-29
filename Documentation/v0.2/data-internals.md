@@ -139,27 +139,19 @@ When `T` is `Action.@this` or `IEnumerable<Action.@this>`, `AsT_Impl` skips the 
 
 ---
 
-## `Action.GetParameter` — pure parameter lookup
+## Reading an action's parameters
 
-```csharp
-public Data GetParameter(string name, Actor.Context context);
-```
-
-Walks `Parameters` first, falls back to `Defaults`, returns `Data.NotFound(name)` when missing. **Pure lookup — no resolution side effects.** Resolution lives in `Data.As<T>(context)`.
-
-Why the `context` parameter even though the lookup is context-free today: contract symmetry with `As<T>(context)`. Both names "reach into the parameter graph" — a future variant that resolves on lookup (e.g. for handlers that want the resolved Data immediately) keeps the same signature. The hook is cheap; renaming the API later is not.
-
-**Within the source generator**, handlers call `__ResolveData(name)` which delegates to `GetParameter` and stamps the Data's `Context`. From outside, callers (e.g. tests composing actions directly) call `GetParameter` themselves and pipe through `As<T>`.
+The program holds properties, shared by every run. `action[name]` is what the step wrote and `action.Default[name]` what the build froze; `.Data(context)` makes a run's own Data from one. That is a pure lookup: a `%var%` in it is read at `Value()`.
 
 ---
 
-## `ICodeGenerated.SnapshotParams` — default-impl interface method
+## `ICodeGenerated.Property` and `SnapshotParams` — what the generator writes about a handler
 
-`ICodeGenerated` declares `List<ParamSnapshot> SnapshotParams() => new();` with an interface default impl. The generator emits a per-handler override that walks each declared property and produces a `ParamSnapshot` (delegating to `EmitSnapshotEntry` on the corresponding `Property` leaf).
+`Property` is what the class's options are, in the order it declares them, each made with its type, default and marks. Each ask makes a new list; the module's action asks once, at the first need, and keeps it (`action.Property`). A step's action never asks: it holds what the step wrote.
 
-**Don't implement `SnapshotParams` by hand.** Same reason handlers don't write `: ICodeGenerated` — the generator owns this surface. The default-impl exists so handlers without parameter properties (e.g. simple infrastructure actions) compile cleanly without a generated override.
+`SnapshotParams` answers one `ParamSnapshot` per declared property (`EmitSnapshotEntry` on the generator's property leaf). When an action fails, the action puts it on `Error.Params`, if the error has none.
 
-`App.Run` calls `handler.SnapshotParams()` from its catch block (and from the success-with-error path) and stamps the result onto `Error.Params` if not already populated. The generator no longer attaches snapshots inside generated `ExecuteAsync` — that responsibility moved to `App.Run` in v4 Phase 3 so all dispatch paths get consistent error context.
+**Don't implement either by hand.** The interface gives both an empty body for a test handler that has no options; a handler with options is a real action class.
 
 ---
 
@@ -277,7 +269,7 @@ The dispatch path is: callbacks read `RestoredFrame` to identify the resume `Pos
 
 ---
 
-## Action `Run()` returns are typed — and the `Data<T>` implicit-operator footgun
+## Action `Start()` returns are typed — and the `Data<T>` implicit-operator footgun
 
 Action handlers declare their return shape on the method signature, not via a separate attribute:
 
@@ -285,7 +277,7 @@ Action handlers declare their return shape on the method signature, not via a se
 - `Task<Data<object>>` for genuinely polymorphic actions (`goal.call`, `llm.query`, `callback.start`, `loop.foreach`, the `list.*` cascade, `math.*`, `condition.*` operators returning bool/string/…). Renders as `→ returns data`.
 - Bare `Task<Data>` for actions that produce no value (`output.write`, `error.throw`, side-effect-only writes). The catalog omits the `→ returns` line and the compile LLM rule treats `write to %x%` after such a step as invalid.
 
-`Modules.Describe()` reads the signature by reflection; `action.@this.ReturnTypeName` carries T's PLang name; the per-step template (`stepActionDetails.template`) renders the return line; the compile LLM uses T as the type-annotation on the trailing `variable.set`'s `Value`. There is no separate `Type=` parameter — the `Data<T>` wrapper carries it.
+The module's action answers it as `Return`, the PLang type read off `Start()`'s signature (`goal/step/action/this.Schema.cs`), which the builder's catalog shows. There is no separate `Type=` parameter — the `Data<T>` wrapper carries it.
 
 **The footgun.** `data.@this<T>` defines an implicit operator `@this<T>(T value)` (`PLang/app/data/this.cs`). When `T = object` and the source value is itself a `Data` subtype, the operator silently wraps it — you get `Data<object>{ Value = Data<bool>{ Value = true } }` instead of the inner `Data<bool>` passing through. Bites every method declared `Task<Data<object>>` whose body returns a base `Data` or `Data<U>` it received from another call. Symptom: downstream `Value.As<bool>()` sees a `Data<bool>` where it expected a `bool` and either resolves to `default(bool)` or throws.
 

@@ -218,22 +218,21 @@ Collections own their loops (OBP rule 5). A goal's step list runs its steps, a s
 
 Flat `module.action` registry. No hierarchy, no inheritance.
 
-The catalog rendered for the LLM builder is derived from these registered handlers via `app.Module.Describe()` plus `app.module.builder.Types.@this.Build()`. Describe() reads class shape from C# attributes (`[Action]`, `[Default]`, `[Code]`) and per-action prose (Description / Notes / Examples) from markdown files at `os/system/modules/<module>/{module,<action>}.{description,notes,examples}.md` via `MarkdownTeaching.Load(...)`. Per-action Notes/Examples render in the **user message** of the writer's `llm.query` (the Properties stage) only for the actions the decider listed for a step — the cross-cutting system prompt (`Properties.llm`) carries only the kernel (formal grammar + rules). See [catalog.md](../../os/system/modules/catalog.md) for the full attribute + markdown contract. Variable-name slots are typed via `Data<app.variable.Variable>` (no attribute) and render as a variable name based on the wrapped type.
+The registry holds each module and its actions. A module's action (`module[name]`, what the builder's catalog reads) holds its class and answers its options, what it returns, its marks and its prose. The options are the class's own: the source generator writes them into it (`ICodeGenerated.Property`: each option's name, type, `?`, default and marks), so nothing reflects the class for them. The action asks its class at the first need and keeps one list, however many apps ask at once; a step's action holds only what the step wrote. The prose (Description / Notes / Examples) is markdown at `os/system/modules/<module>/{module,<action>}.{description,notes,examples}.md`, read when first asked for. Per-action Notes/Examples render in the **user message** of the writer's `llm.query` (the Properties stage) only for the actions the decider listed for a step — the cross-cutting system prompt (`Properties.llm`) carries only the kernel (formal grammar + rules). See [catalog.md](../../os/system/modules/catalog.md) for the full attribute + markdown contract. An option that names a variable is typed `Data<app.type.item.variable.@this>` (no attribute).
 
 ### Discovery
 
-Scans assemblies for types with `[Action]` attribute implementing `ICodeGenerated`. Extracts module from namespace: `app.module.{module}.{actionName}`.
+Scans an assembly for classes with `[Action]` that implement `ICodeGenerated`. The module is the namespace segment after `app.module`; the action's name is the one `[Action("name")]` gives, else the class's name in lowercase.
 
 ### Handler pattern
 
 ```
-Record (parameters):  lowercase action name     -> set, save, read
-Handler (execution):  PascalCase + Handler      -> SetHandler, SaveHandler
-Namespace:            app.module.{module}       -> module.variable
-Registry key:         {module}.{record}         -> variable.set
+Class (one per action):  PascalCase, tagged [Action("set")]  -> Set, Save, Read
+Namespace:               app.module.{module}                 -> app.module.variable
+Named:                   {module}.{action}                   -> variable.set
 ```
 
-The source generator emits a partial-class extension on the action handler itself. `Resolve(action, context)` works each parameter out once as a `Data<T>` (a `%var%` inside it is read at `Value()`) and makes the handler through one private constructor that takes every parameter; the catalog keeps one `Resolver` handler per class (`goal/step/action/this.cs:405`) to call `Resolve` on. It wires capability interfaces (`IContext`, `IChannel`, `IStep`), eagerly resolves `[Code]`s, and emits `__SnapshotParams` for error reporting. No separate `*__Generated` records — the action record IS the partial class.
+The source generator emits a partial-class extension on the action class itself. `Resolve(action, context)` works each parameter out once as a `Data<T>` (a `%var%` inside it is read at `Value()`) and makes the handler through one private constructor that takes every parameter; the module's action keeps one `Resolver` handler per class (`goal/step/action/this.cs`) to call `Resolve` on. It wires capability interfaces (`IContext`, `IChannel`, `IStep`), resolves `[Code]`s, writes the class's options, and emits `SnapshotParams` for error reporting. No separate `*__Generated` records — the action class IS the partial class.
 
 A parameter the step does not give falls to the settings, then to the frozen default, then to `[Default]` (`PLang.Generators/Emission/Property/Data/this.cs:171-182`). The settings answer through `actor.setting.Get(action, option)` (`actor/setting/this.cs:109`): this run's value at the action's address, then the module's, the closest scope first; else the saved rows, the action's before the module's. The scope that answers keeps the answer by (module, action, option) at the store's version, so the same ask is one dictionary read while nothing is set, saved or removed anywhere in the chain (`:111-122`). A scope with no value or rows of its own (a goal call's) reads through to its parent's kept answer (`:144`).
 
@@ -245,10 +244,10 @@ A parameter the step does not give falls to the settings, then to the frozen def
 PLang.Generators/this.cs                — IIncrementalGenerator entry point
   ├ Discovery/this.cs                   — Roslyn predicate + GetActionClassInfo + property factory
   └ Emission/
-      ├ Action/this.cs                  — per-handler emitter (partial-class shell, ExecuteAsync, __SnapshotParams)
+      ├ Action/this.cs                  — per-handler emitter (partial-class shell, options, Resolve, Start, SnapshotParams)
       └ Property/
           ├ this.cs                     — abstract base (EmitProperty, EmitSnapshotEntry)
-          ├ Data/this.cs                — Data<T> / plain Data emission (incl. Data<Variable> name-slots)
+          ├ Data/this.cs                — Data<T> / plain Data emission and each option's row (incl. variable name slots)
           └ Code/this.cs                — [Code]-attributed emission
 ```
 
@@ -260,27 +259,30 @@ Action property positions are constrained at build time. `Discovery.IsValidActio
 
 | Shape | Resolution | Used for |
 |-------|------------|----------|
-| `Data<T>` | `Action.GetParameter(name).As<T>(Context)` lazily on read | Standard handler param |
-| `Data` (plain) | Same as `Data<object>` | Untyped passthrough |
-| `[Code] T` | Eager `app.Code.Get<T>()` in `ExecuteAsync` | Pluggable infrastructure (HTTP, signing, LLM) |
+| `Data<T>` | Worked out once by `Resolve`; a `%var%` inside is read at `Value()` | Standard handler param |
+| `Data` (plain) | The step's Data as it is, else the frozen default | Untyped passthrough |
+| `[Code] T` | Eager `app.Code.Get<T>()` | Pluggable infrastructure (HTTP, signing, LLM) |
 
-Any other shape (raw `partial string`, `partial int`, untagged primitives, attributed strings) reports the **PLNG001** error: *Property '{0}' on action '{1}' must be Data<T> or [Code]. Raw scalars are not permitted.* The diagnostic carries the full identifier span so IDE squiggles underline the property name.
+Any other shape (raw `partial string`, `partial int`, untagged primitives, attributed strings) reports the **PLNG001** error: *Property '{0}' on action '{1}' must be Data<T> or [Code] T. Raw scalars are not permitted.* The diagnostic carries the full identifier span so IDE squiggles underline the property name.
 
-For parameters that name a variable rather than carry its value — write targets and read-by-name lookups (`variable.set`, every `list.*`, `loop.foreach` ItemName/KeyName) — use `Data<app.variable.Variable>`. `Variable` implements `IRawNameResolvable`, a marker that tells `Data.AsT_Impl` to skip the `%var%` substitution branch and dispatch to `Variable.Resolve(raw, ctx)` directly. Both `value="%x%"` and bare `value="x"` collapse to `Variable { Name = "x" }`, so the name-slot semantic survives whichever shape the LLM emits — including the case where `x` doesn't yet exist (`set %x% = 5` creating x for the first time). Use sites read `Foo.Value`; Variable's implicit `string` operator and `ToString() => Name` cover the read paths. Discovery detects `T : IRawNameResolvable` on non-nullable `Data<T>` slots and the Action emitter emits a pre-`Run()` guard mirroring `[IsNotNull]` — a missing slot surfaces as `MissingRequiredProperty` ServiceError before the implicit conversion can NRE. See [`data-generic-design.md`](data-generic-design.md) and [`good_to_know.md`](good_to_know.md) for the resolution and gotcha details.
+For parameters that name a variable rather than carry its value — write targets and read-by-name lookups (`variable.set`, every `list.*`, `loop.foreach` ItemName/KeyName) — use `Data<app.type.item.variable.@this>`. The handler reads it with `await Name.Value()` and gets the variable, which writes through `Set(value, context)`; it doesn't have to exist yet (`set %x% = 5` makes it). A required one that the step, the settings and the build all leave out stops the step. See [`good_to_know.md`](good_to_know.md) for the gotchas.
 
 ### Key interface
 
 ```csharp
 public interface ICodeGenerated
 {
-    Task<Data> ExecuteAsync(Action action, Context context);
-    List<ParamSnapshot> SnapshotParams() => new();    // default-impl; generator overrides per handler
+    Task<(ICodeGenerated? Handler, Error? Error)> Resolve(Action action, Context context);  // this run's handler, its parameters bound
+    Task<Error?> Attach(Action? action, Context context);                                    // sets Context, Action, Step, [Code]
+    Task<Data> Start();                                                                      // finds what exists only at run, then starts
+    property.list Property => new();                                                         // the class's options
+    List<ParamSnapshot> SnapshotParams() => new();                                           // what each parameter arrived as
 }
 ```
 
-All handlers register through this. The generator adds it automatically — handlers never write `: ICodeGenerated` themselves.
+All handlers register through this. The generator adds it and writes every member — handlers never write `: ICodeGenerated` themselves. The bodies the interface gives are for test handlers written by hand, which have no options.
 
-`SnapshotParams()` is stamped onto `Error.Params` by `App.Run` on failure (see *App.Run dispatch* in [`good_to_know.md`](good_to_know.md)) so the resulting error carries "param X arrived as Y" without re-running.
+When an action fails, `SnapshotParams()` is put on `Error.Params`, so the error carries "param X arrived as Y" without re-running.
 
 ---
 

@@ -340,12 +340,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 5 uses condition.if, which the decider was not sure of (0.86)"
-        }
       ]
     },
     {

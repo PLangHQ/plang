@@ -384,7 +384,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return false;
     }
 
-    // A composite the walk found null: one that takes a context gets the asker's; else parameterless.
+    // A composite the walk found null, born holding the app's type for its class.
     private object Construct(System.Type t, global::app.actor.context.@this context)
         => System.Activator.CreateInstance(t, context.App.type.list[t])!;
 
@@ -456,17 +456,13 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         var setting = Readable;
         var rows = new global::app.type.property.list.@this();
         foreach (var option in setting.Options)
-        {
-            var reflected = new global::app.type.property.@this(option, context.App.type.list);
             rows.Add(new global::app.type.property.@this
             {
                 Name = char.ToLowerInvariant(option.Name[0]) + option.Name[1..],
-                Type = reflected.Type,
-                Nullable = reflected.Nullable,
+                Type = context.App.type.list[option.PropertyType],
                 Default = !option.IsDefined(typeof(global::app.SensitiveAttribute), inherit: true)
                           && option.GetValue(setting) is global::app.type.item.@this { IsNull: false } value ? value : null,
             });
-        }
         return rows;
     }
 }

@@ -161,7 +161,11 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses variable.exists, which the decider was not sure of (0.71)"
+          "message": "step 1 uses condition.if, which the decider was not sure of (0.89)"
+        },
+        {
+          "key": "Unsure",
+          "message": "step 1 uses variable.exists, which the decider was not sure of (0.80)"
         }
       ]
     },
@@ -273,7 +277,7 @@
       "code": [
         {
           "module": "variable",
-          "name": "defined",
+          "name": "exists",
           "property": [
             {
               "name": "Name",
@@ -388,7 +392,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 4 uses variable.defined, which the decider was not sure of (0.87)"
+          "message": "step 4 uses variable.exists, which the decider was not sure of (0.54)"
         }
       ]
     },
