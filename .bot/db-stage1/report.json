@@ -481,7 +481,34 @@
         "risk": "a nested or loses its rows if the elements aren't the same objects"
       },
       "plan": ".bot/db-stage1/coder/v3/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/list/type/query/where/condition/or/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/table/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "list.Of internal (decision 98); or answers its kept rows through it, one new list; the clone, RemoveAt and the structure's arm are gone."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "A comparison, and, or on a list<dict> all answer list; or's case seen red first."
+        }
+      ],
+      "after": {
+        "status": "round 3 done",
+        "health": "gate on a9ce50f64: the same 146 reds as v1, by name; plang 542 pass, 0 fail",
+        "notes": "where or on 20,000 rows: 70.4 to 57.2 MB (a comparison: 55.8)"
+      },
+      "timestamp_end": "2026-12-29T21:43:30Z"
     }
   ]
 }

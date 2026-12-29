@@ -1,34 +1,45 @@
 # db-stage1 — coder summary
 
-**Version:** v2 (run 1 of stage 1, `architect/plan/brief-run-1.md`, after codeanalyzer's review of v1)
+**Version:** v3 (run 1 of stage 1, `architect/plan/brief-run-1.md`, "Round 3")
 
-## What the review found, and what was done
+## Round 3: `or` answers through `list.Of`
 
-1. **An `or` inside an `or` answered no rows,** on every list, with no error. An `or` knows a kept row by reference, and
-   the inner one answered copies. Now the rows none kept are taken out of the list itself, so the elements stay the same.
+`list.Of` is `internal` (decision 98), still virtual, and `table` overrides it as before. No other member of `list` opened,
+and `surface_golden.txt` didn't move. `or` answers the rows any condition kept through it, in the rows' order:
 
-   ```csharp
-   // before: a deep copy, whose elements the outer `or` doesn't know
-   if (rows.Copy() is not List kept || ReferenceEquals(kept, rows)) …
-   // after: a value answers a change with a new list of its kind, elements shared; a program's structure answers itself
-   var same = (List)rows.Retype(rows.Type);
-   var kept = same.Add(new List(plain));
-   if (ReferenceEquals(kept, same)) … a plain list
-   ```
-2. **`table` no longer overrides `Write(IWriter)`:** a secret in a row is named `t[1].password`, as a list says it.
-3. **A write to a column is refused in the table's words:** "the column 'name' is set in one row, named by its position:
-   [0].name is the first row's." Still refused, with the same key. It's an override of `item.Set` on `table`.
-4. A setting SQLite doesn't take is named in the error (not tested: no way to make SQLite refuse one). `bang` and `Named`
-   are `hint` and `Sentence`, the first column is looked up in one place, the stale comment on `list` is gone, and
-   `orders.csv` is ignored.
+```csharp
+// before: a clone, an empty list added to see what happens, RemoveAt for each row that goes, an arm for a structure
+// after
+foreach (Data? element in elements)
+    if (matches.Contains(element!)) kept.Add(element);
+var answer = rows.Of(kept.ToImmutable(), context);
+return await answer.Type.Create(answer, context);
+```
 
-**Not done:** a connection disposed twice, after somebody else has taken it, is held by two. The fix is something handed
-out for each `Take`, and belongs to run 2, where the pool is first shared. `AddRaw`, `CountRaw` and `ContentText` keep
-their names: they're on `list` and `content`, and the review puts the widest of them in the backlog.
+A comparison, `and` and `or` on a `list<dict>` with one row kept all answer `list`
+(`OneRowOfAListOfDict_IsAPlainList_WhateverTheConditionIs`; only `or` was red before the fix). The tests of a nested `or`,
+of a table and of a program's structure are green as they were.
 
-**For the architect, to allow or not:** let the query reach `list.Of` (`private protected` to `internal`). The four lines
-above then become one, as `Where` does it. It's a member others can call on a locked type, so I haven't built it. Also
-open from the review: should `set %t.a% = …` write in the first row, as the read does?
+**What `where` on 20,000 rows allocates** (MB, the whole step, fourth run; a throwaway probe, not committed; planghost):
+
+| | rows kept | list, before | list, after | table, before | table, after |
+|---|---|---|---|---|---|
+| a comparison | 2,200 | 55.8 | 55.8 | 57.3 | 57.3 |
+| `or` of that one | 2,200 | 70.4 | 57.2 | 72.1 | 58.6 |
+| `or` of two | 400 | 107.9 | 93.9 | 109.3 | 95.3 |
+| `or` that keeps all | 20,000 | 59.6 | 60.2 | 61.0 | 61.6 |
+
+- "Before" is round 2. Codeanalyzer's 73 and 52 MB were round 1, with other rows, so compare inside this table.
+- `or` of one condition is now 1.4 MB over the comparison: the elements held once, and the set of those kept.
+- `or` of two costs about two comparisons, since each condition judges every row, also one already kept.
+- Where `or` keeps every row it costs 0.6 MB more than before: the answer is always a new list, where nothing was
+  removed before.
+
+## From round 2, still so
+
+- An `or` in an `or` answers its rows; a secret in a table's row is named `t[1].password`; a write to a column stays refused
+  in the table's words (decision 99).
+- A connection disposed twice is held by two: run 2's.
 
 ## What this is
 
@@ -59,7 +70,7 @@ the type a select will answer and a csv already is.
 - A dot is a column, `!` is the table's own. `table/column/this.cs` is `!column`: the first alone, `.list` all, each
   `{name, type}`. The columns are held as `property.list`, which a schema's fields are too.
 - `sort`, `where`, `distinct`, `flatten`, `reverse` and each group's items answer a table with its columns. In `list` one
-  `private protected virtual` was added for it (`Of`); nothing others can call.
+  member was added for it (`Of`, internal, decision 98).
 - `.Rows` and `.Headers` are gone with all that used them. What a table writes in plang's own format is unchanged.
 - `surface_golden.txt` re-pinned for 75 and 76: only `table`, and `column` under it. No other line moved.
 
@@ -81,13 +92,11 @@ the type a select will answer and a csv already is.
 - **A row added to a table** has to be a dict with none but the table's columns; else the step stops (`RowRefused`).
 - **`!count` on a csv file nobody has opened opens it** (`type/item/content/this.cs`), only for a fact the type its name
   says has. A `.plang` file's name doesn't say what it holds, so `!count` is there once it's opened, as `!key` is.
-- **`if %t% is list` is false for a table;** `is table` is true. The plan doesn't say. A yes would change `type.Is` for
-  every type.
+- **`if %t% is list` is false for a table;** `is table` is true (settled, decision 99).
 - A column's type is `text` from a csv. Read back from plang's own format it is `item`, since that format writes only the
   names and mustn't change.
 - A column named by a number: `%t.2024%` is the column, `%t[1]%` a row.
 - A class that has `[Kinds]` itself is a type of its own, whatever it's built on. Without it a table was `{list, table}`.
-- `where … or …` keeps the table by taking out of it the rows none kept (see the review's first point).
 - In JSON Lines a table is now a record for each row, as a list is.
 
 ## For run 2: a row that isn't read yet
@@ -112,10 +121,10 @@ select's table overrides to read the rest first. No new member for others. Two t
   its `.pr` is the builder's.
 - `ACsvToo.test.goal` is built by the builder and passes.
 
-**The gate** (`./dev.sh full` on df7c80b69, `v2/gate-tests.md`): C# 12,109 tests, 146 red, all in Modules and the same names as in
-v1: 145 are the stubs of runs 2 and 3, one was red before this work
+**The gate** (`./dev.sh full` on a9ce50f64, `v3/gate-tests.md`): C# 12,112 tests, 146 red, all in Modules and the same names
+as in v1: 145 are the stubs of runs 2 and 3, one was red before this work
 (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 542 pass, 0 fail, 1 skipped, 25 stale (all in
-`test/plan/db/`, not built yet). Commits after df7c80b69 touch only `.bot/`.
+`test/plan/db/`, not built yet). Commits after a9ce50f64 touch only `.bot/`.
 
 New in v2: an `or` in an `or`, and one under an `and` in an `or`, on a plain list and on a table; an `or` over a program's
 structure; a write to a column; a secret in a table's row. The nested ones and the structure's were seen red with the old
@@ -130,6 +139,5 @@ New names: `sqlite`, `connection`, `connection.list`, `allow`, `act`, `nothing`,
 
 ## What's left
 
-- Codeanalyzer looks again; then runs 2 and 3.
-- The architect: `list.Of`, and whether a write to a column reaches the first row (both at the top).
+- Codeanalyzer looks at `or` and `Of`; security and the tester at all of run 1; then runs 2 and 3.
 - Nothing teaches the llm `!count` or `!column.list` for a table yet; the builder's to see when it builds that test.
