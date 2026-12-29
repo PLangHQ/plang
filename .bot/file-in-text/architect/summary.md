@@ -1,5 +1,9 @@
 # file-in-text: the architect's log
 
+## 2026-12-29: started, on runtime2 8b03d0c29
+
+The lighter way, two hours, one review at the end. It's a small branch: three behaviours, two additions in the core with Ingi's yes, and nothing built on them that would be hard to take back.
+
 ## 2026-12-29: the plan, drafted while equal-and-empty is reviewed
 
 A small branch of three parts, after `equal-and-empty` and before `no-reflection`. Found through Cut3: a text puts in an unread file as its path. The plan is `plan/start.md`, its proof `plan/start.goal`.

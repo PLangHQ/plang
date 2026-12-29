@@ -2,7 +2,7 @@
 
 Three small things about a file and a folder: what they show inside a text, what a folder shows anywhere, and what `exists` asks.
 
-**Status:** draft, 2026-12-29. It starts from runtime2 when `equal-and-empty` is merged. Ingi has said yes to all three parts.
+**Status, 2026-12-29, 19:30:** started, from runtime2 8b03d0c29. Ingi has said yes to all three parts. First, at the same time: the tests, seen red; the coder's trace of parts 1 and 3; the builder's count of the words in part 3.
 
 **The lighter way:** tests first, one review at the end, two hours. Security isn't needed: everything goes through the path's own permission check, as today. If part 3 changes what a refused path answers, that is a decision and not a side effect (see there).
 
