@@ -57,15 +57,20 @@ if (Error is { } error) { Fail(error); return Peek(); }
 
 So the option is two overrides, `Fail` and `Given()`. It can't override `Value()`: `data<T>` hides the virtual one with its own that isn't (`:798`).
 
-**An empty variable.** The option holds its default, and `Value()` answers it (Ingi: "Timeout should have the default value, so .Value() should return it, obp style").
+**An empty variable.** `Timeout.Value()` answers the default by itself (Ingi: "Timeout should have the default value, so .Value() should return it, obp style"). A data has its context, and the context reaches everything, so the option is handed neither the setting nor the default: it finds them (Ingi: "data contains the value already or not the value, if no value the setting", and with no setting the default).
 
-1. The generated code hands the option its variable and what it falls back on, both unread. **It never calls `.Value()` to find out whether the option is empty** (Ingi: "most important").
+1. The generated code makes the option over its variable, unread, as today. **It never calls `.Value()` to find out whether the option is empty** (Ingi: "most important").
 2. The action asks for `Timeout.Value()`, and only then is the variable read.
-3. When it holds nothing, the same read answers what the option falls back on, and that is made then, not before.
+3. When it holds nothing, the same read asks the setting, through the option's own context: `Context.Setting.Get(action, Name)`, the call `Resolve` makes today.
+4. With no setting, it is the action's own default for that option: `Property[Name].Default` of the catalog's action, made through the property's type.
 
-What it falls back on is what the step gets when it names none, in the same order: the setting, the default frozen in the `.pr`, the `[Default]`. One that has none of them answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option marked `[IsNotNull]` is refused as today, before the action starts. One without the mark (`list.split`'s `Value`) falls back on the refusal a step naming none gets, "Required property 'value' is missing or null", and stops with it.
+This is what `%!http.request.setting.timeout%` answers already (`PLang/app/type/item/setting/action/this.cs`, `Next`). A default frozen in the `.pr` can't stand beside an option the step wrote (`Unfrozen` in `goal/step/action/this.Build.cs`); it matters only for an option a setting gave.
 
-It goes in the body of `data<T>.Value()` and one private field in `data<T>`: no `virtual`, nothing on the surface. The field costs every `data<T>` 8 bytes. Only an option given a whole variable has something in it.
+**Whose option it is.** A setting's path has the action in it (`http.request.setting.timeout`), so the option knows its action. `Resolve` makes the option from that action, and that is where it learns it. It is never found through `context.call.Current.Action`: for a clause (`on.cache`'s `Sliding`, `on.error`'s `Ignore`) that is the action the clause follows, not the clause.
+
+One that has neither setting nor default answers null with no error. Nothing is refused for being null in `data`'s typed read any more: a read that answers null makes no `T`, as it does today for a `data` that holds null itself. A required option marked `[IsNotNull]` is refused as today, before the action starts. One without the mark (`list.split`'s `Value`) falls back on the refusal a step naming none gets, "Required property 'value' is missing or null", and stops with it.
+
+It goes in the body of `data<T>.Value()`, with the action as one private reference in `data<T>`, set only on an option: no `virtual`, nothing on the surface. The reference costs every `data<T>` 8 bytes.
 
 **Why not `data<T>` itself.** Tried: a `data<T>` is also what holds the reason when a conversion fails, and code goes on from there. About 50 C# tests went red, and http showed the secret in a url, because the line that puts `****` in its place was skipped.
 
@@ -149,6 +154,7 @@ Each plang test is in words, built by the builder, under `test/plan/option-read/
 | 17 | 1 | an option with a default, its variable empty: with nothing set; with a setting saved for it; with a field a schema has and that wasn't sent | the default; the setting; the default | C# |
 | 18 | 1 | `llm.query Temperature=%n%`, empty, and the same with a field that wasn't sent | the request goes out with no temperature, as on runtime2 | C# |
 | 19 | 1 | an option given a variable, and an action that never reads it | nothing was read and no default was made | C# |
+| 20 | 1 | a clause's option with a default (`on.error`'s `Ignore`, `on.cache`'s `Sliding`), its variable empty, on an action that has a setting saved for an option of the same name | the clause's own setting or default, never the other action's | C# |
 
 **Red before the change:** 2 (its first case), 4, 7, 15, and 12 where it is silent today. 16 and 17 are red on runtime2, by reading; 18 is red on 31ef8dc6d.
 
@@ -158,4 +164,4 @@ Row 10 keeps the fault from coming back. Row 12 is what the trial couldn't answe
 
 ## Cost
 
-A step that works throws nothing. The one that fails by the throw took 7.8 KB in the trial, beside 15.6 KB for one that goes on and fails later. A loop where every row fails is no reason against it (Ingi: "some just program badly, we can never prevent that"). A step that works allocates what it does today: the option is made in place of the typed face, not beside it. A byte pin says so.
+A step that works throws nothing. The one that fails by the throw took 7.8 KB in the trial, beside 15.6 KB for one that goes on and fails later. A loop where every row fails is no reason against it (Ingi: "some just program badly, we can never prevent that"). A step that works allocates what it does today, and 8 bytes for each typed `data` it makes (the option's action): the option is made in place of the typed face, not beside it. A byte pin says so.

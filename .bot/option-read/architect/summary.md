@@ -9,6 +9,9 @@ The plan is `plan/start.md`. It says only what holds now.
 | 8: overriding `Given()` is the one place | 13 | an option that has failed stops every read of it, not only the first |
 | 9: the class of one run's options becomes `option.list` | 15 | it stays `option` |
 | 10: the option overrides `Value()` | 13 | it can't: `data<T>` hides the virtual `Value()` with one that isn't. A failed `data` goes through `Fail` again instead |
+| 21: the option holds what it falls back on, unread | 25 | it is handed nothing; it finds the setting and the default itself, when it is read |
+| 22: the setting, the frozen default, the `[Default]` | 25 | the order stands; a frozen default can't stand beside an option the step wrote |
+| 23: a private field holds what the option falls back on | 26 | the private field holds the option's action instead |
 
 ## 2026-12-28: the coder's question on part 1, answered
 
@@ -26,7 +29,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable (17, 19 to 22) is with the coder, then `./dev.sh full` and the codeanalyzer |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable (17, 19, 20, 24 to 26) is with the coder, then `./dev.sh full` and the codeanalyzer |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
@@ -57,6 +60,8 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 | 22 | What it falls back on is the setting, then the frozen default, then the `[Default]`: the order a step that names none gets today | the architect, from 17; told Ingi 2026-12-29 |
 | 23 | What the option falls back on is held in one private field in `data<T>`, 8 bytes on every one, as Ingi was shown it. The coder proposed a `private protected virtual` instead, which costs a literal nothing; it is still a `virtual` in the locked core, so it isn't taken without his yes. The architect's own limit, that a literal costs what it does today, is taken back | the architect, 2026-12-29 |
 | 24 | A required option without `[IsNotNull]` whose variable is empty stops with the refusal a step naming none gets | the coder's proposal, ruled by the architect, 2026-12-29 |
+| 25 | The option finds what it falls back on itself, when it is read: its value; with none, the setting, through its own context; with no setting, the default. Nothing is handed to it, and `context.call.Current.Action` isn't used | Ingi, 2026-12-29: "Data has context, context had access to everything", and "you don't need to access context.call.Current.Action, data contains the value already or not the value, if no value the setting" |
+| 26 | The option knows its action from birth, one private reference in `data<T>`, since a setting's path has the action in it. `Resolve` makes the option from that action, so a clause's option asks its own | the architect, 2026-12-29 |
 
 ## Checked against what has been merged since 2026-12-26
 
