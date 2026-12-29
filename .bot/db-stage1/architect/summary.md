@@ -84,6 +84,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 71 | An event can be bound to a table or to a column in it: updated, inserted, deleted, selected | Ingi, 2026-12-29. Being designed; which stage it's in isn't settled |
 | 72 | A column is updated when its value changes, not when a step writes the same value again. The database compares, inside the update, with no select first: in SQLite a trigger on plang's own connection, made only when an event listens (the SQL run in Python, not through plang) | Ingi, 2026-12-29: "yes, only when it's updated"; how is the architect's, shown to Ingi |
 | 73 | The event's goal runs once for an update, with a list of the rows that changed. One row is a list of one, so `%user.name%` works on it as it is | Ingi, 2026-12-29: "we should just send a list of all that is updated" |
+| 74 | `%user!old%` is the row as it was before the change, `%user%` as it is now | Ingi, 2026-12-29: "I think that's an excellent idea. Exclamation point old is good" |
+| 75 | **Open: a select's answer is the type `table`, whose own names are read with `!`** (`%order!count%`, `!first`, `!last`, `!random`, `!all`), so a column can have any of those names. Now or later is being asked. The type is there today, for a csv (`PLang/app/type/table/this.cs`): `.rows`, `.headers` and `.count` with a dot, and no way to a column of the first row | Ingi, 2026-12-29: "maybe we can have it as a property on table … let's just note this down", "Or maybe it's a good thing to touch now" |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 
