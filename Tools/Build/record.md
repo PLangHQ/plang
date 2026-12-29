@@ -1399,3 +1399,5 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/app/callstack/Audit.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/module/llm/LlmSchema.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8390c4a9b | assert rebuild test/module/channel/event/addonask/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8390c4a9b | assert rebuild test/module/crypto/providerswap/ProviderSwap.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
