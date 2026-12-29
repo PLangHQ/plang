@@ -17,6 +17,10 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | app-systems 463: `is empty` is "not truthy" | 2, 3 | 0 and false are not empty. A bare `if %x%` is as it was |
 | `schema` 66: an image not read yet equals only itself | 6 | only for .NET's `Equals`. A step's `equals` reads it |
+| 12: the text is kept as written, also in the `.pr` | 25 | only a text that also holds a variable |
+| 13: formal keeps the `\` as the step has them | 25 | a plain text writes itself so that it reads back |
+| 19: `IsTemplate` on the parser and on `item` | 25 | Ingi: "No, it's not okay to add this" |
+| 21: a value from outside keeps its `\` | 26 | its `\%` is a `%`; still no variable is filled in |
 | backlog: `assert.isEmpty` or `equals ""` for "is empty" | 9 | one `assert.compare` with `isempty` |
 
 ### Decisions
@@ -52,8 +56,13 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 21. **A value from outside is never a template here,** even when it arrives marked: it keeps its `\`.
 22. **json's own source counts a `\` as json writes it,** two for one, when a `.json` file is filled in.
 23. **`Cover` cuts a text by position,** as `Rendered` does, never by the variable's letters.
-24. **An answer that doubles a `\` at the start of a text** (`"\\% off"` for `"\% off"`) passes `Cover` today. Whether it's fixed here is decided when the builder has counted how often the LLM doubles.
+24. **An answer that doubles a `\` at the start of a text** (`"\\% off"` for `"\% off"`) passes `Cover` today. Fixed here: the builder counted 2 doubled of 50 first answers. No sentence is added to the kernel, since 48 were right without one.
+
+**After Ingi turned `IsTemplate` down** (2026-12-29: "each type is responsible for itself"):
+
+25. **`\%` is an escape, as `\n` is, read in formal's quoted text.** A text without a variable is plain from then on; one that holds a variable stays as written, and takes the `\` away as it fills itself in. Nothing is added to the core. That it's an escape is the architect's; that no value is asked about it from outside is Ingi's.
+26. **A template from outside is a template:** its `\%` is a `%`, and no variable is filled in.
 
 ### Checked against each other
 
-Read together on 2026-12-29: 1, 11, 12 and 13 hold at once (one rule, one place that takes the `\` away). 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
+Read together on 2026-12-29: 1, 11, 20, 22, 23, 25 and 26 hold at once: one rule for what a `\` before a `%` means, and each value reads its own. 2 to 4 and 14 hold with `never-set` (a variable never set is an error before anybody asks if it's empty). 5 and 6 hold with 8: a path's and an image's `Order` may wait, their `Equals` doesn't. 7 waits for `option-read` at one line, `module/on/error.cs`.
