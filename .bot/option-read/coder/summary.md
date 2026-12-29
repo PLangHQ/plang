@@ -1,18 +1,11 @@
 # option-read, coder
 
-**Version:** v1, part 1. Blocked on a question; nothing is built.
+- **Version:** v1, part 1 (`v1/plan.md`, `v1/result.md`)
+- **What this is:** an option the step gave and that can't be read stops the step when the action reads it, instead of the action quietly going on without it.
+- **What was done:** `data.option<T>` (`PLang/app/data/option.cs`), made by the generated code for each option a step or a setting gives. Whoever checks a step and doesn't run it asks with `Given()`. A clause that can't be read leaves the step's own error, with why in its list. Tests in `PLang.Tests/Modules/App/Modules/option/` and `test/plan/option-read/`.
+- **What is left of part 1:** null through a variable (decision 17), which waits for Ingi's answer on `virtual` for `data<T>.Value()`. Then `./dev.sh full`, once. Part 2 is not started.
 
-**What this is.** An option that the step gave and that can't be read should stop the step when the action reads it. Today
-about 30 options go on as if nothing was given. The new type `data.option<T>` throws the read's error.
-
-**What was done.** The baseline (`v1/baseline-tests.md`), the count of who asks quietly, and a check of the type's shape
-against the compiler. No production code or test is written.
-
-**The blocker.** `option<T>` can't override `Value()`: `data<T>` hides it with one that isn't virtual (CS0506). So a failed
-option would throw only at its first read. `v1/plan.md` has the choices, tried in a small program outside the repo.
-
-**Recommended,** in `PLang/app/data/this.cs:374`:
-
-    if (!Success) { Fail(Error!); return Empty; }
-
-**What's left:** all of part 1, after the answer to `v1/verdict.json`. The order is in `v1/plan.md`.
+```csharp
+string name = await Name.Clr<string>("default");      // an action reads: one that can't be read stops the step
+if (await Name.Given() is { Success: false }) …       // a check asks: nothing stops, the error is on the option
+```

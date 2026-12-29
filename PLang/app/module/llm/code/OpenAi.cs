@@ -78,7 +78,7 @@ public sealed class OpenAi : ILlm
         // a template=plang container resolves its string leaves at .Value() (dict/list.Value).
         var messages = CloneMessages(rawMessages);
         var format = await action.Kind();
-        var shape = await action.Shape();
+        var shape = await action.Shape(format);
         if (!shape.Success) return shape;
 
         // a record that refuses what the step wrote answers why

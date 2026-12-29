@@ -55,7 +55,9 @@
       "plan": ".bot/option-read/coder/v1/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/data/this.cs"],
+          "paths": [
+            "PLang/app/data/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
@@ -121,7 +123,10 @@
       "plan": ".bot/option-read/builder/v1/plan.md",
       "actions": [
         {
-          "paths": ["test/plan/option-read", "Tools/Build/record.md"],
+          "paths": [
+            "test/plan/option-read",
+            "Tools/Build/record.md"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "high",
@@ -132,6 +137,74 @@
         "status": "4 green, 3 red; the third red needs other words in one test",
         "health": "no teaching and no C# touched",
         "notes": "timestamps are approximate"
+      }
+    },
+    {
+      "id": "575367ea-d2df-436a-9a55-e8ea026038f3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T00:01:22Z",
+      "timestamp_end": "2026-12-29T00:27:12Z",
+      "intent": "Build part 1 of option-read: data.option<T>, a failed data through Fail at every read, and those who ask quietly.",
+      "before": {
+        "assumptions": "decision 13 answers the question of v1; the places in coder/v1/plan.md are the ones that ask quietly",
+        "risk": "every action's typed options go through the type; an option read outside an action's dispatch would throw where nobody answers"
+      },
+      "plan": ".bot/option-read/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/option.cs",
+            "PLang/app/data/this.cs",
+            "PLang/app/data/this.Result.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "data.option<T>, made by the generated code; decision 13's lines in Value() and Held()"
+        },
+        {
+          "paths": [
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/module/on/error.cs",
+            "PLang/app/module/on/cache.cs",
+            "PLang/app/module/goal/call.cs",
+            "PLang/app/module/file/read.cs",
+            "PLang/app/module/variable/set.cs",
+            "PLang/app/module/loop/foreach.cs",
+            "PLang/app/module/llm/query.cs",
+            "PLang/app/module/llm/code/OpenAi.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "checks ask without stopping; a clause that can't be read ends in one place"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/option.cs"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "the rename to option.list was taken back: it added a type to the surface and to the decider's prompt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/option",
+            "test/plan/option-read",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "the plan's rows, a byte pin, the surface re-pinned to the plan's table; 8 existing tests edited, listed in result.md"
+        }
+      ],
+      "after": {
+        "status": "part 1 done but for null through a variable, which waits for Ingi",
+        "health": "C# 1 red of 11485, in the baseline; the plan's plang tests 7 of 7; dev.sh full not run yet",
+        "notes": ".bot/option-read/coder/v1/result.md"
       }
     }
   ]

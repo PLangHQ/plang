@@ -58,18 +58,24 @@ public sealed class @this : global::app.@event.@this
         return answer;
     }
 
-    // What the clause answers on running's moment. A variable its options read that isn't there stops it before the
-    // moment: the answer, or — when the action has failed — one more error in that failure's list, the failure standing as
-    // with no clause. After the moment nothing is asked: what the clause began is ended, whatever the action removed.
+    // What the clause answers on running's moment. An option of its that can't be read stops it, and so does, before the
+    // moment, a variable its options read that isn't there: why is the answer, or — when the action has failed — one more
+    // error in that failure's list, the failure standing as with no clause. After the moment no variable is asked for: what
+    // the clause began is ended, whatever the action removed.
     private async Task<global::app.data.@this> Answer(global::app.goal.step.action.@this running,
         global::app.data.@this result, global::app.actor.context.@this context)
     {
         var (handler, error) = await _clause.Bind(context);
         if (error != null) return context.Error(error);
-        if (When.Value == global::app.@event.When.after || await _clause.Missing(context) is not { } missing)
-            return await _fire(handler!, running, result, context);
-        if (result.Error is not { } failure) return context.Error(missing);
-        failure.list.Add(missing);
+        var stop = When.Value == global::app.@event.When.after ? null : await _clause.Missing(context);
+        if (stop == null)
+        {
+            try { return await _fire(handler!, running, result, context); }
+            catch (global::app.error.AppException ex) { stop = ex.Error; }
+        }
+        if (result.Error is not { } failure) return context.Error(stop);
+        // one that is the failure itself (the option's variable holds it) is no cause of it
+        if (!ReferenceEquals(stop, failure)) failure.list.Add(stop);
         return result;
     }
 }

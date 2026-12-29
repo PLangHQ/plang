@@ -64,8 +64,9 @@ public partial class Read : IContext
     {
         // The `as <type>` is known at build whatever the path holds, so a capturing step takes that type carrier
         // whole, unopened. A literal path also publishes its reference type (no as-type) and is checked for absence
-        // now; a variable path is known only at run, so no reference type and no absence check.
-        var typed = await Typed();
+        // now; a variable path is known only at run, so no reference type and no absence check. A type a %variable%
+        // holds is asked without stopping: one that isn't known now is the run's.
+        var typed = await Type.Given() is { Success: true } && await Typed();
         return Path.HasVariable
             ? typed ? Type! : Context.Ok()
             : await Path.Use(async path =>

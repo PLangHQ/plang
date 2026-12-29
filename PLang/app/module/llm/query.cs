@@ -16,7 +16,9 @@ public partial class query : IContext, IScope
     /// Answers why the schema can't be used.</summary>
     public async System.Threading.Tasks.Task<global::app.error.@this?> Scope()
     {
-        var shape = Schema is { HasVariable: true } ? Context.Ok() : await Shape();
+        // the format asked without stopping: what a %variable% holds is known only at run
+        var format = await Format.Given() is { Success: true } ? await Kind() : null;
+        var shape = Schema is { HasVariable: true } ? Context.Ok() : await Shape(format);
         if (!shape.Success) return shape.Error;
         if (shape.Peek() is global::app.type.@this type)
             await Context.Variable.Set("!data", new data.@this("!data", type.Empty(Context), type, context: Context));
@@ -106,8 +108,8 @@ public partial class query : IContext, IScope
 
     /// <summary>What <see cref="Schema"/> says: the type, each file it names read, or the free words as they were given;
     /// nothing when there is none. A file is named by the step itself, never by a variable. A type's answer is json, so one
-    /// beside another <see cref="Format"/> is refused.</summary>
-    internal async Task<data.@this> Shape()
+    /// beside another <paramref name="format"/> (<see cref="Kind"/>) is refused.</summary>
+    internal async Task<data.@this> Shape(string? format)
     {
         if (Schema == null) return Context.Ok();
         var isStep = !Schema.HasVariable;
@@ -115,7 +117,7 @@ public partial class query : IContext, IScope
         if (!Schema.Success) return Schema;
         if (!await Schema.ToBooleanAsync()) return Context.Ok();
         if (!IsType(written)) return Schema;
-        if (await Kind() is { } format and not "json") return Refused(format);
+        if (format is not (null or "json")) return Refused(format);
         if (written is global::app.type.@this) return Schema;
         var types = Context.App.type.list;
         return await types.schema.Type(isStep ? written.Retype(types["type"]) : written, Context);

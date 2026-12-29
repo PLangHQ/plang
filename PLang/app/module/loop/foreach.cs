@@ -14,7 +14,7 @@ public partial class Foreach : IContext, IStep, IScope, ILoop
     /// store knows the collection and that; else it isn't known, whatever it held.</summary>
     public async Task<app.error.@this?> Scope()
     {
-        if (await Item!.Value() is not { } named) return null;
+        if (await Item.Given() is not { Success: true } || await Item.Value() is not { } named) return null;
         var element = Collection.IsVariable && Collection.Peek().Variable[0].Known(Context) is { IsInitialized: true, Success: true, Type: { } type }
             ? Context.App.type.list.schema.Each(type)
                 ?? (type is { Schema: null, kind.IsEmpty: false } && Context.App.type.list.Contains(type.kind.Name) ? Context.App.type.list[type.kind.Name] : null)

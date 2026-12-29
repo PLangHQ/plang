@@ -37,12 +37,10 @@ public partial class OnError : IContext, IClause, IAction
     /// the empty clause makes the retry nest it. Structural — reads presence, no words.</summary>
     public async Task<global::app.error.@this?> Validate()
     {
-        // Absent properties are the typed Uninitialized citizen, NOT C# null — read the value, as Catch does.
-        var recovery = Recovery == null ? null : await Recovery.Value();
-        bool hasRecovery = recovery is { CountRaw: > 0 };
-        var retries = RetryCount == null ? null : await RetryCount.Value();
-        bool hasRetry = retries != null && retries.ToInt32() > 0;
-        bool carriesOn = await Ignore.ToBooleanAsync();
+        // each asked without stopping: one that can't be read now (a %variable% the run sets) does nothing here
+        bool hasRecovery = await Recovery.Given() is { Success: true } && await Recovery.Value() is { CountRaw: > 0 };
+        bool hasRetry = await RetryCount.Given() is { Success: true } && await RetryCount.Value() is { } retries && retries.ToInt32() > 0;
+        bool carriesOn = await Ignore.Given() is { Success: true } && await Ignore.ToBooleanAsync();
         if (!hasRecovery && !hasRetry && !carriesOn)
             return new global::app.error.@this(
                 "on.error does nothing: its recovery goes inside Recovery=[...], not as an action after it",

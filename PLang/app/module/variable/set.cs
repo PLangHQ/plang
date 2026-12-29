@@ -23,12 +23,12 @@ public partial class Set : IContext, IScope, IKeep
     /// something already. Answers why it can't be: a type that doesn't read, or a write to what isn't there.</summary>
     public async Task<global::app.error.@this?> Scope()
     {
-        var name = await Name.Value();
-        if (Type is { HasVariable: false }) await Type.Value();
-        if (Type is { Success: false }) return Type.Error;
+        // each option asked without stopping: what a %variable% holds is known only at run
+        var name = await Name.Given() is { Success: true } ? await Name.Value() : null;
+        if (!Type.HasVariable && await Type.Given() is { Success: false }) return Type.Error;
         if (name == null || name.Code.Root.Name.StartsWith('!')) return null;
         if (name.Code.Count != 1) return name.Known(Context, isWrite: true).Error;
-        if (await Default.ToBooleanAsync()) return null;
+        if (await Default.Given() is { Success: true } && await Default.ToBooleanAsync()) return null;
 
         var known = Type?.Peek() is { IsNull: false } ? await Declared(name) : await Given(name);
         if (known == null) await Context.Variable.Remove(name.Code.Root.Name);

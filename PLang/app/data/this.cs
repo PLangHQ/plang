@@ -371,7 +371,8 @@ public partial class @this
     /// </summary>
     public virtual async ValueTask<global::app.type.item.@this> Value()
     {
-        if (!Success) return Empty;
+        // a read of one that has failed fails as the first did: an option stops again, any other holds the error already
+        if (Error is { } error) { Fail(error); return Empty; }
         // No catch here — a load/parse/render failure propagates LOUD (stack
         // intact, exception never lost). The seams that own a consumed error
         // channel catch narrowly: the typed ask (slot error surfaced by the
@@ -640,6 +641,10 @@ public partial class @this
     internal @this<T> As<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
         => this is @this<T> already ? already : Face<T>(_context);
 
+    /// <summary>This binding as an option an action was given, typed as the action takes it and unread
+    /// (<see cref="option{T}"/>): a read that fails stops the step.</summary>
+    internal option<T> Option<T>() where T : global::app.type.item.@this, global::app.type.item.ICreate<T> => new(this);
+
     // The typed face over this binding's value, born under the given context.
     private @this<T> Face<T>(actor.context.@this? context) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
     {
@@ -692,7 +697,7 @@ public partial class @this
     /// </summary>
     public async ValueTask<global::app.type.item.@this> Held()
     {
-        if (!Success) return Peek();
+        if (Error is { } error) { Fail(error); return Peek(); }
         var named = await Follow(_context);
         var value = await named.Value();
         if (ReferenceEquals(named, this) || named.Success) return value;

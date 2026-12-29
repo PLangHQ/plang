@@ -387,6 +387,10 @@ interface app.data.code.IGrep : app.module.code.ICode
   abstract Grep(app.data.this data, System.String pattern, System.Int32 contextLines = …) : app.data.this
   abstract GrepCount(app.data.this data, System.String pattern) : app.data.this
 
+class app.data.option<T> : app.data.this<T>
+  override Fail(app.error.this error) : System.Void
+  override Given() : System.Threading.Tasks.ValueTask<app.data.this>
+
 class app.data.reader.UntypedValueException : System.Text.Json.JsonException
   ctor(System.String name, System.Byte[] raw)
 
@@ -424,7 +428,6 @@ class app.data.this
   EnumerateItems() : System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<System.ValueTuple<app.data.this, app.data.this>>>
   Error : app.error.this { get; set; } [Out, Store]
   Exits : System.Boolean { get; }
-  Fail(app.error.this error) : System.Void
   Follow(app.actor.context.this ctx) : System.Threading.Tasks.ValueTask<app.data.this>
   Get(System.String path) : System.Threading.Tasks.ValueTask<app.data.this>
   Given(System.Func<app.data.this, System.Threading.Tasks.Task<app.data.this>> then) : System.Threading.Tasks.Task<app.data.this>
@@ -466,6 +469,7 @@ class app.data.this
   static const WireSchema : System.String
   static const WireSchemaData : System.String
   virtual Clone() : app.data.this
+  virtual Fail(app.error.this error) : System.Void
   virtual Given() : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Peek() : app.type.item.this
   virtual Properties : app.data.Properties { get; set; } [LlmIgnore, Out, Store]
