@@ -2461,6 +2461,7 @@ class app.type.item.property.list.this : app.type.item.this, app.type.item.ICrea
   ctor(app.type.this type)
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
+  override IsEmpty(app.actor.context.this context) : System.Threading.Tasks.ValueTask<System.Boolean>
   override IsLeaf : System.Boolean { get; }
   override IsSequence : System.Boolean { get; }
   override IsTruthy() : System.Boolean
