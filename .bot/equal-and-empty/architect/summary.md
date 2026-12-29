@@ -56,7 +56,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 21. **A value from outside is never a template here,** even when it arrives marked: it keeps its `\`.
 22. **json's own source counts a `\` as json writes it,** two for one, when a `.json` file is filled in.
 23. **`Cover` cuts a text by position,** as `Rendered` does, never by the variable's letters.
-24. **An answer that doubles a `\` at the start of a text** (`"\\% off"` for `"\% off"`) passes `Cover` today. Whether it's fixed here is decided when the builder has counted how often the LLM doubles.
+24. **An answer that doubles a `\` at the start of a text** (`"\\% off"` for `"\% off"`) passes `Cover` today. Fixed here: the builder counted 2 doubled of 50 first answers. No sentence is added to the kernel, since 48 were right without one.
 
 **After Ingi turned `IsTemplate` down** (2026-12-29: "each type is responsible for itself"):
 

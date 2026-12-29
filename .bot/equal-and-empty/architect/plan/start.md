@@ -84,7 +84,7 @@ Ingi, 2026-12-29, turning down a new `IsTemplate` on `item` and on the parser: "
 
 **A template from outside** has no variables here, as today, so nothing is put into it. Its `\%` is a `%`: whoever marked it a template wrote it as one.
 
-**The LLM is told once,** in the kernel (`os/system/builder/llm/Properties.llm`): copy `\%` as the step writes it. The builder first measures how often it comes out right without the sentence; if it does, no sentence is added.
+**The LLM needs no new sentence.** Measured by the builder on 2026-12-29 with today's prompts: of 50 first answers, 48 copy the `\` as the step has it, 2 double it (both for a single-quoted text), none drop it. So `Cover` has to refuse a doubled one, as it does today in most places, also at the start of a text, where `"\\% off"` passes for `"\% off"`. Formal's reader is also asked before the writer is, when the build looks at what the step says already (`goal/step/pick/list`), and has to read `\%` there too.
 
 ### Part 2, step A: the values
 
@@ -249,6 +249,8 @@ Each is seen red before its change. The plang tests are in `start.goal`, in word
 | 7d | 1 | `Cover` with a right answer to `"\%name% %name%"`, `"100\% sure"` and `'\%apple\%'` | no complaint |
 | 7e | 1 | the `.pr` of `set %like% = "\%apple\%"` | a plain text `%apple%`: no template mark, no variable list |
 | 7f | 1 | the list `["\%b%", "%b%"]` | only the second is filled in |
+| 7g | 1 | `Cover` with `"\\% off"` for the step's `"\% off"`, and `"\\%%name%\\%"` for `'\%%name%\%'` | refused: the answer doubles the `\` |
+| 7h | 1 | the build of `set %like% = "\%apple\%"`, up to where the writer is asked | gets there; today it stops before |
 | 8 | 2A | every type: is it empty, with nothing in it and with something | the table; a new type without a row fails |
 | 9 | 2A | every type: two equal ones have the same hash, `Equals` answers the same both ways, and `Order` agrees for two of a type | holds |
 | 10 | 2A | a file that can't be read, asked `is empty` | its own error, not "yes" |
