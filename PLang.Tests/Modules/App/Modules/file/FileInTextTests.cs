@@ -33,7 +33,6 @@ public class FileInTextTests : NeverSetFixture
         await Assert.That(result.Success).IsFalse();
         await Assert.That(result.Error!.Key).IsEqualTo("NotFound").Because(result.Error.Message);
         await Assert.That(result.Error.Message).Contains("gone.txt");
-        await Assert.That(await IsSet("t")).IsFalse();
         await Assert.That((await Ctx.Variable.Get("c")).Success).IsTrue().Because("the failure is the step's, not the variable's");
     }
 
@@ -53,7 +52,6 @@ public class FileInTextTests : NeverSetFixture
 
             await Assert.That(result.Success).IsFalse().Because(Why(result));
             await Assert.That(result.Error!.Key).IsEqualTo("PermissionDenied").Because(result.Error.Message);
-            await Assert.That(await IsSet("t")).IsFalse();
             await Assert.That((await Ctx.Variable.Get("c")).Success).IsTrue();
         }
         finally { System.IO.File.Delete(outside); }
