@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %original% = 'The quick brown fox jumps over the lazy dog.', type=text/plain",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "text"
+              "value": {"name":"text","kind":"plain"}
             }
           ],
           "default": [
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "pack %original%, write to %archived%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -144,22 +146,16 @@
       "index": 2,
       "text": "assert %archived!type.name% equals 'archive'",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "archive"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -181,6 +177,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "archive"
             }
           ]
         }
@@ -190,7 +201,8 @@
       "index": 3,
       "text": "unpack %archived%, write to %restored%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -273,22 +285,16 @@
       "index": 4,
       "text": "assert %restored% equals 'The quick brown fox jumps over the lazy dog.'",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "The quick brown fox jumps over the lazy dog."
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -304,15 +310,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "The quick brown fox jumps over the lazy dog."
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/archive/CompressRoundTrip.test.goal",
-  "prPath": "/module/archive/.build/compressroundtrip.test.pr",
+  "file": "CompressRoundTrip.test.goal",
   "hash": "a40906af1f68bd6383893bd81a07c01ee2c4d4fce1daba1fe5a7f941eb2d3166"
 }

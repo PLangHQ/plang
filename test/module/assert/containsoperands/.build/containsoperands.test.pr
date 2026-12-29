@@ -6,13 +6,21 @@
       "index": 0,
       "text": "set %t% = \"hello world\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello world"
+            },
             {
               "name": "Name",
               "type": {
@@ -29,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "hello world"
             }
           ],
           "default": [
@@ -48,22 +49,22 @@
             }
           ]
         }
-      ],
-      "waitForExecution": true
+      ]
     },
     {
       "index": 1,
       "text": "assert that %t% contains \"world\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -81,7 +82,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -89,22 +98,22 @@
             }
           ]
         }
-      ],
-      "waitForExecution": true
+      ]
     },
     {
       "index": 2,
       "text": "assert that %t% does not contain \"xyz\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notContains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -122,7 +131,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "notcontains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -130,17 +147,10 @@
             }
           ]
         }
-      ],
-      "waitForExecution": true
+      ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/assert/containsoperands/ContainsOperands.test.goal",
-  "prPath": "/module/assert/containsoperands/.build/containsoperands.test.pr",
-  "hash": "01acd27fc3736f79852ac2b17527191ddb75d5578e25e92b89a4867aec49fb63",
-  "isSetup": false,
-  "isEvent": false,
-  "isSystem": false,
-  "isTest": true
+  "file": "ContainsOperands.test.goal",
+  "hash": "01acd27fc3736f79852ac2b17527191ddb75d5578e25e92b89a4867aec49fb63"
 }

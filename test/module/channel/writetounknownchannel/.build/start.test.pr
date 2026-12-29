@@ -6,7 +6,8 @@
       "index": 0,
       "text": "write 'hi' to dbg, on error set %unknownChannelError% = true",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -98,15 +99,16 @@
       "index": 1,
       "text": "assert %unknownChannelError% is true",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -122,15 +124,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/channel/writetounknownchannel/Start.test.goal",
-  "prPath": "/module/channel/writetounknownchannel/.build/start.test.pr",
+  "file": "Start.test.goal",
   "hash": "941e4f4e95976942d3158d5f0dbcccf697e02e3c981ef5282cca10ad5c976d0b"
 }

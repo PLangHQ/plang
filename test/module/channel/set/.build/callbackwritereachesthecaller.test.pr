@@ -42,12 +42,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 0 uses channel.set, which the decider was not sure of (0.98)"
-        }
       ]
     },
     {
@@ -90,17 +84,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "hello"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -116,6 +103,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "hello"
             },
             {
               "name": "Message",
@@ -146,23 +148,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%logged%",
-                  "variable": [
-                    {
-                      "text": "%logged%",
-                      "code": [
-                        {
-                          "variable": "logged"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -175,6 +160,23 @@
                       "code": [
                         {
                           "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%logged%",
+                  "variable": [
+                    {
+                      "text": "%logged%",
+                      "code": [
+                        {
+                          "variable": "logged"
                         }
                       ]
                     }

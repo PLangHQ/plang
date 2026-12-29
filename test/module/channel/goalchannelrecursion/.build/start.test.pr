@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set channel \"echo\" call EchoBack",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -34,7 +35,7 @@
                     "type": {
                       "name": "goal"
                     },
-                    "value": "/module/channel/goalchannelrecursion/EchoBack"
+                    "value": "EchoBack"
                   }
                 ]
               }
@@ -47,7 +48,8 @@
       "index": 1,
       "text": "write 'hello' to echo, on error call InspectError",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -90,7 +92,7 @@
                       "type": {
                         "name": "goal"
                       },
-                      "value": "/module/channel/goalchannelrecursion/InspectError"
+                      "value": "InspectError"
                     }
                   ]
                 }
@@ -113,22 +115,16 @@
       "index": 2,
       "text": "assert %errorKey% equals 'ChannelNotFound'",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "ChannelNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -144,15 +140,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "ChannelNotFound"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/channel/goalchannelrecursion/Start.test.goal",
-  "prPath": "/module/channel/goalchannelrecursion/.build/start.test.pr",
+  "file": "Start.test.goal",
   "hash": "391ed0fb5826378a5419969ab672a03868f1d4db602b555f38a8870915f699ca"
 }

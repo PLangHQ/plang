@@ -852,3 +852,30 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal | 4 | 1 | 1 | 0 | 'wait for %program%' first answer task.wait, refused; retry terminal.wait |
 | 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/app/type/table/ACsvWithOnlyItsHeader | 8 | 0 | 0 | 0 | as worded, first answers |
 | 2026-12-29 | equal-and-empty | f41fa5ffa | rebuild test/plan/equal-and-empty/module/assert/APathsOwnTruth (reworded by the test designer) | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/archive/CompressRoundTrip.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/assert/containsoperands/ContainsOperands.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/build/BuilderSanity.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/build/goals/BuilderParseGoal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/errorcallbackoutsidehandler/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/errorcallbacksurface/Start.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/inprocessresume/Start.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/runcallbackverb/Start.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/event/addbeforewrite/Start.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/event/addonask/Start.test.goal | 2 | 1 | 0 | 1 | left out, old .pr kept: [0] "on ask on "input" channel call CaptchaGoal": When was after, now before; the step says neither |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/goalchannelrecursion/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/remove/custom/Start.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/remove/rolechannelrefused/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/CallbackWriteReachesTheCaller.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/contextactor/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/explicitactor/Start.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/replaceoutputwithgoal/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/withconfig/Start.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/writetocustomchannel/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/writetounknownchannel/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Cut1.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Cut5.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictEqNumber.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictOrderDict.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictOrderNumber.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Plane_MembershipNeverErrors.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Plane_NullComparisonsWork.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |

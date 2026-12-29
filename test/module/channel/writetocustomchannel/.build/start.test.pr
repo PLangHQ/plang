@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set channel \"logger\" call Logger",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -47,7 +48,8 @@
       "index": 1,
       "text": "write 'hi' to logger",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -76,15 +78,16 @@
       "index": 2,
       "text": "assert %loggerCalled% is true",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -100,15 +103,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/channel/writetocustomchannel/Start.test.goal",
-  "prPath": "/module/channel/writetocustomchannel/.build/start.test.pr",
+  "file": "Start.test.goal",
   "hash": "12aa42c3c38c9b1df4c3851d464f767bc79931855f09494c2faa10e0c620f0c9"
 }

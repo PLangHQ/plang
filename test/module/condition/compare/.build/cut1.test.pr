@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %a% = \"10\" as text",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "text"
+              "value": {"name":"text"}
             }
           ],
           "default": [
@@ -61,7 +62,8 @@
       "index": 1,
       "text": "set %b% = 9",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -91,13 +93,6 @@
                 "name": "number"
               },
               "value": 9
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -116,7 +111,8 @@
       "index": 2,
       "text": "set %gt% = false",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -146,13 +142,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -171,7 +160,8 @@
       "index": 3,
       "text": "set %lt% = false",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -201,13 +191,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -226,7 +209,8 @@
       "index": 4,
       "text": "if %a% > %b% then",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -314,13 +298,6 @@
                         "name": "bool"
                       },
                       "value": true
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "bool"
                     }
                   ],
                   "default": [
@@ -343,7 +320,8 @@
       "index": 6,
       "text": "if %b% < %a% then",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -431,13 +409,6 @@
                         "name": "bool"
                       },
                       "value": true
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "bool"
                     }
                   ],
                   "default": [
@@ -460,15 +431,16 @@
       "index": 8,
       "text": "assert %gt% is true",
       "line": {
-        "number": 13
+        "number": 13,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -484,6 +456,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -493,15 +480,16 @@
       "index": 9,
       "text": "assert %lt% is true",
       "line": {
-        "number": 14
+        "number": 14,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -517,6 +505,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -526,7 +529,8 @@
       "index": 10,
       "text": "set %s% = \"5\" as text",
       "line": {
-        "number": 15
+        "number": 15,
+        "indent": 0
       },
       "code": [
         {
@@ -562,7 +566,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "text"
+              "value": {"name":"text"}
             }
           ],
           "default": [
@@ -581,7 +585,8 @@
       "index": 11,
       "text": "set %n% = 5",
       "line": {
-        "number": 16
+        "number": 16,
+        "indent": 0
       },
       "code": [
         {
@@ -611,13 +616,6 @@
                 "name": "number"
               },
               "value": 5
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -636,7 +634,8 @@
       "index": 12,
       "text": "set %eq% = false",
       "line": {
-        "number": 17
+        "number": 17,
+        "indent": 0
       },
       "code": [
         {
@@ -666,13 +665,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -691,7 +683,8 @@
       "index": 13,
       "text": "if %s% == %n% then",
       "line": {
-        "number": 18
+        "number": 18,
+        "indent": 0
       },
       "code": [
         {
@@ -779,13 +772,6 @@
                         "name": "bool"
                       },
                       "value": true
-                    },
-                    {
-                      "name": "Type",
-                      "type": {
-                        "name": "type"
-                      },
-                      "value": "bool"
                     }
                   ],
                   "default": [
@@ -808,15 +794,16 @@
       "index": 15,
       "text": "assert %eq% is true",
       "line": {
-        "number": 20
+        "number": 20,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -832,15 +819,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/compare/Cut1.test.goal",
-  "prPath": "/module/condition/compare/.build/cut1.test.pr",
+  "file": "Cut1.test.goal",
   "hash": "563b153a3d82ba618c97c4c082d1d7606362634c0fd1092a6e423d0630d8c741"
 }
