@@ -4,8 +4,8 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security passed it up to decision 69 and reads the rest; the tests wait for Ingi's word to test-designer |
-| Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81); security hasn't read it |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84); the tests wait for Ingi's word to test-designer |
+| Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
 | 4 Other databases | the last step; PostgreSQL first (84) |
@@ -96,7 +96,24 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 82 | A `before` event and an event on a select run at once, also in a transaction: the first can stop it, and a read isn't saved or undone. A goal that fails after the save can't undo it | the architect, from 81 |
 | 83 | A table and a column are items with moments: `%!db.table["users"].column["phone"].on.update%` | the architect |
 | 84 | PostgreSQL is the first other database, to prove that the module works on more than one. It's the last step, when everything else works | Ingi, 2026-12-29: "Just to prove that it works on multiple databases", "the last step of everything after everything is working" |
-| 85 | A database that can't give the old values still starts the event, without them. It then runs at each write to the column, since nothing says whether the value changed; the build warns | Ingi, 2026-12-29: "we would just send the event, without that information"; the second sentence is the architect's, told to Ingi |
+| 85 | A database that can't give the old values still starts the event, without them. It then runs at each write to the column, since nothing says whether the value changed, and no warning | Ingi, 2026-12-29: "we would just send the event, without that information", "maybe it changed, maybe it didn't. Doesn't really matter" |
+| 86 | Plang's trigger and its table have names a program can't know or reach, are put on a connection when it's taken from the pool, and are gone before it goes back | security |
+| 87 | A `before` event guards every way the app has, asked of the database. `insert or replace` on a table with a `before delete` event is stopped by a trigger, and the error says `insert or update` | security found the hole; the guard is the architect's, run in Python |
+| 88 | One connection for each data source in a run, a call in parallel its own. Waiting for one ends with an error | security; the architect |
+
+## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
+
+| Condition | |
+|---|---|
+| E-C1 names, and `temp` refused | taken (86), row E18 |
+| E-C2 refuse a file with triggers or views the app didn't make | not taken: old databases have them. They're held to the same list, and the docs say they run, which security gave as the other way. Row E19 |
+| E-C3 the pool | taken (86), row E20 |
+| E-C4 only the step's own data source, a sensitive column hidden | taken, rows E22 and E23 |
+| E-C5 open answers | one connection for a run, and the wait ends (88), rows 35i and 35j. No cap on how many are open: they share the one connection |
+| E-C6 `replace`, and tables that go along | taken, with a guard in the database (87), since SQLite doesn't name the row that is replaced; row E21 |
+| E-C7 the docs | taken |
+| A setting for how many rows are kept | under "Later" |
+| PostgreSQL | taken, stage 4 |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 

@@ -55,6 +55,16 @@
           "category": "doc",
           "confidence": "high",
           "context": "decisions 55 to 67. Security passed 9bf967f1a, and each finding is answered in the log. Ingi decided that set data source follows the call stack, whatever file a goal is in (61), so the build judges a goal by what it says itself and warns when a table is in more than one data source (62). Read, not run: a parallel call hangs under its caller's frame; whether a call on another actor does is not known"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "decisions 68 to 88: a select answers a table read as it's asked for, the .pr says which columns a step touches, events on tables and columns, PostgreSQL last. Security passed bce0a0db3, and each condition is answered in the log. The SQL (authorizer, old and new through a temporary trigger, reading while writing, the guard against insert or replace) was run in Python with sqlite 3.37.2, not through plang and not from C#"
         }
       ],
       "after": null

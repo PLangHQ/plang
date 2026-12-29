@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status, 2026-12-29:** the design is done overall (Ingi). The order: stage 1, events on tables, stage 2, stage 3, and PostgreSQL last. Security reads what came after its last read (decisions 70 to 84), and the tests start when Ingi has let test-designer begin. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
+**Status, 2026-12-29:** the design is done overall (Ingi). The order: stage 1, events on tables, stage 2, stage 3, and PostgreSQL last. The tests start when Ingi has let test-designer begin. Security has passed it at bce0a0db3 (`../../security/v1/` and `v2/`); decisions 85 to 88 came after, from its findings and from Ingi, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
@@ -101,7 +101,8 @@ CheckAdmin
   - The step runs the SQL and reads the first row, no more. So SQL that fails, fails in its own step and its `on error` is asked.
   - `%order.product%`, `!first` and `if %order%` need the first row, and `%order[2]%` three. `foreach` takes one at a time. `!count`, `!last`, `!random` and `!all` read the rest, when they're asked, and count then. Nothing is set on the table beforehand.
   - A row that has been read is kept, so the second read of `%order%` gives the same and asks the database nothing. Two that read at once share the one reading.
-  - **The table is as it was when the step ran.** What another connection changes meanwhile isn't seen: SQLite sees to that. What the same connection changes is: 5,000 rows read half-way came out part old and part new, and after a delete only 10 of them came. So before a transaction changes anything, and before it ends, the rest of its open answers is read (the architect's).
+  - **The table is as it was when the step ran.** What another connection changes meanwhile isn't seen: SQLite sees to that. What the same connection changes is: 5,000 rows read half-way came out part old and part new, and after a delete only 10 of them came. So before a connection changes anything, and before a transaction ends, the rest of its open answers is read (the architect's).
+  - **One connection for each data source in a run,** shared by all its open answers; a call in parallel has its own. So a goal with many open selects never waits for a connection it holds itself (security). Who waits for one from the pool stops after a time, with an error in plang's words, and never hangs. Before a run waits for somebody's answer (`ask`), the rest is read and the connection goes back.
   - A reading that isn't finished holds its connection, and the database's log grows meanwhile. So it ends with the last row, and what is left at its goal's end is read then, since the variable may live on. At worst that costs what reading everything at once does.
   - What a list has to open up for this is inside it, with no new member for others. If it needs one, it comes to me first.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
@@ -254,13 +255,20 @@ end;
 ```
 
   The SQL is run in Python, not through plang: the same value gives nothing, three rows give three, an empty value is a change, and an update that is undone gives nothing. It cost some 4 µs an update, and a select first some 3, so it isn't faster for one row. It's chosen since it's one step: nobody changes the row in between, and the rows aren't looked for twice. The user's file holds nothing of it.
-- **A database that can't give the old values still starts the event, without them** (Ingi, 2026-12-29: "we would just send the event, without that information"). `!old` is then empty. It can't tell either whether the value changed, so the event on a column runs each time a step writes to it. The docs for that database say so, and the build warns when a goal there is bound to a column's update (the architect's).
-- The authorizer is asked about what a trigger does too, so plang's own has to be let through, and only that one.
+- **A database that can't give the old values still starts the event, without them** (Ingi, 2026-12-29: "we would just send the event, without that information"). `!old` is then empty. It can't tell either whether the value changed, so the event on a column runs each time a step writes to it, and that's fine (Ingi: "Doesn't really matter"). No warning; the docs for that database say so.
+- **Plang's trigger and its table can't be reached by a program** (security, 2026-12-29). A name without a schema is looked for in `temp` first, so a program's own table called `changed` would be mixed up with plang's (run in Python).
+  - Their names have a random part, made for each connection and kept in memory, and a beginning that a `create table` in Setup may not use.
+  - A program's list refuses everything in `temp`, by the database the authorizer names. What a trigger does is asked about too: only plang's own may write in plang's table, by its whole name, which a file made earlier can't hold.
+  - A file somebody else made may have triggers and views of its own, as old databases do, and it isn't refused for that (security would refuse it). What they do is held to the same list, inside that file, and the docs say they run.
+- **The pool** (security). The triggers are put on a connection when it's taken from the pool, for the events there are then, so an event bound later is heard on every connection. The rows are read out into values before it goes back. On its way back: roll back first, then drop, since a drop inside a transaction comes back with a rollback. One whose `temp` isn't empty when it's taken is closed and not used.
 - A `before` event is handed the step's options, as before any action (`Documentation/v0.2/events.md`): which rows it would touch isn't known yet.
+- **What a `before` event guards is every way the app has to do it** (security). Which tables a statement touches is asked of the database, never of the step's words, so the event on `orders` runs before a delete from `users` that takes orders with it.
+  - `insert or replace` deletes the row that is in its way, and SQLite neither names it beforehand nor tells a delete trigger. So `recursive_triggers` is on, which makes it tell, and a table with a `before delete` event has a temporary trigger that stops a delete whose event hasn't run. Run in Python: `insert or replace` on a row that is there was stopped, `insert or update` and a new row went through, and so did a delete whose event had run. The error says to write `insert or update`.
+  - Another program that opens the same file starts no events, and isn't stopped by one. What has to hold there too is a constraint in Setup. The docs say so.
 - A selected column is matched with what the `.pr` says, and a step that reads every column matches them all. SQL that isn't in the `.pr` (stage 2) is matched with what the database says when it's prepared.
 - Rows that go with another (`on delete cascade`) are deleted as any others, and their event runs (the architect's).
 - An event doesn't run inside its own run, as today, so a goal that updates `phone` in `PhoneChanged` doesn't go round for ever.
-- An event says its data source as a step does. With none said it's for every data source that has the table (the architect's).
+- An event says its data source as a step does. With none said it's for every data source that has the table (the architect's): it runs for the one the step changed, with that one's rows, and never for another. A sensitive column in the rows stays `****` when it's shown.
 - A setup goal's own steps start no table events (the architect's): they run in the middle of somebody else's step.
 
 - **In a transaction the goal runs after it has ended and is saved** (Ingi, 2026-12-29: "it should be after the transaction end"). What is undone starts nothing. The rest here is the architect's:
@@ -272,7 +280,7 @@ end;
   - With no transaction the goal runs right after its step.
 - **The path** (the architect's): `%!db.table["users"].on.insert%`, `%!db.table["users"].column["phone"].on.update%`, and `%!db.source["shop"].table["users"]…` for one data source. `Build` in `on.event` walks it, so a table or a column that isn't there is said at build.
 
-**Open here, the architect's before it's built:** what plang calls the type of a table in a database, since `table` is the value a select answers and a name has one type. Security reads this part too.
+**Open here, the architect's before it's built:** what plang calls the type of a table in a database, since `table` is the value a select answers and a name has one type.
 
 **Its tests** (plang in words, unless it says C#):
 
@@ -294,7 +302,13 @@ end;
 | E14 | C#: the file after events have run | nothing of the triggers in it |
 | E15 | C#: a program's own `create temp trigger`, and one that names plang's | refused, both |
 | E16 | C#: an event on a table or a column that isn't there | the build says so, and names the ones there are |
-| E16b | C#: the small provider of row 35, which gives no old values; an update with a new value and with the same | the goal runs both times, `!old` is empty, and the build warned |
+| E16b | C#: the small provider of row 35, which gives no old values; an update with a new value and with the same | the goal runs both times, `!old` is empty, and no warning |
+| E18 | C#: a program's `insert into`, `delete from` and `select *` on plang's own table, by its name and as `temp.…`; a `create table` in Setup with plang's beginning; a table called `changed` | refused; the build stops; it's a table like any other |
+| E19 | C#: a file somebody made, with a trigger named as plang's, one that writes in the table of setup steps, and a view | the first two can't write there; the view can be read |
+| E20 | C#: two connections from the pool, and an event bound after both were made; one that is given back in the middle of a transaction | heard on both; nothing of the trigger or its rows is left on it |
+| E21 | C#: a `before delete` on `users`: `insert or replace` on a row that is there; `insert or update`; a new row; the same event on `orders`, and a delete from `users` that takes orders with it | stopped, and the error says `insert or update`; goes through; goes through; the event runs first |
+| E22 | C#: an event with no data source, a write in `users/5`, and `users/6` open too | the goal has only 5's rows |
+| E23 | C#: a sensitive column in the rows, written out by the goal | `****` |
 | E17 | an `insert` in a setup goal, with an event on that table | the goal doesn't run |
 
 E6 to E8 stand on stage 3, so they are written with it.
@@ -340,7 +354,7 @@ MoveOrder
 - A database is a provider in a DLL, which `code.load` already loads. The module isn't changed for a new one.
 - **PostgreSQL first, to prove that the module works on more than one database, and last of everything, when the rest works** (Ingi, 2026-12-29). SQL Server, MySQL and MariaDB, and Oracle after it.
 - **What it has to prove,** since these stand on SQLite's own ways today:
-  - What a statement does, and which tables and columns it touches: SQLite's authorizer says it. I know of nothing like it in PostgreSQL, so its provider needs a way of its own, for the security as much as for the `.pr`.
+  - What a statement does, and which tables and columns it touches: SQLite's authorizer says it. I know of nothing like it in PostgreSQL, so its provider needs a way of its own, for the security as much as for the `.pr`. Never a look at the SQL's text: the login has only the rights the app needs, a select runs in a transaction that can only read, and a statement has a time limit (security). Until that is there it has `select`, `insert`, `update` and `delete` as plang builds them, and `execute`, SQL from a file or a variable and events are refused.
   - Which rows changed, with old and new: a temporary trigger in SQLite. PostgreSQL 18 gives both from the update itself (`returning old.phone, new.phone`, postgresql.org/docs/18/sql-update.html).
   - The build's check, which has no database in memory there.
 - **So from stage 1 on the module asks its database questions, and never how it knows:** what does this SQL do, what does it touch, is it right, which rows changed. "Authorizer" and "trigger" are words in SQLite's class and nowhere else. A database that can't answer one says so, and the build says so (row 35).
@@ -351,6 +365,7 @@ MoveOrder
 ## Later, from v0.1, each to be asked for
 
 - **The history of every change:** not here. Ingi, 2026-12-28: "I think we will implement this differently in ... runtime 2. So let's wait with that."
+- A limit on how many rows of one select are kept in memory, as a setting with a large default (security).
 - A limit on how large one database may grow, as a setting (security asked for a fixed one; a number nobody chose would stop a program that works).
 - A column of the type secret, so what it holds stays hidden when it's read back.
 - SQLite extensions, running all of Setup again while an app is being made, and a step that shows the app's data sources.
@@ -441,6 +456,8 @@ MoveOrder
 | 35e | a select of 1,000 rows: after the step; after `%order.product%` and `if %order%`; after `%order[2]%`; after `!count`; after `!count` again | one row read; one; three; all; none more |
 | 35f | half of the rows read, then an update of them all by another connection; the same in one transaction, and a delete | the rows as they were when the step ran, every one of them, each time |
 | 35g | a select whose rows nobody reads, and its goal ends; the variable read by the caller; a cancel in the middle | its connection is back in the pool; every row is there; closed |
+| 35i | more open selects in one goal than the pool has connections; the pool's connections all held by others | all are read; stops with an error, and doesn't hang |
+| 35j | a select half read, and then an `ask` that waits | the connection is back in the pool, and every row is there afterwards |
 | 35h | SQL that fails when it runs, with `on error` on the step | the step's own `on error` is asked, not a later step's |
 | 35c | the `.pr` of `select *`, of `select name … where phone=…`, of a join, of an update, an insert and a delete that takes other rows with it | reads every column; reads `name` and `phone`; both tables; updates the column; inserts the ones the step names; deletes from both |
 | 35d | the llm's answer that says itself which columns are touched | not taken: the database's are |
