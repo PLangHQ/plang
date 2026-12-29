@@ -24,17 +24,11 @@ namespace PLang.Tests.Generator.Matrix.Snapshot
     /// </summary>
     public class BoundCacheTests
     {
-        // one on.event binds one side of a moment; a cache looks up before and stores after, so both are bound
+        // bound once: a cache is held on both sides of the start, where it looks up and where it stores
         private static async Task Bind(global::app.@this app, string action)
         {
-            await Bind(app, action, "before");
-            await Bind(app, action, "after");
-        }
-
-        private static async Task Bind(global::app.@this app, string action, string when)
-        {
             var context = app.actor.list.User.Context;
-            var formal = $"on.event(Event=%!app.module.{action}.on.start%, When={when},Action=on.cache(Duration=\"10m\"))";
+            var formal = $"on.event(Event=%!app.module.{action}.on.start%, When=before, Action=on.cache(Duration=\"10m\"))";
             var step = new global::app.goal.step.@this(app.type.list) { Text = formal };
             var read = await new global::app.goal.step.action.formal.Reader(step, app.module).Read(formal, context);
             await read.IsSuccess();
