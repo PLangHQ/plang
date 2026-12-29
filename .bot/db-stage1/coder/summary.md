@@ -1,6 +1,35 @@
 # db-stage1 — coder summary
 
-**Version:** v3 (run 1 of stage 1, `architect/plan/brief-run-1.md`, "Round 3")
+**Version:** v4 (run 1 of stage 1, `architect/plan/brief-run-1.md`, after the tester's round 1)
+
+## Round 4: the tests the tester found missing
+
+Codeanalyzer and security passed; the tester failed the tests, not the code: parts of run 1 could be broken with no red
+test. **No production line changed.** What is guarded now:
+
+| The tester's finding | The test |
+|---|---|
+| 1. the connection's settings | `TheConnectionsSettings_AreTheOnesSqliteHas`: all seven, asked of SQLite itself |
+| 2. the allow lists | `WhatAnActionIsFor_ItsListLetsItDo` (13 statements), `WhatAnActionIsNotFor_ItsListRefuses` (22) |
+| 3. a list joining a table | `AListOfRows_Joins`, `AListWithARowThatIsntOne_IsRefused_AndNoneJoins`, at the end and at a position |
+| 4. `!column` alone, `!random` | rows in `ADotIsAColumn_AndBangIsTheTablesOwn`, `ColumnAlone_IsWrittenAsTheFirstColumn`, `Random_IsARow` |
+| 5. a column of a table with no rows | `AColumnOfATableWithNoRows_IsNotFound` |
+| 6. `!count` on a file that can't be read | `TheCountOfACsvFileThatIsGone_IsTheReadsError` |
+| 7. `baseline-failures.txt` | written, beside this file |
+
+```csharp
+// before: green whatever our setting is, since no extension 'x' is there
+await (await connection.Run("select load_extension('x')", all)).IsFailure();
+// after: -1 asks SQLite what the setting is
+int Setting(int code) => raw.sqlite3_db_config(handle, code, -1, out int now) == raw.SQLITE_OK ? now : -1;
+```
+
+- All the tester's breaks were put in again, in two rounds and with some more (`select`, `query` and `create` each allowing
+  whatever they don't name, `defensive`, the SQL limit, `!column`'s value). Each of the six findings went red; all reverted.
+- Not seen red: foreign keys and the attach limit, the statements `select` and `create` do let through, and
+  `AListOfRows_Joins`. They say what works, and only `query`'s list was narrowed.
+- In JSON a column is `{"name":"name","type":{"name":"text"}}`: a type writes its identity there, as every type does.
+- What a statement under `query` reads isn't checked, only that it runs: `Run` answers no rows before run 2.
 
 ## Round 3: `or` answers through `list.Of`
 
@@ -121,10 +150,10 @@ select's table overrides to read the rest first. No new member for others. Two t
   its `.pr` is the builder's.
 - `ACsvToo.test.goal` is built by the builder and passes.
 
-**The gate** (`./dev.sh full` on a9ce50f64, `v3/gate-tests.md`): C# 12,112 tests, 146 red, all in Modules and the same names
-as in v1: 145 are the stubs of runs 2 and 3, one was red before this work
+**The gate** (`./dev.sh full` on ce89c75da, `v4/gate-tests.md`): C# 12,160 tests, 146 red, all in Modules, none new by name:
+145 are the stubs of runs 2 and 3, one was red before this work
 (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`). plang: 542 pass, 0 fail, 1 skipped, 25 stale (all in
-`test/plan/db/`, not built yet). Commits after a9ce50f64 touch only `.bot/`.
+`test/plan/db/`, not built yet). Commits after ce89c75da touch only `.bot/`.
 
 New in v2: an `or` in an `or`, and one under an `and` in an `or`, on a plain list and on a table; an `or` over a program's
 structure; a write to a column; a secret in a table's row. The nested ones and the structure's were seen red with the old
@@ -139,5 +168,6 @@ New names: `sqlite`, `connection`, `connection.list`, `allow`, `act`, `nothing`,
 
 ## What's left
 
-- Codeanalyzer looks at `or` and `Of`; security and the tester at all of run 1; then runs 2 and 3.
+- The tester looks at round 4's tests; then runs 2 and 3. Security's three findings (`../security/v3/result.md`) are run 2's
+  and the events'.
 - Nothing teaches the llm `!count` or `!column.list` for a table yet; the builder's to see when it builds that test.

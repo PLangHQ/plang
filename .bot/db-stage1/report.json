@@ -615,14 +615,41 @@
       "id": "ae7dfc67-7cd1-4dd8-8ab9-f47ec1e3b541",
       "bot": "coder",
       "timestamp_start": "2026-12-29T21:58:54Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-29T22:04:33Z",
       "intent": "Run 1 round 4: write the tests the tester found missing.",
       "before": {
         "assumptions": "the code is right and only tests are missing, as the tester says",
         "risk": "a new test that is green whatever the source does"
       },
       "plan": ".bot/db-stage1/coder/v4/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
+            "PLang.Tests/Modules/App/Modules/list/TableStepTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/KeptFileTests.cs",
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The tester's findings 1 to 6. Seen red with the source broken in two rounds, all reverted; no production line changed."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/coder/baseline-failures.txt"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Finding 7, from v1's baseline and gate notes."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "good",
+        "notes": "Gate on ce89c75da: C# 146 red, the baseline's names, no new; plang 0 fail."
+      }
     }
   ]
 }
