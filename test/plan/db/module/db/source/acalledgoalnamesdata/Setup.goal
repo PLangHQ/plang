@@ -1,0 +1,4 @@
+Setup
+- create table settings, columns: value(text)
+- insert into settings, value="main"
+- create data source users/%user.id%, setup goal UserTables

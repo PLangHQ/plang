@@ -1,0 +1,3 @@
+UserTables
+- create table orders, columns: product(text)
+- insert into orders, product="from setup"

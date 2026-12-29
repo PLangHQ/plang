@@ -1,0 +1,6 @@
+Start
+- insert into users, name="Anna"
+- insert into users, name="Bjorn"
+- select count(*) from users, return 1, write to %count%
+- assert %count% equals 2
+- assert %count!type.name% equals "number"

@@ -1,0 +1,3 @@
+/ a select said in words, in English and in Icelandic, finds the rows the words mean
+WordsBecomeSql
+- run app '/plan/db/module/db/select/wordsbecomesql', goal=Start

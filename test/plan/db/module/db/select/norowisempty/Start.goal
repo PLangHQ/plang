@@ -1,0 +1,4 @@
+Start
+- set %user% = "not read yet"
+- select * from users where name="Nobody", return 1, write to %user%
+- assert %user% is empty

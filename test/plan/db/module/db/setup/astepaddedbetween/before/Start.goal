@@ -1,0 +1,4 @@
+Start
+- set %user% = {"id": 5}
+- set data source users/%user.id%
+- insert into orders, product="bought"

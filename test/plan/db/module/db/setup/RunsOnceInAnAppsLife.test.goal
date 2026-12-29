@@ -1,0 +1,5 @@
+/ Setup's steps have run before Start the first time the app is started, and none of them runs the second time
+RunsOnceInAnAppsLife
+- run app '/plan/db/module/db/setup/runsonceinanappslife', goal=Start
+- save "changed by hand" to '/plan/db/module/db/setup/runsonceinanappslife/config.txt'
+- run app '/plan/db/module/db/setup/runsonceinanappslife', goal=Again

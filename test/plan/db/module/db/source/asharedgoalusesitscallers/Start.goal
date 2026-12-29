@@ -1,0 +1,5 @@
+Start
+- set %user% = {"id": 1}
+- set %shop% = {"id": 1}
+- call AsUser
+- call AsShop

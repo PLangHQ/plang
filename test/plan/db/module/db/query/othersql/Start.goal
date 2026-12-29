@@ -1,0 +1,11 @@
+Start
+- insert into users, name="Anna"
+- insert into users, name="Bjorn"
+- query "pragma table_info(users)", write to %columns%
+- assert %columns!count% equals 2
+- assert %columns.name% equals "id"
+- assert %columns[1].name% equals "name"
+- execute sql "insert into archive (id, name) select id, name from users", write to %moved%
+- assert %moved% equals 2
+- select * from archive, write to %archive%
+- assert %archive!count% equals 2

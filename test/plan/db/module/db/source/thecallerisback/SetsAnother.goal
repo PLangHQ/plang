@@ -1,0 +1,3 @@
+SetsAnother
+- set data source users/%other%
+- insert into log, line="in the called goal"

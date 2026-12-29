@@ -1,0 +1,2 @@
+UserTables
+- create table orders, columns: product(text)

@@ -1,0 +1,4 @@
+UserTables
+- create table orders, columns: product(text)
+- add column note to orders
+- insert into orders, product="from setup"

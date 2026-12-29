@@ -1,0 +1,11 @@
+Start
+- insert into orders, product="apple", count=5
+- insert into orders, product="pear", count=7
+- insert into orders, product="plum", count=9
+- insert into orders, product="fig", count=11
+- select * from orders order by id, write to %order%
+- assert %order.count% equals 5
+- assert %order[2].count% equals 9
+- assert %order.product% equals "apple"
+- assert %order[2].product% equals "plum"
+- assert %order!count% equals 4

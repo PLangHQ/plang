@@ -1,0 +1,3 @@
+/ a number, a yes/no, a datetime, a text and an empty value each come back as the type they went in as
+TypesComeBack
+- run app '/plan/db/module/db/insert/typescomeback', goal=Start

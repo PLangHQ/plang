@@ -1,0 +1,17 @@
+Start
+- set %products% = [{"title": "Apple", "price": 10}, {"title": "Pear", "price": 20}, {"title": "Plum", "price": 30}]
+- set %store% = {"id": 7}
+- insert %products% into products, name=title, price, store=%store.id%
+- select * from products order by id, write to %saved%
+- assert %saved!count% equals 3
+- assert %saved[0].name% equals "Apple"
+- assert %saved[2].price% equals 30
+- assert %saved[2].store% equals 7
+- assert %saved[0].id% not equals %saved[1].id%
+- assert %saved[1].id% not equals %saved[2].id%
+- set %form% = {"name": "Anna", "email": "anna@example.is", "role": "admin"}
+- insert %form% into users, only name, email
+- select * from users, return 1, write to %user%
+- assert %user.name% equals "Anna"
+- assert %user.email% equals "anna@example.is"
+- assert "<%user.role%>" equals "<>"

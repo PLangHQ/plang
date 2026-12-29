@@ -1,0 +1,3 @@
+/ a list and a form are inserted by the columns the step names: each row gets an id of its own, and a field nobody named goes nowhere
+ListAndForm
+- run app '/plan/db/module/db/insert/listandform', goal=Start

@@ -1,0 +1,12 @@
+Start
+- insert into products, name="Apple juice"
+- insert into products, name="Red apple"
+- insert into products, name="Banana"
+- insert into products, name="50% off"
+- insert into products, name="500 grams"
+- select * from products where name contains apple, write to %apples%
+- assert %apples!count% equals 2
+- set %name% = "50%"
+- select * from products where name contains %name%, write to %half%
+- assert %half!count% equals 1
+- assert %half.name% equals "50% off"

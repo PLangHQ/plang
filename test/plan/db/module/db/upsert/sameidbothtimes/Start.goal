@@ -1,0 +1,7 @@
+Start
+- insert or update users, email="anna@example.is", name="Anna", write to %first%
+- insert or update users, email="anna@example.is", name="Anna Maria", write to %second%
+- assert %second% equals %first%
+- select * from users, write to %users%
+- assert %users!count% equals 1
+- assert %users.name% equals "Anna Maria"

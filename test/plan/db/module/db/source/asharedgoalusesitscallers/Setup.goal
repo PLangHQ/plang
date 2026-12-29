@@ -1,0 +1,3 @@
+Setup
+- create data source users/%user.id%, setup goal UserTables
+- create data source shops/%shop.id%, setup goal ShopTables

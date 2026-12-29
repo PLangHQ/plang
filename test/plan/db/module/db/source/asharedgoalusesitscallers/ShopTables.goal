@@ -1,0 +1,2 @@
+ShopTables
+- create table log, columns: line(text)

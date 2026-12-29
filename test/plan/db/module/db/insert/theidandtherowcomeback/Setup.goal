@@ -1,0 +1,2 @@
+Setup
+- create table users, columns: name(text, not null), email(text, unique)

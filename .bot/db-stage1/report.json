@@ -126,6 +126,53 @@
         "health": "no critical or high open",
         "notes": "no probe; two SQLite facts from docs"
       }
+    },
+    {
+      "id": "317e4dff-9d02-4fbe-8377-5c638c3371e9",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T00:00:00Z",
+      "timestamp_end": "2026-12-29T19:22:44Z",
+      "intent": "Write the stage 1 tests of the db plan (rows 1-16d plang, 17-35j C#).",
+      "before": {
+        "assumptions": "the plan at d065959ec; nothing of the module is built",
+        "risk": "C# tests naming types that don't exist would break the build"
+      },
+      "plan": ".bot/db-stage1/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/db",
+            ".gitignore"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "26 plang rows, each its own small app; unbuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Data/App/LazyDeserialize/OneBoundaryTests/TableTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "old table rule replaced (decisions 75, 76); 22 cases seen red"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "stubs for the rows whose types don't exist"
+        }
+      ],
+      "after": {
+        "status": "79 rows have a test",
+        "health": "compiles; new tests red",
+        "notes": "full sweep not run: only the new and changed classes were run"
+      }
     }
   ]
 }

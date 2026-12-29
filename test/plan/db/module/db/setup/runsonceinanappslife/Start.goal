@@ -1,0 +1,5 @@
+Start
+- read 'config.txt', write to %config%
+- assert %config% equals "made by setup"
+- select * from log, write to %log%
+- assert %log!count% equals 1

@@ -1,0 +1,3 @@
+/ an insert answers the new row's id, which no setup file declares, and a select by that id gives the row
+TheIdAndTheRowComeBack
+- run app '/plan/db/module/db/insert/theidandtherowcomeback', goal=Start

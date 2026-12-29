@@ -1,0 +1,55 @@
+/ db: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/db-stage1/architect/plan/start.md. What plang can't say (the refusals, the files on disk, the pool) is C#.
+Start
+/ an insert answers the new row's id, and a select by it gives the row
+- call /plan/db/module/db/insert/TheIdAndTheRowComeBack
+/ a select said in words finds what the words mean, in English and in Icelandic
+- call /plan/db/module/db/select/WordsBecomeSql
+/ a count is a number
+- call /plan/db/module/db/select/CountIsANumber
+/ return 1 where no row is, is empty
+- call /plan/db/module/db/select/NoRowIsEmpty
+/ an update that changes no row stops, unless the step says that's fine
+- call /plan/db/module/db/update/RowsChanged
+/ a delete that takes no row goes on
+- call /plan/db/module/db/delete/RowsTaken
+/ insert or update keeps the row's id
+- call /plan/db/module/db/upsert/SameIdBothTimes
+/ a list and a form are inserted by the columns the step names
+- call /plan/db/module/db/insert/ListAndForm
+/ contains in words, and a % is only a %
+- call /plan/db/module/db/select/ContainsInWords
+/ in a list, also an empty one
+- call /plan/db/module/db/select/InAList
+/ a value never becomes SQL
+- call /plan/db/module/db/insert/AStatementInAValue
+/ each value comes back as its type
+- call /plan/db/module/db/insert/TypesComeBack
+/ a dot is a column, also one called count
+- call /plan/db/app/type/table/ADotIsAColumn
+/ the table's own are read with !
+- call /plan/db/app/type/table/TheTablesOwn
+/ every list step takes a table
+- call /plan/db/app/type/table/ListStepsTakeIt
+/ a csv file is the same table
+- call /plan/db/app/type/table/ACsvToo
+/ a data source per user: each reads its own
+- call /plan/db/module/db/source/EachUserReadsItsOwn
+/ set data source holds for every goal called after it
+- call /plan/db/module/db/source/CalledGoalsAreOnIt
+/ the caller is back on what it had
+- call /plan/db/module/db/source/TheCallerIsBack
+/ a called goal that names data reads data
+- call /plan/db/module/db/source/ACalledGoalNamesData
+/ query and execute take other SQL
+- call /plan/db/module/db/query/OtherSql
+/ what is there already doesn't stop Setup
+- call /plan/db/module/db/setup/AlreadyThereGoesOn
+/ each step in Setup runs once in the app's life
+- call /plan/db/module/db/setup/RunsOnceInAnAppsLife
+/ a user nobody has written for has nothing
+- call /plan/db/module/db/setup/NobodyHasWritten
+/ a step added between others runs alone
+- call /plan/db/module/db/setup/AStepAddedBetween
+/ a goal two goals call works in the caller's data source
+- call /plan/db/module/db/source/ASharedGoalUsesItsCallers

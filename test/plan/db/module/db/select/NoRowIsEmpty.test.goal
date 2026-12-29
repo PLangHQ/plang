@@ -1,0 +1,3 @@
+/ return 1 where no row is: the step goes well and the variable is empty
+NoRowIsEmpty
+- run app '/plan/db/module/db/select/norowisempty', goal=Start

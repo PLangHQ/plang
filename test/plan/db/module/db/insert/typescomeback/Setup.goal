@@ -1,0 +1,2 @@
+Setup
+- create table things, columns: title(text), price(number), done(bool), seen(datetime), note(text)

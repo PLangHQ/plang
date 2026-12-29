@@ -1,0 +1,3 @@
+/ a table and a column that are there already don't stop Setup: the steps after them run
+AlreadyThereGoesOn
+- run app '/plan/db/module/db/setup/alreadytheregoeson', goal=Start

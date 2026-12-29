@@ -1,0 +1,5 @@
+Setup
+- create table log, columns: line(text)
+- insert into log, line="setup ran"
+- create data source users/%user.id%, setup goal UserTables
+- save "made by setup" to 'config.txt'

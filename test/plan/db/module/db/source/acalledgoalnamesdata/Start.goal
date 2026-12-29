@@ -1,0 +1,5 @@
+Start
+- set %user% = {"id": 3}
+- set data source users/%user.id%
+- insert into settings, value="more of the user's"
+- call ReadMain

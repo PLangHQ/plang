@@ -50,17 +50,6 @@ public class TableTypeTests
         await Assert.That(d.Error!.Key).IsEqualTo("CreateItemDeclined");
     }
 
-    // The shape claim — `table` advertises itself as a grid (rows,
-    // columns, headers). The csv reader produces that surface.
-    [Test] public async Task Table_AdvertisesGridShape_RowsColumnsHeaders()
-    {
-        await using var app = NewApp();
-        var t = (table)global::app.type.table.serializer.csv.Read(Csv, "csv", app.actor.list.User.Context)!;
-        await Assert.That(t.Headers.Count).IsEqualTo(2);
-        await Assert.That(t.Rows.Count).IsEqualTo(2);
-        await Assert.That(t.Headers[0]).IsEqualTo("name");
-    }
-
     // A csv read and touched (counted, navigated) is a table, and `write out %content%` then writes it: the
     // table writes itself — an array of rows, each an object keyed by header — and the json writer shows it
     // as json. (It was refused: NoWireContract.) Untouched, the read is still its raw text and relays that.
@@ -79,16 +68,6 @@ public class TableTypeTests
             .IsEqualTo("[{\"name\":\"Ada\",\"age\":\"36\"},{\"name\":\"Grace\",\"age\":\"40\"}]");
     }
 
-    // `%t.count%` is the row count, as a list's and a dict's count is — the table answers it itself.
-    [Test] public async Task TableCount_IsTheRowCount()
-    {
-        await using var app = NewApp();
-        var ctx = app.actor.list.User.Context;
-        await ctx.Variable.Set("t", global::PLang.Tests.Shared.Make.FromRaw(Csv, ctx.App.type.list[new type("table", "csv"), ctx], ctx, "t"));
-
-        await Assert.That(await ctx.Rendered("%t.count%")).IsEqualTo("2");
-    }
-
     // Lazy: stamping `type=table` is not parsing. `_raw` is the csv text
     // until something navigates into it.
     [Test] public async Task TableCsv_StampingDoesNotParse_RawStaysCsvString()
@@ -100,14 +79,104 @@ public class TableTypeTests
         await Assert.That(d.Raw).IsEqualTo((object)Csv);
     }
 
-    // Navigation by shape: a `table` navigates by row then column —
-    // `%t.rows[0].name%`, NOT a flat key lookup `%t.name%`. The chosen
-    // surface exposes Rows (each keyed by header) and Headers.
-    [Test] public async Task TableNavigation_IsByRowAndColumn_NotByKey()
+    // A dot is always a column and `!` is always the table's own.
+
+    /// <summary>Reads <paramref name="reference"/> with %t% a table read from <paramref name="csv"/>.</summary>
+    private static async Task<data> Read(global::app.@this app, string csv, string reference)
+    {
+        var ctx = app.actor.list.User.Context;
+        await ctx.Variable.Set("t", global::PLang.Tests.Shared.Make.FromRaw(csv, ctx.App.type.list[new type("table", "csv"), ctx], ctx, "t"));
+        return await new global::app.type.item.variable.parser.@this(reference, app.type.list).Whole!.Start(ctx);
+    }
+
+    private static async Task<string?> Text(global::app.@this app, string csv, string reference)
+    {
+        var read = await Read(app, csv, reference);
+        await read.IsSuccess();
+        var value = await read.Value();
+        await read.IsSuccess();
+        return value?.ToString();
+    }
+
+    [Test]
+    [Arguments("%t.name%", "Ada")]
+    [Arguments("%t[0].name%", "Ada")]
+    [Arguments("%t[1].name%", "Grace")]
+    [Arguments("%t!count%", "2")]
+    [Arguments("%t!first.name%", "Ada")]
+    [Arguments("%t!last.name%", "Grace")]
+    [Arguments("%t!all!count%", "2")]
+    [Arguments("%t!column.list[0].name%", "name")]
+    [Arguments("%t!column.list[1].name%", "age")]
+    public async Task ADotIsAColumn_AndBangIsTheTablesOwn(string reference, string expected)
     {
         await using var app = NewApp();
-        var t = (table)global::app.type.table.serializer.csv.Read(Csv, "csv", app.actor.list.User.Context)!;
-        await Assert.That(t.Rows[0]["name"]).IsEqualTo((object?)"Ada");
-        await Assert.That(t.Rows[1]["age"]).IsEqualTo((object?)"40");
+
+        await Assert.That(await Text(app, Csv, reference)).IsEqualTo(expected);
+    }
+
+    // a column named as one of the table's own is still the column
+    [Test]
+    [Arguments("%t.count%", "5")]
+    [Arguments("%t[1].count%", "7")]
+    [Arguments("%t!count%", "2")]
+    public async Task AColumnCalledCount_IsTheColumn(string reference, string expected)
+    {
+        await using var app = NewApp();
+
+        await Assert.That(await Text(app, "count\n5\n7\n", reference)).IsEqualTo(expected);
+    }
+
+    // never the number of rows in its place: a column called count, added later, would change what a program does
+    [Test]
+    [Arguments("count")]
+    [Arguments("first")]
+    [Arguments("last")]
+    [Arguments("all")]
+    [Arguments("random")]
+    public async Task ADotThatIsNoColumn_NamedAsTheTablesOwn_SaysToWriteBang(string name)
+    {
+        await using var app = NewApp();
+
+        var read = await Read(app, Csv, $"%t.{name}%");
+
+        await read.IsFailure();
+        await Assert.That(read.Error!.Message).Contains($"!{name}");
+    }
+
+    // a table knows its columns, with rows or without
+    [Test]
+    [Arguments("name,age\nAda,36\n")]
+    [Arguments("name,age\n")]
+    public async Task ANameThatIsNoColumn_IsAnError_NamingTheColumns(string csv)
+    {
+        await using var app = NewApp();
+
+        var read = await Read(app, csv, "%t.nmae%");
+
+        await read.IsFailure();
+        // "age" and "name" are in neither what was asked for nor the table's variable
+        await Assert.That(read.Error!.Message).Contains("name");
+        await Assert.That(read.Error!.Message).Contains("age");
+    }
+
+    [Test] public async Task ATableWithNoRows_CountsNone()
+    {
+        await using var app = NewApp();
+
+        await Assert.That(await Text(app, "name,age\n", "%t!count%")).IsEqualTo("0");
+    }
+
+    // the rows are the table, and the columns are `!column`
+    [Test]
+    [Arguments("rows")]
+    [Arguments("headers")]
+    public async Task RowsAndHeaders_AreNoMembers(string name)
+    {
+        await using var app = NewApp();
+
+        var read = await Read(app, Csv, $"%t.{name}%");
+
+        await read.IsFailure();
     }
 }

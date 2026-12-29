@@ -1,0 +1,16 @@
+Start
+- insert into orders, product="plum", count=1
+- insert into orders, product="apple", count=2
+- insert into orders, product="pear", count=3
+- select product, count from orders order by id, write to %order%
+- set %seen% = []
+- foreach %order%, call AddProduct item=%row%
+- assert %seen% equals ["plum", "apple", "pear"]
+- get first from %order%, write to %first%
+- assert %first.product% equals "plum"
+- sort %order% by product, write to %sorted%
+- assert %sorted!count% equals 3
+- assert %sorted.product% equals "apple"
+- filter %order% where count is larger than 1, write to %big%
+- assert %big!count% equals 2
+- assert %big.product% equals "apple"

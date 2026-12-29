@@ -1,0 +1,7 @@
+Check
+- set %user% = {"id": 5}
+- set data source users/%user.id%
+- select product, note from orders order by id, write to %orders%
+- assert %orders!count% equals 2
+- assert %orders.product% equals "from setup"
+- assert %orders[1].product% equals "bought"

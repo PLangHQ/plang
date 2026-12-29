@@ -1,0 +1,6 @@
+AsShop
+- set data source shops/%shop.id%
+- call Note line="for the shop"
+- select * from log, write to %log%
+- assert %log!count% equals 1
+- assert %log.line% equals "for the shop"

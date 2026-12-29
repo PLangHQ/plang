@@ -1,0 +1,3 @@
+/ a select for a user nobody has written for finds nothing: a count is 0 and the rows are none
+NobodyHasWritten
+- run app '/plan/db/module/db/setup/nobodyhaswritten', goal=Start

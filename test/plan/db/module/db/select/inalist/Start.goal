@@ -1,0 +1,14 @@
+Start
+- insert into users, name="Anna", write to %anna%
+- insert into users, name="Bjorn", write to %bjorn%
+- insert into users, name="Carl", write to %carl%
+- insert into users, name="Dora"
+- set %ids% = []
+- add %anna% to %ids%
+- add %bjorn% to %ids%
+- add %carl% to %ids%
+- select * from users where id in %ids%, write to %three%
+- assert %three!count% equals 3
+- set %ids% = []
+- select * from users where id in %ids%, write to %none%
+- assert %none!count% equals 0
