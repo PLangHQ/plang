@@ -23,6 +23,20 @@
         }
       ],
       "after": { "status": "done", "health": "rows 3, 6, 9 red; rest green", "notes": "timestamps approximate" }
+    },
+    {
+      "id": "9f7ab61a-cd40-4fac-8c76-5b30c4431d15",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T20:52:00Z",
+      "timestamp_end": "2026-12-29T21:02:25Z",
+      "intent": "Move file-in-text's plang tests to the concept tree; change no-reflection's rows 1 and 3.",
+      "before": { "assumptions": "The new row 3 is green today.", "risk": "low" },
+      "plan": ".bot/no-reflection/architect/plan/start.md",
+      "actions": [
+        { "paths": ["test/plan/file-in-text", "test/module"], "type": "move", "category": "test", "confidence": "high", "context": "20 goals with their .pr; unbuilt at the new paths. done.list added." },
+        { "paths": ["PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs"], "type": "modify", "category": "test", "confidence": "high", "context": "Old row 3 removed; Records is its own test, so row 1 stays green as a guard." }
+      ],
+      "after": { "status": "done", "health": "ActionOptionTests 10 of 12; red: Records, the byte bound" }
     }
   ]
 }
