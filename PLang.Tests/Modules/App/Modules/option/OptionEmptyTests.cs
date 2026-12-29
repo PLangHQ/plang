@@ -189,6 +189,67 @@ public class OptionEmptyTests : NeverSetFixture
         await Assert.That(small.Error?.Key).IsEqualTo("ArchiveTooLarge").Because(Why(small));
     }
 
+    // ── read another way than the rest ──
+
+    [Test]
+    public async Task ATimersEmptyName_IsTheSetting_AtItsStartAndItsEnd()
+    {
+        Ctx.Setting.Set($"{App.Module("timer")!["start"]!.Address}.name", "work");
+        Ctx.Setting.Set($"{App.Module("timer")!["end"]!.Address}.name", "work");
+
+        var started = await Run(Empty, "timer.start(Name=%n%)", "timer.start(Name=\"other\")", "timer.end(Name=%n%)");
+        await Assert.That(started.Success).IsTrue().Because(Why(started));
+
+        var again = await Run("timer.end(Name=\"work\")");
+        await Assert.That(again.Success).IsFalse().Because("the one that was ended is the setting's");
+    }
+
+    [Test]
+    public async Task AThrowsEmptyMessage_IsTheSetting()
+    {
+        Ctx.Setting.Set($"{App.Module("error")!["throw"]!.Address}.message", "it broke");
+
+        var result = await Run(Empty, "error.throw(Message=%n%)");
+
+        await Assert.That(result.Error!.Message).IsEqualTo("it broke");
+    }
+
+    [Test]
+    public async Task ARequestsEmptyHeader_IsTheSetting_AndAnEmptyDictIsNot()
+    {
+        Schema();
+        var sent = new List<bool>();
+        LlmTestHelper.SetupMockHttp(App).Handler = request =>
+        {
+            sent.Add(request.Headers.Contains("X-From"));
+            return Task.FromResult(LlmTestHelper.JsonResponse("{}"));
+        };
+        Ctx.Setting.Set($"{App.Module("http")!["request"]!.Address}.header", new Dictionary<string, object?> { ["X-From"] = "a" });
+
+        var result = await Run(Empty, Unsent, "http.request(Url=\"http://127.0.0.1:1/a\", Header=%n%)",
+            "http.request(Url=\"http://127.0.0.1:1/a\", Header=%form.by%)",
+            "http.request(Url=\"http://127.0.0.1:1/a\", Header={})");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(string.Join(",", sent)).IsEqualTo("True,True,False");
+    }
+
+    // a clean start takes nothing but what its step writes, so an empty one is no way to its setting there
+    [Test]
+    [Arguments("", true)]
+    [Arguments(", Clean=true", false)]
+    public async Task AProgramsEmptyEnvironment_IsTheSetting_ButNotForACleanStart(string clean, bool isThere)
+    {
+        await App.GivePrograms();
+        Ctx.Setting.Set($"{App.Module("terminal")!["start"]!.Address}.environment", new Dictionary<string, object?> { ["FROM"] = "setting" });
+
+        var result = await Run(Empty, $"terminal.start(App=\"//usr/bin/env\", Environment=%n%{clean}); variable.set(Name=%said%, Value=%!data%)",
+            "file.save(Path=\"said.txt\", Value=%said%)");
+
+        await Assert.That(result.Success).IsTrue().Because(Why(result));
+        await Assert.That(System.IO.File.ReadAllText(System.IO.Path.Combine(Dir, "said.txt")).Contains("FROM=setting")).IsEqualTo(isThere);
+    }
+
     // ── a channel's and a cache's ──
 
     [Test]

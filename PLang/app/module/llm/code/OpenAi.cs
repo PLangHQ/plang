@@ -329,7 +329,7 @@ public sealed class OpenAi : ILlm
                 foreach (var tc in toolCalls)
                 {
                     var tool = goalTools?.Find(t => t.Name == tc.Name);
-                    var side = tool?.Call.Parallel is { } asked && await asked.ToBooleanAsync() ? await asked.Value() : null;
+                    var side = tool != null && await tool.Call.Parallel.Value() is { } parallel && parallel.IsTruthy() ? parallel : null;
                     // a Parallel tool waits for a place first: at most its cpu run at once
                     if (side != null)
                         while (running.Count(r => !r.IsCompleted) >= side.At)
@@ -943,8 +943,7 @@ public sealed class OpenAi : ILlm
     // The tools ride as a plang list of held goal.call actions. Null when no tools were passed.
     private static async Task<List<Tool>?> ToolsOf(query action)
     {
-        if (action.Tool == null || !await action.Tool.ToBooleanAsync()) return null;
-        if (await action.Tool.Value() is not global::app.type.item.list.@this list) return null;
+        if (await action.Tool.Value() is not { CountRaw: > 0 } list) return null;
         var tools = new List<Tool>();
         foreach (var row in list.Items(action.Context))
         {

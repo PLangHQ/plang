@@ -14,7 +14,7 @@ public partial class start : IContext, IStatic
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
     {
-        var key = Name == null ? "default" : await Name.Clr<string>("default");
+        var key = (await Name.Value())?.Clr<string>() ?? "default";
         var entry = new TimerEntry(DateTimeOffset.UtcNow, (await Scope.Value())!.Clr<string>()!);
         Static[key] = entry;
         Static["__last__"] = key;

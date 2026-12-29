@@ -48,6 +48,8 @@ public partial class resume : IContext
     {
         // what the step gives, as it is now: a %variable% is the signed Data it holds
         var snapshot = await Snapshot.Follow(Context);
+        // one that isn't there, or can't be read, says so: it isn't one that was never signed
+        if (snapshot is { Success: false }) return snapshot;
         if (snapshot?.Signature is not { } signature)
             return Context.Error(new global::app.error.@this(
                 $"%{Snapshot.Name}% is not signed: a run goes on only from a snapshot this app saved (`save snapshot`), kept in a .plang file or a db row",

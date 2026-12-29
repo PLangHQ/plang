@@ -40,7 +40,7 @@ public partial class OnError : IContext, IClause, IAction
         bool hasRecovery = await Recovery.Value() is { CountRaw: > 0 };
         // asked without stopping: one that can't be read now (a %variable% the run sets) does nothing here
         bool hasRetry = await RetryCount.Given() is { Success: true } && await RetryCount.Value() is { } retries && retries.ToInt32() > 0;
-        bool carriesOn = await Ignore.Given() is { Success: true } && await Ignore.ToBooleanAsync();
+        bool carriesOn = await Ignore.Given() is { Success: true } && (await Ignore.Value())?.IsTruthy() == true;
         if (!hasRecovery && !hasRetry && !carriesOn)
             return new global::app.error.@this(
                 "on.error does nothing: its recovery goes inside Recovery=[...], not as an action after it",

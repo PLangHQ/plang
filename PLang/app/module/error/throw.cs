@@ -41,10 +41,10 @@ public partial class Throw : IContext
         // An error is a point-in-time capture (like the callstack snapshot), so the
         // attached values bind at throw, not at display.
         global::app.type.item.@this? thrown = Data == null ? null : await Data.Value();
+        if (Data is { Success: false }) return Data;
         // A fix left out, or empty, is none — asked through its truthiness, so an error thrown without a
         // fix gets none rather than "".
-        string? fix = FixSuggestion == null || !await FixSuggestion.ToBooleanAsync() ? null
-            : await Shown(await FixSuggestion.Value<global::app.type.item.@this>());
+        string? fix = await Read(FixSuggestion) is { } suggestion && suggestion.IsTruthy() ? await Shown(suggestion) : null;
 
         // Re-raise: `- throw %!error%` hands an existing error straight through rather
         // than wrapping it as a new error's payload. A first-class, intended pattern.
@@ -57,7 +57,7 @@ public partial class Throw : IContext
         // `- throw %!error%` lands the error in the (text) Message slot, not Data. Re-raise
         // it from there too — resolve Message as the apex value (NOT text, which would choke
         // coercing the error object) and hand the existing error straight through.
-        var message = Message == null ? null : await Message.Value<global::app.type.item.@this>();
+        var message = await Read(Message);
         if (message is global::app.error.@this error)
         {
             if (fix != null) error.FixSuggestion = fix;
@@ -98,6 +98,11 @@ public partial class Throw : IContext
 
         return Error(new ServiceError(text, key, status) { Data = attached, FixSuggestion = fix, list = causes });
     }
+
+    // What an option the error shows holds, as the value it is: a text with a secret in it is no plain text, and an error
+    // none at all. One that holds nothing is its setting.
+    private async Task<global::app.type.item.@this?> Read(data.@this<global::app.type.item.text.@this> option)
+        => await option.Value<global::app.type.item.@this>() is { IsNull: false } value ? value : await option.Value();
 
     // What the error says is only shown, so a value writes itself as text for others: a secret in it is masked.
     private async Task<string> Shown(global::app.type.item.@this? value)

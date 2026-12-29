@@ -355,8 +355,9 @@ public static class @this
                             // channel registered under the clean name. Read on this run's own Data,
                             // made from the program's property.
                             var __channelParam = action?["channel"]?.Data(context);
-                            var __channelName = __channelParam == null ? null : (await __channelParam.Value())?.ToString();
-                            // no channel named: the output channel
+                            var __channelName = __channelParam != null && await __channelParam.Value() is { IsNull: false } __named ? __named.ToString() : null;
+                            if (__channelParam?.Error is { } __unread) return __unread;
+                            // no channel named, or an empty one: the output channel
                             Channel = (context.Actor ?? app.actor.list.User).Channel.Get(string.IsNullOrEmpty(__channelName) ? global::app.channel.list.@this.Output : __channelName);
                             if (Channel == null)
                                 return new global::app.error.ServiceError(

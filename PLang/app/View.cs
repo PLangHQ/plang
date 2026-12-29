@@ -218,8 +218,21 @@ public abstract class View
 
     /// <summary>An option of a step, read once, as this view takes it: the Data to use and the view to write it in. Null
     /// when it holds nothing (null, an empty list or dict, a field a schema has that wasn't sent): as one left out. One
-    /// that can't be read, or isn't there, isn't empty: that stops the step.</summary>
+    /// that can't be read, or isn't there, isn't empty: that stops the step. One that holds null, or a field that wasn't
+    /// sent, is its action's setting for it, unless <paramref name="hasSetting"/> says none may be taken. Whoever wrote the
+    /// setting named each secret in it, so each is judged by itself, as this view writes it.</summary>
     internal async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Option(
+        global::app.data.@this given, global::app.actor.context.@this context, bool hasSetting = true)
+    {
+        var (option, view) = await Read(given, context);
+        if (option?.Peek().IsNull == false) return (await option.ToBooleanAsync() ? option : null, view);
+        if (!hasSetting || context.call.Current?.Action is not { } action || action.Module[action.Name]?.Property[given.Name] == null) return (null, view);
+        var (setting, _) = await Use.Read(await context.Setting.Get(action, given.Name), context);
+        return (setting != null && await setting.ToBooleanAsync() ? setting : null, this);
+    }
+
+    // What an option holds, judged and read in this view, and the view to write it in; null when its field wasn't sent.
+    private async System.Threading.Tasks.ValueTask<(global::app.data.@this? data, View view)> Read(
         global::app.data.@this given, global::app.actor.context.@this context)
     {
         // as the step wrote it, not yet the type the option is taken as: a secret by itself is no list
@@ -235,9 +248,9 @@ public abstract class View
         }
         var (judged, view) = await Judge(option, context);
         var settled = await view.Settle(judged);
-        var holds = await settled.ToBooleanAsync();
+        await settled.Held();
         if (settled.Error is { } failed) throw new global::app.error.AppException(failed);
-        return (holds ? settled : null, view);
+        return (settled, view);
     }
 
     /// <summary>What <paramref name="data"/> holds as text, for a place that takes only text (a url, a header, a program's

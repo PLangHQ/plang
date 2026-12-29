@@ -18,7 +18,7 @@ public class OptionStopsTests : NeverSetFixture
         ("llm.query", "Message", _) => "[{Role: \"user\", Content: \"hi\"}]",
         ("on.event", "Event", _) => "%!app.module.timer.start.on.start%",
         ("snapshot.resume", "Snapshot", _) => "%snap%",
-        ("signing.verify", "Data", _) => "%snap%",
+        ("file.append", "Path", _) => "\"a.txt\"",
         ("permission.give", "Identity", _) => "%me%",
         ("ui.render", "Template", _) => "\"hi\"",
         (_, "Url", _) => "\"http://127.0.0.1:1/a\"",
@@ -43,6 +43,7 @@ public class OptionStopsTests : NeverSetFixture
     private static string? Beside(string option) => option switch
     {
         "on.error.RetryOver" => "RetryCount=1",
+        "signing.verify.Contracts" => "Data=%signed%",
         "http.request.StreamAs" or "http.request.MaxSSEBufferSize" => "OnStream=output.write(Data=\"a\")",
         _ => null,
     };
@@ -69,6 +70,9 @@ public class OptionStopsTests : NeverSetFixture
         ["condition.if.Right"] = "asked only with an operator: with none, the left is what counts",
         ["condition.elseif.Right"] = "asked only with an operator: with none, the left is what counts",
         ["crypto.verify.Algorithm"] = "asked only for a hash that names none",
+        ["build.load.Path"] = "never asked: the build that loads is the app's own",
+        ["llm.decider.State"] = "asked only with a question: with none, nothing is sent",
+        ["test.tag.Tags"] = "asked by the build, never by a run",
         ["on.event.Event"] = "stops in the event's own words, naming the variable",
         ["module.add.Namespace"] = "asked once the dll is there: OptionFirstTests gives it one",
     };
@@ -119,6 +123,7 @@ public class OptionStopsTests : NeverSetFixture
             "variable.set(Name=%form%, Value={\"name\": \"a\"})" })
             await Run(before);
         await App.goal.list.Items().Single(goal => goal.Name == "Before").Start(Ctx);
+        await Ctx.Variable.Set("signed", await (await Ctx.Action("signing.sign(Data=%banana%)")).Start(Ctx));
 
         // a clause follows an action: on.error one that fails, any other one that goes well
         string[] steps = [formal, $"error.throw(Message=\"boom\", Key=\"Boom\"); {formal}", $"output.write(Data=\"a\"); {formal}"];

@@ -115,7 +115,7 @@ public partial class query : IContext, IScope
         var isStep = !Schema.HasVariable;
         var written = await Schema.Held();
         if (!Schema.Success) return Schema;
-        if (!await Schema.ToBooleanAsync()) return Context.Ok();
+        if (!await written.AsBooleanAsync(Context)) return Context.Ok();
         if (!IsType(written)) return Schema;
         if (format is not (null or "json")) return Refused(format);
         if (written is global::app.type.@this) return Schema;
@@ -138,7 +138,7 @@ public partial class query : IContext, IScope
 
     /// <summary>The format the step names (json, md), in small letters however the step writes it; null for none.</summary>
     internal async Task<string?> Kind()
-        => Format != null && await Format.ToBooleanAsync() ? (await Format.Value())?.ToString().ToLowerInvariant() : null;
+        => await Format.Value() is { } format && format.IsTruthy() ? format.ToString().ToLowerInvariant() : null;
 
     private data.@this Refused(string format) => Context.Error(new global::app.error.ActionError(
         $"the answer to a schema is json, and the step asks for {format}: leave out the format, or say the schema in words", "FormatInvalid", 400));
@@ -184,9 +184,9 @@ public partial class query : IContext, IScope
     public async Task<data.@this> Build()
     {
         var format = Format is { HasVariable: false } ? await Kind() : null;
-        if (Schema is { HasVariable: false } && await Schema.ToBooleanAsync())
+        if (Schema is { HasVariable: false } && await Schema.Held() is var written && await written.AsBooleanAsync(Context))
         {
-            if (IsType(await Schema.Held())) return format is null or "json" ? Context.Ok() : Refused(format);
+            if (IsType(written)) return format is null or "json" ? Context.Ok() : Refused(format);
             if (Format is not { HasVariable: true }) format ??= "json";
         }
         return format == null ? Context.Ok() : Context.Ok(format);

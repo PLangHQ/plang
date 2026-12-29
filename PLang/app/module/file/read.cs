@@ -24,9 +24,9 @@ public partial class Read : IContext
     /// names, laid over the signing setting for this read alone; none, the signing setting as it stands.</summary>
     public partial data.@this<global::app.module.signing.setting.@this>? Signature { get; init; }
 
-    // The step forced an `as <type>` — a truthy Type slot. Read by Start (what it lands) and Build (what a
+    // The step forced an `as <type>`: its Type slot holds one. Read by Start (what it lands) and Build (what a
     // capturing step takes).
-    private async Task<bool> Typed() => Type is not null && await Type.ToBooleanAsync();
+    private async Task<bool> Typed() => await Type.Value() is not null;
 
     // A Signature the step names is laid on this read's own frame while the read runs (its context reads it there, a goal
     // an event starts inside does not), and is gone when the read answers: what the read lands holds the step's context.

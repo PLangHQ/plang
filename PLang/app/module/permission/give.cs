@@ -39,10 +39,10 @@ public partial class give : IContext
         : null;
 
     /// <summary>For good and for a length of time in one step is refused; what a variable holds is known only when the
-    /// step runs.</summary>
+    /// step runs. An always that can't be read is asked without stopping, and contradicts nothing.</summary>
     public async Task<global::app.error.@this?> Validate()
         => Always.HasVariable || Expires is { HasVariable: true } ? null
-            : Contradiction(await Always.ToBooleanAsync(), await HasEnd());
+            : Contradiction(await Always.Given() is { Success: true } && (await Always.Value())?.IsTruthy() == true, await HasEnd());
 
     /// <summary>The path, its permission on it, signed: the Data's signature holds who gave it and until when.</summary>
     public async Task<data.@this> Start()

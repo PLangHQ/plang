@@ -72,19 +72,16 @@ public sealed partial class @this(IProgram asked)
             => given?.Peek() is not { } item || item.Variable.All(global::app.type.item.path.@this.IsAnchor);
         var named = Written(app) && Written(parameter) && Written(environment) && Written(workingDirectory)
             && Written(clean) && Written(keep);
-        // one that can't be read stops here: left out, the program would run with plang's own environment, or elsewhere
-        var cleanStart = clean != null && await clean.ToBooleanAsync();
-        if (clean is { Success: false }) return clean;
-        var folder = workingDirectory == null ? null : await workingDirectory.Value();
-        if (workingDirectory is { Success: false }) return workingDirectory;
-        // an option the step doesn't write is read from the actor's settings (terminal.start.setting.<option>, then
+        var cleanStart = (await clean.Value())?.IsTruthy() == true;
+        var folder = await workingDirectory.Value();
+        // an option the step doesn't write, or writes as null, is read from the actor's settings (terminal.start.setting.<option>, then
         // terminal.setting.<option>): for a start that would be trusted, that is the actor choosing what runs — the
         // folder, the arguments, the environment — so a start is the step's own only when no setting gives it an option
         // (a clean start takes no environment setting at all, so one there changes nothing)
         var asking = context.call.Current?.Action;
         if (named && asking?.Module[asking.Name] is { } element)
             foreach (var option in element.Property)
-                if (asking.Property[option.Name] == null
+                if (asking.Property[option.Name]?.Value is not { IsNull: false }
                     && !(cleanStart && string.Equals(option.Name, "Environment", StringComparison.OrdinalIgnoreCase))
                     && (await context.Setting.Get(asking, option.Name.ToLowerInvariant())).IsInitialized)
                 {
@@ -148,11 +145,12 @@ public sealed partial class @this(IProgram asked)
         if (!trusted && !cleanStart)
             foreach (var entry in (await context.Setting.Get<setting.@this>()).Environment.Entries(context))
                 info.Environment[entry.Name] = await global::app.View.Send.Text(entry, context);
-        // a step that writes no Environment reads the setting's through its property — for a trusted or clean start that
-        // is the same side door: it takes only what the step itself wrote
+        // a step that writes no Environment, or one that holds nothing, reads the setting's through its property — for a
+        // trusted or clean start that is the same side door: it takes only what the step itself wrote
         var isStep = asking?.Property["Environment"] != null || environment?.Peek() is { IsNull: false } && asking == null;
-        if (environment != null && (isStep || !(trusted || cleanStart))
-            && await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context) is ({ } settled, var view))
+        var hasSetting = !(trusted || cleanStart);
+        if (environment != null && (isStep || hasSetting)
+            && await (isStep ? global::app.View.Send : global::app.View.Use).Option(environment, context, hasSetting) is ({ } settled, var view))
         {
             var entries = settled.As<global::app.type.item.dict.@this>();
             if (await entries.Value() is not { } dict) return entries;
