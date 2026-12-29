@@ -1249,3 +1249,25 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/module/file/save/AReadTextFileIsKept.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal | 28 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/list/split/AnEmptySeparatorIsTheComma.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/error/AStatusThatCantBeReadKeepsTheError.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/error/AnEmptyStatusTakesNoError.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/ANameThatIsThereIsUsed.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/ANameThatIsntThereStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/AnEmptyNameIsDefault.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/data/APlangNameIsNotWritten.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/type/file/ANoteOnAFile_NamesNobody.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/variable/APropertyOnANumber_IsKept.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/variable/APropertyOnAText_IsKept.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/app/filesystem/folder/app/Start.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/archive/pack/APackKeepsAnEmptyFolder.test.goal | 10 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/list/AListingWithNothingSkippedSaysSo.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/list/linked/Start.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/move/stores/A/Start.goal | 9 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/permission/check/cancelled/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/permission/give/day/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
