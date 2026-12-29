@@ -11,26 +11,18 @@ ten assert actions, and tests for modules that had none.
   program; adding to a variable is `list.add` unless that step's `=> types` says text (variable.set).
 - The decider's templates offer only `compare` of the assert module while the ten old actions are still in C#.
 - Every build is judged step by step in `Tools/Build/record.md`.
-- Whole suite at d301f9e44: 542 total, 539 pass, 0 fail, 2 stale, 1 skipped (before: 541 pass, 0 stale, 1 skipped).
+- Teaching: a step's "on error" lines with one filter are one `on.error` clause (4 and 9 of 10 before, 10 of 10
+  after); its Order question asks what follows "on error", not the step's own `call` (the decider had claimed
+  `GoalFirst` for a clause with no recovery).
+- Whole suite at 4d7a5474d: 542 total, 541 pass, 0 fail, 0 stale, 1 skipped, as before the rebuild.
 
-## Left out: nine goals keep their old `.pr`
-The ten old actions can't be removed until these are settled.
-
-| goal under `test/` | what differs |
-|---|---|
-| app/callstack/Audit | `foreach …, on error set …`: on.error moved from the call to the loop; passes |
-| app/type/duration/KeepsItsKind (stale) | the set of "PT5M" as duration now types its Value duration, and `%iso!type.kind%` is empty; also with assert.equals |
-| module/channel/event/addonask/Start | the event's When was after, now before; the step says neither |
-| module/crypto/providerswap/ProviderSwap | "set the crypto provider as default": Name came "crypto"; fails |
-| module/file/list/Cut3 | `assert %dir% is directory` came as a type check; fails |
-| module/llm/LlmSchema | the Schema's shape changed, so the test asks the LLM something new |
-| module/on/error/OnErrorRetry | "on error retry 3 times / on error ignore" came as two on.error; fails |
-| plan/equal-and-empty/app/type/directory/AnEmptyFolder | `read 'bare'`: file.list became file.read |
-| plan/kind-is-type/app/type/item/JsonIsItemsKind (stale) | `Operator="==", Right=null` is refused: "Right is missing" |
+## Left: one goal keeps its old `.pr`
+`test/module/file/list/Cut3`: "read file 'cut3dir'" is built `file.list` 8 of 10 (`file.read` 2), so
+`%dir% is directory` is false. The decider offers only the one it picks; the writer never sees the other.
 
 ## Next
-The architect rules on the nine. Then: delete the ten's markdown (`os/system/modules/assert`) and the two filter lines
-in the decider templates, re-pin, push, and tell coder and architect the hash (the coder removes the C#).
+The architect rules on Cut3. Then: delete the ten's markdown (`os/system/modules/assert`) and the two filter lines
+in the decider templates, re-pin, and push it together with the coder's commit that removes the C#.
 
 ## Open (backlog, with the architect)
 - `wait for %program%` answers `task.wait` first, and comes right on the retry.
