@@ -8,7 +8,7 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 |---|---|---|
 | 1 | `\%` is a plain `%` | green on fdd4e5da4: C# 11,598 with the 1 known red, plang 492 of 493 (1 skipped), live llm 13 of 13 |
 | 2A | equal and empty, on the values | green on 9a4ebf22b: C# 11,684 with the 1 known red, live llm 13 of 13; 12 of 13 plang tests, the last waits for teaching; decision 38 is open |
-| 2B | one `assert.compare` | planned; after `option-read` is merged |
+| 2B | one `assert.compare` | next: `option-read` is merged |
 | 3 | tests for eight modules | in progress; before 2B if `option-read` isn't merged |
 
 ### Replaced decisions
@@ -90,8 +90,9 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 42. **http is answered by a small script beside the tests,** which the test starts with the terminal module, as a developer would. No server is added to plang or to its test runner: that would be runtime code for tests. One test is tried first; if a script can't be used, http stays with its C# tests and that is written down.
 43. **Not tested here, and written down so:** `screen.listen` (it reads plang's own input), all of window, and all of browser: plang's goals name a Chromium that isn't in this container. That goes to the backlog.
 44. **`module.add` gets a DLL of its own with one action,** made in the test fixtures.
-45. **`module.add` is tested after `option-read` is merged.** No module built outside plang compiles today: the generated code calls an internal member of the action (from `schema`), and `option-read` adds another. The action is to ask its own variables, so that the generated code calls nothing internal and nothing new is public.
+45. **`module.add` gets no plang test here.** No module built outside plang compiles, and hasn't since June: the generated code calls members only plang can reach (`As`, `Option`, `Variable`). It's in the backlog already ("No module DLL outside PLang compiles"), and its fix needs one public door in the core, which is Ingi's. The architect first wrote that it came with `schema` and could be fixed here with nothing public; both were wrong. The fixture's source is kept in the test designer's folder for that fix.
 46. **The teaching for `as list of path` was wrong, not the code:** it showed the type as the text `list<path>`, which isn't read as a type. It's written `{name, kind}` as in the examples beside it.
+47. **`option-read` is in runtime2** (c8e643a0e). This branch takes it in now; `text.AreEqual` goes with its last asker, and 2B can start.
 
 ### Checked against each other
 
