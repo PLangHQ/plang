@@ -1407,3 +1407,4 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 6630fd644 | assert rebuild test/app/type/duration/KeepsItsKind.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: with read built file.read the is-directory check holds, but "listing: %dir%" writes the folder's path, no file names; the goal expects a listing |
 | 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | bb8468f4a | assert rebuild test/module/file/list/Cut3.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
