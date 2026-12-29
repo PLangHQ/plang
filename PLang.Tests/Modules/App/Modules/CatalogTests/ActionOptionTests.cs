@@ -212,6 +212,37 @@ public class ActionOptionTests : NeverSetFixture
         finally { foreach (var app in apps) await app.DisposeAsync(); }
     }
 
+    // an action's notes are read where they are first asked, so whoever reads their lines must hold the ones that were read
+    [Test]
+    public async Task ManyAppsAskingAtOnce_AnActionHasOneNote()
+    {
+        var apps = Enumerable.Range(0, 16).Select(_ => App.actor.list.User.Sub(Dir)).ToList();
+        try
+        {
+            var names = Actions(App).Select(action => (Module: action.Module.Name, action.Name)).ToList();
+            var asked = new System.Collections.Concurrent.ConcurrentBag<(string Action, global::app.type.item.note.@this Note)>();
+            using var all = new System.Threading.Barrier(apps.Count);
+            var asking = apps.Select(app => new System.Threading.Thread(() =>
+            {
+                foreach (var (module, name) in names)
+                {
+                    var action = app.module.Named(module)![name]!;
+                    all.SignalAndWait();
+                    asked.Add(($"{module}.{name}", action.Note));
+                }
+            })).ToList();
+            asking.ForEach(thread => thread.Start());
+            asking.ForEach(thread => thread.Join());
+
+            await Assert.That(asked.Count).IsEqualTo(apps.Count * names.Count);
+            var several = asked.GroupBy(row => row.Action)
+                .Where(action => action.Select(row => row.Note).Distinct(System.Collections.Generic.ReferenceEqualityComparer.Instance).Count() > 1)
+                .Select(action => action.Key).Order();
+            await Assert.That(string.Join(", ", several)).IsEqualTo("");
+        }
+        finally { foreach (var app in apps) await app.DisposeAsync(); }
+    }
+
     // ---- bytes ----
 
     // The first ask of goal.call's options in a root app, its handler already made (a run makes it either way): what

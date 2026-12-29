@@ -59,7 +59,7 @@ public sealed record @this(
     private string RowDefault(string type)
         => DefaultType == null ? DefaultValue!
             : Choice != null
-                ?$"{InnerType}.Create((object)({DefaultType})({DefaultValue}), {type})"
+                ? $"{InnerType}.Create((object)({DefaultType})({DefaultValue}), {type})"
                 : $"({DefaultType})({DefaultValue})";
 
     public override void EmitProperty(StringBuilder sb)

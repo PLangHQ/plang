@@ -108,10 +108,12 @@ public partial class @this : global::app.type.item.note.IAbout
     [JsonIgnore, LlmBuilder]
     public global::app.type.item.file.@this Description => _description ??= new(Module.Folder.Combine($"{Name}.description.md"), App!.actor.list.System.Context!);
 
-    /// <summary>The action's notes, read line by line — {Name}.notes.md; no lines when the action has none.</summary>
+    /// <summary>The action's notes, read line by line — {Name}.notes.md; no lines when the action has none. One, whoever
+    /// asks at once: whoever reads it reads it for all.</summary>
     [JsonIgnore, LlmBuilder]
-    public global::app.type.item.note.@this Note => _note ??= new(this, new(Module.Folder.Combine($"{Name}.notes.md"), App!.actor.list.System.Context!),
-        App!.type.list[typeof(global::app.type.item.note.@this)]);
+    public global::app.type.item.note.@this Note => _note ?? System.Threading.Interlocked.CompareExchange(ref _note,
+        new(this, new(Module.Folder.Combine($"{Name}.notes.md"), App!.actor.list.System.Context!),
+            App!.type.list[typeof(global::app.type.item.note.@this)]), null) ?? _note;
 
     // What its notes are about: the action, its properties the parts each line names
     string global::app.type.item.note.IAbout.Noted => $"{Module.Name}.{Name}";
