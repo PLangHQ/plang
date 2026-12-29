@@ -37,7 +37,7 @@ The plan is from 2026-12-26 and was read against runtime2 d26355f4e. Its shape h
 
 | Part | Status |
 |---|---|
-| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). 29 to 33 are built and read (4d568aea7; C# 11,516 tests, 1 red, the baseline's). Left: test 21 built, then `./dev.sh full` and the codeanalyzer |
+| 1: the type, and those who ask quietly | built (821f2103f) and read whole; an empty variable is built with a private reference to the action (66cec5b05), which goes; the 8 plang tests pass there (533cbe52a). 29 to 33 are built and read (4d568aea7; C# 11,516 tests, 1 red, the baseline's). Test 21 is built (ec643b64e). `./dev.sh full` on ec643b64e: C# 11,516 tests, 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, in the baseline), plang 492 tests, 491 pass, 0 red, 1 skipped (`DurationPartsAndCompare`). Left: the codeanalyzer |
 | 2: the reads that don't read, and reading before acting | waits for part 1 |
 
 ## Decisions
