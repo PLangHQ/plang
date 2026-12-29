@@ -51,6 +51,41 @@ public class EqualAndEmptyEdgeTests : System.IAsyncDisposable
         await Assert.That(answer.Error!.Key).IsEqualTo(unread.Error!.Key);
     }
 
+    // an image that can't be read, compared: its own error both ways round, never "not equal"
+    [Test]
+    public async Task AnImageThatCannotBeRead_ComparedInAStep_AnswersItsOwnError()
+    {
+        _ = App;
+        var type = App.type.list["image"];
+        var other = new item.image.@this([137, 80, 78, 71, 13, 10, 26, 10], type);
+        Data Gone() => Held(new item.image.@this(Path("gone.png"), type));
+        var read = await Path("gone.png").Bytes(Ctx);
+        await Assert.That(read.Success).IsFalse();
+
+        foreach (var (left, right) in new[] { (Gone(), Held(other)), (Held(other), Gone()) })
+        {
+            var answer = await new Operator("==").Evaluate(left, right, Ctx);
+
+            await Assert.That(answer.Success).IsFalse();
+            await Assert.That(answer.Error!.Key).IsEqualTo(read.Error!.Key);
+        }
+    }
+
+    // a folder that can't be listed, asked "is empty": its own error, never "no"
+    [Test]
+    public async Task AFolderThatCannotBeListed_AskedIsEmpty_AnswersItsOwnError()
+    {
+        _ = App;
+        var listed = await Path("gone").List(Ctx);
+        await Assert.That(listed.Success).IsFalse();
+        var folder = Held(new item.directory.@this(Path("gone"), App.type.list["directory"]));
+
+        var answer = await new Operator("isempty").Evaluate(folder, null, Ctx);
+
+        await Assert.That(answer.Success).IsFalse();
+        await Assert.That(answer.Error!.Key).IsEqualTo(listed.Error!.Key);
+    }
+
     // row 11: not equal, and never an error. (Green today: a guard for the path's own compare.)
     [Test]
     [Arguments("orders/new.txt", "orders/old.txt")]
