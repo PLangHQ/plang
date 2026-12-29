@@ -87,6 +87,35 @@
         "health": "no critical or high open",
         "notes": "authorizer facts from the earlier probe on branch db; no new probe"
       }
+    },
+    {
+      "id": "bd1d9799-2412-4414-a6d0-235dfbe0a6fa",
+      "bot": "security",
+      "timestamp_start": "2026-12-29T00:00:00Z",
+      "timestamp_end": "2026-12-29T00:00:00Z",
+      "intent": "Read the new db-stage1 parts (events on tables, table answer, lazy rows, .pr columns); answer six points; verdict.",
+      "before": {
+        "assumptions": "design read only, nothing built",
+        "risk": "events share a connection with the program's SQL"
+      },
+      "plan": ".bot/db-stage1/security/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/security/v2/result.md",
+            ".bot/db-stage1/security/v2/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "read of plan at bce0a0db3; pass, three mediums and conditions E-C1 to E-C7"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "no critical or high open",
+        "notes": "no probe; two SQLite facts from docs"
+      }
     }
   ]
 }

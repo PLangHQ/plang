@@ -1,13 +1,14 @@
 # security summary: db-stage1
 
-**Version:** v1 (read of the plan at 9bf967f1a, nothing built).
+**Version:** v2 (read of the plan at bce0a0db3, nothing built). v1 read 9bf967f1a; 3b8130478 answered by message.
 
-**What this is:** The plan for plang's database module (SQLite first, data sources, a setup goal that runs in the middle of a step, authorizer lists for what each action may do). Security reads it before the coder starts.
+**What this is:** The plan for plang's database module (SQLite first, data sources, setup goals, authorizer lists, and now a `table` answer, lazy rows, tables and columns in the `.pr`, and events on tables through a temp trigger on plang's own connection). Security reads it before the coder builds each part.
 
-**What was done:** `v1/result.md` answers the architect's six points, worst first, with conditions C1–C7. `v1/verdict.json` is a pass (no critical or high open). One medium to change before build: decision 51 (a called goal inherits the caller's data source: a goal written for `data` can end in a database the user writes). Three medium conditions: the authorizer set per statement on a pooled connection and never a statement cached across actions; the setup goal's five rules (whole paths, own database only, no recursion, written parts, source of the value); a length cap on a variable in a data source's name, device names, and `max_page_count`.
+**What was done:** v1: `v1/result.md`, pass, C1-C7 (decision 51 changed; Ingi took the other way, 61; answered by message: stop the build at 62, not taken, accepted until the builder knows its callers). v2: `v2/result.md`, pass, no critical or high. Three mediums to write in before events are built: plang's temp table and trigger are reachable by name from a program's SQL, and a persistent trigger in a brought file can be let through by name (random per-connection names, refuse `temp`, refuse foreign triggers and views); a pooled connection needs its triggers installed at checkout and nothing carried over (rollback before drop, check at checkout); open readings can deadlock a pool (one connection per request per source, a cap, a timeout). Also `insert or replace` and cascades go round a before event (`recursive_triggers`, take before events from the authorizer's names). PostgreSQL refused until it can say what a statement does: right, with a least-privilege role as its authorizer.
 
-**Next:** the coder runs the authorizer from C# on a pool first (decision 53). Security reads the diff of each stage. Stage 2 (SQL from a variable) leans hardest on F2.
+**Next:** conditions E-C1 to E-C7 are checked against the coder's diff of the events part, with the pool test first. Stage 2 (SQL from a variable) leans on E-C1 and F2.
 
 ```text
-authorizer, per statement:  set(list of this action)  →  prepare  →  run  →  set(refuse everything)
+program's list:  refuse database "temp"  +  refuse sqlite_temp_*
+plang's own:     random per-connection names, written only by plang's statement
 ```
