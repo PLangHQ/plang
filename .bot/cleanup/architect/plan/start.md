@@ -1,0 +1,146 @@
+# cleanup: two bugs, and code nobody calls
+
+Branch `cleanup`, from runtime2 a7c3f11fd. The lighter way: tests first, one review at the end, one full run on the last commit, two hours. Security isn't needed: nothing here touches permissions, keys or what comes from outside.
+
+## Why
+
+Two steps a developer would write don't do what they say:
+
+- A cache bound on every request looks in the cache and never puts anything there. No error is given, so it looks as if it works.
+- `if %done%, set %count% = %count% + 1` doesn't build at all, and the same `set` alone is wrong at the first answer 3 times of 10.
+
+Beside them stands code that only tests call. Every branch that touches those files reads it, keeps it and tests it.
+
+## What the developer sees
+
+Before: every read goes to the disk. After: the second read is from the cache.
+
+```plang
+- before each file.read, cache for 10 minutes
+- read note.txt, write to %first%
+- write "changed" to note.txt
+- read note.txt, write to %second%      / %second% equals %first%
+```
+
+Before: the deadline is set and never taken off, so what comes after is cancelled too (by reading, not run yet). After: it's on each sleep alone.
+
+```plang
+- before each timer.sleep, timeout after 100 ms
+- sleep 5 seconds, on error key 'Timeout' set %late% = true
+- sleep 10 ms                           / runs, with a deadline of its own
+```
+
+Before: refused by the build. After: it builds, and counts.
+
+```plang
+- set %count% = 0
+- if %done%, set %count% = %count% + 1
+```
+
+The words of the first two are mine. What a developer says for "cache every request" is measured first (part 2), and the tests use the words that build.
+
+## Part 1: a clause held by `on.event` runs whole (coder)
+
+**What happens today.** `on.event(Event=%!app.module.file.read.on.start%, When="before", Action=on.cache(Duration="10m"))` adds one event, the side `When` names (`module/on/event.cs`, `Start`). A cache is two: before the start it looks, after it it stores (`module/on/cache.cs`, `Event` and `Bind`). A timeout is made the same way (`module/on/timeout.cs`).
+
+**What it becomes.** The clause knows its own sides, so `When` isn't asked of it. Held on a moment, a clause runs on every side its kind has there: cache and timeout before and after a start, `on.error` before an error, as now. A moment its kind has no side of is refused with `ClauseNoEvent`, as now.
+
+- The kind already answers this: `IClause.Event(clause, item, name, when)` is null on a side it doesn't run on. Asking it for both sides is enough; `IClause` doesn't change.
+- `action.Event(…)` (internal) answers the events that run it: a goal call one, a clause one for each of its sides. `on.event` adds each and doesn't know which kind it holds.
+- They stand and fall together. `on.event` answers one of them, and `unbind` of it takes off all that step run bound; so does unbinding another of them. Half a cache or half a deadline is the bug this part removes.
+- A sub app takes in both, or with `Sub="none"` neither.
+- `%!app.event.list%` shows a row for each side.
+
+**Teaching.** `on/event.notes.md` says `When` is `before` or `after`; it gets that a clause runs on its own sides whichever is written, and one example with a cache. The builder writes it with part 2.
+
+## Part 2: counting in a step (builder, measured first)
+
+`set %count% = %count% + 1` needs `math.add(A=%count%, B=1); variable.set(Name=%count%, Value=%!data%)`.
+
+1. **Measure as it is**, ten builds each, with names the teaching doesn't use: the `set` alone, as the body of `if %x%`, as the body of `if %x% exists`, with a minus and with a variable in place of 1. And the words for part 1: `cache every http request for 10 minutes`, `before each file.read, cache for 10 minutes`, `every http request times out after 5 seconds`.
+2. **Read the whole prompt** of a failing one, the decider's and the writer's, as sent. Known so far: in an `if` the decider offers `variable.set` with no `math.add`, and the formal handed to the writer has no `if` around the body; alone, the writer leaves `A` out. The line handed over is made in `goal/step/pick/list` (`Prefill`) and `goal/step/pick/line`: an `if` opens its body only when `condition.if` is certain.
+3. **Report the cause to me before changing anything.** If it's in C#, the coder fixes it; if it's in the teaching, the builder. No matching on a step's text.
+4. **Done when** each wording builds right at the first answer in 10 of 10, and no wording that was right before is worse.
+
+## Part 3: code nobody calls (coder)
+
+Checked against a7c3f11fd: production calls none of these.
+
+**Goes now** (not on the locked surface):
+
+| What | Where |
+|---|---|
+| `GetOrCreate` | `actor/context/this.cs:290` |
+| `FromException` on `GoalError`, `ProgramError`, `ServiceError` | `error/` |
+| `ActionError`'s constructor that takes a step | `error/ActionError.cs:14` |
+| `build.load`'s `Path` option, and its teaching | `module/build/load.cs` (moves the decider's pins) |
+
+**Waits for Ingi's yes** (locked surface):
+
+| What | Where | What does its job |
+|---|---|---|
+| `%text.grepCount("x")%` | `text`, `IGrep`, its teaching file | `%text.grep("x").count%` |
+| `path.WithExtension`, `path.InFolder` | `path`, file and http | nothing needs it |
+| `number.ExactEquals`, `number.ToBigInteger` | `number` | `Equals`; the kind |
+| `Data.Parent` | `data/this.cs:107` | nothing reads it; it keeps a whole file in memory for one field |
+| `DynamicData`, `computed` | `data`, `type/item/computed.cs` | nothing makes one |
+| `IWriter.Value(object?)` | `IWriter` and each writer | `value.Output(writer)` |
+| `variable.Convert` | `type/item/variable/this.cs:364` | the parser |
+| `InAttribute` | `View.cs` | nothing is marked with it |
+| `math.intdiv`'s `Precision` | `intdiv.cs`, `number.IntDivide` | nothing: the option changes no answer |
+
+`Data`'s constructors keep `parent`: a Data's path and context are made from it at birth.
+
+A test that exists only for one of these goes with it. A test of real behaviour that reaches it this way moves to the door production uses: `SensitiveReadOnceTests` and `SensitiveSettingWriteTests` make a `DynamicData`, and need a variable production has (`%list.random%`).
+
+## Part 4: small ones in the same code (coder)
+
+- `option.Stand` calls `context.call.Stand(_frame)`, not `Leave` by hand (`goal/step/action/option.cs:76`).
+- `BuiltGoalWalkTests` asks `goal.Invalid` of each built goal too, so an option that went is named the day it goes. It then shows every goal part 3 makes old; the builder builds those again.
+- The comments that describe nothing: two in `type/item/source.cs` (`Mint`, `Ready`), and the summaries that name members that are gone (`data/this.cs:344`, `kind/json/converter.cs:77`, `type/this.cs:23`). Read each against the code first.
+
+## Patterns
+
+| Part | Pattern | How |
+|---|---|---|
+| 1 | one question, one answer, on the element (12) | which sides a clause runs on is the kind's own answer; `on.event` stops choosing |
+| 1 | the first asker loads it (11) | nothing is prepared: both events are bound when the step runs |
+| 3 | one door | `grep(...).count`, not a second member for the number |
+| 4 | one door | `call.Stand` |
+
+## Tests
+
+First, and red before the change. plang tests at the path of what they test, under `test/plan/cleanup/`.
+
+plang:
+1. a cache bound on every `file.read`: the second read is the first's answer though the file changed
+2. unbound, the next read is the disk's
+3. a timeout bound on every `timer.sleep`: a long one fails with `Timeout`, and the next step runs
+4. counting as the body of an `if`: true counts, false doesn't
+5. `%text.grep("x").count%` gives how many lines match
+
+C#:
+- `When` written `before` or `after`: the same two events for a cache, and it hits either way
+- `BoundCacheTests` binds once, not twice; its claims stand
+- unbinding either event leaves none, and a step bound twice loses only its own pair
+- a sub app takes in both, and with `Sub="none"` neither
+- `on.cache` held on an error, and `on.error` held on a start, are refused with `ClauseNoEvent` (no test says this today)
+- `on.error` held on every action's error works as before, `permission.check`'s os event too
+- the built-goal walk is red for a goal that names an option that went
+
+## Not in this branch
+
+Each stays in `.bot/architect/backlog.md`.
+
+- The birth cost Ingi said yes to, and the loader that asks the disk four times: the next small branch.
+- A status with a variable in it goes out as 400: `Redirect` and `Limit` do the same, so it's one fix for all options with members.
+- `ToBooleanAsync` and the other old names (some 70 places), and the compound names.
+- The disk's `List` that goes down folders, `as goal`, `list<goal>`, the 56 bytes of `as`, a row's error inside a text.
+
+## Decisions
+
+1. The branch holds the two bugs, the dead code and the small ones above. (Ingi, 2026-12-29: "Yes on cleanup", with the two bugs.) What goes in from the list is the architect's cut.
+2. A clause held by `on.event` runs on all its own sides of the moment; `When` isn't asked of it. So `after`, held with an `on.error`, binds where it was refused.
+3. What one run of the step bound is taken off together.
+4. `IClause` stays as it is: it already answers for each side.
+5. Part 2 is measured, and its cause reported, before anything is changed.
