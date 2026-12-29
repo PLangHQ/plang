@@ -104,6 +104,7 @@ CheckAdmin
   - **The table is as it was when the step ran.** What another connection changes meanwhile isn't seen: SQLite sees to that. What the same connection changes is: 5,000 rows read half-way came out part old and part new, and after a delete only 10 of them came. So before a connection changes anything, and before a transaction ends, the rest of its open answers is read (the architect's).
   - **One connection for each data source in a run,** shared by all its open answers; a call in parallel has its own. So a goal with many open selects never waits for a connection it holds itself (security). Who waits for one from the pool stops after a time, with an error in plang's words, and never hangs. Before a run waits for somebody's answer (`ask`), the rest is read and the connection goes back.
   - A reading that isn't finished holds its connection, and the database's log grows meanwhile. So it ends with the last row, and what is left at its goal's end is read then, since the variable may live on. At worst that costs what reading everything at once does.
+  - **What tells it that the goal has ended** (90): an open answer lies on its goal's frame, and the run's connection on the run's outermost one, both with `SetItem`. The frame disposes what lies on it when it ends, which it doesn't today (`call/this.cs`, `DisposeAsync`). That is behaviour inside the locked core with no new member, and Ingi's own way for a transaction ("dispose method should close the transaction if it's open"), used here first. After a cancel it's closed, not read. An error while the rest is read is kept, and is the answer to whoever asks for those rows.
   - What a list has to open up for this is inside it, with no new member for others. If it needs one, it comes to me first.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
 - **The `.pr` says which table and columns a step touches,** and how: reads, updates, inserts, deletes (Ingi, 2026-12-29). The database says it when the build checks the SQL, never the llm. Run in Python: SQLite's authorizer names them through a join, a view and a cascade too, and a column in the `where` counts as read. An insert's columns are the ones the step names, since SQLite names only the table there.
@@ -129,11 +130,11 @@ CheckAdmin
 - **Which one a step uses:** the one it names; else the one set nearest to it on the call stack; else `data`. In v0.1 a step that named none got whichever the builder had decided, which its own docs warn about.
 - **`set data source …` holds for the rest of its goal and for every goal it calls, in whatever file, and all they call. When its goal ends, its caller is back on what it had** (Ingi, 2026-12-29: "It's all about the call stack of the execution"). It lies on its goal's frame, and a step looks outward through the frames.
   - The name gets its value when `set` runs. `%customer.id%` changed afterwards moves nothing to another customer's database (security).
-  - A goal called in parallel keeps what held when it was called, also when its caller sets another one meanwhile (security). Its first frame's caller is the caller's frame (`module/goal/call.cs`), which a later `set` writes on, so this doesn't come by itself.
+  - A goal called in parallel keeps what held when it was called, also when its caller sets another one meanwhile (security). Its first frame's caller is the caller's frame (`module/goal/call.cs`), which a later `set` writes on. So **a goal's frame keeps each `set` with the step it was said in**, and a step that looks outward takes, in each goal's frame, the last one said before the step it comes through (89). A later `set` belongs to a later step, so the parallel goal never sees it.
   - The caller is back on its own however the goal ended: an error the caller handles, a cancel, a time limit.
   - A goal that an event runs is on the call stack of the step it ran for, so it has that step's data source. One that writes a log in the main database says so, and the docs show it.
-  - A goal that waits for an answer and goes on later has the data source it had. What lies on a frame with `SetItem` isn't kept in a snapshot (`call/this.cs`, `_items`), so this doesn't come by itself.
-  - A goal called on another actor has its caller's too. That call is a chain of its own (`actor/context/this.cs:47`), so this doesn't come by itself either. What needs a change in the locked core comes to me first, and until then such a goal is on `data`, never on a guess (security).
+  - A goal that waits for an answer and goes on later has the data source it had. What lies on a frame with `SetItem` isn't kept in a snapshot (`call/this.cs`, `_items`), but the frame's own `property` is (tagged `Snapshot` there), so the names lie in it (89). A program can write in `property` too, so what is read from it goes through the same check as a name a step says itself.
+  - A goal called on another actor is on `data` in stage 1, never on a guess (69, security). That call is a chain of its own (`actor/context/this.cs:47`), and nothing in it leads back to the caller. Giving it its caller's needs a change in the locked core, which is Ingi's.
   - **A sub app never has its maker's.** It has data sources of its own, and begins on its own `data` (security; the architect).
 - **What the build can know about it** (the architect's, until the builder knows who calls a goal: Ingi asked for a branch for that, 2026-12-29, and it replaces this). A goal's file doesn't say who calls it, and a caller can change without it. So each goal is judged by what it says itself:
   - It names or sets a data source: its SQL is checked against that one.
@@ -179,7 +180,7 @@ CheckAdmin
 - **The run that sets up a database lies on the call stack.** A step under it on the same database takes part in that run and never starts it again: the setup goal's own `insert`, and one in a goal that an event runs (security). A step anywhere else waits until the run has ended.
 - These go: `IsTolerableError`, and `context.Setup`, which nothing in production reads. The app store's `setup` table stays, for the steps that aren't db steps. Neither is in the surface golden.
 - A table is made and changed only in setup. Elsewhere the build refuses it, as v0.1 does.
-- **A table or a column that is there already is a warning, never an error** (Ingi, 2026-12-28: "it should just note that it's a warning, basically"). The step counts as run, and Setup goes on. When the table that is there lacks a column the step names, the warning names that column, since nothing else would tell. The provider answers whether it's there, never the error's text; SQLite gives no error code of its own for it, so its provider looks at the tables it has.
+- **A table or a column that is there already is a warning, never an error** (Ingi, 2026-12-28: "it should just note that it's a warning, basically"). The step counts as run, and Setup goes on. When the table that is there lacks a column the step names, the warning names that column, since nothing else would tell. The provider answers whether it's there, never the error's text; SQLite gives no error code of its own for it, so its provider looks at the tables it has. The warning is a line on the running actor's `error` channel, where plang already says such things in a run (`call/action/this.cs:82`), never the `warning` type, which is the build's (91).
 - v0.1's warning when a step that has been built is changed or removed comes along. A moved one is no change.
 
 **The build's check:**
@@ -226,6 +227,12 @@ CheckAdmin
 - A step's time limit and a cancel stop a statement that is running. A cancelled token alone doesn't: SQLite has to be told (`sqlite3_interrupt`, or its progress handler).
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
+
+**Stage 1 is built in three runs** (92), each reviewed before the next one stands on it:
+
+1. The `table` type, and SQLite opened with its list of what a statement may do.
+2. `Setup`, data sources, `create`, `insert` and `select`, with its rows read when they're asked for.
+3. The other actions, the build's check, and what the `.pr` says about tables and columns.
 
 ## Events on tables, built right after stage 1
 
@@ -398,9 +405,9 @@ MoveOrder
 | 14b | the goal that called the one with `set data source`, in its next step | on `data` again; and on its own, when it had set one |
 | 14c | a called goal that says `in data source data`, on a table both have | reads the main database's |
 | 15 | `query` and `execute` with other SQL (`pragma table_info(users)`; `insert … select`) | the rows; the number of rows |
-| 16 | Setup with a table and a column that are there already | goes on, and a warning for each |
+| 16 | Setup with a table and a column that are there already | goes on, and a warning for each on the `error` channel (the warning in C#) |
 | 16a | an app whose `Setup` makes a table, a data source and a config file, started twice, the config file changed in between | its steps have run before `Start` the first time, and none of them runs the second: the config file is as it was changed |
-| 16b | `select count(*)` and `select *` for a user nobody has written for | 0; no rows; and no file |
+| 16b | `select count(*)` and `select *` for a user nobody has written for | 0; no rows (that no file is made is row 24, in C#) |
 | 16c | a step added between two others in `UserTables`, with an `insert` among the old ones; then a `select` for a user who has a database | the new one alone has run, and the inserted row is there once |
 | 16d | a goal called by two goals, each with a data source of its own | each time the caller's |
 
@@ -411,7 +418,7 @@ MoveOrder
 | 17 | a step that says a column no table has; in a goal that sets a data source, a table only another one has; a Setup not built yet | the build stops and names the columns; names the data source that has it; says it's Setup |
 | 17b | a goal that sets no data source, with a table that is in two of them; the same with `in data source data` in the step | the build warns and names both; no warning |
 | 17c | a goal that sets none, with a table only the users' have: called under `users/5`; called with nothing set | builds; reads the user's; stops, names the data source that has it, and nothing is read |
-| 17d | `%customer.id%` changed after `set data source users/%customer.id%`; a call in parallel, and then another `set` in its caller; a goal called on another actor | still the first customer's; the call keeps what it was called with; its caller's |
+| 17d | `%customer.id%` changed after `set data source users/%customer.id%`; a call in parallel, and then another `set` in its caller; a goal called on another actor | still the first customer's; the call keeps what it was called with; on `data` (69) |
 | 17e | a called goal that sets a data source and then fails, and the caller handles it; one that is cancelled; one that runs out of time | the caller's next step is on its own, each time |
 | 17f | an event on each step whose goal inserts into `log`, a table both have: with nothing said; with `in data source data` | in the user's; in the main one |
 | 17g | `set data source users/%user.id%`, then an `ask` that waits, and the goal goes on in a new run | on the same user's |
@@ -528,7 +535,7 @@ Each is red before the code. The builder measures row 2's kind, 20 of each in bo
 
 ## The locked core
 
-Nothing, as far as I can see, with one thing to look at first: whether a frame can tell what its caller had when it called (a call in parallel, a call on another actor), and keep it when the run is saved. If that needs a new member on a frame, it comes to me, and to Ingi, before it's built. The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. `table` isn't among the locked value types; its write in plang's own format is, and doesn't change. That it becomes a kind of `list` may show in the surface golden, and is then pinned with decision 75. If a row's type can't be a schema as it is, that comes to Ingi first.
+No new member, as far as I can see. A frame keeps the `set`s in its `property` and its open answers with `SetItem`, both there today (89, 90); that it disposes what lies on it is behaviour inside. A call on another actor would need one, so it's on `data` in stage 1 (69). The provider's line in `module/code/this.cs` is the one every module has. The app's start gains a call inside a private method, and `context.Setup` goes; neither is in the surface golden. A data source is the module's own type, under `module/db/type/`. `table` isn't among the locked value types; its write in plang's own format is, and doesn't change. That it becomes a kind of `list` may show in the surface golden, and is then pinned with decision 75. If a row's type can't be a schema as it is, that comes to Ingi first.
 
 ## Open
 

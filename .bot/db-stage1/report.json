@@ -65,6 +65,28 @@
           "category": "doc",
           "confidence": "high",
           "context": "decisions 68 to 88: a select answers a table read as it's asked for, the .pr says which columns a step touches, events on tables and columns, PostgreSQL last. Security passed bce0a0db3, and each condition is answered in the log. The SQL (authorizer, old and new through a temporary trigger, reading while writing, the guard against insert or replace) was run in Python with sqlite 3.37.2, not through plang and not from C#"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/brief-tests.md",
+            ".bot/db-stage1/architect/plan/brief-run-1.md",
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Tests for stage 1 read against the plan (dc189092c). Decisions 89-92: how a frame keeps set data source, what ends an open answer, where a Setup warning goes, stage 1 in three chain runs. Row 17d was against decision 69 and is corrected."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/claude-md-proposals.md",
+            ".bot/db-stage1/architect/memory/"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "How the architect starts the next bot on planghost, and the wish for shared memory, both from Ingi 2026-12-29; sent to host."
         }
       ],
       "after": null

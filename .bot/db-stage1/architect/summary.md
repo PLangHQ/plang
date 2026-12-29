@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84); the tests wait for Ingi's word to test-designer |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in three runs (92); the first has its brief, `plan/brief-run-1.md` |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -100,6 +100,10 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 86 | Plang's trigger and its table have names a program can't know or reach, are put on a connection when it's taken from the pool, and are gone before it goes back | security |
 | 87 | A `before` event guards every way the app has, asked of the database. `insert or replace` on a table with a `before delete` event is stopped by a trigger, and the error says `insert or update` | security found the hole; the guard is the architect's, run in Python |
 | 88 | One connection for each data source in a run, a call in parallel its own. Waiting for one ends with an error | security; the architect |
+| 89 | A goal's frame keeps each `set data source` in its `property`, with the step it was said in, and a step that looks outward takes the last one said before the step it comes through. So a goal in parallel never sees a later one, and a saved run has them, with no new member in the core | the architect, from reading `call/this.cs`; not run |
+| 90 | What lies on a frame is disposed when the frame ends. An open answer reads its rest there, and the run's connection goes back to the pool | the architect, from Ingi's word on transactions, 2026-12-28: "dispose method should close the transaction if it's open" |
+| 91 | A warning while `Setup` runs is a line on the running actor's `error` channel. The `warning` type is the build's | the architect; test-designer asked |
+| 92 | Stage 1 is built in three runs of the chain, each reviewed. The chain itself, with nobody watching, is Ingi's choice | the architect; Ingi, 2026-12-29: "I think just all in one go" |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
@@ -149,6 +153,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | What | By | |
 |---|---|---|
+| A goal called on another actor "has what held when it was called" (63), and row 17d's "its caller's" | 69 | on `data` in stage 1 |
 | "A table navigates by row and then column, never `%t.name%`" (the table type's own, held by `TableTypeTests`), and `.rows`, `.headers`, `.count` | 75, 76 | a dot is a column in the first row |
 | "`db.select` answers the rows" as a plain list | 75 | a table |
 | "For the goals of the same file it calls, not for other files" (10), and "the frames of the step's own file" (51) | 61 | every goal it calls |
