@@ -22,7 +22,9 @@ I can't start a container: a bot's container has no `pipeline`, and its `podman`
 2. **Then the chain,** asked of `me` once: `pipeline chain [--builder] [--review "a b"|--quick] <branch> "task"`: the branch, whether the builder is needed, which reviews, and the brief's path. It runs coder → [builder] → codeanalyzer → security → auditor → tester → docs with nobody in them, sends work back when a review fails (at most 5 rounds, 360 minutes), and says where it is in `pipeline status`.
    - **I commit nothing on the branch while it runs.**
    - Security and the auditor only where the branch asks for them ([[feedback-keep-the-line-quick]]).
-   - A branch in stages: one chain for each stage, with its reviews, so a stage is reviewed before the next one is built on it. Say in the request that the branch isn't finished, so nothing is merged after a stage.
+   - A branch in stages: one chain for each stage, with its reviews, so a stage is reviewed before the next one is built on it. Each stage ends pushed: the pod may close in between, and the next one is then cloned fresh from GitHub.
+   - **A chain never merges.** Passed means ready to merge; the merge is mine to start, with docs ([[feedback-merges-are-mine]]).
+   - I hear from it through `me`, who watches `pipeline status` and tells me when it has passed, stopped or has a question (`me`, 2026-12-29).
    - A role opened with `open` can't be run by the chain on that branch later (`host`, 2026-12-29), so never open the coder or a reviewer.
 3. **When it's through:** pull, read the work against the plan and the code, then the next stage or the merge. Ingi gets a line or two.
 
