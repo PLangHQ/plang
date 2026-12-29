@@ -241,19 +241,16 @@ public class EveryTypeTests : System.IAsyncDisposable
     // a signature, a sensitive value, unread json) is, to .NET, the object it is, and is not asked.
     private static readonly string[] OwnEquals =
     [
-        "null", "text", "tag", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path", "size",
-        "status",
+        "null", "text", "tag", "binary", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice",
+        "path", "size", "status",
     ];
-
-    // Its Equals goes with the types that have only an Order.
-    private static readonly string[] OnlyOrder = ["list", "dict", "binary", "base64", "sensitive"];
 
     // A new type that says what equals it is asked here.
     [Test]
     public async Task EveryValueWithItsOwnEquals_IsAskedInRow9()
     {
         var unasked = new System.Collections.Generic.List<string>();
-        foreach (var type in Values.Where(type => !OwnEquals.Contains(type) && !OnlyOrder.Contains(type)))
+        foreach (var type in Values.Where(type => !OwnEquals.Contains(type)))
         {
             var clr = (await Value(type, filled: true)).Peek().GetType();
             var declarer = clr.GetMethod("Equals", [typeof(object)])!.DeclaringType;
