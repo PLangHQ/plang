@@ -19,6 +19,7 @@ Runs 2 and 3 stand on this one, so it's reviewed before they start. Build only w
 
 - Green after this run: `TableTypeTests` whole, and `test/plan/db/app/type/table/ACsvToo`.
 - `.Rows` and `.Headers` go, with everything that uses them, `KeptFileTests` and `TypedReaderRoundTripTests` included. What a table writes in plang's own format doesn't change.
+- `equal-and-empty` came in from runtime2 just before this run. A table with no rows is empty, whatever columns it has, and that stays true as a kind of list. Every assert is `assert.compare` now.
 - `surface_golden.txt` holds the table. Re-pin it with decisions 75 and 76 named, and only the lines about `table`. If a line about another locked type moves, stop and ask.
 - In run 2 a select's rows are read one at a time, when somebody asks for them. Don't build that now. Write in your summary how a row that isn't read yet would come in through `list` as you leave it (`_held`, `CountRaw`, `Items`, `At`), and whether anything in `list` would have to open for it. That decides how run 2 is written.
 
