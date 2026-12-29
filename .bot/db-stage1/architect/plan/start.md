@@ -2,7 +2,7 @@
 
 A step reads and writes a database, in SQL or in words, and the build says when the SQL is wrong.
 
-**Status, 2026-12-29:** events on tables and columns are designed with Ingi too, and nothing is tested or built until Ingi says the design is done. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
+**Status, 2026-12-29:** the design is done overall (Ingi). The order: stage 1, events on tables, stage 2, stage 3, and PostgreSQL last. Security reads what came after its last read (decisions 70 to 84), and the tests start when Ingi has let test-designer begin. The rest of stage 1 is gone through with Ingi, and security has passed it at 9bf967f1a (`../../security/v1/result.md`). What came after that is decisions 61 to 67, and how each finding was answered is in the log. It's worked on `db-stage1`, cut from runtime2 c8e643a0e. Stages 2 to 4 stand here because stage 1 has to carry them; nothing of them is built, and what Ingi still has to say about them is under Open. The decisions are in `../summary.md`. What is marked "the architect's" is not Ingi's word.
 
 **How it's worked:** the heavier way for stage 1, since everything after it stands on its shape: security reads the plan first, and a review comes before stage 2. The other stages the lighter way.
 
@@ -336,7 +336,12 @@ MoveOrder
 ```
 
 - A database is a provider in a DLL, which `code.load` already loads. The module isn't changed for a new one.
-- **SQL Server, MySQL and MariaDB, PostgreSQL, Oracle.** Which comes first is Ingi's to say.
+- **PostgreSQL first, to prove that the module works on more than one database, and last of everything, when the rest works** (Ingi, 2026-12-29). SQL Server, MySQL and MariaDB, and Oracle after it.
+- **What it has to prove,** since these stand on SQLite's own ways today:
+  - What a statement does, and which tables and columns it touches: SQLite's authorizer says it. I know of nothing like it in PostgreSQL, so its provider needs a way of its own, for the security as much as for the `.pr`.
+  - Which rows changed, with old and new: a temporary trigger in SQLite. PostgreSQL 18 gives both from the update itself (`returning old.phone, new.phone`, postgresql.org/docs/18/sql-update.html).
+  - The build's check, which has no database in memory there.
+- **So from stage 1 on the module asks its database questions, and never how it knows:** what does this SQL do, what does it touch, is it right, which rows changed. "Authorizer" and "trigger" are words in SQLite's class and nowhere else. A database that can't answer one says so, and the build says so (row 35).
 - The connection is a setting, and its password a secret.
 - **The check at build** is each provider's own (Ingi, 2026-12-28). One way for it is to have the developer's own test database prepare the SQL and not run it. A provider that couldn't check says so, and the build warns and goes on.
 - The columns come from the database itself, since not every table there is made by our Setup.
@@ -429,7 +434,7 @@ MoveOrder
 | 32 | 100,000 ids from eight threads; a list and an `insert … select` | no two the same |
 | 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
-| 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it, no action knows which one it is, and a SQLite data source in the same app still goes to SQLite |
+| 35 | a provider that isn't SQLite (a small one in the test) | the actions ask only it, no action knows which one it is, and a SQLite data source in the same app still goes to SQLite. When it can't say which columns a statement touches, the build says so and nothing is made up; when it can't say what a statement does, the step is refused |
 | 35b | `%order.count%` with no such column; `%order.prodct%`; both on a table with no rows | an error that says `%order!count%`; one that names the columns; the same |
 | 35e | a select of 1,000 rows: after the step; after `%order.product%` and `if %order%`; after `%order[2]%`; after `!count`; after `!count` again | one row read; one; three; all; none more |
 | 35f | half of the rows read, then an update of them all by another connection; the same in one transaction, and a delete | the rows as they were when the step ran, every one of them, each time |
@@ -508,6 +513,6 @@ Nothing, as far as I can see, with one thing to look at first: whether a frame c
 
 ## Open
 
-1. Which other database first? (It doesn't hold stage 1.)
+1. What plang calls the type of a table in a database (the architect's, before the events are built).
 2. What the tests of stage 3 showed: the five points marked the architect's there.
 3. The names of the actions Ingi hasn't named, none of them in stage 1. My suggestions: `db.describe` (the columns of a table, or the tables), `db.begin`, `db.end` and `db.rollback`.

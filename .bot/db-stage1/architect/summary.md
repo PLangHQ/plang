@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design isn't done (Ingi, 2026-12-29), so no tests or code yet. Security passed it up to decision 69 |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security passed it up to decision 69 and reads the rest; the tests wait for Ingi's word to test-designer |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81); security hasn't read it |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -95,6 +95,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 81 | In a transaction an event's goal runs after it has ended and is saved. What is undone starts nothing | Ingi, 2026-12-29: "it should be after the transaction end" |
 | 82 | A `before` event and an event on a select run at once, also in a transaction: the first can stop it, and a read isn't saved or undone. A goal that fails after the save can't undo it | the architect, from 81 |
 | 83 | A table and a column are items with moments: `%!db.table["users"].column["phone"].on.update%` | the architect |
+| 84 | PostgreSQL is the first other database, to prove that the module works on more than one. It's the last step, when everything else works | Ingi, 2026-12-29: "Just to prove that it works on multiple databases", "the last step of everything after everything is working" |
 
 ## Security's read of 3b8130478 (61 to 67; nothing high)
 
