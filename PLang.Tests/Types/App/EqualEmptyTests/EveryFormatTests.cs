@@ -3,7 +3,7 @@ using Operator = global::app.data.Operator;
 namespace PLang.Tests.App.EqualEmptyTests;
 
 // A file of 0 bytes is empty, whatever format its name says it is. Each format a file can have is a row here: a new one
-// fails until it is put in one of the two lists. A program (.pr) has its own case.
+// fails until it is put in the list. A program (.pr) has its own case.
 public class EveryFormatTests : System.IAsyncDisposable
 {
     private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
@@ -41,13 +41,7 @@ public class EveryFormatTests : System.IAsyncDisposable
         ".qcow2", ".ova", ".apk", ".aab", ".ipa", ".xapk", ".crt", ".cer", ".pem", ".der", ".p12", ".pfx",
         ".key", ".conf", ".cfg", ".toml", ".properties", ".env", ".log", ".pt", ".pth", ".pb", ".onnx",
         ".joblib", ".eml", ".msg", ".ics", ".shp", ".geojson", ".kml", ".gpx", ".sha256", ".md5", ".sfv",
-       
-    ];
-
-    // Waiting for Ingi, as an image with no bytes, code with no characters and a table with no rows do.
-    private static readonly string[] Waiting =
-    [
-        ".csv", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".svg", ".webp", ".heic", ".cs",
+        ".csv",".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".svg", ".webp", ".heic", ".cs",
         ".js", ".ts", ".py", ".java", ".cpp", ".h", ".html", ".htm", ".css", ".go", ".rb", ".sh", ".bat",
         ".ps1",
     ];
@@ -73,11 +67,11 @@ public class EveryFormatTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task EveryFormat_IsInOneOfTheLists()
+    public async Task EveryFormat_IsInTheList()
     {
         var formats = App.type.list.Types.Select(type => type.kind).OfType<global::app.type.kind.empty.@this>()
             .SelectMany(kinds => kinds.Kinds).SelectMany(kind => kind.Extension);
-        var missing = formats.Where(extension => !Asked.Contains(extension) && !Waiting.Contains(extension) && extension != Program);
+        var missing = formats.Where(extension => !Asked.Contains(extension) && extension != Program);
         await Assert.That(string.Join(", ", missing)).IsEqualTo("");
     }
 

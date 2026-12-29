@@ -30,11 +30,8 @@ public class EveryTypeTests : System.IAsyncDisposable
     [
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
-        "size", "culture", "status",
+        "size", "culture", "status", "image", "table", "code",
     ];
-
-    // Waiting for Ingi: whether a table with no rows, code with no characters and an image with no bytes are empty.
-    private static readonly string[] Waiting = ["table", "code", "image"];
 
     private static readonly string[] Structures =
     [
@@ -65,7 +62,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     public async Task EveryType_IsInOneOfTheLists()
     {
         var missing = App.type.list.Types.Select(type => type.Name)
-            .Where(name => !Values.Contains(name) && !Structures.Contains(name) && !Waiting.Contains(name)).ToList();
+            .Where(name => !Values.Contains(name) && !Structures.Contains(name)).ToList();
         await Assert.That(string.Join(", ", missing)).IsEqualTo("");
     }
 
@@ -108,7 +105,13 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     private Data Image(byte[] bytes) => Held(new item.image.@this(bytes, App.type.list["image"]));
 
-    private Data Choice(string name) => Held(new item.choice.@this<Operator>(new Operator(name),
+    // a csv's table: its header line, and a row when it has one
+    private Data Table(string[] headers, params System.Collections.Generic.Dictionary<string, object?>[] rows) => Held(
+        new global::app.type.table.@this(headers, rows, App.type.list[new global::app.type.@this("table", "csv"), Ctx]));
+
+    private Data Code(string source) => Held(new global::app.type.code.@this(source, "py", App.type.list["code"]));
+
+    private Data Choice(string name)=> Held(new item.choice.@this<Operator>(new Operator(name),
         App.type.list[typeof(item.choice.@this<Operator>)]));
 
     // A value of the type: the one with nothing in it, or the one with something. A type that is never empty still has
@@ -141,6 +144,10 @@ public class EveryTypeTests : System.IAsyncDisposable
         "choice" => Choice(filled ? "==" : "!="),
         "path" => Held(global::app.type.item.path.@this.Resolve(filled ? "a.txt" : "b.txt", Ctx)),
         "image" => Image(filled ? [137, 80, 78, 71, 13, 10, 26, 10] : []),
+        "table" => filled
+            ? Table(["name"], new System.Collections.Generic.Dictionary<string, object?> { ["name"] = "Ada" })
+            : Table(["name"]),
+        "code" => Code(filled ? "print(1)" : ""),
         "size" => Held(item.size.@this.Create(filled ? 5 : 0, Ctx)),
         "culture" => await Born("culture", filled ? "is-IS" : "en-US"),
         "status" => await Born("status", filled ? 404 : 200),
@@ -167,6 +174,9 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("directory")]
     [Arguments("file")]
     [Arguments("url")]
+    [Arguments("image")]
+    [Arguments("table")]
+    [Arguments("code")]
     public async Task NothingInIt_IsEmpty(string type) => await IsEmpty(await Value(type, filled: false), true);
 
     [Test]
@@ -181,6 +191,9 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("directory")]
     [Arguments("file")]
     [Arguments("url")]
+    [Arguments("image")]
+    [Arguments("table")]
+    [Arguments("code")]
     public async Task SomethingInIt_IsNotEmpty(string type) => await IsEmpty(await Value(type, filled: true), false);
 
     // Everything else is never empty: its zero, and another of it.
@@ -203,9 +216,9 @@ public class EveryTypeTests : System.IAsyncDisposable
         await IsEmpty(await Value(type, filled: true), false);
     }
 
-    // An image with bytes is not empty, whatever one with none turns out to be.
+    // With headers or without, a table is empty when it has no rows.
     [Test]
-    public async Task AnImageWithBytes_IsNotEmpty() => await IsEmpty(await Value("image", filled: true), false);
+    public async Task ATableWithNoHeadersAndNoRows_IsEmpty() => await IsEmpty(Table([]), true);
 
     // What is only known once opened.
     [Test]
