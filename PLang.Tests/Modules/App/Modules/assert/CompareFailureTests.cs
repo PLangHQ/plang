@@ -111,6 +111,21 @@ public class CompareFailureTests : NeverSetFixture
         await Assert.That(result.Error!.Key).IsEqualTo("EvaluationError").Because(Why(result));
     }
 
+    // what the build drops from an answer (a null the step didn't need to write) is never an operand
+    [Test]
+    [Arguments("condition.if")]
+    [Arguments("condition.compare")]
+    [Arguments("assert.compare")]
+    public async Task ANullWrittenAsAnOperand_IsKeptByTheBuild(string name)
+    {
+        var action = await Ctx.Action($"{name}(Left=%x%, Operator=\"==\", Right=null)");
+
+        await action.Reduce(Ctx);
+
+        await Assert.That(action.Property["Right"]).IsNotNull();
+        await Assert.That((await action.Build(Ctx))?.Message).IsNull();
+    }
+
     [Test]
     [Arguments("Left=%x%, Operator=\"isempty\", Right=5", "OperandExtra")]
     [Arguments("Left=%x%, Operator=\"==\"", "OperandMissing")]
