@@ -51,7 +51,6 @@ window module itself{% endcomment -%}
     "criteria": {
 {%- assign osep = "" -%}
 {%- for o in q.Option -%}
-{%- if q.Module.Name == "assert" and o.Name != "compare" -%}{%- continue -%}{%- endif -%}
 {%- assign about = o.Description | strip -%}
 {{ osep }}{{ o.Name | json }}: {{ about | json }}
 {%- assign osep = ", " -%}
