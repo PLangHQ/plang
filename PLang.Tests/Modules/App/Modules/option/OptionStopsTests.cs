@@ -63,6 +63,8 @@ public class OptionStopsTests : NeverSetFixture
         ["crypto.encrypt.Input"] = "the action refuses every step: plang can't encrypt yet",
         ["crypto.decrypt.Input"] = "the action refuses every step: plang can't decrypt yet",
         ["identity.export.Name"] = "the action refuses every step until there are critical actions",
+        ["assert.compare.Right"] = "asked only with an operator: with none, the left is what counts",
+        ["assert.compare.Message"] = "asked only when the assert fails",
         ["assert.equals.Message"] = "asked only when the assert fails",
         ["assert.isFalse.Message"] = "asked only when the assert fails",
         ["assert.isNull.Message"] = "asked only when the assert fails",

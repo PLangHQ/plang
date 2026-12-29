@@ -71,6 +71,32 @@ public class EqualAndEmptyEdgeTests : System.IAsyncDisposable
         }
     }
 
+    // an image not read yet, asked "is empty": read to know
+    [Test]
+    [Arguments(0, true)]
+    [Arguments(8, false)]
+    public async Task AnImageNotReadYet_AskedIsEmpty_IsReadToKnow(int bytes, bool empty)
+    {
+        _ = App;
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(_root, "photo.png"), new byte[bytes]);
+
+        await Assert.That(await new item.image.@this(Path("photo.png"), App.type.list["image"]).IsEmpty(Ctx)).IsEqualTo(empty);
+    }
+
+    // an image that can't be read, asked "is empty": its own error, never "no"
+    [Test]
+    public async Task AnImageThatCannotBeRead_AskedIsEmpty_AnswersItsOwnError()
+    {
+        _ = App;
+        var read = await Path("gone.png").Bytes(Ctx);
+        await Assert.That(read.Success).IsFalse();
+        var image = new item.image.@this(Path("gone.png"), App.type.list["image"]);
+
+        var unread = await Assert.That(async () => await image.IsEmpty(Ctx)).Throws<global::app.error.AppException>();
+
+        await Assert.That(unread!.Error.Key).IsEqualTo(read.Error!.Key);
+    }
+
     // a folder that can't be listed, asked "is empty": its own error, never "no"
     [Test]
     public async Task AFolderThatCannotBeListed_AskedIsEmpty_AnswersItsOwnError()

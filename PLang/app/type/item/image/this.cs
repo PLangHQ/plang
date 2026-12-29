@@ -240,9 +240,19 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private (bool ok, string? actualKind)? CheckStrictKind(byte[]? bytes)
         => _requiredKind == null || bytes is not { Length: > 0 } ? null : ValidateKind(bytes, _requiredKind);
 
-    /// <summary>An image with no bytes is empty; one still to be read isn't known to be.</summary>
-    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
-        => new(_bytes == null ? Path == null : _bytes.Length == 0);
+    // Its bytes, read first if they aren't; what can't be read says why, as a thrown program error.
+    private async System.Threading.Tasks.ValueTask<byte[]> Read(global::app.actor.context.@this context)
+    {
+        var data = new global::app.data.@this("", this, context: context);
+        await Value(data);
+        if (!data.Success) throw new global::app.error.AppException(data.Error!);
+        return Bytes;
+    }
+
+    /// <summary>An image with no bytes is empty, read first if it isn't; one that can't be read says why, as a thrown
+    /// program error.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
+        => (await Read(context)).Length == 0;
 
     /// <summary>Two images are equal when their bytes are, each read first if it isn't; one that can't be read says why,
     /// as a thrown program error. They have no order. To .NET, which can't wait for a read, an image is the object it
@@ -251,13 +261,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         global::app.type.item.@this other, global::app.actor.context.@this context)
     {
         if (other is not @this image) return await base.Order(other, context);
-        foreach (var each in new[] { this, image })
-        {
-            var read = new global::app.data.@this("", each, context: context);
-            await each.Value(read);
-            if (!read.Success) throw new global::app.error.AppException(read.Error!);
-        }
-        return Bytes.AsSpan().SequenceEqual(image.Bytes)
+        var bytes = await Read(context);
+        var against = await image.Read(context);
+        return bytes.AsSpan().SequenceEqual(against)
             ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual;
     }
 

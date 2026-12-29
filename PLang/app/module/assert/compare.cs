@@ -25,5 +25,8 @@ public partial class Compare : IContext
     public Task<data.@this> Build()
         => Task.FromResult(Left.HasVariable || Right?.HasVariable == true ? Context.Ok() : Context.Error(new Unvarying("compare")));
 
-    public Task<data.@this<global::app.type.item.@bool.@this>> Start() => Assert.Compare(this);
+    public async Task<data.@this<global::app.type.item.@bool.@this>> Start()
+    {
+        return await Assert.Compare(this);
+    }
 }
