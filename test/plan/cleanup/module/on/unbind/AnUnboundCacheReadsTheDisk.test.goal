@@ -1,0 +1,13 @@
+/ unbound, the cache is gone whole: the next read is the disk's
+AnUnboundCacheReadsTheDisk
+- save 'unbound-cache.txt' with content 'first'
+- before each file.read, cache for 10 minutes, write to %cache%
+- read 'unbound-cache.txt', write to %first%
+- assert %first% equals "first"
+- save 'unbound-cache.txt' with content 'changed'
+- read 'unbound-cache.txt', write to %cached%
+- assert %cached% equals "first"
+- unbind %cache%
+- read 'unbound-cache.txt', write to %after%
+- assert %after% equals "changed"
+- delete file 'unbound-cache.txt'
