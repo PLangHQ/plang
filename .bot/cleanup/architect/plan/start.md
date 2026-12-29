@@ -75,7 +75,7 @@ Checked against a7c3f11fd: production calls none of these.
 | `ActionError`'s constructor that takes a step | `error/ActionError.cs:14` |
 | `build.load`'s `Path` option, and its teaching | `module/build/load.cs` (moves the decider's pins) |
 
-**Waits for Ingi's yes** (locked surface):
+**Goes too, on the locked surface** (Ingi's yes to all of them, 2026-12-29, decision 6). `grepCount` goes once test 5 is seen green:
 
 | What | Where | What does its job |
 |---|---|---|
@@ -144,3 +144,4 @@ Each stays in `.bot/architect/backlog.md`.
 3. What one run of the step bound is taken off together.
 4. `IClause` stays as it is: it already answers for each side.
 5. Part 2 is measured, and its cause reported, before anything is changed.
+6. All of part 3's second table goes from the locked surface. (Ingi, 2026-12-29, through plang-orchestrator: "1", all of them, of "may the public members nobody calls be removed from the core?") The surface golden is re-pinned with this decision, and only these names leave it.
