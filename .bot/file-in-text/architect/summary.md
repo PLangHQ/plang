@@ -41,6 +41,8 @@ A small branch of three parts, after `equal-and-empty` and before `no-reflection
 
 16. **The teaching goes in as counted fourth** (plang-builder, 1cb981c08): 17 of 18 sentences 10 of 10, `if %order% does not exist` 8 of 10; its misses are built as `defined`, the same answer for everything but a path, a file, a folder and a url. Part of the cause was the examples: `defined`'s were all on `%x%` and `exists`' all on `%report%`, so the name told them apart. With one name in both, `if %x% does not exist` went from 4 to 10 and `%order%` from 3 to 8.
 
+17. **The review of the C# passed** (34780cc99). 1: the catch in `Data.IsEmpty` goes, since it left the variable failed. 2 and 3: the design, told to Ingi (a path built from a file variable holds its content; `throw "cannot use %c%"` with a file that's gone stops on `NotFound`, not on the developer's own error; a url in a text is fetched). 4: backlog. 5: the comments are fixed; `LoadAssemblyAsync` waits on Ingi's list. An app's own evaluator written for the old three methods won't load: accepted.
+
 ### Checked against each other
 
 1 to 16 hold together, 5 replaced by 6. 12 follows from 3 and 10; 14 from 8. 2 is an exception to nothing, since `write out %dir%` shows the path too, so 4 covers a folder; 7 and 9 follow from 2: a folder behaves as its path. 3 holds whichever way 6 goes, and with `never-set`: asking about a variable that isn't there is no error. 10 agrees with "`assert` and `if` never judge a value they couldn't read".
