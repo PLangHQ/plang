@@ -19,9 +19,8 @@ public class Default : IAssert
     /// showing both sides.</summary>
     public async Task<data.@this<global::app.type.item.@bool.@this>> Compare(Compare action)
     {
-        // settled first, so a computed value (%now%) shows in the failure as the operator read it
-        var left = await action.Left.Settle();
-        var right = action.Right == null ? null : await action.Right.Settle();
+        var left = await Side(action.Left, action.Context);
+        var right = action.Right == null ? null : await Side(action.Right, action.Context);
         if (action.Operator is not { IsInitialized: true } written)
             return await Answer(await Operator.Truth(left, action.Context), null, left, right, action);
         return data.@this<global::app.type.item.@bool.@this>.From(await written.Use(async choice =>
@@ -31,17 +30,27 @@ public class Default : IAssert
         }));
     }
 
+    // A side as the operator is asked of it: the Data its variable names, never a copy, so what the operator opens stays
+    // opened, as in an if. A computed value (%now%) is taken as it is now, and a text holding one is rendered, so the
+    // failure shows what the operator read.
+    private async Task<data.@this> Side(data.@this written, actor.context.@this context)
+    {
+        var named = await written.Follow(context);
+        return named.Item is global::app.type.item.computed ? named.Copy() : await named.Settle();
+    }
+
     // An operator's answer as the assertion's: true and an error as they are; false is the failure, which expected what
     // the operator asked (`>= 0`, `isempty`; true when the step gave no operator).
     private async Task<data.@this<global::app.type.item.@bool.@this>> Answer(data.@this<global::app.type.item.@bool.@this> holds,
         Operator? @operator, data.@this left, data.@this? right, Compare action)
     {
         if (!holds.Success || holds.ToBoolean()) return holds;
+        // shown from a copy: what the operator left unopened (`%x% isnot file`) stays so
         var expected = @operator == null ? "true"
             : @operator.IsUnary ? @operator.Value
-            : $"{@operator.Value} {await Shown(await Held(right), action.Context)}";
+            : $"{@operator.Value} {await Shown(await Held(right?.Copy()), action.Context)}";
         return action.Context.Error<global::app.type.item.@bool.@this>(await Error(
-            expected, await Shown(await left.Held(), action.Context), action.Message, null, action.Context));
+            expected, await Shown(await left.Copy().Held(), action.Context), action.Message, null, action.Context));
     }
 
     public async Task<data.@this<global::app.type.item.@bool.@this>> Equals(Equals action)

@@ -58,6 +58,48 @@ public class CompareFailureTests : NeverSetFixture
     public async Task AVariableNeverSet_Stops_AsInAnIf(string properties)
         => await Stops(await Run($"assert.compare({properties})"), "%never%");
 
+    // a variable asked about is left as an if with the same words leaves it: opened where it is, or not opened at all,
+    // whether the assertion holds or fails
+    [Test]
+    [Arguments("Left=%back%, Operator=\"==\", Right=5", "number")]
+    [Arguments("Left=%back%, Operator=\"==\", Right=6", "number")]
+    [Arguments("Left=5, Operator=\"==\", Right=%back%", "number")]
+    [Arguments("Left=%back%, Operator=\">\", Right=3", "number")]
+    [Arguments("Left=%back%, Operator=\"isempty\"", "number")]
+    [Arguments("Left=%back%, Operator=\"isnotempty\"", "number")]
+    [Arguments("Left=%back%", "number")]
+    [Arguments("Left=%back%, Operator=\"is\", Right=\"number\"", "number")]
+    [Arguments("Left=%back%, Operator=\"is\", Right=\"file\"", "file")]
+    [Arguments("Left=%back%, Operator=\"isnot\", Right=\"file\"", "file")]
+    public async Task AFileAskedAbout_IsLeftAsAnIfLeavesIt(string properties, string type)
+    {
+        foreach (var action in (string[])["condition.if", "assert.compare"])
+        {
+            await Read();
+
+            var result = await Run($"{action}({properties})");
+
+            await Assert.That(result.Error is null or AssertionError).IsTrue().Because(Why(result));
+            await Assert.That((await Ctx.Variable.Get("back")).Type.Name).IsEqualTo(type).Because(action);
+        }
+    }
+
+    // the second is asked of what the first one read: the file is another by then
+    [Test]
+    public async Task AFileAssertedTwice_IsReadOnce()
+    {
+        await Read();
+        await (await Run("assert.compare(Left=%back%, Operator=\"==\", Right=5)")).IsSuccess();
+        await (await Run("file.save(Path=\"number.plang\", Value=6)")).IsSuccess();
+
+        await (await Run("assert.compare(Left=%back%, Operator=\"==\", Right=5)")).IsSuccess();
+    }
+
+    // %back%, a file of the number 5 not opened yet
+    private async Task Read()
+        => await (await Run("file.save(Path=\"number.plang\", Value=5)",
+            "file.read(Path=\"number.plang\"); variable.set(Name=%back%, Value=%!data%)")).IsSuccess();
+
     // no order between them: the operator's own error, not an assertion that failed
     [Test]
     public async Task WhatCantBeAsked_IsTheOperatorsError()
