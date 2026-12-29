@@ -406,6 +406,60 @@
       "after": {
         "status": "pass"
       }
+    },
+    {
+      "id": "3b7e5a90-61c4-4d2f-8e1b-9a0f4c72d6e8",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T18:10:00Z",
+      "timestamp_end": "2026-12-29T19:27:00Z",
+      "intent": "The ten old asserts go, the review's findings are fixed, and the last gate is run",
+      "before": {
+        "assumptions": "No built goal names one of the ten",
+        "risk": "A goal or a prompt pin still holds an old assert"
+      },
+      "plan": ".bot/equal-and-empty/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/assert",
+            "PLang/app/type/item/null/this.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "the ten old actions, their tests, and null.IsNullValue, which nothing called"
+        },
+        {
+          "paths": [
+            "PLang/app/snapshot/this.cs",
+            "PLang/app/parent/this.cs",
+            "PLang/app/type/item/property/list/this.cs",
+            "PLang/app/module/archive/type/archive/this.cs",
+            "PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "each says whether it is empty, decision 63; four rows seen red first"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/path/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "review findings 7 and 9; finding 6 left, since Plain answers differently for an image and for text that isn't valid UTF-8"
+        }
+      ],
+      "after": {
+        "status": "done, ready to merge",
+        "health": "gate on cc116707f: C# 11912, 1 red (known, tests run as root); plang 542, 541 pass, 1 skipped; llm live 13 of 13",
+        "notes": "timestamp_start approximate"
+      }
     }
   ]
 }

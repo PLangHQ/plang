@@ -1,6 +1,8 @@
 # equal-and-empty — coder
 
-**Version:** v1, part 1 (`\%` is a plain `%`), part 2A (equal and empty) and part 2B's action (`assert.compare`). The ten old asserts are still there. The plan is `../architect/plan/start.md`.
+**Version:** v1, part 1 (`\%` is a plain `%`), part 2A (equal and empty) and part 2B (one assert, `assert.compare`; the ten old ones are gone), with the fixes from the branch's one review. The plan is `../architect/plan/start.md`.
+
+**The gate** on cc116707f: C# 11,912 with 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, known: the tests run as root), plang 542 with 541 passed and 1 skipped, live llm 13 of 13. What is left is the merge.
 
 # Part 2B: one assert
 
@@ -14,6 +16,9 @@ Ten assert actions compared values in their own ways, not always as an `if` does
 - Each side is read once, and the failure shows that read. An operator's own error is answered as it is.
 - The build refuses one with no variable on either side (`Unvarying.cs`).
 - Found by part 3's tests and fixed: an image is read to know whether it is empty, `code.list` with no Type lists all, a screen's view reads the frame it draws.
+- A side is the Data its variable names, as in an `if`, so a file an assert opened is not read again. A failure is shown from a copy, so showing it opens nothing.
+- The build keeps a written `null` in `Left` and `Right` for every action with an `Operator` (`goal/step/action/this.Build.cs`), and a duration written `PT5M` says its kind, `duration<iso>` (`formal/reader.cs`).
+- The ten old actions, their tests and `null.IsNullValue` are gone. `Default` holds `Compare`, `Answer`, `Failure` and `Shown`.
 
 ```
 assert %x% is at least 0   →  assert.compare(Left=%x%, Operator=">=", Right=0)
@@ -22,10 +27,14 @@ assert %x% is at least 0   →  assert.compare(Left=%x%, Operator=">=", Right=0)
 
 ## Open
 
-- The ten old actions go last, when every goal is built anew: until then `CompareTests.TheAssertModule_HasCompare_AndNoneOfTheTen` is red. Their `Message` lines in `OptionStopsTests` go with them.
 - `!=` between two kinds of value (a dict and 5) is an error, as in an `if`; `assert.notEquals` said yes.
-- `ARemovedProviderIsGone.test` is red: its `.pr` lists providers of every kind, not signing's.
-- The full gate last ran on ef985e40c, before the three fixes above.
+- For the next small branch, `file-in-text`: `assert` calls the operator itself where an `if` goes through the evaluator, and an unread file inside a text gives its path.
+
+## After the review (`../codeanalyzer/v1/report.md`, passed)
+
+- An archive, a snapshot, a parent and a thing's own properties say whether they are empty: the opposite of their truth (decision 63).
+- `image.Read` asks its own `Open`, list's sort is `Sort`, and a summary with no member is gone from path.
+- Left as it was: `content.Write` asks whether the raw is bytes. Asking `Plain` answers differently for an image and for text that isn't valid UTF-8.
 
 # Part 2A: equal and empty
 
@@ -35,7 +44,7 @@ assert %x% is at least 0   →  assert.compare(Left=%x%, Operator=">=", Right=0)
 
 ## What was done
 
-- **Empty:** `data.IsEmpty()` (`data/this.cs`) opens what it holds once (`Held`) and asks `item.IsEmpty(context)`, which is false unless the type says otherwise: null, text, tag, prose, sensitive, list, dict, binary, base64, directory, table (no rows, whatever its headers), code (no characters), image (no bytes). `isempty` / `isnotempty` (`data/Operator.cs`) ask it. A file has no answer of its own; one of 0 bytes reads as an empty value in every format but `.pr`, which gives its error.
+- **Empty:** `data.IsEmpty()` (`data/this.cs`) opens what it holds once (`Held`) and asks `item.IsEmpty(context)`, which is false unless the type says otherwise: null, text, tag, prose, sensitive, list, dict, binary, base64, directory, table (no rows, whatever its headers), code (no characters), image (no bytes), archive, snapshot, parent, a thing's own properties. `isempty` / `isnotempty` (`data/Operator.cs`) ask it. A file has no answer of its own; one of 0 bytes reads as an empty value in every format but `.pr`, which gives its error.
 - **Equal:** each ordered type has one private `CompareTo`, asked by `Order` (a step) and `Equals` (.NET). `AreEqual` is gone from every type. `Equals` takes only a value of the same type.
 - **A choice** is its name, capitals or not. **A path** compares itself, and reads a text beside it as a path. **Two images** are equal in a step when their bytes are. **A path and a guid** answer `contains` by their letters.
 - `item`'s own `Order` asks `Equals`.
@@ -44,10 +53,6 @@ assert %x% is at least 0   →  assert.compare(Left=%x%, Operator=">=", Right=0)
 private int CompareTo(@this other) => Value.CompareTo(other.Value);              // the one place
 public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;  // .NET; Order asks CompareTo too
 ```
-
-## Open
-
-- The builder commits the `is null` teaching with its pins, and builds the eleven plang tests.
 
 ## Where else values are compared by their text (for the backlog)
 
@@ -74,14 +79,9 @@ A step had no way to write a plain `%` where one would open a variable. Now `\%`
 - **The build's check** (`goal/step/this.Validate.cs`): quoted texts are read as they are meant; an answer that doubles the `\` is refused.
 - **A file read with its variables filled in** (`type/item/content/this.cs`): written out or saved, it is filled in. Bytes that are no text stay as they are.
 
-## Tests
-
-The gate ran on fdd4e5da4: C# 11,598 with 1 red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, known: the tests run as root), plang 493 with 492 passed and 1 skipped, live llm 13 of 13.
-
 ## Open
 
-- An `.html` or `.csv` file marked a template stops with an error (`source.Value` makes the type from a text, which it doesn't take). In the backlog, with a proposed way.
-- The review of part 1.
+- An `.html`, `.csv` or `.py` file marked a template stops with an error when a variable in it is set (`source.Value` makes the type from a text, which it doesn't take). In the backlog, with a proposed way.
 
 ## Example
 
