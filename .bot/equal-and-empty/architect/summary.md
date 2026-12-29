@@ -102,6 +102,8 @@ One branch in three parts (Ingi: "Can we do 1, 2, and 3 all in one?"): `\%`, equ
 54. **The 57 goals that wrote an old assert in formal are moved to `assert.compare` in formal,** claim for claim. The ten old actions, their tests and their teaching go in one push when every goal is built.
 55. **`IsNullValue` on the core's `null` goes, if nobody calls it once the ten are gone** (Ingi, 2026-12-29, through plang-orchestrator: "If it's a question about deleting a method that nobody uses, yes, it can be deleted"). Only the old `isNull` and `isNotNull` call it today.
 56. **541 goals are built with `assert.compare`, with nothing red; nine were left, and are ruled one by one.** Built again as they come: Audit (on.error after the loop is what is taught), AnEmptyFolder, LlmSchema (its answer recorded anew). Teaching: two `on error` lines with one filter are one clause. Words: addonask says "after", ProviderSwap names its provider. Code, with the coder: a written `Right=null` refused in `compare`, a duration that loses its standard when the `.pr` holds it as a duration, `%dir% is directory` that fails for a folder.
+57. **`"PT5M"` is written down as `duration<iso>` where it's recognised as one,** in the formal reader. Before, it was known by its iso form and only "duration" was kept, so `!type.kind` was empty (since 27 October). The coder's first fix read the value when `!type` was asked; it came out, since what `!type` says of a value nobody has read is Ingi's open question.
+58. **The build keeps a written `null` for whatever has an `Operator`,** `assert.compare` as well as `if`; it named the condition module before.
 
 ### Checked against each other
 
