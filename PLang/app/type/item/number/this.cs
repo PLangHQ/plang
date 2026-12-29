@@ -334,9 +334,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
     public float ToSingle() => (float)AsDouble();
 
-    /// <summary>The exact BigInteger value of an integer-kind number.</summary>
-    public BigInteger ToBigInteger() => AsBigInteger();
-
     // ---- Truthiness (item) ----
 
     /// <summary>Zero is falsy; NaN is falsy; everything else is truthy.</summary>

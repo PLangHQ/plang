@@ -28,20 +28,18 @@ public class TypeMemberTests
         await Assert.That(upper.Arguments!).IsEmpty();
     }
 
-    // grep is one member, its lines optional; it answers the matching lines, grepCount a number.
+    // grep is one member, its lines optional; it answers the matching lines.
     [Test]
     public async Task TextsGrep_IsOneMember_WithOptionalLines_AnsweringTypedValues()
     {
         await using var app = global::PLang.Tests.Parent.App("/app").Testing();
 
         var greps = app.type.list["text"].Property!.Where(p => p.Name == "grep").ToList();
-        var count = Member(app, "text", "grepCount");
 
         await Assert.That(greps.Count).IsEqualTo(1);
         await Assert.That(string.Join(", ", greps[0].Arguments!.Select(a => $"{a.Name}{(a.Nullable ? "?" : "")}: {a.Type.Name}")))
             .IsEqualTo("pattern: text, lines?: number");
         await Assert.That(greps[0].Type.Name).IsEqualTo("list");
-        await Assert.That(count.Type.Name).IsEqualTo("number");
     }
 
     // %x.grep("b")% and %x.grep("b", 1)% call the one member; its answer is the matching lines.
@@ -54,7 +52,7 @@ public class TypeMemberTests
 
         var plain = await new global::app.type.item.variable.parser.@this("%x.grep(\"b\")%", ctx.App.type.list).Variable.Single().Start(ctx);
         var around = await new global::app.type.item.variable.parser.@this("%x.grep(\"b\", 1)%", ctx.App.type.list).Variable.Single().Start(ctx);
-        var count = await new global::app.type.item.variable.parser.@this("%x.grepCount(\"b\")%", ctx.App.type.list).Variable.Single().Start(ctx);
+        var count = await new global::app.type.item.variable.parser.@this("%x.grep(\"b\").count%", ctx.App.type.list).Variable.Single().Start(ctx);
 
         await plain.IsSuccess();
         var lines = (global::app.type.item.list.@this<global::app.type.item.text.@this>)(await plain.Value())!;

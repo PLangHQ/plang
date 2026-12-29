@@ -9,7 +9,6 @@ namespace app.data.code;
 /// </summary>
 public interface IGrep : ICode
 {
-
     /// <summary>
     /// Search data for a pattern. Returns matching content as @this.
     /// </summary>
@@ -18,9 +17,4 @@ public interface IGrep : ICode
     /// <param name="contextLines">Number of lines before/after each match (0 = no context)</param>
     /// <returns>Matching content as @this</returns>
     @this Grep(@this data, string pattern, int contextLines = 0);
-
-    /// <summary>
-    /// Count matches in data.
-    /// </summary>
-    @this GrepCount(@this data, string pattern);
 }

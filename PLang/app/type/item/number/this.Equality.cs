@@ -6,7 +6,6 @@ namespace app.type.item.number;
 /// Equality + comparison over the tower.
 ///   <see cref="Equals(@this?)"/> — lenient cross-kind compare in the widest
 ///     common space (<c>5 == 5L == 5m == 5.0 == 5u</c>).
-///   <see cref="ExactEquals"/> — same <see cref="Kind"/> AND exact value.
 /// NaN never equals NaN. Integer-valued numbers across kinds share a hash
 /// bucket so <c>Equals ⇒ same hash</c> holds for the common case.
 /// </summary>
@@ -99,16 +98,6 @@ public sealed partial class @this
         global::app.type.item.@this it when Create(it) is { } m => CompareTo(m),
         _ => throw new System.ArgumentException($"Cannot compare number to {obj.GetType()}"),
     };
-
-
-    public bool ExactEquals(@this? other)
-    {
-        if (other is null) return false;
-        if (ReferenceEquals(this, other)) return true;
-        if (Kind != other.Kind) return false;
-        if (IsNaN(this) || IsNaN(other)) return false;
-        return _value.Equals(other._value);
-    }
 
     // The hash .NET gives a text, over the number's bytes: it has a key of its own in each process, so one who sends numbers
     // can't choose many with one hash, which would make a look among them compare each with all. A whole number a long holds

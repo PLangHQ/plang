@@ -27,21 +27,8 @@ public abstract partial class @this
     public abstract @this WithName(string name);
 
     /// <summary>
-    /// Same filename stem, different extension. <c>/Cache/Start.goal</c> +
-    /// <c>".pr"</c> → <c>/Cache/Start.pr</c>. <c>/foo</c> + <c>".txt"</c> →
-    /// <c>/foo.txt</c>. Pure transformation — not a search.
-    /// </summary>
-    public abstract @this WithExtension(string extension);
-
-    /// <summary>
     /// Append a child segment. <c>/Cache</c> + <c>"Start.goal"</c> →
     /// <c>/Cache/Start.goal</c>.
     /// </summary>
     public abstract @this Combine(string child);
-
-    /// <summary>
-    /// Insert a folder between parent and filename. <c>/Cache/Start.goal</c> +
-    /// <c>".build"</c> → <c>/Cache/.build/Start.goal</c>.
-    /// </summary>
-    public abstract @this InFolder(string folder);
 }

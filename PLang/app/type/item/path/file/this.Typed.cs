@@ -31,14 +31,5 @@ public partial class @this
         {
             var under = new Typed(child)._text;
             return _text is "" or "." ? under : _text.TrimEnd('/') + "/" + under;
-        }
-
-        /// <summary>Its last part's extension changed to <paramref name="extension"/> (with or without its dot).</summary>
-        internal string Extension(string extension)
-        {
-            var dot = _text.LastIndexOf('.');
-            var stem = dot > _text.LastIndexOf('/') ? _text[..dot] : _text;
-            return stem + (extension.StartsWith('.') ? extension : "." + extension);
-        }
-    }
+        }    }
 }

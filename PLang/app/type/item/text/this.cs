@@ -431,16 +431,6 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             context.App.type.list[typeof(global::app.type.item.list.@this<@this>)]));
     }
 
-    /// <summary>How many lines match <paramref name="pattern"/>.</summary>
-    [LlmBuilder]
-    public async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.number.@this>> GrepCount(@this pattern,
-        global::app.actor.context.@this context)
-    {
-        var counted = (context.App.Code.Get<global::app.data.code.IGrep>().Provider ?? new global::app.data.code.Default())
-            .GrepCount(new global::app.data.@this("", this, context: context), pattern._value);
-        return counted.Success ? counted.As<global::app.type.item.number.@this>() : global::app.data.@this<global::app.type.item.number.@this>.From(counted);
-    }
-
     /// <summary>The item membership hook — substring, same policy as below. The needle is read
     /// through its value door: a literal operand can still be lazy, and its ToString() (Peek)
     /// would then read "(null)", making every contains false. A needle that holds nothing is in no text.</summary>

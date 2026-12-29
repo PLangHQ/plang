@@ -67,8 +67,7 @@ public sealed class Default : IMath
         var b = await action.B.Value<number>();
         if (a == null || b == null) return Invalid(action.Context, "intdiv", "two numbers", action.A, action.B);
         var overflow = (await action.Overflow.Value())!;
-        var precision = (await action.Precision.Value())!;
-        return action.Context.Data(() => a.IntDivide(b, overflow, precision));
+        return action.Context.Data(() => a.IntDivide(b, overflow));
     }
 
     public async Task<data.@this<number>> Modulo(Modulo action)

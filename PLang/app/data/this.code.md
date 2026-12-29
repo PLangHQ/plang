@@ -1,8 +1,8 @@
 # data: a reference, settled where it is written
 
 A Data whose value is a reference (`%x%`, `%!goal%`, `%Now%`: `IsVariable`) names another Data. `Settle()` answers
-that Data as it is here and now: a pointer to the same value (the item is shared, never read), a computed
-(`DynamicData`) computes now, and the result keeps the reference's own name and result flags.
+that Data as it is here and now: a pointer to the same value (the item is shared, never read), and the result keeps the
+reference's own name and result flags.
 
 ## Entry points
 
@@ -14,7 +14,7 @@ data.Settle()                                         data/this.cs:150
 ├─ Follow(Context)                                     :126  — the name-hop, with the reference's own context; no value door
 │  └─ the miss (nothing named) → no value (NotFound), failed with VariableNotFound, as reading it anywhere. The only
 │                               settled answer with no value: told apart from a variable holding a failure.
-└─ named.Copy(Name, named's context)                   :719  — DynamicData's Copy computes now (:978)
+└─ named.Copy(Name, named's context)                   :733
    + this one's Handled / Returned / ReturnDepth
 data<T>.Settle()                                       :816  — the settled Data made into the slot's type; content not yet
                                                                read stays unread, a miss stays no value

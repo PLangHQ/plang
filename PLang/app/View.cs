@@ -212,8 +212,6 @@ public abstract class View
         public void Guid(System.Guid value) { }
         public void Enum(System.Enum value) { }
         public void Bytes(byte[] value, global::app.type.kind.@this kind) { }
-        // a C# object says nothing of the secrets in it: it isn't taken for one that has none
-        public void Value(object? normalized) => throw new System.InvalidOperationException("a look takes plang values, never a C# object");
     }
 
     /// <summary>An option of a step, read once, as this view takes it: the Data to use and the view to write it in. Null
@@ -989,13 +987,6 @@ public sealed class DefaultAttribute : Attribute { }
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class OutAttribute : Attribute { }
-
-/// <summary>
-/// Marks properties that should be deserialized when Data arrives from the wire (transport inbound).
-/// Used for transport metadata like Signature that needs to round-trip.
-/// </summary>
-[AttributeUsage(AttributeTargets.Property)]
-public sealed class InAttribute : Attribute { }
 
 /// <summary>
 /// Marks properties that contain sensitive data (e.g., private keys).

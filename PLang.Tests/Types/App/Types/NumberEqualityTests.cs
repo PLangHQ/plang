@@ -3,7 +3,7 @@ using number = global::app.type.item.number.@this;
 namespace PLang.Tests.App.Types;
 
 // plang-types — Stage 3
-// Equality is lenient by default; ExactEquals is opt-in for crypto/finance.
+// Equality is lenient.
 // Cross-kind lenient == is NOT transitive at the precision boundary — documented, not a bug.
 // NaN never equals NaN. Canonical GetHashCode: integer-valued kinds share a bucket.
 
@@ -25,20 +25,8 @@ public class NumberEqualityTests
         await Assert.That(decThird.Equals(dblThird)).IsFalse();
     }
 
-    [Test] public async Task ExactEquals_Decimal0Point1_Double0Point1_False()
-        => await Assert.That(((number)(0.1m)).ExactEquals(((number)(0.1)))).IsFalse();
-
-    [Test] public async Task ExactEquals_SameKindSameBits_True()
-    {
-        await Assert.That(((number)(5)).ExactEquals(((number)(5)))).IsTrue();
-        await Assert.That(((number)(0.1m)).ExactEquals(((number)(0.1m)))).IsTrue();
-    }
-
     [Test] public async Task LenientEquals_NaN_NaN_False()
         => await Assert.That(((number)(double.NaN)).Equals(((number)(double.NaN)))).IsFalse();
-
-    [Test] public async Task ExactEquals_NaN_NaN_False()
-        => await Assert.That(((number)(double.NaN)).ExactEquals(((number)(double.NaN)))).IsFalse();
 
     [Test] public async Task GetHashCode_IntFive_LongFiveL_DecimalFiveM_ShareBucket()
     {

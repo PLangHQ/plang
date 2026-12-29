@@ -8,7 +8,7 @@ namespace PLang.Tests.App.Modules.sensitive_;
 
 /// <summary>
 /// What a send judged is what it writes: a variable that answers something else the next time it is read can't put a value
-/// that holds a secret in the place of the one that was judged. <c>%once%</c> answers a value with no secret a number of
+/// that holds a secret in the place of the one that was judged. <c>%once.next%</c> answers a value with no secret a number of
 /// times and one that holds the password after, so whichever read the change falls between, nothing goes in clear.
 /// </summary>
 public class SensitiveReadOnceTests : SensitiveFixture
@@ -32,13 +32,13 @@ public class SensitiveReadOnceTests : SensitiveFixture
 
     private bool _isListening;
 
-    // the value %once% answers for so many reads, and the one it answers after
+    // the value %once.next% answers for so many reads, and the one it answers after
     private async Task Changing(object first, object then, int reads)
     {
         await Secret("password");
         var read = 0;
-        await Ctx.Variable.Set(new global::app.data.DynamicData("once",
-            asker => new global::app.data.@this("once", ++read <= reads ? first : then, context: asker), Ctx));
+        await Ctx.Variable.Set(new global::app.data.@this("once",
+            new Counted(App.type.list["item"], () => ++read <= reads ? first : then), context: Ctx));
         if (_isListening) return;
         _isListening = true;
         App.Code.Register<IHttp>(new Default(_wire) { Name = "wire" });
@@ -57,12 +57,12 @@ public class SensitiveReadOnceTests : SensitiveFixture
     }
 
     [Test]
-    [Arguments("application/plang", "%once%")]
-    [Arguments("application/json", "%once%")]
-    [Arguments("application/jsonl", "%once%")]
-    [Arguments("text/plain", "%once%")]
-    [Arguments("application/plang", "{\"data\": %once%}")]
-    [Arguments("application/json", "[%once%, %password%]")]
+    [Arguments("application/plang", "%once.next%")]
+    [Arguments("application/json", "%once.next%")]
+    [Arguments("application/jsonl", "%once.next%")]
+    [Arguments("text/plain", "%once.next%")]
+    [Arguments("application/plang", "{\"data\": %once.next%}")]
+    [Arguments("application/json", "[%once.next%, %password%]")]
     public async Task AFormat_WritesWhatWasJudged(string mime, string value)
         => await EachRead(ChangingForm, () => Encoded(mime, value), "SecretInside");
 
@@ -91,7 +91,7 @@ public class SensitiveReadOnceTests : SensitiveFixture
 
     [Test]
     public async Task BinaryContent_IsWhatWasJudged()
-        => await EachRead(reads => Changing("4711", Form(Sensitive(Password)), reads), () => Encoded("application/octet-stream", "%once%"));
+        => await EachRead(reads => Changing("4711", Form(Sensitive(Password)), reads), () => Encoded("application/octet-stream", "%once.next%"));
 
     private async Task<(global::app.data.@this Answer, string Sent)> Encoded(string mime, string value)
     {
@@ -129,13 +129,13 @@ public class SensitiveReadOnceTests : SensitiveFixture
 
     // a send never lets out a secret it didn't judge: what comes of the first read goes, or the step stops
     [Test]
-    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=%once%, Unsigned=true)")]
-    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"data\": %once%}, Unsigned=true)")]
-    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Header={\"Content-Type\": \"application/x-www-form-urlencoded\"}, Body=%once%, Unsigned=true)")]
-    [Arguments("http.request(Url=\"http://api.test/x\", Header=%once%, Unsigned=true)")]
-    [Arguments("http.request(Url=\"http://api.test/x\", DefaultHeaders=%once%, Unsigned=true)")]
-    [Arguments("http.upload(Url=\"http://api.test/x\", Content=%once%, Unsigned=true)")]
-    [Arguments("http.upload(Url=\"http://api.test/x\", Content=%once%, As=\"Text\", Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body=%once.next%, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Body={\"data\": %once.next%}, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Method=\"POST\", Header={\"Content-Type\": \"application/x-www-form-urlencoded\"}, Body=%once.next%, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", Header=%once.next%, Unsigned=true)")]
+    [Arguments("http.request(Url=\"http://api.test/x\", DefaultHeaders=%once.next%, Unsigned=true)")]
+    [Arguments("http.upload(Url=\"http://api.test/x\", Content=%once.next%, Unsigned=true)")]
+    [Arguments("http.upload(Url=\"http://api.test/x\", Content=%once.next%, As=\"Text\", Unsigned=true)")]
     public async Task ARequest_NeverSendsWhatItDidNotJudge(string step)
         => await EachRead(ChangingForm, () => Asked(step));
 
@@ -146,9 +146,9 @@ public class SensitiveReadOnceTests : SensitiveFixture
     }
 
     [Test]
-    [Arguments("out.json", "%once%")]
-    [Arguments("out.txt", "%once%")]
-    [Arguments("out.json", "{\"data\": %once%}")]
+    [Arguments("out.json", "%once.next%")]
+    [Arguments("out.txt", "%once.next%")]
+    [Arguments("out.json", "{\"data\": %once.next%}")]
     public async Task AFile_NeverHoldsWhatWasNotJudged(string file, string value)
         => await EachRead(ChangingForm, () => Landed($"file.save(Path=\"{file}\", Value={value})", file));
 
@@ -170,13 +170,13 @@ public class SensitiveReadOnceTests : SensitiveFixture
         await EachRead(ChangingForm, async () =>
         {
             await client.PutAsync(url, new StringContent(""));
-            return (await Run($"file.save(Path=\"{url}\", Value=%once%)"), await client.GetStringAsync(url));
+            return (await Run($"file.save(Path=\"{url}\", Value=%once.next%)"), await client.GetStringAsync(url));
         });
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"cat > ran.txt\"], Input=%once%)")]
-    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo $CODE > ran.txt\"], Environment=%once%)")]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"cat > ran.txt\"], Input=%once.next%)")]
+    [Arguments("terminal.start(App=\"//bin/sh\", Parameter=[\"-c\", \"echo $CODE > ran.txt\"], Environment=%once.next%)")]
     public async Task AProgram_NeverGetsWhatWasNotJudged(string step)
     {
         await App.GivePrograms();
@@ -190,7 +190,7 @@ public class SensitiveReadOnceTests : SensitiveFixture
         var type = App.type.list[typeof(global::app.type.item.list.@this)];
         global::app.type.item.list.@this Line(object code) => new(new List<object?> { "-c", "echo $0 > " + Marker, code }, type);
         await EachRead(reads => Changing(Line("4711"), Line(Form(Sensitive(Password))), reads),
-            () => Landed("terminal.start(App=\"//bin/sh\", Parameter=%once%)", Marker));
+            () => Landed("terminal.start(App=\"//bin/sh\", Parameter=%once.next%)", Marker));
     }
 
     [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
@@ -202,23 +202,10 @@ public class SensitiveReadOnceTests : SensitiveFixture
             await global::app.type.item.path.@this.Resolve(Marker, Ctx).WriteText("", Ctx);
             await (await Run("terminal.open(App=\"//bin/sh\", Parameter=[\"-c\", \"read line; echo $line > ran.txt\"])",
                 "variable.set(Name=%program%, Value=%!data%)")).IsSuccess();
-            var sent = await Run("terminal.send(Data=%once%, Process=%program%)");
+            var sent = await Run("terminal.send(Data=%once.next%, Process=%program%)");
             await Run(sent.Success ? "terminal.wait(Process=%program%)" : "terminal.stop(Process=%program%)");
             return (sent, await File(Marker));
         });
-    }
-
-    // a value whose member `next` answers a new value each time it is asked, as a list's `random` does, and counts it
-    private sealed class counted(global::app.type.@this type, Func<object?> next) : global::app.type.item.@this(type)
-    {
-        public int Asked { get; private set; }
-
-        public override ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
-        {
-            if (!key.Equals("next", StringComparison.OrdinalIgnoreCase)) return base.Get(parent, key);
-            Asked++;
-            return new(new global::app.data.@this(key, next(), context: parent.Context));
-        }
     }
 
     private const string Env = "terminal.start(App=\"//usr/bin/env\", Clean=true, ";
@@ -251,7 +238,7 @@ public class SensitiveReadOnceTests : SensitiveFixture
     {
         await Run($"variable.set(Name=%value%, Value={value})");
         var held = (await Ctx.Variable.Get("value")).Peek();
-        var counts = new counted(App.type.list["item"], () => held);
+        var counts = new Counted(App.type.list["item"], () => held);
         await Ctx.Variable.Set(new global::app.data.@this("lists", counts, context: Ctx));
 
         await Assert.That(await Gone(step.Replace("OPTION", "%lists.next%"))).Contains(sent);
@@ -276,7 +263,7 @@ public class SensitiveReadOnceTests : SensitiveFixture
             "{}" => new global::app.type.item.dict.@this(App.type.list[typeof(global::app.type.item.dict.@this)]),
             _ => null,
         };
-        var counts = new counted(App.type.list["item"], () => held);
+        var counts = new Counted(App.type.list["item"], () => held);
         if (empty != "missing") await Ctx.Variable.Set(new global::app.data.@this("lists", counts, context: Ctx));
         var left = await Gone(System.Text.RegularExpressions.Regex.Replace(step, "(, )?[A-Za-z]+=OPTION", ""));
 
@@ -314,22 +301,6 @@ public class SensitiveReadOnceTests : SensitiveFixture
         await Assert.That(answer.Error.Message).Contains("nope");
         await Assert.That(sent).IsEqualTo("");
         await Assert.That(System.IO.File.Exists(marker)).IsFalse().Because("the program must not be started");
-    }
-
-    // a value computed at each read (%Now%) is worked out once for a step
-    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
-    [MethodDataSource(nameof(Options))]
-    public async Task AComputedOption_IsWorkedOutOnce(string step, string value, string sent)
-    {
-        await Run($"variable.set(Name=%value%, Value={value})");
-        var held = (await Ctx.Variable.Get("value")).Peek();
-        var worked = 0;
-        await Ctx.Variable.Set(new global::app.data.DynamicData("computed",
-            asker => { worked++; return new global::app.data.@this("computed", held, context: asker); }, Ctx));
-
-        await Assert.That(await Gone(step.Replace("OPTION", "%computed%"))).Contains(sent);
-
-        await Assert.That(worked).IsEqualTo(1);
     }
 
     // one that can't be read isn't an empty one: the step stops with why, and nothing starts or is sent

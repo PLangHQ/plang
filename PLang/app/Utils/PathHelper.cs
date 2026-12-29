@@ -46,7 +46,6 @@ internal static class PathHelper
         var raw = System.IO.Path.GetExtension(path);
         return string.IsNullOrEmpty(raw) ? string.Empty : raw.TrimStart('.');
     }
-    public static string ChangeExtension(string path, string? extension) => System.IO.Path.ChangeExtension(path, extension);
 
     // Pure predicates — name math, no IO.
     public static bool IsPathRooted(string path) => System.IO.Path.IsPathRooted(path);

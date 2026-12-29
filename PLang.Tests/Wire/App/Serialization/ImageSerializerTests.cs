@@ -37,7 +37,6 @@ public class ImageSerializerTests
         public void Name(string n) { LastMethod = "Name"; Last = n; }
         public void EndObject() { LastMethod = "EndObject"; }
         public void EndArray() { }
-        public void Value(object? n) { }
     }
 
     // The image states what it has; the format is not its question.

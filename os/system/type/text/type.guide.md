@@ -20,11 +20,11 @@ Methods take their arguments positionally — text in quotes, numbers bare:
 
 ## Searching lines
 
-`grep` and `grepCount` treat the text as lines:
+`grep` treats the text as lines:
 
 - `%log.grep("ERROR")%` — the matching lines, each as `line number: line`, returned as a `list<text>`.
 - `%log.grep("ERROR", 2)%` — the same, keeping 2 lines of context around each match.
-- `%log.grepCount("ERROR")%` — just the count, a number.
+- `%log.grep("ERROR").count%` — how many lines match, a number.
 
 Because `grep` returns a `list<text>`, you can loop over it:
 

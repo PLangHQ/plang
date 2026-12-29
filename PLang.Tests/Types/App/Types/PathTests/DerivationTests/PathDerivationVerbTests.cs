@@ -10,8 +10,7 @@ namespace PLang.Tests.App.Types.PathTests.DerivationTests;
 /// <summary>
 /// Path derivation verbs.
 ///
-/// Verbs added to <c>app.type.item.path.@this</c>: <c>Parent</c>, <c>WithName</c>,
-/// <c>WithExtension</c>, <c>Combine</c>, <c>InFolder</c>. Pure derivations —
+/// The verbs of <c>app.type.item.path.@this</c>: <c>Parent</c>, <c>WithName</c>, <c>Combine</c>. Pure derivations —
 /// no IO, no async, no gate. Derived path inherits Context and scheme.
 /// </summary>
 public class PathDerivationVerbTests
@@ -60,33 +59,11 @@ public class PathDerivationVerbTests
         await Assert.That(renamed.Absolute).EndsWith("Cache" + System.IO.Path.DirectorySeparatorChar + "Other.goal");
     }
 
-    [Test] public async Task WithExtension_SwapsExtensionInPlace_PureTransformation()
-    {
-        var (_, p) = FileAt("Cache/Start.goal");
-        var pr = p.WithExtension(".pr");
-        await Assert.That(pr.Absolute).EndsWith("Start.pr");
-    }
-
-    [Test] public async Task WithExtension_OnFileWithoutExtension_AddsExtension()
-    {
-        var (_, p) = FileAt("foo");
-        var txt = p.WithExtension(".txt");
-        await Assert.That(txt.Absolute).EndsWith("foo.txt");
-    }
-
     [Test] public async Task Combine_AppendsChildSegment()
     {
         var (_, p) = FileAt("Cache");
         var child = p.Combine("Start.goal");
         await Assert.That(child.Absolute).EndsWith("Cache" + System.IO.Path.DirectorySeparatorChar + "Start.goal");
-    }
-
-    [Test] public async Task InFolder_InsertsSiblingFolderBetweenParentAndFile()
-    {
-        var (_, p) = FileAt("Cache/Start.goal");
-        var build = p.InFolder(".build");
-        var sep = System.IO.Path.DirectorySeparatorChar;
-        await Assert.That(build.Absolute).EndsWith("Cache" + sep + ".build" + sep + "Start.goal");
     }
 
     private static global::app.type.item.path.@this Typed(string raw)
@@ -103,8 +80,6 @@ public class PathDerivationVerbTests
         await Assert.That(p.Parent.ToString()).IsEqualTo("/Cache");
         await Assert.That(p.Combine("nested").ToString()).IsEqualTo("/Cache/Start.goal/nested");
         await Assert.That(p.Parent.Combine("x.txt").ToString()).IsEqualTo("/Cache/x.txt");
-        await Assert.That(p.WithExtension(".pr").ToString()).IsEqualTo("/Cache/Start.pr");
-        await Assert.That(p.InFolder(".build").ToString()).IsEqualTo("/Cache/.build/Start.goal");
     }
 
     [Test] public async Task DerivedPath_ParentOfBareName_IsDot()

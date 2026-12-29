@@ -29,23 +29,11 @@ public partial class @this
         return Parent.Combine(name);
     }
 
-    public override global::app.type.item.path.@this WithExtension(string extension)
-    {
-        ArgumentNullException.ThrowIfNull(extension);
-        return At(PathHelper.ChangeExtension(Absolute, extension), new Typed(Raw).Extension(extension));
-    }
-
     public override @this Combine(string child)
     {
         ArgumentException.ThrowIfNullOrEmpty(child);
         // a child is under this path in both forms, a rooted one too ("/x" is "x" here), so the two never part
         var under = child.TrimStart('/', PathHelper.DirectorySeparatorChar);
         return At(PathHelper.Combine(Absolute, under), new Typed(Raw).Combine(under));
-    }
-
-    public override global::app.type.item.path.@this InFolder(string folder)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(folder);
-        return Parent.Combine(folder).Combine(Name.ToString());
     }
 }

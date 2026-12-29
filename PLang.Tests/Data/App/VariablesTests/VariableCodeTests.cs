@@ -279,7 +279,7 @@ public class VariableCodeTests
     {
         await Context.Variable.Set("log", "ok\nerror one\nok\nerror two");
 
-        await Assert.That(await Read("%log.grepcount(\"error\")%")).IsEqualTo("2");
+        await Assert.That(await Read("%log.grep(\"error\").count%")).IsEqualTo("2");
         await Assert.That(await Read("%log.grep(\"two\")%")).Contains("error two");
     }
 

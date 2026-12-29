@@ -16,10 +16,6 @@ public partial class IntDiv : IContext
     [Default(number.Overflow.Promote)]
     public partial data.@this<global::app.type.item.choice.@this<number.Overflow>> Overflow { get; init; }
 
-    /// <summary>What a double and a decimal give. Default: a decimal.</summary>
-    [Default(number.Precision.Decimal)]
-    public partial data.@this<global::app.type.item.choice.@this<number.Precision>> Precision { get; init; }
-
     [Code]
     public partial global::app.module.math.code.IMath Math { get; }
 

@@ -39,7 +39,6 @@ public class PlangTypesCut2_ImageTwoChannelsTests
         public void Name(string n) { LastMethod = "Name"; Last = n; }
         public void EndObject() { LastMethod = "EndObject"; }
         public void EndArray() { }
-        public void Value(object? n) { }
     }
 
     [Test] public async Task SameImage_TextWriter_GivesItsSize()
