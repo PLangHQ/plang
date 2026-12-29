@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %people% = [{name: \"a\", age: 40}, {name: \"b\", age: 18}, {name: \"c\", age: 25}]",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "list"
               },
               "value": [{"name":"a","age":40},{"name":"b","age":18},{"name":"c","age":25}]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "list"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "sort %people% by age",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -144,6 +139,15 @@
                 }
               ]
             }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
           ]
         }
       ]
@@ -152,22 +156,16 @@
       "index": 2,
       "text": "assert that %people[0].name% is \"b\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "b"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -191,6 +189,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "b"
             }
           ]
         }
@@ -200,22 +213,16 @@
       "index": 3,
       "text": "assert that %people[2].name% is \"a\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "a"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -239,15 +246,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "a"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/list/query/build/WriteBack.test.goal",
-  "prPath": "/module/list/query/build/.build/writeback.test.pr",
+  "file": "WriteBack.test.goal",
   "hash": "ad5b90033d3b4436d6cd57be9404b52ef238ea081e36d4569a4b0d2db0949226"
 }

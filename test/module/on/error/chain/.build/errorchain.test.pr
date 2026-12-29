@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call AlwaysFails, on error retry 2 times, then call HandleError",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -26,6 +27,14 @@
           "module": "on",
           "name": "error",
           "property": [
+            {
+              "name": "Order",
+              "type": {
+                "name": "choice",
+                "kind": "errororder"
+              },
+              "value": "RetryFirst"
+            },
             {
               "name": "RetryCount",
               "type": {
@@ -72,22 +81,16 @@
       "index": 1,
       "text": "assert %errorHandled% equals true",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -103,15 +106,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/chain/ErrorChain.test.goal",
-  "prPath": "/module/on/error/chain/.build/errorchain.test.pr",
+  "file": "ErrorChain.test.goal",
   "hash": "ba1e6e71954ad142fa4b9af44ff5785102d5b20f07e32bdb48183b0f1be36801"
 }

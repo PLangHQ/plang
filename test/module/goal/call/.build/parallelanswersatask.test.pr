@@ -6,7 +6,8 @@
       "index": 0,
       "text": "goal.call(Name=\"Slow\", Parallel=true); variable.set(Name=%task%, Value=%!data%)",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -85,7 +86,8 @@
       "index": 1,
       "text": "variable.set(Name=%order%, Value=\"caller\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -131,24 +133,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"task\", Actual=%task!type.name%, Message=\"a call in parallel answers a task\")",
+      "text": "assert.compare(Left=%task!type.name%, Operator=\"==\", Right=\"task\", Message=\"a call in parallel answers a task\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "task"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -172,6 +168,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "task"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -186,7 +197,8 @@
       "index": 3,
       "text": "task.wait(Task=%task%); variable.set(Name=%result%, Value=%!data%)",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -267,24 +279,18 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"caller,task\", Actual=%result%, Message=\"the next step ran before the called goal read %order%\")",
+      "text": "assert.compare(Left=%result%, Operator=\"==\", Right=\"caller,task\", Message=\"the next step ran before the called goal read %order%\")",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "caller,task"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -300,6 +306,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "caller,task"
             },
             {
               "name": "Message",
@@ -325,24 +346,18 @@
     },
     {
       "index": 5,
-      "text": "assert.equals(Expected=\"caller\", Actual=%order%, Message=\"what the task wrote stayed in it\")",
+      "text": "assert.compare(Left=%order%, Operator=\"==\", Right=\"caller\", Message=\"what the task wrote stayed in it\")",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "caller"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -358,6 +373,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "caller"
             },
             {
               "name": "Message",
@@ -379,7 +409,8 @@
           "index": 0,
           "text": "timer.sleep(Duration=\"1s\")",
           "line": {
-            "number": 13
+            "number": 13,
+            "indent": 0
           },
           "code": [
             {
@@ -401,7 +432,8 @@
           "index": 1,
           "text": "variable.set(Name=%order%, Value=\"%order%,task\")",
           "line": {
-            "number": 14
+            "number": 14,
+            "indent": 0
           },
           "code": [
             {
@@ -460,7 +492,8 @@
           "index": 2,
           "text": "goal.return(Data=%order%)",
           "line": {
-            "number": 15
+            "number": 15,
+            "indent": 0
           },
           "code": [
             {
@@ -499,15 +532,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/goal/call/ParallelAnswersATask.test.goal",
-      "prPath": "/module/goal/call/.build/parallelanswersatask.test.pr",
       "hash": "316b3f100710c2d7bd4f0738cf9cc2b9e80cdc33fd86bd1b14903a51c51c36d6"
     }
   ],
   "visibility": "Public",
-  "path": "/module/goal/call/ParallelAnswersATask.test.goal",
-  "prPath": "/module/goal/call/.build/parallelanswersatask.test.pr",
-  "hash": "bd3a8733179ed3eac61d05457272a0321dd8201d5f7340a25b570f69307cc6d2"
+  "file": "ParallelAnswersATask.test.goal",
+  "hash": "f78c1f3d1f71841837f56c639348bb5a482f2a072536bba7517d8f69dd702bcc"
 }

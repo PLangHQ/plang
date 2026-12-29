@@ -1,0 +1,5 @@
+APercentIsWritten
+- set %like% = "\%apple\%"
+- assert %like.length% equals 7
+- assert %like% contains "apple"
+- assert %like% equals "\%apple\%"

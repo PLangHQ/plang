@@ -275,7 +275,7 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"VariableNotFound\", Actual=%empty%, Message=\"is empty of a property its value hasn't stops\")",
+      "text": "assert.compare(Left=%empty%, Operator=\"==\", Right=\"VariableNotFound\", Message=\"is empty of a property its value hasn't stops\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -283,17 +283,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "VariableNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -309,6 +302,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
             },
             {
               "name": "Message",
@@ -545,7 +553,7 @@
     },
     {
       "index": 6,
-      "text": "assert.equals(Expected=\"VariableNotFound\", Actual=%filled%, Message=\"is not empty of a property its value hasn't stops\")",
+      "text": "assert.compare(Left=%filled%, Operator=\"==\", Right=\"VariableNotFound\", Message=\"is not empty of a property its value hasn't stops\")",
       "line": {
         "number": 10,
         "indent": 0
@@ -553,17 +561,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "VariableNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -579,6 +580,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
             },
             {
               "name": "Message",
@@ -784,7 +800,7 @@
     },
     {
       "index": 10,
-      "text": "assert.equals(Expected=\"yes\", Actual=%unset%, Message=\"a variable set to null is empty\")",
+      "text": "assert.compare(Left=%unset%, Operator=\"==\", Right=\"yes\", Message=\"a variable set to null is empty\")",
       "line": {
         "number": 14,
         "indent": 0
@@ -792,17 +808,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "yes"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -818,6 +827,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "yes"
             },
             {
               "name": "Message",
@@ -1023,7 +1047,7 @@
     },
     {
       "index": 14,
-      "text": "assert.equals(Expected=\"yes\", Actual=%listEmpty%, Message=\"an empty list is empty\")",
+      "text": "assert.compare(Left=%listEmpty%, Operator=\"==\", Right=\"yes\", Message=\"an empty list is empty\")",
       "line": {
         "number": 18,
         "indent": 0
@@ -1031,17 +1055,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "yes"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -1057,6 +1074,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "yes"
             },
             {
               "name": "Message",
@@ -1202,7 +1234,7 @@
     },
     {
       "index": 17,
-      "text": "assert.equals(Expected=\"yes\", Actual=%literalEmpty%, Message=\"an empty dict literal is empty\")",
+      "text": "assert.compare(Left=%literalEmpty%, Operator=\"==\", Right=\"yes\", Message=\"an empty dict literal is empty\")",
       "line": {
         "number": 21,
         "indent": 0
@@ -1210,17 +1242,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "yes"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -1236,6 +1261,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "yes"
             },
             {
               "name": "Message",
@@ -1395,7 +1435,7 @@
     },
     {
       "index": 20,
-      "text": "assert.equals(Expected=\"no\", Actual=%mouseEmpty%, Message=\"a set value is not empty\")",
+      "text": "assert.compare(Left=%mouseEmpty%, Operator=\"==\", Right=\"no\", Message=\"a set value is not empty\")",
       "line": {
         "number": 24,
         "indent": 0
@@ -1403,17 +1443,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "no"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -1431,6 +1464,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "no"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -1444,5 +1492,5 @@
   ],
   "visibility": "Public",
   "file": "MissingIsEmpty.test.goal",
-  "hash": "83ddab0b4846c69c98a43ba4008072c437118659978073e1a261e7d89c8b30e5"
+  "hash": "f9e0abbff0c8d170b15e8c04dbf7ca72f7b865d064062a7a193bc92a3ce10d17"
 }

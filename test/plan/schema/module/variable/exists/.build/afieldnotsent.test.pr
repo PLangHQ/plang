@@ -228,17 +228,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Call ."
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -254,6 +247,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Call ."
             }
           ]
         }
@@ -347,7 +355,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 5 uses variable.set, which the decider was not sure of (0.50)"
+          "message": "step 5 uses variable.set, which the decider was not sure of (0.70)"
         }
       ]
     },
@@ -361,10 +369,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -380,6 +388,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }

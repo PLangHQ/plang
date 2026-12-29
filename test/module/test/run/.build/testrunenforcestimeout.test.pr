@@ -6,7 +6,8 @@
       "index": 0,
       "text": "test.discover tests in '_timeout' recursive, pattern='*.fixture.goal', write to %tests%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -95,7 +96,8 @@
       "index": 1,
       "text": "list.count %tests%, write to %count%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -177,22 +179,16 @@
       "index": 2,
       "text": "assert %count% equals 1",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -208,6 +204,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             }
           ]
         }
@@ -217,7 +228,8 @@
       "index": 3,
       "text": "set %!app.test.setting.timeout% = 1s",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
@@ -268,19 +280,14 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 3 uses variable.set, which the decider was not sure of (0.86)"
-        }
       ]
     },
     {
       "index": 4,
       "text": "test.run tests %tests%, write to %results%",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
@@ -364,7 +371,8 @@
       "index": 5,
       "text": "list.any %results% where Status equals 'Timeout', write to %hasTimeout%",
       "line": {
-        "number": 11
+        "number": 11,
+        "indent": 0
       },
       "code": [
         {
@@ -466,11 +474,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 5 uses list.any, which the decider was not sure of (0.99)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 5 uses variable.set, which the decider was not sure of (0.87)"
+          "message": "step 5 uses list.any, which the decider was not sure of (0.98)"
         }
       ]
     },
@@ -478,15 +482,16 @@
       "index": 6,
       "text": "assert %hasTimeout% is true",
       "line": {
-        "number": 12
+        "number": 12,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -502,15 +507,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/run/TestRunEnforcesTimeout.test.goal",
-  "prPath": "/module/test/run/.build/testrunenforcestimeout.test.pr",
+  "file": "TestRunEnforcesTimeout.test.goal",
   "hash": "1011d007ed983d84de03fb2b44dd3c54642ca369cbc29a5e693f952bb465a0e3"
 }

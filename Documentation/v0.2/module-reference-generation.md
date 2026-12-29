@@ -288,7 +288,7 @@ Copy a file or folder from Source to Destination, optionally overwriting and inc
 **Returns:** the destination path.
 
 ## read
-Read a file's content; optionally resolve %var% patterns in the text before returning
+Read what a step says to read, a file or a folder: a file gives its content, a folder the folder itself; optionally resolve %var% patterns in the text before returning
 
 - read file.txt, write to %content%
 - read 'config/settings.json'
@@ -389,7 +389,7 @@ Move or rename a file from Source to Destination, optionally overwriting the tar
 
 ```markdown
 # Condition Module
-Comparisons: ask whether something holds — equal, greater, contains, starts with, empty — and either branch on the answer (if/elseif/else) or keep it. Any yes/no question belongs here, whatever it is about: whether a list holds an item, whether text starts with something, whether a number is bigger. The subject's own module is not involved just because the question is about its contents; whether a variable or a file is there at all is not about its contents, and is asked of it first (variable.exists, file.exists). What follows the comparison is an ordinary action — call a goal, return from the goal (`if %done%, return`), write out, keep the answer in a variable — and is that action's own module.
+Comparisons: ask whether something holds — equal, greater, contains, starts with, empty — and either branch on the answer (if/elseif/else) or keep it. Any yes/no question belongs here, whatever it is about: whether a list holds an item, whether text starts with something, whether a number is bigger. The subject's own module is not involved just because the question is about its contents; whether a variable or a file is there at all is not about its contents, and is asked of it first (variable.exists for a thing, variable.defined for a variable, file.exists for a file the step names by its written name). What follows the comparison is an ordinary action — call a goal, return from the goal (`if %done%, return`), write out, keep the answer in a variable — and is that action's own module.
 
 ## Branching: if, elseif, else
 
@@ -453,7 +453,8 @@ Evaluate a condition and execute the then-branch actions; pair with elseif/else 
 - if %done%, return %result%
 - if %x% == 1 or %y% == 2, call Handle
 - if %x% > 1 and %y% < 10, call Handle
-- if %x% is set, call Go
+- if %report% exists, call Go
+- if %report% is set, call Go
 - if data.txt exists, call Found, else call Absent
 
 | Property | How you say it | Type | Required | Default | What it changes |

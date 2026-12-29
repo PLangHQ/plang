@@ -117,10 +117,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -136,6 +136,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }

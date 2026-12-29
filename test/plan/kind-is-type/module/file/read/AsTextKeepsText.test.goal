@@ -3,4 +3,4 @@
 / so the builder stamps the file+md form and ignores `as text`; %r!type.name% reads "file".
 AsTextKeepsText
 - read notes.md as text, write to %r%
-- assert.equals(Expected="text", Actual=%r!type.name%, Message="type.name is text, not file")
+- assert.compare(Left=%r!type.name%, Operator="==", Right="text", Message="type.name is text, not file")

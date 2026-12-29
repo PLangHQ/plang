@@ -6,7 +6,8 @@
       "index": 0,
       "text": "file.copy from=photo.png to=tmp-photo-missing.png",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -52,7 +53,8 @@
       "index": 1,
       "text": "file.read tmp-photo-missing.png, write to %photo%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -134,7 +136,8 @@
       "index": 2,
       "text": "file.delete path=tmp-photo-missing.png",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -165,7 +168,8 @@
       "index": 3,
       "text": "set %exists% = %photo!path.exists%",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -230,15 +234,16 @@
       "index": 4,
       "text": "assert %exists% is false",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -254,13 +259,27 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "PhotoPathExistsMissingFile.test.goal",
   "hash": "94d73c95b7f6c42d91c4534d49024bdecf4c24da166ecfaa554fae58acba8459"

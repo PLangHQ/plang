@@ -6,13 +6,21 @@
       "index": 0,
       "text": "set %d% = \"PT30S\" as iso duration",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "duration"
+              },
+              "value": "PT30S"
+            },
             {
               "name": "Name",
               "type": {
@@ -29,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "PT30S"
             },
             {
               "name": "Type",
@@ -59,24 +60,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"duration\", Actual=%d!type.name%, Message=\"type.name is duration\")",
+      "text": "assert.compare(Left=%d!type.name%, Operator=\"==\", Right=\"duration\", Message=\"type.name is duration\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "duration"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -100,6 +95,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "duration"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -112,24 +122,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"iso\", Actual=%d!type.kind.name%, Message=\"type.kind.name is iso\")",
+      "text": "assert.compare(Left=%d!type.kind.name%, Operator=\"==\", Right=\"iso\", Message=\"type.kind.name is iso\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "iso"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -156,6 +160,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "iso"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -167,8 +186,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsIsoDurationKeepsIso.test.goal",
-  "hash": "5112cfd2b68f4923b286bd54c017c788b4df7ea86e48ab94f09897c90cf61c01"
+  "hash": "4978df42740f1e85dd93cb31f1d8d60f1492dee83c8556591f920c7d74ef00c1"
 }

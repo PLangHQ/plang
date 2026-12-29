@@ -6,7 +6,8 @@
       "index": 0,
       "text": "save \"TestGoal\\n- step one\\n- step two\" to file 'parse_test/Test.goal'",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -35,7 +36,8 @@
       "index": 1,
       "text": "builder.goals from 'parse_test/', write to %goals%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -107,22 +109,16 @@
       "index": 2,
       "text": "assert %goals% is not empty, \"getGoals should return parsed goals from .goal file\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notEquals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "list"
-              },
-              "value": []
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -140,6 +136,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -151,9 +155,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/build/goals/BuilderParseGoal.test.goal",
-  "prPath": "/module/build/goals/.build/builderparsegoal.test.pr",
+  "file": "BuilderParseGoal.test.goal",
   "hash": "72852aaaea7b64177264493dd8111f307063c1d71f0f132720248fd4ebcaa05f"
 }

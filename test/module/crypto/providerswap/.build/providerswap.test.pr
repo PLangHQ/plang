@@ -4,9 +4,10 @@
   "step": [
     {
       "index": 0,
-      "text": "set the crypto provider as default",
+      "text": "set 'default' as the default crypto provider",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -36,7 +37,8 @@
       "index": 1,
       "text": "set %data% = \"hello world\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -84,7 +86,8 @@
       "index": 2,
       "text": "hash %data%, write to %hash%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -177,22 +180,16 @@
       "index": 3,
       "text": "assert %hash% is not empty, \"hash with swapped provider should still work\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notEquals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": ""
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -210,6 +207,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -221,9 +226,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/crypto/providerswap/ProviderSwap.test.goal",
-  "prPath": "/module/crypto/providerswap/.build/providerswap.test.pr",
-  "hash": "2c4aa1082817ef3f98290bff047bd13e37ae5efa87205a1dbbfb53760c22a30b"
+  "file": "ProviderSwap.test.goal",
+  "hash": "d23553c46a3631843bba66925d0c15afadf473cb3b7ccc03a15f16ee6a821282"
 }

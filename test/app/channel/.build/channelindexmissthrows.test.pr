@@ -6,7 +6,8 @@
       "index": 0,
       "text": "write 'ping' to absent-channel-xyz, on error set %errorKey% = %!error.Key%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -112,22 +113,16 @@
       "index": 1,
       "text": "assert %errorKey% equals 'ChannelNotFound'",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "ChannelNotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -143,15 +138,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "ChannelNotFound"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/channel/ChannelIndexMissThrows.test.goal",
-  "prPath": "/app/channel/.build/channelindexmissthrows.test.pr",
+  "file": "ChannelIndexMissThrows.test.goal",
   "hash": "05b81ff15567b46f9545099a70a3dc6531dba25cb438e7c75c9e7394218c8dd8"
 }

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read file '/system/test.goal', write to %goalText%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -88,15 +89,16 @@
       "index": 1,
       "text": "assert %goalText% does not contain 'foreach'",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "notContains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -114,7 +116,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "notcontains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -125,9 +135,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/test/integration/TestSystemTestGoalDoesNotUseForeach.test.goal",
-  "prPath": "/module/test/integration/.build/testsystemtestgoaldoesnotuseforeach.test.pr",
+  "file": "TestSystemTestGoalDoesNotUseForeach.test.goal",
   "hash": "d61de12e28565f5dc899573c1cc9685d672f4fc43f338678623cda339b82cd41"
 }

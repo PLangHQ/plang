@@ -1,0 +1,5 @@
+ATimerSaysHowLongItRan
+- start timer 'work'
+- wait for 50 ms
+- end timer 'work', write to %elapsed%
+- assert %elapsed% is greater than "30ms"

@@ -1,0 +1,17 @@
+/ "banana" doesn't say whether to ignore the error: the step's own error stands, and why the clause couldn't be read is
+/ in its list. Fill sets it, since the build refuses a "banana" it can see.
+Start
+- call Fill
+- call Fail, on error call Caught
+- assert %key% equals "Boom"
+- assert %why% contains "bool"
+
+Fill
+- set %t% = "banana"
+
+Fail
+- throw error "it broke" key="Boom", on error ignore=%t%
+
+Caught
+- set %key% = %!error.key%
+- set %why% = %!error.list[0].message%

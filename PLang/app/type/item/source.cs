@@ -399,6 +399,17 @@ public class source : @this
         return null;
     }
 
+    /// <summary>Not read yet, it answers as what it reads into: a path asks its place. What was read is kept nowhere, so
+    /// neither the variable nor a later write is changed by the question. A read that fails is the answer.</summary>
+    public override async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+    {
+        var read = new global::app.data.@this("", this, context: context);
+        var value = await read.Value();
+        if (!read.Success) return context.Error<global::app.type.item.@bool.@this>(read.Error!);
+        return await (ReferenceEquals(value, this) ? base.Exists(context) : value.Exists(context));
+    }
+
     /// <summary>In JSON Lines, opened, its records are what it stands for's (a list's elements); else it is one record.</summary>
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.item.kind.jsonl.Writer writer)
         => Pending(writer.Context) is { } value ? value.Output(writer) : base.Write(writer);

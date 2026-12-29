@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %a% = 5",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "number"
               },
               "value": 5
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "set %b% = 3",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -91,13 +86,6 @@
                 "name": "number"
               },
               "value": 3
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -116,7 +104,8 @@
       "index": 2,
       "text": "if %a% > 1 and %b% < 10, call DoThing",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -162,7 +151,8 @@
               "index": 0,
               "text": "condition.if(Left=%b%, Operator=\"<\", Right=10) { goal.call(Name=\"DoThing\") }",
               "line": {
-                "number": 5
+                "number": 5,
+                "indent": 0
               },
               "code": [
                 {
@@ -208,7 +198,8 @@
                       "index": 0,
                       "text": "goal.call(Name=\"DoThing\")",
                       "line": {
-                        "number": 5
+                        "number": 5,
+                        "indent": 0
                       },
                       "code": [
                         {
@@ -238,22 +229,16 @@
       "index": 3,
       "text": "assert %result% equals \"both-true\", \"AND condition should pass when both sides true\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "both-true"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -271,6 +256,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "both-true"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -282,9 +282,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/compound/and/ConditionCompoundAnd.test.goal",
-  "prPath": "/module/condition/compound/and/.build/conditioncompoundand.test.pr",
+  "file": "ConditionCompoundAnd.test.goal",
   "hash": "81abba8d2ad4833bb2d81819e2fd9b4c1c26cd77abef853f4082a5c585641cec"
 }

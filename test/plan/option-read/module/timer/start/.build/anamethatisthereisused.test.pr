@@ -1,0 +1,260 @@
+{
+  "name": "Start",
+  "comment": "A stop that finds no timer says the name of the last one started.",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %user% = {\"name\": \"Ann\", \"timer\": \"work\"}",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%user%",
+              "variable": [
+                {
+                  "text": "%user%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"Ann","timer":"work"}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "start timer %user.timer%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "start",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%user.timer%",
+              "variable": [
+                {
+                  "text": "%user.timer%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "timer"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "scope",
+              "type": {
+                "name": "text"
+              },
+              "value": "goal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "stop timer",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "end",
+          "property": []
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "stop timer, on error set %message% = %!error.message%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "timer",
+          "name": "end",
+          "property": []
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%message%",
+                      "variable": [
+                        {
+                          "text": "%message%",
+                          "code": [
+                            {
+                              "variable": "message"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.message%",
+                      "variable": [
+                        {
+                          "text": "%!error.message%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "message"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %message% contains \"'work'\"",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message%",
+              "variable": [
+                {
+                  "text": "%message%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "'work'"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ANameThatIsThereIsUsed.test.goal",
+  "hash": "187dcd4cefbdfed8ad8e65758ebec31e2fb3bb4dc273827af54bd438de922160"
+}

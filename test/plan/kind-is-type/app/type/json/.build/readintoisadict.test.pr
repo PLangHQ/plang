@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read config.json, write to %cfg%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -86,24 +87,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"two\", Actual=%cfg.alpha%, Message=\"the first read goes through the json type\")",
+      "text": "assert.compare(Left=%cfg.alpha%, Operator=\"==\", Right=\"two\", Message=\"the first read goes through the json type\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "two"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -124,6 +119,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "two"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -138,7 +148,8 @@
       "index": 2,
       "text": "condition.if(Left=%cfg%, Operator=\"is\", Right=\"dict\") { variable.set(Name=%isDict%, Value=true) }",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -184,7 +195,8 @@
               "index": 0,
               "text": "variable.set(Name=%isDict%, Value=true)",
               "line": {
-                "number": 8
+                "number": 8,
+                "indent": 0
               },
               "code": [
                 {
@@ -234,24 +246,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=true, Actual=%isDict%, Message=\"after the read, %cfg% is a plang dict\")",
+      "text": "assert.compare(Left=%isDict%, Operator=\"==\", Right=true, Message=\"after the read, %cfg% is a plang dict\")",
       "line": {
-        "number": 9
+        "number": 9,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -267,6 +273,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -291,9 +312,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/plan/kind-is-type/app/type/json/ReadIntoIsADict.test.goal",
-  "prPath": "/plan/kind-is-type/app/type/json/.build/readintoisadict.test.pr",
-  "hash": "fca3f41cb2e506b213339ad418c8240dfe974e067c1e8671c147c30fd89fc3c4"
+  "file": "ReadIntoIsADict.test.goal",
+  "hash": "d9fb539338de2043311e9eaab0e75fc816507473b8d0f62830ec4b05e8e3a468"
 }

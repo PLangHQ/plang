@@ -49,8 +49,9 @@ public partial class @this
 
     /// <summary>The door-failure seam — the failing TYPE authors its own error
     /// and reports it here (the blessed binding surface for door/Create
-    /// implementations, beside As&lt;T&gt;(answer)/CloneError).</summary>
-    public void Fail(global::app.error.@this error)
+    /// implementations, beside As&lt;T&gt;(answer)/CloneError). An option an action was given stops the read here
+    /// (<see cref="option{T}"/>).</summary>
+    public virtual void Fail(global::app.error.@this error)
     {
         // An error meeting its first run here takes this Data's context as where it happened.
         error.Context ??= Context;

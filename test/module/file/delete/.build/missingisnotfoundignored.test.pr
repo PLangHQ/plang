@@ -80,7 +80,7 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"NotFound\", Actual=%caught%, Message=\"a missing file is NotFound\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"==\", Right=\"NotFound\", Message=\"a missing file is NotFound\")",
       "line": {
         "number": 4,
         "indent": 0
@@ -88,17 +88,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "NotFound"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -114,6 +107,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "NotFound"
             },
             {
               "name": "Message",
@@ -229,7 +237,7 @@
     },
     {
       "index": 4,
-      "text": "assert.equals(Expected=\"went on\", Actual=%after%, Message=\"on error 'NotFound' ignore carries on\")",
+      "text": "assert.compare(Left=%after%, Operator=\"==\", Right=\"went on\", Message=\"on error 'NotFound' ignore carries on\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -237,17 +245,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "went on"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -263,6 +264,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "went on"
             },
             {
               "name": "Message",
@@ -350,5 +366,5 @@
   ],
   "visibility": "Public",
   "file": "MissingIsNotFoundIgnored.test.goal",
-  "hash": "ee1523e28a43079945e5e908379a766aa42fcfa5981bdd8048a73deb4534f9fa"
+  "hash": "ba0cd2613c18c8b0c76355422311ae600243b02d65f573f868357a33f52776d1"
 }

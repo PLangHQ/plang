@@ -87,7 +87,7 @@ public abstract partial class @this
     internal abstract Task<data.@this<global::app.type.item.binary.@this>> Bytes(actor.context.@this context);
     /// <summary>Whether something is at this location, as its asker may see: through the gate — a refusal is the
     /// answer as it is; nothing there is false.</summary>
-    [LlmBuilder] public abstract Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context);
+    [LlmBuilder] public abstract override Task<data.@this<global::app.type.item.@bool.@this>> Exists(actor.context.@this context);
     public abstract Task<data.@this<StatInfo>> Stat(actor.context.@this context);
 
     // Writes return the path itself wrapped — caller can chain or read .Exists.
@@ -171,7 +171,8 @@ public abstract partial class @this
     /// <summary>
     /// Answers "is this path truthy" — for a path that means "does it exist".
     /// Routed through here by <c>Data.ToBooleanAsync()</c> (which passes its own context)
-    /// so a comparison like <c>if %path% exists</c> asks the path itself, as the asker.
+    /// so a bare <c>if %path%</c> asks the path itself, as the asker. A probe that fails or is
+    /// refused is a no here; <see cref="Exists"/> answers why.
     /// FilePath probes the filesystem; HttpPath issues an HTTP HEAD.
     /// </summary>
     public abstract override Task<bool> AsBooleanAsync(actor.context.@this context);

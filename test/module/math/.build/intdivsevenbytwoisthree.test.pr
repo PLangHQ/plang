@@ -6,7 +6,8 @@
       "index": 0,
       "text": "math.intdiv A=7 B=2, write to %quotient%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -43,7 +44,7 @@
                 "name": "choice",
                 "kind": "precision"
               },
-              "value": "Error"
+              "value": "Decimal"
             }
           ]
         },
@@ -85,13 +86,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -110,15 +104,16 @@
       "index": 1,
       "text": "assert %quotient% equals 3",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -136,7 +131,15 @@
               ]
             },
             {
-              "name": "Actual",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "number"
               },
@@ -147,9 +150,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/math/IntDivSevenByTwoIsThree.test.goal",
-  "prPath": "/module/math/.build/intdivsevenbytwoisthree.test.pr",
+  "file": "IntDivSevenByTwoIsThree.test.goal",
   "hash": "db97d6903e636881146cb142d520f7ae79e8ec283c4be5b4ac0e48f6c7d4ebdc"
 }

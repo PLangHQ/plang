@@ -16,7 +16,7 @@ public class TemporalOperatorTests : System.IAsyncDisposable
     private Data D(object? value) => value == null ? new Data("") : app.actor.list.User.Context.Ok(value);
 
     private Task<global::app.data.@this<global::app.type.item.@bool.@this>> Eval(object? left, string op, object? right)
-        => _eval.Evaluate(new Compare(app.actor.list.User.Context) { Left = D(left), Operator = app.actor.list.User.Context.Ok<global::app.type.item.choice.@this<Operator>>((global::app.type.item.choice.@this<Operator>)new Operator(op)), Right = D(right) });
+        => _eval.Evaluate(app.actor.list.User.Context.Ok<global::app.type.item.choice.@this<Operator>>((global::app.type.item.choice.@this<Operator>)new Operator(op)), D(left), D(right), app.actor.list.User.Context);
 
     private bool IsTrue(global::app.data.@this<global::app.type.item.@bool.@this> r) => r.Success && (r.Peek() as global::app.type.item.@bool.@this)?.Value == true;
     private bool IsFalse(global::app.data.@this<global::app.type.item.@bool.@this> r) => r.Success && (r.Peek() as global::app.type.item.@bool.@this)?.Value == false;

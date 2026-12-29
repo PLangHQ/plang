@@ -1,0 +1,10 @@
+/ Asking whether a variable is there, and giving it a default, stop nothing.
+Start
+- set %user% = {"name": "Ann"}
+- check if variable %user.timer% exists, write to %there%
+- assert %there% is false
+- set default %user.timer% to "work"
+- if %user.timer% is empty, set %empty% = true
+- check if variable %empty% exists, write to %wasEmpty%
+- assert %wasEmpty% is false
+- assert %user.timer% equals "work"

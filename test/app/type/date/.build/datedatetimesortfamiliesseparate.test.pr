@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %d% = \"2026-06-01\" as date",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -33,7 +34,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "date"
               },
               "value": "2026-06-01"
             },
@@ -42,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "date"
+              "value": {"name":"date"}
             }
           ],
           "default": [
@@ -61,22 +62,16 @@
       "index": 1,
       "text": "assert %d!type.name% equals \"date\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "date"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -98,6 +93,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "date"
             }
           ]
         }
@@ -107,7 +117,8 @@
       "index": 2,
       "text": "set %dt% = \"2026-06-01T00:00:00Z\" as datetime",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -134,7 +145,7 @@
             {
               "name": "Value",
               "type": {
-                "name": "text"
+                "name": "datetime"
               },
               "value": "2026-06-01T00:00:00Z"
             },
@@ -143,7 +154,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "datetime"
+              "value": {"name":"datetime"}
             }
           ],
           "default": [
@@ -162,22 +173,16 @@
       "index": 3,
       "text": "assert %dt!type.name% equals \"datetime\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "datetime"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -199,15 +204,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "datetime"
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/date/DateDatetimeSortFamiliesSeparate.test.goal",
-  "prPath": "/app/type/date/.build/datedatetimesortfamiliesseparate.test.pr",
+  "file": "DateDatetimeSortFamiliesSeparate.test.goal",
   "hash": "6946ec630b2b135dafdf8ec67624f61f2c4ae70915044e45b9b2ca7ae1543edc"
 }

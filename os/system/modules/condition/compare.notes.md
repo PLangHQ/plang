@@ -4,18 +4,18 @@ Right — the second value · say: the value after the comparison · builder: le
 
 | the step says | Operator | Right |
 |---|---|---|
-| `is 5`, `equals %b%`, `is "x"`, `is true`, `is null` | `Operator="=="` | the value |
-| `is not 5`, `does not equal %b%`, `is not null` | `Operator="!="` | the value |
+| `is 5`, `equals %b%`, `is "x"`, `is true` | `Operator="=="` | the value |
+| `is not 5`, `does not equal %b%` | `Operator="!="` | the value |
 | `is less than`, `is more than`, `is at least`, `is at most` | `Operator="<"`, `">"`, `">="`, `"<="` | the value |
 | `contains` / `does not contain` | `Operator="contains"` / `"notcontains"` | the value |
 | `starts with` / `does not start with` | `Operator="startswith"` / `"notstartswith"` | the value |
 | `ends with` / `does not end with` | `Operator="endswith"` / `"notendswith"` | the value |
 | `is in [..]` / `is not in [..]` | `Operator="in"` / `"notin"` | the list |
-| `is empty` / `is not empty` | `Operator="isempty"` / `"isnotempty"` | left out |
+| `is empty` / `is not empty`, `is null` / `is not null` | `Operator="isempty"` / `"isnotempty"` | left out |
 | `is a number` / `is not a list` | `Operator="is"` / `"isnot"` | the type name: number, list |
 
 - `is` and `isnot` take only a type name; a value after "is" is `==`.
 - `is` and `isnot` ask about a value itself. When what is asked about is its type (`%x!type%`), the person is comparing types, however they say it: `Operator="=="`, or `"!="` for the negation.
 - There is no istrue, isfalse, isnull or isnotnull.
 - compare answers a yes/no and hands it on: `compare %a% > %b%, write to %isGreater%`; the `write to %x%` is its own action.
-- The subject's own module is not involved just because the question is about its contents (a question about what a file holds is still a compare, not a file action). Whether a variable is there at all (exists, is set, is defined) is no comparison: that is variable.exists, and no compare beside it.
+- The subject's own module is not involved just because the question is about its contents (a question about what a file holds is still a compare, not a file action). Whether a thing is there (it exists) is no comparison: that is variable.exists; whether a variable is there at all (is set, is defined) is variable.defined; no compare beside either.

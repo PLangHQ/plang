@@ -1,0 +1,6 @@
+equal-and-empty: what is done (parts 1, 2A, 2B and 3). The tests live in the concept tree; start.goal names each.
+
+1  a plain % in a text: \% is a %, and a % that opens no variable stays as written
+2A what equal and empty mean: 0 and false are not empty; nothing in it is empty (folder, .csv, .json); "is null" is "is empty"; a path equals its place; two images equal by their bytes
+2B one assert: assert.compare, with the operators if has; an assert with no variable is refused by the build; the ten old asserts are gone
+3  tests for the modules that had none: http, timer, terminal, code, module, screen

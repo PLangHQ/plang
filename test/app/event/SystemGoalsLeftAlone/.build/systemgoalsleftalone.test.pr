@@ -279,17 +279,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 4
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -305,6 +298,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 4
             },
             {
               "name": "Message",
@@ -377,7 +385,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 6 uses variable.set, which the decider was not sure of (0.77)"
+          "message": "step 6 uses variable.set, which the decider was not sure of (0.71)"
         }
       ]
     },
@@ -526,17 +534,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 7
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -552,6 +553,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 7
             },
             {
               "name": "Message",
@@ -879,7 +895,7 @@
                     "name": "choice",
                     "kind": "precision"
                   },
-                  "value": "Error"
+                  "value": "Decimal"
                 }
               ]
             },

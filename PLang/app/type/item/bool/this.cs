@@ -105,16 +105,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var b = other as @this ?? Create(other, context.App.type.list[typeof(@this)]);
         return new(b is null ? global::app.data.Comparison.Incomparable
-                 : Value == b.Value ? global::app.data.Comparison.Equal
+                 : Equals(b) ? global::app.data.Comparison.Equal
                  : global::app.data.Comparison.NotEqual);
     }
-
-    public bool AreEqual(object? other) => other switch
-    {
-        @this b => Value == b.Value,
-        bool b => Value == b,
-        _ => false,
-    };
 
     public bool Equals(@this? other) => other is not null && Value == other.Value;
     public override bool Equals(object? obj) => Equals(obj as @this);

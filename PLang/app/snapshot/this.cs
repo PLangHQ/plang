@@ -66,8 +66,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>A copy holds a copy of its app, born in the same context: a live app is its own copy.</summary>
     protected internal override global::app.type.item.@this Clone() => new @this(_app?.Clone(), Context);
 
-    /// <summary>A snapshot that holds nothing is empty.</summary>
+    /// <summary>A snapshot is truthy when the app it holds is.</summary>
     public override bool IsTruthy() => _app?.IsTruthy() == true;
+
+    /// <summary>A snapshot that holds nothing is empty.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(!IsTruthy());
 
     /// <summary>A snapshot writes its app under <c>app</c>, whole — it is where the app lives, never its key — in the
     /// snapshot's own view whatever view writes it: a writer in another view (a .plang file, the wire) takes the bytes

@@ -110,10 +110,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -131,7 +131,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -151,10 +159,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -172,7 +180,15 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
               "type": {
                 "name": "text"
               },
@@ -200,13 +216,6 @@
               "name": "set",
               "property": [
                 {
-                  "name": "Value",
-                  "type": {
-                    "name": "dict"
-                  },
-                  "value": {"name":"Jon","email":"jon@example.com"}
-                },
-                {
                   "name": "Name",
                   "type": {
                     "name": "variable"
@@ -222,6 +231,13 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "dict"
+                  },
+                  "value": {"name":"Jon","email":"jon@example.com"}
                 }
               ],
               "default": [
@@ -249,6 +265,23 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%form%",
+                  "variable": [
+                    {
+                      "text": "%form%",
+                      "code": [
+                        {
+                          "variable": "form"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -261,23 +294,6 @@
                       "code": [
                         {
                           "variable": "request"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%form%",
-                  "variable": [
-                    {
-                      "text": "%form%",
-                      "code": [
-                        {
-                          "variable": "form"
                         }
                       ]
                     }
@@ -323,6 +339,23 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
                   "name": "Value",
                   "type": {
                     "name": "item",
@@ -338,23 +371,6 @@
                         },
                         {
                           "property": "message"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%message%",
-                  "variable": [
-                    {
-                      "text": "%message%",
-                      "code": [
-                        {
-                          "variable": "message"
                         }
                       ]
                     }

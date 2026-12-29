@@ -6,7 +6,8 @@
       "index": 0,
       "text": "math.add A=9223372036854775807 B=9223372036854775807 Overflow=Throw, on error set %err% = true",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -43,7 +44,7 @@
                 "name": "choice",
                 "kind": "precision"
               },
-              "value": "Error"
+              "value": "Decimal"
             }
           ]
         },
@@ -109,15 +110,26 @@
               "value": false
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "assert %err% is true",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
         {
-          "module": "variable",
-          "name": "set",
+          "module": "assert",
+          "name": "compare",
           "property": [
             {
-              "name": "Name",
+              "name": "Left",
               "type": {
-                "name": "variable"
+                "name": "item",
+                "template": "plang"
               },
               "value": "%err%",
               "variable": [
@@ -132,73 +144,26 @@
               ]
             },
             {
-              "name": "Value",
+              "name": "Operator",
               "type": {
-                "name": "item",
-                "template": "plang"
+                "name": "choice",
+                "kind": "operator"
               },
-              "value": "%!data%",
-              "variable": [
-                {
-                  "text": "%!data%",
-                  "code": [
-                    {
-                      "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "default": [
+              "value": "=="
+            },
             {
-              "name": "default",
+              "name": "Right",
               "type": {
                 "name": "bool"
               },
-              "value": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "index": 1,
-      "text": "assert %err% is true",
-      "line": {
-        "number": 7
-      },
-      "code": [
-        {
-          "module": "assert",
-          "name": "isTrue",
-          "property": [
-            {
-              "name": "Value",
-              "type": {
-                "name": "item",
-                "template": "plang"
-              },
-              "value": "%err%",
-              "variable": [
-                {
-                  "text": "%err%",
-                  "code": [
-                    {
-                      "variable": "err"
-                    }
-                  ]
-                }
-              ]
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/math/OverflowThrowSettingHonored.test.goal",
-  "prPath": "/module/math/.build/overflowthrowsettinghonored.test.pr",
+  "file": "OverflowThrowSettingHonored.test.goal",
   "hash": "0d128c23d6a779ea7857ac4900e341286584f5394f96b1400e81f4cb7c32b210"
 }

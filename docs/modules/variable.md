@@ -26,6 +26,8 @@ Store a value in a variable.
 - set default %path% = '.'
 ```
 
+In a quoted text, `\%` is a plain `%` and `\\` before a `%` is one `\`: see [a plain `%`](../../doc/variables.md#a-plain-).
+
 #### `as`: a type or a schema
 
 `as` makes the value that type, or stops the step and leaves the variable as it was.
@@ -81,7 +83,7 @@ If you want both names to refer to the same underlying list (so `add` is visible
 
 ### get
 
-Retrieve a variable's value. Usually you reference `%varName%` directly. A variable that was never set stops the step with `VariableNotFound`; to ask whether it is there, use `exists`.
+Retrieve a variable's value. Usually you reference `%varName%` directly. A variable that was never set stops the step with `VariableNotFound`; to ask whether it is set, use `defined`.
 
 ```plang
 - get %name%, write to %result%
@@ -93,24 +95,37 @@ Retrieve a variable's value. Usually you reference `%varName%` directly. A varia
 |------|------|----------|-------------|
 | Name | string | yes | Variable name to retrieve |
 
-### exists
+### defined
 
-Ask whether a variable is there, whatever it holds. It never stops on one that was never set.
+Ask whether a variable is set, whatever it holds.
 
 ```plang
-- if variable %name% exists, call HandleName
-- check if variable %name% exists, write to %nameExists%
+- if %name% is set, call HandleName
+- check if variable %name% exists, write to %nameIsSet%
 ```
 
-`exists` asks about the variable itself; `is empty` asks about what is in it. After `set %name% to empty`, `exists` is true and `is empty` is true. When `%name%` was never set, `exists` is false and `if %name% is empty` stops with `VariableNotFound`.
+`defined` asks about the variable itself; `is empty` asks about what is in it. After `set %name% to empty`, `%name%` is set and empty. When `%name%` was never set, `defined` is false and `if %name% is empty` stops with `VariableNotFound`.
 
-**Parameters:**
+### exists
+
+Ask whether the thing a variable holds or points to is there.
+
+```plang
+- if %report% exists, call Send
+- check if %url% exists, write to %there%
+```
+
+A path, a file and a folder ask the disk, a url asks the server, and nothing is read. Every other value that is there exists, a file name held as plain text too (write `as path`). A path the app may not see is that refusal, not `false`.
+
+Neither action stops on a variable that was never set: both answer `false`. See [variables](../../doc/variables.md#a-variable-that-was-never-set).
+
+**Parameters** (both):
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| Name | string | yes | Variable name to check |
+| Name | variable | yes | The variable asked about |
 
-**Returns:** `true` if the variable exists, `false` otherwise.
+**Returns:** `true` or `false`.
 
 ### remove
 

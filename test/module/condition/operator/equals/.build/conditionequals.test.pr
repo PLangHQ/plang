@@ -6,13 +6,21 @@
       "index": 0,
       "text": "set %z% = 5",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 5
+            },
             {
               "name": "Name",
               "type": {
@@ -29,20 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "number"
-              },
-              "value": 5
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "if %z% == 5, call WhenEqual",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -107,7 +102,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenEqual\")",
               "line": {
-                "number": 4
+                "number": 4,
+                "indent": 0
               },
               "code": [
                 {
@@ -133,22 +129,16 @@
       "index": 2,
       "text": "assert %result% equals \"equal\", \"GoalIfTrue should have been called for z == 5\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "equal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -166,6 +156,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "equal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -177,9 +182,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/operator/equals/ConditionEquals.test.goal",
-  "prPath": "/module/condition/operator/equals/.build/conditionequals.test.pr",
+  "file": "ConditionEquals.test.goal",
   "hash": "be56f1498f3a7a276c98c9cc5ee9c326f2401cad2e2822955b83ccf6801c407d"
 }

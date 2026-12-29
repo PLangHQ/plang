@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %flag% = false",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "if not %flag%, call WhenFalse",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -100,7 +102,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenFalse\")",
               "line": {
-                "number": 4
+                "number": 4,
+                "indent": 0
               },
               "code": [
                 {
@@ -126,22 +129,16 @@
       "index": 2,
       "text": "assert %result% equals \"negated\", \"NOT should negate falsy to truthy\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "negated"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -159,6 +156,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "negated"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -170,9 +182,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/operator/not/ConditionNot.test.goal",
-  "prPath": "/module/condition/operator/not/.build/conditionnot.test.pr",
+  "file": "ConditionNot.test.goal",
   "hash": "28c57f69e82cad8cd6ced74402358139006c9b91b8cdd3202926a28a6a2c276d"
 }

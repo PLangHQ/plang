@@ -248,17 +248,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 2
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -274,6 +267,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 2
             }
           ]
         }
@@ -418,7 +426,7 @@
                     "name": "choice",
                     "kind": "precision"
                   },
-                  "value": "Error"
+                  "value": "Decimal"
                 }
               ]
             },
@@ -426,6 +434,23 @@
               "module": "variable",
               "name": "set",
               "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%checked%",
+                  "variable": [
+                    {
+                      "text": "%checked%",
+                      "code": [
+                        {
+                          "variable": "checked"
+                        }
+                      ]
+                    }
+                  ]
+                },
                 {
                   "name": "Value",
                   "type": {
@@ -439,23 +464,6 @@
                       "code": [
                         {
                           "variable": "!data"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "Name",
-                  "type": {
-                    "name": "variable"
-                  },
-                  "value": "%checked%",
-                  "variable": [
-                    {
-                      "text": "%checked%",
-                      "code": [
-                        {
-                          "variable": "checked"
                         }
                       ]
                     }

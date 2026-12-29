@@ -123,13 +123,17 @@
                 ]
               }
             }
+          ],
+          "default": [
+            {
+              "name": "sub",
+              "type": {
+                "name": "choice",
+                "kind": "sub"
+              },
+              "value": "inherit"
+            }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Reopened",
-          "message": "step 1's saved code no longer holds — rebuilt: step 1 'before each goal, call Log': on.event: the default frozen for 'scope' is no option of this action any more."
         }
       ]
     },
@@ -231,7 +235,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses condition.if, which the decider was not sure of (0.76)"
+          "message": "step 3 uses condition.if, which the decider was not sure of (0.87)"
         }
       ]
     },
@@ -380,12 +384,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 7 uses snapshot.resume, which the decider was not sure of (0.96)"
-        }
       ]
     },
     {
@@ -480,17 +478,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "Work"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -506,6 +497,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "Work"
             }
           ]
         }
@@ -774,6 +780,12 @@
                 }
               ]
             }
+          ],
+          "warning": [
+            {
+              "key": "Unsure",
+              "message": "step 1 uses file.save, which the decider was not sure of (0.98)"
+            }
           ]
         },
         {
@@ -874,7 +886,7 @@
           "warning": [
             {
               "key": "Unsure",
-              "message": "step 2 uses condition.if, which the decider was not sure of (0.80)"
+              "message": "step 2 uses condition.if, which the decider was not sure of (0.86)"
             }
           ]
         }

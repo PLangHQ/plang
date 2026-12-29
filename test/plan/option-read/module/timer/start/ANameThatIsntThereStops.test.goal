@@ -1,0 +1,15 @@
+/ `%user%` has no timer: the step stops, naming it, and no timer is started.
+Start
+- set %user% = {"name": "Ann"}
+- call StartIt, on error call Caught
+- assert %key% equals "VariableNotFound"
+- assert %message% contains "user.timer"
+- stop timer, on error set %none% = %!error.message%
+- assert %none% contains "No timer has been started"
+
+StartIt
+- start timer %user.timer%
+
+Caught
+- set %key% = %!error.key%
+- set %message% = %!error.message%

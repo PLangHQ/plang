@@ -175,7 +175,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 1 uses list.any, which the decider was not sure of (0.96)"
+          "message": "step 1 uses list.any, which the decider was not sure of (0.92)"
         }
       ]
     },
@@ -189,10 +189,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -208,6 +208,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -327,11 +342,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 3 uses list.any, which the decider was not sure of (0.97)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 3 uses variable.set, which the decider was not sure of (0.87)"
+          "message": "step 3 uses list.any, which the decider was not sure of (0.96)"
         }
       ]
     },
@@ -345,10 +356,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -364,6 +375,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",

@@ -37,6 +37,6 @@ public abstract class @this : global::app.type.kind.@this<global::app.module.arc
         global::app.type.item.path.file.@this into, string name, global::app.actor.context.@this context)
     {
         var (at, refused) = await into.Follow(name, last: false, context);
-        return at == null ? (null, refused) : at.Absolute.TrimEnd('/') == into.Absolute.TrimEnd('/') ? (null, null) : (at, null);
+        return at == null ? (null, refused) : at.Equals(into) ? (null, null) : (at, null);
     }
 }

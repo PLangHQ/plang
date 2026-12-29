@@ -52,7 +52,7 @@ public class Stage2_GetParameterLazyTests
         var result = await MatrixRunner.RunAsync<global::app.module.matrix.plain.IntPlain>(app,
             parameters: new[] { ("count", (object?)"not-a-number") });
         var typed = result.Data as global::app.data.@this<global::app.type.item.number.@this>;
-        await typed!.Value();
+        await typed!.Given();
         await result.Data.IsFailure();
     }
 

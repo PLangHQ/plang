@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "0280b0c75",
+  "summary": "The v2 findings are closed as decisions 56 to 58 say; each fix's test goes red without it; plang 12/12. Not blocking: test 11 still can't see llm.query's change."
+}

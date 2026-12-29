@@ -1,0 +1,7 @@
+AnOpenProgramsLinesCallAGoal
+- run terminal './hello.sh', keep running, on output call Heard, write to %program%
+- wait for %program%
+- assert %heard% equals "hello"
+
+Heard
+- set %heard% = %!data%

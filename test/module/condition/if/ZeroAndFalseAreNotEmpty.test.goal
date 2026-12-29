@@ -1,0 +1,16 @@
+/ 0 and false are something: "is empty" is no for them, and "if %quantity%" stays no for 0
+ZeroAndFalseAreNotEmpty
+- set %quantity% = 0
+- set %agreed% = false
+- set %quantityEmpty% = "no"
+- if %quantity% is empty, set %quantityEmpty% = "yes"
+- assert %quantityEmpty% equals "no"
+- set %agreedEmpty% = "no"
+- if %agreed% is empty, set %agreedEmpty% = "yes"
+- assert %agreedEmpty% equals "no"
+- set %quantityThere% = "no"
+- if %quantity% is not empty, set %quantityThere% = "yes"
+- assert %quantityThere% equals "yes"
+- set %truth% = "no"
+- if %quantity%, set %truth% = "yes"
+- assert %truth% equals "no"

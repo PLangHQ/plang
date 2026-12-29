@@ -14,6 +14,42 @@ For someone writing a program. The question this page answers: how do I keep a v
 
 Output: `Hello Ada`.
 
+## A plain `%`
+
+A `%` on its own is just a percent (`"100% sure"`). Where the text would read as a variable, write `\%`:
+
+```plang
+- set %like% = "\%apple\%"
+- set %name% = "Ada"
+- write out "\%%name%\%"
+- set %folder% = "C:\\%name%"
+```
+
+`%like%` is `%apple%`, seven characters. The second line written out is `%Ada%`. In the last step, `\\` before a `%` is one `\`, so `%folder%` is `C:\Ada`. Elsewhere a `\` means what it always does (`\n` is a new line).
+
+A `%` inside a value never needs a `\`: when `%name%` holds `50%`, it is put in as it is. A file read with its variables filled in follows the same rule for its `\%`.
+
+## A file or a folder in a text
+
+A text shows what `write out` shows. A file is its content, a folder is its path:
+
+```plang
+- read 'a.txt', write to %c%
+- write out "got: %c%"
+- write out "at: %c!path%"
+- read folder 'box', write to %dir%
+- write out "files are in %dir%"
+```
+
+`%c!path%` is the file's path, `/a.txt`. The last line writes `files are in /box`: a path from the app's root starts with `/`.
+
+What follows from it:
+
+- A file name built from a file variable holds the file's content. Write `"%c!path%.bak"`, not `"%c%.bak"`.
+- A file that can't be read, or is gone since `read`, stops the step with the file's own error. A url in a text is fetched.
+- An image in a text is what `write out` shows for it, such as `[70 bytes]`; its path is `%photo!path%`.
+- A folder shows its path wherever it is shown or saved, never its files. `list files in %dir%` gives those. A folder can be given to any option that takes a path: `delete %dir%`, `copy %dir% to 'c'`.
+
 ## Lists and dicts
 
 A dict is `{key: value}`. A list is `[a, b]`. They nest.
@@ -71,13 +107,31 @@ When a variable may not be there, ask. `if variable %cc% exists` does not read i
 - if variable %cc% exists, call AddCopy
 ```
 
-Set and empty are two different things. A variable set to `empty` is there: `is empty` is true for it and `exists` is true. A variable that was never set is not there: `exists` is false, and `is empty` stops.
+Set and empty are two different things. A variable set to `empty` is there: `is empty` is true for it and so is `is set`. A variable that was never set is not there: `is set` and `exists` are false, and `is empty` stops.
+
+`is set` and `exists` are two questions:
+
+| The step | Asks about | With a path whose file is not there |
+|---|---|---|
+| `if %path% is set`, `if variable %path% exists`, `is defined`, `was given` | the variable | true |
+| `if %path% exists`, `if %path% is there` | what it holds or points to | false |
+
+For a path, a file, a folder and a url, `exists` asks the disk or the server, and reads nothing: a url is asked without fetching it. For every other value the two answer the same, an empty text, `0` and an empty dict included. Neither stops on a variable that was never set; both are false. `assert` asks them the same way. A path that is refused stops `if %path% exists` with the refusal, while `if 'x.txt' exists` and `if %path%` answer no.
+
+A file name written as a plain text is a text, and it exists as one, whatever is on the disk. Write `as path`, or ask `if there is a file at %output%`, which asks the disk for a text too.
+
+```plang
+- if %output% is not set, set %output% = 'result.txt' as path
+- if %output% exists, write out "there is a result already"
+```
+
+The first keeps a path the caller chose, also when its file is not written yet.
 
 Three kinds of step name a variable without reading it, so they never stop on it:
 
 - writing it: `set`, `write to`, `add`, a loop's item and key
 - listening to it: `after %total% is set, call Recount`
-- asking whether it exists
+- asking whether it is set or exists
 
 One write does need the variable there: a property written with `!` (`set %report!format% = "md"`) goes on the variable itself, so on one never set it stops. A name PLang answers itself can't be written that way: `set %config!path% = "x"` on a file is refused with `VariableNotWritable`. And it is a change, so the value no longer names who signed it. A property a task sets on its caller's variable is the task's own: the caller doesn't see it. On a file, `%config!size%` is the file's size, before and after the file's content is used.
 

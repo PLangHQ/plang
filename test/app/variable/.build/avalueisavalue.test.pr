@@ -173,17 +173,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 5
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -202,6 +195,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 5
             },
             {
               "name": "Message",
@@ -243,17 +251,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 9
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -272,6 +273,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 9
             },
             {
               "name": "Message",
@@ -469,17 +485,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -501,6 +510,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Message",
@@ -660,17 +684,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 1
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -689,6 +706,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
             },
             {
               "name": "Message",
@@ -1053,17 +1085,10 @@
           "code": [
             {
               "module": "assert",
-              "name": "equals",
+              "name": "compare",
               "property": [
                 {
-                  "name": "Expected",
-                  "type": {
-                    "name": "number"
-                  },
-                  "value": 5
-                },
-                {
-                  "name": "Actual",
+                  "name": "Left",
                   "type": {
                     "name": "item",
                     "template": "plang"
@@ -1082,6 +1107,21 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "=="
+                },
+                {
+                  "name": "Right",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 5
                 },
                 {
                   "name": "Message",
@@ -1149,6 +1189,13 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Value",
+                  "type": {
+                    "name": "dict"
+                  },
+                  "value": {"total":5}
+                },
+                {
                   "name": "Name",
                   "type": {
                     "name": "variable"
@@ -1164,13 +1211,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "dict"
-                  },
-                  "value": {"total":5}
                 }
               ],
               "default": [
@@ -1195,17 +1235,10 @@
           "code": [
             {
               "module": "assert",
-              "name": "equals",
+              "name": "compare",
               "property": [
                 {
-                  "name": "Expected",
-                  "type": {
-                    "name": "number"
-                  },
-                  "value": 5
-                },
-                {
-                  "name": "Actual",
+                  "name": "Left",
                   "type": {
                     "name": "item",
                     "template": "plang"
@@ -1224,6 +1257,21 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "=="
+                },
+                {
+                  "name": "Right",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 5
                 },
                 {
                   "name": "Message",
@@ -1249,6 +1297,13 @@
               "name": "set",
               "property": [
                 {
+                  "name": "Value",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 9
+                },
+                {
                   "name": "Name",
                   "type": {
                     "name": "variable"
@@ -1267,13 +1322,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "name": "Value",
-                  "type": {
-                    "name": "number"
-                  },
-                  "value": 9
                 }
               ],
               "default": [

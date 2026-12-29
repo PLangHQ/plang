@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %a% = 7",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "number"
               },
               "value": 7
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "if %a% != 3, call WhenNotEqual",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -107,7 +102,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenNotEqual\")",
               "line": {
-                "number": 4
+                "number": 4,
+                "indent": 0
               },
               "code": [
                 {
@@ -133,22 +129,16 @@
       "index": 2,
       "text": "assert %result% equals \"not-equal\", \"GoalIfTrue should have been called for a != 3\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "not-equal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -166,6 +156,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "not-equal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -177,9 +182,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/operator/notequals/ConditionNotEquals.test.goal",
-  "prPath": "/module/condition/operator/notequals/.build/conditionnotequals.test.pr",
+  "file": "ConditionNotEquals.test.goal",
   "hash": "5349c7d93e897d6d01717c1a97cc07a6647b24f73c41ca461d90331b3049e4b3"
 }

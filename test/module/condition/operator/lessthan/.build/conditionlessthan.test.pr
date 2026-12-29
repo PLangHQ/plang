@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %y% = 3",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "number"
               },
               "value": 3
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "number"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "if %y% < 10, call WhenLess",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -107,7 +102,8 @@
               "index": 0,
               "text": "goal.call(Name=\"WhenLess\")",
               "line": {
-                "number": 4
+                "number": 4,
+                "indent": 0
               },
               "code": [
                 {
@@ -133,22 +129,16 @@
       "index": 2,
       "text": "assert %result% equals \"less\", \"GoalIfTrue should have been called for y < 10\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "less"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -166,6 +156,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "less"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -177,9 +182,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/condition/operator/lessthan/ConditionLessThan.test.goal",
-  "prPath": "/module/condition/operator/lessthan/.build/conditionlessthan.test.pr",
+  "file": "ConditionLessThan.test.goal",
   "hash": "590d062975a0c1c7a9e3d75278de1ee498658d855161fdce476904c7d6c0a21b"
 }

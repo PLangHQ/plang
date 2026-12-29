@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %system% = \"system: %!app.type%\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -66,24 +67,18 @@
     },
     {
       "index": 1,
-      "text": "assert.contains(Value=\"description\", Container=%system%, Message=\"the type system carries each type's facts, not only its name\")",
+      "text": "assert.compare(Left=%system%, Operator=\"contains\", Right=\"description\", Message=\"the type system carries each type's facts, not only its name\")",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "description"
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -101,6 +96,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "description"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -112,8 +122,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AppTypeIsTheTypeSystem.test.goal",
-  "hash": "141e53d531398ee74d31304ecb59123f33e52befe199b2d85df61d85c977618f"
+  "hash": "b790adbbf493ce234dadc13a3d1a428bb8a1d46e6e1f1437581cc3773e1b3180"
 }

@@ -23,12 +23,12 @@ public partial class Set : IContext, IScope, IKeep
     /// something already. Answers why it can't be: a type that doesn't read, or a write to what isn't there.</summary>
     public async Task<global::app.error.@this?> Scope()
     {
+        // the type and the default asked without stopping: what a %variable% holds is known only at run
         var name = await Name.Value();
-        if (Type is { HasVariable: false }) await Type.Value();
-        if (Type is { Success: false }) return Type.Error;
+        if (!Type.HasVariable && await Type.Given() is { Success: false }) return Type.Error;
         if (name == null || name.Code.Root.Name.StartsWith('!')) return null;
         if (name.Code.Count != 1) return name.Known(Context, isWrite: true).Error;
-        if (await Default.ToBooleanAsync()) return null;
+        if (await Default.Given() is { Success: true } && (await Default.Value())?.IsTruthy() == true) return null;
 
         var known = Type?.Peek() is { IsNull: false } ? await Declared(name) : await Given(name);
         if (known == null) await Context.Variable.Remove(name.Code.Root.Name);
@@ -164,9 +164,7 @@ public partial class Set : IContext, IScope, IKeep
 
         // `set default` writes only where nothing is — a setting included (%!build.setting.cache% holds its
         // class's default, or this run's value).
-        var isDefault = await Default.ToBooleanAsync();
-        // whether it may write over what is there isn't known
-        if (!Default.Success) return Default;
+        var isDefault = (await Default.Value())?.IsTruthy() == true;
         if (isDefault)
         {
             var existing = await name.Start(Context);
@@ -185,8 +183,7 @@ public partial class Set : IContext, IScope, IKeep
         // (no .Value). A template renders on its own door at read; a literal is itself. The variable writes itself: a
         // bare name rebinds, `%x.a%` sets a member, `%x!cost%` the binding's Properties, `%!llm.setting.cache%` a
         // setting's option for this run.
-        var typeValue = Type == null || !await Type.ToBooleanAsync() ? null : await Type.Value();
-        if (Type is { Success: false }) return Context.Error(Type.Error!);
+        var typeValue = await Type.Value();
         if (typeValue == null) return await name.Set(Binding(name, value), Context);
 
         // Forced type via [Type]: the type makes the value. Conversion failure surfaces as Data.Error (Success=false) —

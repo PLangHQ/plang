@@ -313,6 +313,19 @@ public class ProviderModuleTests
         await Assert.That(names.Items(_app.actor.list.User.Context).Count()).IsGreaterThanOrEqualTo(2);
     }
 
+    // as a step runs it: an option the step leaves out
+    [Test]
+    public async Task AListStepWithNoType_ReturnsAll()
+    {
+        _app.Code.Register<ISigning>(new MockSigningProvider("extra"));
+
+        var result = await (await Ctx.Action("code.list()")).Start(Ctx);
+
+        await result.IsSuccess();
+        var names = (global::app.type.item.list.@this)(await result.Value())!;
+        await Assert.That(names.Items(Ctx).Count()).IsEqualTo(_app.Code.List().Count);
+    }
+
     [Test]
     public async Task ListAction_ByType_ReturnsFiltered()
     {

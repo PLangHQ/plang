@@ -1,0 +1,6 @@
+EndingATimerNeverStarted
+- call End, on error set %said% = %!error.Message%
+- assert %said% contains "was not started"
+
+End
+- end timer 'never-started'

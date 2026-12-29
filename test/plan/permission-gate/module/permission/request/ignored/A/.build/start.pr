@@ -250,10 +250,10 @@
         },
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -279,16 +279,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 3 uses assert.isTrue, which the decider was not sure of (0.98)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 3 uses file.exists, which the decider was not sure of (0.97)"
-        }
       ]
     },
     {
@@ -301,10 +291,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -320,6 +310,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -347,17 +352,10 @@
           "code": [
             {
               "module": "assert",
-              "name": "equals",
+              "name": "compare",
               "property": [
                 {
-                  "name": "Expected",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "PermissionDenied"
-                },
-                {
-                  "name": "Actual",
+                  "name": "Left",
                   "type": {
                     "name": "item",
                     "template": "plang"
@@ -376,6 +374,21 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "=="
+                },
+                {
+                  "name": "Right",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "PermissionDenied"
                 }
               ]
             }

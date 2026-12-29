@@ -6,13 +6,21 @@
       "index": 0,
       "text": "set %pathString% = \"/example/subdir/file.txt\"",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "/example/subdir/file.txt"
+            },
             {
               "name": "Name",
               "type": {
@@ -29,13 +37,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "/example/subdir/file.txt"
             }
           ],
           "default": [
@@ -54,30 +55,14 @@
       "index": 1,
       "text": "set %readBack% = %pathString%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "variable",
           "name": "set",
           "property": [
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%readBack%",
-              "variable": [
-                {
-                  "text": "%readBack%",
-                  "code": [
-                    {
-                      "variable": "readBack"
-                    }
-                  ]
-                }
-              ]
-            },
             {
               "name": "Value",
               "type": {
@@ -91,6 +76,23 @@
                   "code": [
                     {
                       "variable": "pathString"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%readBack%",
+              "variable": [
+                {
+                  "text": "%readBack%",
+                  "code": [
+                    {
+                      "variable": "readBack"
                     }
                   ]
                 }
@@ -113,22 +115,16 @@
       "index": 2,
       "text": "assert %readBack% equals \"/example/subdir/file.txt\", \"path string round-trip\"",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "/example/subdir/file.txt"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -146,6 +142,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "/example/subdir/file.txt"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -157,9 +168,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/app/type/path/PathRoundTripAfterNormalize.test.goal",
-  "prPath": "/app/type/path/.build/pathroundtripafternormalize.test.pr",
+  "file": "PathRoundTripAfterNormalize.test.goal",
   "hash": "c145c802151c39fc97b969d2f11563eeb35d0e15479bc034dff3fab61a670f88"
 }

@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %data% = \"hello world\"",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "text"
               },
               "value": "hello world"
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "text"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "hash %data%, write to %correctHash%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -154,7 +149,8 @@
       "index": 2,
       "text": "set %wrongHash% = \"0000000000000000000000000000000000000000000000000000000000000000\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -202,7 +198,8 @@
       "index": 3,
       "text": "verify hash of %data% against %wrongHash%, write to %isValid%",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -313,15 +310,16 @@
       "index": 4,
       "text": "assert %isValid% is false, \"verify with wrong hash should return false\"",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -339,6 +337,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -350,9 +363,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/crypto/verifywronghash/VerifyWrongHash.test.goal",
-  "prPath": "/module/crypto/verifywronghash/.build/verifywronghash.test.pr",
+  "file": "VerifyWrongHash.test.goal",
   "hash": "cc3622b92f091f6a3eb67a6142d95f995589c10637ba058e97f9b8ef35836c97"
 }

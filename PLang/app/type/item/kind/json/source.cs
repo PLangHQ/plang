@@ -24,6 +24,21 @@ public class source : global::app.type.item.source
     // the characters as they are: bytes are their UTF-8
     private string Characters => Raw as string ?? System.Text.Encoding.UTF8.GetString((byte[])Raw);
 
+    // A file's characters are filled in as they are, before they are parsed, and json writes each \ as two: the \ right
+    // before a % count as the text they stand for has them, and what the fill leaves of them is written as json writes
+    // it, whether they hold a variable or only a \%. The build's own characters are a step's, where a \ is one, and those
+    // off no file are what a file's were filled in to.
+    private protected override global::app.type.item.text.@this? Text(global::app.actor.context.@this context)
+    {
+        if (IsBuilt || Origin == null || IsVariable || Type.Template == null || !Characters.Contains(@"\\%")) return base.Text(context);
+        var characters = System.Text.RegularExpressions.Regex.Replace(Characters, @"(?<!\\)(?:\\\\)+(?=%)", written =>
+        {
+            var count = written.Length / 2;
+            return new string('\\', count / 2 * 4 + count % 2);
+        });
+        return new(characters, context.App.type.list[typeof(global::app.type.item.text.@this)].Kinded(null, Type.Template), Variable);
+    }
+
     internal override global::app.type.item.@this? Parse(global::app.actor.context.@this ctx)
     {
         if (_opened != null && _opened.TryGetValue(ctx, out var weak) && weak.TryGetTarget(out var opened)) return opened;
@@ -60,6 +75,11 @@ public class source : global::app.type.item.source
     /// <summary>json content rests: written out, it is its characters as they are, so there is nothing to open.</summary>
     public override System.Threading.Tasks.ValueTask<global::app.error.@this?> Open(global::app.actor.context.@this context)
         => default;
+
+    /// <summary>json content is there: no json stands for a place, so there is nothing to parse.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => System.Threading.Tasks.Task.FromResult(context.Ok<global::app.type.item.@bool.@this>(true));
 
     protected internal override System.Threading.Tasks.ValueTask Write(Writer writer)
     {

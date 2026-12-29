@@ -175,8 +175,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         "a clr carrier builds another shape only with the caller's context — ask through its Data.");
 
     public override string ToString() => Value.ToString() ?? "";
-    public override bool Equals(object? obj) =>
-        Value.Equals(obj is Clr other ? other.Value : obj);
+    public override bool Equals(object? obj) => obj is Clr other && Value.Equals(other.Value);
     public override int GetHashCode() => Value.GetHashCode();
 
     /// <summary>The carrier writes its host: the host's tagged members are what item's general write shows.</summary>

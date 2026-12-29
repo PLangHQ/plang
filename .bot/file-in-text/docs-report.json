@@ -1,0 +1,81 @@
+{
+  "reviewer": "docs",
+  "branch": "file-in-text",
+  "timestamp": "2026-12-29T20:37:40+00:00",
+  "reviewed_version": "v1",
+  "summary": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions.",
+  "stats": {
+    "gaps_found": 8,
+    "gaps_filled": 8,
+    "docs_updated": 8,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "doc/variables.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "doc/conditions.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 3,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "docs/modules/variable.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 4,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "docs/modules/assert.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 5,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/data-internals.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 6,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/defining-plang-types.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 7,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/wire-serialization.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    },
+    {
+      "id": 8,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "CLAUDE.md",
+      "description": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions."
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [
+    {
+      "from_bot": "architect",
+      "target": "/CLAUDE.md",
+      "decision": "applied",
+      "reason": "Counted on this branch; holds for any teaching."
+    }
+  ],
+  "character_proposals": []
+}

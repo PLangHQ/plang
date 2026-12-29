@@ -1,0 +1,18 @@
+/ for "" and for no value, an assert holds where an if says yes, and stops where it says no
+IsEmptyAnswersAsAnIfDoes
+- set %text% = ""
+- set %nothing% = null
+- assert %text% is empty
+- assert %nothing% is empty
+- call Text, on error set %textKey% = %!error.Key%
+- assert %textKey% equals "AssertionFailed"
+- call Nothing, on error set %nothingKey% = %!error.Key%
+- assert %nothingKey% equals "AssertionFailed"
+- set %zero% = 0
+- assert %zero% is not empty
+
+Text
+- assert %text% is not empty
+
+Nothing
+- assert %nothing% is not empty

@@ -89,19 +89,21 @@
                 "name": "on",
                 "template": "plang"
               },
-              "value": "%!app.event.list.on.start%",
+              "value": "%!app.goal[\"Process\"].on.start%",
               "variable": [
                 {
-                  "text": "%!app.event.list.on.start%",
+                  "text": "%!app.goal[\"Process\"].on.start%",
                   "code": [
                     {
                       "variable": "!app"
                     },
                     {
-                      "property": "event"
+                      "property": "goal"
                     },
                     {
-                      "property": "list"
+                      "index": {
+                        "text": "Process"
+                      }
                     },
                     {
                       "property": "on"
@@ -172,19 +174,21 @@
                 "name": "on",
                 "template": "plang"
               },
-              "value": "%!app.event.list.on.start%",
+              "value": "%!app.goal[\"Process\"].on.start%",
               "variable": [
                 {
-                  "text": "%!app.event.list.on.start%",
+                  "text": "%!app.goal[\"Process\"].on.start%",
                   "code": [
                     {
                       "variable": "!app"
                     },
                     {
-                      "property": "event"
+                      "property": "goal"
                     },
                     {
-                      "property": "list"
+                      "index": {
+                        "text": "Process"
+                      }
                     },
                     {
                       "property": "on"
@@ -376,7 +380,7 @@
                 "name": "choice",
                 "kind": "precision"
               },
-              "value": "Error"
+              "value": "Decimal"
             }
           ]
         },
@@ -430,12 +434,6 @@
             }
           ]
         }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 4 uses math.subtract, which the decider was not sure of (0.88)"
-        }
       ]
     },
     {
@@ -448,17 +446,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 2
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -474,6 +465,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 2
             },
             {
               "name": "Message",
@@ -496,17 +502,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "after"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -528,6 +527,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "after"
             },
             {
               "name": "Message",

@@ -1,0 +1,297 @@
+{
+  "name": "Start",
+  "comment": "option-read: this goal is the plan's index: each comment a behaviour, the step under it runs its test. The plan is\n.bot/option-read/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call /plan/option-read/module/goal/call/AVariableALaterGoalSetsBuilds",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "comment": "a step naming a variable a later goal sets builds",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/goal/call/AVariableALaterGoalSetsBuilds"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call /plan/option-read/module/timer/start/ANameThatIsntThereStops",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "comment": "an option that isn't there stops the step",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/timer/start/ANameThatIsntThereStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "call /plan/option-read/module/timer/start/AnEmptyNameIsDefault",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "comment": "one that is there and holds nothing is as none named",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/timer/start/AnEmptyNameIsDefault"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "call /plan/option-read/module/timer/start/ANameThatIsThereIsUsed",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "comment": "one that is there is used",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/timer/start/ANameThatIsThereIsUsed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call /plan/option-read/module/list/split/AnEmptySeparatorIsTheComma",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "comment": "an empty one is the option's default",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/list/split/AnEmptySeparatorIsTheComma"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "call /plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "comment": "asking whether it is there, or giving it a default, stops nothing",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "call /plan/option-read/module/on/error/AStatusThatCantBeReadKeepsTheError",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "comment": "an `on error` that can't be read leaves the step's own error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/on/error/AStatusThatCantBeReadKeepsTheError"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "call /plan/option-read/module/on/error/AnEmptyStatusTakesNoError",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "comment": "an `on error` whose status is empty takes no error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/on/error/AnEmptyStatusTakesNoError"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "call /plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "comment": "a timeout that can't be read is taken by the step's own `on error`",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "call /plan/option-read/module/goal/call/AParallelThatCantBeReadStops",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "comment": "a call whose `in parallel` can't be read stops the step",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/goal/call/AParallelThatCantBeReadStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "call /plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops",
+      "line": {
+        "number": 25,
+        "indent": 0
+      },
+      "comment": "a loop whose `in parallel` can't be read stops before its first item",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "call /plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError",
+      "line": {
+        "number": 27,
+        "indent": 0
+      },
+      "comment": "an `on error` whose `ignore` can't be read leaves the step's own error",
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "/plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "2242a71ffee04b1e8aebd2b4736e42d51e5be9998b5dc278eb66928aab01d3b5"
+}

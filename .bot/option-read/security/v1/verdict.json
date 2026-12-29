@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "2978ec510",
+  "summary": "No critical or high. F1 (Environment written as null on a clean start) is fixed and channel.set reading its own options is reviewed. F2 and F3 stand by decision 55."
+}

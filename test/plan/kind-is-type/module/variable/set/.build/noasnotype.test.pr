@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %n% = 5",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -52,24 +53,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"number\", Actual=%n!type.name%, Message=\"bare literal: form gives number\")",
+      "text": "assert.compare(Left=%n!type.name%, Operator=\"==\", Right=\"number\", Message=\"bare literal: form gives number\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "number"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -93,6 +88,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "number"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -107,7 +117,8 @@
       "index": 2,
       "text": "set %s% = \"hi\" as text",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -160,24 +171,18 @@
     },
     {
       "index": 3,
-      "text": "assert.equals(Expected=\"text\", Actual=%s!type.name%, Message=\"as text stays text\")",
+      "text": "assert.compare(Left=%s!type.name%, Operator=\"==\", Right=\"text\", Message=\"as text stays text\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "text"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -201,6 +206,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "text"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -212,8 +232,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "NoAsNoType.test.goal",
-  "hash": "fa33677e8a47029035875ff08a99d02dddbf0cafc12adb8f4332cc198851c377"
+  "hash": "4b021e4b8b696d9c4fb2b502a82a20440a1bf976852f43d8826ad241d9807138"
 }

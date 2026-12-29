@@ -1,0 +1,254 @@
+{
+  "branch": "file-in-text",
+  "sessions": [
+    {
+      "id": "4455c9b1-7964-4709-947d-c322edd3e3fb",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T19:30:00Z",
+      "timestamp_end": "2026-12-29T21:00:00Z",
+      "intent": "Write file-in-text's tests: the plang tests (20 in the end) and the C# rows (twelve). Later rounds added rows 11 and 12, moved rows 7-10 to variable.exists and variable.defined, and reworded two goals after the build.",
+      "before": {
+        "assumptions": "Part 3's C# tests might not compile before Exists is there.",
+        "risk": "low"
+      },
+      "plan": ".bot/file-in-text/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Types/App/FileInTextTests",
+            "PLang.Tests/Modules/App/Modules/file/FileInTextTests.cs",
+            "PLang.Tests/Modules/App/Modules/schema/SchemaExistsTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "Part 3 asks through the operator and formal, so nothing is held back."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Runtime/App/CompareRedesign/Stage3_PathDemolitionTests.cs",
+            "test/module/file/list/Cut3.test.goal"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "A folder's claim turned around: its path, never names or contents."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Types/App/EqualEmptyTests/EveryTypeTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "Its types and values are internal, so one list serves both."
+        },
+        {
+          "paths": [
+            "test/plan/file-in-text"
+          ],
+          "type": "create",
+          "category": "test",
+          "context": "14 plang tests and start.goal; unbuilt."
+        }
+      ],
+      "after": {
+        "status": "tests pushed",
+        "health": "C# red for their reasons; plang tests not built or run"
+      }
+    },
+    {
+      "id": "b1f3a6c2-5d0e-4a7b-9c41-2e8f7d93a015",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T20:00:00Z",
+      "timestamp_end": "2026-12-29T20:35:00Z",
+      "intent": "The one review of file-in-text's C#.",
+      "before": {
+        "assumptions": "The teaching comes later and belongs to this review.",
+        "risk": "low"
+      },
+      "plan": ".bot/file-in-text/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data/this.cs",
+            "PLang/app/type/item/text/this.cs",
+            "PLang/app/type/item/directory/this.cs",
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/source.cs",
+            "PLang/app/module/condition/code/Default.cs",
+            "PLang/app/module/assert/code/Default.cs",
+            "PLang/app/module/variable/exists.cs",
+            "PLang/app/module/variable/defined.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Read whole, probed and mutated; probes and mutations reverted."
+        },
+        {
+          "paths": [
+            ".bot/file-in-text/codeanalyzer/v1/report.md",
+            ".bot/file-in-text/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "context": "PASS; finding 1 recommended for this branch."
+        },
+        {
+          "paths": ["os/system/modules", "os/system/builder/llm", "PLang/app/data/this.cs"],
+          "type": "review",
+          "category": "config",
+          "context": "The teaching and the coder's two fixes: PASS, four teaching findings."
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "nothing blocks",
+        "notes": "Teaching under os/ not yet reviewed."
+      }
+    },
+    {
+      "id": "a54d89e3-ba2e-4c0c-84ee-681599000736",
+      "bot": "docs",
+      "timestamp_start": "2026-12-29T20:37:40+00:00",
+      "timestamp_end": "2026-12-29T20:37:40+00:00",
+      "intent": "Docs for file-in-text: a file in a text is its content, a folder is its path, and `exists` and `is set` are two questions.",
+      "plan": ".bot/file-in-text/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "doc/variables.md",
+            "doc/conditions.md",
+            "docs/modules/variable.md",
+            "docs/modules/assert.md",
+            "Documentation/v0.2/data-internals.md",
+            "Documentation/v0.2/defining-plang-types.md",
+            "Documentation/v0.2/wire-serialization.md",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass"
+      }
+    },
+    {
+      "id": "7c720c6e-dc2f-4413-8442-b069497939a7",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T19:00:00Z",
+      "timestamp_end": "2026-12-29T20:45:00Z",
+      "intent": "Teach variable.exists and variable.defined apart, counted before it goes in, then build the plan's tests.",
+      "before": {
+        "assumptions": "The llm may not tell the two questions apart.",
+        "risk": "medium"
+      },
+      "plan": ".bot/file-in-text/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/file-in-text/builder/counts.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Three rounds of wording counted; the last fix is one variable name in both actions' examples."
+        },
+        {
+          "paths": [
+            "os/system/modules",
+            "os/system/builder/llm",
+            "PLang.Tests/Wire/App/Decider"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "Teaching and re-pinned decider fixtures."
+        },
+        {
+          "paths": [
+            "test/plan/file-in-text",
+            "test/module/file/list",
+            "Tools/Build/record.md"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "19 of 20 tests built; one refused, one red at run."
+        }
+      ],
+      "after": {
+        "status": "waiting on the architect and coder for the two reds",
+        "health": "19 pass, 2 fail"
+      }
+    },
+    {
+      "id": "fa47da2a-1e7c-454a-9772-2c2a8e8c7852",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T19:30:00Z",
+      "timestamp_end": "2026-12-29T20:55:00Z",
+      "intent": "Build file-in-text: a file in a text is its content, a folder is its path, exists asks the value, and if and assert ask one evaluator.",
+      "before": {
+        "assumptions": "The plan's table says what happens today; a trace checked it first and corrected four rows.",
+        "risk": "medium: Exists is a new member on the locked core, approved by Ingi through the architect"
+      },
+      "plan": ".bot/file-in-text/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/item/text/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 1: each value is opened before it is written into a text."
+        },
+        {
+          "paths": ["PLang/app/type/item/directory/this.cs", "PLang/app/type/item/path/this.cs", "PLang/app/data/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 2: a folder writes its path, reads back from it, and is taken where a path is. A catch added to Data.IsEmpty was taken out again after the review."
+        },
+        {
+          "paths": ["PLang/app/module/condition", "PLang/app/module/assert/code/Default.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One Evaluate in place of three, asked by if, elseif, compare and assert.compare."
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/this.cs",
+            "PLang/app/type/item/content/this.cs",
+            "PLang/app/type/item/image/this.cs",
+            "PLang/app/type/item/source.cs",
+            "PLang/app/type/item/kind/json/source.cs",
+            "PLang/app/type/item/path/this.Operations.cs",
+            "PLang/app/module/variable/exists.cs",
+            "PLang/app/module/variable/defined.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 3: Exists on item with its overrides; variable.defined answers what variable.exists did."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/file/FolderIsItsPathTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/ImageExistsTests.cs",
+            "PLang.Tests/Modules/App/Modules/file/UnreadExistsTests.cs",
+            "PLang.Tests/Modules/App/Modules/condition/OneEvaluatorTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Edges the plan's tests don't hold; the surface re-pinned for decisions 2, 3, 6 and 12."
+        }
+      ],
+      "after": {
+        "status": "done, ready to merge",
+        "health": "gate on c348db40e: C# 12,054 with 1 known red, plang 561 of 562 and 1 skipped, live llm 13 of 13",
+        "notes": "What was left as it was is listed in coder/summary.md."
+      }
+    }
+  ]
+}

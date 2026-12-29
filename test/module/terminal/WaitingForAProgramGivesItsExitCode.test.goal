@@ -1,0 +1,4 @@
+WaitingForAProgramGivesItsExitCode
+- run terminal './three.sh', keep running, write to %program%
+- wait for %program%, write to %exitCode%
+- assert %exitCode% equals 3

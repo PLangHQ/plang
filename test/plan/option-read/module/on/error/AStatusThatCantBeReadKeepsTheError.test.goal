@@ -1,0 +1,13 @@
+/ The status the clause names is no status: the step's own error stands, and why the clause couldn't be read is in its list.
+Start
+- set %status% = "banana"
+- call Fail, on error call Caught
+- assert %key% equals "Boom"
+- assert %why% contains "a status is a code"
+
+Fail
+- throw error "it broke" key="Boom", on error status=%status%, ignore
+
+Caught
+- set %key% = %!error.key%
+- set %why% = %!error.list[0].message%

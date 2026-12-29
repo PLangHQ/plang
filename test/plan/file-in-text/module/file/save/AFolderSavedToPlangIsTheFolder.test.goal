@@ -1,0 +1,11 @@
+/ a folder saved to a .plang file and read back is the folder: what it holds can be listed
+AFolderSavedToPlangIsTheFolder
+- save 'kept-folder/a.txt' with content 'x'
+- read folder 'kept-folder', write to %dir%
+- save 'kept-folder.plang' with content %dir%
+- read 'kept-folder.plang', write to %back%
+- list files in %back%, write to %files%
+- assert %files.count% equals 1
+- assert %files% contains "kept-folder/a.txt"
+- delete file 'kept-folder/a.txt'
+- delete file 'kept-folder.plang'

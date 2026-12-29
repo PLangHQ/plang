@@ -60,18 +60,6 @@ public class Stage6_ConsumersTests
         await Assert.That(incomparable.Error!.Message).Contains("cannot order 'dict'");
     }
 
-    [Test]
-    public async Task Assert_Equals_AwaitsCompareAndAppliesBoundary()
-    {
-        // assert/code/Default.cs Equals/NotEquals/GreaterThan/LessThan/Contains/NotContains await Compare and map per the table
-        // the comparing asserts are async (they await data.Compare) — the interface pins it
-        var m = typeof(global::app.module.assert.code.IAssert).GetMethod("Equals");
-        await Assert.That(m).IsNotNull();
-        await Assert.That(typeof(Task).IsAssignableFrom(m!.ReturnType)).IsTrue();
-        var gt = typeof(global::app.module.assert.code.IAssert).GetMethod("GreaterThan");
-        await Assert.That(typeof(Task).IsAssignableFrom(gt!.ReturnType)).IsTrue();
-    }
-
     // ---------- sort ----------
 
     // The source file of a class: its namespace is its folder under PLang/; an @this class is this.cs, any

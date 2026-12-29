@@ -185,10 +185,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isTrue",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -204,6 +204,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             },
             {
               "name": "Message",
@@ -231,17 +246,10 @@
           "code": [
             {
               "module": "assert",
-              "name": "equals",
+              "name": "compare",
               "property": [
                 {
-                  "name": "Expected",
-                  "type": {
-                    "name": "text"
-                  },
-                  "value": "PermissionDenied"
-                },
-                {
-                  "name": "Actual",
+                  "name": "Left",
                   "type": {
                     "name": "item",
                     "template": "plang"
@@ -260,6 +268,21 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "=="
+                },
+                {
+                  "name": "Right",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "PermissionDenied"
                 }
               ]
             }

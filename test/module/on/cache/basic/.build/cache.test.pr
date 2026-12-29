@@ -6,7 +6,8 @@
       "index": 0,
       "text": "save \"first-value\" to file 'testdata.txt'",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -35,7 +36,8 @@
       "index": 1,
       "text": "call ReadCached",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -57,15 +59,16 @@
       "index": 2,
       "text": "assert %fileData% is not null, \"cached read should return value\"",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -83,6 +86,14 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -97,7 +108,8 @@
       "index": 3,
       "text": "save \"second-value\" to file 'testdata.txt'",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -126,7 +138,8 @@
       "index": 4,
       "text": "call ReadCached",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
@@ -148,22 +161,16 @@
       "index": 5,
       "text": "assert %fileData% equals \"first-value\", \"second call should return cached first-value\"",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "first-value"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -181,6 +188,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "first-value"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -195,7 +217,8 @@
       "index": 6,
       "text": "delete file 'testdata.txt'",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "comment": "Cleanup",
       "code": [
@@ -224,9 +247,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/cache/basic/Cache.test.goal",
-  "prPath": "/module/on/cache/basic/.build/cache.test.pr",
+  "file": "Cache.test.goal",
   "hash": "1f51e9f990bc7f3f4f5bc3f208b3b43234f16d74e89044fb7c7927a5ad164e73"
 }

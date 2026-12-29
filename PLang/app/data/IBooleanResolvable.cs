@@ -7,8 +7,7 @@ namespace app.data;
 /// hence the condition-evaluation pipeline is async end to end.
 ///
 /// <para>
-/// <c>Data.ToBooleanAsync()</c> — the one truthiness door, and emptiness is its negation — reads what the Data
-/// holds and asks it here.
+/// <c>Data.ToBooleanAsync()</c>, the one truthiness door, reads what the Data holds and asks it here.
 /// </para>
 ///
 /// Kept here next to <c>Data</c> (the asker) rather than on the value's own type so <c>Data</c> depends on

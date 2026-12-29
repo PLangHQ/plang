@@ -1,0 +1,6 @@
+{
+  "status": "question",
+  "hash": "6b3f834f7b486f257e01e4a5b4c72c159c96958f",
+  "summary": "Part 1 is not started: decision 10's override of Value() on data.option<T> doesn't compile (CS0506), since data<T> hides the virtual Value() with a non-virtual one (PLang/app/data/this.cs:798). Making a failed option throw at every read needs a change in data beyond what is approved. No production code or test is written. Evidence and choices: .bot/option-read/coder/v1/plan.md.",
+  "question": "May a failed data.Value() call Fail(Error!) again before it answers its empty value (one line, PLang/app/data/this.cs:374)? A plain data behaves as today, an option throws at every read, and the surface gets nothing beyond data.option<T> and virtual on data.Fail. The option is then two overrides, Fail and Given(). The other way, virtual on data<T>.Value(), is a surface change and still leaves Clr(\"default\") silent, which is how timer.start reads its name. And if yes: the same line in Held() (:695), which answers what a failed data holds without going through Value()?"
+}

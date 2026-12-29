@@ -4,7 +4,7 @@ Start
 - goal.call(Name="Slow", Parallel=true); variable.set(Name=%task%, Value=%!data%)
 - task.cancel(Task=%task%)
 - task.wait(Task=%task%); on.error(Key="Cancelled", Recovery=[goal.call(Name="Caught")])
-- assert.equals(Expected="Cancelled", Actual=%caught%, Message="the cancelled task never went on")
+- assert.compare(Left=%caught%, Operator="==", Right="Cancelled", Message="the cancelled task never went on")
 
 Slow
 - timer.sleep(Duration="2s")

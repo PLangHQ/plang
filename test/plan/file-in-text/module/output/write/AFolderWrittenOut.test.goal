@@ -1,0 +1,15 @@
+/ write out %dir% shows the folder's path, also after a step has looked inside it
+AFolderWrittenOut
+- set channel "seen" call Keep
+- save 'written-folder/inside.txt' with content 'x'
+- read folder 'written-folder', write to %dir%
+- assert %dir% contains "inside.txt"
+- write %dir% to "seen" channel
+- set %shown% = "shown: %seen%"
+- assert %shown% starts with "shown: /"
+- assert %shown% ends with "/written-folder"
+- assert %shown% not contains "inside.txt"
+- delete file 'written-folder/inside.txt'
+
+Keep
+- set %seen% = %!data%

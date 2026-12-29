@@ -1,129 +1,69 @@
 # Assert Module
 
-Test assertions for validating values in PLang tests. Each assertion returns an error if the check fails, stopping the test.
+`assert` demands that something holds in a PLang test. When it doesn't hold, the step fails and shows both sides, which stops the current goal.
 
 ## Actions
 
-### equals
+### compare
 
-Assert two values are equal.
+The module has one action, `assert.compare`. It asks what an `if` with the same words asks, with the same operators.
 
 ```plang
-- assert %result% equals 42
-- assert %name% equals 'John', 'Name should be John'
+- assert %total% equals 40
+- assert %retries% is at most 3, "gave up in time"
+- assert %tags% contains "urgent"
+- assert %title% is not empty
+- assert %price% is a number
+- assert %paid%
 ```
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| Expected | object | yes | Expected value |
-| Actual | object | yes | Actual value |
-| Message | string | no | Custom error message |
+| Left | item | yes | The value tested |
+| Operator | operator | no | The comparison. Left out, what must hold is Left's own truth, as in `if %paid%` |
+| Right | item | no | What Left is compared to. Left out for `is empty` / `is not empty` |
+| Message | text | no | Custom error message |
 
-Handles numeric type coercion — `42` (int) equals `42` (long).
+| The step says | Operator |
+|---|---|
+| `equals`, `is 5`, `is true` / `does not equal`, `is not 5` | `==` / `!=` |
+| `is less than`, `is more than`, `is at least`, `is at most` | `<`, `>`, `>=`, `<=` |
+| `contains` / `does not contain` | `contains` / `notcontains` |
+| `starts with`, `ends with` and their negations | `startswith`, `endswith`, `notstartswith`, `notendswith` |
+| `is in [..]` / `is not in [..]` | `in` / `notin` |
+| `is empty`, `is null` / `is not empty`, `is not null` | `isempty` / `isnotempty` |
+| `is a number` / `is not a dict` | `is` / `isnot`, with the type's name |
 
-### notEquals
+`assert %x%` asks whether `%x%` is true by its own truth (`0`, `false`, `""`, an empty list and a path that names nothing are not), while `assert %x% is true` compares it with `true`.
 
-Assert two values are not equal.
+## Empty
 
-```plang
-- assert %status% not equals 'error'
-```
+`is empty` holds for a variable or field with nothing in it, an empty text, list or dict, a table with no rows, a folder with nothing in it and a file of 0 bytes. `0` and `false` are not empty. `is null` is the same question as `is empty`.
 
-### contains
-
-Assert a container includes a value.
-
-```plang
-- assert %text% contains 'hello'
-- assert %items% contains 'apple'
-```
-
-Works with strings (substring match), lists, and dictionaries.
-
-### notContains
-
-Assert a container does not include a value.
+A variable that was never set is not a pass: the step stops with `VariableNotFound`. To assert that a variable is or isn't set, or that the thing is there, use the [two questions](../../doc/variables.md#a-variable-that-was-never-set) an `if` uses:
 
 ```plang
-- assert %text% does not contain 'hello'
-- assert %items% does not contain 42
-```
-
-Same container types as `contains`. Symmetric in argument order — either side may be the container — so authoring stays natural even when the builder flips `Value` and `Container`.
-
-### greaterThan
-
-Assert A is greater than B.
-
-```plang
-- assert %score% greater than 80
-```
-
-### lessThan
-
-Assert A is less than B.
-
-```plang
-- assert %errors% less than 5
-```
-
-### isTrue
-
-Assert a value is truthy.
-
-```plang
-- assert %isActive% is true
-- assert %isActive% is true, 'User should be active'
-```
-
-### isFalse
-
-Assert a value is falsy.
-
-```plang
-- assert %isDeleted% is false
-```
-
-### isNull
-
-Assert that a variable holds nothing.
-
-```plang
-- assert %result% is null
-```
-
-An empty text `""` is something, so it fails this. A variable that was never set is not a pass either: the step stops with `VariableNotFound`. To assert that a variable is not there:
-
-```plang
-- check if variable %result% exists, write to %there%
-- assert %there% is false
-```
-
-### isNotNull
-
-Assert a value is not null.
-
-```plang
-- assert %data% is not null, 'Data should be loaded'
+- assert %result% is set
+- assert %cache% is not set
+- assert %report% exists
+- assert file 'summary.pdf' exists
 ```
 
 ## Error Behavior
 
-When an assertion fails, it returns an `AssertionError` with the expected vs. actual values. If you provide a custom message, it's included in the error.
+A failed assertion returns an `AssertionError` with what was expected and what was there, for example `Expected: >= 0, Actual: -1`. A custom message comes before it. A secret shows as `****`.
 
-Failed assertions stop the current goal execution — they don't just log a warning.
+`assert` with only values written in the step (`assert 1 equals 1`) answers the same in every run, so the build refuses it (`AssertUnvarying`).
 
 ### A value that can't be read
 
 `assert` and `if` never judge a value they couldn't read. If reading one side fails, that error is the step's answer: there is no verdict, and `if` runs neither branch.
 
-A variable that was never set, or a field the value does not have, stops the step with `VariableNotFound` before anything is judged: `assert %user.phone% is null` stops when `%user%` has no `phone`. A field that is there with nothing in it passes `is null`; it contains nothing, starts with nothing and is in no text.
+A variable that was never set, or a field the value does not have, stops the step with `VariableNotFound` before anything is judged: `assert %user.phone% is empty` stops when `%user%` has no `phone`. A field that is there with nothing in it passes `is empty`; it contains nothing, starts with nothing and is in no text.
 
-## Examples
-
-### Test File
+## Example
 
 ```plang
 Start
@@ -136,14 +76,4 @@ Start
 - remove 'banana' from %items%
 - count items in %items%, write to %total%
 - assert %total% equals 2, "should have 2 items after removal"
-```
-
-### Test with Error Handling
-
-```plang
-Start
-- set %value% = 42
-- assert %value% equals 42
-- assert %value% greater than 0
-- assert %value% is not null
 ```

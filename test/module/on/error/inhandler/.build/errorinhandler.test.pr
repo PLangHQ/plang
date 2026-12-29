@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %outerHandled% = false",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -36,13 +37,6 @@
                 "name": "bool"
               },
               "value": false
-            },
-            {
-              "name": "Type",
-              "type": {
-                "name": "type"
-              },
-              "value": "bool"
             }
           ],
           "default": [
@@ -61,7 +55,8 @@
       "index": 1,
       "text": "call ThrowWithBadHandler, on error call OuterHandler",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -81,14 +76,6 @@
           "module": "on",
           "name": "error",
           "property": [
-            {
-              "name": "Order",
-              "type": {
-                "name": "choice",
-                "kind": "errororder"
-              },
-              "value": "GoalFirst"
-            },
             {
               "name": "Recovery",
               "type": {
@@ -128,22 +115,16 @@
       "index": 2,
       "text": "assert %outerHandled% equals true",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -159,15 +140,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/error/inhandler/ErrorInHandler.test.goal",
-  "prPath": "/module/on/error/inhandler/.build/errorinhandler.test.pr",
+  "file": "ErrorInHandler.test.goal",
   "hash": "e935e341b2cb160f1b7ae46af38143a4e14e1e10b67fb56fc6860a937e7cfc7a"
 }

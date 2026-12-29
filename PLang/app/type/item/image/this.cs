@@ -240,6 +240,31 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private (bool ok, string? actualKind)? CheckStrictKind(byte[]? bytes)
         => _requiredKind == null || bytes is not { Length: > 0 } ? null : ValidateKind(bytes, _requiredKind);
 
+    // Its bytes, read first if they aren't; what can't be read says why, as a thrown program error.
+    private async System.Threading.Tasks.ValueTask<byte[]> Read(global::app.actor.context.@this context)
+    {
+        if (await Open(context) is { } unread) throw new global::app.error.AppException(unread);
+        return Bytes;
+    }
+
+    /// <summary>An image with no bytes is empty, read first if it isn't; one that can't be read says why, as a thrown
+    /// program error.</summary>
+    public override async System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context)
+        => (await Read(context)).Length == 0;
+
+    /// <summary>Two images are equal when their bytes are, each read first if it isn't; one that can't be read says why,
+    /// as a thrown program error. They have no order. To .NET, which can't wait for a read, an image is the object it
+    /// is.</summary>
+    protected override async System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(
+        global::app.type.item.@this other, global::app.actor.context.@this context)
+    {
+        if (other is not @this image) return await base.Order(other, context);
+        var bytes = await Read(context);
+        var against = await image.Read(context);
+        return bytes.AsSpan().SequenceEqual(against)
+            ? global::app.data.Comparison.Equal : global::app.data.Comparison.NotEqual;
+    }
+
     public override async System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
     {
         // Truthiness without forcing a full load: in-memory bytes are truthy
@@ -253,6 +278,11 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         }
         return false;
     }
+
+    /// <summary>An image not read yet is there when its path is; one whose bytes are held is there.</summary>
+    public override System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => _bytes == null && Path != null ? Path.Exists(context) : base.Exists(context);
 
     /// <summary>
     /// Sniffs the magic bytes of <paramref name="value"/> (a <c>byte[]</c>) for the image kind they name, and

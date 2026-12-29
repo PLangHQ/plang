@@ -169,7 +169,7 @@
     },
     {
       "index": 3,
-      "text": "assert.notEquals(Expected=\"nothing stopped\", Actual=%caught%, Message=\"the step should stop\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"!=\", Right=\"nothing stopped\", Message=\"the step should stop\")",
       "line": {
         "number": 6,
         "indent": 0
@@ -177,17 +177,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "notEquals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "nothing stopped"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -203,6 +196,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "!="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "nothing stopped"
             },
             {
               "name": "Message",
@@ -217,7 +225,7 @@
     },
     {
       "index": 4,
-      "text": "assert.notContains(Value=\"ab123cd\", Container=%caught%, Message=\"the error holds no secret\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"notcontains\", Right=\"ab123cd\", Message=\"the error holds no secret\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -225,17 +233,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "notContains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "ab123cd"
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -251,6 +252,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "notcontains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "ab123cd"
             },
             {
               "name": "Message",
@@ -445,5 +461,5 @@
   ],
   "visibility": "Public",
   "file": "ContainsStops.test.goal",
-  "hash": "b68f9565112a4f0dad0496021aa078e853b07df2b7fa11b1e07edaf7edd81fa2"
+  "hash": "48c409de3108b2c28873b001a908257dcfceec9f5ff84179783e7ff74375828f"
 }

@@ -780,7 +780,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
         => new(other switch
         {
             @this type => Equals(type),
-            item.text.@this text => text.AreEqual(Face) || Schema?.Name == null && text.AreEqual(Name),
+            item.text.@this text => text.Equals(Face) || Schema?.Name == null && text.Equals(Name),
             _ => (bool?)null,
         } switch
         {

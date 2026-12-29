@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %n% = \"1.5\" as decimal",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -59,24 +60,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"number\", Actual=%n!type.name%, Message=\"type.name is number\")",
+      "text": "assert.compare(Left=%n!type.name%, Operator=\"==\", Right=\"number\", Message=\"type.name is number\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "number"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -100,6 +95,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "number"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -112,24 +122,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"decimal\", Actual=%n!type.kind.name%, Message=\"type.kind.name is decimal\")",
+      "text": "assert.compare(Left=%n!type.kind.name%, Operator=\"==\", Right=\"decimal\", Message=\"type.kind.name is decimal\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "decimal"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -156,6 +160,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "decimal"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -167,8 +186,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsDecimalKeepsDecimal.test.goal",
-  "hash": "455114c001d2003491e218a31b7ce717f29cdc056d8ba7b2f79d22915c059e64"
+  "hash": "fff105885b44101f84e91586d98758843a0e044c6d4104817de729abd30228f7"
 }

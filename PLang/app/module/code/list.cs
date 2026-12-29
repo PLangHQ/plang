@@ -11,7 +11,9 @@ public partial class list : IContext
     public partial data.@this<global::app.type.item.choice.@this<kind.@this>>? Type { get; init; }
 
     // Providers are plumbing — PLang sees their names (list<text>), not the CLR instances.
-    public Task<data.@this> Start() => Type == null
-        ? Task.FromResult(Data(Context.App.Code.List().Select(p => p.Name).ToList()))
-        : Type.Use(kind => Task.FromResult(Data(Context.App.Code.List(kind.Value.Interface).Select(p => p.Name).ToList())));
+    public async Task<data.@this> Start()
+    {
+        if (Type is not { IsInitialized: true }) return Data(Context.App.Code.List().Select(p => p.Name).ToList());
+        return await Type.Use(kind => Task.FromResult(Data(Context.App.Code.List(kind.Value.Interface).Select(p => p.Name).ToList())));
+    }
 }

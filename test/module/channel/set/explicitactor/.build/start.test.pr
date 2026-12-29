@@ -47,14 +47,6 @@
                 "kind": "actor"
               },
               "value": "system"
-            },
-            {
-              "name": "Direction",
-              "type": {
-                "name": "choice",
-                "kind": "direction"
-              },
-              "value": "Output"
             }
           ]
         }
@@ -168,11 +160,7 @@
       "warning": [
         {
           "key": "Unsure",
-          "message": "step 2 uses variable.exists, which the decider was not sure of (0.91)"
-        },
-        {
-          "key": "Unsure",
-          "message": "step 2 uses variable.set, which the decider was not sure of (0.82)"
+          "message": "step 2 uses variable.set, which the decider was not sure of (0.84)"
         }
       ]
     },
@@ -186,10 +174,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "isFalse",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -205,6 +193,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
             }
           ]
         }

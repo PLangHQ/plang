@@ -1,0 +1,20 @@
+/ a variable that was never set stops the step: it is not empty, not null and not equal to anything
+ANameNeverSet
+- set %empty% = "not stopped"
+- call AskEmpty, on error set %empty% = %!error.Key%
+- assert %empty% equals "VariableNotFound"
+- set %null% = "not stopped"
+- call AskNull, on error set %null% = %!error.Key%
+- assert %null% equals "VariableNotFound"
+- set %equal% = "not stopped"
+- call AskEqual, on error set %equal% = %!error.Key%
+- assert %equal% equals "VariableNotFound"
+
+AskEmpty
+- if %nme% is empty, set %ran% = true
+
+AskNull
+- if %nme% is null, set %ran% = true
+
+AskEqual
+- if %nme% equals "a", set %ran% = true

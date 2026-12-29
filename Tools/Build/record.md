@@ -766,3 +766,717 @@ of one goal are 5 rows.
 | 2026-12-28 | read-signature | b221ad15d | AChangedFile_NamesNobody back to 'is null', .goal and .pr taken from d11e64591 (not rebuilt); 3 of 3 pass | 0 | 0 | 0 | 0 | nothing built |
 | 2026-12-28 | own-names | 94fccfb98 | test/plan/own-names (4 goals and start), built before the code | 31 | 0 | 0 | 0 | as worded, first answers |
 | 2026-12-28 | own-names | ca4e93198 | APlangNameIsNotWritten rebuilt: the path goes into a text before contains; 4 of 4 pass | 12 | 0 | 0 | 0 | as worded, first answer |
+| 2026-12-29 | equal-and-empty | 7b16160a3 | 5 one-step probe goals with a \% or \\% (S2–S5 x10, S1 x1), a measurement before the code | 41 | 2 | 2 | 0 | first answers: 38 of 40 wrote the backslashes as the step has them; 2 of 40 doubled them (the single-quoted step), refused by the check, the retry copied them. Only S4 (C:\\%name%) builds today: the other 31 builds fail in C# on JsonException, since \% is no json escape (S1 before the writer is asked) |
+| 2026-12-29 | equal-and-empty | 7b16160a3 | probe Replay (sends S1's writer prompt as it would be sent; its 10 answers are not builds) | 5 | 0 | 0 | 0 | as worded, first answer |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/variable/set/APercentIsWritten | 4 | 0 | 0 | 0 | as worded, first answers; a \% text with no variable is kept as the plain %, as the plan says |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/variable/set/APercentBesideAVariable | 5 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/output/write/HundredPercentSure | 9 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable | 4 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/variable/set/AValuesOwnPercent | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut | 12 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | test/plan/equal-and-empty/start | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f30917860 | the same 5 one-step probe goals with a \% or \\% x10, the count again on the coder's code | 50 | 0 | 0 | 0 | 50 of 50 first answers wrote the backslashes as the step has them (none doubled, so the check was not put to work); all 50 save with no retry. .pr: a \% text with no variable is kept as the plain %, one with a variable as written, marked plang |
+| 2026-12-29 | equal-and-empty | d8824a28e | 5 one-step probe goals (is null, is not null, is empty, has nothing in it, er tómt) x10, today's teaching | 50 | 0 | 0 | 0 | first answers, as today's table says: is null → == null and is not null → != null (10 of 10 each); the other three → isempty (30 of 30). The plan wants isempty / isnotempty for the null two |
+| 2026-12-29 | equal-and-empty | d8824a28e+ | the same 5 x10 with is null / is not null moved to the is empty row in condition's if.notes.md and compare.notes.md (not committed) | 50 | 0 | 0 | 0 | first answers: isempty 40 of 40, isnotempty 10 of 10 for is not null |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/condition/if/ZeroAndFalseAreNotEmpty | 14 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/condition/if/NothingInItIsEmpty | 16 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/app/type/directory/AnEmptyFolder | 15 | 1 | 0 | 1 | silent: 'read 'bare'' built as file.list, not file.read ('read 'full'' beside it is file.read); first answer; the test passes on the empty list and never asks the empty folder |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/app/type/file/AnEmptyJson | 12 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/condition/if/IsNullAsIsEmpty | 16 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/condition/if/ANameNeverSet | 12 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/app/type/path/APathEqualsItsPlace | 10 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne | 10 | 0 | 0 | 0 | as worded and as taught, first answers (Type="list<path>"); the test is red at run: Unknown type 'list<path>' |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes | 9 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters | 11 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/on/error/AKeyInAnotherCase | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut, its .goal changed | 14 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/module/output/write/HundredPercentSure, its .goal changed | 10 | 1 | 1 | 0 | first answer put on.error (ignore NotFound) on the last delete, which says no such thing; refused, the retry right |
+| 2026-12-29 | equal-and-empty | ad1cad49c | test/plan/equal-and-empty/start | 19 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | ad1cad49c | probe copy of AnEmptyFolder x10, steps 'read 'bare'' and 'read 'full'' judged | 20 | 6 | 0 | 6 | 'read 'bare'' file.list 6 of 10, file.read 4; the decider splits the same way. 'read 'full'' file.read 10 of 10 |
+| 2026-12-29 | equal-and-empty | 544d4bd7a | test/plan/equal-and-empty/module/http/ARequestToAServerHere | 5 | 0 | 0 | 0 | as worded, first answers; passes 11 of 11 runs. The decider was split on 'wait for %server%' (task.wait 0.64, terminal.wait 0.64), the writer took terminal.wait |
+| 2026-12-29 | equal-and-empty | 544d4bd7a | probes 'set %files% as list of path = […]' and 'set %files% = […] as list of path' x10 each, today's teaching | 20 | 19 | 0 | 19 | first answers: Type="list<path>", the form set's example taught, which plang doesn't read as a type (fails at run); 1 of 20 wrote {name: "list", kind: "path"} |
+| 2026-12-29 | equal-and-empty | dd09e4c60+ | the same two probes x10 with the list form taught as {name, kind} (set.examples.md, set.notes.md) | 20 | 0 | 0 | 0 | first answers {name: "list", kind: "path"} 20 of 20. In the second wording the starting line held Type="path" (the element) in 7 of 10; the writer put it right each time |
+| 2026-12-29 | equal-and-empty | 7c3fead90 | test/plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne, rebuilt with the cache skipped; correction of its earlier row | 10 | 0 | 0 | 0 | as worded, first answers; passes. The earlier build's Type="list<path>" was wrong and silent: 10 steps, 1 wrong |
+| 2026-12-29 | equal-and-empty | 7c3fead90 | test/plan/equal-and-empty/start, with the calls to Part2B and Part3 | 45 | 0 | 0 | 0 | as worded |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | correction of the row above: that start.pr holds 46 steps, not 45 | 0 | 0 | 0 | 0 | nothing built |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/ARemovedProviderIsGone | 5 | 1 | 0 | 1 | 'list signing providers' built code.list() with no Type="signing", first answer; the run fails: 'type' has no value (C#: list-all errors) |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/LoadedCodeBringsItsProvider | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/ProvidersAreListedByName | 2 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/code/TheDefaultProviderIsTheOneSet | 5 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/http/ADownloadIsSavedToTheFileNamed | 7 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/http/AnUploadSendsTheFile | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/module/AShippedModuleStaysInASubApp | 5 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/AClosedScreenSaysSo | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/ADrawnFrameIsCounted | 9 | 0 | 0 | 0 | as worded, first answers; fails 3 of 3: a screen opened without frames to output is a view and takes no draw |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/AnOpenedScreenHasTheSizeAsked | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/screen/InputIsSentToPlangOsScreen | 5 | 1 | 0 | 1 | 'assert %screen% is display': first answer compared %screen!type.kind% and was refused, the retry built equals "display" against the screen itself (assert has no 'is' yet); fails 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/AStoppedProgramIsOver | 7 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/StartingAProgramAnswersWhatItSaid | 2 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/WaitingForAProgramGivesItsExitCode | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/WhatIsSentReachesTheProgram | 5 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/terminal/AnOpenProgramsLinesCallAGoal | 4 | 1 | 1 | 0 | 'wait for %program%': first answer task.wait (decider certain, 0.91) refused; the right retry terminal.wait refused for leaving out task.wait. Not built, its broken .pr not kept |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | probe of the same goal x10, the wait step judged | 10 | 9 | 9 | 0 | first answer task.wait 9 of 10, all refused; retry right 7 (decider under 0.90), 2 wrote terminal.wait(Container=) and failed |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/timer/ATimerSaysHowLongItRan | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/timer/EndingATimerNeverStarted | 3 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | equal-and-empty | fcf3cfcc8 | part 3 module/timer/SleepWaitsAtLeastThatLong | 4 | 0 | 0 | 0 | as worded, first answers; passes 3 of 3 |
+| 2026-12-29 | option-read | dae15e16e | test/plan/option-read (7 tests and start), built before the C# | 57 | 0 | 1 | 0 | first answers but one: 'set %tries% = %tries% + 1' first left the 1 out, refused and rebuilt. not counted as wrong: ATimeoutThatCantBeReadIsTakenByOnError step 1 was mapped to nothing wrong but the build refuses %wait% = "soon" set in the same goal (PropertyType); its .pr is not committed |
+| 2026-12-29 | option-read | f07d868da | ATimeoutThatCantBeReadIsTakenByOnError, reworded (Fill sets %wait%) | 4 | 0 | 0 | 0 | first answers |
+| 2026-12-29 | option-read | 66cec5b05 | list/split/AnEmptySeparatorIsTheComma and test/plan/option-read/start.goal | 14 | 0 | 0 | 0 | first answers |
+| 2026-12-29 | option-read | 4f126be51 | on/error/AnEmptyStatusTakesNoError and test/plan/option-read/start.goal | 16 | 0 | 0 | 0 | first answers |
+| 2026-12-29 | option-read | e1e70d476 | the two AParallelThatCantBeReadStops, AnIgnoreThatCantBeReadKeepsTheError and test/plan/option-read/start.goal | 36 | 0 | 0 | 0 | first answers as worded. not counted as wrong: 'on error ignore=%t%' first answered right (on.error(Ignore=%t%)) and on.error.Validate refused it as doing nothing; the retry wrote Ignore=true, refused for the missing %t%. its .pr is not committed |
+| 2026-12-29 | option-read | 80bdb8cfb | AnIgnoreThatCantBeReadKeepsTheError, rebuilt after on.error's check was fixed (decision 52) | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/APathsOwnTruth | 8 | 1 | 0 | 1 | [Gone 0] 'assert %gone% exists' built variable.exists + compare, so it holds for a path with no file (the set 'as path' one step up built the same way); the test fails |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/AnAssertThatDoesNotHoldStops | 9 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/AtLeastAndAtMost | 9 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/IsEmptyAnswersAsAnIfDoes | 12 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/assert/StartsEndsIsInAndIsANumber | 19 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B test/plan/equal-and-empty/module/screen/InputIsSentToPlangOsScreen | 5 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/assert/Assert | 10 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/assert/AssertComplete | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/test/run/_fail/failing.fixture | 2 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/math/Math2 | 4 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/file/read/Cut6 | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/callstack/HandledFlagSetWhenRecoverySucceeds | 3 | 1 | 1 | 0 | 'assert %!error% is null' first answer == with no Right, refused; retry isempty |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/variable/scoping/VariableScoping | 13 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/app/start/RunAppStartsASubApp | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/on/error/RetryFirstReturnsRecoveryValue | 3 | 1 | 1 | 0 | 'assert %!error% is null' first answer == with no Right, refused; retry isempty |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/type/null/ExplicitNullIsAPresentNullValue | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/type/kind/strict/SetAsTextWithMdExtension | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/setting/UnknownSettingIsAnError | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/app/data/DataTypeReadsEntity | 3 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e | 2B rebuild test/module/variable/contextvars/system/SystemVariables | 7 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 9ae10f10e+ | probe codep (list providers) x10, before code.list's note: the list step judged | 10 | 0 | 0 | 0 | Type=signing 10 of 10 |
+| 2026-12-29 | equal-and-empty | 9ae10f10e+ | probe codep x10, after the note: the list step judged | 10 | 1 | 0 | 1 | 1 of 10 code.list() with no Type |
+| 2026-12-29 | equal-and-empty | 9ae10f10e+ | probe waitp x10, after terminal's clause: the wait step judged | 10 | 8 | 8 | 0 | first answer task.wait 8 of 10, all refused, all right on the retry |
+| 2026-12-29 | equal-and-empty | c25373dce | rebuild test/plan/equal-and-empty/module/code/ARemovedProviderIsGone | 5 | 0 | 0 | 0 | as worded, first answers; Type=signing now |
+| 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal | 4 | 1 | 1 | 0 | 'wait for %program%' first answer task.wait, refused; retry terminal.wait |
+| 2026-12-29 | equal-and-empty | c25373dce | test/plan/equal-and-empty/app/type/table/ACsvWithOnlyItsHeader | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | f41fa5ffa | rebuild test/plan/equal-and-empty/module/assert/APathsOwnTruth (reworded by the test designer) | 8 | 0 | 0 | 0 | as worded, first answers |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/archive/CompressRoundTrip.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/assert/containsoperands/ContainsOperands.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/build/BuilderSanity.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/build/goals/BuilderParseGoal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/errorcallbackoutsidehandler/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/errorcallbacksurface/Start.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/inprocessresume/Start.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/callback/runcallbackverb/Start.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/event/addbeforewrite/Start.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/event/addonask/Start.test.goal | 2 | 1 | 0 | 1 | left out, old .pr kept: [0] "on ask on "input" channel call CaptchaGoal": When was after, now before; the step says neither |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/goalchannelrecursion/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/remove/custom/Start.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/remove/rolechannelrefused/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/CallbackWriteReachesTheCaller.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/contextactor/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/explicitactor/Start.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/replaceoutputwithgoal/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/set/withconfig/Start.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/writetocustomchannel/Start.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/channel/writetounknownchannel/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Cut1.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Cut5.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictEqNumber.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictOrderDict.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Failure_DictOrderNumber.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Plane_MembershipNeverErrors.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 106af474c | assert rebuild test/module/condition/compare/Plane_NullComparisonsWork.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/compound/and/ConditionCompoundAnd.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/compound/or/ConditionCompoundOr.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/file/fileexistssubsteps/ConditionFileExistsSubSteps.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/file/filenotexists/ConditionFileNotExists.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/ACheckOfWhatAValueIs_SetsWhatTheStepSays.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/IfReturnReturns.test.goal | 6 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/MissingIsEmpty.test.goal | 21 | 1 | 0 | 1 | left out, old .pr kept: written in formal (assert.equals(…) is the step), so it keeps its build |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/basic/Condition.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/elsebranch/ConditionElseBranch.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/nested/ConditionNested.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/substepsfalse/ConditionSubStepsFalse.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/if/substepstrue/ConditionSubStepsTrue.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/contains/ConditionContains.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/endswith/ConditionEndsWith.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/equals/ConditionEquals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/falsy/ConditionFalsy.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/greaterthan/ConditionGreaterThan.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/gte/ConditionGTE.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/lessthan/ConditionLessThan.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/lte/ConditionLTE.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/not/ConditionNot.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 9ddec077b | assert rebuild test/module/condition/operator/notequals/ConditionNotEquals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/condition/operator/startswith/ConditionStartsWith.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/condition/operator/truthy/ConditionTruthy.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/hashdefault/HashDefault.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/hashobject/HashObject.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/hashsha256/HashSHA256.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/providerswap/ProviderSwap.test.goal | 4 | 1 | 0 | 1 | left out, old .pr kept: [0] "set the crypto provider as default": Name was "default", came "crypto" (no such provider; the test fails) |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/crypto/verifywronghash/VerifyWrongHash.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/debug/tag/TagBareLabelWritesTrue.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/debug/tag/TagWritesPairsOntoCurrentCall.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/error/ThrowAttachesData.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/File.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/exists/IfExists.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: [3] "assert %dir% is directory": was isTrue, came the type check is "directory" (a listing is a list; the test fails). The words are unclear |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/file/read/IgnoreNonce.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/call/ParameterEndsWithTheCall.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/call/SubGoalCallResolves.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/dynamic/GoalCallDynamic.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3a1290407 | assert rebuild test/module/goal/missing/GoalCallMissing.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/goal/return/GoalCallReturn.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/identity/autocreate/IdentityAutoCreate.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/ListOps.test.goal | 34 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/ListOps2.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/add/AddInACalledGoalIsAList.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/Cut4.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/Failure_SortMixedIncomparable.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/HighestFirst.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/ManyPart.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/OnePart.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 4284c1707 | assert rebuild test/module/list/query/build/WriteBack.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmCache.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmContinue.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmFormat.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmProperties.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmQuery.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/llm/LlmSchema.test.goal | 3 | 1 | 0 | 1 | left out, old .pr kept: [0] "[llm] … scheme: {sentiment:string, score:number}": Schema came {name: dict, schema: …} (was {type: json, …}), so the test asks the LLM a question with no recorded answer |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/Loop.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/BodyWritesReachTheCaller.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/LoopItemEndsWithTheLoop.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/dictionary/ForeachDictionary.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/loop/foreach/empty/ForeachEmpty.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/ACalculationOnAVariableChangesIt.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/AddRoundTripDecimal.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/BigIntegerSumOverflowsUInt_LandsCorrect.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/Cut1_LiteralKindArithmeticOutput.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/DivideSevenByTwoIsThreeHalves.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/DoublePlusDecimal_IsDecimal.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/IntDivSevenByTwoIsThree.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/Math.test.goal | 26 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/OverflowPromoteWidens.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/math/OverflowThrowSettingHonored.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/on/ClausesCompose.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d9a771f90 | assert rebuild test/module/on/DataIsLeftAloneAfterAClause.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/UnbindTakesTheEvent/UnbindTakesTheEvent.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/EachGoalHasItsAnswer.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/EachListHasItsAnswer.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/EachValueHasItsAnswer.test.goal | 11 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/RecoveryIsNeverCached.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/cache/basic/Cache.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/GoalFirstReturnsRecoveryValue.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/MultiActionRecoveryLastActionPropagates.test.goal | 5 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/OnErrorRetry.test.goal | 5 | 2 | 1 | 1 | left out, old .pr kept: [1] "on error retry 3 times / on error ignore": two on.error where there was one (RetryCount, Ignore); the test fails |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/PerActionErrorScope.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/RetryOnceMeansOneRetry.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/chain/ErrorChain.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/goalfirst/ErrorGoalFirst.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/inhandler/ErrorInHandler.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/mixed/ErrorMixed.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/multilingual/OnErrorMultilingual.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/nested/ErrorNested.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/prop/ErrorProps.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/error/retry/Retry.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/event/afteraction/EventAfterAction.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/event/afterstep/EventAfterStep.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 68a715fe7 | assert rebuild test/module/on/event/basic/Events.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/on/timeout/RetryGetsAFreshDeadline.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/on/timeout/TimeoutProducesCancellation.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/output/Output.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/permission/CheckPermission.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/permission/request/always/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/permission/request/no/A/Start.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/permission/request/yes/A/Start.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/setting/settingscrud/Start.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/ASignatureHoldsTheValueItSigned.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/RoundTripAfterRawSignatureDeletion.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/SignAndVerifyRoundTrip.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/SignedDataSurvivesInList.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/contractmismatch/SigningContractMismatch.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/expired/SigningExpired.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/tamper/ContentChangedAfterSigningFailsVerify.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/tamper/PropertyAddedAfterSigningFailsVerify.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 2fc3f5bf2 | assert rebuild test/module/signing/verifyunsigned/SigningVerifyUnsigned.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/assert/TestAssertFailureSnapshotsVariables.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/assert/_fixtures/failsvar.fixture.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/discover/TestDiscoverFindsTestGoals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/discover/TestDiscoverReportsStaleWhenPrMissing.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/edgecase/TestDiscoverHandlesIcelandicGoalNames.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/integration/TestSystemTestGoalDoesNotUseForeach.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/integration/TestSystemTestGoalReportsTimeoutViaTestStart.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/integration/TestSystemTestGoalRespectsTagFilter.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/TestReportMasksSensitiveVariables.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/TestReportMasksSensitiveVariablesJunit.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/TestReportRendersFailureWithVariables.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/TestReportWritesJunitXml.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/TestReportWritesTheRunAsJson.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/_fixtures_fail/failsvar.fixture.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/_fixtures_sensitive/identityfail.fixture.goal | 1 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/report/_fixtures_sensitive/sensitivefail.fixture.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/TestRunEnforcesTimeout.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/TestRunIsolatesMemoryStackBetweenTests.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/TestRunReportsAssertionFailure.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/_isolation/AIsolationPollute.fixture.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/run/_isolation/BIsolationProbe.fixture.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b77d480b2 | assert rebuild test/module/test/tag/TestTagAccumulatesUserTagsOnRun.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/render/RenderTakesNamedArguments.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/renderfile/RenderFile.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/renderinclude/RenderInclude.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/ui/renderinline/RenderInline.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/basic/Variables.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/contextvars/advanced/ContextVars2.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/indexing/VariableIndexing.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/op/VariableOps.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | da15da5ba | assert rebuild test/module/variable/set/AddATextToAText.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/AppFactsArePlangValues.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/actor/OneDoorToAnActor.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/actor/switch/ActorSwitch.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/Audit.test.goal | 9 | 1 | 0 | 1 | left out, old .pr kept: [1] "foreach %items%, call ThrowItem item=%item%, on error set %finalCaught% = true": on.error moved from the call (each item) to loop.foreach (the whole loop); the test still passes |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/CrossFileChain.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/DepthIncreasesOnGoalCall.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/DepthRestoresAfterCall.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/DirectGoalCycleThrows.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/ErrorVarIsNullOutsideHandler.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/HandledFlagFalseWhenRecoveryFails.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/IndirectGoalCycleThrows.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/InnerErrorVarShadowsOuter.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/callstack/OuterErrorVarVisibleAfterInnerHandlerCloses.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/channel/ChannelIndexMissThrows.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/AsJson_ResolvesTypeUnknown.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/Cut2.test.goal | 18 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/Narrow_ChainWideBangBothBranches.test.goal | 17 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/NavigationOnTypeUnknown_AsksForAsType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/Plane_DataKeyVsProperty.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/PropertiesBangChainedNavigation.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/PropertiesBangNavigation.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/ReadConfigJson_NavigateMaterialisesField.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/ReadConfigJson_UntouchedIsJsonString.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/ReadCsv_LandsAsTable.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 568c77534 | assert rebuild test/app/data/VariableRendersValueOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/deepnavigation/DeepNavigation.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/AfterEachLlmQuery/AfterEachLlmQuery.test.goal | 6 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/AfterInBindOrder/AfterInBindOrder.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/BindOrder/BindOrder.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/LateEventJoins/LateEventJoins.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/ListsTheActorsEvents/ListsTheActorsEvents.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/OtherActorDoesntSee/OtherActorDoesntSee.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/event/SystemGoalsLeftAlone/SystemGoalsLeftAlone.test.goal | 17 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/goal/pattern/NamesAFolder/NamesAFolder.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/module/EachFileAction/EachFileAction.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/setting/AppNameIsItsSetting.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/stepresult/StepResult.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/AppListsItsTypes.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/OneNameOneType.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/PluginTypeJoinsTheApp.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/bool/BoolBareOnJson.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/bool/BoolBornNative.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/bool/IfBoolTruthy.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateBareIsoOnJson.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateDatetimeSortFamiliesSeparate.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateIsDateNotDatetime.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 41f34f807 | assert rebuild test/app/type/date/DateReturnsDateOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/datetime/DatetimeAcceptsClrDateTime.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/datetime/DatetimeBornNative.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/dict/DictIsItemKeepsNoOrder.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/duration/DurationPartsAndCompare.test.goal | 7 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/duration/DurationRoundTrip.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/file/CreateFiresOnBirth.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/image/ReadPhotoStampsImage.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/item/BareLiteralJudgedByForm.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/item/JsonReadIsItemUntilTouch.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/item/SetChildOnAValueIsAnError.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsImageGifStrictMatching.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsImageGifStrictMismatch.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsImageStrictNoKind.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextDefaultNoValidation.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextSlashMarkdownNormalises.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextSlashMarkdownStrictUnverifiable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetAsTextUppercase.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/kind/strict/SetIntLiteralIsNumberInt.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/list/ListIsItemSortsAsBefore.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 086f4b606 | assert rebuild test/app/type/list/TypedListHoldsItsType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/null/NullBareOnJson.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/null/NullsSortLast.test.goal | 5 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/AsPathIsABirth.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/OutsidePermissionDenied.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/OwnFolderNeedsNoAccess.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/PathRoundTripAfterNormalize.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/PhotoPathExistsMissingFile.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/path/PhotoPathExistsNavigation.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextBareOnJson.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextBornNative.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextEmptyIsFalsy.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextForEachDoesNotIterateChars.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/text/TextLengthOp.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/time/TimeIsTimeNotUnhandled.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/type/time/TimeReturnsTimeOnly.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/AValueIsAValue.test.goal | 24 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/NowIsReadFresh.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/ValueSaysWhoSignedIt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/SetRunsItsEvent/SetRunsItsEvent.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6e890dbba | assert rebuild test/app/variable/system/IdentityIsNoneLocally.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 36bf410e3 | assert rebuild test/channel/goal/EachWriteSeesItsOwnMessage.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 36bf410e3 | assert rebuild test/channel/goal/ParallelWritesSeeTheirOwn.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/AGoalWrittenInTheStepNeedsNoList.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/AListedFolderHoldsItsGoals.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/AListedNameRuns.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/ANameOffTheListStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/ANameWithNoListStops.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/allow-list/module/goal/call/EachNameInALoopHasToBeListed.test.goal | 18 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/math/multiply/ADecimalTimesADoubleIsADecimal.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AFractionIsNoInt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/ALargeDecimalKeepsEveryDigit.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/ANumberDeclaredDecimalIsADecimal.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AStandardAskedForIsTheOneWritten.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AVariablesNumberBecomesDecimal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/AWholeNumberCanBeDecimal.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/as-decimal/module/variable/set/DecimalsAddExactly.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal | 28 | 1 | 0 | 1 | left out, old .pr kept: [19] "add "apple" to %cart%": list.add became variable.set "%cart%apple" (adding to a text); the test fails |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 1 | 0 | 1 | left out, old .pr kept: [5] "read 'bare'": file.list became file.read (the known split of 10 probes: file.list 6, file.read 4) |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/file/AnEmptyJson.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/image/TwoImagesWithTheSameBytes.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/list/AListOfPathsHoldsOne.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/path/APathAndAGuidContainTheirLetters.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/app/type/path/APathEqualsItsPlace.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/module/code/LoadedCodeBringsItsProvider.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/module/code/ProvidersAreListedByName.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8c3feeaa6 | assert rebuild test/plan/equal-and-empty/module/code/TheDefaultProviderIsTheOneSet.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/condition/if/ANameNeverSet.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/condition/if/IsNullAsIsEmpty.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/condition/if/NothingInItIsEmpty.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/condition/if/ZeroAndFalseAreNotEmpty.test.goal | 14 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/file/read/AFilledInFileIsWrittenOut.test.goal | 14 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/http/ADownloadIsSavedToTheFileNamed.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/http/ARequestToAServerHere.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/http/AnUploadSendsTheFile.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/module/AShippedModuleStaysInASubApp.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/on/error/AKeyInAnotherCase.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/output/write/HundredPercentSure.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/screen/AClosedScreenSaysSo.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/screen/ADrawnFrameIsCounted.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/screen/AnOpenedScreenHasTheSizeAsked.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/terminal/AStoppedProgramIsOver.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/terminal/StartingAProgramAnswersWhatItSaid.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/terminal/WaitingForAProgramGivesItsExitCode.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/terminal/WhatIsSentReachesTheProgram.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/timer/ATimerSaysHowLongItRan.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/timer/EndingATimerNeverStarted.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/timer/SleepWaitsAtLeastThatLong.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/variable/set/ABackslashBeforeAVariable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/variable/set/APercentBesideAVariable.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/variable/set/APercentIsWritten.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cfa910e6 | assert rebuild test/plan/equal-and-empty/module/variable/set/AValuesOwnPercent.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/fast-apps/app/event/BindingStaysInItsTest.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/fast-apps/app/event/SiblingDoesNotSeeTheBinding.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/fast-apps/app/type/plugin/PluginTypeJoinsOnlyItsApp.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/fast-apps/app/type/plugin/SiblingDoesNotSeeThePluginType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/item-doors/app/goal/AppGoalListIsTheGoals.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/item-doors/app/type/dict/key/KeyIsTheFirstKey.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/item-doors/app/type/image/BytesKnowItsMime.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/item-doors/app/type/text/NamedTypeIsRegistered.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/item-doors/app/type/text/TextKindIsText.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/AFileThatIsNotValidJsonIsLeftAsItWas.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/AFileWithOneOrderBecomesAList.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/AListGrows.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/AppendingAListAddsItsRows.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/AppendsInParallelAllLand.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/TheFirstAppendMakesAList.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-append/module/file/append/TheIdIsStillTheFirstOrders.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-lines/app/type/json/LayoutSetting.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-lines/app/type/jsonl/ReadsItsLines.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 622bf7932 | assert rebuild test/plan/json-lines/app/type/jsonl/RoundTrip.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/base64/Base64ComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/binary/BytesComeBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/bool/ABoolComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/culture/ACultureComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/date/ADateComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/datetime/ADatetimeComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/dict/ADictComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/duration/ADurationComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/guid/AGuidComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/identity/AnIdentityComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/list/AListComesBack.test.goal | 7 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/null/NullComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/number/ADecimalComesBack.test.goal | 7 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/number/AWholeNumberComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/path/APathComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/signature/ASignatureComesBack.test.goal | 8 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/size/ASizeComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/text/TextComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/time/ATimeComesBack.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/app/type/type/ATypeComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/module/file/save/AReadImageIsKept.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/module/file/save/AReadJsonFileIsKept.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 60368ea99 | assert rebuild test/plan/kept-values/module/file/save/AReadTextFileIsKept.test.goal | 7 | 1 | 0 | 1 | left out, old .pr kept: "assert %back!type.name% …" after "assert %back% equals …": assert.compare leaves the read file unopened, so the type says file (C#); the test fails |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/kind-is-type/app/type/ShortNameFindsTheType.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/channel/set/TheErrorChannelGetsTheFailure.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/channel/set/WhatIsWrittenComesIn.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/delete/AMissingFileIsIgnored.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AGuidIsNewForTheEventAndForTheSave.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AnEventBeforeASaveDoesNotChangeWhatIsSaved.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0cd5708ed | assert rebuild test/plan/last-answer/module/file/save/AnEventSettingTheVariableReachesTheSave.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/math/add/ATotalAddedToIsWritten.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/error/ARetrySavesWhatTheFirstTryWould.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/event/ASavesPropertiesComeIn.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/event/AfterAnActionItsAnswerComesIn.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/on/event/WhatAGoalWasCalledWithComesIn.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/output/write/asked/A/Start.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/output/write/noted/A/Start.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/permission/request/asked/A/Start.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/variable/set/TwoVariablesInOneStep.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/last-answer/module/variable/set/WhatCameInIsKeptFirst.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/AFailingItemIgnored_RunsNothingAfter.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/AFailingItemRecovered_RunsNothingAfter.test.goal | 7 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/ALoopInARecovery_RunsOncePerItem.test.goal | 6 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer.test.goal | 8 | 2 | 1 | 1 | left out, old .pr kept: [Ship 0] "add %order% to %log%": list.add became variable.set %log% = %order% (%log% unknown in the sub goal); the test fails |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/loop-once/module/loop/foreach/TheItemBeforeTheLoop_IsNotShippedAfterIt.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/assert/isNull/NeverSetStops.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/condition/if/NeverSetStops.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/goal/call/NeverSetParameterStops.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/output/write/NoErrorPrintsNothing.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/variable/exists/AsksFromTheWords.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/never-set/module/variable/set/DefaultThenAsk.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/option-read/module/goal/call/AParallelThatCantBeReadStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 52f713da1 | assert rebuild test/plan/option-read/module/goal/call/AVariableALaterGoalSetsBuilds.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/base64/Base64ComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/bool/ABoolComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/date/ADateComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/datetime/ADatetimeComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/duration/ADurationComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/guid/AGuidComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/list/AListComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/number/ADecimalComesBack.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/number/AWholeNumberComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/signature/ASignatureComesBack.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/size/ASizeComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/text/TextComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/app/type/time/ATimeComesBack.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/kept-values/module/file/save/AReadTextFileIsKept.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/build-checks/module/variable/set/ClearThenAdd.test.goal | 28 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | a816f186f | assert rebuild test/plan/loop-once/module/loop/foreach/ARecoveredLoop_KeepsTheRecoverysAnswer.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/list/split/AnEmptySeparatorIsTheComma.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/loop/foreach/AParallelThatCantBeReadStops.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/error/AStatusThatCantBeReadKeepsTheError.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/error/AnEmptyStatusTakesNoError.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/error/AnIgnoreThatCantBeReadKeepsTheError.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/on/timeout/ATimeoutThatCantBeReadIsTakenByOnError.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/ANameThatIsThereIsUsed.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/ANameThatIsntThereStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/AnEmptyNameIsDefault.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/option-read/module/timer/start/AskingWhetherItIsThereStopsNothing.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/data/APlangNameIsNotWritten.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/type/file/ANoteOnAFile_NamesNobody.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/variable/APropertyOnANumber_IsKept.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/own-names/app/variable/APropertyOnAText_IsKept.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/app/filesystem/folder/app/Start.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/archive/pack/APackKeepsAnEmptyFolder.test.goal | 10 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/list/AListingWithNothingSkippedSaysSo.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/list/linked/Start.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/move/AMoveOverAFolderOfTheAppsOwnGoesThrough.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/file/move/stores/A/Start.goal | 9 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/permission/check/cancelled/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 0386f3aa0 | assert rebuild test/plan/permission-gate/module/permission/give/day/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/good/A/Start.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/once/A/Start.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/once/A/B/Start.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/give/run/A/Start.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/permission-gate/module/permission/request/ignored/A/Start.goal | 7 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/read-signature/app/type/file/AChangedFile_NamesNobody.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/read-signature/app/type/file/ACopyOfAFileJustRead_SaysWhoSignedIt.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/read-signature/app/type/file/AFileJustRead_SaysWhoSignedIt.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/app/goal/list/SetVisibilityIsReadBack.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/app/type/dict/on/create/AReviewIsADict.test.goal | 8 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/AMissingFieldStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/ASchemaNamedAsATypeGoesByItsFileName.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/AnEmployeeIsAPerson.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/IsItsSchema.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/IsItsSchemaInACalledGoal.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/condition/if/ItsTypeEqualsItsName.test.goal | 20 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ADictReadFromAPlangFile_IsStillADict.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ADictWithATypeAndAValue_StaysADict.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ASentFile_GoesOutAsItCame.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/read/ASentGoal_IsNotRun.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/file/save/WrittenAsPlainData.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ab1bc9c9e | assert rebuild test/plan/schema/module/list/add/ALineAddedIsChecked.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/llm/query/AReviewOfAFilesShape.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/llm/query/ASecretsAllowedValueIsNotSent.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/llm/query/AShapeSaidInWords.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/llm/query/AShortFormAnswer.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/llm/query/ATypeMisspeltIsNotFreeWords.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/llm/query/WriteToAsASchema.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/loop/foreach/EachRowIsAnOrder.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/output/write/AFieldTheSchemaDoesntHave.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/output/write/ASecretTooShort.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/output/write/ASensitiveFieldIsASecret.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/output/write/AnAddressNotSent.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/snapshot/resume/AKeptUserIsStillOne.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/exists/AFieldNotSent.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/exists/AMisspeltFieldDoesntExist.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ABrokenRuleIsAProblem.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ADefaultFillsAFieldNotSent.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ADefaultOfEmptyThenIsEmpty.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ADictOfNumberMakesNumbers.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/AFieldRequiredWhenItApplies.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ALaterWriteIsChecked.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ARefusedSetIsOneError.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/AWrongRowIsToldByItsPlace.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/AnEmployeeMadeAPerson.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/AnExtraFieldStops.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/AnotherFieldIsKept.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/DefaultWritesAFieldNotSent.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/TheFieldsAreMade.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/TheShapeSaidInOtherWords.test.goal | 18 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/TheShortFormMakesTheFields.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7ae72716b | assert rebuild test/plan/schema/module/variable/set/ValidateMakesItASchema.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/schema/module/variable/set/ValidateRefusedCallsTheHandler.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/schema/module/variable/set/ValidateSaidInOtherWords.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/snapshot/module/snapshot/resume/EditLeavesTheProgram/EditLeavesTheProgram.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/snapshot/module/snapshot/resume/EditedStopPoint/EditedStopPoint.test.goal | 19 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/snapshot/module/snapshot/resume/EventComesBack/EventComesBack.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/snapshot/module/snapshot/resume/FreshAppGoesOn/FreshAppGoesOn.test.goal | 17 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/snapshot/module/snapshot/resume/ResumeTakesInTheBinding/ResumeTakesInTheBinding.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/snapshot/module/snapshot/save/SavesTheRun/SavesTheRun.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/ADashBeforeWhatIsAdded.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/AddToTheEndOfAFile.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/AddedAfterWhatIsThere.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/AppendLineTwiceIsTwoLines.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/SaveStillReplacesWhatIsThere.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/TheFileIsMadeWhenItIsNotThere.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/two-answers/module/file/append/TwiceInARowIsOneWord.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 7c444bdea | assert rebuild test/plan/windows/app/event/EachGoalIsTheAppsOwn.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/app/data/operator/IsType.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/app/type/duration/KeepsItsKind.test.goal | 6 | 1 | 0 | 1 | left out, old .pr kept: [2] the set of "PT5M" as duration builds its Value as a duration (the old .pr: text), so %iso!type.kind% is empty; same with assert.equals; the test fails |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/app/type/item/json/JsonFileIsEmptyAsItsValue.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/condition/if/MissingIsEmpty.test.goal | 21 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/file/delete/MissingIsNotFoundIgnored.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/goal/call/ParallelAnswersATask.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/goal/call/PlainCallWaits.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/goal/call/TaskListedWhileRunning.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/Distinct.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/GroupThenOrder.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/InputUnchanged.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/OrderBy.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/OrderUnknownField.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/OrderUnsetVariable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/PartialFieldFilters.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/SqlOrder.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/UnknownField.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/WhereAnd.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/WhereOr.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/WhereUnsetVariableIsNotFound.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/WhereVariable.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/WrittenOrder.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/build/WriteBackConsumed.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/list/query/build/WriteBackInsertPosition.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/cancel/CancelAnswer.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/cancel/CancelStops.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/cancel/WaitOnCancelledFails.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/wait/FailedTaskFailsWait.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 3bf2193da | assert rebuild test/module/task/wait/LateWaitGetsFailure.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitAnswersResult.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitForList.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitForSeveral.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/goal/GoalIsOfTypeGoal.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/goal/RunningGoalIsAppGoal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/type/AppTypeIndexesByName.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/type/AppTypeIsTheTypeSystem.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/SettingClassIsAType.test.goal | 1 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/csv/ReadIntoIsATable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/item/JsonIsItemsKind.test.goal | 7 | 1 | 0 | 1 | left out, old .pr kept: [5] assert.compare(… Operator="==", Right=null) is refused, "Right is missing"; does not build |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/json/ArrayIsAList.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/json/PassedOnUnread.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/json/ReadIntoIsADict.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/kind/SameKindNameUnderTwoTypes.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/list/ListKnowsItsElement.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/number/DecimalIsANumber.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/separator/NamedValuesBelongToTheType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/file/read/AsTextKeepsText.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/file/read/AsTextLandsTextUncaptured.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsDecimalKeepsDecimal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsIsoDurationKeepsIso.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsJsonKeepsJson.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsListOfPathKeepsTheElement.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/NoAsNoType.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/condition/if/AskedTwiceIsTheSame.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/condition/if/ContainsStops.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/crypto/hash/ADictHoldingOneStops.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/crypto/verify/TheRightPasswordOnly.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/app/callstack/Audit.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | d99affd98 | assert rebuild test/module/llm/LlmSchema.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8390c4a9b | assert rebuild test/module/channel/event/addonask/Start.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 8390c4a9b | assert rebuild test/module/crypto/providerswap/ProviderSwap.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/module/on/error/OnErrorRetry.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/plan/kind-is-type/app/type/item/JsonIsItemsKind.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | 569abdc7d | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: step "read file 'cut3dir', write to %dir%" builds as file.list, so "%dir% is directory" is false; the assert step is right now |
+| 2026-12-29 | equal-and-empty | 6630fd644 | assert rebuild test/app/type/duration/KeepsItsKind.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/module/file/list/Cut3.test.goal | 10 | 1 | 0 | 1 | left out, old .pr kept: with read built file.read the is-directory check holds, but "listing: %dir%" writes the folder's path, no file names; the goal expects a listing |
+| 2026-12-29 | equal-and-empty | ff366c015 | assert rebuild test/plan/equal-and-empty/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | bb8468f4a | assert rebuild test/module/file/list/Cut3.test.goal | 13 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/directory/AnEmptyFolder.test.goal | 15 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/file/AnEmptyJson.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/image/TwoImagesWithTheSameBytes.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/list/AListOfPathsHoldsOne.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/path/APathAndAGuidContainTheirLetters.test.goal | 11 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/path/APathEqualsItsPlace.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/table/ACsvWithOnlyItsHeader.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/app/type/text/TextEmptyIsFalsy.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/APathsOwnTruth.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/AnAssertThatDoesNotHoldStops.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/Assert.test.goal | 10 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/AssertComplete.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/AtLeastAndAtMost.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/IsEmptyAnswersAsAnIfDoes.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/assert/StartsEndsIsInAndIsANumber.test.goal | 19 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/ARemovedProviderIsGone.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/LoadedCodeBringsItsProvider.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/ProvidersAreListedByName.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/code/TheDefaultProviderIsTheOneSet.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/ANameNeverSet.test.goal | 12 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/IsNullAsIsEmpty.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/NothingInItIsEmpty.test.goal | 16 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/condition/if/ZeroAndFalseAreNotEmpty.test.goal | 14 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/file/read/AFilledInFileIsWrittenOut.test.goal | 14 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/http/ADownloadIsSavedToTheFileNamed.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/http/ARequestToAServerHere.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/http/AnUploadSendsTheFile.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/module/AShippedModuleStaysInASubApp.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/on/error/AKeyInAnotherCase.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/output/write/HundredPercentSure.test.goal | 10 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/AClosedScreenSaysSo.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/ADrawnFrameIsCounted.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/AnOpenedScreenHasTheSizeAsked.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/screen/InputIsSentToPlangOsScreen.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/AStoppedProgramIsOver.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/AnOpenProgramsLinesCallAGoal.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/StartingAProgramAnswersWhatItSaid.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/WaitingForAProgramGivesItsExitCode.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/terminal/WhatIsSentReachesTheProgram.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/timer/ATimerSaysHowLongItRan.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/timer/EndingATimerNeverStarted.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/timer/SleepWaitsAtLeastThatLong.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/ABackslashBeforeAVariable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/APercentBesideAVariable.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/APercentIsWritten.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/AValuesOwnPercent.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/plan/equal-and-empty/start.goal | 47 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | b5e93b5c8 | assert rebuild test/module/assert/APathsOwnTruth.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/assert/compare/APathExists.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/AFolderThatIsGone.test.goal | 6 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes.test.goal | 18 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 10 | 4 | 4 | 0 | steps 5-8 refused: the body is %count% + 1; the formal offered variable.set(Value=%!data%) outside the if, and no math.add; .pr not committed |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/IsSetAsksTheVariable.test.goal | 10 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/NeverSetDoesntExist.test.goal | 6 | 1 | 0 | 1 | step 4 'if %neverSet% does not exist' built variable.defined: the decider offered only it (0.87), the writer's first answer said exists and was refused; same answer at run |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable.test.goal | 10 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/AFolderIsItsPath.test.goal | 13 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/IntoAFolderInAVariable.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/output/write/AFileInATextWrittenOut.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | builds as written; red at run: the channel's goal gets the folder, not its text |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AFileInATextIsItsContent.test.goal | 5 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AFolderInATextIsItsPath.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AMissingFileInAText.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheFilesPathInAText.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheImagesPathInAText.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/module/file/list/Cut3.test.goal | 14 | 0 | 0 | 0 | rebuild, every step as written |
+| 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 16 | 0 | 0 | 0 | reworded, every step as written |
+| 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | reworded, every step as written |

@@ -112,22 +112,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var b = other as @this ?? Create(other, Type);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = Value.ToUniversalTime().CompareTo(b.Value.ToUniversalTime());
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    // ---- Equality + order (by instant) ----
-    public bool AreEqual(object? other) => other switch
-    {
-        @this d => Value.ToUniversalTime() == d.Value.ToUniversalTime(),
-        System.DateTimeOffset dto => Value.ToUniversalTime() == dto.ToUniversalTime(),
-        System.DateTime dt => Value.ToUniversalTime() == new System.DateTimeOffset(dt).ToUniversalTime(),
-        _ => false,
-    };
+    // the one place two datetimes are compared: by the instant, whatever offset each is written in
+    private int CompareTo(@this other) => Value.ToUniversalTime().CompareTo(other.Value.ToUniversalTime());
 
-    public bool Equals(@this? other) => other is not null && AreEqual(other);
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     // the hash .NET gives a text, over the instant: it has a key, so a sender can't choose many with one hash
     public override int GetHashCode() => string.GetHashCode(

@@ -1,0 +1,13 @@
+/ a file that is gone when a text puts it in stops that step, with the file's own error
+AMissingFileInAText
+- save 'missing.txt' with content 'x'
+- read 'missing.txt', write to %content%
+- delete file 'missing.txt'
+- set %key% = "no error"
+- set %message% = "no error"
+- call PutInAText, on error set %key% = %!error.Key%, set %message% = %!error.message%
+- assert %key% equals "NotFound"
+- assert %message% contains "missing.txt"
+
+PutInAText
+- set %text% = "got: %content%"

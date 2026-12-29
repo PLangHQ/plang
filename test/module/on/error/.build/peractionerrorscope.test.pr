@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %handled% = false",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -54,7 +55,8 @@
       "index": 1,
       "text": "call MayFail\non error call MarkHandled",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -74,14 +76,6 @@
           "module": "on",
           "name": "error",
           "property": [
-            {
-              "name": "Order",
-              "type": {
-                "name": "choice",
-                "kind": "errororder"
-              },
-              "value": "GoalFirst"
-            },
             {
               "name": "Recovery",
               "type": {
@@ -121,7 +115,8 @@
       "index": 2,
       "text": "call AlwaysFails\non error ignore",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
@@ -156,22 +151,16 @@
       "index": 3,
       "text": "assert %handled% equals true",
       "line": {
-        "number": 10
+        "number": 10,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "bool"
-              },
-              "value": true
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -187,6 +176,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
             }
           ]
         }
@@ -202,7 +206,8 @@
           "index": 0,
           "text": "throw error 'first action error'",
           "line": {
-            "number": 14
+            "number": 14,
+            "indent": 0
           },
           "code": [
             {
@@ -237,10 +242,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/on/error/PerActionErrorScope.test.goal",
-      "prPath": "/module/on/error/.build/peractionerrorscope.test.pr",
       "hash": "099761d0f63205f52155904ae4043a459f03f286077b77d9eb3dc5179a81b8bf"
     },
     {
@@ -250,7 +252,8 @@
           "index": 0,
           "text": "set %handled% = true",
           "line": {
-            "number": 17
+            "number": 17,
+            "indent": 0
           },
           "code": [
             {
@@ -295,10 +298,7 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/on/error/PerActionErrorScope.test.goal",
-      "prPath": "/module/on/error/.build/peractionerrorscope.test.pr",
       "hash": "b5ccadf42651c0186b3fa4d67a51ca793610bd5472e21ac114c7b885b664c81d"
     },
     {
@@ -308,7 +308,8 @@
           "index": 0,
           "text": "throw error 'second action error'",
           "line": {
-            "number": 20
+            "number": 20,
+            "indent": 0
           },
           "code": [
             {
@@ -343,15 +344,11 @@
           ]
         }
       ],
-      "child": [],
       "visibility": "Private",
-      "path": "/module/on/error/PerActionErrorScope.test.goal",
-      "prPath": "/module/on/error/.build/peractionerrorscope.test.pr",
       "hash": "b2506eecab313f2a44bd0174e41423e2d14b6d04aba9de2a933b7a2ca3b2c27b"
     }
   ],
   "visibility": "Public",
-  "path": "/module/on/error/PerActionErrorScope.test.goal",
-  "prPath": "/module/on/error/.build/peractionerrorscope.test.pr",
+  "file": "PerActionErrorScope.test.goal",
   "hash": "f9f6e0f36fdfe7dc505249567d1def3f093c46eff29428ed8059fc90c930ffc4"
 }

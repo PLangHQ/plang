@@ -34,15 +34,14 @@ public partial class OnError : IContext, IClause, IAction
     /// <summary>An on.error must DO something when it takes the failure — retry, recover, or carry on.
     /// A clause with none (an empty on.error, or one that only filters) does nothing. The common mis-build
     /// is the recovery hoisted to a top-level action AFTER the clause instead of inside Recovery; refusing
-    /// the empty clause makes the retry nest it. Structural — reads presence, no words.</summary>
+    /// the empty clause makes the retry nest it. A retry or an ignore that a %variable% holds does something, and only
+    /// the run knows what; one written in the step is judged by what it says: a count of 0 or a false does
+    /// nothing.</summary>
     public async Task<global::app.error.@this?> Validate()
     {
-        // Absent properties are the typed Uninitialized citizen, NOT C# null — read the value, as Catch does.
-        var recovery = Recovery == null ? null : await Recovery.Value();
-        bool hasRecovery = recovery is { CountRaw: > 0 };
-        var retries = RetryCount == null ? null : await RetryCount.Value();
-        bool hasRetry = retries != null && retries.ToInt32() > 0;
-        bool carriesOn = await Ignore.ToBooleanAsync();
+        bool hasRecovery = await Recovery.Value() is { CountRaw: > 0 };
+        bool hasRetry = RetryCount.HasVariable || await RetryCount.Value() is { } retries && retries.ToInt32() > 0;
+        bool carriesOn = Ignore.HasVariable || (await Ignore.Value())?.IsTruthy() == true;
         if (!hasRecovery && !hasRetry && !carriesOn)
             return new global::app.error.@this(
                 "on.error does nothing: its recovery goes inside Recovery=[...], not as an action after it",
@@ -65,13 +64,17 @@ public partial class OnError : IContext, IClause, IAction
     {
         if (failed.Error is not { } error || !await Matches(error)) return failed;
 
-        // The failing frame is LIVE and it is the current one: the error outcome fires inside the frame the
-        // action pushed for its whole run, so the frame that recorded the error is the one we stand in. Marking
-        // it Handled is what takes the error out of play for %!error%.
-        var erroredCall = context.call.Current;
+        // The failing frame is LIVE and it is this clause's caller: the error outcome fires inside the frame the
+        // action pushed for its whole run, so the frame that recorded the error is the one the clause's stands under.
+        // Marking it Handled is what takes the error out of play for %!error%.
+        var call = context.call.Current?.Caller;
 
-        var order = (Order == null ? null : await Order.Value()) ?? ErrorOrder.RetryFirst;
-        var recovery = Recovery == null ? null : await Recovery.Value();
+        // every option before anything is tried: one that can't be read leaves nothing half done
+        var order = (await Order.Value()) ?? ErrorOrder.RetryFirst;
+        var recovery = await Recovery.Value();
+        var retries = await RetryCount.Value();
+        var over = await RetryOver.Value();
+        var ignore = (await Ignore.Value())?.IsTruthy() == true;
         bool hasRecovery = recovery != null && recovery.CountRaw > 0;
 
         if (order == ErrorOrder.GoalFirst)
@@ -87,28 +90,28 @@ public partial class OnError : IContext, IClause, IAction
                 recoveryResult = await Recover(recovery!, context);
                 if (!recoveryResult.Success) Chain(failed.Error!, recoveryResult.Error!);
             }
-            var retryResult = await Retry(action, context);
+            var retryResult = await Retry(action, retries, over, context);
             if (retryResult?.Success == true)
             {
-                if (erroredCall != null) erroredCall.Handled = true;
+                if (call != null) call.Handled = true;
                 return retryResult;
             }
             if (recoveryResult is { Success: true })
             {
-                if (erroredCall != null) erroredCall.Handled = true;
+                if (call != null) call.Handled = true;
                 return recoveryResult;
             }
         }
         else
         {
-            var retryResult = await Retry(action, context);
+            var retryResult = await Retry(action, retries, over, context);
             if (retryResult?.Success == true) return retryResult;
             if (hasRecovery)
             {
                 var recoveryResult = await Recover(recovery!, context);
                 if (recoveryResult.Success)
                 {
-                    if (erroredCall != null) erroredCall.Handled = true;
+                    if (call != null) call.Handled = true;
                     return recoveryResult;
                 }
                 Chain(failed.Error!, recoveryResult.Error!);
@@ -117,9 +120,9 @@ public partial class OnError : IContext, IClause, IAction
 
         // Ignore is the final fallback — after retry and recovery are exhausted. The error
         // stays in the audit; the frame is marked handled, and the ignore is visible under --debug.
-        if (await Ignore.ToBooleanAsync())
+        if (ignore)
         {
-            if (erroredCall != null) erroredCall.Handled = true;
+            if (call != null) call.Handled = true;
             await (context.App.debug?.Write(
                 $"on.error: ignored error {failed.Error?.Key}: {failed.Error?.Message}", context) ?? Task.CompletedTask);
             return context.Ok();
@@ -156,24 +159,27 @@ public partial class OnError : IContext, IClause, IAction
         if (Status is { IsInitialized: true }
             && (await Status.Value() is not { IsNull: false } status || !status.Equals(error.Status))) return false;
         if (Key is { IsInitialized: true }
-            && (await Key.Value() is not { IsNull: false } key || !key.AreEqual(error.Key))) return false;
+            && (await Key.Value() is not { IsNull: false } key || !key.Equals(error.Key))) return false;
         if (Message is { IsInitialized: true }
             && (await Message.Value() is not { IsNull: false } message || !message.IsTruthy()
                 || !error.Message.Contains(message.ToString()!, StringComparison.OrdinalIgnoreCase))) return false;
         return true;
     }
 
-    /// <summary>Retries the action RetryCount times — each a fresh attempt — spread over RetryOver. Answers the
-    /// first success, or the last attempt's failure; null when no retry is configured.</summary>
-    private async Task<global::app.data.@this?> Retry(Action action, actor.context.@this context)
+    /// <summary>Retries the action <paramref name="retries"/> times — each a fresh attempt — spread over
+    /// <paramref name="over"/>. Answers the first success, or the last attempt's failure; null when no retry is
+    /// configured.</summary>
+    private async Task<global::app.data.@this?> Retry(Action action, global::app.type.item.number.@this? retries,
+        global::app.type.item.duration.@this? over, actor.context.@this context)
     {
-        var retries = RetryCount == null ? null : await RetryCount.Value();
         if (retries == null) return null;
         int count = retries.ToInt32();
         if (count <= 0) return null;
 
-        var over = RetryOver == null ? null : await RetryOver.Value();
         System.TimeSpan pause = over is { IsNull: false } ? (System.TimeSpan)over / count : System.TimeSpan.Zero;
+
+        // an attempt is the action's, so it runs in the action's call; this clause's is current again as this returns
+        if (context.call.Current?.Caller is { } call) context.call.Stand(call);
 
         global::app.data.@this? last = null;
         for (int attempt = 0; attempt < count; attempt++)

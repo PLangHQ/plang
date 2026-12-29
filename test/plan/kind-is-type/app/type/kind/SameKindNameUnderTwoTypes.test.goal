@@ -8,7 +8,7 @@
 SameKindNameUnderTwoTypes
 - variable.set(Name=%n%, Value="5", Type={name:"number", kind:"short"})
 - variable.set(Name=%d%, Value="30s", Type={name:"duration", kind:"short"})
-- assert.equals(Expected="number", Actual=%n!type.name%, Message="n is a number")
-- assert.equals(Expected="duration", Actual=%d!type.name%, Message="d is a duration")
-- assert.equals(Expected="short", Actual=%n!type.kind.name%, Message="number's short is reached through number")
-- assert.equals(Expected="short", Actual=%d!type.kind.name%, Message="duration's short is reached through duration")
+- assert.compare(Left=%n!type.name%, Operator="==", Right="number", Message="n is a number")
+- assert.compare(Left=%d!type.name%, Operator="==", Right="duration", Message="d is a duration")
+- assert.compare(Left=%n!type.kind.name%, Operator="==", Right="short", Message="number's short is reached through number")
+- assert.compare(Left=%d!type.kind.name%, Operator="==", Right="short", Message="duration's short is reached through duration")

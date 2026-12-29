@@ -1,0 +1,21 @@
+/ Each step names a variable only a goal further down sets: the build doesn't know them, and the steps build.
+Start
+- call Fill
+- start timer %name%
+- stop timer %name%, write to %elapsed%
+- call Flaky, on error retry %count% times, ignore
+- call Show name=%name%
+- assert %tries% equals 3, "the first attempt and two retries"
+- assert %shown% equals "work"
+
+Flaky
+- set %tries% = %tries% + 1
+- throw error "flaky"
+
+Show
+- set %shown% = %name%
+
+Fill
+- set %name% = "work"
+- set %count% = 2
+- set %tries% = 0

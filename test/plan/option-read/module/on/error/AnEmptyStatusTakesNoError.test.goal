@@ -1,0 +1,13 @@
+/ The status the clause names is empty: it takes no error, so Caught doesn't run and the step's own error stands.
+Start
+- set %caught% = "no"
+- call Fail, on error set %key% = %!error.key%
+- assert %key% equals "Boom"
+- assert %caught% equals "no"
+
+Fail
+- set %status% = null
+- throw error "x" key="Boom", on error status=%status%, call Caught
+
+Caught
+- set %caught% = "yes"

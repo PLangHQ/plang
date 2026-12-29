@@ -6,7 +6,8 @@
       "index": 0,
       "text": "set %x% = \"{\\\"a\\\":1}\" as json",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -59,24 +60,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"item\", Actual=%x!type.name%, Message=\"type.name is item\")",
+      "text": "assert.compare(Left=%x!type.name%, Operator=\"==\", Right=\"item\", Message=\"type.name is item\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "item"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -100,6 +95,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "item"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -112,24 +122,18 @@
     },
     {
       "index": 2,
-      "text": "assert.equals(Expected=\"json\", Actual=%x!type.kind.name%, Message=\"type.kind.name is json\")",
+      "text": "assert.compare(Left=%x!type.kind.name%, Operator=\"==\", Right=\"json\", Message=\"type.kind.name is json\")",
       "line": {
-        "number": 8
+        "number": 8,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "json"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -156,6 +160,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "json"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -167,8 +186,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsJsonKeepsJson.test.goal",
-  "hash": "7e6c5b8e7dfb608817d0820462c295374c961c422ae2ac9a78bc59cfe571bf29"
+  "hash": "3c1bc4eefdce2e7a4ac731519e5b1fd05d66f02a72c626914d78428d8f383974"
 }

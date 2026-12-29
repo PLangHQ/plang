@@ -111,14 +111,16 @@ public class DownloadActionTests
         {
             Content = new System.Net.Http.ByteArrayContent(body)
         });
+        // an option not given is as the action has it when it is left out
+        var left = new download(Ctx);
         var action = new download(Ctx)
         {
             Url = (global::app.type.item.text.@this)"https://example.com/layer",
             Unsigned = (global::app.type.item.@bool.@this)true,
-            Path = to == null ? null : Ctx.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve(to, Ctx)),
-            Hash = hash == null ? null : global::app.data.@this<global::app.module.crypto.type.hash.@this>.From(new global::app.data.@this("Hash", hash, context: Ctx)),
+            Path = to == null ? left.Path :Ctx.Ok<global::app.type.item.path.@this>(global::app.type.item.path.@this.Resolve(to, Ctx)),
+            Hash = hash == null ? left.Hash :global::app.data.@this<global::app.module.crypto.type.hash.@this>.From(new global::app.data.@this("Hash", hash, context: Ctx)),
             MaxDownloadSize = global::app.type.item.size.@this.Create(max ?? 100 * 1024 * 1024, Ctx),
-            OnProgress = progress ? new global::app.data.@this<global::app.goal.step.action.@this>("", global::PLang.Tests.Shared.Make.Call(Ctx, "Progressed"), context: Ctx) : null,
+            OnProgress = progress ? new global::app.data.@this<global::app.goal.step.action.@this>("", global::PLang.Tests.Shared.Make.Call(Ctx, "Progressed"), context: Ctx) : left.OnProgress,
         };
         await action.Attach(null, Ctx);
         return await action.Start();

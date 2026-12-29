@@ -6,7 +6,8 @@
       "index": 0,
       "text": "call ComputeAnswer, write to %answer%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -18,7 +19,7 @@
               "type": {
                 "name": "goal"
               },
-              "value": "/module/goal/return/ComputeAnswer"
+              "value": "ComputeAnswer"
             }
           ]
         },
@@ -78,15 +79,16 @@
       "index": 1,
       "text": "assert %answer% is not null",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "isNotNull",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -102,6 +104,14 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "isnotempty"
             }
           ]
         }
@@ -111,22 +121,16 @@
       "index": 2,
       "text": "assert %answer% equals 42",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "number"
-              },
-              "value": 42
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -142,15 +146,28 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 42
             }
           ]
         }
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/goal/return/GoalCallReturn.test.goal",
-  "prPath": "/module/goal/return/.build/goalcallreturn.test.pr",
+  "file": "GoalCallReturn.test.goal",
   "hash": "e7a225a0b74e49029e7d9c98489b560fa0ec95e573d6df7a7df66c48be3735b7"
 }

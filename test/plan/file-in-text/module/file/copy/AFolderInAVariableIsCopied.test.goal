@@ -1,0 +1,10 @@
+/ copy %dir% to 'copied' copies the folder, also after a step has looked inside it
+AFolderInAVariableIsCopied
+- save 'copy-folder/a.txt' with content 'hello'
+- read folder 'copy-folder', write to %dir%
+- assert %dir% contains "a.txt"
+- copy %dir% to 'copied-folder', overwrite
+- read 'copied-folder/a.txt', write to %copied%
+- assert %copied% equals "hello"
+- delete file 'copy-folder/a.txt'
+- delete file 'copied-folder/a.txt'

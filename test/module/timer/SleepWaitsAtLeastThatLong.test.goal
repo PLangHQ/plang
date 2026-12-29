@@ -1,0 +1,5 @@
+SleepWaitsAtLeastThatLong
+- start timer 'sleep'
+- sleep 100 ms
+- end timer 'sleep', write to %elapsed%
+- assert %elapsed% is greater than "80ms"

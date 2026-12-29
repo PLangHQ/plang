@@ -3,5 +3,5 @@
 Start
 - variable.set(Name=%people%, Value=[{name: "y", age: 20}, {name: "x", age: 30}, {name: "x", age: 10}])
 - list.query(List=%people%, Query={order: "age", group: "name"}); variable.set(Name=%groups%, Value=%!data%)
-- assert.equals(Expected="y", Actual=%groups[0].key%, Message="grouped before ordering: y is seen first")
-- assert.equals(Expected=10, Actual=%groups[1].items[0].age%, Message="x's items ordered by age")
+- assert.compare(Left=%groups[0].key%, Operator="==", Right="y", Message="grouped before ordering: y is seen first")
+- assert.compare(Left=%groups[1].items[0].age%, Operator="==", Right=10, Message="x's items ordered by age")

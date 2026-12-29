@@ -24,9 +24,9 @@ public partial class Read : IContext
     /// names, laid over the signing setting for this read alone; none, the signing setting as it stands.</summary>
     public partial data.@this<global::app.module.signing.setting.@this>? Signature { get; init; }
 
-    // The step forced an `as <type>` — a truthy Type slot. Read by Start (what it lands) and Build (what a
+    // The step forced an `as <type>`: its Type slot holds one. Read by Start (what it lands) and Build (what a
     // capturing step takes).
-    private async Task<bool> Typed() => Type is not null && await Type.ToBooleanAsync();
+    private async Task<bool> Typed() => await Type.Value() is not null;
 
     // A Signature the step names is laid on this read's own frame while the read runs (its context reads it there, a goal
     // an event starts inside does not), and is gone when the read answers: what the read lands holds the step's context.
@@ -51,9 +51,10 @@ public partial class Read : IContext
                     ? await type.Create((await bytes.Value())?.Value, Context, path.Name.ToString(), path)
                     : bytes;
             })
-            : Template is { IsInitialized: true }
-                ? await Template.Use(kind => path.Read(Context, kind.Value))
-                : await path.Read(Context));
+            // a template that holds nothing is none; one that can't be read, or asks, is the answer
+            : await Template.Value() is null && Template is { Success: true, Exits: false }
+                ? await path.Read(Context)
+                : await Template.Use(kind => path.Read(Context, kind.Value)));
     }
 
     /// <summary>What a step capturing this read takes as its type — and a warning when the path isn't there now; a
@@ -64,8 +65,9 @@ public partial class Read : IContext
     {
         // The `as <type>` is known at build whatever the path holds, so a capturing step takes that type carrier
         // whole, unopened. A literal path also publishes its reference type (no as-type) and is checked for absence
-        // now; a variable path is known only at run, so no reference type and no absence check.
-        var typed = await Typed();
+        // now; a variable path is known only at run, so no reference type and no absence check. A type a %variable%
+        // holds is asked without stopping: one that isn't known now is the run's.
+        var typed = await Type.Given() is { Success: true } && await Typed();
         return Path.HasVariable
             ? typed ? Type! : Context.Ok()
             : await Path.Use(async path =>

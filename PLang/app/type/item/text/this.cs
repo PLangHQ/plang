@@ -1,9 +1,8 @@
 namespace app.type.item.text;
 
 /// <summary>
-/// PLang <c>text</c> type — the canonical name for textual content (replaces
-/// the historical primitive <c>string</c> on the PLang surface; <c>string</c>
-/// stays as an accepted alias). Mirrors <c>image</c> but text-backed instead
+/// PLang <c>text</c> type — the canonical name for textual content; <c>string</c>
+/// is an accepted alias. Mirrors <c>image</c> but text-backed instead
 /// of bytes-backed.
 ///
 /// <para>Kind is open (no advertised vocabulary): a <c>text</c> value's kind
@@ -148,10 +147,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
 
     // The template rendered: one pass in order — each literal written as it is, each variable written
-    // in place through its value's own door (its Output into a text writer: a wire materializes to
-    // bare content, a container renders its json text, a null prints nothing). A variable whose read
-    // fails stops the render with that read's error; one that isn't there is an error at the reference.
-    // One a secret is written into is a secret: the writer answers what it wrote.
+    // in place through its value's own door (opened as write out opens it, so a file is its content, then its
+    // Output into a text writer: a wire materializes to bare content, a container renders its json text, a null
+    // prints nothing). A variable whose value can't be read stops the render with that read's error; one that
+    // isn't there is an error at the reference.
+    // One a secret is written into is a secret: the writer answers what it wrote. The \ right before a % are taken away
+    // here and nowhere else: \\ is written as one, and the % after an odd one is a plain percent.
     private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Rendered(global::app.actor.context.@this context)
     {
         var w = new global::app.type.item.text.Writer(
@@ -159,6 +160,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         int pos = 0;
         for (int at = _value.IndexOf('%'); at >= 0; at = _value.IndexOf('%', at + 1))
         {
+            var start = at;
+            while (start > pos && _value[start - 1] == '\\') start--;
+            var count = at - start;
+            if (count > 0)
+            {
+                w.String(_value[pos..(start + count / 2)]);
+                pos = at;
+            }
+            if (count % 2 == 1) continue;
             var variable = At(at);
             if (variable == null) continue;
             w.String(_value[pos..at]);
@@ -177,7 +187,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             if (outer.Contains(value))
                 throw new global::app.error.AppException($"variable resolve cycle: {variable.Text} holds a template that renders {variable.Text}", "VarResolveCycle", 400);
             rendering.Value = outer.Add(value);
-            try { await bound.Output(w); }
+            try
+            {
+                if (await value.Open(context) is { } unopened) throw new global::app.error.AppException(unopened);
+                await bound.Output(w);
+            }
             finally { rendering.Value = outer; }
             at = pos - 1;
         }
@@ -198,6 +212,18 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         writer.String(_value);
+        return default;
+    }
+
+    /// <summary>In formal a text reads back as itself: a template is written as the step gave it, a plain one with each
+    /// <c>\</c> before a <c>%</c> as two, and its <c>%</c> as <c>\%</c> when one would open a variable.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.goal.step.action.formal.Writer writer)
+    {
+        if (Type.Template != null || !_value.Contains('%')) return Write((global::app.type.format.IWriter)writer);
+        var text = System.Text.RegularExpressions.Regex.Replace(_value, @"(?<!\\)\\+(?=%)", written => written.Value + written.Value);
+        if (new global::app.type.item.variable.parser.@this(text, writer.Context.App.type.list).Variable.Count > 0)
+            text = text.Replace("%", "\\%");
+        writer.String(text);
         return default;
     }
 
@@ -323,7 +349,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     // Only the @this==@this overload — NOT a string overload. string is a reference
     // type, so a string overload would make `text == null` ambiguous (null fits both).
-    // `text == "literal"` is written via the typed ops (Contains/AreEqual) or ToString at a display edge.
+    // `text == "literal"` is written `text.Equals("literal")`, which takes the text in through the operator above.
     public static bool operator ==(@this? a, @this? b) => a is null ? b is null : a.Equals(b);
     public static bool operator !=(@this? a, @this? b) => !(a == b);
 
@@ -350,7 +376,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return ClrConvert(_value, target);
     }
 
-    // ---- Ops (the behavioral targets of the `is string` sweep) ----
+    // ---- Ops ----
 
     /// <summary>Codepoint (Unicode scalar) count — surrogate pairs count once.
     /// Returns the PLang <c>number</c> (the public surface answers in PLang values).</summary>
@@ -445,6 +471,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// <summary>Empty text is falsy; any non-empty text is truthy.</summary>
     public override bool IsTruthy() => _value.Length > 0;
 
+    /// <summary>A text with no characters is empty; one with only spaces isn't.</summary>
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(_value.Length == 0);
+
     // ---- Comparison — the value's own behavior (see app.data.Comparison) ----
 
     /// <summary>Specificity floor — every other ranked type outranks text and drives.</summary>
@@ -461,23 +490,16 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         var b = other as @this ?? Create(other, context.App.type.list[typeof(@this)]);
         if (b is null) return new(global::app.data.Comparison.Incomparable);
-        var c = string.Compare(_value, b._value, System.StringComparison.OrdinalIgnoreCase);
+        var c = CompareTo(b);
         return new(c < 0 ? global::app.data.Comparison.Less
                  : c > 0 ? global::app.data.Comparison.Greater
                  : global::app.data.Comparison.Equal);
     }
 
-    // ---- Equality + order (ordinal, case-insensitive — see class doc) ----
+    // the one place two texts are compared: ordinal, capitals or not
+    private int CompareTo(@this other) => string.Compare(_value, other._value, System.StringComparison.OrdinalIgnoreCase);
 
-    public bool AreEqual(object? other) => other switch
-    {
-        @this t => string.Equals(_value, t._value, System.StringComparison.OrdinalIgnoreCase),
-        string s => string.Equals(_value, s, System.StringComparison.OrdinalIgnoreCase),
-        _ => false,
-    };
-
-    public bool Equals(@this? other) =>
-        other is not null && string.Equals(_value, other._value, System.StringComparison.OrdinalIgnoreCase);
+    public bool Equals(@this? other) => other is not null && CompareTo(other) == 0;
     public override bool Equals(object? obj) => Equals(obj as @this);
     public override int GetHashCode() => System.StringComparer.OrdinalIgnoreCase.GetHashCode(_value);
 }

@@ -1,0 +1,912 @@
+{
+  "name": "ANameNeverSet",
+  "comment": "a variable that was never set stops the step: it is not empty, not null and not equal to anything",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %empty% = \"not stopped\"",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%empty%",
+              "variable": [
+                {
+                  "text": "%empty%",
+                  "code": [
+                    {
+                      "variable": "empty"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "not stopped"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "call AskEmpty, on error set %empty% = %!error.Key%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "AskEmpty"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%empty%",
+                      "variable": [
+                        {
+                          "text": "%empty%",
+                          "code": [
+                            {
+                              "variable": "empty"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.Key%",
+                      "variable": [
+                        {
+                          "text": "%!error.Key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "Key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %empty% equals \"VariableNotFound\"",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%empty%",
+              "variable": [
+                {
+                  "text": "%empty%",
+                  "code": [
+                    {
+                      "variable": "empty"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "set %null% = \"not stopped\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%null%",
+              "variable": [
+                {
+                  "text": "%null%",
+                  "code": [
+                    {
+                      "variable": "null"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "not stopped"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "call AskNull, on error set %null% = %!error.Key%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "AskNull"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%null%",
+                      "variable": [
+                        {
+                          "text": "%null%",
+                          "code": [
+                            {
+                              "variable": "null"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.Key%",
+                      "variable": [
+                        {
+                          "text": "%!error.Key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "Key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %null% equals \"VariableNotFound\"",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%null%",
+              "variable": [
+                {
+                  "text": "%null%",
+                  "code": [
+                    {
+                      "variable": "null"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "set %equal% = \"not stopped\"",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%equal%",
+              "variable": [
+                {
+                  "text": "%equal%",
+                  "code": [
+                    {
+                      "variable": "equal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "not stopped"
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "call AskEqual, on error set %equal% = %!error.Key%",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "AskEqual"
+            }
+          ]
+        },
+        {
+          "module": "on",
+          "name": "error",
+          "property": [
+            {
+              "name": "Recovery",
+              "type": {
+                "name": "list",
+                "kind": "action"
+              },
+              "value": [
+                {
+                  "module": "variable",
+                  "name": "set",
+                  "property": [
+                    {
+                      "name": "Name",
+                      "type": {
+                        "name": "variable"
+                      },
+                      "value": "%equal%",
+                      "variable": [
+                        {
+                          "text": "%equal%",
+                          "code": [
+                            {
+                              "variable": "equal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Value",
+                      "type": {
+                        "name": "item",
+                        "template": "plang"
+                      },
+                      "value": "%!error.Key%",
+                      "variable": [
+                        {
+                          "text": "%!error.Key%",
+                          "code": [
+                            {
+                              "variable": "!error"
+                            },
+                            {
+                              "property": "Key"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "default": [
+                    {
+                      "name": "default",
+                      "type": {
+                        "name": "bool"
+                      },
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "ignore",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "assert %equal% equals \"VariableNotFound\"",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%equal%",
+              "variable": [
+                {
+                  "text": "%equal%",
+                  "code": [
+                    {
+                      "variable": "equal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "VariableNotFound"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "AskEmpty",
+      "step": [
+        {
+          "index": 0,
+          "text": "if %nme% is empty, set %ran% = true",
+          "line": {
+            "number": 14,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "condition",
+              "name": "if",
+              "property": [
+                {
+                  "name": "Left",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%nme%",
+                  "variable": [
+                    {
+                      "text": "%nme%",
+                      "code": [
+                        {
+                          "variable": "nme"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "isempty"
+                }
+              ],
+              "child": [
+                {
+                  "index": 0,
+                  "text": "variable.set(Name=%ran%, Value=true)",
+                  "line": {
+                    "number": 14,
+                    "indent": 0
+                  },
+                  "code": [
+                    {
+                      "module": "variable",
+                      "name": "set",
+                      "property": [
+                        {
+                          "name": "Name",
+                          "type": {
+                            "name": "variable"
+                          },
+                          "value": "%ran%",
+                          "variable": [
+                            {
+                              "text": "%ran%",
+                              "code": [
+                                {
+                                  "variable": "ran"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "name": "Value",
+                          "type": {
+                            "name": "bool"
+                          },
+                          "value": true
+                        }
+                      ],
+                      "default": [
+                        {
+                          "name": "default",
+                          "type": {
+                            "name": "bool"
+                          },
+                          "value": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "d5540bade5948d9d4fa31b37a00d6b0ae197614a4c08c052f47a3583bbaac2c2"
+    },
+    {
+      "name": "AskNull",
+      "step": [
+        {
+          "index": 0,
+          "text": "if %nme% is null, set %ran% = true",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "condition",
+              "name": "if",
+              "property": [
+                {
+                  "name": "Left",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%nme%",
+                  "variable": [
+                    {
+                      "text": "%nme%",
+                      "code": [
+                        {
+                          "variable": "nme"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "isempty"
+                }
+              ],
+              "child": [
+                {
+                  "index": 0,
+                  "text": "variable.set(Name=%ran%, Value=true)",
+                  "line": {
+                    "number": 17,
+                    "indent": 0
+                  },
+                  "code": [
+                    {
+                      "module": "variable",
+                      "name": "set",
+                      "property": [
+                        {
+                          "name": "Name",
+                          "type": {
+                            "name": "variable"
+                          },
+                          "value": "%ran%",
+                          "variable": [
+                            {
+                              "text": "%ran%",
+                              "code": [
+                                {
+                                  "variable": "ran"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "name": "Value",
+                          "type": {
+                            "name": "bool"
+                          },
+                          "value": true
+                        }
+                      ],
+                      "default": [
+                        {
+                          "name": "default",
+                          "type": {
+                            "name": "bool"
+                          },
+                          "value": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "a998262a2d0e7275b45b86d6b0fa68d905abfb1bb30c7aabcf3f9a7d976ac651"
+    },
+    {
+      "name": "AskEqual",
+      "step": [
+        {
+          "index": 0,
+          "text": "if %nme% equals \"a\", set %ran% = true",
+          "line": {
+            "number": 20,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "condition",
+              "name": "if",
+              "property": [
+                {
+                  "name": "Left",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%nme%",
+                  "variable": [
+                    {
+                      "text": "%nme%",
+                      "code": [
+                        {
+                          "variable": "nme"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "=="
+                },
+                {
+                  "name": "Right",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "a"
+                }
+              ],
+              "child": [
+                {
+                  "index": 0,
+                  "text": "variable.set(Name=%ran%, Value=true)",
+                  "line": {
+                    "number": 20,
+                    "indent": 0
+                  },
+                  "code": [
+                    {
+                      "module": "variable",
+                      "name": "set",
+                      "property": [
+                        {
+                          "name": "Name",
+                          "type": {
+                            "name": "variable"
+                          },
+                          "value": "%ran%",
+                          "variable": [
+                            {
+                              "text": "%ran%",
+                              "code": [
+                                {
+                                  "variable": "ran"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "name": "Value",
+                          "type": {
+                            "name": "bool"
+                          },
+                          "value": true
+                        }
+                      ],
+                      "default": [
+                        {
+                          "name": "default",
+                          "type": {
+                            "name": "bool"
+                          },
+                          "value": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "b6e5e08259e30832ee53df5b4b0afc7d79479b4ac01f28f98f358b4e3dc538bd"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ANameNeverSet.test.goal",
+  "hash": "40f32df9b33dbefe1c236be48e8008997713d0f4a7c159a0ea0a48d3b505474c"
+}

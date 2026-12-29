@@ -407,7 +407,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.type.node.root", "node", "test", "timing", "app.test.node", "task", "app.task.list", "store",
             "app.store.sqlite", "snapshot", "shortcut", "app.parent", "app.parent.goal", "module", "event",
             "app.event.list", "app.event.inherited", "app.event.code", "app.event.clause", "app.event.call", "on",
-            "app.call", "app.call.step", "app.call.list", "app.call.isolated", "app.call.goal", "app.call.composed",
+            "app.call", "app.call.step", "app.call.list", "app.call.isolated", "app.call.goal", "app.call.composed", "app.call.clause",
             "app.call.binding", "app.call.action", "app.actor.context.trace", "app.channel.list", "channel", "format",
             "app.module.debug", "app.module.build", "code.dll", "code.dll.loaded", "code.dll.added",
         ]),
