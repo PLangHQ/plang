@@ -76,7 +76,7 @@ A directory writes its path and opens nothing. So `Listed`, its own `Open` and i
 
 ### Part 3
 
-Today `exists` and `is set` are built as one action, `variable.exists`. If that action asked the disk, `if %path% is set` would say no for a missing file. And `if %output% is not set, set %output% = 'result.txt'` would throw away the path a caller chose, when its file isn't written yet. So they become two questions:
+Today `exists` and `is set` are built as one action, `variable.exists`. If that action asked the disk, `if %path% is set` would say no for a missing file. And `if %output% is not set, set %output% = 'result.txt' as path` would throw away the path a caller chose, when its file isn't written yet. So they become two questions:
 
 - **`variable.exists`: is it there?** For "exists", "is there", "there is a file at %path%". A variable that was never set is a no; one that is there is asked itself. A path, a file, a folder and a url ask the disk or the server; every other value is there.
 - **`variable.defined`: is the variable set?** For "is set", "is defined", "was given", "variable %x% exists". It's what `variable.exists` answers today, under its own name.
@@ -95,7 +95,7 @@ public override Task<data<bool>> Exists(context context) => Path.Exists(context)
 
 - **`if` and `assert` ask one evaluator** (from `equal-and-empty`'s review): today `assert` asks the operator itself, past the condition module's `[Code] IEvaluator`, so a replaced one changes only `if`. The evaluator's three `Evaluate` methods differ only in the action they take; they become one that takes the operator and the two sides, and `assert` asks it too. A module's own interface, so nothing in the core.
 - A variable that isn't there is a no, not an error: that is the question.
-- The value is asked as it stands. A file isn't read to know.
+- The value is asked as it stands. A file isn't read to know. A file name kept as a text (`set %path% = 'a.txt'`, with no `as path`) is a text, and it's there: yes, as today. `if there is a file at %path%` asks the disk for it, since `file.exists` makes a path of a text (backlog; asked of Ingi).
 - Once a file has been used, the variable holds what was in it, and that is there. So a file deleted after that still answers yes; `if 'a.txt' exists` asks the disk again.
 - **A path outside the app's folder with no permission:** `exists` gives the refusal, whole, as `path.Exists` answers it: a check that couldn't be made is not a no. `if 'x' exists` and `if %path%` answer no today and aren't changed here (backlog).
 
