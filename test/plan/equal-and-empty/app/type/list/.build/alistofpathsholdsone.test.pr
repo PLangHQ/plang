@@ -43,7 +43,7 @@
               "type": {
                 "name": "type"
               },
-              "value": "list<path>"
+              "value": {"name":"list","kind":"path"}
             }
           ],
           "default": [
@@ -394,12 +394,6 @@
               ]
             }
           ]
-        }
-      ],
-      "warning": [
-        {
-          "key": "Unsure",
-          "message": "step 5 uses variable.set, which the decider was not sure of (0.89)"
         }
       ]
     },

@@ -467,10 +467,672 @@
               ]
             }
           ]
+        },
+        {
+          "index": 11,
+          "text": "call Part2B",
+          "line": {
+            "number": 47,
+            "indent": 0
+          },
+          "comment": "Part2B: one assert",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "Part2B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "text": "call Part3",
+          "line": {
+            "number": 56,
+            "indent": 0
+          },
+          "comment": "Part3: tests for the modules that have none\na program is started, written to, waited for and stopped\na timer is started and ended, and says how long it took; sleep waits\na DLL is loaded, listed, made the default and removed\na module is added, used and removed\na request, a download and an upload to a server on this machine\nscreen, window and browser: named here once it's known which of their actions can run without a screen",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "Part3"
+                }
+              ]
+            }
+          ]
         }
       ],
       "visibility": "Private",
-      "hash": "fd14609d94d92748c288b72a2d5352a5c05d7daecafb6d6b6844ca9630a6f571"
+      "hash": "0e4e5971234f1fb11463b5851dcc5953b5f19cdc67c2a3335b102d246ddaf126"
+    },
+    {
+      "name": "Part2B",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/equal-and-empty/module/assert/AtLeastAndAtMost",
+          "line": {
+            "number": 60,
+            "indent": 0
+          },
+          "comment": "at least, at most",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/assert/AtLeastAndAtMost"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/equal-and-empty/module/assert/StartsEndsIsInAndIsANumber",
+          "line": {
+            "number": 62,
+            "indent": 0
+          },
+          "comment": "starts with, ends with, is in, is a number",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/assert/StartsEndsIsInAndIsANumber"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/equal-and-empty/module/assert/IsEmptyAnswersAsAnIfDoes",
+          "line": {
+            "number": 64,
+            "indent": 0
+          },
+          "comment": "\"assert %x% is empty\" and \"is not empty\" answer as an if does, for \"\" and for no value",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/assert/IsEmptyAnswersAsAnIfDoes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/equal-and-empty/module/assert/AnAssertThatDoesNotHoldStops",
+          "line": {
+            "number": 66,
+            "indent": 0
+          },
+          "comment": "an assert that doesn't hold stops, and shows both sides and its own message",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/assert/AnAssertThatDoesNotHoldStops"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/equal-and-empty/module/assert/APathsOwnTruth",
+          "line": {
+            "number": 68,
+            "indent": 0
+          },
+          "comment": "\"assert %path% exists\" is the path's own truth",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/assert/APathsOwnTruth"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "313a37fe3659aaa209b7818371555475aeeb4a143e62930c2911f3d17680d770"
+    },
+    {
+      "name": "Part3",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/equal-and-empty/module/http/ARequestToAServerHere",
+          "line": {
+            "number": 72,
+            "indent": 0
+          },
+          "comment": "a request to a server on this machine is answered",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/http/ARequestToAServerHere"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/equal-and-empty/module/http/ADownloadIsSavedToTheFileNamed",
+          "line": {
+            "number": 74,
+            "indent": 0
+          },
+          "comment": "a download is saved to the file named",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/http/ADownloadIsSavedToTheFileNamed"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/equal-and-empty/module/http/AnUploadSendsTheFile",
+          "line": {
+            "number": 76,
+            "indent": 0
+          },
+          "comment": "an upload sends the file",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/http/AnUploadSendsTheFile"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/equal-and-empty/module/timer/ATimerSaysHowLongItRan",
+          "line": {
+            "number": 78,
+            "indent": 0
+          },
+          "comment": "a timer says how long it ran",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/timer/ATimerSaysHowLongItRan"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/equal-and-empty/module/timer/EndingATimerNeverStarted",
+          "line": {
+            "number": 80,
+            "indent": 0
+          },
+          "comment": "ending a timer never started is an error",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/timer/EndingATimerNeverStarted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /plan/equal-and-empty/module/timer/SleepWaitsAtLeastThatLong",
+          "line": {
+            "number": 82,
+            "indent": 0
+          },
+          "comment": "sleep waits at least that long",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/timer/SleepWaitsAtLeastThatLong"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /plan/equal-and-empty/module/terminal/StartingAProgramAnswersWhatItSaid",
+          "line": {
+            "number": 84,
+            "indent": 0
+          },
+          "comment": "starting a program answers what it said",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/terminal/StartingAProgramAnswersWhatItSaid"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "text": "call /plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal",
+          "line": {
+            "number": 86,
+            "indent": 0
+          },
+          "comment": "an open program's lines call a goal",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/terminal/AnOpenProgramsLinesCallAGoal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "text": "call /plan/equal-and-empty/module/terminal/WhatIsSentReachesTheProgram",
+          "line": {
+            "number": 88,
+            "indent": 0
+          },
+          "comment": "what is sent reaches the program",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/terminal/WhatIsSentReachesTheProgram"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "text": "call /plan/equal-and-empty/module/terminal/WaitingForAProgramGivesItsExitCode",
+          "line": {
+            "number": 90,
+            "indent": 0
+          },
+          "comment": "waiting for a program gives its exit code",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/terminal/WaitingForAProgramGivesItsExitCode"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "text": "call /plan/equal-and-empty/module/terminal/AStoppedProgramIsOver",
+          "line": {
+            "number": 92,
+            "indent": 0
+          },
+          "comment": "a stopped program is over",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/terminal/AStoppedProgramIsOver"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "text": "call /plan/equal-and-empty/module/code/LoadedCodeBringsItsProvider",
+          "line": {
+            "number": 94,
+            "indent": 0
+          },
+          "comment": "loaded code brings its provider",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/code/LoadedCodeBringsItsProvider"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "text": "call /plan/equal-and-empty/module/code/ProvidersAreListedByName",
+          "line": {
+            "number": 96,
+            "indent": 0
+          },
+          "comment": "providers are listed by name",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/code/ProvidersAreListedByName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "text": "call /plan/equal-and-empty/module/code/TheDefaultProviderIsTheOneSet",
+          "line": {
+            "number": 98,
+            "indent": 0
+          },
+          "comment": "the default provider is the one set",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/code/TheDefaultProviderIsTheOneSet"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 14,
+          "text": "call /plan/equal-and-empty/module/code/ARemovedProviderIsGone",
+          "line": {
+            "number": 100,
+            "indent": 0
+          },
+          "comment": "a removed provider is gone",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/code/ARemovedProviderIsGone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 15,
+          "text": "call /plan/equal-and-empty/module/module/AShippedModuleStaysInASubApp",
+          "line": {
+            "number": 102,
+            "indent": 0
+          },
+          "comment": "a shipped module stays when a sub app asks to remove it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/module/AShippedModuleStaysInASubApp"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "text": "call /plan/equal-and-empty/module/screen/AnOpenedScreenHasTheSizeAsked",
+          "line": {
+            "number": 104,
+            "indent": 0
+          },
+          "comment": "an opened screen has the size asked",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/screen/AnOpenedScreenHasTheSizeAsked"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 17,
+          "text": "call /plan/equal-and-empty/module/screen/AClosedScreenSaysSo",
+          "line": {
+            "number": 106,
+            "indent": 0
+          },
+          "comment": "a closed screen says so",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/screen/AClosedScreenSaysSo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 18,
+          "text": "call /plan/equal-and-empty/module/screen/ADrawnFrameIsCounted",
+          "line": {
+            "number": 108,
+            "indent": 0
+          },
+          "comment": "a drawn frame is counted",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/screen/ADrawnFrameIsCounted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 19,
+          "text": "call /plan/equal-and-empty/module/screen/InputIsSentToPlangOsScreen",
+          "line": {
+            "number": 110,
+            "indent": 0
+          },
+          "comment": "input is sent to PlangOS's screen",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/equal-and-empty/module/screen/InputIsSentToPlangOsScreen"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "728478dfea7426955cd99f466fdca7aab8bf002a7e9608f468222eeeb5468cd3"
     }
   ],
   "visibility": "Public",
