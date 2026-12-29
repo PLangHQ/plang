@@ -1,0 +1,43 @@
+{
+  "branch": "db-stage1",
+  "sessions": [
+    {
+      "id": "a8a9f787-2701-46fe-9f9a-511a90c6feb6",
+      "bot": "architect",
+      "timestamp_start": "2026-12-29T16:56:00Z",
+      "timestamp_end": null,
+      "intent": "Take over stage 1 of the database plan: read it against the code, then plan it with Ingi.",
+      "before": {
+        "assumptions": "the plan from db 6a95b9625 holds, and Setup already runs each step once, as it says",
+        "risk": "everything after stage 1 stands on its shape"
+      },
+      "plan": ".bot/db-stage1/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md",
+            ".bot/db/architect/plan/start.md"
+          ],
+          "type": "move",
+          "category": "doc",
+          "confidence": "high",
+          "context": "taken from db 6a95b9625 with no change; the older draft runtime2 had under .bot/db is removed, so there is one plan"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/setup/this.cs",
+            "PLang/app/this.cs",
+            "PLang.Generators/Emission/Property/Code/this.cs",
+            "PLang/app/goal/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "nothing starts Setup (read, and run on c8e643a0e); a [Code] slot gives the whole app one default provider, so an app couldn't have two kinds of database; a setup goal is one named Setup or in /setup/, so the plan's SetupUser isn't one where it stands. Not in the plan yet: to be talked through with Ingi first"
+        }
+      ],
+      "after": null
+    }
+  ]
+}
