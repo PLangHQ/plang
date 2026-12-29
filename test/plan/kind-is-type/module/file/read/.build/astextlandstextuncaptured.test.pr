@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read notes.md as text",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
@@ -33,24 +34,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"text\", Actual=%!data!type.name%, Message=\"the read itself lands a text, not a file reference\")",
+      "text": "assert.compare(Left=%!data!type.name%, Operator=\"==\", Right=\"text\", Message=\"the read itself lands a text, not a file reference\")",
       "line": {
-        "number": 7
+        "number": 7,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "text"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -74,6 +69,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "text"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -85,8 +95,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsTextLandsTextUncaptured.test.goal",
-  "hash": "f8fc721facebec99a2a62f497d29673e0236c46a832a7db6faacef902c018be7"
+  "hash": "bbbbdf9753e5e3be5825112bc00f825f21315e4d8e9657d1b5839849a3b3b3ae"
 }

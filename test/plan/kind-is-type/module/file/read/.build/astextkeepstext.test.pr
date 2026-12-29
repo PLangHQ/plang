@@ -6,7 +6,8 @@
       "index": 0,
       "text": "read notes.md as text, write to %r%",
       "line": {
-        "number": 5
+        "number": 5,
+        "indent": 0
       },
       "code": [
         {
@@ -92,24 +93,18 @@
     },
     {
       "index": 1,
-      "text": "assert.equals(Expected=\"text\", Actual=%r!type.name%, Message=\"type.name is text, not file\")",
+      "text": "assert.compare(Left=%r!type.name%, Operator=\"==\", Right=\"text\", Message=\"type.name is text, not file\")",
       "line": {
-        "number": 6
+        "number": 6,
+        "indent": 0
       },
       "code": [
         {
           "module": "assert",
-          "name": "equals",
+          "name": "compare",
           "property": [
             {
-              "name": "Expected",
-              "type": {
-                "name": "text"
-              },
-              "value": "text"
-            },
-            {
-              "name": "Actual",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -133,6 +128,21 @@
               ]
             },
             {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "text"
+            },
+            {
               "name": "Message",
               "type": {
                 "name": "text"
@@ -144,8 +154,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
   "file": "AsTextKeepsText.test.goal",
-  "hash": "3cf1e050452f5fd0d0484bef70959d3e04c678895a73593d8ef53c0a421e727f"
+  "hash": "a912acd5178e8cbcecf027aa150082d992785779b30cb028ed91086a2b2611c8"
 }

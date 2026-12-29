@@ -1371,3 +1371,28 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitAnswersResult.test.goal | 5 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitForList.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | 6ef48d927 | assert rebuild test/module/task/wait/WaitForSeveral.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/goal/GoalIsOfTypeGoal.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/goal/RunningGoalIsAppGoal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/type/AppTypeIndexesByName.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/item-doors/app/type/AppTypeIsTheTypeSystem.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/SettingClassIsAType.test.goal | 1 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/csv/ReadIntoIsATable.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/item/JsonIsItemsKind.test.goal | 7 | 1 | 0 | 1 | left out, old .pr kept: [5] assert.compare(… Operator="==", Right=null) is refused, "Right is missing"; does not build |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/json/ArrayIsAList.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/json/PassedOnUnread.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/json/ReadIntoIsADict.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/kind/SameKindNameUnderTwoTypes.test.goal | 6 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/list/ListKnowsItsElement.test.goal | 4 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/number/DecimalIsANumber.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/app/type/separator/NamedValuesBelongToTheType.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/file/read/AsTextKeepsText.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/file/read/AsTextLandsTextUncaptured.test.goal | 2 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsDecimalKeepsDecimal.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsIsoDurationKeepsIso.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsJsonKeepsJson.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/AsListOfPathKeepsTheElement.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/kind-is-type/module/variable/set/NoAsNoType.test.goal | 4 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/condition/if/AskedTwiceIsTheSame.test.goal | 9 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/condition/if/ContainsStops.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/crypto/hash/ADictHoldingOneStops.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | equal-and-empty | b716272b6 | assert rebuild test/plan/sensitive/module/crypto/verify/TheRightPasswordOnly.test.goal | 7 | 0 | 0 | 0 | rebuild, old and new alike |

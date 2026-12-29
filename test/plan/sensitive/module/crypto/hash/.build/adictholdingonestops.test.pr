@@ -229,7 +229,7 @@
     },
     {
       "index": 4,
-      "text": "assert.contains(Value=\"password\", Container=%caught%, Message=\"the step stops and names the field\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"contains\", Right=\"password\", Message=\"the step stops and names the field\")",
       "line": {
         "number": 7,
         "indent": 0
@@ -237,17 +237,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "contains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "password"
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -263,6 +256,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "contains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "password"
             },
             {
               "name": "Message",
@@ -277,7 +285,7 @@
     },
     {
       "index": 5,
-      "text": "assert.notContains(Value=\"correct horse\", Container=%caught%, Message=\"the error holds no secret\")",
+      "text": "assert.compare(Left=%caught%, Operator=\"notcontains\", Right=\"correct horse\", Message=\"the error holds no secret\")",
       "line": {
         "number": 8,
         "indent": 0
@@ -285,17 +293,10 @@
       "code": [
         {
           "module": "assert",
-          "name": "notContains",
+          "name": "compare",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "correct horse"
-            },
-            {
-              "name": "Container",
+              "name": "Left",
               "type": {
                 "name": "item",
                 "template": "plang"
@@ -311,6 +312,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "notcontains"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "correct horse"
             },
             {
               "name": "Message",
@@ -449,5 +465,5 @@
   ],
   "visibility": "Public",
   "file": "ADictHoldingOneStops.test.goal",
-  "hash": "0eff69b9339fac63caccc423699ce1f57afb690da2db151dfa5313bee01a01d9"
+  "hash": "8eb6b34a5a7b962326f9d164516433f41208e155fef3d83b4ef4f94a58602dba"
 }
