@@ -22,7 +22,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 
 ### Leaning, not settled
 
-- **How 5 is met** (the architect's suggestion, asked 2026-12-29): `create webserver …, write to %plang%` makes the server and answers nobody, the routes and the `before request` event are added to it, and `start %plang%` opens the port. The same steps change it later, while it runs. Adding a route that is there replaces it in one go.
+- **How 5 is met.** The architect first suggested `create webserver`, then the routes, then `start %plang%`, since `%plang%` isn't written while `on start` runs. Ingi: "Why doesn't the plan[g] go into that action?" It can: a goal an option calls is handed a value by name today (`[GoalCallback("chunk")]`, `http/request.cs:47`). So the suggestion is now v0.1's form: `start webserver, …, on start call AddRoutes, write to %plang%`, the goal handed the server as `%webserver%`, run before the port opens. No `create`, no server that is made but not started. The other moments are events, bound in that goal. Adding a route that is there replaces it in one go. Asked 2026-12-29.
 - **One event for serving requests**, in place of v0.1's nine `on …` options (Ingi: "we would probably have one event there for serving requests"). Asked, not answered: whether it also runs for a request that is served a file.
 - **A request's goal reaches the server it came to** through the request, since `%plang%` is a variable of the app that started the server and a request is an app of its own. Asked 2026-12-29.
 
