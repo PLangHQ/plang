@@ -20,7 +20,6 @@ public class LibraryOptionTests
         {
             Path = context.Ok<global::app.type.item.path.@this>(
                 global::app.type.item.path.@this.Resolve(assembly, context)),
-            Namespace = null,
         }.Start();
         await added.IsSuccess();
 
