@@ -642,7 +642,13 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - A closed value knows from its birth whether it was made here or read (`Encryption.Arrived`). Over one made here, the app's signature says its key's contract, the word no step may write (`ContractReserved`). Over one that arrived it says nothing, however it came: wrapped, in a form, through a list, by a step.
     - `Secret.Opens`: not sent, and the one it came in under is the app's and says that; or is one the setting trusts, as now. Who else signed isn't asked, and no sender is kept for it: the guard goes.
     - Plang's own store too: an arrived closed value isn't kept in a row under the signature it came with.
-    - A saved run by the same rule: `resume` goes on from what the app itself saved, and one that was sent in and saved again isn't that.
-    - What it costs: a closed value that sat in a saved run, or one that didn't open where it was read, needs `decrypt` after it is saved again.
+    - A saved run by the same rule, but its word (`plang snapshot`, reserved) stands in its first signature, from its birth: one on the send is lost when the run is saved encrypted.
+        - Whether a run goes on is one question, on the snapshot, which `resume` and every new signature ask: the first signature says the word, it was made here or came in under a sender, and every one, the sender too, is the app's. Its end is asked by `resume` alone.
+        - It goes on: the app signs over all of them, and the word stays. So one read from a file, or a callback that came back, can be saved, put in a row, and resumed later, as today.
+        - It doesn't: the app's own on top go (`Without`) and the word with them; somebody else's stay, as 53 says.
+        - Nobody has signed it (a goal edited it): a `sign` step says the word, since the goal vouches for it; a save or a send never does.
+        - `verify` with no contract takes the word on a saved run: it says only what the value is.
+    - What it costs: a closed value that sat in a saved run, one that didn't open where it was read, or what is left of one encrypted twice, needs `decrypt` after it is saved again. `verify` by somebody else of a value the app closed for itself answers `ContractMismatch`.
+    - Built in two parts: the closed value now, the saved run when security has passed it.
     - Security's three, kept: `Secret.Opens` still asks "not sent", since what the app sends carries the word too; the word hangs on the value the Data holds now and on the key that closed it, never on the Data's field; and a store row asks whether the value arrived before it asks what the signature covers (Eve's replay of a sent closed value, inside the five minutes, has the app's own word outermost).
     - For the docs: a goal that saves received bytes as a file can put back an older true file of the app's own, and it opens. The word has no end, as no file's signature has.
