@@ -118,3 +118,20 @@ private readonly @this? _under;     // the signature it is over; none when it is
 
 - Ingi: 1, 2, 4 and 5.
 - Architect: 2's cost in the tests; `verify` after a password; the reader's depth.
+
+---
+
+# Settled since (these replace what stands above)
+
+**One set, nothing put back.** `identity.Sign` is told what it signs over, the list or none. The old list stays on the Data until the new one is set in its place, so a closed value keeps its mark. `Encode` and the `sign` step hand `Signature.Without(identity)`, `encrypt` the list as it is, a snapshot, a setting's row and `give` none.
+
+**From the architect**: the tests may be changed to `.First`, or `.Last` where a test is on the sender, in a commit of its own; `verify` after a password and a changed value are as meant; the reader goes 32 levels deeper, for one kept as a value too.
+
+**From security's v22**
+- **L1**: a signature's hash is of a kind signatures are allowed, asked in `Covers`: `keccak256` and `sha256`. A kind added to `crypto.hash` later isn't one by itself.
+- **L2**: `Without` takes off only the unbroken run on top. [Anna, X, Eve] signed by X is [Anna, X, Eve, X']; [Anna, Eve, X] is [Anna, Eve, X'].
+- **L3**: `Once` presents the nonces from the outermost inwards, and stops at the first that was seen.
+  - The outermost seen: nothing under it is used up.
+  - One under it seen: the outermost is used up, but it covers just that one, so that message could never open again. The same outer signature with a fresh one under it can't be made: it would no longer hold.
+  - So no step that takes them all at once is needed. The test: a replayed inner one is refused; the same data under fresh signatures opens.
+- **L4**, tests: 32 signatures over a value 60 levels deep; 33 is `SignatureTooDeep`, never an error of the json reader's; the same for one kept as a value.
