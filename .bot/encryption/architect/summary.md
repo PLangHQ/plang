@@ -13,7 +13,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
 | 2a | encrypt and decrypt for the app itself, and a file opening where it's read | **done** (551ffb10e): security PASS (v11), the review's findings fixed, the full run green but for the standing root one (C# 12,381, plang 582 of 583, one skipped). Not run: the llm tests live |
-| 2b | closing it again when it's saved | his answer is decision 42; the setting class is settled; the coder traces it when stage 4 is closed |
+| 2b | closing it again when it's saved, and `save … use encryption` | his go is there (decisions 42 and 43, 2026-12-30): the coder makes the shape on `encryption-shape` and traces, the builder measures the wordings |
 | 3 | for a friend | **done** (b290288e1): security PASS (v13), the reviewer PASS (two things to tidy go in with stage 4, decision 39), the full run green but for the standing root one (C# 12,417, plang 583 of 584, one skipped). Not run: the llm tests live |
 | 4 | with a password | **done** (8dadd7cca): security PASS (v15), the reviewer PASS (b452e519f) after two findings (decision 41), the full run green but for the standing root one (C# 12,483, plang 586 of 587, one skipped). Not run: the llm tests live |
 

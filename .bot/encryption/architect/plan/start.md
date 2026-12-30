@@ -39,8 +39,13 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 - encrypt %x% with password %password%, write to %secret%
 - decrypt %secret% with password %password%, write to %x%
 
+/ encrypted in the step that saves it, with all that `encrypt` can say
+- save %report% to 'report.plang', use encryption
+- save %report% to 'report.plang', use encryption with key 'work'
+- save %report% to 'report.plang', use encryption with password %password%
+
 / another algorithm, for the run or for one step
-- set %!crypto.setting.encryption% = 'aes-256-gcm'
+- set %!crypto.setting.encryption.algorithm% = 'aes-256-gcm'
 - encrypt %x% with aes-256-gcm, write to %secret%
 
 / another way to lock the keys themselves
@@ -91,7 +96,7 @@ Mine, told to Ingi before he said go: sent or shown, the value goes out open (si
 | its own | 32 random bytes | for the app itself, written as plang's store writes it, secrets and all | never, and it has no public half to hand out |
 | for others | an X-Wing pair | nothing here; a friend closes with its public half and this app opens | its public half, by `get my encryption key` |
 
-A friend's key is the public half alone. A password makes a key that is saved nowhere. Which part closed a value is said by the value, bound into it, and is what `decrypt` trusts by (rule 8 below). So `with key 'work'` and a friend's key are one option of `encrypt`, and nobody asks which kind it is.
+A friend's key is the public half alone. A password makes a key that is saved nowhere. Which part closed a value is said by the value, bound into it, and is what `decrypt` trusts by (rule 8 below). So `with key 'work'` and a friend's key are one thing, `key`, in what a step says of its encryption, and nobody asks which kind it is.
 
 **The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", and can have it with nothing added to the core (the coder's trace 1): an abstract setting of named things in `module/setting`, from which both derive, each keeping its own two lists and its own `[Own]`. What changes such a setting (one change at a time, on a copy, saved once) is shared the same way.
 
@@ -99,7 +104,7 @@ A friend's key is the public half alone. A password makes a key that is saved no
 
 **What is closed** is the value as plang writes it, whole: type, value, properties. For the app itself as its store writes it. For a friend, and with a password, it leaves the app: `View.Send` judges it first, so a secret the step names goes, and one inside something bigger stops the step and is named. For a friend the hash of the friend's public half is in what is signed, as a contract of the signature: contracts are in its signing bytes already, so nothing in the signature changes.
 
-**The algorithms** are kinds, as a hash's are (`module/crypto/type/hash/kind`), so the kinds are the list, a DLL can bring more, and `%!crypto.setting.encryption%` is a choice of them, as the signing setting's `Hash` is. The crypto module has no setting today, so this is its first.
+**The algorithms** are kinds, as a hash's are (`module/crypto/type/hash/kind`), so the kinds are the list, a DLL can bring more, and `%!crypto.setting.encryption.algorithm%` is a choice of them, as the signing setting's `Hash` is. The crypto module has no setting today, so this is its first.
 
 | What | With | From |
 |---|---|---|
@@ -231,7 +236,7 @@ For a real lock, later: it is never asked inside the change of the keys, one tha
 | 0 | the actions as classes that only refuse, so the catalog has them (coder); the builder measures the wordings above against them | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rule 17); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
 | 2a | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, a file the app encrypted opening where it's read, `!encryption` (rules 1, 2, 6 to 8, 10 to 16, 19, 21 to 24, 26 to 28, 31 to 33) | a value closed in one run opens in the next, by itself from its file |
-| 2b | what came encrypted is closed again when it's saved, and `save` has an option for encrypting (rules 29 and 30, decision 42) | changed and saved, it is closed again; nothing merges before this, since 2a alone would save it open |
+| 2b | what came encrypted is closed again when it's saved, `save` has an option for encrypting, and both actions hand on to the provider (rules 29 and 30, decisions 42 and 43). First the shape on a branch of its own, `encryption-shape`, where the builder measures the wordings; the trace beside it; then the tests and the build | changed and saved, it is closed again; nothing merges before this, since 2a alone would save it open |
 | 3 | for a friend: opens by itself over the wire (rules 25 to 27), not from a file (rule 21) | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
 | 5 | docs, teaching, a move of the tests into the concept tree | merge |
@@ -284,6 +289,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 | rule 28, a file's path bound in | 19 | the signature over it says whose it is; nothing is needed when a file is copied or moved |
 | 13, "a channel starts it" | 15 | a channel only moves bytes; `encrypt` starts it going out, the layer says it coming in |
 | 29, a value holding something that came encrypted is closed whole | 42 | only the value's own `!encryption` is asked; anything else is encrypted when the step says so |
+| 12, `encrypt` with an option of its own for the key, one for the password, one for the algorithm | 43 | one option, the setting class, on `encrypt` and on `save` |
 | 38, one semaphore for the passwords worked out at once, made anew for another number | 41 | one count of those at work, and each asker waits for its own number |
 
 1. An encrypted value gives back the same value. (Ingi, 2026-12-30: "Yes")
@@ -416,13 +422,13 @@ A provider that really locks the keys. The identity's own key behind the same lo
 42. A new value isn't encrypted because something in it was: a report that an encrypted order is put in is saved open, unless the step says otherwise. `save` gets an option for that. (Ingi, 2026-12-30: "report wouldn't be encrypted because report is a completely new variable. It doesn't have the exclamation encryption property on it. So now it's up to the user to encrypt it. What we should have is a property on the save which allows us to encrypt it in that step ... I don't think it's wise for us to kind of crawl every object") The option is an object: "we could, in theory, define which encryption type, if we want a password, you know, that kind of information. Whatever property encryption has."
     - It follows that the save closes the value, so plang's format is told nothing more, and the fourth thing in the locked core isn't needed.
     - The object is the setting class, never a type of its own beside it. I had shown him one named `encryption.option`, and it was wrong: "You are creating now a new name for settings. It should be the same object as the encryption setting ... everything that you can do when you do encrypt something, you should be able to do the same thing on that property using the same class as the encryption module does." `read` beside `save` does it so already: its `Signature` is the signing module's setting class, laid over the settings for that one read.
-    - The class (Ingi, 2026-12-30: "Yes, this is correct"): `%!crypto.setting.encryption%`, today only the algorithm, becomes a setting class (`crypto.setting.encryption`, nested as `crypto.setting.password` is) with `algorithm`, `key` and `password`. `save`'s option is that class, and `encrypt` lays its own three over the same one. The algorithm for a run is then `%!crypto.setting.encryption.algorithm%`. The password is never saved with the setting (decision 7). A file that isn't `.plang` can't hold encryption, so a step that asks for it there stops.
+    - The class (Ingi, 2026-12-30: "Yes, this is correct"): `%!crypto.setting.encryption%`, today only the algorithm, becomes a setting class (`crypto.setting.encryption`, nested as `crypto.setting.password` is) with `algorithm`, `key` and `password`. `save`'s option is that class, and so is `encrypt`'s one option (decision 43). The algorithm for a run is then `%!crypto.setting.encryption.algorithm%`. The password is never saved with the setting (decision 7). A file that isn't `.plang` can't hold encryption, so a step that asks for it there stops.
     - For the coder's trace, from laying a step's choice over the settings: a step that says a password while the run's setting names a key takes the password, and is no `KeyAndPassword`; a password the step says and that turns out empty is `PasswordEmpty`, never the app's key in its place (the setting remembers what it was named with, `Named`); an app composed with no call frame encrypts too, where `read` then only judges as the settings stand.
     - For the coder's trace: a variable in the object (`{"password": %password%}`) with a secret in it; a value that came encrypted is closed for a file and not for a url; one place that both `encrypt` and `save` ask.
 43. An action hands on and does nothing itself: `encrypt` and `decrypt` are one line to the module's code provider, which finds the key and the algorithm and has the data encrypt itself; `save` hands its value and its encryption to the same provider, and saves what comes back without knowing what it is. (Ingi, 2026-12-30, on code I had shown him where `save` laid the settings and the setting class chose the key: "It should just change the data, and file should not know anything about the data ... Encryption action shouldn't know anything. It should be a one-liner that just sends everything to the code provider ... How the provider is doing things is up to it")
     - So the choosing of the key, in the `encrypt` action today, moves to the crypto module's provider (`ICrypto`, beside `Hash` and `Verify`), and laying what the step names over the settings is done there too.
     - What came encrypted is encrypted again with the default key, without the step saying so. (Ingi: "Encrypted again with yes, default without the step saying so. Yes, I agree")
     - The setting class has the short method that makes it from what the step says, as the signing setting's. (Ingi: "Okay, I guess so")
-    - Asked, not answered: `encrypt` takes the same one option, `Encryption`, in place of `key`, `password` and `algorithm`, so both actions hand the provider the same thing. The words of a step stay; the llm is measured first, and the goals are rebuilt.
+    - `encrypt` takes the same one option, `Encryption`, in place of `key`, `password` and `algorithm`, so both actions hand the provider the same thing. The words of a step stay; the llm is measured first, and the goals are rebuilt. (Ingi: "Yes")
     - Open, and not critical now (Ingi: "if it has encryption, should we append automatically .plang to it? It's a tricky thing. We need to kind of decide on this at some point"): what a file that isn't `.plang` does when the step asks for encryption. Until he decides, the step stops, since the other way is a file its developer believes is encrypted.
     - For the coder's trace: a failed encryption is never saved in the value's place (a failed Data is written as any other); an option whose variable holds nothing (`Encryption=%nothing%`) must not save the value open without a word.
