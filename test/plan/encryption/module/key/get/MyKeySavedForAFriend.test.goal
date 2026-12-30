@@ -6,3 +6,4 @@ MyKeySavedForAFriend
 - read 'friend.plang', write to %friend%
 - assert %friend.publicKey% is %key.publicKey%
 - assert %friend.name% is empty
+- delete file 'friend.plang'
