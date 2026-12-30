@@ -521,9 +521,12 @@ public sealed class @this
         => action.Module.Name == "variable" && action.Name == "set"
            && Ranked() is [var main, ..] && main.Module != "variable";
 
-    // The modules a near-certain common action already answers.
+    // The modules a near-certain common action already answers. A clause answers none: it belongs to another action, so it
+    // is never the step's main work and says nothing of what that is.
     private HashSet<string> Settled =>
-        _named.Where(a => a.Value is { } p && p >= (number)Near).Select(a => a.Key.Split('.')[0]).ToHashSet();
+        _named.Where(a => a.Value is { } p && p >= (number)Near).Select(a => a.Key.Split('.'))
+            .Where(a => _modules.GetValueOrDefault(a[0])?[a[1]]?.Belongs(null) != true)
+            .Select(a => a[0]).ToHashSet();
 
     // A module's share of the work the settled modules leave: its stage-1 share over 1 less the settled modules' shares.
     // Stage 1's choice is one-of, so a step of two modules splits it; the share a settled module takes is work already

@@ -336,6 +336,22 @@ public class PickOptionTests : System.IAsyncDisposable
             await Assert.That(step.Pick.Question.Select(q => q.Id)).Contains($"s0_@also.{module.Name}").And.Contains($"s0_{module.Name}");
     }
 
+    // a certain clause is never its step's main work: it settles nothing, so which action of `on` it is about is asked
+    [Test]
+    [Arguments("on.cache")]
+    [Arguments("on.timeout")]
+    [Arguments("on.error")]
+    public async Task ACertainClause_LeavesItsModuleAsked(string clause)
+    {
+        var step = Step("before each file.read, cache for 10 minutes");
+        await step.Pick.Take(Answer(
+            ($"s0_{clause}", Yes(0.97)),
+            ("s0_@module", Choice("on", 0.9, new Dictionary<string, object?> { ["on"] = 0.9, ["file"] = 0.05 }))), [], Ctx);
+
+        await Assert.That(string.Join(",", step.Pick.Module.Select(m => m.Name))).IsEqualTo("on");
+        await Assert.That(step.Pick.Question.Select(q => q.Id)).Contains("s0_on");
+    }
+
     // the step's main module is asked whatever its share
     [Test]
     public async Task TheMainModule_IsAskedWhateverItsShare()

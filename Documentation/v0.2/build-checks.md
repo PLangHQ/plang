@@ -46,7 +46,7 @@ The refusal tells the writer to keep the answer with a `variable.set` if the ste
 
 ## Agree — the code agrees with the decider
 
-`step.Pick.Agree` (`app/goal/step/pick/list/this.cs`) is where the code meets what the decider said the step may do. An action scored on its own is **certain** at 0.9. One the decider picks through its module is certain when its own score is at least 0.9 **and** the module's share of the work the settled modules leave (`Part`) is too; a module is settled when a common action of it scores 0.9 or more, in practice `variable.set`, so `set %x% = %x% + 1` is built `math.add(…)` then `variable.set(… Value=%!data%)`.
+`step.Pick.Agree` (`app/goal/step/pick/list/this.cs`) is where the code meets what the decider said the step may do. An action scored on its own is **certain** at 0.9. One the decider picks through its module is certain when its own score is at least 0.9 **and** the module's share of the work the settled modules leave (`Part`) is too; a module is settled when a common action of it that is no clause scores 0.9 or more, in practice `variable.set`, so `set %x% = %x% + 1` is built `math.add(…)` then `variable.set(… Value=%!data%)`.
 
 What it **refuses** outright:
 
