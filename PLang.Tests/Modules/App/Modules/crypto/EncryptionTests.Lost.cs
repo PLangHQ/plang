@@ -117,6 +117,57 @@ public partial class EncryptionTests
         await Assert.That(await Read("messages.bob.text")).IsEqualTo("hello");
     }
 
+    // hers, held at Anna as it came, and the Encryption={…} Anna sends it on to Bob with: under Bob's key, or under a
+    // password both know. Answers what Bob opens it with.
+    private async Task<(string encryption, string opening)> ForBob(string with, string field)
+    {
+        var eves = await FromEveHolding(field);
+        var password = with == "a password";
+        if (password)
+        {
+            At(Bob);
+            await Done("variable.set(Name=%pw%, Value=\"two loaves\", Type={name:\"sensitive\"})");
+            At(Anna);
+            await Done("variable.set(Name=%pw%, Value=\"two loaves\", Type={name:\"sensitive\"})");
+        }
+        else await Friend(Bob, Anna);
+        await Arrives(eves, name: "message");
+        return password ? ("{password: %pw%}", ", Password=%pw%") : ("{key: %key%}", "");
+    }
+
+    // Bob couldn't open what he got: what she signed wouldn't be what is read. So encrypt says it, and names her
+    [Test]
+    [Arguments("a friend's key", "foo")]
+    [Arguments("a password", "foo")]
+    [Arguments("a friend's key", "an escaped letter")]
+    [Arguments("a password", "an escaped letter")]
+    public async Task HerMessageWrittenOtherwise_IsNotEncryptedForSomebodyElse(string with, string field)
+    {
+        var hers = await PublicKey(Eve);
+        var (encryption, _) = await ForBob(with, field);
+
+        var made = await Run($"crypto.encrypt(Value=%message%, Encryption={encryption})");
+        await Assert.That(made.Error?.Key).IsEqualTo("SignedFormNotKept");
+        await Assert.That(made.Error!.Message).Contains(hers);
+    }
+
+    // what shows the refusal above is about how hers is written
+    [Test]
+    [Arguments("a friend's key")]
+    [Arguments("a password")]
+    public async Task HerMessageAsPlangWritesIt_IsEncryptedForBob_AndOpensWithHerSignature(string with)
+    {
+        var hers = await PublicKey(Eve);
+        var (encryption, opening) = await ForBob(with, "nothing");
+        await Into("secret", $"crypto.encrypt(Value=%message%, Encryption={encryption})");
+
+        await Arrives(await Wire("secret"), who: Bob);
+        await Into("back", $"crypto.decrypt(Value=%got%{opening})");
+
+        await Assert.That(await Read("back.form.total")).IsEqualTo("5");
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(hers);
+    }
+
     // hers alone, as it came: what the app couldn't open again it doesn't write. The step says so, and there is no file
     [Test]
     public async Task HerMessageAlone_HoldingAnUnknownField_IsNotSavedEncrypted()
