@@ -2701,15 +2701,55 @@
       "id": "8fa86a60-1747-4238-a416-45d4f198f572",
       "bot": "coder",
       "timestamp_start": "2026-12-30T08:50:00.213242Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-30T09:30:00Z",
       "intent": "Run 6 of stage 1: the build knows the tables",
       "before": {
         "assumptions": "Run 5 passed by all; the gate on 74d605da5 is the baseline",
         "risk": "the judgement of saved steps moves to the goal's turn, for every goal"
       },
       "plan": ".bot/db-stage1/coder/v18/plan.md",
-      "actions": [],
-      "after": null
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db", "PLang/app/module/build", "PLang/app/goal"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the build's database from Setup, one check for every db action, what a step touches in the .pr, saved steps judged at their goal's turn, build.table"
+        },
+        {
+          "paths": ["PLang/app/type/table/this.cs", "PLang/app/type/list/this.cs", "PLang/app/type/property/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a table lists none of a list's members (decision 151); an empty property bag isn't cloned at each run, which pays for the new entry on Sql"
+        },
+        {
+          "paths": ["os/system/builder/BuildGoal", "os/system/builder/llm/templates/properties.template", "os/system/modules/db", "os/system/modules/build/table.description.md"],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "the writer is shown the tables; properties.pr was rebuilt by the builder"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/db", "PLang.Tests/Wire/App"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "new tests seen red by breaking each point; surface golden and the decider's stage 2 pin taken anew"
+        },
+        {
+          "paths": ["Documentation/v0.2/build-checks.md", ".bot/architect/backlog.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "how a build judges SQL; three notes for later"
+        }
+      ],
+      "after": {
+        "status": "done, one cleanup waits for permission",
+        "health": "gate on 34b71df42: Modules 7,829 with 72 red (70 stubs, one old, one that only sees the untracked scratchdb folder), other suites green, plang 572 pass, 0 fail, 9 stale",
+        "notes": "scratchdb/ is the coder's throwaway app, untracked, with the two LLM keys in its git-ignored .data; deleting it was refused, so it is still in the coder's container. test/.data takes no key (SettingSignatureInvalid), which the builder needs settled."
+      }
     }
   ]
 }

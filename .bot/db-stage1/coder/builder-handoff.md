@@ -1,32 +1,47 @@
-# db-stage1, run 5: for the builder
+# db-stage1, run 6: for the builder
 
-Seven more actions in `db`, and `Row` and `Field` in three. The teaching is in `os/system/modules/db/`.
+The build now checks every db step on the tables `Setup` makes, shows them to the writer, and writes in the `.pr` what a step
+touches. How it judges: `Documentation/v0.2/build-checks.md`, "SQL".
 
-| Action | Said as | Must hold in the .pr |
-|---|---|---|
-| `db.update(Sql, Value?, Row?, Field?, Optional)` | `update users, set name=%name% where id=%id%`; `update users with %form% where id=%id%, name=fullName` | the step's `where`, whole; `Optional=true` only for "it is fine if no row changes" |
-| `db.delete(Sql, Value?)` | `delete from users where id in %ids%` | the step's `where`, whole; a list is read with `json_each(@ids)` |
-| `db.upsert(Sql, Value?, Row?, Field?)` | `insert or update users, email=%email%, name=%name%, write to %id%` | `insert … values (@id, …) on conflict do update set … returning id`: `id` with `@id`, nothing named after `on conflict`, never `insert or replace` |
-| `db.execute(Sql, Value?)` | `execute sql "…"`; `copy the name of all rows in the table users into the table archive` | an insert names `id`, its value `snowflake()` with a `select`, unless the step's SQL gives it |
-| `db.query(Sql, Value?)` | `query "pragma table_info(users)"` | the step's own SQL; a select in words is `db.select` |
-| `db.alter(Sql, Value?)` | `add column phone to users`, `rename column phone in users to mobile`, `drop column fax in users` | one change; no `current_timestamp` default |
-| `db.drop(Sql, Value?)` | `drop table old_users` | `if exists` only when the step says it |
-| `db.insert(…, Row?, Field?)` | `insert %products% into products, name=title, price, store=%store.id%`; `insert %form% into users, only name, email` | `Row=%products%`, `Field={"name": "title", "price": "price"}`, `Value={"store": "%store.id%"}`; a name is in one of the two; `id` in neither |
+## New
 
-In all: no `%variable%` in `Sql`; every value is `@name` there. `write to` is a `variable.set` of its own.
+- **`build.table(Goal)`**, the builder's own. No step in words is ever built as it. `BuildGoal/Properties.goal` calls it first
+  and the message then has, only when a db action is listed for a step:
 
-What the run says when it was built wrong: `SqlVariable`, `SqlIdMissing`, `SqlValueMissing`, `SqlListUnread` (a list the SQL
-doesn't read), `FieldMissing` (`Row` with no `Field`), `FieldTwice` (a name in `Field` and `Value`), `FieldUnread` (a name in `Field` that the SQL lacks), `RowRefused` (`Field`
-with no `Row`, or a `Row` that is no list and no form), `NoRowsAffected`, `SqlRefused`, `OutsideSetup`. The build checks none
-of this yet (run 6).
+```
+This app's tables:
+  orders(id INTEGER, product TEXT, user INTEGER)
+  users(id INTEGER, name TEXT, email TEXT, phone TEXT, status TEXT)
+```
 
-## To build, thirteen tests
+- **The `.pr`**: `Sql` has `"properties": {"table": {"users": {"read": ["name", "phone"]}}}`. `create`, `alter` and `drop` have
+  none. Never written by hand, and nothing in the answer can say it.
+- **Teaching**: `select`, `insert or update`, `update` and `delete` take each name from those tables; a column nothing fits is
+  written as the step says it.
 
-- Mine, new: `update/AFormChangesARow`, `delete/InAList`, `setup/ColumnsChange`, `execute/EachRowItsOwnId`.
-- `update/RowsChanged`, `delete/RowsTaken`, `insert/ListAndForm`, `upsert/SameIdBothTimes`, `query/OtherSql`, `setup/AlreadyThereGoesOn`.
-- `app/type/table/`: `ADotIsAColumn`, `TheTablesOwn`, `ListStepsTakeIt`.
+## What stops a step now, and goes back to the writer
 
-All under `test/plan/db/`. `start.goal` there has four new lines. `select/ContainsInWords` gets your step that looks for `Apple`.
+`SqlInvalid` (names the columns, or the tables), `SqlRefused`, `ValueUnread`, `FieldUnread`, `SqlValueMissing`, `SqlListUnread`,
+`NothingUnique`, `SetupNotBuilt`, `SetupTwice`, `OutsideSetup`. Warnings: `ColumnNotSaid`, `TextNotSaid`, `ColumnNotUsed`,
+`ColumnsUnknown`, `SetupChanged`.
 
-Closest to go wrong: `insert or replace` built as `db.insert`; `setup/ColumnsChange`'s `drop column` built as `db.drop`; the
-copy in words built as `db.insert`.
+## Before you build in `test/`
+
+- **The keys can't be saved in `test/.data` as it stands.** A setting written there answers `SettingSignatureInvalid`: "setting
+  'app.module.identity.setting' … stored row doesn't verify". The store is from Dec 29, before this run; one made new
+  verifies from run to run. I haven't moved or deleted it. What to do with it is plang-me's or Ingi's to say.
+- **Build the goals with a db step with `--build.setting.cache=skip`.** A saved step that has no `table` in its `.pr` and whose
+  SQL still fits is kept as it is, so an ordinary build doesn't add it.
+- Each small app's `Setup` is built first by itself; naming only `Start.goal` uses the saved `.pr` of its `Setup`.
+
+## Seen with the real model (a throwaway app, English, one of each)
+
+| Step | Answer |
+|---|---|
+| `select everything from user where the age is larger than 10` | `select * from users where age > @age` |
+| `insert or update users, email=%email%, name=%name%` | right, with `on conflict do update` |
+| `select birthday from users` | stopped, after the retry, with the columns named |
+| `insert or update products, name=%name%` | stopped: each run would add a new row |
+
+Not measured, and yours: 20 and 20 steps, and how often the warnings come on steps that are right. The brief's list for you
+stands whole.
