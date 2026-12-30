@@ -1,15 +1,15 @@
 # codeanalyzer: encryption
 
-**Version:** v2, stage 1's fixes at ce7d8faa1. **Verdict: FAIL**, coder next.
+**Version:** v3, f1011ef9b. **Verdict: FAIL** on one small finding, coder next.
 
 ## What this is
 The app's encryption keys (made, renamed, archived, listed, saved), and names no longer taken from outside. `encrypt` and `decrypt` still refuse.
 
 ## What was done
-Review only: `v2/report.md`. v1's findings are closed. Two small ones left: a `null` publicKey throws a `NullReferenceException` (key and identity), and a key held by name can't be read back once saved.
+Review only: `v3/report.md`. Everything from v1 and v2 is closed. Left: `Identity.Create`'s dict arm takes an empty publicKey and throws `MissingMethodException` on an object one. One open question for the architect: a saved snapshot holds a key's name (decision 22 against 24).
 
 ## Code example
-Finding 1, the init both types share:
 ```csharp
-init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');   // value is null when the record says so
+// identity/type/identity.cs:197 — a second birth that asks less than the reader does
+global::app.type.item.dict.@this record when record.Has("publicKey") && record.Clr("publicKey", typeof(string)) is string key
 ```
