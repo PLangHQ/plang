@@ -125,13 +125,17 @@ The plan's later decisions are on `origin/encryption`; the tests are on `encrypt
 await Step($"http.request(Url=\"{url}\"); on.error(Key=\"NonceReplay\", Recovery=[crypto.decrypt(Value=%!error.data[0]%)]); variable.set(Name=%order%, Value=%!data%)");
 ```
 
-27 red of 331 over `EncryptionTests` and `SettingNameTests`: 49, 50 and 54 not built. The three goals without a `.pr`
-(`AReadOrderSaysWhoSignedIt`, the late and the seen one) are stale.
+Decision 55: `%x!signature.list%` holds all who signed, `.last` the sender; `!encryption!signature` is gone. The inner
+nonce counts once only when its signer named an end, never from a file (the top one does count from a file, today).
 
-Held, on the architect's word: the inner signature seen before; `verify`; whose signature goes out on a send (and with it
-Bob saving Anna's opened message); decision 53. Open with Ingi: whether an end a `sign` step named goes along into
-`encrypt`: `OnePastTheEndItsSignerNamed_IsExpired` and the `ended` cases hang on it. `--debug`'s own print is not
-captured; the Debug view of the error is.
+35 red of 338 over `EncryptionTests` and `SettingNameTests`: 49, 50, 54 and 55 not built. A failed assert inside an
+`on output` goal shows only as a timeout, so the arrival goals assert after the mailbox ends.
+
+At odds with decision 53 and not yet rewritten: the `SentOnIn…` tests, `SignedAgainByAStep…` and
+`AnOpenedMessage_SentOn_GoesUnderTheAppsOwn` assert the writer's signature does not go out. Held: `verify`, whose
+signature goes out on a send. Not pinned: `!signature.list` after a change, a resume, a `decrypt` step. `--debug`'s own
+print is not captured.
 
 ## Next
-The coder builds 49, 50, 52 and 54; plang-builder builds the three goals.
+The coder builds; plang-builder rebuilds the two arrival goals, and `AReadOrderSaysWhoSignedIt` once the shape is in.
+Then run them and report to the architect what is still red.
