@@ -3,6 +3,11 @@
 **Version:** v5 (run 4 of stage 1, `architect/plan/brief-run-4.md`, "The second round"). v4 was the first try, blocked
 on a question (`v4/result.md`); v3 covered run 3 (git history).
 
+## v7: after codeanalyzer v11 (a3566b988)
+
+Nothing for the builder: two C# renames, no teaching, goal or `.pr` change. Nothing was rebuilt or rerun; the coder's
+gate (`coder/v13/gate-tests.md`) has `plang --test` at 559 pass, 0 fail.
+
 ## v6: after codeanalyzer v10 and the coder's fixes (e3a846805)
 
 The review found nothing for the builder. The coder added a line to `insert.notes.md` (an insert that adds no row
