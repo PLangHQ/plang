@@ -76,5 +76,5 @@ The clause asks by name, as at 089d5443f. Findings 1 to 3 and their tests stand.
 
 ## Locked core
 
-One member widened by my finding 4, `module.Actions` (private to internal, 1fce42375), with no yes from Ingi: to be
-reverted.
+One member was widened by my finding 4, `module.Actions` (private to internal, 1fce42375), with no yes from Ingi.
+Reverted by 3ea138b94: it is private again.
