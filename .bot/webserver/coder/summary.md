@@ -43,3 +43,10 @@
 public sealed class @this : item.@this, ICreate<@this>, IName
 ```
 
+**The gate:** `./dev.sh full` on `f6bdc7f1e` (what follows it is only this table).
+
+| Suite | Total | Red |
+|---|---|---|
+| Modules | 7239 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red in the baseline too |
+| Types, Wire, Data, Generator, Runtime | 1311, 714, 986, 207, 1680 | 0 |
+| plang --test | 567 | 0 (566 pass, 1 skipped, 0 stale) |
