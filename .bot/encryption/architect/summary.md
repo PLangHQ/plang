@@ -13,16 +13,16 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
 | 2a | encrypt and decrypt for the app itself, and a file opening where it's read | **done** (551ffb10e): security PASS (v11), the review's findings fixed, the full run green but for the standing root one (C# 12,381, plang 582 of 583, one skipped). Not run: the llm tests live |
-| 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
+| 2b | closing it again when it's saved | his answer is decision 42; waits for his yes to the object's shape |
 | 3 | for a friend | **done** (b290288e1): security PASS (v13), the reviewer PASS (two things to tidy go in with stage 4, decision 39), the full run green but for the standing root one (C# 12,417, plang 583 of 584, one skipped). Not run: the llm tests live |
 | 4 | with a password | the layer is fixed (decision 37, security v14), the trace ruled on (38), built (5069d0ffa), and the hand-made layer opened; its tests and goals are in and security passed (v15); the review found two (decision 41), which the coder mends, then the gate |
 
 For Ingi, one at a time, before stage 2b:
 
-1. An order that came encrypted is put in a report and the report is saved: is the whole report encrypted (my suggestion), or only the order in it, which then needs `decrypt` each time the report is read?
+1. Answered (decision 42): the report is a new value and is saved open; `save` gets an option, an object, for encrypting. Waits for his yes to the object: `encryption.option` with `algorithm`, `key`, `password`.
 2. The setting that lets others through: a list of public keys (security's, and mine), not one switch that lets everybody through.
 
-3. One more thing in the locked core: plang's format is told where it writes, as it is told today where it reads from. It has to know a file (encrypt again) from a message (goes open). My suggestion is yes; the other way is that the file channel and the store each do the encrypting.
+3. Not needed any more: the save closes the value, so plang's format is told nothing (decision 42).
 
 4. A message Anna encrypted for you opens by itself, and `%message!signature%` is then empty, where a message that wasn't encrypted says Anna. May a signature remember which form it covers, so it can stay and still never go out under her name? One small internal member on `signature` (decision 30). My suggestion is yes. Until then `%message!encryption.identity%` says who wrote it. When it was written can't be asked until this is answered; with a no it is built another way (decision 35).
 
