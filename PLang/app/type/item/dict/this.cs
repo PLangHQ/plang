@@ -437,11 +437,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         foreach (var held in _entries)
         {
             var entry = Slot(held.Key, held.Value, data.Context);
-            // what a variable's value came encrypted with is on the Data it names
-            if (entry.IsVariable) entry = await entry.Settle();
+            // what a variable's value came encrypted with is on the Data it names. One still to be read is read through a
+            // Data of its own, so a read that fails is this dict's and never the variable's
+            var named = entry.IsVariable ? await entry.Follow(data.Context) : null;
+            if (named != null) entry = !named.Success || named.Peek().IsFinal ? named : named.Copy(data.Context);
             var value = await entry.Value();
             // an entry that can't be read (a %variable% not set) fails the dict, as reading it anywhere fails
             if (!entry.Success) { data.Fail(entry.Error!); return data.Empty; }
+            if (named != null && !ReferenceEquals(named, entry)) named.Carry(entry);
             // a value that came encrypted keeps saying so; a closed one that arrived is here without the signature it came
             // with, and says nothing
             var row = entry.Encryption is { } encryption

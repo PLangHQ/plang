@@ -677,11 +677,14 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         var rows = System.Collections.Immutable.ImmutableList.CreateBuilder<object?>();
         foreach (var item in Items(data.Context))
         {
-            // what a variable's value came encrypted with is on the Data it names, and stays with it, as in a dict
-            var element = item.IsVariable ? await item.Settle() : item;
+            // what a variable's value came encrypted with is on the Data it names, and stays with it, as in a dict. One
+            // still to be read is read through a Data of its own, so a read that fails is never the variable's
+            var named = item.IsVariable ? await item.Follow(data.Context) : null;
+            var element = named == null ? item : !named.Success || named.Peek().IsFinal ? named : named.Copy(data.Context);
             var value = await element.Value();
             // an element that can't be read (a %variable% not set) fails the list, as reading it anywhere fails
             if (!element.Success) { data.Fail(element.Error!); return data.Empty; }
+            if (named != null && !ReferenceEquals(named, element)) named.Carry(element);
             var row = element.Encryption is { } encryption
                 ? new Data("", value, context: data.Context) { Encryption = encryption } : null;
             row?.Changed();
