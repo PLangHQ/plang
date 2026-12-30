@@ -80,7 +80,7 @@ Binding both sides isn't enough (plang-coder, run): an actor's after events run 
 | A settled module takes none of stage 2's places: the two are the first two of the modules still open. The step's own main module is asked as today; another needs 0.1 or more of its own, and 0.2 or more of what the settled ones leave (`Part`). In the decider's fixture (78 steps) that asks two more questions | coder |
 | An action in a condition's body the decider didn't list is asked about, as one in the main work is: a place of its own (`Place.Body`), standing on 0.9. One held by an option's call or an event stays refused | coder |
 | That question's words, in `confirm.template` | builder, measured |
-| `on.cache` and `on.timeout` in `decider.json`: they're about the step's own work. A step that says it of other actions (every request, each read) binds an event, so it's a no | builder, measured |
+| A certain clause (`on.cache`, `on.timeout`, `on.error`) doesn't settle module `on`, since it's never the step's main work (decision 12) | coder |
 | `variable.set`'s note "`set %x% = …` is one variable.set" against math's own example; the `variable` module's description says nothing of `exists` | builder |
 
 `math.add` doesn't become a common action: that asks more of every step in every program, and helps only math. The rule above helps any module in an `if`.
@@ -176,5 +176,6 @@ Each stays in `.bot/architect/backlog.md`.
 7. `Data.Parent` had readers after all, inside `Data`: four that make a new Data over the same value handed it on, for its path alone. They hand the path on instead. A copy under a name (`Copy(name)`) is a slot of its own, and its path is its name; every other copy keeps its path. (plang-coder found it; the architect's search had missed it.)
 8. A module that a certain common action has settled takes none of stage 2's two places. (The builder's cause; the bars from the architect's count over the decider's fixture.)
 9. An unlisted action in a condition's body is asked about, not refused. This replaces `build-checks`' "a body is refused as today", which waited for measured words. One held by an option's call or an event is still refused.
-10. `on.cache` and `on.timeout` are yes only for the step's own work.
+10. (Replaced by 12: a "no" for them leaves the clause an event holds unlisted, so it's refused, and without its teaching. Measured, 0 of 10.)
 11. A clause belongs to the attempt, which begins it and ends it; its event only hands it over. (plang-coder found that two events bound right still run at the wrong times, and asked for a member on `event` that says which; the architect chose this instead, since it needs none and gets two cases right that the other doesn't: a check bound after a cache, and two timeouts on one action.) The tests that change with it: a cache's and a timeout's sides are `start.before` alone, a step run twice binds 2, not 4, and unbinding has one event to try.
+12. A certain clause doesn't settle module `on`: it's never the step's main work. So `on.event` is asked about, and the clause stays listed with its teaching. (plang-builder's proposal; in the decider's fixture no step asks anything else.)
