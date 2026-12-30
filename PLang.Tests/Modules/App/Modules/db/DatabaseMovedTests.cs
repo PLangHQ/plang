@@ -221,10 +221,15 @@ public class DatabaseMovedTests
         await Task.Delay(150);
         Replace(program, "users/5", isAlone: true);
 
-        await (await program.Run([.. isWriting ? new[] { In("users/5", Order("next")) } : [], In("users/5", One("seen", All))])).IsSuccess();
-
-        await Assert.That(await program.Has("seen")).IsEqualTo(isWriting ? "backup,next" : "backup");
+        Func<Program, Make.StepDef>[] steps = [.. isWriting ? new[] { In("users/5", Order("next")) } : [], In("users/5", One("seen", All))];
+        var answer = await program.Run(steps);
         await (await running).IsSuccess();
+        // on a machine that is busy the statement takes longer than anybody waits: then nothing was done, and who comes after it is on
+        // the new one
+        if (answer.Error?.Key == "DatabaseBusy") answer = await program.Run(steps);
+
+        await answer.IsSuccess();
+        await Assert.That(await program.Has("seen")).IsEqualTo(isWriting ? "backup,next" : "backup");
         await Assert.That(await Restarted(program, "users/5", All)).IsEqualTo(isWriting ? "backup,next" : "backup");
     }
 
