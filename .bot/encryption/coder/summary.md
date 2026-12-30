@@ -9,8 +9,8 @@
 ## What was done
 
 - **The value** (`PLang/app/module/crypto/type/encryption/`): `this.cs` is the base, and each part of a key that closes has a class with fields of its own: `Secret.cs` (the app's own, names its key by id), `XWing.cs` (a friend's, names its writer) and `Argon2id.cs` (a password's, says what the password costs to try). Each reads, writes and binds its own fields. Every field outside the closed bytes is bound into them.
-- **A password** (`key/Password.cs`): a key that lives for one step. Its bytes are its characters composed (NFC) as UTF-8. The work is the key provider's (`IEncryption.Derive`), as many at once as `%!crypto.setting.password.parallel%` says. A value that asks for more than four times the app's own setting is refused before any work.
-- **A nested setting's defaults** (`PLang/app/type/item/setting/this.cs`, `Fill`): a setting born inside another now holds the defaults it declares.
+- **A password** (`key/Password.cs`): a key that lives for one step. Its bytes are its characters composed (NFC) as UTF-8. The work is the key provider's (`IEncryption.Derive`). It counts those at work, and each asker waits until fewer work than its own `%!crypto.setting.password.parallel%` says (`PasswordParallelTests`). A value that asks for more than four times the app's own setting is refused before any work.
+- **A nested setting's defaults** (`PLang/app/type/item/setting/this.cs`, `Fill`): a setting born inside another now holds the defaults it declares. Whether a member may be null is read only of one that is null (`PLang/app/type/list/Code.cs`, `Defaults`): read of every member it cost a root app about 8 KB for each of two settings classes.
 - **The key** (`key/this.cs`, `key/Public.cs`): a key says how a Data is written for it (`View`) and what the signature inside asserts (`Contracts`). A public half alone is the class `Public`: it only closes.
 - **The pair** (`key/pair/this.cs`): X-Wing's `Encrypt` and `Decrypt`, checked by the draft's vectors.
 - **The keys open a value** (`PLang/app/module/key/code/Default.cs`, `Decrypt`): those in use, then the archived, each asked by the value.
@@ -24,7 +24,8 @@
 
 - plang-test-designer made a friend's layer by hand from the plan's table of bytes, not from this code, and it opens (`EncryptionTests.Friend.Forged.cs`).
 - Two saved orders under `PLang.Tests/Modules/App/Modules/crypto/kept/` open: they go red when the format moves.
-- `./dev.sh full` at b290288e1: C# 12,417 with one red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, which fails because the container runs as root); plang 584, 583 pass, 1 skipped.
+- `./dev.sh full` at 8dadd7cca: C# 12,483 with one red (`ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, which fails because the container runs as root); plang 587, 586 pass, 1 skipped.
+- A root request in the bench allocates 3,175 KB (3,186 before stage 4, 3,216 when it was reviewed).
 
 ## What is left
 

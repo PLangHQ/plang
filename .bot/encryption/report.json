@@ -350,14 +350,42 @@
           "category": "code",
           "confidence": "high",
           "context": "stage 3, for a friend: a class for each part that closes, X-Wing's Encrypt and Decrypt, a contract inside that says which key it is for; bytes the test designer made by hand open"
+        },
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption/Argon2id.cs",
+            "PLang/app/module/crypto/type/encryption/key/Password.cs",
+            "PLang/app/module/crypto/setting/password/this.cs",
+            "PLang/app/module/crypto/encrypt.cs",
+            "PLang/app/module/crypto/decrypt.cs",
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 4, with a password: Argon2id at the key provider, its numbers in the crypto setting, a nested setting born with its defaults"
+        },
+        {
+          "paths": [
+            "PLang/app/module/key/code/Default.cs",
+            "PLang/app/type/list/Code.cs",
+            "PLang/app/type/item/setting/this.cs",
+            "PLang.Tests/Modules/App/Modules/crypto/PasswordParallelTests.cs",
+            "PLang.Tests/Runtime/App/Settings/SettingNodeTests.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "stage 4's review: passwords at work are counted and each asker goes in by its own number; whether a settings member may be null is read only of one that is null, which was the request's extra bytes"
         }
       ],
       "after": {
-        "status": "stage 3 built; 2b waits for Ingi",
-        "health": "full gate at b290288e1: 12,417 C# with the standing root one red, 584 plang with 583 pass and 1 skipped",
-        "notes": "neither 2a nor 3 ships without 2b: an opened value is saved open"
+        "status": "stage 4 built and its review's findings mended; 2b waits for Ingi",
+        "health": "full gate at 8dadd7cca: 12,483 C# with the standing root one red, 587 plang with 586 pass and 1 skipped",
+        "notes": "none of it ships without 2b: an opened value is saved open"
       },
-      "timestamp_end": "2026-12-30T08:54:00Z"
+      "timestamp_end": "2026-12-30T11:33:00Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
