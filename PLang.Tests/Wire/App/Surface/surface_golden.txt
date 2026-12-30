@@ -3566,6 +3566,8 @@ type app.module.debug.setting.llm
 
 type app.module.identity.setting
 
+type app.module.key.setting
+
 type app.module.llm.decider.setting
 
 type app.module.llm.setting
@@ -3721,6 +3723,9 @@ type element
 
 type encryption.key
   .name : text
+  .id : text
+  .publicKey : text
+  .created : datetime
 
 type entity
 
