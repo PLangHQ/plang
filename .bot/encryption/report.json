@@ -387,6 +387,44 @@
         "status": "tests written",
         "notes": "coder next; plang-builder builds the goals"
       }
+    },
+    {
+      "id": "4e7a9d15-2c83-4b6f-a0e7-58c1f3b2d964",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T06:35:00Z",
+      "timestamp_end": "2026-12-30T07:20:00Z",
+      "intent": "Review encryption stage 2a, 06532d683 to 0a74f17fb",
+      "before": {
+        "assumptions": "the test designer's ten reds and the builder's pins are left out",
+        "risk": "2b and a friend's part are built on this"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v4/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/crypto/type/encryption",
+            "PLang/app/data",
+            "PLang/app/type/item/wire/kind/plang/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "signing again leaves an arrived layer bare under the app's signature; a literal drops the mark; a plain read pays 384 B"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bytes rows for 2a and its parent"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next"
+      }
     }
   ]
 }
