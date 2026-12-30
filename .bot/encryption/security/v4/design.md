@@ -39,6 +39,12 @@ So: the reader makes an `encryption` value out of the layer (its header checked,
 - **A property that holds an encryption value, a dict, a list:** the three rows read as I'd expect; add the same-value-in-two-places case: a dict holding one encrypted value twice opens it once (the nonce rule) and each `decrypt` still proves its key.
 - **Stage 3 "through a file and over a channel":** the channel half is now only bytes in and out; the tests are the layer's.
 
+## Correction (2026-12-30, the architect's, checked in code)
+
+I wrote that a message signature with no end is refused. It isn't: it gets the signing setting's window, 5 minutes (`module/signing/setting/this.cs:22`, `Expiry`), and is `LiveSignatureNeedsWindow` only when a setting holds none (`:26-29`). So "always set an end" is not needed; a friend's `decrypt` works for the window and is `Expired` after. Judging the inner signature as of when and where the encrypted value arrived (stage 3) changes nothing in the saved shape; condition: the arrival time is the app's own clock, kept in memory on the value and never written into the layer.
+
+**Found while checking, the signing layer's (not this branch's):** the window's end is `Created + window` (`signature/this.cs:61-62`), and `Late` only tests `end < now` (`:90-93`). `Created` is the signer's own claim and nothing tests it against now, so a signer that names no end and writes `created` in 2099 has a signature good until 2099 and a nonce kept that long (`:129-130`). Judging as of arrival fixes it for an encrypted value; for every other message, refuse a `created` later than now plus a small skew, and take the end from the arrival time.
+
 ## Left
 
 1. Settle "no opening at the read" (above): a rule, with the exception only as stated. If the pair part or a password opens at the read, **this is a fail** (high, an unauthenticated, attacker-sized decode and recursion on every arrival).
