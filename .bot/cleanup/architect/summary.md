@@ -10,7 +10,9 @@ Part 1 took another shape than planned: a cache or a timeout belongs to one atte
 | 2 | C# done; the last teaching and two tests' `.pr` run |
 | 3, 4 | done |
 
-Left: the review's verdict, the full run on the last commit, the llm tests live once, the docs, the merge.
+The builder's last try took the silent wrong away: `if %x% exists` counts right 20 of 20. The llm tests are green live (13 of 13), the docs are in, and the review passed: no bug, three lines no test guarded (they have one now). Its fourth finding was taken back by the architect: it opened a private member of the module registry, which is locked, and wasn't worth Ingi's yes.
+
+Left: the full run on the last commit, then the merge.
 
 ## 2026-12-29: started, on runtime2 a7c3f11fd
 
