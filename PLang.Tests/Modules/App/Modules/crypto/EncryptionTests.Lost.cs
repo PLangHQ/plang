@@ -117,6 +117,34 @@ public partial class EncryptionTests
         await Assert.That(await Read("messages.bob.text")).IsEqualTo("hello");
     }
 
+    // a goal Eve sends, a parameter of its action holding `properties` when she signs it. No signature refuses that: it
+    // is what she signed. What is about a value is the app's own, so the parameter arrives with nothing about it
+    [Test]
+    public async Task APropertiesFieldItsSignerWrote_OnAnActionsParameter_IsNotTaken()
+    {
+        var written = """
+            {"name":"Hers","step":[{"index":0,"text":"add 1 and 2","line":{"number":2,"indent":0},"code":[{"module":"math","name":"add","property":[{"name":"A","type":{"name":"number"},"value":1,"properties":{"note":"eve-says"}},{"name":"B","type":{"name":"number"},"value":2}]}]}]}
+            """.Trim();
+        At(Eve);
+        // the goal as bytes nobody has opened, so she signs and sends what is written here
+        await Ctx.Variable.Set("hers", new global::app.data.@this("hers", new global::app.type.item.wire.@this(
+            written, _app.type.list["goal"], _app.type.list.Plang, global::app.View.Out), context: Ctx));
+        var bytes = await Wire("hers");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(bytes)).Contains("eve-says");
+        var hers = await PublicKey(Eve);
+
+        At(Anna);
+        await Arrives(bytes, name: "message");
+
+        var arrived = await Ctx.Variable.Get("message");
+        var goal = await arrived.Value() as global::app.goal.@this;
+        await Assert.That(goal).IsNotNull().Because($"{arrived.Error?.Key}: {arrived.Error?.Message}");
+        await Assert.That(await Read("message!signature.identity")).IsEqualTo(hers);
+        var parameter = goal!.Step[0].Code[0].Property[0];
+        await Assert.That(parameter.Name).IsEqualTo("A");
+        await Assert.That(parameter.Properties.Count).IsEqualTo(0);
+    }
+
     // hers, held at Anna as it came, and the Encryption={…} Anna sends it on to Bob with: under Bob's key, or under a
     // password both know. Answers what Bob opens it with.
     private async Task<(string encryption, string opening)> ForBob(string with, string field)
