@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T15:42:00Z",
+  "timestamp": "2026-12-30T16:20:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -279,5 +279,5 @@
       "status": "open"
     }
   ],
-  "summary": "Run 7's end at 2ee40b872 passes: 10 and 11 are fixed. New low 14: with two programs on one folder, emptying a replaced file's journal can erase the other's write. Low open: 2, 6, 7, 8, 9, 12, 13, 14. semgrep not run (not installed)."
+  "summary": "Run 7's end at 916ce4f90 passes: only tests changed since v12; a replaced file's hostile triggers and view are refused. Low open: 2, 6, 7, 8, 9, 12, 13, 14. semgrep not run (not installed)."
 }
