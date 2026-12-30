@@ -10,6 +10,10 @@ internal abstract class @this(allow.@this allow)
     /// <summary>Whether each row it writes is a new one, which has to be given an id.</summary>
     internal virtual bool IsNew => false;
 
+    /// <summary>Whether it looks for a row that is there already, and so needs something that is unique in the table to find it
+    /// by.</summary>
+    internal virtual bool IsSeeking => false;
+
     /// <summary>Why <paramref name="statement"/> isn't one it can answer from; null when it is.</summary>
     internal virtual Error? Refused(statement.@this statement) => null;
 

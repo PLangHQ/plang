@@ -318,6 +318,25 @@ public class DatabaseFileTests
         await Assert.That(program.Ask("users/5", Products)).IsEqualTo("hat");
     }
 
+    // each of the files SQLite makes beside a user's own: read into it, another's rows would be this user's
+    [Test, RunOn(TUnit.Core.Enums.OS.Linux)]
+    [Arguments("-wal")]
+    [Arguments("-shm")]
+    [Arguments("-journal")]
+    public async Task AFileBesideAUsersOwn_ThatIsALinkToAnothers_IsRefused(string suffix)
+    {
+        await using var program = await Program.WithUsers();
+        await (await program.Run(In("users/5", Order("hat")), In("users/6", Order("own")))).IsSuccess();
+        // opened anew, as by a program that starts
+        await (await program.Start()).IsSuccess();
+        System.IO.File.Delete(program.In("users/5") + suffix);
+        System.IO.File.CreateSymbolicLink(program.In("users/5") + suffix, program.In("users/6"));
+
+        foreach (var step in new[] { Order("x"), One("seen", Products) })
+            await Assert.That((await program.Run(In("users/5", step))).Error?.Key).IsEqualTo("DatabaseLinked");
+        await Assert.That(program.Ask("users/6", Products)).IsEqualTo("own");
+    }
+
     // swapped for a link while the database is in use
     [Test] public async Task AUsersFolderSwappedForALinkInUse_IsRefused()
     {
@@ -470,7 +489,6 @@ public class DatabaseFileTests
     private static int Open(Program program)
     {
         var sqlite = program.App.Code.Get<global::app.module.db.code.IDatabase>("sqlite").Item1!;
-        var all = (System.Collections.IDictionary)Opened.Field(sqlite, "_database")!;
-        return all.Count;
+        return Opened.Databases(sqlite).Count;
     }
 }

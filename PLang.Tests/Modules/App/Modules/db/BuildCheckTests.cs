@@ -20,8 +20,15 @@ public class BuildCheckTests
         await Assert.That(built.Why("/Start.goal")).DoesNotContain("product");
     }
 
-    [Test] public void ATableOnlyAnotherDataSourceHas_InAGoalThatSetsOne_StopsTheBuild_AndNamesThatDataSource()
-        => Assert.Fail("Not implemented");
+    [Test]
+    public async Task ATableOnlyAnotherDataSourceHas_InAGoalThatSetsOne_StopsTheBuild_AndNamesThatDataSource()
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", Built.Set("shop"), "select name from users => " + Built.Db("select", "select name from users")).Build();
+
+        await Assert.That(built.Why("/ShopTables.goal")).IsEqualTo("");
+        await Assert.That(built.Why("/Start.goal")).Contains("doesn't fit the data source shop");
+        await Assert.That(built.Why("/Start.goal")).Contains("in data source data");
+    }
 
     // said as that, never as bad SQL
     [Test]
@@ -34,15 +41,40 @@ public class BuildCheckTests
         await Assert.That(built.Why("/Start.goal")).DoesNotContain("no such table");
     }
 
-    [Test] public void AGoalThatSetsNone_WithATableTwoDataSourcesHave_Warns_AndNamesBoth()
-        => Assert.Fail("Not implemented");
+    [Test]
+    public async Task AGoalThatSetsNone_WithATableTwoDataSourcesHave_Warns_AndNamesBoth()
+    {
+        await using var built = await Two("select name from users => " + Built.Db("select", "select name from users")).Build();
 
-    [Test] public void TheSameStep_SayingInDataSourceData_HasNoWarning()
-        => Assert.Fail("Not implemented");
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).Contains("DataSourceUnsaid: The SQL fits the data sources data and shop");
+        await Assert.That(built.Warning).EndsWith("in data source data.");
+        await Assert.That(built.Touches("/Start.goal")).IsEqualTo("""{"users":{"read":["name"]}}""");
+    }
+
+    [Test]
+    public async Task TheSameStep_SayingInDataSourceData_HasNoWarning()
+    {
+        await using var built = await Two("select name from users, in data source data => " + Built.Db("select", "select name from users", "Source=\"data\"")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).DoesNotContain("DataSourceUnsaid");
+    }
 
     // a table added in Setup is now in two data sources, and the goal that reads it isn't built again
-    [Test] public void ASavedStep_WhoseTableIsNowInTwo_Warns()
-        => Assert.Fail("Not implemented");
+    [Test]
+    public async Task ASavedStep_WhoseTableIsNowInTwo_Warns()
+    {
+        await using var built = await Asking("select name from users", "select", "select name from users");
+        await Assert.That(built.Warning).IsEqualTo("");
+        var pr = await System.IO.File.ReadAllTextAsync(built.At("/.build/start.pr"));
+
+        await built.Goal("/Setup.goal", [.. Built.Users, Built.Source("shop", "ShopTables")]).Goal("/ShopTables.goal", Built.Users).Build();
+
+        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo("/Setup.goal /ShopTables.goal");
+        await Assert.That(built.Warning.Split("DataSourceUnsaid").Length).IsEqualTo(2);
+        await Assert.That(await System.IO.File.ReadAllTextAsync(built.At("/.build/start.pr"))).IsEqualTo(pr);
+    }
 
     // a column dropped in Setup that a saved step reads: the step is built again, and the build stops when nothing fits
     [Test]
@@ -59,9 +91,30 @@ public class BuildCheckTests
     }
 
     // the build stops each time, and its error says what to do
-    [Test] public void CreateDataSource_OutsideSetup_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void ASetupGoal_ThatIsNotThere_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void ASetupGoal_NamedByAVariable_StopsTheBuild() => Assert.Fail("Not implemented");
+    [Test]
+    public async Task CreateDataSource_OutsideSetup_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users).Goal("/Start.goal", Built.Source("shop", "ShopTables")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("A data source is made in Setup, by a step of its own");
+    }
+
+    // under an if it may not run, and a data source is there or it isn't
+    [Test]
+    public async Task CreateDataSource_UnderAnIfInSetup_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", [.. Built.Users, "set %x% = 1 => variable.set(Name=%x%, Value=1)",
+                "if %x% is 1 => condition.if(Left=%x%, Operator=\"==\", Right=1)", "    " + Built.Source("shop", "ShopTables")])
+            .Goal("/ShopTables.goal", Built.Users).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("by a step of its own");
+    }
+    [Test]
+    public async Task ASetupGoal_ThatIsNotThere_StopsTheBuild()
+        => await Assert.That(await Setup(Built.Source("shop", "Nowhere"))).Contains("The setup goal Nowhere of the data source shop isn't there");
+    [Test]
+    public async Task ASetupGoal_NamedByAVariable_StopsTheBuild()
+        => await Assert.That(await Setup(Built.Source("shop", "%goal%"))).Contains("is written out, never a variable");
 
     [Test]
     public async Task BothMainSetupFiles_StopTheBuild()
@@ -71,26 +124,116 @@ public class BuildCheckTests
         await Assert.That(built.Goals.Error?.Key).IsEqualTo("SetupTwice");
     }
 
-    [Test] public void TwoNamesWithTheSameWrittenParts_StopTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void ALiteralNameBesideTheOneWithAVariable_StopsTheBuild() => Assert.Fail("Not implemented");
+    [Test]
+    public async Task TwoNamesWithTheSameWrittenParts_StopTheBuild()
+        => await Assert.That(await Setup(Built.Source("users/%user.id%", "ShopTables"), Built.Source("users/%admin.id%", "ShopTables")))
+            .Contains("users/%user.id% and users/%admin.id% would have one database");
+    [Test]
+    public async Task ALiteralNameBesideTheOneWithAVariable_StopsTheBuild()
+        => await Assert.That(await Setup(Built.Source("users/%user.id%", "ShopTables"), Built.Source("users/admin", "ShopTables"))).Contains("would have one database for some names");
 
-    // a setup goal holds only db steps, all on its own database, reading only the whole paths in its name
-    [Test] public void InAUsersSetupGoal_AStepThatIsNoDbStep_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void InAUsersSetupGoal_APathOtherThanTheNames_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void InAUsersSetupGoal_AStepThatNamesData_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void InAUsersSetupGoal_SetDataSource_StopsTheBuild() => Assert.Fail("Not implemented");
+    // each value of the variable has a database of its own, and a path is one file
+    [Test]
+    public async Task ANameWithAVariable_AndAPath_StopsTheBuild()
+        => await Assert.That(await Setup(Built.Source("users/%user.id%", "ShopTables", "/db/users.sqlite"))).Contains("a path is one file, which they would all be in");
 
-    // the same rules where the name has no variable
-    [Test] public void InASetupGoalWithNoVariable_AStepThatIsNoDbStep_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void InASetupGoalWithNoVariable_AStepThatNamesData_StopsTheBuild() => Assert.Fail("Not implemented");
-    [Test] public void InASetupGoalWithNoVariable_SetDataSource_StopsTheBuild() => Assert.Fail("Not implemented");
+    [Test]
+    [Arguments("data")]
+    [Arguments("temp")]
+    [Arguments("shop//x")]
+    public async Task ANameNoDataSourceCanHave_StopsTheBuild(string name)
+        => await Assert.That(await Setup(Built.Source(name, "ShopTables"))).IsNotEqualTo("");
 
-    [Test] public void OneSetupGoalForTwoDataSources_WithAStepThatFitsOne_StopsTheBuild_AndNamesTheOther()
-        => Assert.Fail("Not implemented");
+    [Test]
+    public async Task TwoOnOnePath_StopTheBuild()
+        => await Assert.That(await Setup(Built.Source("shop", "ShopTables", "/db/one.sqlite"), Built.Source("stock", "ShopTables", "/db/One.sqlite"))).Contains("a database has one name");
+
+    // a setup goal holds only db steps, all on its own database, reading only the whole paths in its name; the same rules where
+    // the name has no variable
+    [Test]
+    [Arguments("users/%user.id%")]
+    [Arguments("shop")]
+    public async Task InASetupGoal_AStepThatIsNoDbStep_StopsTheBuild(string name)
+        => await Assert.That(await Tables(name, "write out \"made\" => output.write(Data=\"made\")")).Contains($"makes the tables of the data source {name}: each step there does");
+    [Test]
+    [Arguments("%user.id%", "")]
+    [Arguments("%user.name%", "%user.name% isn't there when ShopTables runs. It makes the database of the data source users/%user.id%, and has %user.id% alone")]
+    [Arguments("%user%", "%user% isn't there")]
+    public async Task InAUsersSetupGoal_APathOtherThanTheNames_StopsTheBuild(string path, string why)
+    {
+        var said = await Tables("users/%user.id%", Insert(path));
+
+        if (why == "") await Assert.That(said).IsEqualTo("");
+        else await Assert.That(said).Contains(why);
+    }
+
+    [Test]
+    public async Task InASetupGoal_AVariableAnEarlierStepWrote_StopsTheBuild()
+    {
+        var why = await Tables("shop", "select id from sale, write to %rows% => " + Built.Db("select", "select id from sale") + "; variable.set(Name=%rows%, Value=%!data%)", Insert("%rows%"));
+
+        await Assert.That(why).Contains("%rows% isn't there when ShopTables runs. It makes the database of the data source shop, and has no variable.");
+        await Assert.That(why).DoesNotContain("step 1 ");
+    }
+
+    // what plang answers itself is there in every goal
+    [Test]
+    public async Task InASetupGoal_TheTimeNow_IsTaken()
+        => await Assert.That(await Tables("shop", Insert("%Now%"))).IsEqualTo("");
+    [Test]
+    [Arguments("users/%user.id%", "data", "The setup goal of the data source users/%user.id% has a step on data")]
+    [Arguments("shop", "data", "The setup goal of the data source shop has a step on data")]
+    [Arguments("users/%user.id%", "users/%other.id%", "has a step on users/%other.id%")]
+    [Arguments("users/%user.id%", "users/%user.id%", "")]
+    public async Task InASetupGoal_AStepThatNamesAnother_StopsTheBuild(string name, string source, string why)
+    {
+        var said = await Tables(name, $"add a sale, in data source {source} => " + Built.Db("insert", "insert into sale(id) values (@id)", $"Source=\"{source}\""));
+
+        if (why == "") await Assert.That(said).IsEqualTo("");
+        else await Assert.That(said).Contains(why);
+    }
+    [Test]
+    [Arguments("users/%user.id%")]
+    [Arguments("shop")]
+    public async Task InASetupGoal_SetDataSource_StopsTheBuild(string name)
+        => await Assert.That(await Tables(name, Built.Set("data"))).Contains("No data source is set in a setup goal");
+
+    [Test]
+    public async Task InSetup_SetDataSource_StopsTheBuild()
+        => await Assert.That(await Setup(Built.Set("data"))).Contains("No data source is set in a setup goal");
+
+    [Test]
+    public async Task InASetup_DeleteDataSource_StopsTheBuild()
+    {
+        const string delete = "delete data source shop => db.remove(Name=\"shop\")";
+
+        await Assert.That(await Tables("shop", delete)).Contains("No database is deleted while a setup runs");
+        await Assert.That(await Setup(Built.Source("shop", "ShopTables"), delete)).Contains("No database is deleted while a setup runs");
+    }
+
+    [Test]
+    public async Task OneSetupGoalForTwoDataSources_WithAStepThatFitsOne_StopsTheBuild_AndNamesTheOther()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("users/%user.id%", "ShopTables"), Built.Source("teams/%team.id%", "ShopTables"))
+            .Goal("/ShopTables.goal", Sale, Insert("%user.id%")).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Why("/ShopTables.goal")).Contains("the data source teams/%team.id%, and has %team.id% alone");
+        await Assert.That(built.Why("/ShopTables.goal")).DoesNotContain("the data source users/");
+    }
 
     // the path is given in create data source: a build makes no file there, or anywhere else
-    [Test] public void ABuild_OfAnAppWhoseDataSourceHasAPath_MakesNoFile()
-        => Assert.Fail("Not implemented");
+    [Test]
+    public async Task ABuild_OfAnAppWhoseDataSourceHasAPath_MakesNoFile()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "ShopTables", "/db/shop.sqlite")).Goal("/ShopTables.goal", Sale)
+            .Goal("/Start.goal", Built.Set("shop"), "select price from sale => " + Built.Db("select", "select price from sale")).Build();
+
+        foreach (var goal in new[] { "/Setup.goal", "/ShopTables.goal", "/Start.goal" }) await Assert.That(built.Why(goal)).IsEqualTo("");
+        // the app's own settings are the one database there is
+        await Assert.That(built.Files.Where(file => file.EndsWith("sqlite") && !file.Contains("/.data/setting/")).ToArray()).IsEmpty();
+        await Assert.That(System.IO.Directory.Exists(built.At("/db"))).IsFalse();
+    }
 
     // The .pr says which tables and columns a step reads, updates, inserts into or deletes from, as the database
     // found them.
@@ -164,6 +307,29 @@ public class BuildCheckTests
 
         await Assert.That(built.Why("/Start.goal")).Contains("birthday");
         await Assert.That(built.Why("/Start.goal")).Contains("phone");
+    }
+
+    private static readonly string Sale = Built.Create("sale", "create table sale(id integer primary key, price number)");
+
+    // a step that adds a sale whose price is `variable`
+    private static string Insert(string variable) => $"add a sale, price={variable} => " + Built.Db("insert", "insert into sale(id, price) values (@id, @price)", $"Value={{price: {variable}}}");
+
+    // an app whose data and shop both have users, and a goal of `step`
+    private static Built Two(string step) => Built.Shop("shop", Built.Users).Goal("/Start.goal", step);
+
+    // why a Setup of `step` isn't built, beside a goal ShopTables
+    private static async Task<string> Setup(params string[] step)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", step).Goal("/ShopTables.goal", Sale).Build();
+        return built.Why("/Setup.goal");
+    }
+
+    // why ShopTables, the setup goal of the data source `name`, isn't built with `step` after the one that makes sale
+    private static async Task<string> Tables(string name, params string[] step)
+    {
+        await using var built = await Built.Shop(name, [Sale, .. step]).Build();
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        return built.Why("/ShopTables.goal");
     }
 
     // an app with users and orders, and a goal of one step

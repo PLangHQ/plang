@@ -278,7 +278,7 @@ public sealed partial class @this : IDisposable
         using var connection = await Take(context);
         if (context.call.Scope?.GetItem<Run>() is { } run && run.Ends(context.call.Current?.Action))
             return await Once(run, connection, Add, context);
-        return rows.IsList ? await connection.Write(Add, context) : await Add();
+        return rows.IsList || write.IsSeeking ? await connection.Write(Add, context) : await Add();
 
         Task<data.@this> Add() => connection.Run(sql, rows, write, context);
     }

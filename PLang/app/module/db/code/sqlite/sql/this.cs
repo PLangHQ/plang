@@ -32,6 +32,24 @@ internal sealed class @this(string text)
         }
     }
 
+    /// <summary>The word of a join that leaves out what it goes by, <c>using</c> or <c>natural</c>; null when every one says it,
+    /// with <c>on</c>. A column may be named natural, and nothing using: that is SQL's own.</summary>
+    internal string? Join
+    {
+        get
+        {
+            for (var i = 0; i + 1 < _part.Length; i++)
+            {
+                if (Is(i, "using") && Is(i + 1, "(")) return "using";
+                if (!Is(i, "natural")) continue;
+                var at = i + 1;
+                while (at < _part.Length && _part[at].Value.ToLowerInvariant() is "left" or "right" or "full" or "inner" or "cross" or "outer") at++;
+                if (at < _part.Length && Is(at, "join")) return "natural";
+            }
+            return null;
+        }
+    }
+
     /// <summary>The texts written in it, each as it reads, but for the ones a function of dates takes:
     /// <c>datetime('now')</c>.</summary>
     internal IEnumerable<string> Text

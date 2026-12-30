@@ -70,6 +70,21 @@ internal sealed class Built : IAsyncDisposable
     /// <summary>The formal of one db action.</summary>
     internal static string Db(string action, string sql, string rest = "") => $"db.{action}(Sql=\"{sql.Replace("\"", "\\\"")}\"{(rest == "" ? "" : ", " + rest)})";
 
+    /// <summary>A step that makes the data source <paramref name="name"/>, whose tables <paramref name="setup"/> makes, in the
+    /// file <paramref name="path"/> when that is said.</summary>
+    internal static string Source(string name, string? setup = null, string? path = null)
+        => $"create data source {name}{(setup == null ? "" : $", setup goal {setup}")}{(path == null ? "" : $", in \"{path}\"")} => "
+            + $"db.source(Name=\"{name}\"{(setup == null ? "" : $", Setup=\"{setup}\"")}{(path == null ? "" : $", Path=\"{path}\"")})";
+
+    /// <summary>A step that sets the data source <paramref name="name"/>.</summary>
+    internal static string Set(string name) => $"set data source {name} => db.set(Name=\"{name}\")";
+
+    /// <summary>An app with users and orders of its own, and the data source <paramref name="name"/>, whose goal ShopTables has
+    /// the steps <paramref name="setup"/>: a table sale, when none is said.</summary>
+    internal static Built Shop(string name = "shop", params string[] setup)
+        => new Built().Goal("/Setup.goal", [.. Users, Source(name, "ShopTables")])
+            .Goal("/ShopTables.goal", setup.Length > 0 ? setup : [Create("sale", "create table sale(id integer primary key, price number)")]);
+
     /// <summary>A step that asks a db action, after one for each variable a value of it is (<c>Value={name: %name%}</c>), so
     /// that there is one to take.</summary>
     internal static string[] Step(string words, string action, string sql, string rest = "")
@@ -103,6 +118,7 @@ internal sealed class Built : IAsyncDisposable
         var cached = await new data("goal", goal, context: context).Get("IsCached");
         if ((await cached.Value())!.ToString() == "true") return;
         Asked.Add(path);
+        var isSaved = goal.Step.Items().Any(step => step.IsCached);
         var pick = new Dictionary<string, object?>();
         foreach (var step in goal.Step.Items().Where(step => !step.IsAnswered))
             if (_answer.TryGetValue($"{path} {step.Text}", out var formal))
@@ -113,7 +129,12 @@ internal sealed class Built : IAsyncDisposable
         await goal.Step.Scope(context);
 
         var table = await new global::app.module.build.table(context) { Goal = context.Ok<GoalDef>(goal) }.Start();
-        await table.IsSuccess();
+        // it ends the build of the goal, before the writer is asked
+        if (!table.Success)
+        {
+            Error[path] = table.Error!;
+            return;
+        }
         Message[path] = await Render(goal, table);
 
         // the second time only what was refused is asked again, and answered as it was when there is no other answer
@@ -121,6 +142,10 @@ internal sealed class Built : IAsyncDisposable
         for (var turn = 0; turn < 2; turn++)
         {
             matched = await Match(goal, turn);
+            // the decider was never asked about a saved step that is opened again, so it is asked now, and says yes
+            if (isSaved && matched.Success && await matched.Value() is global::app.type.item.list.@this { CountRaw: > 0 } asked)
+                matched = await Match(goal, turn, Make.Dict(asked.Items(context).Select(each => each.Peek().Clr<global::app.goal.step.question.@this>()!)
+                    .ToDictionary(each => each.Id, _ => (object?)new Dictionary<string, object?> { ["type"] = "noul", ["noul"] = 0.99 }), context));
             if (matched.Success) break;
         }
         // a question left for the decider is a mistake in the test: its words don't say what its answer does
@@ -151,7 +176,7 @@ internal sealed class Built : IAsyncDisposable
         return (await rendered.Value())!.ToString()!;
     }
 
-    private async Task<data> Match(GoalDef goal, int turn)
+    private async Task<data> Match(GoalDef goal, int turn, global::app.type.item.dict.@this? confirmed = null)
     {
         var line = new List<string>();
         foreach (var step in goal.Step.Items())
@@ -161,6 +186,7 @@ internal sealed class Built : IAsyncDisposable
         {
             Goal = User.Ok<GoalDef>(goal),
             Answer = User.Ok<global::app.type.item.text.@this>(string.Join("\n", line)),
+            Confirmed = confirmed == null ? null : User.Ok<global::app.type.item.dict.@this>(confirmed),
         });
     }
 

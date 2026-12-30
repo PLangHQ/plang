@@ -1,4 +1,5 @@
 using database = app.module.db.code.sqlite.@this;
+using databases = app.module.db.code.sqlite.list.@this;
 using folder = app.module.db.code.sqlite.folder.@this;
 using List = app.type.item.list.@this;
 
@@ -6,18 +7,14 @@ namespace app.module.db.code;
 
 /// <summary>
 /// SQLite, the kind of database a program has when it says none. It holds each database it has opened, one for all who
-/// come with the same file, and gives every new row it writes its id. There may be one for each user of a program, and the
-/// server's memory decides how many stay open: when less than a fifth of it is free, the one that was used longest ago and that
-/// nobody is using is closed for each that is opened, and opened again by the next step on it. It opens them as the app whose
-/// provider it is, which every app made from that one shares.
+/// come with the same file, and gives every new row it writes its id. There may be one for each user of a program, and not all
+/// stay open: one that was closed is opened again by the next step on it. It opens them as the app whose provider it is, which
+/// every app made from that one shares.
 /// </summary>
 public sealed class Sqlite : IDatabase, IDisposable
 {
-    // How many databases in files may be open with nothing asked about memory.
-    private const int Few = 64;
-
     private readonly actor.context.@this _context;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, database> _database = new();
+    private readonly databases _database = new();
     // the database of each data source, found at its first step: where it lies, and whether it is in memory, is the same for
     // as long as the data source is
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<source.@this, database> _found = new();
@@ -25,18 +22,9 @@ public sealed class Sqlite : IDatabase, IDisposable
     // and with the app
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,
         System.Collections.Concurrent.ConcurrentDictionary<string, database.build>> _schema = new();
-    // the names of the programs' own databases that were there when they were closed, under `_gate`
-    private readonly HashSet<string> _program = [];
     private readonly sqlite.id.@this _id = new();
     // where nothing is written: what a select reads where no database is made yet
     private readonly database _empty;
-    private readonly Lock _gate = new();
-    // the most that may be open, as `%!db.setting.open.max%` said when the last one was opened
-    private volatile int _most = int.MaxValue;
-    // how many more are to be closed: somebody was using them all. Changed under `_gate`
-    private volatile int _over;
-    // how many are being closed, and are still found among the ones that are open; under `_gate`
-    private int _closing;
     private volatile bool _isDisposed;
 
     public Sqlite(actor.context.@this context)
@@ -84,7 +72,7 @@ public sealed class Sqlite : IDatabase, IDisposable
         {
             if (await database.IsThere(at.context)) return at.context.Ok(await database.Setup(at.context));
             // none of its steps is done, so they run from the first, which makes it
-            lock (at.Sqlite._gate) at.Sqlite._program.Remove(database.Name);
+            at.Sqlite._database.Renew(database.Name);
             return at.context.Ok(new List<string>());
         }));
 
@@ -95,7 +83,7 @@ public sealed class Sqlite : IDatabase, IDisposable
             var database = await Enter(source, context);
             // one that is open knows of the file it opened, and that one may be gone
             try { if (!database.IsLost) return await database.IsThere(context); }
-            finally { Leave(database); }
+            finally { _database.Leave(database); }
         }
     }
 
@@ -125,19 +113,19 @@ public sealed class Sqlite : IDatabase, IDisposable
             }
             finally
             {
-                if (isClosed) Forget(database); else database.Open();
+                if (isClosed) _database.Forget(database); else database.Open();
             }
         }
     }
 
-    public async Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action,
+    public async Task<ISchema> Schema(global::app.goal.@this? setup, IReadOnlyList<global::app.goal.step.action.@this> action,
         actor.context.@this context)
     {
-        var all = _schema.GetValue((object?)context.App.build ?? setup.App ?? context.App, _ => new());
-        var name = setup.Address!;
+        var all = _schema.GetValue((object?)context.App.build ?? setup?.App ?? context.App, _ => new());
+        var name = setup?.Address ?? "";
         // one that holds what isn't asked for (an answer that was refused, a step that is changed) can't be gone on from
         if (all.TryGetValue(name, out var schema) && !schema.Begins(action) && all.TryRemove(name, out schema)) schema.Dispose();
-        schema = all.GetOrAdd(name, _ => new database.build(_context, _id));
+        schema = all.GetOrAdd(name, _ => new database.build(_context, _id, setup?.Name));
         await schema.Make(action, context);
         return schema;
     }
@@ -180,7 +168,7 @@ public sealed class Sqlite : IDatabase, IDisposable
                 if (answer.Success || !database.IsMoved) return answer;
             }
             catch (global::app.error.AppException) when (database.IsMoved) { }
-            finally { Leave(database); }
+            finally { _database.Leave(database); }
         }
     }
 
@@ -203,9 +191,7 @@ public sealed class Sqlite : IDatabase, IDisposable
         if (!source.IsMade)
             throw new global::app.error.AppException(new Error($"There is no database at {folder.File}: the data source {source} says no setup goal, "
                 + "so it is somebody else's and plang makes none.", "DatabaseMissing", 404));
-        bool isGone;
-        lock (_gate) isGone = _program.Contains(database.Name);
-        if (isGone)
+        if (_database.Had(database.Name))
             throw new global::app.error.AppException(new Error($"The program's database, {folder.File}, was deleted while the program ran. "
                 + "Setup makes its tables, and it runs when the program starts: start it again.", "DatabaseMissing", 404));
     }
@@ -263,30 +249,11 @@ public sealed class Sqlite : IDatabase, IDisposable
         else if (database.IsMoved)
         {
             await database.Close(context);
-            Forget(database);
+            _database.Forget(database);
         }
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         // it is found by the long way, which says why when its test ended
         _found.Remove(source);
-    }
-
-    // `database`, whose connections are closed, is no more among the ones that are open, and who waited for that goes on. That a
-    // program's own was there is kept before it goes, so that whoever opens it next is told. Another that has its name since
-    // stays.
-    private void Forget(database database)
-    {
-        if (database is { IsProgram: true, IsKnown: true })
-            lock (_gate) _program.Add(database.Name);
-        _database.TryRemove(new(database.Name, database));
-        database.Dispose();
-    }
-
-    private void Leave(database database)
-    {
-        if (database.Leave()) Trim(1);
-        else if (_over > 0) Trim(0);
-        // it is only a name somebody read by, with no file: it isn't one that is open, and no other goes for it
-        if (database is { IsKnown: false, IsKept: true } && database.Shut()) Forget(database);
     }
 
     // The database of `source`: the one there is for its file, else one made now. One in memory is its test's, by the name
@@ -300,109 +267,32 @@ public sealed class Sqlite : IDatabase, IDisposable
         var folder = new folder(source);
         var name = folder.File.Absolute;
         // the app's own that is open lies where its name says, which was asked when it was opened
-        if (source.Path == null && !source.IsMemory && _database.TryGetValue(name, out var database))
+        if (source.Path == null && !source.IsMemory && _database[name] is { } database)
         {
             _found.AddOrUpdate(source, database);
             return database;
         }
         var place = source.IsMemory && source.Path == null ? null : await folder.Place(context);
         name = place?.Absolute ?? name;
-        if (source is { IsMemory: true, Test: { } test }) name = test.Database(folder.File, each => new entry(this, each));
-        if (!_database.TryGetValue(name, out database))
+        if (source is { IsMemory: true, Test: { } test })
+            name = test.Database(folder.File, each => new databases.entry(_database, new database(_context, _id) { Name = each }));
+        if (_database[name] is { } open) database = open;
+        else
         {
             var max = (await context.Setting.Get<setting.@this>()).Open.Max;
-            _most = max == null ? int.MaxValue : (int)Math.Clamp(max.ToInt64(), 1, int.MaxValue);
-            database = _database.GetOrAdd(name, name => source.IsMemory || place == null ? new database(_context, _id) { Name = name }
+            _database.Most = max == null ? int.MaxValue : (int)Math.Clamp(max.ToInt64(), 1, int.MaxValue);
+            database = _database.Add(source.IsMemory || place == null ? new database(_context, _id) { Name = name }
                 : new database(place, source.Path != null, _context, _id)
-                    { Name = name, Freed = Freed, IsProgram = source.Setup == null && source.IsMade });
+                    { Name = name, Freed = _database.Freed, IsProgram = source.Setup == null && source.IsMade });
         }
         if (source.Path == null) _found.AddOrUpdate(source, database);
         return database;
     }
 
-    // A database's last connection came back.
-    private void Freed()
-    {
-        if (_over > 0) Trim(0);
-    }
-
-    // Closes the ones that have to go for the `opened` that were opened now: those used longest ago that nobody is using. They
-    // are chosen under the lock and closed outside it, so nobody waits for that but who asks for one of them. Where too few are
-    // free, the rest goes when somebody is done.
-    private void Trim(int opened)
-    {
-        List<database> all = [];
-        lock (_gate)
-        {
-            // one in memory can't go, so it takes no other's place
-            var count = _database.Count(each => each.Value.IsKept) - _closing;
-            var free = count > Few ? Free : null;
-            // the memory SQLite may keep pages in, for all databases of the process: what it has, and what is free
-            if (free is { } bytes) SQLitePCL.raw.sqlite3_soft_heap_limit64(Math.Max(SQLitePCL.raw.sqlite3_memory_used() + Math.Max(bytes, 0), 1));
-            // before anybody is looked at, so who is done meanwhile comes here too
-            var over = _over = Over(opened, count, free);
-            if (over > 0)
-                // one at a time, never a copy of all: what the dictionary's own Values is takes its every lock
-                all = [.. _database.Select(each => each.Value).Where(database => database.IsIdle)
-                    .OrderBy(database => database.Used).Take(over).Where(database => database.Shut())];
-            _over = over - all.Count;
-            _closing += all.Count;
-        }
-        foreach (var database in all)
-        {
-            database.Close();
-            Forget(database);
-            lock (_gate) _closing--;
-        }
-    }
-
-    // How many of the `count` that are open are to be closed when `opened` were opened now, under `_gate`: those over the most that
-    // is said, and past the first few, where nothing is `free`, one for each that was opened. While that isn't known, no more than
-    // the few stay.
-    private int Over(int opened, int count, long? free)
-    {
-        var over = Math.Max(count - _most, 0);
-        if (count <= Few || free > 0) return over;
-        var few = count - Few;
-        return Math.Max(over, free == null ? few : Math.Min(_over + opened, few));
-    }
-
-    // How many bytes of the memory are free above a fifth of it, less than none when they are used; null while .NET can't say.
-    private long? Free
-    {
-        get
-        {
-            var memory = GC.GetGCMemoryInfo();
-            if (memory.MemoryLoadBytes == 0) return null;
-            // .NET cleans harder from nine tenths of the server's memory in use, of the container's where there is one; a fifth
-            // is free up to eight of those nine
-            return memory.HighMemoryLoadThresholdBytes / 9 * 8 - memory.MemoryLoadBytes;
-        }
-    }
-
-    // A test's entry among the databases: one in memory, under its name until the test ends.
-    private sealed class entry : IDisposable
-    {
-        private readonly Sqlite _sqlite;
-        private readonly string _name;
-
-        internal entry(Sqlite sqlite, string name)
-        {
-            _sqlite = sqlite;
-            _name = name;
-            sqlite._database[name] = new database(sqlite._context, sqlite._id) { Name = name };
-        }
-
-        public void Dispose()
-        {
-            if (_sqlite._database.TryRemove(_name, out var database)) database.Dispose();
-        }
-    }
-
     public void Dispose()
     {
         _isDisposed = true;
-        foreach (var database in _database.Values) database.Dispose();
+        _database.Dispose();
         foreach (var (_, all) in _schema)
             foreach (var schema in all.Values) schema.Dispose();
         _empty.Dispose();

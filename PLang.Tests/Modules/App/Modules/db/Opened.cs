@@ -82,6 +82,10 @@ internal sealed class Opened : IAsyncDisposable
     internal static object? Field(object holder, string name)
         => holder.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(holder);
 
+    // the databases that are open, by their names
+    internal static System.Collections.Concurrent.ConcurrentDictionary<string, global::app.module.db.code.sqlite.@this> Databases(object sqlite)
+        => (System.Collections.Concurrent.ConcurrentDictionary<string, global::app.module.db.code.sqlite.@this>)Field(Field(sqlite, "_database")!, "_database")!;
+
     // what a list keeps its rows in
     internal static object Rows(global::app.type.item.list.@this list)
         => typeof(global::app.type.item.list.@this).GetField("_held", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(list)!;

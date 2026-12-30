@@ -1,19 +1,23 @@
+using System.Text.RegularExpressions;
 using File = app.type.item.path.file.@this;
 using Goal = app.goal.@this;
 using Path = app.type.item.path.@this;
+using Sources = app.module.db.source.list.build.@this;
 
 namespace app.module.build.setup;
 
 /// <summary>
 /// The Setups of the goals a build builds. A goal belongs to the nearest one up from its own folder, so that small apps in
 /// folders of their own are built together, each on its own tables. It is the one this build builds, as far as its steps have
-/// got, or else what its last build saved.
+/// got, or else what its last build saved. The goals its data sources name are found the same way.
 /// </summary>
 internal sealed class @this
 {
-    // each Setup, by where it is written; and what each folder has: a goal, nothing, or what stops it
-    private readonly Dictionary<Path, Goal> _goal = [];
+    // every goal this build builds, by its address; what each folder has: a Setup, nothing, or what stops it; and the data
+    // sources of each Setup
+    private readonly Dictionary<string, Goal> _goal = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Path, data.@this> _folder = [];
+    private readonly Dictionary<Goal, Sources> _source = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Whether <paramref name="file"/> is a Setup's: any folder may have one.</summary>
     internal bool Is(Path file) => file.Name.ToString().Equals("Setup.goal", StringComparison.OrdinalIgnoreCase);
@@ -23,11 +27,38 @@ internal sealed class @this
     internal Path Folder(Path file)
         => file.Parent.Name.ToString().Equals("setup", StringComparison.OrdinalIgnoreCase) ? file.Parent.Parent : file.Parent;
 
-    /// <summary>This build builds <paramref name="goal"/>, a Setup.</summary>
+    /// <summary>This build builds <paramref name="goal"/>, and those under it in its file.</summary>
     internal void Add(Goal goal)
     {
-        _goal[goal.Path!] = goal;
+        _goal[goal.Address!] = goal;
+        foreach (var child in goal.Child.Items()) Add(child);
         _folder.Clear();
+        _source.Clear();
+    }
+
+    /// <summary><paramref name="goal"/> as this build has it, its steps as far as they have got: a step that was built before is
+    /// one of the goal its <c>.pr</c> holds. Itself when this build doesn't build it.</summary>
+    internal Goal Built(Goal goal) => goal.Address is { } address && _goal.TryGetValue(address, out var built) ? built : goal;
+
+    /// <summary>The data sources of the app that <paramref name="goal"/>, one of <paramref name="app"/>'s, is in, as its Setup
+    /// says them.</summary>
+    internal async ValueTask<Sources> Source(Goal goal, app.@this app)
+    {
+        var found = await Of(goal, app.actor.list.System.Context);
+        if (!found.Success || await found.Value() is not Goal setup) return new(app, this, null, found.Error);
+        return _source.TryGetValue(setup, out var source) ? source : _source[setup] = new(app, this, setup, null);
+    }
+
+    /// <summary>The goal <paramref name="name"/> that a step of <paramref name="setup"/>, of <paramref name="app"/>, names, found
+    /// as the run finds it: one this build builds, else as its last build saved it.</summary>
+    internal async Task<data.@this> Find(string name, Goal setup, app.@this app)
+    {
+        var goals = app.goal.list;
+        var context = app.actor.list.System.Context;
+        if (goals.Find(name, setup, _goal.Values) is { } goal) return context.Ok(Built(goal));
+        var found = await goals.Find(name, setup);
+        return found.Success && await found.Value() is { Address: null }
+            ? context.Error(new Error($"'{name}' names no goal of its own, and a setup goal is one.", "GoalNotFound", 404)) : found;
     }
 
     /// <summary>The Setup <paramref name="goal"/> belongs to, itself when it is one. An error when there is none, when it isn't
@@ -51,10 +82,21 @@ internal sealed class @this
     {
         var found = await context.App.goal.list.Setup.In(folder);
         if (!found.Success || await found.Value() is not File file) return found;
-        if (_goal.TryGetValue(file, out var goal)) return context.Ok(goal);
+        if (_goal.Values.FirstOrDefault(each => each.Parent == null && file.Equals(each.Path)) is { } goal) return context.Ok(goal);
         var saved = await file.Pr.Read(context);
         return saved.Success && await saved.Value() is Goal ? saved
             : context.Error(new Error($"The tables are made by {file}, which isn't built. Build it, and then the goals that use them.", "SetupNotBuilt", 404));
+    }
+
+    /// <summary><paramref name="goals"/> in the order they are built: a Setup makes the tables the other goals' steps are checked
+    /// on, so it is first, and the goals its data sources name are next. Which those are isn't known before its steps are
+    /// built, so each goal whose name stands in the words of one comes there, in their order.</summary>
+    internal List<Goal> Order(List<Goal> goals)
+    {
+        var place = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var step in goals.Where(goal => Is(goal.Path!)).SelectMany(goal => goal.Step.Items()))
+            foreach (Match word in Regex.Matches(step.Text, @"[\w-]+")) place.TryAdd(word.Value, place.Count);
+        return [.. goals.OrderBy(goal => Is(goal.Path!) ? -1 : place.GetValueOrDefault(goal.Path!.Stem.ToString(), place.GetValueOrDefault(goal.Name, int.MaxValue)))];
     }
 
     /// <summary>The steps of <paramref name="saved"/>, what the last build saved, that <paramref name="goal"/>, the same Setup as

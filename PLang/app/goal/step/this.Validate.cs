@@ -17,6 +17,8 @@ public sealed partial class @this
         // — the goal that holds it does not start — rather than the whole goal refused at save.
         if (Error != null) return null;
         var invalid = await Code.Validate(context);
+        // what no action of it can say: whether it may be a step of its goal, when that sets up a data source
+        if (invalid == null && await context.App.goal.list.Setup.source.Build(this) is { } build) invalid = await build.Validate(this);
         if (invalid == null) return null;
         var causes = new List<global::app.error.@this> { invalid };
         var first = causes[0];

@@ -19,12 +19,15 @@ public sealed class @this
     /// <summary>The texts written in the statement itself, where a value of the step's would be given beside it.</summary>
     public IReadOnlyList<string> Text { get; init; } = [];
 
-    /// <summary>The tables as a <c>.pr</c> has them, json written as it is: <c>{"users": {"read": ["name"]}}</c>.</summary>
+    /// <summary>The tables as a <c>.pr</c> has them, json written as it is: <c>{"users": {"read": ["name"]}}</c>. One that more
+    /// than one database has is written once, with what is touched in any of them.</summary>
     internal global::app.type.item.@this Written(actor.context.@this context)
     {
         var type = context.App.type.list["item"];
         return type.kind["json"]!.Make(System.Text.Json.JsonSerializer.Serialize(
-            (Table ?? []).ToDictionary(table => table.Table.Name, table => table.Written.ToDictionary(word => word.Name, word => word.Column)),
+            (Table ?? []).GroupBy(table => table.Table.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(table => table.Key,
+                table => table.SelectMany(each => each.Written).GroupBy(word => word.Name).ToDictionary(word => word.Key,
+                    word => word.Any(each => each.Column is ["*"]) ? ["*"] : word.SelectMany(each => each.Column).Distinct(StringComparer.OrdinalIgnoreCase).ToList())),
             new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), type.Kinded("json"), null);
     }
 }

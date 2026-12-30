@@ -46,6 +46,9 @@ internal sealed class @this
     // Whether it changes rows of the table it adds rows to; and everything it does, while somebody asks for that.
     private bool _isChanging;
     private List<allow.act.@this>? _act;
+    // Told of each row that is added or changed, while a statement that may do either runs; and whether one was changed.
+    private readonly strdelegate_update _written;
+    private bool _isFound;
     // What stops the statement that runs: its run, or the time (Environment.TickCount64) it may take.
     private CancellationToken _stop;
     private long _until = long.MaxValue;
@@ -73,6 +76,7 @@ internal sealed class @this
         _allow = _nothing;
         _snowflake = (answer, _, _) => raw.sqlite3_result_int64(answer, id.Next());
         _authorizer = Asked;
+        _written = Written;
         _progress = _ => _stop.IsCancellationRequested || Environment.TickCount64 >= _until ? 1 : 0;
 
         // a setting SQLite doesn't take leaves the connection open to what it shuts out, so it isn't used
@@ -357,7 +361,12 @@ internal sealed class @this
             }
 
             var rows = new statement.answer.@this(holder, this, statement, context);
-            if ((fault = rows.Start()) != null)
+            // all it writes is written before its first row is there
+            _isFound = false;
+            if (statement.IsChanging) raw.sqlite3_update_hook(_handle, _written, null);
+            fault = rows.Start();
+            if (statement.IsChanging) raw.sqlite3_update_hook(_handle, (strdelegate_update?)null, null);
+            if (fault != null)
             {
                 raw.sqlite3_reset(statement.Handle);
                 return fault;
@@ -378,6 +387,21 @@ internal sealed class @this
             return raw.sqlite3_changes(_handle);
         }
     }
+
+    /// <summary>Whether the last statement <paramref name="holder"/> ran, one that changes the row that is there when it can't
+    /// add its own, did that: no trigger may change one along with it. False in a table whose rows have no number (<c>without
+    /// rowid</c>), of which SQLite tells nothing.</summary>
+    internal bool IsFound(connection.@this holder)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            return _isFound;
+        }
+    }
+
+    // SQLite's word that it added or changed (`code`) the row `number` of `table`.
+    private void Written(object user, int code, string database, string table, long number) => _isFound |= code == raw.SQLITE_UPDATE;
 
     // ---- its transaction
 

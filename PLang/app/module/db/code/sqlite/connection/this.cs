@@ -66,7 +66,9 @@ public sealed class @this : IDisposable
     /// <summary>
     /// Runs <paramref name="sql"/> once for each of <paramref name="rows"/>, and answers what <paramref name="write"/> makes
     /// of it. It is prepared once, given what is the same for every row once, and then each row its own. The first row that
-    /// fails ends it, and the error says which it was; the ones before it are written, so a list is run in a transaction.
+    /// fails ends it, and the error says which it was; the ones before it are written, so a list is run in a transaction. So is
+    /// one that looks for the row that is there: it may find another's by the id plang gave its own, and has changed it by the
+    /// time that is known.
     /// </summary>
     internal async Task<data.@this> Run(text sql, row.list.@this rows, write.@this write, actor.context.@this context)
     {
@@ -96,6 +98,9 @@ public sealed class @this : IDisposable
                 (fault, var answer) = await _pool.Start(this, _handle, statement, context);
                 if (fault != null) return context.Error(await rows.Stopped((await Failed(fault, context)).Error!, each, place, context));
                 result.Add(write.Row(statement, id?.Peek() ?? (object?)snowflake, _handle.Changed(this), answer));
+                // the row that was there has the id plang gave a new one: it is another's, and not the one the step means
+                if (snowflake is { } number && write.IsSeeking && _handle.IsFound(this) && $"{result[^1]}" == $"{number}")
+                    throw new global::app.error.AppException(new fault.@this(SQLitePCL.raw.SQLITE_CONSTRAINT_PRIMARYKEY, null).Error);
                 _handle.Give(statement);
             }
             return context.Ok(rows.IsList ? write.List(result) : result[0]);

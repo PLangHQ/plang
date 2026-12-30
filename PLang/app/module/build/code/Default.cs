@@ -87,10 +87,8 @@ public class Default : IBuilder
             }
         }
 
-        // a Setup makes the tables the other goals' steps are checked on, so it is built before them; a folder with two stops
-        // the build, as it stops a start
+        // a folder with two Setups stops the build, as it stops a start
         var setup = context.App.build?.Setup ?? new();
-        files = [.. files.Where(setup.Is), .. files.Where(file => !setup.Is(file))];
         foreach (var file in files.Where(setup.Is))
             if (await context.App.goal.list.Setup.In(setup.Folder(file)) is { Success: false, Error.Key: "SetupTwice" } twice) return twice;
         var gone = new List<global::app.error.@this>();
@@ -120,14 +118,12 @@ public class Default : IBuilder
             // kind, so a fresh source rebuilds in full — skip the merge entirely and the goal is built anew.
             var isCached = (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.use;
             var saved = isCached || setup.Is(file) ? await Saved(goal, context) : null;
-            if (setup.Is(file))
-            {
-                setup.Add(goal);
-                if (saved != null) gone.AddRange(setup.Gone(goal, saved));
-            }
+            if (setup.Is(file) && saved != null) gone.AddRange(setup.Gone(goal, saved));
+            setup.Add(goal);
             if (isCached) goal.Merge(saved);
             allGoals.Add(goal);
         }
+        allGoals = setup.Order(allGoals);
 
         if (unreadable.Count > 0)
             return context.Error(new global::app.error.@this(

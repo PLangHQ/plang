@@ -246,14 +246,63 @@ public class BuildStepTests
         await Assert.That(built.Message["/Start.goal"]).Contains("bought(");
     }
 
-    // SQLite renames no column a view joins by, and the columns are found all the same
+    // what is unique is an expression of the column, not the column
+    [Test]
+    public async Task AnUpsert_ByAUniqueExpression_IsTaken()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", [.. Built.Users,
+                "one phone => " + Built.Db("create", "create unique index one on users(lower(phone))")])
+            .Goal("/Start.goal", Built.Step("insert or update users, phone=%phone%", "upsert",
+                "insert into users(id, phone) values (@id, @phone) on conflict do update set phone = excluded.phone returning id",
+                "Value={phone: %phone%}")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+    }
+
+    // SQLite doesn't say which columns such a join reads, so the .pr would be wrong
+    [Test]
+    [Arguments("select name from users join orders using (id)", "using")]
+    [Arguments("select name from users natural join orders", "natural")]
+    [Arguments("select name from users NATURAL LEFT OUTER JOIN orders", "natural")]
+    [Arguments("select name from (select id, name from users join orders /* by the id */ USING(id))", "using")]
+    public async Task AJoinThatNamesNoColumns_IsRefused_AndSaysToWriteOn(string sql, string word)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users)
+            .Goal("/Start.goal", Built.Step("the names", "query", sql)).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains($"with {word}").And.Contains("join orders on orders.user = users.id");
+    }
+
+    [Test]
+    [Arguments("create view pairs as select name from users join orders using (id)")]
+    [Arguments("create view pairs as select name from users natural join orders")]
+    public async Task AViewWithAJoinThatNamesNoColumns_IsRefused(string sql)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", [.. Built.Users, "a view of pairs => " + Built.Db("create", sql)]).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("join orders on orders.user = users.id");
+    }
+
+    // the words in a text, in quotes, in a comment, or as a name of something are no join
+    [Test]
+    [Arguments("select name from users where name = 'natural join x using (id)'")]
+    [Arguments("select name as \"using\", id as natural from users -- natural join orders using (id)")]
+    [Arguments("select users.name from users join orders on orders.user = users.id")]
+    public async Task TheWordsOfAJoinElsewhere_AreFine(string sql)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users)
+            .Goal("/Start.goal", Built.Step("the names", "query", sql)).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+    }
+
     [Test]
     [Arguments("insert into users(id, name) values (@id, @name)", """{"users":{"insert":["id","name"]}}""")]
     [Arguments("insert into users(id, name) select id, @name from pairs where id = @id", """{"orders":{"read":["user"]},"pairs":{"read":["*"]},"users":{"read":["id"],"insert":["id","name"]}}""")]
-    public async Task AnInsert_BesideAViewThatJoinsByAColumn_NamesItsColumns(string sql, string touches)
+    public async Task AnInsert_BesideAViewThatJoins_NamesItsColumns(string sql, string touches)
     {
         await using var built = await new Built().Goal("/Setup.goal",
-                [.. Built.Users, "a view of pairs => " + Built.Db("create", "create view pairs as select id from users join orders using (id)")])
+                [.. Built.Users, "a view of pairs => " + Built.Db("create", "create view pairs as select users.id from users join orders on orders.user = users.id")])
             .Goal("/Start.goal", Built.Step("insert into users, name=%name%", "insert", sql, "Value={name: %name%}")).Build();
 
         await Assert.That(built.Why("/Start.goal")).IsEqualTo("");

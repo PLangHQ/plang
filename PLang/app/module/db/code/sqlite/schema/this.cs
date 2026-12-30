@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using text = app.type.item.text.@this;
 
 namespace app.module.db.code.sqlite.schema;
@@ -6,8 +7,9 @@ namespace app.module.db.code.sqlite.schema;
 /// for <paramref name="context"/>. What stops a question is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
 internal sealed class @this(connection.@this connection, actor.context.@this context)
 {
-    // the one column of a table made only to see what is added to it
-    private const string None = "plang_none";
+    // a name no column of a program has, since it is another each time: what a table made to look at something has alone, and
+    // what a column is called while the SQL is asked whether it misses it
+    private readonly string _none = $"plang_{Guid.NewGuid():N}";
 
     private readonly allow.@this _plang = new allow.plang();
 
@@ -78,11 +80,11 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
                 if (await connection.Do($"drop view {Quoted(view)}", null, drop, context) is { Success: false } kept) return kept;
             foreach (var name in column)
             {
-                var renamed = await Rename(name, None);
+                var renamed = await Rename(name, _none);
                 if (!renamed.Success) return renamed;
                 connection.Look(sql, allow, [], out var fault);
                 if (fault?.Message?.EndsWith($" has no column named {name}", StringComparison.OrdinalIgnoreCase) == true) named.Add(name);
-                renamed = await Rename(None, name);
+                renamed = await Rename(_none, name);
                 if (!renamed.Success) return renamed;
             }
             return context.Ok();
@@ -131,10 +133,47 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
     {
         foreach (var table in await Ask($"select name from sqlite_master where type = 'table' and sql is not null "
                                         + $"and name not in ('{mark.list.@this.Table}', 'sqlite_sequence')"))
-            await empty.Make($"create table {Quoted(table)}({None})", create);
+            await empty.Make($"create table {Quoted(table)}({_none})", create);
         if (!await empty.Make(sql, allow)) return null;
-        return await empty.Ask($"select m.name from sqlite_master m, pragma_table_info(m.name) c where c.name <> '{None}'") is [var changed]
-               && (await empty.Column(changed)).Find(name => name != None) is { } column ? (changed, column) : null;
+        return await empty.Ask($"select m.name from sqlite_master m, pragma_table_info(m.name) c where c.name <> '{_none}'") is [var changed]
+               && (await empty.Column(changed)).Find(name => name != _none) is { } column ? (changed, column) : null;
+    }
+
+    /// <summary>
+    /// Looks at <paramref name="sql"/> on a database whose tables nobody here knows: each table and column SQLite says isn't
+    /// there is made, under <paramref name="create"/> and <paramref name="alter"/>, until it finds no more, and all of them are
+    /// undone. What is left is wrong with the SQL whichever tables there are, but for what hangs on how a table is made: that is
+    /// no fault, and there is no statement then either.
+    /// </summary>
+    internal async Task<(statement.@this? Statement, connection.fault.@this? Fault)> Look(text sql, allow.@this allow, allow.@this create, allow.@this alter)
+    {
+        statement.@this? statement = null;
+        connection.fault.@this? fault = null;
+        var done = await connection.Undone(async () =>
+        {
+            do statement = connection.Look(sql, allow, [], out fault);
+            while (statement == null && fault!.Message is { } message && await Fill(message, create, alter));
+            return context.Ok();
+        }, context);
+        if (done.Error is { } stopped) throw new global::app.error.AppException(stopped);
+        return (statement, fault?.Message is { } left && Regex.IsMatch(left, @"^(ambiguous column name: |ON CONFLICT clause does not match |table .+ has \d+ columns? but )")
+            ? null : fault);
+    }
+
+    // Makes the table or the column SQLite says, in `message`, isn't there. False when it says neither, or it can't be made: a
+    // column nobody says the table of goes to the first that hasn't got it.
+    private async Task<bool> Fill(string message, allow.@this create, allow.@this alter)
+    {
+        if (Regex.Match(message, "^no such table: (?:main\\.)?(?<table>.+)$") is { Success: true } none)
+            return !await Has("table", none.Groups["table"].Value) && await Make($"create table {Quoted(none.Groups["table"].Value)}({_none})", create);
+        var missing = Regex.Match(message, "^(?:table (?<table>.+) has no column named (?<column>.+)|no such column: (?:(?<table>[^.\"]+)\\.)?\"?(?<column>[^\"]+?)\"?(?: - should this be .*)?)$");
+        if (!missing.Success) return false;
+        var (table, column) = (missing.Groups["table"].Value, missing.Groups["column"].Value);
+        var all = await Ask("select name from sqlite_master where type = 'table'");
+        foreach (var each in all.OrderBy(name => string.Equals(name, table, StringComparison.OrdinalIgnoreCase) ? 0 : 1))
+            if (!(await Column(each)).Contains(column, StringComparer.OrdinalIgnoreCase))
+                return await Make($"alter table {Quoted(each)} add column {Quoted(column)}", alter);
+        return false;
     }
 
     /// <summary>Makes what <paramref name="sql"/> says; false when it can't.</summary>

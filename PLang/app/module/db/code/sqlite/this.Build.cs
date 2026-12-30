@@ -8,8 +8,9 @@ namespace app.module.db.code.sqlite;
 public sealed partial class @this
 {
     /// <summary>
-    /// A database as a build knows it: made by the steps of Setup on an empty one in memory, and asked what a statement would
-    /// do to it. It holds no row of a program, and nothing that is asked of it stays in it.
+    /// A database as a build knows it: made by the steps of its setup goal on an empty one in memory, and asked what a statement
+    /// would do to it. It holds no row of a program, and nothing that is asked of it stays in it. With no setup goal it is
+    /// somebody else's, whose tables nobody here knows: what the SQL names is there then, and which tables it touches isn't said.
     /// </summary>
     internal sealed class build : ISchema, IDisposable
     {
@@ -17,6 +18,8 @@ public sealed partial class @this
         private const int Patience = 5000;
 
         private readonly @this _database;
+        // the name of the goal that sets it up; null when none does
+        private readonly string? _setup;
         // the steps' actions it has done, and why the last of them took too long, when it did
         private readonly List<Action> _action = [];
         private Error? _slow;
@@ -24,8 +27,12 @@ public sealed partial class @this
         private List<Table>? _table;
         private readonly Dictionary<string, List<string>?> _named = [];
 
-        /// <summary>An empty one, for the app of <paramref name="context"/>.</summary>
-        internal build(actor.context.@this context, id.@this id) => _database = new(new medium.build(), context, id);
+        /// <summary>An empty one, for the app of <paramref name="context"/>, that the goal <paramref name="setup"/> sets up.</summary>
+        internal build(actor.context.@this context, id.@this id, string? setup)
+        {
+            _database = new(new medium.build(), context, id);
+            _setup = setup;
+        }
 
         /// <summary>Whether all it has done is the first of <paramref name="action"/>, so that it can go on from there.</summary>
         internal bool Begins(IReadOnlyList<Action> action)
@@ -46,7 +53,7 @@ public sealed partial class @this
                     || _database.Changes(setup) is not { } change) continue;
                 using var connection = await _database.connection.Take(context);
                 if ((await Do(change, text, connection, true, context)).Error is not { Key: "SqlTooSlow" } slow) continue;
-                _slow = new Error($"Step {each.Step?.Index} (\"{each.Step?.Text}\") of Setup: {slow.Message}", slow.Key, slow.Status);
+                _slow = new Error($"Step {each.Step?.Index} (\"{each.Step?.Text}\") of {_setup}: {slow.Message}", slow.Key, slow.Status);
                 return;
             }
         }
@@ -68,7 +75,7 @@ public sealed partial class @this
             }
             catch (global::app.error.AppException stopped) { done = context.Error(stopped.Error); }
             return done.Success || !limit.IsCancellationRequested || context.CancellationToken.IsCancellationRequested ? done
-                : context.Error(new Error($"The SQL takes more than {Patience / 1000} seconds on an empty database, so it is not for Setup.", "SqlTooSlow", 408));
+                : context.Error(new Error($"The SQL takes more than {Patience / 1000} seconds on an empty database, so it is not for a setup goal.", "SqlTooSlow", 408));
         }
 
         public async Task<IReadOnlyList<Table>> Table(actor.context.@this context)
@@ -92,12 +99,17 @@ public sealed partial class @this
             using var connection = await _database.connection.Take(context);
 
             var act = new List<allow.act.@this>();
-            var statement = connection.Look(text, allow, act, out var fault);
+            var (statement, fault) = _setup == null
+                ? await new schema.@this(connection, context).Look(text, allow, _database._create.Allow, _database._alter.Allow)
+                : (connection.Look(text, allow, act, out var stopped), stopped);
             var error = change != null ? (await Do(change, text, connection, false, context)).Error
-                : fault?.Error ?? write?.Refused(statement!);
+                : fault?.Error ?? (statement != null ? write?.Refused(statement) : null);
             if (error != null) return new() { Error = Unfit(error, fault?.Message, sql, table) };
+            if (sql.Join is { } join)
+                return new() { Error = new Error($"A join with {join} doesn't say which columns it goes by, and SQLite doesn't tell which it reads. "
+                    + "Write them after on: join orders on orders.user = users.id.", "JoinRefused", 400) };
             // what is there already is left as it is, as when Setup runs
-            if (statement == null) return new();
+            if (statement == null) return new() { Table = _setup == null ? null : [] };
 
             if (sql.In is { } list)
                 return new() { Error = new Error($"in ({list}) finds only a row that is the same as {list}, whatever is in it. A list is one value, "
@@ -108,11 +120,12 @@ public sealed partial class @this
 
             // a change of the tables touches the rows of none
             if (change != null) return new() { Text = [.. sql.Text] };
+            if (_setup == null) return new() { Table = null, Text = [.. sql.Text] };
 
             var insert = act.Find(each => each is { Code: raw.SQLITE_INSERT, Trigger: null }).First is { } name ? Find(name) : null;
             if ((insert == null ? [] : await Insert(text, sql, allow, insert, connection, context)) is not { } column)
                 return new() { Table = null, Text = [.. sql.Text] };
-            if (ReferenceEquals(write, _database._upsert) && insert != null && value != null && field != null
+            if (write is { IsSeeking: true } && insert != null && value != null && field != null
                 && !value.Concat(field).Contains("id", StringComparer.OrdinalIgnoreCase)
                 && !await new schema.@this(connection, context).IsUnique(insert.Name, column))
                 return new() { Error = new Error($"Nothing the SQL names is unique in {insert.Name}, so an upsert can't find the row that is there: "
@@ -129,11 +142,12 @@ public sealed partial class @this
         private Error Unfit(Error error, string? message, sql.@this sql, IReadOnlyList<Table> table)
         {
             if (error.Key != "SqlInvalid" || message == null) return error;
+            if (_setup == null) return new Error($"The database can't run this SQL: {message}.", error.Key, error.Status);
             var named = table.Where(each => sql.Has(each.Name)).ToList();
             var words = named.Count > 0 && !message.StartsWith("no such table", StringComparison.Ordinal)
                 ? string.Join("; ", named.Select(each => each.Sentence))
                 : table.Count == 0 ? "there is no table yet" : $"the tables are {string.Join(", ", table.Select(each => each.Name))}";
-            return new Error($"The database can't run this SQL: {message}. By Setup, {words}.", error.Key, error.Status);
+            return new Error($"The database can't run this SQL: {message}. By {_setup}, {words}.", error.Key, error.Status);
         }
 
         // The names the step gives a value in `property`; none when it is left out, and null when a variable gives them all.

@@ -49,6 +49,8 @@ public class DataSourceSetupTests
     [Arguments("temp", null, null, "DataSourceNameRefused")]
     [Arguments("%a%/%a%", null, null, "DataSourceNameRefused")]
     [Arguments("shop", "%file%.sqlite", null, "DataSourceNameRefused")]
+    // every user's would be the one file
+    [Arguments("shops/%user.id%", "shop.sqlite", null, "DataSourceNameRefused")]
     [Arguments("shop", null, "oracle", null)]
     [Arguments("shop", null, "../x.dll", null)]
     // it could be the program's own

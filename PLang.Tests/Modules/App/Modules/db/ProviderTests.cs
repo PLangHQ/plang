@@ -31,7 +31,7 @@ public class ProviderTests
         public bool IsBuiltIn { get; set; }
         public string? Source { get; set; }
 
-        public Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action, global::app.actor.context.@this context)
+        public Task<ISchema> Schema(global::app.goal.@this? setup,IReadOnlyList<global::app.goal.step.action.@this> action, global::app.actor.context.@this context)
             => Task.FromResult<ISchema>(this);
         public Task<IReadOnlyList<table>> Table(global::app.actor.context.@this context) => Task.FromResult<IReadOnlyList<table>>([]);
         public Task<touch> Touch(global::app.module.db.ISql action) => Task.FromResult(touch!);

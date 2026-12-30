@@ -1,0 +1,372 @@
+using PLang.Tests.Shared;
+
+namespace PLang.Tests.App.Modules.db;
+
+/// <summary>Which data source a step is checked on when its app has more than its own database, and what is said of one whose
+/// tables nobody knows.</summary>
+public class BuildSourceTests
+{
+    private const string One = "set %x% = 1 => variable.set(Name=%x%, Value=1)";
+    private const string If = "if %x% is 1 => condition.if(Left=%x%, Operator=\"==\", Right=1)";
+
+    private static readonly string Price = "select price from sale => " + Built.Db("select", "select price from sale");
+    private static readonly string Name = "select name from users => " + Built.Db("select", "select name from users");
+    private static readonly string Sale = Built.Create("sale", "create table sale(id integer primary key, price number)");
+
+    // ---- the order
+
+    // the goals a data source names are built right after Setup, wherever they stand
+    [Test]
+    public async Task ASetupGoal_IsBuiltAfterSetup_AndBeforeTheRest()
+    {
+        await using var built = await Built.Shop().Goal("/Apple.goal", Price).Build();
+
+        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo("/Setup.goal /ShopTables.goal /Apple.goal");
+        await Assert.That(built.Why("/Apple.goal")).IsEqualTo("");
+    }
+
+    // with some files built, the other goals are as the last build saved them
+    [Test]
+    public async Task WithOneFileBuilt_TheSavedSetupGoalMakesTheTables()
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", Price).Build("Setup.goal", "ShopTables.goal");
+        await built.Build("Start.goal");
+
+        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo("/Start.goal");
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+    }
+
+    // said as that, never as bad SQL
+    [Test]
+    public async Task ASetupGoalWhoseStepIsntBuilt_IsSaidAsThat()
+    {
+        await using var built = await Built.Shop("shop", "make the table sale").Goal("/Start.goal", Price).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("ShopTables isn't built");
+        await Assert.That(built.Why("/Start.goal")).DoesNotContain("no such table");
+    }
+
+    // a step there is checked on the ones before it, and says whose tables it means
+    [Test]
+    public async Task AStepOfASetupGoal_IsCheckedOnTheOnesBeforeIt()
+    {
+        await using var built = await Built.Shop("shop", "add a column => " + Built.Db("alter", "alter table sale add column name text"), Sale).Build();
+
+        await Assert.That(built.Why("/ShopTables.goal")).Contains("no such table: sale");
+        await Assert.That(built.Why("/ShopTables.goal")).Contains("By ShopTables, there is no table yet");
+    }
+
+    [Test]
+    public async Task ATableMadeUnderAnIf_InASetupGoal_StopsTheBuild()
+    {
+        await using var built = await Built.Shop("users/%user.id%", Sale, "if %user.id% is 1 => condition.if(Left=%user.id%, Operator=\"==\", Right=1)", "    " + Built.Create("more", "create table more(id integer primary key)")).Build();
+
+        await Assert.That(built.Why("/ShopTables.goal")).Contains("made, changed and dropped in Setup, by a step of its own");
+    }
+
+    [Test]
+    public async Task TwoDataSourcesWithOneGoal_HaveTheSameTables()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "ShopTables"), Built.Source("stock", "ShopTables")).Goal("/ShopTables.goal", Sale)
+            .Goal("/Start.goal", Built.Set("stock"), Price, "select price from sale, in data source shop => " + Built.Db("select", "select price from sale", "Source=\"shop\"")).Build();
+
+        await Assert.That(built.Why("/ShopTables.goal")).IsEqualTo("");
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).IsEqualTo("");
+    }
+
+    // ---- which one a step is on
+
+    // Price fits shop alone and Name data alone, so a step that is surely on the other one is refused
+    [Test]
+    [Arguments("before")]
+    [Arguments("inside the if")]
+    [Arguments("in a loop's turn")]
+    [Arguments("the last of two")]
+    public async Task ASetThatHasSurelyRun_IsTheOneAStepIsOn(string place)
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", place switch
+        {
+            "before" => [Built.Set("shop"), Name],
+            "inside the if" => [One, If, "    " + Built.Set("shop"), "    " + Name],
+            "in a loop's turn" => [Rows, "foreach %rows%, set data source shop, select name from users => loop.foreach(Collection=%rows%); db.set(Name=\"shop\"); " + Built.Db("select", "select name from users")],
+            _ => [Built.Set("data"), Built.Set("shop"), Name],
+        }).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("doesn't fit the data source shop, which the step is on. It fits data");
+    }
+
+    // one that may have run, or whose turn is over, says nothing for sure, so the step may be on any
+    [Test]
+    [Arguments("after the if")]
+    [Arguments("after an if in one line")]
+    [Arguments("in the else")]
+    [Arguments("after the loop")]
+    [Arguments("after one whose error is taken")]
+    [Arguments("in a recovery")]
+    public async Task ASetThatMayHaveRun_LeavesTheStepOnAny(string place)
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", place switch
+        {
+            "after the if" => [One, If, "    " + Built.Set("shop"), Name],
+            "after an if in one line" => [One, "if %x% is 1, set data source shop => condition.if(Left=%x%, Operator=\"==\", Right=1) { db.set(Name=\"shop\") }", Name],
+            "in the else" => [One, "if %x% is 1, set data source shop, else select name from users => condition.if(Left=%x%, Operator=\"==\", Right=1) { db.set(Name=\"shop\") }; condition.else() { "
+                + Built.Db("select", "select name from users") + " }"],
+            "after the loop" => [Rows, "foreach %rows%, set data source shop => loop.foreach(Collection=%rows%); db.set(Name=\"shop\")", Name],
+            "after one whose error is taken" => ["set data source shop, on error write out \"no\" => db.set(Name=\"shop\"); on.error(Recovery=[output.write(Data=\"no\")])", Name],
+            _ => ["set data source data, on error select price from sale => db.set(Name=\"data\"); on.error(Recovery=[" + Built.Db("select", "select price from sale") + "])"],
+        }).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).DoesNotContain("DataSourceUnsaid");
+    }
+
+    // data is set for sure, and shop may be after it: what fits shop alone may be right
+    [Test]
+    [Arguments("after the if")]
+    [Arguments("after an if in one line")]
+    [Arguments("after a recovery")]
+    [Arguments("after the if in an if")]
+    public async Task ASetThatMayHaveRun_TakesTheOneBeforeItAway(string place)
+    {
+        var price = "select price from sale => " + Built.Db("select", "select price from sale");
+        await using var built = await Built.Shop().Goal("/Start.goal", [Built.Set("data"), One, .. place switch
+        {
+            "after the if" => new[] { If, "    " + Built.Set("shop") },
+            "after an if in one line" => ["if %x% is 1, set data source shop => condition.if(Left=%x%, Operator=\"==\", Right=1) { db.set(Name=\"shop\") }"],
+            "after the if in an if" => [If, "    " + If, "        " + Built.Set("shop")],
+            _ => ["write out %x%, on error set data source shop => output.write(Data=%x%); on.error(Recovery=[db.set(Name=\"shop\")])"],
+        }, price]).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task AStepThatFitsNone_IsToldWhatEachHas()
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", "select color from sale => " + Built.Db("select", "select color from sale")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("In data: The database can't run this SQL: no such table: sale. By Setup, the tables are orders, users.");
+        await Assert.That(built.Why("/Start.goal")).Contains("In shop: The database can't run this SQL: no such column: color. By ShopTables, sale has id, price.");
+    }
+
+    // what is wrong with the step itself is said, not which tables the other data sources have
+    [Test]
+    public async Task AStepWrongInItself_IsToldThatAlone()
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", "select price from sale where id=%id% => " + Built.Db("select", "select price from sale where id = @id")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("The SQL has @id, and no value is given for it");
+        await Assert.That(built.Why("/Start.goal")).DoesNotContain("In data");
+    }
+
+    // on more than one, the .pr says what is touched in any of them
+    [Test]
+    public async Task OnTwo_ThePr_SaysWhatIsTouchedInEither()
+    {
+        await using var built = await Built.Shop("shop", Built.Create("users", "create table users(id integer primary key, name text)"))
+            .Goal("/Start.goal", "delete the user %id% => " + Built.Db("delete", "delete from users where id = @id", "Value={id: %id%}")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        await Assert.That(built.Touches("/Start.goal")).IsEqualTo("""{"orders":{"read":["user"],"delete":["*"]},"users":{"read":["id"],"delete":["*"]}}""");
+    }
+
+    [Test]
+    [Arguments("set data source stock => db.set(Name=\"stock\")")]
+    [Arguments("select price from sale, in data source stock => db.select(Sql=\"select price from sale\", Source=\"stock\")")]
+    [Arguments("delete data source stock => db.remove(Name=\"stock\")")]
+    public async Task ADataSourceThatIsntThere_StopsTheBuild(string step)
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", step).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("There is no data source stock: the app's are data, shop");
+    }
+
+    [Test]
+    public async Task ADeleteOfTheProgramsOwn_OrOfSomebodyElses_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", [.. Built.Users, Built.Source("shop", "ShopTables"), Built.Source("legacy", path: "/legacy.sqlite")]).Goal("/ShopTables.goal", Sale)
+            .Goal("/One.goal", "delete data source data => db.remove(Name=\"data\")")
+            .Goal("/Two.goal", "delete data source legacy => db.remove(Name=\"legacy\")")
+            .Goal("/Three.goal", "delete data source shop => db.remove(Name=\"shop\")").Build();
+
+        await Assert.That(built.Why("/One.goal")).Contains("is the program's own database");
+        await Assert.That(built.Why("/Two.goal")).Contains("has no setup goal");
+        await Assert.That(built.Why("/Three.goal")).IsEqualTo("");
+    }
+
+    // ---- a step that was built before
+
+    [Test]
+    public async Task ASavedStep_ThatNoLongerFitsTheOneItIsOn_IsBuiltAgain()
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", Built.Set("shop"), Price).Build();
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+
+        await built.Goal("/ShopTables.goal", "create table sale, with a cost => " + Built.Db("create", "create table sale(id integer primary key, cost number)")).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("no such column: price");
+    }
+
+    // a step written before it puts it on another data source
+    [Test]
+    public async Task ASavedStep_WithASetWrittenBeforeIt_IsJudgedAgain()
+    {
+        await using var built = await Built.Shop().Goal("/Start.goal", Name).Build();
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+
+        await built.Goal("/Start.goal", Built.Set("shop"), Name).Build();
+
+        await Assert.That(built.Why("/Start.goal")).Contains("doesn't fit the data source shop");
+    }
+
+    // ---- one that somebody else made
+
+    [Test]
+    [Arguments("select nobody, n.knows from anything a join others n on n.id = a.id", "")]
+    [Arguments("select * from (select x from t where y = 1) order by x", "")]
+    [Arguments("select lost", "no such column: lost")]
+    [Arguments("select from where", "syntax error")]
+    [Arguments("select a from b; select c from d", "more than one statement")]
+    [Arguments("delete from b", "")]
+    [Arguments("select nofunction(a) from b", "no such function")]
+    [Arguments("select a from b where c in (@list)", "json_each(@list)")]
+    public async Task OnOneWithNoSetupGoal_WhatIsKnownOfTheSqlIsChecked(string sql, string why)
+    {
+        await using var built = await Legacy("ask it, in data source legacy", "select", sql, "Source=\"legacy\"" + (sql.Contains("@list") ? ", Value={list: %list%}" : ""));
+
+        if (sql.StartsWith("delete")) await Assert.That(built.Why("/Start.goal")).IsNotEqualTo("");
+        else if (why != "") await Assert.That(built.Why("/Start.goal")).Contains(why);
+        else
+        {
+            await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+            await Assert.That(built.Warning).Contains("DataSourceUnchecked: The data source legacy has no setup goal");
+            await Assert.That(built.Warning).DoesNotContain("ColumnsUnknown");
+            await Assert.That(built.Touches("/Start.goal")).IsNull();
+        }
+    }
+
+    [Test]
+    [Arguments("insert", "insert into things(id, name) values (@id, @name)")]
+    [Arguments("upsert", "insert into things(id, name) values (@id, @name) on conflict(name) do update set name = excluded.name returning id")]
+    [Arguments("update", "update things set name = @name")]
+    public async Task OnOneWithNoSetupGoal_ARowIsWritten(string action, string sql)
+    {
+        await using var built = await Legacy("write it, name=\"a\", in data source legacy", action, sql, "Value={name: \"a\"}, Source=\"legacy\"");
+
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+    }
+
+    // what one step names isn't there for the next: nothing is known of it, each time
+    [Test]
+    public async Task OnOneWithNoSetupGoal_NothingIsKeptOfAStep()
+    {
+        await using var built = await Legacy("ask it, in data source legacy", "select", "select a from b", "Source=\"legacy\"");
+        var schema = await built.App.goal.list.Setup.source.data.Schema(null, [], built.User);
+
+        await Assert.That((await schema.Table(built.User)).Count).IsEqualTo(0);
+    }
+
+    // it never counts as one a step fits
+    [Test]
+    public async Task AStepThatSaysNone_IsNeverTakenForOneWithNoSetupGoal()
+        => await Assert.That((await Legacy("select a from b", "select", "select a from b")).Why("/Start.goal")).Contains("no such table: b");
+
+    // Setup is built before the goal that makes the other's tables, so there they aren't known until the next build
+    [Test]
+    public async Task AStepOfSetup_OnAnother_IsCheckedOnceThatOneIsBuilt()
+    {
+        var setup = new[] { Built.Source("shop", "ShopTables"), "add a sale, in data source shop => " + Built.Db("insert", "insert into sale(id, colour) values (@id, 1)", "Source=\"shop\"") };
+        await using var built = await new Built().Goal("/Setup.goal", setup).Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).Contains("The data source shop isn't built yet");
+
+        await built.Build();
+        await Assert.That(built.Why("/Setup.goal")).Contains("no column named colour");
+    }
+
+    // a data source is there for the steps of Setup after the one that makes it
+    [Test]
+    public async Task AStepOfSetup_BeforeTheDataSourceIsMade_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", "add a sale, in data source shop => " + Built.Db("insert", "insert into sale(id) values (@id)", "Source=\"shop\""), Built.Source("shop", "ShopTables"))
+            .Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("There is no data source shop");
+    }
+
+    // ---- what who writes the steps is shown
+
+    [Test]
+    public async Task TheWriter_IsShownTheTablesOfEach_UnderItsName()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users[0], Built.Source("users/%user.id%", "ShopTables"), Built.Source("legacy", path: "/legacy.sqlite"))
+            .Goal("/ShopTables.goal", Sale).Goal("/Start.goal", Price).Build();
+
+        await Assert.That(built.Message["/Start.goal"]).StartsWith("""
+            This app's tables:
+              in data source data:
+              users(id INTEGER, name TEXT, email TEXT, phone TEXT, status TEXT)
+              in data source users/%user.id%:
+              sale(id INTEGER, price number)
+              in data source legacy: its tables aren't known here
+            Goal, as written:
+            """);
+    }
+
+    // with the program's own alone, its name isn't said
+    [Test]
+    public async Task TheWriter_OfAnAppWithItsOwnAlone_IsShownNoName()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users[0]).Goal("/Start.goal", Name).Build();
+
+        await Assert.That(built.Message["/Start.goal"]).StartsWith("""
+            This app's tables:
+              users(id INTEGER, name TEXT, email TEXT, phone TEXT, status TEXT)
+            Goal, as written:
+            """);
+    }
+
+    // ---- a variable after a like
+
+    [Test]
+    [Arguments("select name from users where name like '%apple%'", true)]
+    [Arguments("select name from users where name not like \"%apple%\"", true)]
+    [Arguments("select name from users where name LIKE '%apple% pie'", true)]
+    [Arguments("select name from users where name like '\\%apple\\%'", false)]
+    [Arguments("select name from users where name contains apple", false)]
+    [Arguments("select name from users where name = '%apple%'", false)]
+    [Arguments("select name from users where name like '%'", false)]
+    public async Task AVariableInQuotesAfterLike_StopsTheBuild_BeforeTheWriterIsAsked(string words, bool isStopped)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users).Goal("/Start.goal", $"{words} => {Built.Db("select", "select name from users")}").Build();
+
+        await Assert.That(built.Message.ContainsKey("/Start.goal")).IsEqualTo(!isStopped);
+        await Assert.That(built.Why("/Start.goal").Contains("write like '\\%apple\\%', or contains apple. For what the variable holds, write contains %apple%.")).IsEqualTo(isStopped);
+    }
+
+    // saved by a build that didn't ask: the .goal is as it was, and the step stops all the same
+    [Test]
+    public async Task ASavedStep_WithAVariableInQuotesAfterLike_StopsTheBuild()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users)
+            .Goal("/Start.goal", Like("liked")).Build();
+        await Assert.That(built.Why("/Start.goal")).IsEqualTo("");
+        var pr = built.At(".build/start.pr");
+        await System.IO.File.WriteAllTextAsync(pr, (await System.IO.File.ReadAllTextAsync(pr)).Replace("is liked '", "is like '"));
+
+        await built.Goal("/Start.goal", Like("like")).Build();
+
+        static string[] Like(string word) => Built.Step($"select name from users where name is {word} '%apple%'", "select", "select name from users where name like @apple", "Value={apple: %apple%}");
+
+
+        await Assert.That(built.Why("/Start.goal")).Contains("reads the variable %apple%, in quotes too");
+    }
+
+    private const string Rows = "set %rows% = [1] => variable.set(Name=%rows%, Value=[1])";
+
+    // an app with a data source of its own and one somebody else made, and a goal of one step
+    private static Task<Built> Legacy(string words, string action, string sql, string rest = "")
+        => new Built().Goal("/Setup.goal", [.. Built.Users, Built.Source("legacy", path: "/legacy.sqlite")]).Goal("/Start.goal", Built.Step(words, action, sql, rest)).Build();
+}

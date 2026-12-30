@@ -81,11 +81,7 @@ public sealed partial class @this : global::app.type.item.list.bare.@this<Action
 
     /// <summary>Every action in this code, wherever it sits: each of its own, the actions it holds as a value or a clause's
     /// recovery, and its body's.</summary>
-    public IEnumerable<Action> Every => Items().SelectMany(Within);
-
-    // `action`, and every action in it
-    private IEnumerable<Action> Within(Action action)
-        => [action, .. action.Action.SelectMany(held => Within(held.Action)), .. action.Child.Items().SelectMany(step => step.Code.Every)];
+    public IEnumerable<Action> Every => Items().SelectMany(action => action.Every);
 
     /// <summary>Attaches each action to the step action it follows (<c>read x; on.error(…); on.cache(…)</c> — both
     /// clauses on read), and gives a loop the actions it runs — what the program's read does once its code is in. Clauses

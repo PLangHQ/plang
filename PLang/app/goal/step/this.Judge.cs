@@ -49,6 +49,8 @@ public sealed partial class @this
         {
             refused.AddRange(Body(code, below));
             Code = code;
+            // why another answer was refused says nothing of this one
+            Error = null;
             var invalid = await Validate(context);
             if (invalid != null) refused.AddRange(invalid.list);
             // the code holds what the step's words say — checked as the answer writes it, before the handlers' Build

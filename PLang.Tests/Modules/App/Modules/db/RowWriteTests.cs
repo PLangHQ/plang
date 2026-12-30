@@ -180,6 +180,72 @@ public class RowWriteTests
         await Assert.That(program.Ask("select name from users order by id")).IsEqualTo("Ada,Bo,Cy");
     }
 
+    // the next id plang gives; none that is asked for later comes before it
+    private static long Next(Program program)
+    {
+        var sqlite = program.App.Code.Get<global::app.module.db.code.IDatabase>("sqlite").Item1!;
+        var id = Opened.Field(sqlite, "_id")!;
+        var ahead = ((global::app.module.db.code.sqlite.id.@this)id).Next() + (1L << 40);
+        id.GetType().GetField("_last", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(id, ahead);
+        return ahead + 1;
+    }
+
+    // another program gave its row the id that plang gives next here: it stops as an insert does, and the row is as it was
+    [Test]
+    [Arguments("id integer primary key")]
+    [Arguments("id int primary key")]
+    // a row that its trigger adds beside it, in the same table, is none of its own
+    [Arguments("id integer primary key", "create trigger t before update on item begin insert into item(id) values (new.id + 5) on conflict do nothing; end")]
+    public async Task AnUpsertWhoseNewIdAnotherRowHas_Stops_AndChangesNothing(string column, string? trigger = null)
+    {
+        const string Item = "insert into item(id, name) values (@id, @name) on conflict do update set name=excluded.name returning id";
+        await using var program = await Program.With(Create($"create table item({column}, name text unique)"));
+        // no step makes a trigger, and a file made elsewhere may have one
+        SQLitePCL.raw.sqlite3_open(program.Database, out var file);
+        await Assert.That(SQLitePCL.raw.sqlite3_exec(file, trigger ?? "")).IsEqualTo(SQLitePCL.raw.SQLITE_OK);
+        SQLitePCL.raw.sqlite3_close_v2(file);
+        var next = Next(program);
+        await (await program.Run(Sql("insert", null, "insert into item(id, name) values (@id, @name)", ("id", next), ("name", "Theirs")))).IsSuccess();
+
+        await Stopped(program, Sql("upsert", null, Item, ("name", "Mine")), "ValueExists");
+
+        await Assert.That(program.Ask("select id, name from item")).IsEqualTo($"{next} Theirs");
+
+        // the next one is nobody's, and is added; then its name is there, and so is its id when the step gives that
+        await (await program.Run(
+            Sql("upsert", "new", Item, ("name", "Mine")),
+            Sql("upsert", "again", Item, ("name", "Mine")),
+            Sql("upsert", "given", Item, ("id", next + 1), ("name", "Mine")))).IsSuccess();
+        await Assert.That((await program.Has("new"), await program.Has("again"), await program.Has("given"))).IsEqualTo((next + 1, next + 1, next + 1));
+    }
+
+    // the third of a list: the two before it aren't saved either, and the error says which it was
+    [Test] public async Task AListWithOneWhoseNewIdAnotherRowHas_SavesNone()
+    {
+        await using var program = await Program.With(Create("create table item(id integer primary key, name text unique)"));
+        var next = Next(program);
+        await (await program.Run(Sql("insert", null, "insert into item(id, name) values (@id, @name)", ("id", next + 2), ("name", "Theirs")))).IsSuccess();
+        await program.User.Variable.Set("rows", DatabaseRunTests.Rows(new { name = "a" }, new { name = "b" }, new { name = "c" }));
+
+        var said = await Stopped(program, Each("upsert", null,
+            "insert into item(id, name) values (@id, @name) on conflict do update set name=excluded.name returning id", "%rows%", "name"), "ValueExists");
+
+        await Assert.That(said).Contains("3");
+        await Assert.That(program.Ask("select name from item")).IsEqualTo("Theirs");
+    }
+
+    // a table whose rows have no number of their own, as a file made elsewhere may have
+    [Test] public async Task AnUpsertInATableWithNoRowNumbers_AddsAndChanges()
+    {
+        const string Item = "insert into item(id, name) values (@id, @name) on conflict do update set name=excluded.name returning id";
+        await using var program = await Program.With(Create("create table item(id integer primary key, name text unique) without rowid"));
+
+        await (await program.Run(Sql("upsert", "new", Item, ("name", "Mine")), Sql("upsert", "again", Item, ("name", "Mine")))).IsSuccess();
+
+        await Assert.That(await program.Has("new")).IsEqualTo(await program.Has("again"));
+        await Assert.That(program.Ask("select count(*) from item")).IsEqualTo("1");
+    }
+
     [Test]
     [Arguments("insert into users(id, name) values (@id, @name) on conflict do update set name=excluded.name")]
     [Arguments("insert into users(id, name) values (@id, @name) on conflict do update set name=excluded.name returning name")]

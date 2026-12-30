@@ -10,7 +10,8 @@ public partial class Source : IContext, IAction
     [IsNotNull]
     public partial data.@this<source.name.@this> Name { get; init; }
 
-    /// <summary>The file the database is in, when the step says it, written out. Left out, plang keeps it by its name.</summary>
+    /// <summary>The file the database is in, when the step says it, written out. Left out, plang keeps it by its name, as it
+    /// always does where the name has a variable.</summary>
     public partial data.@this<global::app.type.item.path.@this>? Path { get; init; }
 
     /// <summary>The kind of database.</summary>
@@ -19,6 +20,11 @@ public partial class Source : IContext, IAction
 
     /// <summary>The goal whose steps make its tables. Left out when somebody else made the database.</summary>
     public partial data.@this<global::app.goal.@this>? Setup { get; init; }
+
+    /// <summary>Why it is refused anywhere but in Setup.</summary>
+    internal Error Outside => new("A data source is made in Setup, by a step of its own, and nowhere else.", "OutsideSetup", 403);
+
+    public async Task<Error?> Validate() => await Context.App.goal.list.Setup.source.Build(Action) is { } build ? await build.Validate(this) : null;
 
     public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Add(this);
 }

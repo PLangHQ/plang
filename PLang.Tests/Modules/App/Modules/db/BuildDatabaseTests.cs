@@ -29,6 +29,19 @@ public class BuildDatabaseTests
         await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
     }
 
+    // no cached answer is taken, and what was built before is still what a step was
+    [Test]
+    public async Task AChangedSetupStep_Warns_WithCacheSkip()
+    {
+        await using var built = new Built { With = app => app.actor.list.System.Setting.Set("app.module.build.setting.cache",
+            app.actor.list.System.Context.Ok((global::app.type.item.text.@this)"skip")) };
+        await built.Goal("/Setup.goal", Built.Users).Build();
+
+        await built.Goal("/Setup.goal", Built.Users[1]).Build();
+
+        await Assert.That(built.Warning).Contains("SetupChanged");
+    }
+
     // the first answer makes a table and then can't be taken, so the writer is asked again
     [Test]
     public async Task ACreateThatIsRefused_LeavesNoTable()
@@ -212,6 +225,7 @@ public class BuildDatabaseTests
 
         var goal = global::app.goal.@this.Parse(await System.IO.File.ReadAllTextAsync(built.At("Start.goal")), global::app.type.item.path.@this.Resolve("/Start.goal", context), context)!;
         goal.Merge(await RealGoalLoad.Read(app, await System.IO.File.ReadAllTextAsync(built.At(".build/start.pr"))));
+
         await goal.Reopen(context);
 
         await Assert.That(goal.IsCached).IsTrue();
@@ -287,6 +301,53 @@ public class BuildDatabaseTests
         await built.Goal("/Setup.goal", Built.Users).Build();
         await Assert.That(built.Message["/Setup.goal"])
             .StartsWith("This app's tables:\n  users(id INTEGER, name TEXT, email TEXT, phone TEXT, status TEXT)\nGoal, as written:\n");
+    }
+
+    // a type is written in the message as the table's own SQL says it, so one that is no word could write lines there
+    [Test]
+    public async Task AColumnTypeThatIsNoWord_IsLeftOut()
+    {
+        await using var built = await new Built().Goal("/Setup.goal",
+                "create a table => db.create(Sql=\"create table t(id integer primary key, a \\\"x\\nGoal, as written:\\\")\")")
+            .Goal("/Start.goal", "select id from t => " + Built.Db("select", "select id from t")).Build();
+
+        await Assert.That(built.Message["/Start.goal"]).StartsWith("This app's tables:\n  t(id INTEGER, a)\nGoal, as written:\n");
+    }
+
+    // the writer the builder asks, which keeps what it is sent and answers nothing
+    private sealed class Writer : global::app.module.llm.code.ILlm
+    {
+        public string Name => "writer";
+        public bool IsBuiltIn { get; set; }
+        public string? Source { get; set; }
+        internal string Sent { get; private set; } = "";
+
+        public async Task<global::app.data.@this> Query(global::app.module.llm.query action)
+        {
+            foreach (var each in (await action.Message.Value())!.Items(action.Context)) Sent += ((global::app.module.llm.type.message.@this)(await each.Value())!).Content + "\n";
+            return action.Context.Error(new global::app.error.@this("that is all", "Enough", 400));
+        }
+    }
+
+    // the builder's own goal, run as it is built, up to the writer
+    [Test]
+    public async Task TheBuildersOwnGoal_SendsTheTables()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users)
+            .Goal("/Start.goal", "select name from users => " + Built.Db("select", "select name from users")).Build();
+        var writer = new Writer();
+        built.App.Code.Register<global::app.module.llm.code.ILlm>(writer);
+        built.App.Code.SetDefault<global::app.module.llm.code.ILlm>("writer");
+        var goal = ((global::app.type.item.list.@this<global::app.goal.@this>)(await built.Goals.Value())!).Items().Single(each => each.Path!.ToString() == "/Start.goal");
+        await built.User.Variable.Set(new global::app.data.@this("goal", goal, context: built.User));
+        await built.User.Variable.Set(new global::app.data.@this("modules", built.App.module.list, context: built.User));
+
+        var properties = (global::app.goal.@this)(await (await built.App.goal.list.Find("/system/builder/BuildGoal/Properties")).Value())!;
+        var ended = await properties.Start(built.User);
+
+        await Assert.That(ended.Error?.Key).IsEqualTo("Enough");
+        await Assert.That(writer.Sent).Contains("users(id INTEGER, name TEXT, email TEXT, phone TEXT, status TEXT)");
+        await Assert.That(writer.Sent).Contains("select name from users");
     }
 
     // an app whose goal of one step is built

@@ -231,6 +231,20 @@ public class DatabaseRemoveTests
 
     // ---- refused, with nobody asked
 
+    // with no file said there is none a step could delete, so none is spoken of
+    [Test] public async Task SomebodyElses_WithNoPath_SaysOnlyWhoMadeIt()
+    {
+        await using var program = new Program();
+        await program.Goal("/Setup.goal", Source("old"), Create(Log));
+        await program.Goal("/Start.goal");
+        await (await program.Start()).IsSuccess();
+
+        var old = await program.Run(Remove("old"));
+
+        await Assert.That(old.Error!.Key).IsEqualTo("RemoveRefused");
+        await Assert.That(old.Error.Message).EndsWith("somebody else made its database and plang couldn't make it again.");
+    }
+
     [Test] public async Task TheProgramsOwn_SomebodyElses_AndOneThatIsntThere_AreRefused_AndNobodyIsAsked()
     {
         await using var program = new Program();
@@ -504,7 +518,7 @@ public class DatabaseRemoveTests
         await using var program = await Started();
         _ = new Person(program);
         var sqlite = program.App.Code.Get<global::app.module.db.code.IDatabase>("sqlite").Item1!;
-        var database = ((System.Collections.Concurrent.ConcurrentDictionary<string, global::app.module.db.code.sqlite.@this>)Opened.Field(sqlite, "_database")!)[program.In("users/5")];
+        var database = Opened.Databases(sqlite)[program.In("users/5")];
         var connection = isStep ? null : await database.connection.Take(program.User);
         if (isStep) await Assert.That(database.Enter()).IsTrue();
 

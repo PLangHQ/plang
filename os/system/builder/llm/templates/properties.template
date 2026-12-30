@@ -21,7 +21,8 @@ first line of its description, its notes (their headings one level down), its ex
 
 Its shape is pinned by PickListTests (PLang.Tests/Wire/App/Decider/pick_golden.json, the `user` field).
 Needs: goal (its steps' Pick taken), modules (%!app.module.list%), schemaFiles (the app's *.schema.json files; none
-of them, no line), tables (build.table's: those of the goal's database, each a line; none when no db action is listed).
+of them, no line), tables (build.table's: those the goal may use, each a line, under its data source when the app has another than its own;
+none when no db action is listed).
 {% endcomment -%}
 {%- comment %} only a name a step can write as a word, from no hidden file or folder: a file's name may be someone
 else's, and it goes into the request. A `/` is in no file name, so it separates them {% endcomment -%}
@@ -44,7 +45,9 @@ a space as + and everything else as %XX. The letters U+00C0 to U+017F start %C3 
 {%- if schemas != "" %}This app's schemas: {{ schemas | split: "/" | uniq | sort | join: ", " }}
 {% endif %}
 {%- if tables.size > 0 %}This app's tables:
-{% for t in tables %}  {{ t.name }}({% for c in t.column %}{{ c.name }}{% if c.type != "" %} {{ c.type }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %})
+{% for t in tables %}{% if t.source and t.source != source %}{% assign source = t.source %}  in data source {{ source }}:{% if t.name == "" %} its tables aren't known here
+{% continue %}{% endif %}
+{% endif %}  {{ t.name }}({% for c in t.column %}{{ c.name }}{% if c.type != "" %} {{ c.type }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %})
 {% endfor %}{% endif %}Goal, as written:
   {{ goal.Name }}
 {%- assign shown = "|" -%}

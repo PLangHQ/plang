@@ -331,7 +331,7 @@ public class DatabaseRunTests
     internal static global::app.module.db.code.sqlite.@this Database(Program program)
     {
         var sqlite = program.App.Code.Get<global::app.module.db.code.IDatabase>("sqlite").Provider!;
-        return ((System.Collections.Concurrent.ConcurrentDictionary<string, global::app.module.db.code.sqlite.@this>)Opened.Field(sqlite, "_database")!).Values.Single();
+        return Opened.Databases(sqlite).Values.Single();
     }
 
     // what SQLite says it does at a save, asked past the list of what a statement may do
