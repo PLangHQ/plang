@@ -3,6 +3,13 @@
 **Version:** v5 (run 4 of stage 1, `architect/plan/brief-run-4.md`, "The second round"). v4 was the first try, blocked
 on a question (`v4/result.md`); v3 covered run 3 (git history).
 
+## v6: after codeanalyzer v10 and the coder's fixes (e3a846805)
+
+The review found nothing for the builder. The coder added a line to `insert.notes.md` (an insert that adds no row
+answers empty), which the writer is sent, so the nine were rebuilt uncached: 28 goals, no retry, and nothing differs but
+the decider's score in one `Unsure` warning. The committed `.pr` files are kept. The nine pass on the new binary.
+Nothing else was run: the coder's gate (`coder/v12/gate-tests.md`) covers the rest.
+
 ## What this is
 
 Run 4 gives a program a database (`Setup`, `db.create`, `db.insert`, `db.select`). The builder's part is to build the
