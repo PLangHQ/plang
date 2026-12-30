@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T05:08:10Z",
+  "timestamp": "2026-12-30T05:32:46Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -14,7 +14,9 @@
         "values judged by View.Send and bound, never spliced",
         "one statement per step"
       ],
-      "gaps": ["replace deletes rows the list never sees (finding 6)"]
+      "gaps": [
+        "replace deletes rows the list never sees (finding 6)"
+      ]
     },
     {
       "area": "setup",
@@ -36,7 +38,9 @@
         "a companion linked elsewhere is refused",
         "a folder made for it is 0700"
       ],
-      "gaps": ["rows read ahead have no byte limit (finding 5)"]
+      "gaps": [
+        "rows read ahead have no byte limit (finding 5)"
+      ]
     },
     {
       "area": "table-from-csv",
@@ -87,7 +91,9 @@
       "vector": "an endless recursive select; values up to 100 MB",
       "preconditions": "a step that runs SQL (run 2)",
       "impact": "a thread held for ever",
-      "affected_files": ["PLang/app/module/db/code/sqlite/connection/this.cs"],
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/this.cs"
+      ],
       "exploit_sketch": "with recursive r(x) as (select 1 union all select x from r) select * from r",
       "proposed_fix": "progress handler or sqlite3_interrupt on cancel and time limit, as the plan says",
       "status": "fixed"
@@ -99,7 +105,9 @@
       "vector": "a half-read select holds a read snapshot; the next select on the same connection sees old data",
       "preconditions": "one connection kept over several steps, and another writer",
       "impact": "stale rows",
-      "affected_files": ["PLang/app/module/db/code/sqlite/connection/handle/this.cs"],
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
       "exploit_sketch": "a half reads t; b inserts; a counts 3, b counts 4",
       "proposed_fix": "decision 112: a db step first reads the open answer of its run to its end",
       "status": "fixed"
@@ -135,5 +143,5 @@
       "status": "open"
     }
   ],
-  "summary": "Run 4 passes at 5fdba9d95. No critical or high. Finding 4 is fixed; 2, 5 and 6 are low and open (5 measured, medium at run 7). semgrep not run (not installed)."
+  "summary": "Run 4 passes at 785142983 (production unchanged since 5fdba9d95). No critical or high. 2, 5 and 6 are low and open (5 measured, medium at run 7). semgrep not run (not installed)."
 }

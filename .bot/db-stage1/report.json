@@ -2097,6 +2097,45 @@
         "health": "SetupRunTests red only on 5 later-run stubs; SqlRowsTests green",
         "notes": "Root app bytes outside the band still need a decision before merge"
       }
+    },
+    {
+      "id": "bf36b57b-3f90-444b-9c75-a8a967c7ce2e",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T05:32:46Z",
+      "timestamp_end": "2026-12-30T05:32:46Z",
+      "intent": "Review run 4 of stage 1 again after tester v13's tests",
+      "before": {
+        "assumptions": "Run 4 passed security v7 at 5fdba9d95",
+        "risk": "Production changed since then"
+      },
+      "plan": ".bot/db-stage1/security/v8/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SetupRunTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Only change since v7; database test classes run, reds are later runs'"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/security/v8/result.md",
+            ".bot/db-stage1/security/v8/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "pass"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "no critical or high",
+        "notes": "Findings 2, 5, 6 low and open. Timestamps are both the session's end."
+      }
     }
   ]
 }
