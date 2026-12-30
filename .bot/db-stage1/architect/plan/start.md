@@ -112,7 +112,7 @@ CheckAdmin
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
 - **The `.pr` says which table and columns a step touches,** and how: reads, updates, inserts, deletes (Ingi, 2026-12-29). The database says it when the build checks the SQL, never the llm. Run in Python: SQLite's authorizer names them through a join, a view and a cascade too, and a column in the `where` counts as read. An insert's columns are the ones the step names, since SQLite names only the table there.
   - A step that reads every column of a table says just that, and names none (Ingi: "If there's a star … It's just every column").
-  - It's what the build found, not something the llm fills in or is asked for. The coder shows me its shape in the `.pr` before it's built.
+  - It's what the build found, not something the llm fills in or is asked for. It lies in the `Sql` property's own `properties` (141): `"properties": {"table": {"users": {"read": ["name", "phone"]}}}`. The words are `read`, `insert`, `update` and `delete`, each a list of columns; `["*"]` is every column, an empty list none (`count(*)`).
 - **The file:** no step can read `.data` as a file. Opened as plang's own store is (`store/sqlite/this.cs`): through the gate, a pool of its own, the folder its owner's alone. A user is deleted by deleting one folder. What two apps on one folder share is settled with the web server.
 - **In a test** it's in memory and empty, and the app's Setup has run on it. A test never touches the real file.
 
@@ -190,7 +190,9 @@ CheckAdmin
 
 - **The provider checks its own SQL** (Ingi, 2026-12-28: "Each database needs to know how to validate the SQL statement"). The build only asks it. What follows is SQLite's way.
 - **The build makes the data sources itself, in memory, as v0.1's does** (Ingi, 2026-12-29: "it will run the create of those tables, and that's all SQLite in memory"). `Setup` is built first, then the goals its data sources name. `create data source` gives a database in memory, and each create, alter and drop is run on it as it's built, so the tables are checked and every later step's SQL is checked against them. That is the build's list; it doesn't read or write the app's.
-- A setup goal that hasn't changed isn't built again, so its saved SQL is run in memory when a step first needs it. Only the db steps are run there, never another step of `Setup`.
+- A setup goal that hasn't changed isn't built again, so its saved SQL is run in memory when a step first needs it. Only its `create`, `alter` and `drop` steps are run there, never another step of `Setup` (144). A step of `Setup` is checked on the steps before it, and an answer that was refused leaves nothing behind.
+- A goal belongs to the nearest `Setup` up from its own folder (143), since one build goes through small apps that lie in folders of their own, as those in `test/` do.
+- A saved step is judged when its goal's turn comes, after `Setup` is built (145).
 - Each step's SQL is prepared there, not run. What the database says goes back to the llm with the columns of the tables it named, and it answers again.
 - **Better than answering again is knowing first:** the writer is shown the app's tables and columns when a db action is listed for the goal, as it's shown the app's `*.schema.json` files today (`BuildGoal/Properties.goal`).
 - A Setup that isn't built yet is said as that, not as bad SQL.

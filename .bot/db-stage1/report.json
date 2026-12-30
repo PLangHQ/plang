@@ -150,6 +150,19 @@
           "category": "doc",
           "confidence": "high",
           "context": "The codeanalyzer's bench read (cf5ea908b). Run 5's brief: the seven other actions, and a list or a form at once. Decisions 131 to 140. SQLite's behaviour for upsert, foreign keys, drop, alter, two lists and a function of our own was run in Python (3.37.2) first, not through C#."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/brief-run-6.md",
+            ".bot/db-stage1/architect/summary.md",
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/plan/brief-later.md",
+            ".bot/architect/backlog.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Read run 5's production code and reviews: it stands. Settled 141 to 152 (what the .pr says of tables and columns, the build's database, the check) and wrote run 6's brief."
         }
       ],
       "after": null
