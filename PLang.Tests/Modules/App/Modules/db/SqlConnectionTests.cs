@@ -174,20 +174,21 @@ public class SqlConnectionTests
         System.IO.File.Delete(outside);
     }
 
-    // where the database is to be made the gate is asked again, and says no: SQLite would make it where the link leads
+    // the name became a link since the gate judged it, to one in the app where nothing is, which the gate has nothing against:
+    // SQLite would make the database there
     [Test] public async Task ANameThatBecameALink_IsNotMadeWhereItLeads()
     {
         await using var opened = await Opened.Memory();
         System.IO.Directory.CreateDirectory(opened.At("sub"));
         var place = await opened.Asked("sub/shop.sqlite");
         using var database = new database(place, false, opened.User, new global::app.module.db.code.sqlite.id.@this());
-        var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-db-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
-        System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), outside);
+        var other = opened.At("sub/other.sqlite");
+        System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), other);
 
         var stopped = await Assert.That(async () => await database.Make(opened.User)).Throws<global::app.error.AppException>();
 
-        await Assert.That(stopped!.Error.Key).IsEqualTo("PermissionDenied");
-        await Assert.That(System.IO.File.Exists(outside)).IsFalse();
+        await Assert.That(stopped!.Error.Key).IsEqualTo(place.Moved.Key);
+        await Assert.That(System.IO.File.Exists(other)).IsFalse();
     }
 
     // a link the gate has nothing against, since it leads to a file of the app's: the database would write in that file
