@@ -1,103 +1,102 @@
-# db-stage1, coder: v19 (run 6, the build knows the tables; its first review fixed)
+# db-stage1, coder: v20 (run 7, data sources in a running program)
+
+Code: a270da138. The gate: `v20/gate-tests.md`. The brief: `../architect/plan/brief-run-7.md`, the coder's points 1 to 33.
 
 ## What this is
 
-A build makes the app's tables in memory from `Setup`, checks every db step's SQL on them, shows them to the writer, and
-writes in the `.pr` what a step touches. So a column that isn't there stops the build and not the program, and `user` in the
-words becomes `users`.
+A program has more than one database. `create data source` in `Setup` says what one is, `set data source` picks it for a goal
+and all it calls, and a user's database is made and set up by the first write to it.
 
 ```plang
-Start
-- select everything from user where the age is larger than 10, write to %grown%    / select * from users where age > @age
-- select birthday from users, write to %user%                                     / stops, and names the columns users has
+Setup
+- create data source users/%user.id%, setup goal UserTables
+
+AddOrder
+- set data source users/%user.id%
+- insert into orders, product=%product%
+- select * from products in data source data, write to %products%
 ```
 
-```json
-{"name": "Sql", "value": "select name from users where phone = @phone",
- "properties": {"table": {"users": {"read": ["name", "phone"]}}}}
-```
+It is C# alone. What the build says of it, the teaching and the plang tests are run 8.
 
-## What the review found, and what changed (v19, b4a392e26)
+## How it is made
 
-1. **A view over a dropped table stopped the whole build.** A view that can't be read is no longer among the build's tables, and
-   only a step that reads it stops. It stays in the database, since a later step of `Setup` may make its table again. The
-   columns an insert names are looked for with every view out of the way, undone after, and a column that can't be given
-   another name is "can't say" and never "not named":
+Each db action hands itself to the app's data sources, which find the one it is on and hand it to that one's kind of database:
 
 ```csharp
-// before: a rename SQLite refuses was skipped, so the insert seemed to name nothing
-if (!await Rename(name, None)) continue;
-// now
-var renamed = await Rename(name, None);
-if (!renamed.Success) return renamed;      // Named answers null: the .pr says nothing, and ColumnsUnknown warns
+public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source) => database.Insert(action, source));
 ```
 
-   The tests showed one more of the same: beside a view that joins `using (id)`, an insert's `.pr` left out `id`. Fixed by it too.
-2. **`create index` and `drop` say nothing they touch** (point 22), nor does any step of `Setup`.
-3. **One place says what an action does here**: `Reads`, `Writes` and `Changes` in `sqlite/this.cs`. The run and the build go by
-   them, and an action in none of them is one the database can't say anything of. A step of `Setup` is done in a build by the
-   same `Change` as in a run, so the build now refuses what would change plang's own table too.
-4. **Names:** `_action`, `_named`, `IsShown`, `sql.In`; the second `Empty` is gone.
-5. **`action.list.Every`** walks all the actions in a code. It replaces the two walks in `source` and the one `pick/list` had.
-6. **Each step of `Setup` has its own 5 s.** One that takes longer is told on every step that asks for the tables.
+- **Where the list lives:** `app.goal.list.Setup.source` (internal, `module/db/source/list`). Setup's steps make the data sources,
+  so its owner is Setup, and nothing new stands on `app`. It is loaded by the first who names one that isn't `data`.
+- **Which one a step uses** is asked when it runs: `Of(context)` in that file goes outward over the call stack. What `set` lays
+  there is `db.set`, a value in the frame's `property`, with its place (the step and action it was said in).
+- **The name** is `db.name` (`source/name`), its parts `source/name/part`. The parts become a folder in `code/sqlite/folder`.
+- **The setup goal** runs by `goal/setup/run`, which is Setup's too. Who keeps the marks is handed to it (`goal/setup/IMark`).
+- **The provider** (`code/Sqlite.cs`) holds the open databases, and knows no goals. The data source knows no SQLite.
+- **`call`:** no new member. `property` now lies among the frame's items, so `GetItem` asks for it without making one.
+- **The formal reader** answers a name that is none (`user-%id%`, `5`) as an error. It let it through as an exception.
 
-No test for: 6, a rename that fails now that the views are gone, and an action the database doesn't know. I found no SQL that
-gets there and is fast to test.
+New names: `db.source`, `db.set`, `source.list`, `source.name`, `name.part`, `source.set`, `set.list`, `sqlite.folder`, `IMark`.
+The surface moved in the db module alone, pinned by decisions 96 and 41. The decider's pins didn't move.
 
-**The 21 KB more at a root app's birth** (measured again: parent 2,229 to 2,234, now 2,241 to 2,261): some 18 of it is one table,
-the type list's classes by .NET type (`_class`, a `ConcurrentDictionary`). Run 6's classes take it past a size where it grows
-once more and copies its nodes. It is no action's cost, it is paid once in a process, and a sub app doesn't pay it. By
-sampling 3,000 births on each side. Left as it is: the type list is locked, and nothing at run time gets faster by it.
+## Measured
 
-**For the architect:** a join with `using (…)` or `natural` leaves its columns, and at times the whole table, out of the `.pr`,
-since SQLite doesn't say them. It was so in v18. In the backlog, with two ways to answer it.
+planghost (11th Gen i5-11300H), a Release build, `TieredPGO` off, `BENCH_DB=source` (a new part of the bench) and `step`. No row
+was written to `record.md`.
 
-## What was done
+| On a database that is open | `users/5`, said in the step | `users/5`, set above | `data` |
+|---|---|---|---|
+| insert | 65 us, 20 KB | 50 us, 15 KB | 51 us, 15 KB |
+| select by id | 43 us, 15 KB | 30 us, 10 KB | 28 us, 10 KB |
 
-All 31 points of the coder's part. The code is in 34b71df42 and b4a392e26; the gate is in `v19/gate-tests.md`.
+- **The walk out through ten goals:** 30.0 us, against 28.2 us for the same step alone: 2 us and 0.6 KB for all ten.
+- **First write for a new user** (the file, two tables and an index, the row): 5.2 ms, 444 KB.
+- **First read for one nobody has written for:** 1.6 ms, 254 KB. The setup goal's three steps run in memory for it. SQLite alone
+  takes 0.3 ms, by the brief.
+- **What an open one holds:** 16 KB in .NET, 177 KB in SQLite, 3 files. **The limit is 64:** 12 MB and 192 files, where a process
+  often may have 1,024. A step on one that was closed takes 2.6 ms.
+- **`data` in a program with no data sources:** insert 87.0 us, 40.7 KB (run 6's row: 84.5 to 85.3 us, 40.6 KB); select by id
+  38.8 us, 15.6 KB (35.5 us, 15.6 KB). Measured once.
+- **For codeanalyzer:** `request` and `start` come out higher today than v19's rows, and run 6's code does too. Side by side, twice
+  each: a request 888 and 893 us at 34c4702d1, 901 and 878 us with this, in fewer bytes. `setupafter` was 19.0 and 19.6 ms there,
+  24.3 and 21.3 ms with this (20.2 ms in two runs of its own). That may be one or two ms more; I didn't find where they'd come from.
 
-- **One check.** Every db action hands itself to `source` (`module/db/source/this.Build.cs`), which answers `Validate` and
-  `Build`. `module/build` and `goal` never ask whether an action is a db action.
-- **The provider's one member**, `IDatabase.Schema`, answers an `ISchema`: its tables, and what an action touches. 8 and 28
-  ask the same object. SQLite's is `module/db/code/sqlite/this.Build.cs`.
-- **A goal's Setup** is `app.build.Setup.Of(goal)` (`module/build/setup/this.cs`): the nearest folder up.
-- **A saved step** is judged at the first `%goal.IsCached%`, when its goal's turn comes.
-- How a build judges SQL is in `Documentation/v0.2/build-checks.md`, "SQL".
+## Mutations
 
-**Pins:** the surface golden (`build.table`; a table's `first`, `last`, `random`, `all` are no members of it, 151). The decider's
-first message didn't move; its stage 2 pin did, by the option `build.table`.
-
-## What it costs (planghost)
-
-- **A run:** the new part made the `Sql` slot's copy 136 B and some 40 ns dearer. Every other slot cloned an empty bag for the
-  same 136 B, and no longer does (`type/property/this.cs`, `Data`). So a step with `Sql` and `Value` takes the 496 B it did, one
-  with more slots takes less, and one with `Sql` alone 136 B more. Measured on the slots alone, not by the bench.
-- **A build with 30 tables and 100 db steps:** selects, updates and deletes cost no more than 100 `set` steps, within what the
-  measure swings. 100 inserts cost some 430 ms more, 4.4 ms each, and about the same in a build where nothing changed, since
-  saved steps are judged again. That is more than the brief's "some milliseconds" for a program that is mostly inserts; a way
-  to lower it is in the backlog.
-- **A build with no db step** makes no database. It wasn't timed against the parent commit.
+Each was put in, seen red and taken out again: 8 (uncoded), 11 (the goal's frame alone), 12 (no place), 13 (a walk that makes a
+`property`), 16, 17 (the app alone as the key), 20, 21 (one in use is closed), 23 (saved step by step), 26 (the variables in the
+name aren't set), 29 (kept in memory), 32 (no 256 MB). For 12 one test alone goes red: `AParallelCall_KeepsWhatItWasCalledWith`.
+The brief's other points have tests, and weren't mutated.
 
 ## Settled here, smaller than a question
 
-- A `create` in `Setup` is done in memory and undone when it is checked, with a limit of 5 s and 64 MB.
-- A `create` under an `if` is refused by the build.
-- An `insert` in `Setup` followed by a `not null` column passes the build, though a run with a row there stops.
-- A saved step with no `table` in its `.pr` is kept when its SQL fits, so the builder builds `test/` with `cache=skip`.
-- A table or column whose name is over 64 long or has control characters isn't shown to the writer.
-- `insert or replace` on a table that points to itself with `on delete set null` isn't caught by 12.
+**The name**
+- `%x%` alone could also be `data`, so it is refused as a data source's name.
+- Two data sources with one path are refused.
+- `create data source` again with the same written parts takes the old one's place.
+- A variable in the step where the data source has a written part finds nothing: `%kind%/5` isn't `users/%id%`.
+- A value can be 64 characters and still stop as too long: 64 letters that take two bytes each are over 255 in the coded form.
+- A bad name in a `.pr` stops when the step is read, before it runs.
 
-## With the real model
+**Which one a step uses**
+- An event's goal finds a name with a variable by what the variable holds when the event's goal asks.
+- A program can write in a frame's `property`. What isn't of `set`'s form is refused, and its parts are judged as a step's.
 
-In a throwaway app, by the two keys: the first run ended with the expected `MissingLlmKey`, the second built `CheckKeys`. The
-three steps the brief shows did what it says, a changed `Setup` step warned, and a second build built nothing.
+**The database**
+- The look for a file that differs in capitals (28) is only for a path a step gave. The names among the app's stores are plang's
+  own, always in small letters.
+- One of the app's own that is open is found by its name without asking the gate again. A path a step gave is asked each time.
+- A question for a permission when a database is opened ends the step as an error.
+- The 256 MB is counted for each answer, and may be passed by one row.
+- Whoever holds the place to write for more than five seconds gives the others `DatabaseBusy`.
+- **When a user's folder is deleted while the program runs,** connections that are open go on writing to the file that is gone, and
+  nothing says so. It isn't decided; the brief asks security to look at it.
+
+**In a test** a data source with no setup goal is never there: a test keeps nothing on disk, and plang makes none.
 
 ## What's left
 
-- **`/workspace/plang/scratchdb` is still in the coder's container and must be deleted by somebody who may.** It is my throwaway
-  app. Its `.data` holds the two LLM keys in plain text; git ignores that folder, and nothing of `scratchdb` is committed. My
-  delete was refused by the permission rules, and I didn't go around them. Until it is gone `NoBuiltGoalIsRefused` is red there,
-  and nobody should run `git add -A` in that clone.
-- **`test/plan/db/module/db/setup/columnschange`'s `setup.pr` is to be built again by the builder**, whose `test/.data` has the keys
-  (mine takes none: `SettingSignatureInvalid`). Its `drop` still has `table`. By the code any build opens that step again by itself.
-- The 18 stubs in `BuildCheckTests` that are run 7's.
+- **`scratchdb/`** is where it was, not opened and not deleted. `NoBuiltGoalIsRefused` is red for it, here only.
+- Run 8: the build's part. The 18 stubs in `BuildCheckTests` are its, and the 2 in `SelectReadingTests` are stage 3's.
+- The bench's part `source` has no row in `record.md`; codeanalyzer writes the first.

@@ -3083,6 +3083,53 @@
         "health": "good",
         "notes": "Four minor gaps. The session's start time is approximate, and the entry was written at its end."
       }
+    },
+    {
+      "id": "075995c3-1f30-460f-a472-2f058b4af1c0",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T11:04:48+00:00",
+      "intent": "Run 7 of stage 1: data sources in a running program",
+      "before": {
+        "assumptions": "Run 6 stands; the build's part is run 8. No new member on the locked core.",
+        "risk": "One user's rows in another's database: parallel, loops, events, snapshots. A setup goal's transaction lent to the steps under it."
+      },
+      "plan": ".bot/db-stage1/coder/v20/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The app's data sources, their names, what set lays on a frame, and which one a step uses. A database for each, made and set up at its first write; 64 open at once; 256 MB of rows nobody asked for."
+        },
+        {
+          "paths": ["PLang/app/goal/setup", "PLang/app/call/this.cs", "PLang/app/goal/step/action/formal/reader.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One run for Setup and a data source's setup goal, with the marks handed to it. A frame's property is asked for without making one. The formal reader answers a refusal."
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/db", "PLang.Tests/Wire/App/Surface/surface_golden.txt"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Tests for the brief's points, twelve mutations seen red and reverted, the surface pinned by decisions 96 and 41."
+        },
+        {
+          "paths": ["Tools/Bench/mode/db"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A part that measures a database for each user."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "good",
+        "notes": "Gate on a270da138: 22 red in Modules (20 stubs for later runs, two known), plang 573 pass and 0 fail. scratchdb/ is untouched."
+      },
+      "timestamp_end": "2026-12-30T12:14:00+00:00"
     }
   ]
 }
