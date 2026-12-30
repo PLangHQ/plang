@@ -27,6 +27,7 @@ Two bugs, and the code nobody calls.
 
 **Parts 3 and 4, what nobody calls** (98557e3ff, 64f41e4f0, b48fe9e10; the surface re-pinned in d7370ff1b by decisions 6 and 7)
 - Both of the plan's tables, with the tests that existed only for them, and the three small ones.
+- With `Data.Parent` a plang name went too: `%x!parent%`. Nothing in os/, test/ or the docs reads it.
 - A copy of a Data hands on its path, not its parent, so a value kept from a part of a file no longer keeps the file.
 
 ## Code example
@@ -53,10 +54,10 @@ No product bug. Three lines could be taken out with every test green, and one lo
 ## State
 
 - Green on 089d5443f: the 128 test classes outside Data that touch events or clauses, with BuiltGoalWalkTests (2,473 tests), the Data suite (978) and SurfaceTests. After it, HeldClauseTests alone (21), for the one row added.
-- Not run by the coder: the full run, and the plang tests.
+- The full run on 49eb9d87b: Modules 7,232, Types 1,311, Wire 714, Data 978, Generator 207, Runtime 1,659, `plang --test` 567 (1 skipped). Two red, both in Modules: the one below, and a test of `Data.Parent`, which went with the member after the run.
 - `ModulePageTests` has one red here, `ATeachingFileThatCantBeRead_…`: the container runs as root, which can read every file.
 - `RequestAppsLeaveNothingBehindTests` is red when run alone and green in its suite, on 6de9614ff without part 1's code too.
 
 ## What's left
 
-The full run on the last commit; its counts go to the architect. The teaching, the `.pr` of `test/plan/cleanup/`, the review and the docs are in.
+The merge. The teaching, the `.pr` of `test/plan/cleanup/`, the review and the docs are in.

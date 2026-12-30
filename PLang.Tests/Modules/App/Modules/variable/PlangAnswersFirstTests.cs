@@ -112,18 +112,6 @@ public class PlangAnswersFirstTests : schema.SchemaFixture
         await Assert.That(holding).IsGreaterThan(5);
     }
 
-    // a value inside another has a parent, and a property of that name stands in for nothing
-    [Test]
-    public async Task ThePropertyParent_OnAValueInsideAnother_StopsNothing()
-    {
-        await Succeeds("variable.set(Name=%order%, Value={\"total\": 5})");
-        var order = await Ctx.Variable.Get("order");
-        var total = new Data("total", 5L, parent: order);
-        total.Properties["parent"] = Claimed;
-
-        await Assert.That(ReferenceEquals(await total.Get("!parent"), order)).IsTrue();
-    }
-
     // ── 4: a raw answer isn't opened ──
 
     [Test]
