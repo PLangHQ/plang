@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in four runs (92, 101). Run 1 passed its reviews 2026-12-29 (029762a96); run 2 has its brief, `plan/brief-run-2.md` |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in five runs (92, 101, 109). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 has its brief, `plan/brief-run-3.md` |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -118,7 +118,9 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 104 | A table's row is a plang type of its own, `row`, built on `dict` as `table` is on `list`, so `dict` is opened for it (locked core). A dot on a row is always a column (`%row.count%` is the column `count`, or an error), and `!` the row's own. `if %row% is dict` is false. `!old` is an ordinary property on the row's data and is no reason for the type | Ingi, 2026-12-30: "it is different then dict"; "It is probably right to build on/inherit from dict and you .count example is actually most valid reason"; is dict false "is fine". Tried first in run 3, with 103 |
 | 105 | Nothing built on this branch asks "is it a dict, a list, a table, a row?" and then does the value's work: the value answers. The 66 there are today are for a cleanup branch (backlog) | Ingi, 2026-12-30: "just don't continue the bad habit" |
 | 106 | A table keeps a row as its array of values alone, and makes the `row` when somebody asks for it, as a list types what it stores raw. The row then gets the table's columns, never a link to the table, which would keep all its rows in memory. Changes 103: no stored row is an object any more. The architect had argued against making it at the ask, wrongly: a `row` is one small object, and a list that takes a table's rows asks the table for them | Ingi, 2026-12-30: "can we just load that when we request the row in plang, so we only get that info lazy style"; the way is the architect's, after reading `list` |
-| 107 | `set %order.total% = …` on a row, when `total` is no column: it stays a `row`, with `total` as a column more in that row alone. Such a column has no table in the database. A table still refuses a row with a column it doesn't have, and names it (the architect's, as it is today) | Ingi, 2026-12-30, of three ways (a row, a dict, an error): "a" |
+| 107 | `set %order.total% = …` on a row, when `total` is no column: it stays a `row`, with `total` as a column more in that row alone. Such a column has no table in the database. | Ingi, 2026-12-30, of three ways (a row, a dict, an error): "a" |
+| 108 | A table takes a column it didn't have, from `set %products[0].total% = 5` and from `add` of a row with new names. It comes last, and the rows with no value in it are empty there. Reading a column that isn't there is still an error, in a row and in a table. The build can warn that a step sets a new column, once it knows a table's columns (stage 2). The refusal was run 1's, nobody had decided it | Ingi, 2026-12-30: "Why shouldn't we allow that?", then "To your question about adding new columns: yes" and "reading a column that doesn't exist should give error, but setting it doesn't need to, if it is an issue we could pipe it some warning at build time" |
+| 109 | Stage 1 is built in five runs: `row` is a run of its own, before `Setup` and the actions stand on it, since it opens `dict`, which everything uses | the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
@@ -190,6 +192,10 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | Each database remembers all its setup steps, and the app store's `setup` table, `IsExecuted` and `Record` go (44, 52) | 58 | the table stays for the steps that aren't db steps; `IsTolerableError` and `context.Setup` go |
 | "Nothing of that run is saved" for `Setup` too | 59 | only for a data source's setup goal |
 | "A setup file whose name has a variable" (43, 50) | 55 | the setup goal of a data source with a variable in its name; the rules hold |
+| `return 1` answers a dict, and a dot on a row answers a dict's own `count` | 104 | a `row`, where a dot is a column |
+| The `dict` constructor that takes entries and positions is opened (102) | 104, 106 | it goes; `dict` is opened for `row` to build on |
+| "The first change to such a row makes today's form" (103) | 107 | it stays a row, with its values in one array |
+| A table refuses a row with a column it doesn't have (run 1) | 108 | it takes the column |
 
 ## Open
 

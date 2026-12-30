@@ -100,6 +100,19 @@
           "category": "doc",
           "confidence": "high",
           "context": "Decisions 93 to 101: connection string, Source and the provider, fast as a rule, list.Of internal, the rows a list holds do the reading, stage 1 in four runs. Run 1 passed its reviews at 029762a96"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/plan/brief-run-3.md",
+            ".bot/db-stage1/architect/plan/brief-run-4.md",
+            ".bot/db-stage1/architect/plan/start.md",
+            ".bot/db-stage1/architect/summary.md",
+            ".bot/architect/backlog.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Run 2 read by the architect and stands. Decisions 103 to 109 with Ingi: a table's row is a plang type of its own, row, built on dict, stored as its values alone and made when asked for; a table takes a new column; row is a run of its own before Setup and the actions. The forks that ask whether a value is a dict are in the backlog."
         }
       ],
       "after": null

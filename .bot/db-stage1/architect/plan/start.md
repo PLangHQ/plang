@@ -96,7 +96,9 @@ CheckAdmin
   - **It is a kind of list** (the architect's). A list step that is handed a table today makes a list of one out of it, with the whole table as its only row (`type/item/list/this.cs`, `Create`), so `first` would answer the table. As a `list` every list step takes it as it is. A step that answers some of its rows, or the same ones in another order, answers a table. The list class itself isn't changed, and a normal list keeps its dots.
   - The same for a csv: `.count` becomes `!count`; `.rows` goes, since the table is its rows; `.headers` becomes `!column`, the first column alone and `!column.list` all of them, as `%dict!key%` is (item-doors 39). Each column is its name and its type.
   - This replaces "a table navigates by row and then column, never `%t.name%`", which `TableTypeTests` holds. What a table writes in plang's own format stays as it is (kept-values 11, 15).
-  - `return 1` answers the row itself, a dict.
+  - **A row is a type of its own, `row`,** built on `dict` as `table` is on `list` (104; Ingi: "it is different then dict"). A dot on it is always a column, so `%row.count%` is the column `count`, and `!` is the row's own. `if %row% is dict` is false. `return 1` answers a row.
+  - **Reading a column that isn't there is an error; setting one makes it** (107, 108, Ingi). `set %row.total% = 5` gives that row a column more. `set %products[0].total% = 5`, or `add` of a row with new names, gives the table one, last, and it's empty in the rows that have no value there.
+  - **A table keeps a row as its array of values alone, and makes the `row` when somebody asks for it** (106; Ingi: "so we only get that info lazy style"). The row then holds the table's columns, never the table, which would keep all its rows in memory for one.
 - **The rows are read when somebody asks for them, and nothing is worked out before it's asked for** (Ingi, 2026-12-29: "only count the rows if somebody asks for it", "it has to be lazy, like everything"). In SQLite the first of 200,000 rows came in 0.03 ms and all of them in 64 (Python).
   - The step runs the SQL and reads the first row, no more. So SQL that fails, fails in its own step and its `on error` is asked.
   - `%order.product%`, `!first`, `if %order%` and `if %order% is empty` need the first row, and `%order[2]%` three. A table with no rows is empty, whatever columns it has (`equal-and-empty` 38). `foreach` takes one at a time. `!count`, `!last`, `!random` and `!all` read the rest, when they're asked, and count then. Nothing is set on the table beforehand.
@@ -218,7 +220,7 @@ CheckAdmin
   - The same SQL under another action's list is another statement, so what security asked for (64) holds.
   - When it has run it's reset and its parameters are cleared, so it keeps no value and no old view of the database. A connection keeps a set number of them, and the one used longest ago goes first.
   - One whose rows are still being read is never handed out again: the same step in a loop, with an answer nobody has finished, gets another.
-- **The rows of an answer share their columns' names and positions.** A `dict` has both of its own today, and only a copy of it shares the positions (`type/item/dict/this.cs`, `_index`). In an answer with 100,000 rows that is the same names and places 100,000 times. A row's own is its values. The constructor that takes the positions is opened inside plang for this (102). The table is born through its type's `Create`, once, and its rows are what is in it, as the dicts in a json document are.
+- **The rows of an answer share their columns' names and positions.** A row's own is its values, in one array (103, 106), and nothing else is stored for it. The table is born through its type's `Create`, once, and its rows are what is in it, as the dicts in a json document are.
 - **A value is made once** on its way from SQLite to the variable: no list of cells first and rows after, as the csv reader has it.
 - **What a program writes out is written row by row,** never gathered first.
 - **It's measured, beside SQLite alone.** `Tools/Bench/run.sh` gets a part `db`: an insert, a select of one row by its id, 10,000 inserts in a loop, and 100,000 rows, the first of them and all; time and bytes, and what the rows weigh once read. Each stands beside the same work done by SQLite without plang in the same process, so the number that's followed is what plang adds. The first row is recorded in run 2, and from then on the codeanalyzer compares at every review.
@@ -241,12 +243,13 @@ CheckAdmin
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
-**Stage 1 is built in four runs** (92, 101), each reviewed before the next one stands on it:
+**Stage 1 is built in five runs** (92, 101, 109), each reviewed before the next one stands on it:
 
 1. The `table` type, and SQLite opened with its list of what a statement may do. Done 2026-12-29 (029762a96).
-2. SQLite gives rows, fast: values in and out, statements that are kept, rows read when they're asked for, and the bench. No action yet, all of it in C#.
-3. `Setup`, data sources, `create`, `insert` and `select`.
-4. The other actions, the build's check, and what the `.pr` says about tables and columns.
+2. SQLite gives rows, fast: values in and out, statements that are kept, rows read when they're asked for, and the bench. No action yet, all of it in C#. Done 2026-12-30 (1255de5a5).
+3. `row`, a type of its own, stored as its values alone.
+4. `Setup`, data sources, `create`, `insert` and `select`.
+5. The other actions, the build's check, and what the `.pr` says about tables and columns.
 
 ## Events on tables, built right after stage 1
 
@@ -340,7 +343,7 @@ E6 to E8 stand on stage 3, so they are written with it.
 - **SQL in a file of its own:** `query sql/report.sql, minPrice=9`, with `@minPrice` in the file. **The file is read when the step runs, so it can be changed with no new build** (Ingi, 2026-12-28: "It just changes the SQL file. That's really, really good"). The `.pr` holds the file's name, never its SQL. The build checks the file as it is then, and stops when the step gives no value for a name in it; a name added later with no value in the step is the step's error at run.
 - **SQL out of a variable,** with the tables it may touch: `query %sql%, allow users, products` (Ingi: "Yes, so we need that"). With no list the step stops, and the build warns, as `call` does in `allow-list`. The database says which tables a statement touches, never a look at its text. A file whose name is a variable needs the list too.
 - **An update from what was sent** (Ingi: "that's good"): `update users with %form% where id=%id%, name=fullName, phone`, which says its columns as an insert does.
-- A select's answer is a table that knows its columns, so `%user.nmae%` stops the build. What a schema does for a value today (`Documentation/v0.2/schema.md`) does this for a row from `return 1`.
+- A select's answer is a table that knows its columns, so `%user.nmae%` stops the build. A step that sets a column the table doesn't have is allowed, and the build can warn that it makes a new one (108). What a schema does for a value today (`Documentation/v0.2/schema.md`) does this for a row from `return 1`.
 
 ## Stage 3: transactions, and several databases together
 
@@ -420,6 +423,8 @@ MoveOrder
 | 12c | `%order!first%`, `!last`, `!random`, `!all`, and `%order!column.list%` | a row each; all of them; the columns, each its name and type |
 | 12d | `foreach %order%`; `first of %order%`; a sort and a filter on it | each row; the first row; a table of its rows |
 | 12e | the same as 12b and 12c on a csv file | the same |
+| 12f | on a csv: `%row.count%` with a column `count`, and in a row without one; `if %row% is dict` | the column's; an error that names the columns; false |
+| 12g | `set %row.total% = 5`, then the table it came from; `set %products[0].total% = 5`, then `%products[1].total%` and `%products[1].totl%`; `add` of a row with a new name | one more column in the row, none in the table; empty, and an error; the table has the column |
 | 13 | `create data source users/%user.id%, setup goal UserTables` in `Setup`; two users, the same insert | each reads only its own |
 | 14 | `set data source …` at the top, then two steps, then one that names `data`, then a call to a goal in another file, which calls one more | the first two in the user's, the third in `data`, both the called goals in the user's |
 | 14b | the goal that called the one with `set data source`, in its next step | on `data` again; and on its own, when it had set one |
