@@ -114,3 +114,5 @@ The architect's, not confirmed: a returning visitor keeps the key they have; v0.
 | 20 | The server writes the script line before `</head>` in full pages only; a layout is split once, by its first asker, so there is no search per request; a whole document without a layout is searched up to `</head>`. The code is the architect's sketch, nothing built | "Ok" (to "Is this cheap enough?") |
 
 Asked, not answered: the long poll. The app has a setting, and the server tells the page to open the channel with a Data of type channel.
+| 21 | `subscribe to website` is a step, like `subscribe to page` but not ended by leaving a page; it opens the long poll. No webserver setting | "I think it is a setting on the webserver, or the event for that first request to the server … maybe it's rather \"- subscribe to website\", that would always keep open connection"; "Step is enough" |
+| 22 | A moment `before page load`: a request that asks for html is a fresh page (first visit, new tab, reload). Belongs to `webserver` | "but I think we can"; "Yes" (to "Do you want `before page load` as a moment?") |
