@@ -1,4 +1,4 @@
-# db-stage1, coder: v15 (run 5, the other actions, and a list or a form at once)
+# db-stage1, coder: v16 (run 5, the other actions, and a list or a form at once; its review fixed)
 
 ## What this is
 
@@ -11,6 +11,34 @@ other seven actions, and lets `insert`, `update` and `upsert` take a whole list 
 - insert or update users, email=%email%, name=%name%, write to %id%
 - execute sql "insert into archive (name) select name from users", write to %moved%
 ```
+
+## What the review found, and what changed (v16)
+
+The codeanalyzer (v15) failed the run on 1; 2 to 5 are shape.
+
+1. **A `Field` name the SQL lacks was dropped and nothing was said**, so a list was saved without that column. Now the step
+   stops with `FieldUnread`, before any row, for an empty list and a form too:
+
+```csharp
+// before: only the SQL's names were walked, so {"name": "nm", "email": "nm"} under "… set name = @name" was a success
+// now, in statement.Bind(rows, isNew, context), once for all the rows
+if (rows.Name.FirstOrDefault(each => !Has(each)) is { } name)
+    throw new AppException(new Error($"Field has {name}, and the SQL has no @{name}, so it would not be written. …", "FieldUnread", 400));
+```
+
+2. **`id.@this next` is gone**: a connection's handle was made with that counter already and now answers `id`, so `Run` takes one
+   parameter less. `Field: var property` is `field`.
+3. **The field's text is kept beside its code**, and `Path(Code)` is gone.
+4. **A new row's id is always a `data`**, plang's own too; nobody asks which it is.
+5. **`Empty(context, work)`** makes the empty database in memory, for `Create` and `Alter`.
+
+For the architect, from the same review, and not touched:
+
+- **An unused key in `Value` is still ignored.** `delete from users` with `Value={"id": …}` takes every row. Refusing it would
+  also refuse a whole `%dict%` with more keys than the SQL uses.
+- **A:** no allow list sees `or replace`; `update or replace` deletes the row it conflicts with.
+- **B:** 137 counts reads of lists, not which list was read.
+- **C:** "has fields" is asked in two questions; a member on `item` would answer it, and that is locked.
 
 ## What was done
 
@@ -33,9 +61,12 @@ private async Task<data.@this> Write(ISql action, write.@this write)
 }
 ```
 
-New keys: `OutsideSetup` (was `CreateOutsideSetup`), `NoRowsAffected`, `RowRefused`, `FieldMissing`, `FieldTwice`, `FieldRefused`.
+New keys: `OutsideSetup` (was `CreateOutsideSetup`), `NoRowsAffected`, `RowRefused`, `FieldMissing`, `FieldTwice`, `FieldRefused`, `FieldUnread`.
 
 ## What one row costs
+
+Measured in v15. The new row's own id is since judged as a field's value is, which isn't measured: the bench's `insert` and
+`list` parts will show it.
 
 planghost, Release, a database in a file, 10,000 rows in one step:
 
@@ -80,4 +111,4 @@ Verb and noun, creative name, second answer, fork, stray helper, late stamp, clr
 
 ## What's left
 
-The builder builds thirteen tests. The gate is in `v15/gate-tests.md`.
+The review of these fixes, and the four questions for the architect above. The gate is in `v16/gate-tests.md`.

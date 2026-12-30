@@ -11,7 +11,8 @@ namespace app.module.db.row.list;
 /// </summary>
 internal sealed class @this : IEnumerable<data.@this?>
 {
-    private readonly Dictionary<string, Code> _field = new(StringComparer.OrdinalIgnoreCase);
+    // each as the step wrote it, and what it reads as
+    private readonly Dictionary<string, (string Text, Code Code)> _field = new(StringComparer.OrdinalIgnoreCase);
     private readonly Item? _row;
     private readonly actor.context.@this _context;
 
@@ -43,7 +44,7 @@ internal sealed class @this : IEnumerable<data.@this?>
             var text = entry.Peek().RawText ?? "";
             var path = new global::app.type.item.variable.parser.@this(text, context.App.type.list);
             // a path with a ! reaches past the row, into what holds it
-            _field[entry.Name] = path.Path() is { IsProgram: true } code ? code
+            _field[entry.Name] = path.Path() is { IsProgram: true } code ? (text, code)
                 : throw Refused($"@{entry.Name} takes its value from the field '{text}', which can't be one"
                     + (path.Error.Count > 0 ? $": {path.Error[0].Message}" : "."), "FieldRefused");
         }
@@ -55,17 +56,20 @@ internal sealed class @this : IEnumerable<data.@this?>
     /// <summary>Whether <paramref name="name"/> in the SQL takes its value from a row.</summary>
     internal bool Has(string name) => _field.ContainsKey(name);
 
+    /// <summary>Each name that takes its value from a row.</summary>
+    internal IEnumerable<string> Name => _field.Keys;
+
     /// <summary>What <paramref name="row"/> has for <paramref name="name"/>: not there when the row lacks that field and is one
     /// that may. A table's row has all its columns, so there it is thrown, and so it is for a row that has no fields at
     /// all.</summary>
     internal async ValueTask<data.@this> Field(string name, data.@this row, actor.context.@this context)
     {
-        var code = _field[name];
+        var (text, code) = _field[name];
         var field = await code.Start(context, row);
         // asked again by a name, so that the error can say it
         if (!field.Success) throw new global::app.error.AppException((await code.Start(context, row.Copy("row"))).Error ?? field.Error!);
         if (field.IsInitialized || !row.Peek().IsSequence && row.Peek().Rows(context) != null) return field;
-        throw Refused($"The row is a {row.Peek().Type.Name}, which has no field '{Path(code)}'.", "RowRefused");
+        throw Refused($"The row is a {row.Peek().Type.Name}, which has no field '{text}'.", "RowRefused");
     }
 
     /// <summary>The id <paramref name="row"/> is to have: its own, or the one the step gives beside it; null when there is
@@ -84,17 +88,14 @@ internal sealed class @this : IEnumerable<data.@this?>
         if (row == null || context.CancellationToken.IsCancellationRequested) return error;
         var empty = new List<string>();
         if (error.Key == "ValueMissing")
-            foreach (var (name, code) in _field)
+            foreach (var (name, (text, _)) in _field)
                 if (await Field(name, row, context) is var field && (!field.IsInitialized || await field.Value() is null or { IsNull: true }))
-                    empty.Add(Path(code));
+                    empty.Add(text);
         if (!IsList && empty.Count == 0) return error;
         var words = (IsList ? $"Row {place}: " : "") + error.Message
             + (empty.Count > 0 ? $" The row has nothing in: {string.Join(", ", empty)}." : "");
         return new Error(words, error.Key, error.Status) { list = [error] };
     }
-
-    // a path as the step wrote it
-    private string Path(Code code) => string.Concat(code.Items().Select(hop => hop.Text)).TrimStart('.');
 
     private global::app.error.AppException Refused(string why, string key) => new(new Error(why, key, 400));
 

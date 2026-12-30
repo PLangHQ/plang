@@ -2398,14 +2398,20 @@
       "plan": ".bot/db-stage1/codeanalyzer/v15/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db"],
+          "paths": [
+            "PLang/app/module/db"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "read whole; probes showed an unused Field name dropped silently, or-replace deletes past the lists, unread lists passing"
         },
         {
-          "paths": ["Tools/Bench/mode/db/list/this.cs", "Tools/Bench/record.md", "Tools/Bench/run.sh"],
+          "paths": [
+            "Tools/Bench/mode/db/list/this.cs",
+            "Tools/Bench/record.md",
+            "Tools/Bench/run.sh"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
@@ -2417,6 +2423,18 @@
         "health": "one silent-drop finding, four small shape fixes",
         "notes": "build, sweep and ptest bench parts not run"
       }
+    },
+    {
+      "id": "e00fb76c-5391-4185-b48c-b01918a9c0af",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T07:44:44Z",
+      "intent": "Fix the review of db-stage1 run 5 (codeanalyzer v15)",
+      "before": {
+        "assumptions": "the five findings hold as reported",
+        "risk": "a Field name refused that a built test goal relies on"
+      },
+      "plan": ".bot/db-stage1/coder/v16/plan.md",
+      "actions": []
     }
   ]
 }

@@ -111,7 +111,7 @@ public sealed class @this : IDisposable
             return await Once(run, connection, Add, context);
         return rows.IsList ? await connection.Write(Add, context) : await Add();
 
-        Task<data.@this> Add() => connection.Run(sql, rows, write, _id, context);
+        Task<data.@this> Add() => connection.Run(sql, rows, write, context);
     }
 
     // The rows `action` writes: the list or the form it is given, or the one its values say.
@@ -119,25 +119,22 @@ public sealed class @this : IDisposable
     {
         var context = action.Context;
         var value = await Value(action.Value);
-        if (action is not IRow { Row: var row, Field: var property }) return new(value, context);
-        var field = await Value(property);
-        if (row is not { IsInitialized: true } && field == null) return new(value, context);
+        if (action is not IRow { Row: var row, Field: var field }) return new(value, context);
+        var dict = await Value(field);
+        if (row is not { IsInitialized: true } && dict == null) return new(value, context);
         var item = row == null ? null : await row.Value();
         if (row?.Error is { } unread) throw new global::app.error.AppException(unread);
         return item is null or { IsNull: true }
             ? throw new global::app.error.AppException(new Error("Row is empty: there is no list, and no form, to take the fields from.", "RowRefused", 400))
-            : new(item, field, value, context);
+            : new(item, dict, value, context);
     }
 
     // ---- what the database is made of
 
     /// <summary>Makes what <paramref name="action"/> says. What is there already is left as it is, with a warning.</summary>
-    internal Task<data.@this> Create(create action) => Change(action, true, async (sql, value, connection, schema, warning) =>
+    internal Task<data.@this> Create(create action) => Change(action, true, (sql, value, connection, schema, warning) => Empty(action.Context, async empty =>
     {
         var context = action.Context;
-        using var memory = new @this(context, _id);
-        using var other = await memory.connection.Take(context);
-        var empty = new schema.@this(other, context);
         var made = await schema.Made(sql, _create, empty);
         if (made is var (type, name) && await schema.Has(type, name))
         {
@@ -158,7 +155,7 @@ public sealed class @this : IDisposable
         return context.Error(new Error(
             $"The table {table} has no id. Every table has one, a whole number that is its key: write `id integer primary key` first among its columns.",
             "TableIdMissing", 400));
-    });
+    }));
 
     /// <summary>Changes a table as <paramref name="action"/> says. A column that is there already is left as it is, with a
     /// warning.</summary>
@@ -167,9 +164,7 @@ public sealed class @this : IDisposable
         var context = action.Context;
         var done = await connection.Do(sql, value, _alter, context);
         if (done.Success) return done;
-        using var memory = new @this(context, _id);
-        using var other = await memory.connection.Take(context);
-        if (await schema.Added(sql, _alter, _create, new schema.@this(other, context)) is not var (table, column)
+        if (await Empty(context, empty => schema.Added(sql, _alter, _create, empty)) is not var (table, column)
             || !(await schema.Column(table)).Contains(column, StringComparer.OrdinalIgnoreCase)) return done;
         warning.Add($"db.alter: the column {column} is in the table {table} already, so nothing was added.");
         return context.Ok();
@@ -187,6 +182,14 @@ public sealed class @this : IDisposable
             + $"{(pointing.Count == 1 ? "points" : "point")} to it.");
         return done;
     });
+
+    // Does `work` with a database in memory that has nothing in it, and is gone after.
+    private async Task<T> Empty<T>(actor.context.@this context, Func<schema.@this, Task<T>> work)
+    {
+        using var memory = new @this(context, _id);
+        using var connection = await memory.connection.Take(context);
+        return await work(new schema.@this(connection, context));
+    }
 
     // Does `work`, a change to what the database is made of, as a step of Setup: only there. It is all saved or none of it,
     // and none when the table of what Setup has run isn't as it was. With `isKeyed` false no row is held to its foreign keys

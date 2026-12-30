@@ -117,21 +117,26 @@ internal sealed class @this
     }
 
     /// <summary>Gives each <c>@name</c> that is the same for every one of <paramref name="rows"/> its value: all but the ones
-    /// a row has a field for, and <c>@id</c> when each row is new (<paramref name="isNew"/>).</summary>
+    /// a row has a field for, and <c>@id</c> when each row is new (<paramref name="isNew"/>). A field for a name the SQL
+    /// doesn't have stops it: every row would be written without it.</summary>
     internal async ValueTask Bind(row.list.@this rows, bool isNew, actor.context.@this context)
     {
+        if (rows.Name.FirstOrDefault(each => !Has(each)) is { } name)
+            throw new global::app.error.AppException(new Error(
+                $"Field has {name}, and the SQL has no @{name}, so it would not be written. Name @{name} in the SQL, or leave it out of Field.", "FieldUnread", 400));
         for (var i = 0; i < _name.Length; i++)
             if (!rows.Has(_name[i]) && !(isNew && IsId(_name[i]))) await Bind(i, rows.Value, context);
     }
 
     /// <summary>Gives each <c>@name</c> that <paramref name="row"/>, one of <paramref name="rows"/>, has a field for its value
     /// there, and <c>@id</c> the value <paramref name="id"/> when the row is new. A list that isn't read stops it.</summary>
-    internal async ValueTask Bind(row.list.@this rows, global::app.data.@this? row, object? id, actor.context.@this context)
+    internal async ValueTask Bind(row.list.@this rows, global::app.data.@this? row, global::app.data.@this? id,
+        actor.context.@this context)
     {
         for (var i = 0; i < _name.Length; i++)
         {
             var name = _name[i];
-            if (id != null && IsId(name)) Bound(i, id is global::app.data.@this data ? await Bind(i + 1, data, context) : Bind(i + 1, id)!.Value);
+            if (id != null && IsId(name)) Bound(i, await Bind(i + 1, id, context));
             else if (rows.Has(name))
             {
                 // the row before may have had a list there

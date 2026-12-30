@@ -14,8 +14,8 @@ internal class insert : @this
         : new Error("The SQL of an insert names the new row's id: insert into users (id, name) values (@id, @name). "
             + "plang gives @id its value when the step says none.", "SqlIdMissing", 400);
 
-    internal override object? Row(statement.@this statement, object? id, int changed, statement.answer.@this? answer)
-        => changed > 0 ? id : null;
+    internal override object? Row(statement.@this statement, data.@this? id, int changed, statement.answer.@this? answer)
+        => changed > 0 ? id?.Peek() : null;
 
     internal override object? List(List<object?> row) => row;
 }

@@ -55,11 +55,15 @@ internal sealed class @this
     // The one whose rows aren't read to their end; null when there is none.
     private statement.@this? _open;
 
+    /// <summary>Where the ids of the database's new rows come from.</summary>
+    internal id.@this id { get; }
+
     /// <summary>Over <paramref name="handle"/>, just opened, whose database is to keep its journal in WAL when
     /// <paramref name="isJournaled"/>. Its rows are of the app's <paramref name="type"/>s, and SQL that asks for
     /// <c>snowflake()</c> gets the next of <paramref name="id"/>.</summary>
     internal @this(sqlite3 handle, bool isJournaled, global::app.type.list.@this type, id.@this id)
     {
+        this.id = id;
         _handle = handle;
         _type = type;
         _allow = _nothing;

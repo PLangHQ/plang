@@ -16,7 +16,7 @@ internal abstract class @this(allow.@this allow)
     /// <summary>What a row answers, now that <paramref name="statement"/> has run for it: it changed
     /// <paramref name="changed"/> rows, and gave <paramref name="answer"/>. <paramref name="id"/> is the one the row was given
     /// when it is new. What a step can't go on with is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
-    internal abstract object? Row(statement.@this statement, object? id, int changed, statement.answer.@this? answer);
+    internal abstract object? Row(statement.@this statement, data.@this? id, int changed, statement.answer.@this? answer);
 
     /// <summary>What a whole list answers, when its rows answered <paramref name="row"/>.</summary>
     internal abstract object? List(List<object?> row);

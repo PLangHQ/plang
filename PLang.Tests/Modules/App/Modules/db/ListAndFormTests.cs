@@ -156,6 +156,27 @@ public class ListAndFormTests
         await Assert.That(stopped).Contains("@name");
     }
 
+    // left unsaid, every row would be saved without it
+    [Test]
+    [Arguments("insert", Named)]
+    [Arguments("upsert", Upsert)]
+    [Arguments("update", "update product set name = @name")]
+    public async Task AFieldTheSqlDoesntName_Stops(string action, string sql)
+    {
+        await using var program = await Shop();
+        await (await program.Run(Insert(Named, ("name", "Mouse")))).IsSuccess();
+        var row = new Dictionary<string, object?> { ["name"] = "Desk", ["cost"] = 5L };
+
+        foreach (var rows in new object[] { row, new List<object?> { row }, new List<object?>() })
+        {
+            await program.User.Variable.Set("rows", rows);
+            var stopped = await Stopped(program, Each(action, null, sql, "%rows%", "name, price=cost"), "FieldUnread");
+            await Assert.That(stopped).Contains("@price");
+        }
+
+        await Assert.That(program.Ask("select name from product")).IsEqualTo("Mouse");
+    }
+
     [Test]
     [Arguments("a text")]
     [Arguments(5L)]
@@ -249,7 +270,7 @@ public class ListAndFormTests
             var field = new global::app.type.item.dict.@this(program.App.type.list["dict"]).Set("name", "name");
             var source = new global::app.module.db.row.list.@this(list, field, null, run);
             var stopping = new Stopping(limit, 3);
-            var answer = await connection.Write(() => connection.Run(Text(program, Named), source, stopping, new(), run), run);
+            var answer = await connection.Write(() => connection.Run(Text(program, Named), source, stopping, run), run);
             await Assert.That(answer.Error!.Key).IsEqualTo("Cancelled");
             await Assert.That(stopping.Done).IsEqualTo(3);
         }
@@ -266,7 +287,7 @@ public class ListAndFormTests
     {
         internal int Done { get; private set; }
 
-        internal override object? Row(global::app.module.db.code.sqlite.statement.@this statement, object? id, int changed,
+        internal override object? Row(global::app.module.db.code.sqlite.statement.@this statement, global::app.data.@this? id, int changed,
             global::app.module.db.code.sqlite.statement.answer.@this? answer)
         {
             if (++Done == at) limit.Cancel();

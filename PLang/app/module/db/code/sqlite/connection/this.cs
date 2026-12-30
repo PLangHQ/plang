@@ -64,7 +64,7 @@ public sealed class @this : IDisposable
     /// of it. It is prepared once, given what is the same for every row once, and then each row its own. The first row that
     /// fails ends it, and the error says which it was; the ones before it are written, so a list is run in a transaction.
     /// </summary>
-    internal async Task<data.@this> Run(text sql, row.list.@this rows, write.@this write, id.@this next, actor.context.@this context)
+    internal async Task<data.@this> Run(text sql, row.list.@this rows, write.@this write, actor.context.@this context)
     {
         fault.@this? fault;
         statement.@this? statement = null;
@@ -84,12 +84,12 @@ public sealed class @this : IDisposable
                 // one that isn't read yet is what it holds
                 if (each != null) await each.Value();
                 if (each?.Error is { } unread) throw new global::app.error.AppException(unread);
-                object? id = write.IsNew ? (object?)await rows.Id(each, context) ?? next.Next() : null;
+                var id = write.IsNew ? await rows.Id(each, context) ?? new data.@this("id", _handle.id.Next(), context: context) : null;
                 await statement.Bind(rows, each, id, context);
                 // a run that is stopped starts no more of them
                 (fault, var answer) = await _pool.Start(this, _handle, statement, context);
                 if (fault != null) return context.Error(await rows.Stopped((await Failed(fault, context)).Error!, each, place, context));
-                result.Add(write.Row(statement, (id as data.@this)?.Peek() ?? id, _handle.Changed(this), answer));
+                result.Add(write.Row(statement, id, _handle.Changed(this), answer));
                 _handle.Give(statement);
             }
             return context.Ok(rows.IsList ? write.List(result) : result[0]);

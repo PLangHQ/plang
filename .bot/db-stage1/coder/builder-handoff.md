@@ -16,7 +16,7 @@ Seven more actions in `db`, and `Row` and `Field` in three. The teaching is in `
 In all: no `%variable%` in `Sql`; every value is `@name` there. `write to` is a `variable.set` of its own.
 
 What the run says when it was built wrong: `SqlVariable`, `SqlIdMissing`, `SqlValueMissing`, `SqlListUnread` (a list the SQL
-doesn't read), `FieldMissing` (`Row` with no `Field`), `FieldTwice` (a name in `Field` and `Value`), `RowRefused` (`Field`
+doesn't read), `FieldMissing` (`Row` with no `Field`), `FieldTwice` (a name in `Field` and `Value`), `FieldUnread` (a name in `Field` that the SQL lacks), `RowRefused` (`Field`
 with no `Row`, or a `Row` that is no list and no form), `NoRowsAffected`, `SqlRefused`, `OutsideSetup`. The build checks none
 of this yet (run 6).
 
