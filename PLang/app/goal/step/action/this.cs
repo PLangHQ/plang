@@ -49,16 +49,29 @@ public partial class @this
 
     /// <summary>What the build froze for the properties the step did not set (the .pr's
     /// <c>"default"</c>) — frozen so a later runtime that changes a <c>[Default]</c> runs the built
-    /// program the same.</summary>
+    /// program the same. Made at its first ask, empty: a catalog action holds none.</summary>
     [JsonIgnore]
-    public global::app.type.property.list.@this Default { get; init; } = new();
+    public global::app.type.property.list.@this Default
+    {
+        get => _default ?? System.Threading.Interlocked.CompareExchange(ref _default, new(), null) ?? _default;
+        init => _default = value;
+    }
+    private global::app.type.property.list.@this? _default;
 
     /// <summary>The branch body of a control-flow action (the steps that run when this condition fires).
     /// Empty on every non-control-flow action — the fire gate is <c>Child.Count &gt; 0 &amp;&amp; truthy</c>.
     /// Both nesting forms land here: inline <c>if/elseif/else</c> (each condition action carries its body)
-    /// and indented sub-step blocks (folded onto the gate action). A <c>step.list</c>, so it runs itself.</summary>
+    /// and indented sub-step blocks (folded onto the gate action). A <c>step.list</c>, so it runs itself. Made at its
+    /// first ask, empty.</summary>
     [Store, Debug, Default]
-    public global::app.goal.step.list.@this Child { get; internal set; }
+    public global::app.goal.step.list.@this Child
+    {
+        get => _child ?? System.Threading.Interlocked.CompareExchange(ref _child, new(_type), null) ?? _child;
+        internal set => _child = value;
+    }
+    private global::app.goal.step.list.@this? _child;
+    // the type of `Child`, the app's step list type, found at birth (the action's own type is `Type`)
+    private readonly global::app.type.@this _type;
 
     // `new`: this is the ACTION-cache flag (may this action's run result be
     // cached), a distinct concept from the item base's answer-keep rule —
@@ -80,21 +93,20 @@ public partial class @this
     public module.ICodeGenerated? Seed { get; init; }
 
     /// <summary>An action read or built field by field (a <c>.pr</c> row, a catalog element), born holding its type
-    /// and its child step list from <paramref name="types"/>, the app's type list (read at birth, never kept).</summary>
+    /// and its child step list's from <paramref name="types"/>, the app's type list (read at birth, never kept).</summary>
     public @this(global::app.type.list.@this types) : this(types, types[typeof(@this)]) { }
 
     /// <summary>An action of a role of its own (a clause, a keep, a loop), born holding <paramref name="type"/>.</summary>
     protected @this(global::app.type.list.@this types, global::app.type.@this type) : base(type)
     {
-        Child = new(types[typeof(global::app.goal.step.list.@this)]);
-        // born with its own moments: a clause its step reads after it binds on them
-        _on = new global::app.@event.on.@this(this);
+        _type = types[typeof(global::app.goal.step.list.@this)];
     }
 
-    // its own moments, holding its clauses for every actor (on.error, on.cache, on.timeout); a copy holds none
+    // its own moments, holding its clauses for every actor (on.error, on.cache, on.timeout): made as the first clause is
+    // read after it; a copy holds none
     private global::app.@event.on.@this? _on;
 
-    // its own moments, holding its clauses; a copy holds none, so its class's shared, closed ones
+    // its own moments, holding its clauses; one with no clause holds none, so its class's shared, closed ones
     private global::app.@event.on.@this Clauses => _on ?? global::app.@event.on.empty.Of(GetType());
 
     /// <summary>A copy is a new action: nothing is bound on it, its clauses' events would reach the actors and the app.
@@ -307,7 +319,7 @@ public partial class @this
     /// <summary>Takes <paramref name="clause"/>, read after this action, on its own events — the one door to an item's
     /// own events: what the program binds when it is read stays on the item, and what is bound while it runs is held
     /// by the context that binds it.</summary>
-    internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, _on!);
+    internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, _on ??= new(this));
 
     /// <summary>Takes <paramref name="clause"/>, run by <paramref name="handler"/>, into the attempt this action is in, which
     /// begins it and ends it: given in the clause's own call, under this action's. <paramref name="result"/> passes on as

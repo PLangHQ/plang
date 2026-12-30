@@ -1,0 +1,64 @@
+{
+  "branch": "encryption",
+  "sessions": [
+    {
+      "id": "afaa3630-fa36-4823-b7eb-1c95865a602c",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T00:00:00Z",
+      "timestamp_end": "2026-12-30T00:00:00Z",
+      "intent": "Read the encryption design before a test; answer the eight; say what is missing.",
+      "before": {
+        "assumptions": "design read only, nothing built",
+        "risk": "a value's shape can't be mended after the first is saved"
+      },
+      "plan": ".bot/encryption/security/v1/design.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/encryption/security/v1/design.md",
+            ".bot/encryption/security/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at 596ac8270; fail until E1 (decrypt trusts what it opens; self key vs pair key) and E2 (audience) are in the plan; libsodium 1.0.22 X-Wing checked against draft-11 vector 1"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v2/design.md",
+            ".bot/encryption/security/v2/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at bda749466 (decisions 13, 14): ninth point (names taken or shown from outside: N1-N8), the channel and data.Encrypt (D1-D7); still fail for v1's E1 and E2"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v3/design.md",
+            ".bot/encryption/security/v3/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at 8a8d40630, rules 1-21: PASS; E1 and E2 in; rule 3 (hash of the public half) accepted over my key id; seven small lines"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v4/design.md",
+            ".bot/encryption/security/v4/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at c776e31c1 (encryption is a schema layer): PASS on the condition that nothing opens at the read; decrypt re-proves its key; strict layer header"
+        }
+      ],
+      "after": {
+        "status": "pass at v4",
+        "health": "no critical or high open",
+        "notes": "v1 fail, v2 fail, v3 pass, v4 pass (conditional); read only"
+      }
+    }
+  ]
+}

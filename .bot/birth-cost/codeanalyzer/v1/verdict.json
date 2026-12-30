@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "birth-cost passes: root request -321 KB, sub request -34 KB, nothing held grows. Row 6 (HasKind) avoids one empty kind per root start and none per sub request: take it out. Four minor findings." }

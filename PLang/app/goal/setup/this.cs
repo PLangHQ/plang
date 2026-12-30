@@ -36,24 +36,24 @@ public sealed class @this
     private async Task<data.@this> Discover(app.@this app, CancellationToken ct = default)
     {
         var context = app.actor.list.System.Context!;
-        var candidates = new global::app.type.item.path.@this[]
+        var candidates = new[]
         {
-            global::app.type.item.path.file.@this.Resolve("/Setup.goal", context).Pr,
-            global::app.type.item.path.file.@this.Resolve("/Setup/Setup.goal", context).Pr,
+            global::app.type.item.path.file.@this.Resolve("/Setup.goal", context),
+            global::app.type.item.path.file.@this.Resolve("/Setup/Setup.goal", context),
         };
 
-        foreach (var file in candidates)
+        foreach (var source in candidates)
         {
-            // asked through the gate, which lets an app read in its own folder with no permission; these are in it
-            var exists = await file.Exists(context);
-            if (!exists.Success) return exists;
-            if (!await exists.ToBooleanAsync()) continue;
+            // asked through the gate, which lets an app read in its own folder with no permission; these are in it. One
+            // that isn't there is no setup; a refusal is the read's answer
+            var stat = await source.Pr.Stat(context);
+            if (stat is { Success: true, Exits: false } && await stat.Value() is not { Exists: true }) continue;
 
             // read as the app's goals read every .pr (through the goal's on.load, stamped, held); a setup file that
             // doesn't read or parse is the answer — setup doesn't run past it
             // a candidate is setup's by its path, the convention that names it, so what it holds is setup's: asked
             // before anything is read
-            var read = await _goals.Read(file, context);
+            var read = await _goals.Read(source, stat, context);
             if (!read.Success) return read;
         }
 

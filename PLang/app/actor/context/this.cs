@@ -16,7 +16,10 @@ namespace app.actor.context;
 /// </summary>
 public sealed class @this : IDisposable
 {
-    private readonly ConcurrentDictionary<string, object> _data = new(StringComparer.OrdinalIgnoreCase);
+    // The values kept in this context by key, made at the first one kept: most contexts keep none.
+    private ConcurrentDictionary<string, object> Value
+        => _value ?? System.Threading.Interlocked.CompareExchange(ref _value, new(StringComparer.OrdinalIgnoreCase), null) ?? _value;
+    private ConcurrentDictionary<string, object>? _value;
     private bool _disposed;
 
     /// <summary>
@@ -25,11 +28,13 @@ public sealed class @this : IDisposable
     public string Id { get; }
 
     /// <summary>
-    /// Per-context trace identity. Born with the Context. Used to group diagnostic
+    /// Per-context trace identity, made at its first ask, saying when this context was made. Used to group diagnostic
     /// output (trace JSON, LLM debug files) under a single id for one execution.
     /// Accessible from PLang as <c>%!trace.id%</c>.
     /// </summary>
-    public TraceContext Trace { get; }
+    public TraceContext Trace
+        => _trace ?? System.Threading.Interlocked.CompareExchange(ref _trace, new(CreatedAt, App.type.list), null) ?? _trace;
+    private TraceContext? _trace;
 
     /// <summary>
     /// Reference to the app.
@@ -64,9 +69,10 @@ public sealed class @this : IDisposable
     /// of its own — so a deadline pushed here is this run's alone.
     /// </summary>
     public CancellationToken CancellationToken =>
-        _cancellationStack.Count > 0 ? _cancellationStack.Peek().Token : (_cts?.Token ?? CancellationToken.None);
+        _cancellationStack is { Count: > 0 } deadlines ? deadlines.Peek().Token : (_cts?.Token ?? CancellationToken.None);
     private CancellationTokenSource? _cts;
-    private readonly Stack<CancellationTokenSource> _cancellationStack = new();
+    // the deadlines pushed here, the one that holds on top; made at the first push, by the one flow the context runs
+    private Stack<CancellationTokenSource>? _cancellationStack;
 
     /// <summary>The context a task this context starts runs in, on <paramref name="runner"/>: its own calls, whose first
     /// frame keeps every write the task makes and reads through to this context's frames and memory, live; its own
@@ -87,12 +93,12 @@ public sealed class @this : IDisposable
     /// <summary>
     /// Pushes a deadline, which every call under it uses: <c>on.timeout</c>'s, and a test's own.
     /// </summary>
-    public void PushCancellation(CancellationTokenSource cts) => _cancellationStack.Push(cts);
+    public void PushCancellation(CancellationTokenSource cts) => (_cancellationStack ??= new()).Push(cts);
 
     /// <summary>
     /// Pops the timeout CTS, restoring the previous cancellation token.
     /// </summary>
-    public void PopCancellation() { if (_cancellationStack.Count > 0) _cancellationStack.Pop(); }
+    public void PopCancellation() => _cancellationStack?.TryPop(out _);
 
     /// <summary>
     /// Parent context (if this is a child execution).
@@ -115,7 +121,7 @@ public sealed class @this : IDisposable
     /// <summary>
     /// Set during setup execution, null otherwise.
     /// Steps check this to implement run-once semantics.
-    /// Propagates through goal.call since Goal.RunAsync uses the same context object.
+    /// Propagates through goal.call since the goal's Start uses the same context object.
     /// </summary>
     public Setup? Setup { get; set; }
 
@@ -158,7 +164,6 @@ public sealed class @this : IDisposable
     {
         Id = Guid.NewGuid().ToString("N")[..12];
         App = app;
-        Trace = new(app.type.list);
         Actor = owner;
         Filesystem = filesystem ?? parent?.Filesystem ?? app.filesystem;
         // its memory is born with it, in it
@@ -231,41 +236,30 @@ public sealed class @this : IDisposable
     /// </summary>
     public object? this[string key]
     {
-        get => _data.TryGetValue(key, out var value) ? value : null;
+        get => _value?.GetValueOrDefault(key);
         set
         {
             if (value == null)
-                _data.TryRemove(key, out _);
+                _value?.TryRemove(key, out _);
             else
-                _data[key] = value;
+                Value[key] = value;
         }
     }
 
     /// <summary>
     /// Gets a typed value from the context.
     /// </summary>
-    public T? Get<T>(string key)
-    {
-        if (_data.TryGetValue(key, out var value) && value is T typed)
-            return typed;
-        return default;
-    }
+    public T? Get<T>(string key) => this[key] is T typed ? typed : default;
 
     /// <summary>
     /// Sets a typed value in the context.
     /// </summary>
-    public void Set<T>(string key, T value)
-    {
-        if (value == null)
-            _data.TryRemove(key, out _);
-        else
-            _data[key] = value;
-    }
+    public void Set<T>(string key, T value) => this[key] = value;
 
     /// <summary>
     /// Checks if a key exists.
     /// </summary>
-    public bool ContainsKey(string key) => _data.ContainsKey(key);
+    public bool ContainsKey(string key) => _value?.ContainsKey(key) == true;
 
     /// <summary>
     /// Gets the module-scoped static dictionary for the given module namespace.
@@ -275,7 +269,7 @@ public sealed class @this : IDisposable
     public ConcurrentDictionary<string, object?> GetModuleStatic(string moduleNamespace)
     {
         var key = $"__static_{moduleNamespace}__";
-        return (ConcurrentDictionary<string, object?>)_data.GetOrAdd(key,
+        return (ConcurrentDictionary<string, object?>)Value.GetOrAdd(key,
             _ => new ConcurrentDictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
     }
 
@@ -326,14 +320,10 @@ public sealed class @this : IDisposable
         _cts?.Dispose();
         _cts = null;
 
-        // Dispose any disposable items in the dictionary
-        foreach (var value in _data.Values)
-        {
-            if (value is IDisposable disposable)
-            {
-                disposable.Dispose();
-            }
-        }
-        _data.Clear();
+        if (_value == null) return;
+        // what is kept here and can be disposed ends with the context
+        foreach (var value in _value.Values)
+            if (value is IDisposable disposable) disposable.Dispose();
+        _value.Clear();
     }
 }

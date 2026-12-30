@@ -946,9 +946,15 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     private IReadOnlyList<global::app.type.convert.OwnedClr> _owned = [];
 
     /// <summary>Whether a raw C# value of <paramref name="clr"/> is a value of this type — one of its
-    /// <see cref="Owned"/> shapes, an assignable one owning every subclass too.</summary>
+    /// <see cref="Owned"/> shapes, an assignable one owning every subclass too. Asked of every type for each class, so
+    /// it makes nothing.</summary>
     internal bool Owns(System.Type clr)
-        => Owned.Any(o => o.Assignable ? o.Clr.IsAssignableFrom(clr) : o.Clr == clr);
+    {
+        var owned = Owned;
+        for (var i = 0; i < owned.Count; i++)
+            if (owned[i].Assignable ? owned[i].Clr.IsAssignableFrom(clr) : owned[i].Clr == clr) return true;
+        return false;
+    }
 
     /// <summary>True for a type plang's own machinery uses but a program never names (a wire slice,
     /// a C# host carrier), declared by its class as a static <c>Internal</c>. A kinded type answers it

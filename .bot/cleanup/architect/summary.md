@@ -12,7 +12,7 @@ Part 1 took another shape than planned: a cache or a timeout belongs to one atte
 
 The builder's last try took the silent wrong away: `if %x% exists` counts right 20 of 20. The llm tests are green live (13 of 13), the docs are in, and the review passed: no bug, three lines no test guarded (they have one now). Its fourth finding was taken back by the architect: it opened a private member of the module registry, which is locked, and wasn't worth Ingi's yes.
 
-Left: the full run on the last commit, then the merge.
+The full run on 49eb9d87b was green but for the root container's one red and a test of `Data.Parent`, which went with the member (decision 7). Merged into runtime2, 13682d2fa.
 
 ## 2026-12-29: started, on runtime2 a7c3f11fd
 

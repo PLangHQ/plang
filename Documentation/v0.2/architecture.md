@@ -108,7 +108,7 @@ Context
   .Trace                per-execution diagnostic identity (see trace.md)
 ```
 
-`Trace` — created in the Context constructor and carried for the lifetime of the execution. Sub-goal calls share the parent's Trace; forking a new Context creates a new one. Used by builder pipeline + LLM debug to correlate diagnostic files. See [trace.md](trace.md).
+`Trace` — made at its first ask, saying when its Context was made, and carried for the lifetime of the Context. Sub-goal calls share the parent's Trace; a new Context has its own. Used by builder pipeline + LLM debug to correlate diagnostic files. See [trace.md](trace.md).
 
 ### Context variables (lazy)
 
@@ -138,44 +138,21 @@ app.Start()
 
 After bootstrap, PLang code drives everything. The C# runtime is just the dispatcher.
 
-### The execution loop
+### Running a program
 
-```
-RunSteps(steps, context)
-  for each step:
-    for each action in step.Actions:
-      Run(action, context)
-        -> Modules.GetCodeGenerated(action)
-        -> handler.ExecuteAsync(action, context)
-        -> result stored as %!data% on context.Variables
-    
-    sub-step control:
-      condition.if sets step.Disabled on indented children
-        -> disabled steps are skipped by the runner
-```
+How a goal's steps and actions run is in [execution-flow.md](execution-flow.md).
 
-### Dispatch kernel
+### Finding a called goal
 
-```csharp
-Run(action, context)
-  var executor = Modules.GetCodeGenerated(action.Module, action.ActionName, context);
-  var result = await executor.ExecuteAsync(action, this, context);
-  
-  // Result stored as %!data% — available to the next action or variable.set
-  result.Name = "!data";
-  context.Variables.Put(result);
-  
-  return result;
-```
+`app.goal.list.Find` (`goal/list/this.cs`) answers the goal a call names, as seen from the goal it is called from. A name without a leading `/` is the calling goal's folder's: the caller's own chain first (the caller and its children, then each ancestor and its children), then a goal of that name in the folder, held or on disk. A leading `/` is the app root's. A name with `..` is refused (`GoalNameClimbs`), and a name with a wildcard is a pattern of goals. A name no goal answers is `GoalNotFound`, naming the folder it looked in.
 
-### Goal resolution (GoalCall)
+### Loading a goal
 
-1. If `PrPath` is set -> file.read directly
-2. Walk up the step's goal chain (sub-goals)
-3. Check `app.Goals` (in-memory cache)
-4. Derive PrPath: `.build/{name}.pr`
-5. Try relative to calling goal's folder
-6. Try root-relative
+`app.goal.list.Load` (`goal/list/this.cs`) takes a `.goal` file and answers the goal in its `.pr`. A goal the app holds is answered while its `.pr` has the same size and time as when it was read; else a sub app is answered by its origin's goal where it shares the origin's goals; else the `.pr` is read, one read at a time for each file.
+
+The `.pr` is asked about once: one `Stat` through the permission gate says whether it is there, and its size and time are the goal's stamp. The stamp is from before the bytes, so a file that changes while it is read is read again at the next use. No `.pr` is `GoalNotBuilt`; a refused `Stat` is the load's answer with its own error; one whose question still waits is `PermissionDenied` for the `.pr`, so a caller never takes a success to hold a goal when it holds none.
+
+What is bound before a goal loads runs after the `Stat` and before the read, handed the `.pr`: a failure or a handled answer is the load's answer and nothing is read. A goal that isn't built runs none of it. What is bound after runs on the goal's own `load`, handed the goal. A setup goal is refused here (`SetupGoal`): it runs only through setup.
 
 ---
 
