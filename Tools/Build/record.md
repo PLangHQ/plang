@@ -1586,3 +1586,4 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired.test.goal | 15 | 0 | 0 | 0 | the signature layers' goals; every step as written |
 | 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/ThreePeopleSignOnePaper.test.goal | 23 | 0 | 0 | 0 | the signature layers' goals; every step as written |
 | 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/start.goal | 39 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | cdf86b74d | test/module/signing/tamper/PropertyAddedAfterSigningFailsVerify.test.goal | 6 | 0 | 0 | 0 | `%signed.note%` where it said `!`; every step as written |
