@@ -256,11 +256,15 @@ public class DataSourceSetupTests
         await Assert.That(program.Ask("users/5", "select count(*) from plang_setup")).IsEqualTo("4");
     }
 
-    // an event's goal writes in the database that is being set up: it is on the connection that has it, and starts nothing again
-    [Test, Timeout(30_000)] public async Task AnEventsWriteWhileItIsSetUp_IsPartOfIt(CancellationToken stop)
+    // an event's goal writes in the database that is being set up, also when its step names it: it is on the connection that has
+    // it, and starts nothing again
+    [Test, Timeout(30_000)]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AnEventsWriteWhileItIsSetUp_IsPartOfIt(bool isNamed, CancellationToken stop)
     {
         await using var program = await Program.WithUsers(Create(Log), Line("setup"));
-        await program.Goal("/Log.goal", Line("event"));
+        await program.Goal("/Log.goal", isNamed ? In("users/5", Line("event")) : Line("event"));
         await program.AfterEachStep("/Log");
 
         await (await program.Run(In("users/5", Line("own")))).IsSuccess();
@@ -269,7 +273,33 @@ public class DataSourceSetupTests
         await Assert.That(program.Ask(Lines)).IsEqualTo("");
     }
 
-    // and it creates nothing there, nor does an ordinary call of the setup goal
+    // a step of the setup goal may name the database it sets up, by the name's own variable too
+    [Test]
+    [Arguments("users/5")]
+    [Arguments(User)]
+    public async Task ASetupGoalsStep_MayNameItsOwnDatabase(string name)
+    {
+        await using var program = await Program.WithUsers(Create(Log), In(name, Line("setup")));
+
+        await (await program.Run(In("users/5", Line("own")))).IsSuccess();
+
+        await Assert.That(program.Ask("users/5", Lines)).IsEqualTo("setup,own");
+        await Assert.That(program.Ask(Lines)).IsEqualTo("");
+    }
+
+    // and so may a goal it calls on another actor, whose call stack is its own: it is on the connection that has the database
+    [Test, Timeout(30_000)] public async Task AGoalItCallsOnAnotherActor_MayNameItToo(CancellationToken stop)
+    {
+        await using var program = await Program.WithUsers(Create(Log), Do("goal", "call", ("Name", "/Log"), ("Actor", "system")));
+        await program.Goal("/Log.goal", In("users/5", Line("system")));
+
+        await (await program.Run(In("users/5", Line("own")))).IsSuccess();
+
+        await Assert.That(program.Ask("users/5", Lines)).IsEqualTo("system,own");
+        await Assert.That(program.Ask(Lines)).IsEqualTo("");
+    }
+
+    // an event's goal creates nothing there, nor does an ordinary call of the setup goal
     [Test] public async Task OnlyItsOwnStepsMakeTables()
     {
         await using var program = await Program.WithUsers();

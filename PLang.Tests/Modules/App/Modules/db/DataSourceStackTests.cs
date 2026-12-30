@@ -116,6 +116,20 @@ public class DataSourceStackTests
         await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("own");
     }
 
+    // the same in parallel, where the call has its caller's frames to look on, with what was set there
+    [Test] public async Task AGoalCalledInParallelOnAnotherActor_IsOnData()
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", Line("system"));
+
+        await (await program.Run(Is(1), On(User), Order("hat"),
+            As("call /Log as system in parallel", Do("goal", "call", ("Name", "/Log"), ("Actor", "system"), ("Parallel", true)), Set("task", "%!data%")),
+            Do("task", "wait", ("Task", "%task%")), Line("own"))).IsSuccess();
+
+        await Assert.That(program.Ask(Lines)).IsEqualTo("system");
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("own");
+    }
+
     // the caller's next step is on its own, however the called goal that set one ended
     [Test] public async Task AfterTheCalledGoalFails_AndTheCallerHandlesIt_TheCallerIsOnItsOwn()
     {
