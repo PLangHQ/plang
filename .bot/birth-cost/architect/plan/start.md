@@ -43,7 +43,7 @@ What it becomes, two asks of the gate: one for size and time, which also says wh
 - A `.goal` with no `.pr` still answers `GoalNotBuilt`, and what is bound before a goal loads still doesn't run for it.
 - `path.Read` stays as it is: a step that reads a file gets what it gets today. Only the loader stops asking what it knows.
 - The one stat comes before what is bound before a goal loads, as it is also what says `GoalNotBuilt`. If such an event changes the `.pr`, the goal is read once more at its next use.
-- A stat that is refused, or whose question waits, is the load's answer as it is, as in `path.Read`.
+- A stat that is refused is the load's answer, with its own error. One whose question waits is `PermissionDenied` for the `.pr`, as a file's content has it: whoever loads takes a success as holding a goal, and an event file would go unbound with nobody told.
 - The event folders (`event/list/this.cs`, `Files`), and the folder beside a caller (`goal/list/this.cs`, `Beside`): the listing itself says that a folder isn't there, so nobody asks that first. A folder that can't be listed is passed over, as now.
 
 A root request makes 30 asks today. After: about 18.
@@ -95,4 +95,4 @@ The tests are green, the bench shows a root request, a root start and a sub app'
 
 1. The branch holds the plain ones (Ingi's yes, 2026-12-26) and the loader's asks (Ingi, 2026-12-30: "Yes" to starting it). What was to be looked at closer first stays out.
 2. The loader goes to two asks, not one: one ask would need a new member on `path`, which is locked, for the last few KB.
-3. After the coder's reading (2026-12-30): the numbers in test 7 are the filesystem's; a refused stat is the load's answer; `Beside` goes with `Files`; the child steps' type is kept in a private field of the action.
+3. After the coder's reading (2026-12-30): the numbers in test 7 are the filesystem's; a refused stat is the load's answer, and a waiting one is `PermissionDenied` (the coder's, in place of my "as it is"); `Beside` goes with `Files`; the child steps' type is kept in a private field of the action.
