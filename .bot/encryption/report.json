@@ -32,12 +32,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "plan at bda749466 (decisions 13, 14): ninth point (names taken or shown from outside: N1-N8), the channel and data.Encrypt (D1-D7); still fail for v1's E1 and E2"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v3/design.md",
+            ".bot/encryption/security/v3/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at 8a8d40630, rules 1-21: PASS; E1 and E2 in; rule 3 (hash of the public half) accepted over my key id; seven small lines"
         }
       ],
       "after": {
-        "status": "fail (two to write in)",
-        "health": "no decision of Ingi's unsafe",
-        "notes": "one scratch run of libsodium via ctypes, not committed; v2 read of decisions 13 and 14, no run"
+        "status": "pass at v3",
+        "health": "no critical or high open",
+        "notes": "v1 fail, v2 fail, v3 pass; read only; E3 is Ingi's and blocks stage 3"
       }
     }
   ]
