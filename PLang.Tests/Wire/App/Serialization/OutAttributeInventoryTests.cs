@@ -19,9 +19,9 @@ public class OutAttributeInventoryTests
             ?.IsDefined(typeof(global::app.MaskedAttribute), inherit: true) ?? false;
 
     // 1. Identity ------------------------------------------------------------
-    [Test] public async Task Identity_Name_HasOut()
+    [Test] public async Task Identity_Name_NotOut()
     {
-        await Assert.That(HasOut(typeof(global::app.module.identity.Identity), "Name")).IsTrue();
+        await Assert.That(HasOut(typeof(global::app.module.identity.Identity), "Name")).IsFalse();
     }
     [Test] public async Task Identity_PublicKey_HasOut()
     {
