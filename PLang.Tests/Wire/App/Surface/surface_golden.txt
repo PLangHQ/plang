@@ -3309,7 +3309,11 @@ static class app.type.table.serializer.csv
   static Read(System.Object raw, System.String kind, app.actor.context.this context) : System.Object
 
 class app.type.table.this : app.type.item.list.this, app.type.item.ICreate<app.type.table.this>, app.type.item.IEncode<app.type.table.this> [Format, Kinds, PlangType]
+  All(app.actor.context.this context, app.type.item.dict.this setting = …) : System.Threading.Tasks.ValueTask<app.type.item.list.this>
   Count : app.type.item.number.this { get; }
+  First(app.actor.context.this context) : app.data.this
+  Last(app.actor.context.this context) : app.data.this
+  Random(app.actor.context.this context) : app.data.this
   override Get(app.data.this parent, System.String key) : System.Threading.Tasks.ValueTask<app.data.this>
   override Get(app.data.this parent, System.String key, System.Boolean isIndex) : System.Threading.Tasks.ValueTask<app.data.this>
   override Set(System.String key, System.Boolean isIndex, System.Object value, app.actor.context.this context) : System.Threading.Tasks.ValueTask<app.data.this>
@@ -3951,10 +3955,6 @@ type step
 type store
 
 type table
-  .first : item
-  .last : item
-  .random : item
-  .all(setting: dict) : list
 
 type tag
 
@@ -4070,6 +4070,9 @@ action build.pick
   Goal : goal required
   Answer : dict required
   Popular : list required
+
+action build.table
+  Goal : goal required
 
 action build.unreached
 

@@ -3,7 +3,7 @@ namespace app.module.db;
 /// <summary>Changes a table in the program's database: a column added, renamed or dropped, or the table renamed. It runs as a
 /// step of Setup, and nowhere else.</summary>
 [Action("alter", Cacheable = false)]
-public partial class alter : ISql
+public partial class alter : ISetup
 {
     /// <summary>The SQL, one <c>alter table</c>.</summary>
     [IsNotNull, global::app.Attributes.Implied]

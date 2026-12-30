@@ -395,6 +395,48 @@ public class SqlStatementTests
                 ("list", new List<object?> { value }))).CountRaw).IsEqualTo(1).Because(column);
     }
 
+    // each value in a list is what its column would hold: a number a number, a time its text, a row and a list their json
+    [Test] public async Task AListsValues_AreWrittenAsAColumnHoldsThem()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take(opened.User);
+        var list = new List<object?>
+        {
+            7L, 3000000000L, 1.5, 12.75m, true, null, "tea",
+            new DateTimeOffset(2026, 3, 4, 15, 6, 7, TimeSpan.FromHours(2)), new DateOnly(2026, 3, 4), new TimeOnly(9, 5, 1),
+            new Dictionary<string, object?> { ["name"] = "Ann", ["age"] = 3L }, new List<object?> { 1L, "two" },
+        };
+
+        await Assert.That(await opened.Cell(connection, "select group_concat(coalesce(value, 'null') || ':' || type, '|') as v from json_each(@v)", ("v", list)))
+            .IsEqualTo("7:integer|3000000000:integer|1.5:real|12.75:real|1:true|null:null|tea:text|2026-03-04 13:06:07:text|2026-03-04:text|09:05:01:text|"
+                + "{\"name\":\"Ann\",\"age\":3}:object|[1,\"two\"]:array");
+    }
+
+    // json has no form for either, so the step stops rather than write something else
+    [Test] public async Task AListWithBytes_OrANumberTooBig_IsRefused()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take(opened.User);
+
+        foreach (var (value, why) in new (object, string)[] { (new byte[] { 1, 2 }, "holds bytes"), (ulong.MaxValue, "bigger than a database holds"), (double.PositiveInfinity, "holds one that is no number") })
+        {
+            var refused = await opened.Run(connection, "select value from json_each(@v)", ("v", new List<object?> { value }));
+            await Assert.That(refused.Error!.Key).IsEqualTo("ValueRefused").Because(why);
+            await Assert.That(refused.Error.Message).Contains(why);
+        }
+    }
+
+    [Test] public async Task SqlLongerThanTheDatabaseTakes_IsSaidAsThat()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take(opened.User);
+
+        var refused = await opened.Run(connection, $"select '{new string('a', 2_000_000)}' as v");
+
+        await Assert.That(refused.Error!.Key).IsEqualTo("SqlTooLong");
+        await Assert.That(refused.Error.Message).DoesNotContain("aaaa");
+    }
+
     // a secret the step names goes with its characters; one inside something bigger stops the step
     [Test] public async Task ASecret_GoesWhole_AndOneInsideStops()
     {

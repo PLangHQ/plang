@@ -403,6 +403,8 @@ public sealed partial class @this
         var list = new property.list.@this();
         var methods = new Queue<System.Reflection.MethodInfo>(@class.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
             .Where(m => System.Attribute.IsDefined(m, typeof(global::app.LlmBuilderAttribute)) && m.ReturnType != typeof(void))
+            // one that the class hides with a member of its own isn't the class's: its own says whether it is listed
+            .Where(m => (@class.GetMethod(m.Name, [.. m.GetParameters().Select(parameter => parameter.ParameterType)]) ?? m) == m)
             .OrderBy(m => m.MetadataToken));
         foreach (var prop in @class.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
         {

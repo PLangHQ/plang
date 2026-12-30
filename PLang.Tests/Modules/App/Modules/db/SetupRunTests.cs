@@ -450,7 +450,26 @@ public class SetupRunTests
     }
 
     // a setup step whose text is changed is a new step: it runs, and the build warned
-    [Test] public void AChangedSetupStep_Runs_AndTheBuildWarned() => Assert.Fail("Not implemented");
+    [Test] public async Task AChangedSetupStep_Runs_AndTheBuildWarned()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users).Goal("/Start.goal", "write out 1 => output.write(Data=1)").Build();
+        await Started();
+
+        await built.Goal("/Setup.goal", Built.Users[0], Built.Create("notes", "create table notes(id integer primary key, body text)")).Build();
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Warning).Contains("SetupChanged: \"create table orders\"");
+
+        // the table of the step it was is there still, and so is the new one's
+        await Started("select body from notes", "select product from orders");
+
+        async Task Started(params string[] sql)
+        {
+            await using var app = global::PLang.Tests.Root.App(built.Folder).TestSigning();
+            await (await app.Start()).IsSuccess();
+            var user = app.actor.list.User.Context;
+            foreach (var each in sql) await (await (await user.Action(Built.Db("select", each))).Start(user)).IsSuccess();
+        }
+    }
 
     // a column added, dropped, and added again with the same words: all three run, and the column is there
     [Test] public async Task TwoStepsWithTheSameWords_AreTwoSteps()

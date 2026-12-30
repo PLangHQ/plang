@@ -3,7 +3,7 @@ namespace app.module.db;
 /// <summary>Drops a table, a view or an index from the program's database, and no row of another table. It runs as a step of
 /// Setup, and nowhere else.</summary>
 [Action("drop", Cacheable = false)]
-public partial class drop : ISql
+public partial class drop : ISetup
 {
     /// <summary>The SQL, one <c>drop</c>; with <c>if exists</c> one that isn't there is fine.</summary>
     [IsNotNull, global::app.Attributes.Implied]

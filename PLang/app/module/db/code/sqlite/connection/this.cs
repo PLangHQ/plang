@@ -112,6 +112,11 @@ public sealed class @this : IDisposable
     /// nothing.</summary>
     internal allow.act.@this? Named(text sql, allow.@this allow) => _handle.Named(this, sql.RawText!, allow);
 
+    /// <summary><paramref name="sql"/> prepared under <paramref name="allow"/> to be looked at, never run; everything it would do
+    /// is added to <paramref name="act"/>. Null with what stopped it.</summary>
+    internal statement.@this? Look(text sql, allow.@this allow, List<allow.act.@this> act, out fault.@this? fault)
+        => _handle.Look(this, sql.RawText!, allow, act, out fault);
+
     // SQLite's own words may hold a row's values, so they are said in debug alone
     private async Task<data.@this> Failed(fault.@this fault, actor.context.@this context)
     {
@@ -128,7 +133,13 @@ public sealed class @this : IDisposable
     /// Does <paramref name="work"/> on this connection in one transaction, which has the database's place to write from its
     /// start to its end. All of it is saved when it works out, and nothing when it fails.
     /// </summary>
-    internal async Task<data.@this> Write(Func<Task<data.@this>> work, actor.context.@this context)
+    internal Task<data.@this> Write(Func<Task<data.@this>> work, actor.context.@this context) => Write(work, true, context);
+
+    /// <summary>Does <paramref name="work"/> as <see cref="Write(Func{Task{data.@this}}, actor.context.@this)"/> does, and undoes
+    /// all of it, however it worked out.</summary>
+    internal Task<data.@this> Undone(Func<Task<data.@this>> work, actor.context.@this context) => Write(work, false, context);
+
+    private async Task<data.@this> Write(Func<Task<data.@this>> work, bool isSaved, actor.context.@this context)
     {
         try
         {
@@ -138,7 +149,7 @@ public sealed class @this : IDisposable
                 if (await _pool.Begin(this, _handle, context) is { } fault) return await Failed(fault, context);
                 IsWriting = true;
                 var answer = await work();
-                if (!answer.Success) return answer;
+                if (!answer.Success || !isSaved) return answer;
                 return _handle.Save(this) is { } unsaved ? await Failed(unsaved, context) : answer;
             }
             finally

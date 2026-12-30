@@ -21,8 +21,11 @@ public partial class goals : IContext
         var result = await Builder.Goals(this);
         if (result.Properties["skipped"] is global::app.type.item.list.@this<global::app.type.item.path.@this> skipped)
             foreach (var folder in skipped.Items())
-                await __action!.Warn(new global::app.error.@this(
-                    $"the goals in {folder} are not built: it can't be read, isn't allowed, or is a link that leads back to a folder it is in", "FolderSkipped", 403), Context);
+                await Warn(new global::app.error.@this(
+                    $"the goals in {folder} are not built: it can't be read, isn't allowed, or is a link that leads back to a folder it is in", "FolderSkipped", 403));
         return data.@this<global::app.type.item.list.@this<Goal>>.From(result);
     }
+
+    /// <summary>Says <paramref name="problem"/> as a warning of this action's; one composed in C# has no action to say it.</summary>
+    internal Task Warn(global::app.error.@this problem) => __action?.Warn(problem, Context) ?? Task.CompletedTask;
 }

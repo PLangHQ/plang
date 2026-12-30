@@ -18,15 +18,71 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
     /// <summary>The names of the columns of <paramref name="table"/>.</summary>
     internal Task<List<string>> Column(string table) => Ask("select name from pragma_table_info(@name)", ("name", table));
 
+    /// <summary>The tables and the views, by name, each with its columns and their types; the ones SQLite and plang keep for
+    /// themselves aren't among them.</summary>
+    internal async Task<List<global::app.module.db.schema.table.@this>> Table()
+    {
+        var all = new List<global::app.module.db.schema.table.@this>();
+        foreach (var name in await Ask($"select name from sqlite_master where type in ('table', 'view') and name not like 'sqlite\\_%' escape '\\' "
+                                       + $"and name <> '{mark.list.@this.Table}' order by name"))
+        {
+            // a column hidden in a virtual table isn't one of its rows'
+            var column = await Ask("select name from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+            var type = await Ask("select type from pragma_table_xinfo(@name) where hidden <> 1 order by cid", ("name", name));
+            all.Add(new(name, [.. column.Zip(type, (each, its) => new global::app.module.db.schema.column.@this(each, its))]));
+        }
+        return all;
+    }
+
+    /// <summary>Whether a row that names <paramref name="column"/> can be found by a value <paramref name="table"/> takes once:
+    /// there is a unique index all of whose columns are among them. One on something worked out (<c>lower(email)</c>) counts,
+    /// since what it is worked out from isn't said.</summary>
+    internal async Task<bool> IsUnique(string table, IReadOnlyList<string> column)
+    {
+        foreach (var index in await Ask("select name from pragma_index_list(@name) where \"unique\" = 1", ("name", table)))
+        {
+            var its = await Ask("select coalesce(name, '') from pragma_index_info(@name)", ("name", index));
+            if (its.TrueForAll(each => each == "" || column.Contains(each, StringComparer.OrdinalIgnoreCase))) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Which of <paramref name="column"/>, columns of <paramref name="table"/>, the insert into it <paramref name="sql"/> names
+    /// for its rows, under <paramref name="allow"/>; none when it names no column. SQLite says the table alone, so each is given
+    /// another name in turn, and the ones the insert then says are missing are the ones it names. It is all undone.
+    /// </summary>
+    internal async Task<List<string>> Named(text sql, allow.@this allow, allow.@this alter, string table, IReadOnlyList<string> column)
+    {
+        var named = new List<string>();
+        await connection.Undone(async () =>
+        {
+            foreach (var name in column)
+            {
+                if (!await Rename(name, None)) continue;
+                connection.Look(sql, allow, [], out var fault);
+                if (fault?.Message?.EndsWith($" has no column named {name}", StringComparison.OrdinalIgnoreCase) == true) named.Add(name);
+                await Rename(None, name);
+            }
+            return context.Ok();
+        }, context);
+        return named;
+
+        Task<bool> Rename(string name, string to) => Make($"alter table {Quoted(table)} rename column {Quoted(name)} to {Quoted(to)}", alter);
+    }
+
+    // `name` as SQL writes one, whatever is in it
+    private string Quoted(string name) => $"\"{name.Replace("\"", "\"\"")}\"";
+
     /// <summary>Whether <paramref name="table"/> has the id every table has: a whole number, alone its primary key.</summary>
     internal async Task<bool> HasId(string table)
         => await Ask("select lower(name) from pragma_table_info(@name) where pk > 0 and type like '%int%'", ("name", table)) is ["id"]
            && (await Ask("select name from pragma_table_info(@name) where pk > 0", ("name", table))).Count == 1;
 
-    /// <summary>The tables with a foreign key to <paramref name="table"/>, other than itself.</summary>
+    /// <summary>The tables with a foreign key to <paramref name="table"/>, which needn't be there.</summary>
     internal Task<List<string>> Pointing(string table)
         => Ask("select distinct m.name from sqlite_master m, pragma_foreign_key_list(m.name) k where m.type = 'table' "
-            + "and k.\"table\" = @name collate nocase and m.name <> @name collate nocase order by m.name", ("name", table));
+            + "and k.\"table\" = @name collate nocase order by m.name", ("name", table));
 
     /// <summary>
     /// What <paramref name="sql"/> makes, by its type and its name, whether it is there already or not; null when it makes
@@ -53,7 +109,7 @@ internal sealed class @this(connection.@this connection, actor.context.@this con
     {
         foreach (var table in await Ask($"select name from sqlite_master where type = 'table' and sql is not null "
                                         + $"and name not in ('{mark.list.@this.Table}', 'sqlite_sequence')"))
-            await empty.Make($"create table \"{table.Replace("\"", "\"\"")}\"({None})", create);
+            await empty.Make($"create table {Quoted(table)}({None})", create);
         if (!await empty.Make(sql, allow)) return null;
         return await empty.Ask($"select m.name from sqlite_master m, pragma_table_info(m.name) c where c.name <> '{None}'") is [var changed]
                && (await empty.Column(changed)).Find(name => name != None) is { } column ? (changed, column) : null;

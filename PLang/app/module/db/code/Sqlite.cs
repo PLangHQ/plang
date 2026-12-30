@@ -17,6 +17,9 @@ public sealed class Sqlite : IDatabase, IDisposable
     // the name of each app's database here, found at its first step: where it lies, and whether it is in memory, is the same
     // for as long as the app lives
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<app.@this, string> _name = new();
+    // each build's databases, by where the Setup that makes each is written; they go with the build
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<global::app.module.build.@this,
+        System.Collections.Concurrent.ConcurrentDictionary<string, database.build>> _build = new();
     private readonly sqlite.id.@this _id = new();
     // where nothing is written: what a select reads where no database is made yet
     private readonly database _empty;
@@ -64,6 +67,18 @@ public sealed class Sqlite : IDatabase, IDisposable
     public async Task<data.@this<List>> Setup(source.@this source, actor.context.@this context)
         => data.@this<List>.From(await Do(source, context, async database => context.Ok(
             await database.IsThere(context) ? await database.Setup(context) : new List<string>())));
+
+    public async Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action,
+        actor.context.@this context)
+    {
+        var all = _build.GetValue(context.App.build!, _ => new());
+        var name = setup.Path!.Absolute;
+        // one that holds what isn't asked for (an answer that was refused, a step that is changed) can't be gone on from
+        if (all.TryGetValue(name, out var schema) && !schema.Begins(action) && all.TryRemove(name, out schema)) schema.Dispose();
+        schema = all.GetOrAdd(name, _ => new database.build(_context, _id));
+        await schema.Make(action, context);
+        return schema;
+    }
 
     // What `work` answers on the database of `source`; what stops it on the way is the answer.
     private async Task<data.@this> Do(source.@this source, actor.context.@this context, Func<database, Task<data.@this>> work)
@@ -119,6 +134,8 @@ public sealed class Sqlite : IDatabase, IDisposable
     public void Dispose()
     {
         foreach (var database in _database.Values) database.Dispose();
+        foreach (var (_, all) in _build)
+            foreach (var schema in all.Values) schema.Dispose();
         _empty.Dispose();
     }
 }

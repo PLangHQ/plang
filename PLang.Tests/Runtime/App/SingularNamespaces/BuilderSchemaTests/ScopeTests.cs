@@ -361,20 +361,6 @@ public class ScopeTests
         await Assert.That((await app.actor.list.User.Context.Variable.Get("iso")).Type.Name).IsEqualTo("duration");
     }
 
-    // SQL is written from the step's words, so it isn't refused for not being in them.
-    [Test]
-    [Arguments("select * from users where id=%id%", "select", """db.select(Sql="select * from users where id = @id", Value={"id": %id%})""")]
-    [Arguments("insert into users, name=%name%", "insert", """db.insert(Sql="insert into users(id, name) values (@id, @name)", Value={"name": %name%})""")]
-    [Arguments("create table users, columns: name(text)", "create", """db.create(Sql="create table users(id integer primary key, name text)")""")]
-    public async Task SqlTheStepSaysInOtherWords_IsTaken(string text, string action, string formal)
-    {
-        await using var app = global::PLang.Tests.Parent.App("/test").Testing().Building();
-        var goal = Make.Goal(app.actor.list.User.Context, "Start", Make.Step(text));
-        await Picked(goal, app.actor.list.System.Context, (0, $"db.{action}"));
-
-        await (await Match(goal, $"[0] {formal}", app.actor.list.System.Context)).IsSuccess();
-    }
-
     // A text the answer writes that the step doesn't hold is invented: the channel it didn't name.
     [Test]
     public async Task ATextTheStepDoesNotHold_IsRefused()

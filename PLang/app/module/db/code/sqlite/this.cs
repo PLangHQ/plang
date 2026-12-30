@@ -10,13 +10,14 @@ namespace app.module.db.code.sqlite;
 /// never knows which kind of database it is. A step on it begins by reading the rows still owed to its run, so a run is
 /// owed the rows of one select at most, and what a step reads is what the steps before it left.
 /// </summary>
-public sealed class @this : IDisposable
+public sealed partial class @this : IDisposable
 {
     private readonly medium.@this _medium;
     private readonly allow.@this _select = new allow.select(), _query = new allow.query();
     private readonly allow.@this _create = new allow.create(), _alter = new allow.alter(), _drop = new allow.drop();
     private readonly write.@this _insert = new write.insert(), _upsert = new write.upsert();
     private readonly write.@this _delete = new write.count(new allow.delete()), _execute = new write.count(new allow.execute());
+    private readonly write.@this _update = new write.update(false), _optional = new write.update(true);
     private readonly mark.list.@this _mark = new();
     private readonly id.@this _id;
 
@@ -91,7 +92,7 @@ public sealed class @this : IDisposable
 
     /// <summary>Changes rows, and answers how many.</summary>
     internal async Task<data.@this> Update(update action)
-        => await Write(action, new write.update((await action.Optional.Value())?.Value == true));
+        => await Write(action, (await action.Optional.Value())?.Value == true ? _optional : _update);
 
     /// <summary>Takes rows out, and answers how many.</summary>
     internal Task<data.@this> Delete(delete action) => Write(action, _delete);
@@ -132,9 +133,11 @@ public sealed class @this : IDisposable
     // ---- what the database is made of
 
     /// <summary>Makes what <paramref name="action"/> says. What is there already is left as it is, with a warning.</summary>
-    internal Task<data.@this> Create(create action) => Change(action, true, (sql, value, connection, schema, warning) => Empty(action.Context, async empty =>
+    internal Task<data.@this> Create(create action) => Change(action, true, Create);
+
+    private Task<data.@this> Create(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
+        actor.context.@this context) => Empty(context, async empty =>
     {
-        var context = action.Context;
         var made = await schema.Made(sql, _create, empty);
         if (made is var (type, name) && await schema.Has(type, name))
         {
@@ -155,33 +158,38 @@ public sealed class @this : IDisposable
         return context.Error(new Error(
             $"The table {table} has no id. Every table has one, a whole number that is its key: write `id integer primary key` first among its columns.",
             "TableIdMissing", 400));
-    }));
+    });
 
     /// <summary>Changes a table as <paramref name="action"/> says. A column that is there already is left as it is, with a
     /// warning.</summary>
-    internal Task<data.@this> Alter(alter action) => Change(action, true, async (sql, value, connection, schema, warning) =>
+    internal Task<data.@this> Alter(alter action) => Change(action, true, Alter);
+
+    private async Task<data.@this> Alter(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
+        actor.context.@this context)
     {
-        var context = action.Context;
         var done = await connection.Do(sql, value, _alter, context);
         if (done.Success) return done;
         if (await Empty(context, empty => schema.Added(sql, _alter, _create, empty)) is not var (table, column)
             || !(await schema.Column(table)).Contains(column, StringComparer.OrdinalIgnoreCase)) return done;
         warning.Add($"db.alter: the column {column} is in the table {table} already, so nothing was added.");
         return context.Ok();
-    });
+    }
 
     /// <summary>Drops what <paramref name="action"/> says, and nothing else: the rows that point to a table's rows stay as they
     /// are, with a warning that names their tables.</summary>
-    internal Task<data.@this> Drop(drop action) => Change(action, false, async (sql, value, connection, schema, warning) =>
+    internal Task<data.@this> Drop(drop action) => Change(action, false, Drop);
+
+    private async Task<data.@this> Drop(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
+        actor.context.@this context)
     {
         var act = connection.Named(sql, _drop);
-        var done = await connection.Do(sql, value, _drop, action.Context);
+        var done = await connection.Do(sql, value, _drop, context);
         if (!done.Success || act is not { Kind: "table", First: { } table }) return done;
         var pointing = await schema.Pointing(table);
         if (pointing.Count > 0) warning.Add($"db.drop: the table {table} is gone, and {string.Join(", ", pointing)} still "
             + $"{(pointing.Count == 1 ? "points" : "point")} to it.");
         return done;
-    });
+    }
 
     // Does `work` with a database in memory that has nothing in it, and is gone after.
     private async Task<T> Empty<T>(actor.context.@this context, Func<schema.@this, Task<T>> work)
@@ -191,16 +199,17 @@ public sealed class @this : IDisposable
         return await work(new schema.@this(connection, context));
     }
 
+    // A change to what the database is made of: what the developer should hear of it is added to `warning`.
+    private delegate Task<data.@this> Work(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
+        actor.context.@this context);
+
     // Does `work`, a change to what the database is made of, as a step of Setup: only there. It is all saved or none of it,
     // and none when the table of what Setup has run isn't as it was. With `isKeyed` false no row is held to its foreign keys
-    // meanwhile. `work` says what the developer should hear in its last parameter.
-    private async Task<data.@this> Change(ISql action, bool isKeyed,
-        Func<text, dict?, connection.@this, schema.@this, List<string>, Task<data.@this>> work)
+    // meanwhile.
+    private async Task<data.@this> Change(ISetup action, bool isKeyed, Work work)
     {
         var context = action.Context;
-        if (context.call.Scope?.GetItem<Run>() is not { } run)
-            return context.Error(new Error(
-                "A table, a view or an index is made, changed and dropped in Setup, by a step of its own, and nowhere else.", "OutsideSetup", 403));
+        if (context.call.Scope?.GetItem<Run>() is not { } run) return context.Error(action.Outside);
         var sql = (await action.Sql.Value())!;
         var value = await Value(action.Value);
         await Make(context);
@@ -222,7 +231,7 @@ public sealed class @this : IDisposable
         async Task<data.@this> Guarded()
         {
             var shape = await _mark.Shape(schema);
-            var done = await work(sql, value, connection, schema, warning);
+            var done = await work(sql, value, connection, schema, warning, context);
             return !done.Success || shape.SequenceEqual(await _mark.Shape(schema)) ? done
                 : context.Error(new Error($"The SQL would change {sqlite.mark.list.@this.Table}, the table of what Setup has run, and only plang does that.",
                     "SqlRefused", 403));

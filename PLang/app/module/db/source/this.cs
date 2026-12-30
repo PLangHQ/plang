@@ -7,7 +7,7 @@ namespace app.module.db.source;
 /// A data source of the app <paramref name="context"/> runs in: a name, and the database behind it. An action hands itself
 /// to it, and it hands the action on to its database, whose kind it finds by name and never asks about.
 /// </summary>
-public sealed class @this(actor.context.@this context)
+public sealed partial class @this(actor.context.@this context)
 {
     /// <summary>Its name. The program's own database is <c>data</c>.</summary>
     public string Name => "data";
@@ -57,12 +57,12 @@ public sealed class @this(actor.context.@this context)
         return database == null ? context.Error<global::app.type.item.list.@this>(error!) : await database.Setup(this, context);
     }
 
+    private Error Variable => new("The SQL holds a variable. A value is written as @ and its name (@id) in the SQL, and given in Value.", "SqlVariable", 400);
+
     // SQL with a variable in it would be written by whoever wrote the variable, so it goes to no database.
     private Task<data.@this> Do(ISql action, Func<IDatabase, Task<data.@this>> work)
     {
-        if (action.Sql.HasVariable)
-            return Task.FromResult<data.@this>(context.Error(new Error(
-                "The SQL holds a variable. A value is written as @ and its name (@id) in the SQL, and given in Value.", "SqlVariable", 400)));
+        if (action.Sql.HasVariable) return Task.FromResult<data.@this>(context.Error(Variable));
         var (database, error) = context.App.Code.Get<IDatabase>(Kind);
         return database == null ? Task.FromResult<data.@this>(context.Error(error!)) : work(database);
     }

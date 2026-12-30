@@ -48,13 +48,25 @@ public sealed class @this
     private bool IsShared => _app.origin is actor.@this { App: var maker } && maker.test?.Enabled.Value != true
         && maker.filesystem.root.Equals(_app.filesystem.root);
 
-    // The goal, read from its .pr; empty when the app has none. Its folder and its file are looked for among those there
-    // are, since they are Setup's in any case (goal.IsSetup), also where the disk tells `Setup` from `setup`.
+    // The goal, read from its .pr; empty when the app has none.
     private async Task<data.@this> Find()
     {
         var context = _app.actor.list.System.Context;
-        var path = At("/setup/Setup.goal");
-        var root = At("/");
+        var found = await In(Path.Resolve("/", context));
+        if (!found.Success || await found.Value() is not File file) return found;
+        return await (await file.Pr.Exists(context)).ToBooleanAsync() ? await _goals.Read(file.Pr, context)
+            : context.Error(new Error($"Goal {file} isn't built; run plang build", "GoalNotBuilt", 404));
+    }
+
+    /// <summary>
+    /// The file of the Setup that <paramref name="root"/>, a folder with an app in it, has: <c>Setup.goal</c> there, or in its
+    /// folder <c>setup</c>; empty when it has none, and an error when it has both. The folder and the file are looked for among
+    /// those there are, since they are Setup's in any case, also where the disk tells <c>Setup</c> from <c>setup</c>.
+    /// </summary>
+    internal async Task<data.@this> In(Path root)
+    {
+        var context = _app.actor.list.System.Context;
+        var path = Path.Resolve("/setup/Setup.goal", context);
         var folders = await root.List("*", recursive: false, context, Entry.folder);
         if (!folders.Success || folders.Exits) return folders;
         List<Path> folder = [root, .. (await folders.Value())!.Items().Where(each => each.Name.Equals(path.Parent.Name))];
@@ -67,22 +79,17 @@ public sealed class @this
             file.AddRange((await files.Value())!.Items().Where(goal => goal.Name.Equals(path.Name)).Cast<File>());
         }
         // an app may come without its .goal files, and then its .pr says it has one
-        var hasNoSource = file.Count == 0;
-        if (hasNoSource)
+        if (file.Count == 0)
             foreach (var each in folder)
-                if (each.Combine("Setup.goal") is File goal && await IsThere(goal.Pr)) file.Add(goal);
+                // the app reads in its own folder with no permission, and all of it is there
+                if (each.Combine("Setup.goal") is File goal && await (await goal.Pr.Exists(context)).ToBooleanAsync()) file.Add(goal);
 
-        if (file.Count == 0) return context.Ok();
-        if (file.Count > 1)
-            return context.Error(new Error($"The app has two setups, {file[0]} and {file[1]}, and it runs one: put the steps in one of them.", "SetupTwice", 400));
-        if (!hasNoSource && !await IsThere(file[0].Pr))
-            return context.Error(new Error($"Goal {file[0]} isn't built; run plang build", "GoalNotBuilt", 404));
-        return await _goals.Read(file[0].Pr, context);
-
-        Path At(string path) => Path.Resolve(path, context);
-
-        // the app reads in its own folder with no permission, and all of it is there
-        async Task<bool> IsThere(Path file) => await (await file.Exists(context)).ToBooleanAsync();
+        return file.Count switch
+        {
+            0 => context.Ok(),
+            1 => context.Ok(file[0]),
+            _ => context.Error(new Error($"The app has two setups, {file[0]} and {file[1]}, and it runs one: put the steps in one of them.", "SetupTwice", 400)),
+        };
     }
 
     /// <summary>Whether the store has the mark of the step <paramref name="key"/> names.</summary>

@@ -8,6 +8,9 @@ public sealed record upsert : select
 {
     public override string Name => "upsert";
 
+    internal override string Written => " It is written: insert into users (id, email, name) values (@id, @email, @name) "
+        + "on conflict do update set email=excluded.email, name=excluded.name returning id.";
+
     protected override bool Names(act.@this act, act.@this? first) => act.Code switch
     {
         raw.SQLITE_INSERT => act.IsRow,

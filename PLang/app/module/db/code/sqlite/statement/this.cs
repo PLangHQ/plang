@@ -61,6 +61,12 @@ internal sealed class @this
     /// what is read, or end it.</summary>
     internal bool IsReading { get; }
 
+    /// <summary>Whether it changes the row that is there already when it can't add its own.</summary>
+    internal bool IsChanging { get; init; }
+
+    /// <summary>The names of its values, without the <c>@</c>, in SQLite's order.</summary>
+    internal IReadOnlyList<string> Name => _name;
+
     /// <summary>Whether it is kept when its run is done.</summary>
     internal bool IsKept { get; set; }
 

@@ -13,6 +13,9 @@ public abstract record @this
     /// <summary>The action whose list this is, as its refusal says it.</summary>
     public abstract string Name { get; }
 
+    /// <summary>How its SQL is written, a sentence its refusals end with; empty where the refusal says enough.</summary>
+    internal virtual string Written => "";
+
     /// <summary>Whether it is what plang itself does with a database, and no action's.</summary>
     internal virtual bool IsPlang => false;
 

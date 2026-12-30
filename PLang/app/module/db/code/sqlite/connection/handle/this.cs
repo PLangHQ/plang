@@ -42,6 +42,9 @@ internal sealed class @this
     private allow.@this _allow;
     private allow.act.@this? _refused, _first, _named;
     private int _listed;
+    // Whether it changes rows of the table it adds rows to; and everything it does, while somebody asks for that.
+    private bool _isChanging;
+    private List<allow.act.@this>? _act;
     // What stops the statement that runs: its run, or the time (Environment.TickCount64) it may take.
     private CancellationToken _stop;
     private long _until = long.MaxValue;
@@ -92,6 +95,8 @@ internal sealed class @this
         var setting = !Set(raw.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, 0) ? "no extensions"
             : !Set(raw.SQLITE_DBCONFIG_DEFENSIVE, 1) ? "no writes to its own tables"
             : !Set(raw.SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0) ? "no trust in what the file brings"
+            // else a name in double quotes that nothing has is read as a text
+            : !Set(raw.SQLITE_DBCONFIG_DQS_DML, 0) || !Set(raw.SQLITE_DBCONFIG_DQS_DDL, 0) ? "no text in double quotes"
             : !Key(true) ? "foreign keys on"
             : raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, -1) != 0 ? "no other database attached"
             : isJournaled && !Journal() ? "its journal in WAL"
@@ -143,6 +148,8 @@ internal sealed class @this
         if (!act.IsReading) _first ??= act;
         if (act.IsNaming) _named ??= act;
         if (act.IsListed) _listed++;
+        if (act.IsChanging(_first)) _isChanging = true;
+        _act?.Add(act);
         if (_allow.Allows(act, _first)) return raw.SQLITE_OK;
         _refused ??= act;
         return raw.SQLITE_DENY;
@@ -236,12 +243,30 @@ internal sealed class @this
         }
     }
 
+    /// <summary><paramref name="sql"/> prepared under <paramref name="allow"/> to be looked at, and closed again: it can't be
+    /// run. Everything it would do is added to <paramref name="act"/>, as SQLite asks about it. Null with what stopped
+    /// it.</summary>
+    internal statement.@this? Look(connection.@this holder, string sql, allow.@this allow, List<allow.act.@this> act, out fault.@this? fault)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            Finish();
+            _act = act;
+            var statement = Prepared(sql, allow, out fault);
+            _act = null;
+            statement?.Close();
+            return statement;
+        }
+    }
+
     // `sql` prepared under `allow`; null with what stopped it.
     private statement.@this? Prepared(string sql, allow.@this allow, out fault.@this? fault)
     {
         fault = null;
         _refused = _first = _named = null;
         _listed = 0;
+        _isChanging = false;
         _allow = allow;
         int code = raw.sqlite3_prepare_v3(_handle, sql, raw.SQLITE_PREPARE_PERSISTENT, out var handle, out string rest);
         _allow = _nothing;
@@ -256,7 +281,7 @@ internal sealed class @this
                 fault = new(new Error("The SQL holds more than one statement. A step runs one: write each in a step of its own.", "SqlManyStatements", 400));
             else if (!allow.Takes(first))
                 fault = new(new Error($"The SQL changes nothing, and {allow.Name} is for SQL that does. Rows are read with select, and what a table is with query.", "SqlRefused", 403));
-            else return new(handle, sql, allow, first, listed, _type);
+            else return new(handle, sql, allow, first, listed, _type) { IsChanging = _isChanging };
         }
         catch (global::app.error.AppException refused) { fault = new(refused.Error); }
         raw.sqlite3_finalize(handle);
@@ -501,7 +526,7 @@ internal sealed class @this
     private fault.@this Stopped(int code, allow.@this allow)
     {
         var message = raw.sqlite3_errmsg(_handle).utf8_to_string();
-        return _refused is { } act ? new(new Error($"The SQL would {act}, and {allow.Name} may not do that.", "SqlRefused", 403), message)
+        return _refused is { } act ? new(new Error($"The SQL would {act}, and {allow.Name} may not do that.{allow.Written}", "SqlRefused", 403), message)
             : new(code, message);
     }
 }

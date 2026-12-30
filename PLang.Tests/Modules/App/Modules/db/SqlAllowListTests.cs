@@ -435,7 +435,20 @@ public class SqlAllowListTests
     }
 
     // the build asks the same lists before it takes a step
-    [Test] public void SqlThatReachesPastTheDatabase_IsRefusedByTheBuild() => Assert.Fail("Not implemented");
+    [Test]
+    [Arguments("select", "attach database 'other.sqlite' as other")]
+    [Arguments("query", "pragma writable_schema = 1")]
+    [Arguments("select", "select load_extension('x')")]
+    [Arguments("execute", "vacuum into 'copy.sqlite'")]
+    public async Task SqlThatReachesPastTheDatabase_IsRefusedByTheBuild(string action, string sql)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users).Goal("/Start.goal", $"ask it => {Built.Db(action, sql)}").Build();
+
+        await Assert.That(built.Why("/Setup.goal")).IsEqualTo("");
+        await Assert.That(built.Why("/Start.goal")).Contains($"db.{action}");
+        // the app's settings are its own, and the one file there is
+        await Assert.That(built.Files.Where(file => file.EndsWith(".sqlite") && !file.EndsWith("/.data/setting/data.sqlite"))).IsEmpty();
+    }
 
     [Test]
     [Arguments("create temp table t(a)")]
@@ -460,12 +473,19 @@ public class SqlAllowListTests
     // the llm's answer is checked before the step is taken: a variable written in Sql, a drop under db.select, an
     // insert under db.query, a create outside Setup. Each refused, and the next question to the llm says which and why.
     [Test]
-    [Arguments("db.select", "select * from users where name='%name%'")]
-    [Arguments("db.select", "drop table users")]
-    [Arguments("db.query", "insert into users(name) values ('x')")]
-    [Arguments("db.create", "create table t(a)")]
-    public void AnAnswerTheActionCannotHold_IsRefused_AndTheNextQuestionSaysWhy(string action, string sql)
-        => Assert.Fail($"Not implemented: {action} {sql}");
+    [Arguments("db.select", "select * from users where name='%name%'", "variable")]
+    [Arguments("db.select", "drop table users", "select may not do that")]
+    [Arguments("db.query", "insert into users(name) values ('x')", "query may not do that")]
+    [Arguments("db.create", "create table t(a)", "in Setup")]
+    public async Task AnAnswerTheActionCannotHold_IsRefused_AndTheNextQuestionSaysWhy(string action, string sql, string why)
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Users)
+            .Goal("/Start.goal", "set %name% = \"a\" => variable.set(Name=%name%, Value=\"a\")", $"ask for %name% => {Built.Db(action[3..], sql)}").Build();
+
+        // the error is what the writer is asked with the second time
+        await Assert.That(built.Why("/Start.goal")).Contains("ask for %name%");
+        await Assert.That(built.Why("/Start.goal")).Contains(why);
+    }
 
     // the table of which setup steps have run is refused to every statement of a program, by the name the database has
     // worked out: {0} stands for that table's name

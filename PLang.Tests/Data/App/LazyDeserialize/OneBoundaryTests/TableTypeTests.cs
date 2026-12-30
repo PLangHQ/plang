@@ -264,6 +264,17 @@ public class TableTypeTests
         await Assert.That(app.type.list.Member(typeof(global::app.type.item.dict.@this)).Any(member => string.Equals(member.Name, "count", StringComparison.OrdinalIgnoreCase))).IsTrue();
     }
 
+    // and a table none of what a list answers of itself
+    [Test]
+    public async Task WhatAListAnswers_IsNoListedMemberOfATable()
+    {
+        await using var app = NewApp();
+        var list = app.type.list.Member(typeof(global::app.type.item.list.@this)).Select(member => member.Name).ToList();
+
+        await Assert.That(list).Contains("first").And.Contains("last").And.Contains("random").And.Contains("all");
+        await Assert.That(app.type.list.Member(typeof(table)).Select(member => member.Name).Intersect(list)).IsEmpty();
+    }
+
     // the rows are the table, and the columns are `!column`
     [Test]
     [Arguments("rows")]

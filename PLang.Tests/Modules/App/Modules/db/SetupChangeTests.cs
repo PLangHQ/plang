@@ -159,6 +159,18 @@ public class SetupChangeTests
         await Assert.That(await Keyed(program)).IsEqualTo(1);
     }
 
+    // what pointed to it went with it
+    [Test] public async Task ADropOfATableThatPointsToItself_SaysNothing()
+    {
+        var (program, answer) = await Then([Create("create table folder(id integer primary key, parent integer references folder(id))")], Drop("drop table folder"));
+        await using var _ = program;
+
+        await answer.IsSuccess();
+
+        await Assert.That(program.Ask("select count(*) from sqlite_master where name = 'folder'")).IsEqualTo("0");
+        await Assert.That(program.Error).DoesNotContain("points to it");
+    }
+
     // a table made again with a foreign key it lacked: the rows are moved, and who points to it still does
     [Test] public async Task ATable_IsMadeAgain_WithAForeignKey()
     {

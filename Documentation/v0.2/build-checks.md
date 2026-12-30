@@ -20,6 +20,17 @@ After the step is judged, the list checks its variables against the settings sto
 
 An assert of a value written in the step (`isTrue`, `isFalse`, `isNull`, `isNotNull` with no variable in it) is refused by its handler's `Build`, keyed `AssertUnvarying`: it answers the same in every run (`module/assert/Unvarying.cs`).
 
+## SQL — a step fits the tables its Setup makes
+
+A db action judges its SQL against the app's tables (`app/module/db/source/this.Build.cs`). The tables are what the `create`, `alter` and `drop` steps of `Setup` make, run in order on an empty database in memory; an `insert` there is checked and never run, and the app's own file is never opened. The first db step that asks makes it, so a build with no db step makes none.
+
+- **Which Setup:** the nearest one up from the goal's folder (`Setup.goal`, or `setup/Setup.goal`; `build.Setup.Of`), as this build has it or as its `.pr` was saved. Setups are built before the other goals. A step of `Setup` is checked on the steps before it. With none, or one that isn't built, the answer is `SetupNotBuilt`, never that the SQL is wrong.
+- **Refused:** what the run would refuse; a column or table that isn't there, with the ones that are named (`SqlInvalid`); a key in `Value` or `Field` the SQL has no `@name` for (`ValueUnread`, `FieldUnread`), and an `@name` with no value (`SqlValueMissing`); a list read as one value, `in (@ids)` (`SqlListUnread`); an `upsert` that updates nothing (`SqlRefused`) or finds its row by nothing unique (`NothingUnique`).
+- **Warned:** a list or form with no column named (`ColumnNotSaid`), a text the step doesn't say (`TextNotSaid`), a column the step says and the SQL doesn't name (`ColumnNotUsed`), a database that can't say the columns (`ColumnsUnknown`), and a step of `Setup` changed or taken out since it was built (`SetupChanged`).
+- **What it touches** is written in the `.pr` with the action's `Sql`: `"properties": {"table": {"users": {"read": ["name"]}}}`. The words are `read`, `insert`, `update` and `delete`; `["*"]` is every column, `[]` none. The database says it, never the llm.
+- **A saved step is judged when its goal's turn comes** (the first `%goal.IsCached%`), against the tables as they are by then. One that no longer fits, or that touches something else than its `.pr` says (`TouchChanged`), is built again.
+- **The writer is shown the tables** when a db action is listed for a step of the goal (`build.table`, `properties.template`).
+
 ## Cover — the code holds the step's words
 
 `step.Cover` checks the answer **as the LLM wrote it** (before any handler's `Build` rewrites it) against the step's text, both directions, so nothing the words say is dropped and nothing the answer adds is invented. It reads plang's own markers, never human language: a `%variable%`, a quoted literal (`"…"`, or `'…'` when it isn't inside a word), a bare number, a bare path. Each is checked through the **value's own door**, never by matching the formal's syntax.

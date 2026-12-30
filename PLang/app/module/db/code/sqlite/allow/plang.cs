@@ -13,11 +13,12 @@ internal sealed record plang : @this
     protected override bool Names(act.@this act, act.@this? first) => act.Code switch
     {
         raw.SQLITE_TRANSACTION or raw.SQLITE_SELECT => true,
-        raw.SQLITE_PRAGMA => act.First?.ToLowerInvariant() is "synchronous" or "table_info" or "foreign_key_list",
+        raw.SQLITE_PRAGMA => act.First?.ToLowerInvariant() is "synchronous" or "table_info" or "table_xinfo" or "foreign_key_list" or "index_list" or "index_info",
         raw.SQLITE_CREATE_TABLE or raw.SQLITE_CREATE_INDEX => act.IsMain && act.IsMark,
         raw.SQLITE_INSERT => act.IsMain && (act.IsMark || act.IsMaster),
         raw.SQLITE_UPDATE => act.IsMain && act.IsMaster,
-        raw.SQLITE_READ => act.IsMain && (act.IsMark || act.IsMaster || act.First is "pragma_table_info" or "pragma_foreign_key_list"),
+        raw.SQLITE_READ => act.IsMain && (act.IsMark || act.IsMaster || act.First is "pragma_table_info" or "pragma_table_xinfo"
+            or "pragma_foreign_key_list" or "pragma_index_list" or "pragma_index_info"),
         _ => act.IsPlain,
     };
 }

@@ -87,6 +87,14 @@ public class Default : IBuilder
             }
         }
 
+        // a Setup makes the tables the other goals' steps are checked on, so it is built before them; a folder with two stops
+        // the build, as it stops a start
+        var setup = context.App.build?.Setup ?? new();
+        files = [.. files.Where(setup.Is), .. files.Where(file => !setup.Is(file))];
+        foreach (var file in files.Where(setup.Is))
+            if (await context.App.goal.list.Setup.In(setup.Folder(file)) is { Success: false, Error.Key: "SetupTwice" } twice) return twice;
+        var gone = new List<global::app.error.@this>();
+
         var allGoals = new List<Goal>();
         // A source the build cannot read is a verdict it cannot proceed with — every unreadable file
         // is collected (one run shows them all), then the build fails once, each read error whole.
@@ -110,8 +118,14 @@ public class Default : IBuilder
             // The .pr IS the build's cache: merging it sets goal.Cache (→ IsCached skips the goal) and carries
             // each step's prior code (→ step.IsCached skips the step). cache:skip means no cached answer of any
             // kind, so a fresh source rebuilds in full — skip the merge entirely and the goal is built anew.
-            if ((await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.use)
-                await Merge(goal, context);
+            var isCached = (await context.Setting.Get<global::app.module.build.setting.@this>()).Cache.Value == global::app.module.cache.type.cache.use;
+            var saved = isCached || setup.Is(file) ? await Saved(goal, context) : null;
+            if (setup.Is(file))
+            {
+                setup.Add(goal);
+                if (saved != null) gone.AddRange(setup.Gone(goal, saved));
+            }
+            if (isCached) goal.Merge(saved);
             allGoals.Add(goal);
         }
 
@@ -124,6 +138,7 @@ public class Default : IBuilder
             });
 
         _buildTimer.Restart();
+        foreach (var each in gone) await action.Warn(each);
 
         return Found(allGoals);
     }
@@ -257,16 +272,16 @@ public class Default : IBuilder
     // --- Private helpers ---
 
     /// <summary>
-    /// Merges existing .pr data into a goal. A corrupt .pr is a build diagnostic about the goal —
-    /// it rebuilds from its source, and the warning hangs on the goal.
+    /// The goal as its last build saved it; null when there is none to take code from. A corrupt .pr is a build diagnostic
+    /// about the goal — it rebuilds from its source, and the warning hangs on the goal.
     /// </summary>
-    private static async Task Merge(Goal goal, actor.context.@this context)
+    private async Task<Goal?> Saved(Goal goal, actor.context.@this context)
     {
         var pr = goal.Pr;
-        if (pr == null) return;
+        if (pr == null) return null;
 
         var readResult = await pr.Read(context);
-        if (!readResult.Success) return;
+        if (!readResult.Success) return null;
 
         // File provider auto-deserializes .pr files into a single Goal. A .pr left
         // by an older build can reference a type that has since been renamed or
@@ -287,7 +302,7 @@ public class Default : IBuilder
                 Key = "CorruptPrFile",
                 Message = $"Failed to deserialize .pr file at {pr}: {ex.Message}"
             });
-            return;
+            return null;
         }
 
         if (prGoal is null)
@@ -297,12 +312,10 @@ public class Default : IBuilder
                 Key = "CorruptPrFile",
                 Message = $"Failed to parse .pr file at {pr}"
             });
-            return;
+            return null;
         }
 
-        if (!prGoal.Name.Equals(goal.Name, StringComparison.OrdinalIgnoreCase)) return;
-        goal.Merge(prGoal);
-        await goal.Reopen(context);
+        return prGoal.Name.Equals(goal.Name, StringComparison.OrdinalIgnoreCase) ? prGoal : null;
     }
 
 }

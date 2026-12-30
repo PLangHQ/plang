@@ -2696,6 +2696,20 @@
         "status": "pass",
         "notes": "Run 5's numbered points each go red when broken; db C# 542 with 91 stub reds, plan/db 31 pass, 0 fail, 9 stale. Two minor gaps: the drop warning for a self-pointing table, and two write-to answers with no plang test. Session entry written at the end, start time approximate."
       }
+    },
+    {
+      "id": "8fa86a60-1747-4238-a416-45d4f198f572",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T08:50:00.213242Z",
+      "timestamp_end": null,
+      "intent": "Run 6 of stage 1: the build knows the tables",
+      "before": {
+        "assumptions": "Run 5 passed by all; the gate on 74d605da5 is the baseline",
+        "risk": "the judgement of saved steps moves to the goal's turn, for every goal"
+      },
+      "plan": ".bot/db-stage1/coder/v18/plan.md",
+      "actions": [],
+      "after": null
     }
   ]
 }

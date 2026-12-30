@@ -14,6 +14,11 @@ public readonly record struct @this(int Code, string? First, string? Second, str
     /// statement is.</summary>
     public bool IsReading => Code is raw.SQLITE_SELECT or raw.SQLITE_READ or raw.SQLITE_FUNCTION or raw.SQLITE_RECURSIVE;
 
+    /// <summary>Whether it changes a row of the table that <paramref name="first"/>, the first thing its statement did beside
+    /// reading, added one to: what <c>on conflict do update</c> does.</summary>
+    public bool IsChanging(@this? first) => Code == raw.SQLITE_UPDATE && Trigger == null
+        && first is { Code: raw.SQLITE_INSERT, First: var table } && string.Equals(table, First, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether it is done to rows in one of the program's own tables.</summary>
     public bool IsRow => IsMain && !IsReserved;
 

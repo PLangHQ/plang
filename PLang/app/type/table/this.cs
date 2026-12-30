@@ -113,7 +113,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
         if (Column[key] != null) return First(context) is { } row ? await row.Get(key) : context.NotFound(key);
         if (int.TryParse(key, out var index)) return At(index, context) ?? context.NotFound(key);
 
-        var hint = IsColumn(key) || IsCount(key) || Listed(key, context) != null
+        var hint = IsColumn(key) || Listed(key, context) != null
             ? $" What is the table's own is written with !: %{parent.Name}!{key.ToLowerInvariant()}%." : "";
         return context.Error(new global::app.error.@this(
             $"%{parent.Name}% (a table) has no column '{key}'. {Column.Sentence}{hint}", "VariableNotFound", 404));
@@ -135,18 +135,36 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
             ? new(At(index, parent.Context) ?? parent.Context.NotFound(key))
             : Get(parent, key);
 
-    /// <summary>How many rows it has, read as <c>%order!count%</c>. No list of members says it, since each of those is read
-    /// with a dot, and a dot is a column.</summary>
+    // What a list answers of itself is not among a table's members, since each of those is read with a dot, and a dot is a
+    // column: it is here without the mark that lists one.
+
+    /// <summary>How many rows it has, read as <c>%order!count%</c>.</summary>
     public new global::app.type.item.number.@this Count => base.Count;
 
-    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, <c>count</c>, and what a list answers of itself
-    /// (<c>first</c>, <c>last</c>, <c>random</c>, <c>all</c>).</summary>
-    internal override System.Threading.Tasks.ValueTask<Data?> Fact(string key, Data parent)
-        => IsColumn(key)
-            ? new(new Data(key, new column.@this(this, parent.Context.App.type.list[typeof(column.@this)]), parent: parent))
-            : IsCount(key) ? new(new Data(key, Count, parent: parent)) : Member(parent, key);
+    /// <summary>Its first row, read as <c>%order!first%</c>; null when it has none.</summary>
+    public new Data? First(global::app.actor.context.@this context) => base.First(context);
 
-    private static bool IsCount(string key) => string.Equals(key, nameof(Count), System.StringComparison.OrdinalIgnoreCase);
+    /// <summary>Its last row, read as <c>%order!last%</c>; null when it has none.</summary>
+    public new Data? Last(global::app.actor.context.@this context) => base.Last(context);
+
+    /// <summary>One of its rows, picked at random, read as <c>%order!random%</c>; null when it has none.</summary>
+    public new Data? Random(global::app.actor.context.@this context) => base.Random(context);
+
+    /// <summary>The table itself, read as <c>%order!all%</c>.</summary>
+    public new System.Threading.Tasks.ValueTask<global::app.type.item.list.@this> All(global::app.actor.context.@this context,
+        global::app.type.item.dict.@this? setting = null) => base.All(context, setting);
+
+    /// <summary>What is the table's own, read with <c>!</c>: <c>column</c>, and what a list answers of itself (<c>count</c>,
+    /// <c>first</c>, <c>last</c>, <c>random</c>, <c>all</c>).</summary>
+    internal override async System.Threading.Tasks.ValueTask<Data?> Fact(string key, Data parent)
+        => IsColumn(key)
+            ? new Data(key, new column.@this(this, parent.Context.App.type.list[typeof(column.@this)]), parent: parent)
+            : Listed(key, parent.Context) is { } member ? await member.Read(this, parent) : null;
+
+    // The member `key` of what a list lists.
+    private new global::app.type.property.@this? Listed(string key, global::app.actor.context.@this context)
+        => context.App.type.list.Member(typeof(global::app.type.item.list.@this))
+            .FirstOrDefault(member => string.Equals(member.Name, key, System.StringComparison.OrdinalIgnoreCase));
 
     private static bool IsColumn(string key) => string.Equals(key, nameof(column), System.StringComparison.OrdinalIgnoreCase);
 
