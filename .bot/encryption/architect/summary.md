@@ -26,13 +26,13 @@ For Ingi, one at a time, before stage 2b:
 
 4. Answered (decision 48): opening strips no signature. `%message!signature%` is the one next to the data (who wrote it), `%message!encryption!signature%` the top one (who sent it).
 
-4b. Answered (decisions 50 and 54): what a friend encrypted opens by itself whoever sent it, and the signature inside ends only when its signer named an end. Open: its nonce counts once only then too.
+4b. Answered (decisions 50 and 54): what a friend encrypted opens by itself whoever sent it; the signature inside ends, and its nonce counts once, only when its signer named an end.
 
 5. `append` to a `.plang` file leaves the value open after the first one, in an encrypted file too, and nothing reads it back (run, decision 45). Shall the step stop with an error? My suggestion is yes.
 
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
-7. Answered (decision 53): the app signs what it sends; its own signature on the value is replaced, somebody else's is kept under it. Open: what a `sign` step made, with contracts or a time of its own.
+7. Answered (decisions 53 and 55): the app signs what it sends, its own signature is replaced, somebody else's stays under it, and all stand in `%message!signature.list%`. Open: whether each shows `created`, `expires` and `contracts` too (with 6). Later: a `.plang` file read twice in a run.
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
