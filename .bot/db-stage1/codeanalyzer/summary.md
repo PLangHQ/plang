@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v12 (run 4). **Verdict: PASS.** Judged `64c821a62`. Next: tester (and security). Full findings: `v12/report.md`.
+**Version:** v13 (run 4). **Verdict: PASS.** Judged `0e30ef3cb`. Next: tester. Full findings: `v13/report.md`.
 
 ## What this is
 
@@ -8,18 +8,20 @@ Run 4 of stage 1: a program gets a database of its own (`Setup`, `db.create`, `d
 
 ## What was done
 
-Checked v11's two renames and read both files whole. No source changed. No bench and no test run: only two local
-names moved, and the coder's gate on a3566b988 covers the code.
+Tester v13 failed on three behaviours no test guarded. The coder added four tests and no production code. Each was
+seen red by breaking what it guards, then reverted. No source committed.
 
-## After the review (v11 to v12)
+## Code example
 
-```csharp
-value?.Get("id", context) is { } entry     // was: row
-var path = At("/setup/Setup.goal");        // was: name
 ```
+Setup step: insert a, insert b   ->  users has a and b   (with `Ends => action != null` only a)
+```
+
+## After the review (v12 to v13)
+
+v12 passed; nothing of it was to be changed.
 
 ## For the architect
 
-Root app bytes outside the band since run 3, which blocks the merge until a decision explains it; a second list in a
-select; `create`'s lost warning. The database's own bench (decision 126, `plan/brief-bench.md`) isn't written: it wasn't
-part of this task.
+Root app bytes outside the band since run 3 block the merge until a decision explains them. Security's low (rows read
+ahead have no byte limit) is open. The database's own bench (decision 126) wasn't part of this task.
