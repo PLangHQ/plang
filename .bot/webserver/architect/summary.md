@@ -72,7 +72,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 38 | The browser asks each time whether a static file changed, unless its route says `cache 30 days`; one file can have its own, by a route of its own | "Yes, let's do that. Would it be possible to also cache individual files?" | Ingi |
 | 39 | Any goal file reloads by itself while the server runs; a restart is only for when the runtime changes. A new process taking over the port without a gap is in the backlog | "Yeah, we only need to restart the web server if the runtime changes. Any goal file should hot reload. Yes, let's keep the first version like that." | Ingi |
 | 40 | The server writes only problems by itself, to the `error` channel; saving each request is an event the app adds, `after request, call SaveRequest` | "Yes, I think that's the correct way to do it." | Ingi |
-| 41 | The server counts its requests' times itself, in C#, and answers P50, P90, P95 and so on | "we should plan for having like P50, P90, P95 and so on. Because I think that needs to be in the C# code, so it doesn't cost us much" | Ingi; what it answers is asked |
+| 41 | The server counts its requests' times itself, in C#: `count`, `error`, `p50`, `p90`, `p95`, `p99` and `max`, for the server and for each route, static files apart | "we should plan for having like P50, P90, P95 and so on. Because I think that needs to be in the C# code, so it doesn't cost us much"; "Yes, I think those are the right numbers." | Ingi; where they are is asked |
 
 ### Leaning, not settled
 
@@ -137,7 +137,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - A route counts its own requests and the server its total (OBP: the element the question is about), in place of v0.1's static class.
   - The time runs from when the request came in until its answer was sent, the wait for a turn (35) with it.
   - Kept in memory: a goal file's reload keeps them, a restart starts over. An app that wants them longer saves them from a goal on a timer; hours' P95s can't be averaged into a day's.
-  - Asked 2026-12-30.
+  - **Where they are** (Ingi, 2026-12-30: "I just question where you want to put this data. Would we look into app.diagnostics?"). `app.diagnostic` is his idea of 2026-11-03, a draft and not built (`.bot/bench-notes/codeanalyzer/diagnostic.md`, in the backlog): off by default, turned on to measure each goal, step and action. The architect's suggestion: the numbers are on the server and its routes, `%!webserver.time.hour.p95%`, `%!webserver.time.day.p95%`, `%!webserver.route["/search"].time.hour.p95%`, and `app.diagnostic` shows them from there when it's built. Why: each request is an app of its own, so its `%!app…%` is gone with the request, and the server is what outlives them; these are always counted, where diagnostic is turned on; and a member on `app` is the locked core. What the two share is the row that counts and answers a percentile (the draft's "fixed histogram, no raw sample list"): made here as the module's own type, taken by diagnostic later, never made twice. Read by its path, the step `get request metrics` isn't needed. Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
