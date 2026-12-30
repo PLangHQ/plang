@@ -78,12 +78,17 @@ public sealed partial class @this : IDisposable
     /// <summary>When a step last came to it (<see cref="Environment.TickCount64"/>).</summary>
     internal long Used { get; private set; }
 
-    /// <summary>One more step is on it, until <see cref="Leave"/>; false when it is closed.</summary>
+    /// <summary>Whether its file was deleted, or has another in its place, as a step on it found. What is at its name now is
+    /// another database.</summary>
+    internal bool IsMoved => connection.IsMoved;
+
+    /// <summary>One more step is on it, until <see cref="Leave"/>; false when it is closed, or its file isn't at its name any
+    /// more.</summary>
     internal bool Enter()
     {
         lock (_gate)
         {
-            if (_isClosed) return false;
+            if (_isClosed || IsMoved) return false;
             _user++;
             Used = Environment.TickCount64;
             return true;
@@ -107,6 +112,14 @@ public sealed partial class @this : IDisposable
         }
         connection.Dispose();
         return true;
+    }
+
+    /// <summary>Closes it for good, whose file isn't at its name any more, once the steps that are on it are done; one that takes
+    /// too long is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
+    internal async Task End(actor.context.@this context)
+    {
+        await connection.End(context.CancellationToken);
+        lock (_gate) _isClosed = true;
     }
 
     /// <summary>
@@ -351,6 +364,8 @@ public sealed partial class @this : IDisposable
     internal async Task<List<string>> Setup(actor.context.@this context)
     {
         using var connection = await Take(context);
+        // by these it is told what still has to run, so they are never those of a file that is gone
+        if (connection.Lost is { } lost) throw new global::app.error.AppException(lost.Error);
         return await _mark.All(new schema.@this(connection, context));
     }
 

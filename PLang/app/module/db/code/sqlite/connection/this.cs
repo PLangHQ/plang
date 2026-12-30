@@ -128,6 +128,9 @@ public sealed class @this : IDisposable
         return context.Error(fault.Error);
     }
 
+    /// <summary>Why nothing is saved through it: the file it has open isn't the one at its name any more. Null when it is.</summary>
+    internal fault.@this? Lost => _pool.Lost(_handle);
+
     // ---- a transaction
 
     /// <summary>Whether it is in a transaction of <see cref="Write"/>'s, and so has the place to write.</summary>
@@ -155,7 +158,7 @@ public sealed class @this : IDisposable
                 IsWriting = true;
                 var answer = await work();
                 if (!answer.Success || !isSaved) return answer;
-                return _handle.Save(this) is { } unsaved ? await Failed(unsaved, context) : answer;
+                return (Lost ?? _handle.Save(this)) is { } unsaved ? await Failed(unsaved, context) : answer;
             }
             finally
             {

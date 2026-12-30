@@ -364,6 +364,25 @@ public class DataSourceStackTests
         await Assert.That(await Read(1)).IsEqualTo("a");
     }
 
+    // a key that can't say which database the action is on is none: the step stops with the error it has without a cache, and
+    // its own on error is asked
+    [Test]
+    [Arguments("userz/5", "DataSourceNotFound")]
+    [Arguments(User, "VariableNotFound")]
+    public async Task ACachedStep_WhoseDataSourceCantBeTold_HasNoKey(string name, string key)
+    {
+        await using var program = await Program.WithUsers();
+        var read = In(name, Do("db", "select", ("Sql", Products), ("One", true)));
+        var goal = await RealGoalLoad.ViaChannel(program.App, Make.Goal(program.Writer, "Asked", read(program)));
+
+        await Assert.That((await goal.Step.Items().First().Code.Items().First().Fingerprint(program.User)).Error!.Key).IsEqualTo(key);
+
+        await Assert.That((await program.Run(Says("read, cache", read, Cache))).Error!.Key).IsEqualTo(key);
+        await (await program.Run(Says("read, cache, on error set", read, Cache, each => Make.Action(each.Writer, "on", "error",
+            Make.Recovery(each.Writer, Set("asked", "yes")(each).Actions[0]))))).IsSuccess();
+        await Assert.That(await program.Has("asked")).IsEqualTo("yes");
+    }
+
     // ---- a loop
 
     private static Func<Program, Make.StepDef> Each(bool isParallel, params Func<Program, Make.StepDef>[] body)

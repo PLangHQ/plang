@@ -152,9 +152,9 @@ public class SqlConnectionTests
             await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
         var place = await opened.Asked("sub/shop.sqlite");
         using var database = new database(place, false, opened.User, new global::app.module.db.code.sqlite.id.@this());
-        // asked about, and opened once
-        (await database.connection.Take(opened.User)).Dispose();
-        var held = await database.connection.Take(opened.User);
+        // asked about, and opened once; the file itself isn't, since one that has it open says that it isn't there any more
+        if (suffix != "") (await database.connection.Take(opened.User)).Dispose();
+        using var held = suffix != "" ? await database.connection.Take(opened.User) : null;
         var file = opened.At("sub/shop.sqlite" + suffix);
         var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-db-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
         await System.IO.File.WriteAllTextAsync(outside, "outside");
@@ -166,7 +166,6 @@ public class SqlConnectionTests
         await Assert.That(stopped!.Error.Key).IsEqualTo(place.Moved.Key);
 
         await Assert.That(await System.IO.File.ReadAllTextAsync(outside)).IsEqualTo("outside");
-        held.Dispose();
         System.IO.File.Delete(outside);
     }
 

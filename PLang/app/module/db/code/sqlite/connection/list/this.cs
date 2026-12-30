@@ -55,6 +55,68 @@ public sealed class @this : IDisposable
         get { lock (_gate) return _free.Count == _count; }
     }
 
+    /// <summary>Whether somebody found that the database's file was deleted, or has another in its place. Then nobody gets a
+    /// connection any more; who has one ends on it.</summary>
+    internal bool IsMoved => _isMoved;
+    private volatile bool _isMoved;
+
+    // why nobody does
+    private Error Moved => new("The file of the database was deleted, or another put in its place, since it was opened.", "DatabaseMissing", 404);
+
+    /// <summary>Why nothing is saved through <paramref name="handle"/>, whose holder asks: its file isn't the one at its name
+    /// any more, so what is written there is lost. Null when it is. One that is lent was asked about by who lent it.</summary>
+    internal fault.@this? Lost(handle.@this handle)
+    {
+        if (_isLent || handle.IsMoved(Timeout.InfiniteTimeSpan) != true) return null;
+        _isMoved = true;
+        return new(Moved);
+    }
+
+    // How many times the others are asked, a millisecond between, when each of them has something to do.
+    private const int Turns = 20;
+
+    // Goes on when the file that is opened next is the one the other connections have open, as the first of them says that has
+    // the time. Where each runs a long statement none does, and it goes on too.
+    private async ValueTask Same(CancellationToken stop)
+    {
+        for (var turn = 0; turn < Turns; turn++)
+        {
+            handle.@this[] others;
+            lock (_gate) others = [.. _all];
+            if (others.Length == 0) return;
+            foreach (var other in others)
+            {
+                if (other.IsMoved(TimeSpan.Zero) is not { } isMoved) continue;
+                if (!isMoved) return;
+                _isMoved = true;
+                throw new global::app.error.AppException(Moved);
+            }
+            await Task.Delay(1, stop);
+        }
+    }
+
+    /// <summary>The end of the pool of a file that isn't at its name any more: once whoever has a connection is done with it,
+    /// waited for as for any, all are closed, and nothing of theirs is left beside the file that is there now.</summary>
+    internal async ValueTask End(CancellationToken stop)
+    {
+        var began = Environment.TickCount64;
+        for (var turn = 0; !Closed(); turn++)
+            if (!await Waited(null, began, turn, stop))
+                throw new global::app.error.AppException(new Error(
+                    $"The file of the database was deleted, or another put in its place, and a step is still on the old one after {Patience / 1000} seconds.", "DatabaseBusy", 503));
+    }
+
+    // Closes all when nobody has one.
+    private bool Closed()
+    {
+        lock (_gate)
+        {
+            if (!_disposed && _free.Count != _count) return false;
+            Dispose();
+            return true;
+        }
+    }
+
     /// <summary>The end of a pool that lends: it lends no more, once whoever has the connection is done with it, waited for as
     /// for any. False when that took too long: somebody has it still.</summary>
     internal async ValueTask<bool> Back(actor.context.@this context)
@@ -84,6 +146,7 @@ public sealed class @this : IDisposable
             {
                 if (_disposed && _isLent)
                     throw new global::app.error.AppException(new Error("The setup this step ran beside has ended: it came too late to be part of it.", "DatabaseBusy", 503));
+                if (_isMoved) throw new global::app.error.AppException(Moved);
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 if (_free.TryPop(out var free)) return new(this, free);
                 if (_count < Most)
@@ -98,10 +161,15 @@ public sealed class @this : IDisposable
         }
 
         handle.@this handle;
-        try { handle = new(await _medium.Open(context), _medium.IsJournaled, _type, _id); }
+        try
+        {
+            await Same(stop);
+            handle = new(await _medium.Open(context), _medium.IsJournaled, _type, _id);
+        }
         catch
         {
             lock (_gate) _count--;
+            if (await _medium.IsGone(context)) _isMoved = true;
             throw;
         }
         lock (_gate) _all.Add(handle);
@@ -155,6 +223,7 @@ public sealed class @this : IDisposable
         if (isTurning) await Turn(stop);
         try
         {
+            if (isTurning && Lost(handle) is { } lost) return (lost, null);
             var began = Environment.TickCount64;
             for (var turn = 0; ; turn++)
             {
@@ -170,6 +239,7 @@ public sealed class @this : IDisposable
     internal async ValueTask<fault.@this?> Begin(connection.@this holder, handle.@this handle, actor.context.@this context)
     {
         var isFull = await IsFull(context);
+        if (Lost(handle) is { } lost) return lost;
         var began = Environment.TickCount64;
         for (var turn = 0; ; turn++)
         {

@@ -25,6 +25,8 @@ public sealed class Sqlite : IDatabase, IDisposable
     // and with the app
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,
         System.Collections.Concurrent.ConcurrentDictionary<string, database.build>> _schema = new();
+    // the files of programs' own databases that were there: Setup alone makes one, so nothing makes it again until Setup runs
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _made = new();
     private readonly sqlite.id.@this _id = new();
     // where nothing is written: what a select reads where no database is made yet
     private readonly database _empty;
@@ -74,11 +76,13 @@ public sealed class Sqlite : IDatabase, IDisposable
     }
 
     public async Task<data.@this<List>> Setup(source.@this source, actor.context.@this context)
-    {
-        var database = await Enter(source, context);
-        try { return data.@this<List>.From(context.Ok(await database.IsThere(context) ? await database.Setup(context) : new List<string>())); }
-        finally { Leave(database); }
-    }
+        => data.@this<List>.From(await On(source, context, async database =>
+        {
+            if (await database.IsThere(context)) return context.Ok(await database.Setup(context));
+            // none of its steps is done, so they run from the first, which makes it
+            _made.TryRemove(new folder(source).File.Absolute, out _);
+            return context.Ok(new List<string>());
+        }));
 
     public async Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action,
         actor.context.@this context)
@@ -94,11 +98,10 @@ public sealed class Sqlite : IDatabase, IDisposable
 
     // What `work` reads for `action` on the database of `source`. Reading makes none: where there is none, what is read is what
     // its setup goal makes, on a database that is gone after.
-    private async Task<data.@this> Read<T>(T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
+    private Task<data.@this> Read<T>(T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
     {
         var context = action.Context;
-        var database = await Enter(source, context);
-        try
+        return On(source, context, async database =>
         {
             if (!await database.IsThere(context))
             {
@@ -107,18 +110,33 @@ public sealed class Sqlite : IDatabase, IDisposable
             }
             if (!database.IsReady) await Ready(database, source, context);
             return await work(database, action);
-        }
-        finally { Leave(database); }
+        });
     }
 
     // What `work` answers for `action`, which writes to the database of `source`. It makes the database and sets it up, when that
     // is to be done, at the moment it asks for: what it is handed for that is null when there is nothing to do.
-    private async Task<data.@this> Write<T>(T action, source.@this source, Func<database, T, Func<Task>?, Task<data.@this>> work) where T : ISql
+    private Task<data.@this> Write<T>(T action, source.@this source, Func<database, T, Func<Task>?, Task<data.@this>> work) where T : ISql
     {
         var context = action.Context;
-        var database = await Enter(source, context);
-        try { return await work(database, action, await database.IsThere(context) && database.IsReady ? null : Made(database, source, context)); }
-        finally { Leave(database); }
+        return On(source, context, async database
+            => await work(database, action, await database.IsThere(context) && database.IsReady ? null : Made(database, source, context)));
+    }
+
+    // What `work` answers on the database of `source`. Where it didn't work out, and the file of that database turned out not to
+    // be at its name any more, nothing of it was saved, and it is done on the one that is there now.
+    private async Task<data.@this> On(source.@this source, actor.context.@this context, Func<database, Task<data.@this>> work)
+    {
+        while (true)
+        {
+            var database = await Enter(source, context);
+            try
+            {
+                var answer = await work(database);
+                if (answer.Success || !database.IsMoved) return answer;
+            }
+            catch (global::app.error.AppException) when (database.IsMoved) { }
+            finally { Leave(database); }
+        }
     }
 
     // What makes `database`, that of `source`, when it isn't there, and sets it up.
@@ -135,10 +153,14 @@ public sealed class Sqlite : IDatabase, IDisposable
     // Goes on when the database of `source`, which isn't there, is one plang makes, and none is there by nearly its name.
     private async Task Missing(source.@this source, actor.context.@this context)
     {
-        if (source.Path != null) await new folder(source).Look(context);
+        var folder = new folder(source);
+        if (source.Path != null) await folder.Look(context);
         if (!source.IsMade)
-            throw new global::app.error.AppException(new Error($"There is no database at {new folder(source).File}: the data source {source} says no setup goal, "
+            throw new global::app.error.AppException(new Error($"There is no database at {folder.File}: the data source {source} says no setup goal, "
                 + "so it is somebody else's and plang makes none.", "DatabaseMissing", 404));
+        if (_made.ContainsKey(folder.File.Absolute))
+            throw new global::app.error.AppException(new Error($"The program's database, {folder.File}, was deleted while the program ran. "
+                + "Setup makes its tables, and it runs when the program starts: start it again.", "DatabaseMissing", 404));
     }
 
     // What `work` reads for `action` where `source` has no database yet: one in memory, for this step alone, set up as the
@@ -171,6 +193,7 @@ public sealed class Sqlite : IDatabase, IDisposable
             }, context);
             if (!answer.Success) throw new global::app.error.AppException(answer.Error!);
         }
+        if (source.Setup == null && source.IsMade && database.IsKept) _made[new folder(source).File.Absolute] = true;
         database.IsReady = true;
     }
 
@@ -182,9 +205,19 @@ public sealed class Sqlite : IDatabase, IDisposable
             var database = await Database(source, context);
             if (database.Enter()) return database;
             ObjectDisposedException.ThrowIf(_isDisposed, this);
+            // the file at its name is opened when nobody is on the old one any more
+            if (database.IsMoved) await End(database, context);
             // closed since it was found, or its test ended: it is asked for again by the long way, which says why
             _found.Remove(source);
         }
+    }
+
+    // The end of `database`, whose file isn't at its name any more.
+    private async Task End(database database, actor.context.@this context)
+    {
+        await database.End(context);
+        foreach (var each in _database)
+            if (ReferenceEquals(each.Value, database)) _database.TryRemove(each);
     }
 
     private void Leave(database database)

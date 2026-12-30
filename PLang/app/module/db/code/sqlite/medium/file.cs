@@ -38,14 +38,17 @@ internal sealed class @file : @this
     internal override async ValueTask<sqlite3> Open(actor.context.@this context)
         => Open(await All(Asker(context)), raw.SQLITE_OPEN_READWRITE, Asker(context));
 
-    /// <summary>Whether the file is there. Once it was, it isn't asked about again: one that is gone since can't be opened,
-    /// and that says so.</summary>
-    internal override async ValueTask<bool> IsThere(actor.context.@this context)
+    /// <summary>Whether the file is there. Once it was, it isn't asked about again: a write finds out when it is gone, and so
+    /// does a connection that can't be opened.</summary>
+    internal override async ValueTask<bool> IsThere(actor.context.@this context) => _isThere || (_isThere = await Exists(context));
+
+    internal override async ValueTask<bool> IsGone(actor.context.@this context) => _isThere && !await Exists(context);
+
+    private async ValueTask<bool> Exists(actor.context.@this context)
     {
-        if (_isThere) return true;
         var exists = await _place.Exists(Asker(context));
         Allowed(exists);
-        return _isThere = exists.ToBoolean();
+        return exists.ToBoolean();
     }
 
     /// <summary>The file, empty, and its folder; a folder made for it is its owner's alone (0700), which covers what

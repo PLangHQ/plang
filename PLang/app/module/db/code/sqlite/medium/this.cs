@@ -22,6 +22,9 @@ internal abstract class @this
     /// <summary>Whether there is a database.</summary>
     internal abstract ValueTask<bool> IsThere(actor.context.@this context);
 
+    /// <summary>Whether it was there once and isn't now.</summary>
+    internal virtual ValueTask<bool> IsGone(actor.context.@this context) => new(false);
+
     /// <summary>Makes the database when it isn't there. Nothing else does: opening one that isn't there is an error.</summary>
     internal abstract Task Make(actor.context.@this context);
 

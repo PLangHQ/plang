@@ -168,32 +168,34 @@ public sealed class @this
     {
         Source? source = null;
         try { return source = await Named(Written(name), context); }
-        finally
+        finally { Lay(source, action, context); }
+    }
+
+    // Lays `source` on the frame of `action` and on its step's. With none, there is nothing there after: what an earlier try
+    // laid is taken away.
+    private void Lay(Source? source, Action action, actor.context.@this context)
+    {
+        for (var frame = context.call.Current; frame != null && !Holds(frame); frame = frame.Caller)
         {
-            // a name that says none takes away what an earlier try laid
-            for (var frame = context.call.Current; frame != null && !Holds(frame); frame = frame.Caller)
-            {
-                var isStep = frame.Action == null && frame.Step != null;
-                if (isStep || ReferenceEquals(frame.Action, action)) frame.SetItem(source!);
-                if (isStep) break;
-            }
+            var isStep = frame.Action == null && frame.Step != null;
+            if (isStep || ReferenceEquals(frame.Action, action))
+                if (source != null) frame.SetItem(source);
+                // a frame has no other way to be rid of an item; it answers null for it then, as for one it never had
+                else if (frame.GetItem<Source>() != null) frame.SetItem<Source>(null!);
+            if (isStep) return;
         }
     }
 
     /// <summary>The parts of the name of the data source that <paramref name="action"/> is on if it runs now for
     /// <paramref name="context"/>, each with its value: the one it says, by its step or its setting, else the one that holds
-    /// where it stands. None when its name can't be told, which the action refuses when it runs.</summary>
+    /// where it stands. Why its name can't be told is thrown, as when the action runs.</summary>
     internal async ValueTask<IReadOnlyList<string>> Part(Action action, actor.context.@this context)
     {
-        try
-        {
-            if (!IsSql(action)) return (await Of(context)).Part;
-            var name = (action.Seed as ISql)?.Source is { IsInitialized: true } seed ? seed
-                : action[nameof(ISql.Source)]?.Data(context) is { HasValue: true } said ? said.As<Name>()
-                : await context.Setting.Get(action, "source") is { IsInitialized: true } setting ? setting.As<Name>() : null;
-            return (name != null ? await Named(Written(name), context) : await Of(context)).Part;
-        }
-        catch (global::app.error.AppException) { return []; }
+        if (!IsSql(action)) return (await Of(context)).Part;
+        var name = (action.Seed as ISql)?.Source is { IsInitialized: true } seed ? seed
+            : action[nameof(ISql.Source)]?.Data(context) is { HasValue: true } said ? said.As<Name>()
+            : await context.Setting.Get(action, "source") is { IsInitialized: true } setting ? setting.As<Name>() : null;
+        return (name != null ? await Named(Written(name), context) : await Of(context)).Part;
     }
 
     // The data source of the action or the step that the event running in `running` came of; null when that says none. It is the
