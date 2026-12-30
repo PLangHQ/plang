@@ -469,6 +469,44 @@
         "status": "FAIL",
         "notes": "coder next"
       }
+    },
+    {
+      "id": "d5f2b8a4-6e19-4c37-9a80-12c4e7b05f93",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T07:15:00Z",
+      "timestamp_end": "2026-12-30T08:05:00Z",
+      "intent": "Read the fixes to encryption stage 2a",
+      "before": {
+        "assumptions": "the five commits alone",
+        "risk": "2a closes on this and security's pass"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/module/identity"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "signing fixed; a literal copies a Data per variable; no root request growth over three runs"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "one row for the head's root request"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "notes": "coder next, one change in two places"
+      }
     }
   ]
 }

@@ -1,20 +1,19 @@
 # codeanalyzer: encryption
 
-**Version:** v4, stage 2a (06532d683 to 0a74f17fb). **Verdict: FAIL**, coder next.
+**Version:** v5, 2a's fixes. **Verdict: FAIL** on one thing, coder next.
 
 ## What this is
-`encrypt` and `decrypt` for the app itself: a new layer of plang's format beside `signature`, and a file the app encrypted opening where it is read.
+`encrypt` and `decrypt` for the app itself (stage 2a), and the fixes to the v4 review.
 
 ## What was done
-Review only: `v4/report.md`. Stage 1 (v1 to v3) is closed. Open:
-1. Blocking: `sign` on an arrived closed value keeps its mark, so it is written under the app's signature and opens at the next read.
-2. A dict or list literal drops the mark, and a dump shows the content.
-3. A plain read pays 384 B, 264 of it the unguarded `await Opened`.
-4. Identity's two doors differ on a numeric publicKey.
+Review only: `v5/report.md`. Stage 1 is closed, and v4's signing, literal, plain-read and identity findings are mended. Open:
+1. Blocking: a literal copies a Data for each variable (`Settle`), about 420 B each. `Follow` in its place is cheaper than before the fix (tried, sweep green but the standing root one).
+2. Not blocking: `Identity.Read` births three identities for a record; `encryption.Key` hides `item.Key`.
+
+The root request's 14 KB in v4 was one noisy run; three runs each show no difference.
 
 ## Code example
 ```csharp
-// data/this.cs: the mark goes when a signature is removed, not when another takes its place
-if (value == null) Changed();
-else _signature = value;
+// type/item/dict/this.cs and list/this.cs
+if (entry.IsVariable) entry = await entry.Follow(data.Context);   // was: await entry.Settle()
 ```
