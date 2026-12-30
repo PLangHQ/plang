@@ -74,6 +74,8 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | encryption | 5467f8611 (stage 3; codeanalyzer box, Intel Core i7-8665U; root's +35 KB over 22be2a055 is the class count: one empty class added there costs the same) | 19.06 | 0.23 ms, 35 KB | 24.20 ms, 2083 KB | 2.19 ms, 171 KB | 34.97 ms, 3189 KB | - | - | - | - | - | - |
+| 2026-12-30 | encryption | 22be2a055 (before stage 3; codeanalyzer box, Intel Core i7-8665U; load high) | 91.83 | 0.36 ms, 35 KB | 54.08 ms, 2060 KB | 5.48 ms, 173 KB | 70.48 ms, 3158 KB | - | - | - | - | - | - |
 | 2026-12-30 | encryption | def8d9d90 (enc-2a-fixes; codeanalyzer box, Intel Core i7-8665U; root request only, middle of 3 runs 3150, 3150, 3158; c7b68f615 again 3147, 3152, 3153; load high) | 27.00 | - | - | - | 25.31 ms, 3150 KB | - | - | - | - | - | - |
 | 2026-12-30 | encryption | 119c4603b (enc-2a-head-bytes; codeanalyzer box, Intel Core i7-8665U; bytes only, load high) | 28.40 | 0.15 ms, 35 KB | 17.44 ms, 2058 KB | 1.86 ms, 172 KB | 31.59 ms, 3161 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | encryption | c7b68f615 (enc-2a-parent-bytes; codeanalyzer box, Intel Core i7-8665U; bytes only) | 8.81 | 0.13 ms, 35 KB | 16.91 ms, 2067 KB | 1.85 ms, 171 KB | 26.95 ms, 3147 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
