@@ -1825,6 +1825,42 @@
         "status": "done",
         "notes": "no .pr changed"
       }
+    },
+    {
+      "id": "5a5c782c-761f-4f20-a4f5-f45f012985dc",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T04:45:00Z",
+      "timestamp_end": "2026-12-30T04:56:04Z",
+      "intent": "db-stage1 run 4: check the fixes for codeanalyzer v10",
+      "before": {
+        "assumptions": "v10's findings were fixed on e3a846805; the builder changed no .pr"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v11/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/goal/setup/this.cs",
+            "PLang/app/module/db/code/sqlite/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "both wrong results fixed (insert probed with a temporary test, removed); two names left"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db birth request on planghost: nothing moved since v10"
+        }
+      ],
+      "after": {
+        "status": "fail, next coder",
+        "notes": "two one-line renames; timestamp_start is approximate"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v10 (run 4). **Verdict: FAIL.** Judged `7136c74bf`. Next: coder. Full findings: `v10/report.md`.
+**Version:** v11 (run 4). **Verdict: FAIL.** Judged `18bffa671`. Next: coder. Full findings: `v11/report.md`.
 
 ## What this is
 
@@ -8,21 +8,25 @@ Run 4 of stage 1: a program gets a database of its own (`Setup`, `db.create`, `d
 
 ## What was done
 
-Read Setup, the SQLite provider and `call/this.cs`; ran the bench's `db birth request` (rows in `record.md`); probed with
-a throwaway C# test (removed). No source changed.
+Checked the coder's fixes for v10, probed how an insert answers, ran the bench's `db birth request` (rows in
+`record.md`). No source changed.
+
+## After the review (v10 to v11)
+
+Fixed: `Setup/Setup.goal` runs; an insert that adds no row answers empty; the names v10 listed.
 
 ## For the coder
 
-1. `Setup/Setup.goal`: `goal.IsSetup` ignores case, `setup.Find` doesn't, so it never runs.
-2. `insert or ignore` that adds nothing answers an id (`module/db/code/sqlite/this.cs:92`).
-3. Names: `isBuilt`, `asker`/`there`/`given`/`said`/`held`, `Begin`/`End` overloads in `handle`, `ToString()` for a value's text.
+Two renames, no behaviour:
 
-```plang
-Setup
-- create table users, columns: name(text)     / in Setup/Setup.goal: nothing happens, nothing is said
+```csharp
+// module/db/code/sqlite/this.cs:82 — holds the id's Data, not a row
+value?.Get("id", context) is { } row
+// goal/setup/this.cs:56 — a path, not a name
+var name = At("/setup/Setup.goal");
 ```
 
-## Left
+## For the architect
 
-For the architect: root request +54 KB and birth +48 KB since run 3, outside the band, no decision; a second list in a
-select isn't checked. The select's cost by parts is in the report (Debug build, proportions only).
+Root app bytes outside the band since run 3; a second list in a select; `create`'s lost warning. The database's own
+bench (decision 126, `plan/brief-bench.md`) isn't written: it wasn't part of this task.
