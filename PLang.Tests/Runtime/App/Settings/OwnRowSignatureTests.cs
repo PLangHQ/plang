@@ -113,6 +113,22 @@ public class OwnRowSignatureTests
         await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
     }
 
+    // C#'s door to a setting (Get<T>) throws a refused row's why, as a plang read answers it
+    [Test] public async Task AnOwnRowRefused_IsThrownByTheTypedRead_WithItsWhy()
+    {
+        await Made();
+        Unsigned();
+        await using var next = global::PLang.Tests.Root.App(root);
+        var context = next.actor.list.System.Context;
+
+        for (var ask = 0; ask < 2; ask++)
+        {
+            var thrown = await Assert.That(async () => await context.Setting.Get<global::app.module.identity.setting.@this>())
+                .Throws<global::app.error.AppException>();
+            await Assert.That(thrown!.Error.Key).IsEqualTo("SettingUnsigned");
+        }
+    }
+
     private const string Llm = "app.module.llm.setting";
 
     // a row put below plang at another setting's key: the row at `from` copied over (or into) the one at `to`

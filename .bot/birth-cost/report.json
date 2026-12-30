@@ -1,0 +1,17 @@
+{
+  "branch": "birth-cost",
+  "sessions": [
+    {
+      "id": "724f327f-a604-4a01-8f7b-447d545f871a",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T01:19:37Z",
+      "timestamp_end": "2026-12-30T01:59:37Z",
+      "intent": "Write the C# tests of the birth-cost plan, red before the change",
+      "before": { "assumptions": "The plan's eleven rows; numbers to be measured again", "risk": "Byte bounds are of a Debug build" },
+      "actions": [
+        { "paths": ["PLang.Tests/Runtime/App/Context/BirthTests.cs", "PLang.Tests/Runtime/App/Settings/OwnRowSignatureTests.cs", "PLang.Tests/Runtime/App/Goals/LoaderAsksTests.cs"], "type": "modify", "category": "test", "confidence": "high" }
+      ],
+      "after": { "status": "done", "health": "9 red for their own reasons, 39 green in the three classes", "notes": ".bot/birth-cost/test-designer/summary.md" }
+    }
+  ]
+}
