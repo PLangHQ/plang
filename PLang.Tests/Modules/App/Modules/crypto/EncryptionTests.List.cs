@@ -495,15 +495,15 @@ public partial class EncryptionTests
     }
 
     [Test]
-    public async Task OneMoreThanTheLimit_IsRefusedAtTheSend()
+    public async Task OneMoreThanTheLimit_IsRefusedAtTheSignStep()
     {
         await Deep(1);
-        await SignedBy(Limit + 1);
+        await SignedBy(Limit);
 
-        var (error, written) = await Sending("order");
+        var signed = await Run("signing.sign(Data=%order%)");
 
-        await Assert.That(error?.Key).IsEqualTo("SignatureTooDeep").Because(error?.Message ?? "it was sent");
-        await Assert.That(written).IsEqualTo(0);
+        await Assert.That(signed.Error?.Key).IsEqualTo("SignatureTooDeep").Because(signed.Error?.Message ?? "it was signed");
+        await Assert.That(await Count("order")).IsEqualTo(Limit.ToString());
     }
 
     // the layer on top, put around the whole once more: refused before anything is hashed

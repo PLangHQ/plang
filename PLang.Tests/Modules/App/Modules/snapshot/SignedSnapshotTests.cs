@@ -417,8 +417,9 @@ public class SignedSnapshotTests
         await (await (await context.Action("variable.set(Name=%snap.app.actor.list.user.context.variable.row.note%, Value=\"EDITED\")")).Start(context)).IsSuccess();
         var edited = System.Text.Encoding.UTF8.GetString(await Plang(await context.Variable.Get("snap"), context));
 
-        var was = WithoutSignature(System.Text.Json.Nodes.JsonNode.Parse(original))!.ToJsonString();
-        var now = WithoutSignature(System.Text.Json.Nodes.JsonNode.Parse(edited))!.ToJsonString();
+        // the signature layers over them aside: the saved one has a step's under the send's, the edited one the send's
+        var was = WithoutSignature(global::PLang.Tests.Shared.WireLayers.Record(System.Text.Json.Nodes.JsonNode.Parse(original)!))!.ToJsonString();
+        var now = WithoutSignature(global::PLang.Tests.Shared.WireLayers.Record(System.Text.Json.Nodes.JsonNode.Parse(edited)!))!.ToJsonString();
         await Assert.That(was).DoesNotContain("\"app\":\"");    // the app written whole where it lives, never its key
         await Assert.That(now).Contains("\"note\":\"EDITED\"");
         await Assert.That(now.Replace("\"EDITED\"", "\"original\"")).IsEqualTo(was);

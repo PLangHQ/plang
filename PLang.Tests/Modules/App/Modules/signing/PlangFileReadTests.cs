@@ -46,7 +46,7 @@ public class PlangFileReadTests
     private async Task<byte[]> Tampered()
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(await Signed())!;
-        node["value"]!["value"]!["total"] = 500;
+        global::PLang.Tests.Shared.WireLayers.Record(node)["value"]!["total"] = 500;
         return System.Text.Encoding.UTF8.GetBytes(node.ToJsonString());
     }
 

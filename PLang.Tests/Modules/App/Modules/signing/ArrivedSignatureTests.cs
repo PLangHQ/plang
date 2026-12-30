@@ -233,7 +233,7 @@ public class ArrivedSignatureTests
     private async Task<byte[]> Tampered()
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(await Sent())!;
-        node["value"]!["value"]!["total"] = 500;
+        global::PLang.Tests.Shared.WireLayers.Record(node)["value"]!["total"] = 500;
         return System.Text.Encoding.UTF8.GetBytes(node.ToJsonString());
     }
 
@@ -606,7 +606,7 @@ public class ArrivedSignatureTests
         using var stream = new System.IO.MemoryStream();
         await (await Plang.Encode(stream, outer, Ctx, global::app.View.Out)).IsSuccess();
         var node = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
-        node["value"]!["value"]!["inner"] = planted;
+        global::PLang.Tests.Shared.WireLayers.Record(node)["value"]!["inner"] = planted;
 
         var arrived = await Opened(System.Text.Encoding.UTF8.GetBytes(node.ToJsonString()));
 

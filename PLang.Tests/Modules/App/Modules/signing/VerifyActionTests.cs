@@ -61,7 +61,8 @@ public class VerifyActionTests
         return await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
     }
 
-    // A signature's contracts cross as bare strings, in their slot of the layer: ["C0"], never Data records.
+    // A signature's contracts cross as bare strings, in their slot of the layer: ["C0"], never Data records. The
+    // step's signature lies under the send's, which has none of its own.
     [Test]
     public async Task ASignaturesContracts_CrossAsBareStrings()
     {
@@ -70,7 +71,8 @@ public class VerifyActionTests
         using var stream = new System.IO.MemoryStream();
         await (await _app.type.list.Mime("application/plang").Encode(stream, signed, Ctx, global::app.View.Out)).IsSuccess();
         var wire = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
-        await Assert.That(wire["contracts"]!.ToJsonString()).IsEqualTo("[\"C0\"]");
+        await Assert.That(wire["contract"]).IsNull();
+        await Assert.That(wire["value"]!["contract"]!.ToJsonString()).IsEqualTo("[\"C0\"]");
     }
 
     // sign answers the Data it signed, holding its layer (immutable). To

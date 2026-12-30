@@ -396,9 +396,10 @@ public partial class EncryptionTests
 
     // ---- the signature inside (rules 21 and 28) ----
 
-    // the value was signed by an identity this app no longer holds, so it holds, and is by somebody else
+    // the value was signed by an identity this app no longer holds, so it holds, and is by somebody else. Inside what
+    // the app's own key closed only the app's own may stand: trusting that key lets nothing through
     [Test]
-    public async Task AnInnerSignatureByAnother_IsDecryptFailed_UnlessItsKeyIsTrusted()
+    public async Task AnInnerSignatureByAnother_IsDecryptFailed_TrustedOrNot()
     {
         await Done("key.create(Name=\"home\")");
         var gone = ((Identity)(await (await Done("identity.create(Name=\"gone\", Default=true)")).Value())!).PublicKey;
@@ -406,6 +407,10 @@ public partial class EncryptionTests
         await Encrypt("order", options: "key: \"home\"");
         await Save("secret", "order.plang");
         var layer = Layer("order.plang");
+        // it opens while that identity is the app's, so nothing else is wrong with it
+        await (await Bare(layer.ToJsonString())).IsSuccess();
+        await Decrypt("got");
+        await Holds("back");
         var system = _app.actor.list.System.Context;
         var identities = await system.Setting.Get<global::app.module.identity.setting.@this>();
         identities.Identity = new global::app.type.item.list.@this<Identity>(
@@ -415,10 +420,8 @@ public partial class EncryptionTests
 
         await Fails("crypto.decrypt(Value=%got%)");
 
-        // the same layer opens once that key is let through, so nothing else was wrong with it
         await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{gone}\"])");
-        await Decrypt("got");
-        await Holds("back");
+        await Fails("crypto.decrypt(Value=%got%)");
     }
 
     [Test]

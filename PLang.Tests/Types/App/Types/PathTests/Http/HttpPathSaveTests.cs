@@ -35,7 +35,7 @@ public class HttpPathSaveTests
         var url = server.NewResourceUrl();
         await context.App.Give(context.Url(url));
         var node = System.Text.Json.Nodes.JsonNode.Parse(await Wire(context))!;
-        node["value"]!["value"] = System.Convert.ToBase64String(new byte[] { 9, 9, 9, 9 });
+        global::PLang.Tests.Shared.WireLayers.Record(node)["value"] = System.Convert.ToBase64String(new byte[] { 9, 9, 9, 9 });
         var arrived = await context.App.type.list.Mime("application/plang").Decode(
             System.Text.Encoding.UTF8.GetBytes(node.ToJsonString()), context, global::app.View.Out);
 

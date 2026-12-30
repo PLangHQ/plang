@@ -165,6 +165,16 @@ A secret inside another's message written to a plang channel stays as it was and
 87 red of 392 over `EncryptionTests` and `SettingNameTests`, and 5 in the three outside classes: the shape is not on
 this branch.
 
+### Then: the coder's nine, red by the rule
+Turned from the coder's description, their tree not yet pushed. Tests that change what was signed go down through the
+signature layers (`Shared/WireLayers.Record`). A contract and a step's nonce are on the layer under the send's. The
+257th signature is refused at the `sign` step. Inside what the app's own key closed, only the app's own signature
+stands: the trust list no longer lets one through (security v23). The keys' row another app signed answers
+`SettingForeign` (`OwnRowSignatureTests`, green).
+
+The coder remade `kept/`'s `xchacha20-poly1305` and `aes-256-gcm`: read that commit when it is pushed, with their four
+new tests.
+
 ## Next
 The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go
 to plang-builder, with the late goal's rebuild and `AReadOrderSaysWhoSignedIt`; run all and report.
