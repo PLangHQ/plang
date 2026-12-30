@@ -1,7 +1,22 @@
-# db-stage1, coder: v24 (run 7, data sources in a running program, the end)
+# db-stage1, coder: v25 (run 7, data sources in a running program, the end)
 
-Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457 and fac439302. The gate: `v24/gate-tests.md`. The briefs:
-`../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457, fac439302,
+80ac2410e, 0abe8bfae (a test) and fafb06e11. The gate: `v25/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+
+## What codeanalyzer v24 found, and what was done
+
+| Finding | Done |
+|---|---|
+| 1. A file replaced while a statement runs: a write lost, old rows read | Fixed, as it proposed. A file database keeps one connection that runs no statement (`_witness`, in `medium/file.cs`) and is only asked whether the file has moved. Each new connection asks it before it reads anything. Red before |
+| 2. `data` deleted after it was closed gave `DataSourceUnfit` and an empty file | Fixed: the provider keeps the names of the program's own that were there, when it closes one (`_closed`). Red before |
+| 3. Guards no test needs | Each has one now, and I took each out to see it go red. `IsGone` is gone, and so is `_made.TryRemove`: no test needed it |
+| 4. 0.2 KB more a step | Gone: insert 40.6 KB, select 15.5 KB, as in run 6. The lambdas are static |
+| 5. Names, braces | `Closed()` is `Close()`, `_made` is `_closed`, `Lay` has no loose `else` |
+
+- **What the extra connection costs:** 15 KB and one more file for each open database: 192 KB in SQLite (177 before) and 4 files (3), so
+  the 64 that may be open hold 13 MB and 256 files. The first write (5 ms) and a reopen (2.8 ms, 2.6 before) are about as they were.
+- **What stays:** who comes while a long statement still runs on the old file waits for it, five seconds at most, and then gets
+  `DatabaseBusy`. Nothing is lost, and with the file where it was nobody waits.
 
 ## The end of run 7: what was built
 
@@ -31,9 +46,8 @@ Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457 and fac4393
 
 What it doesn't see:
 - **A file that is written over where it lies** (`cp backup.sqlite data.sqlite`): to the disk it is the same file, so SQLite can't say it
-  has moved. By reading, not run. `mv`, or a restore while the program is stopped, is the way.
-- The file is replaced while every open connection runs one long statement, and a connection is opened just then: it is on the new file
-  beside the old journal. By reading, not run.
+  has moved. Run by codeanalyzer: the next insert says ok, and after a restart the old rows and the new one are there, without the backup's.
+  `mv`, or a restore while the program is stopped, is the way. It is the architect's whether the docs say so.
 - The microseconds between the question and the save.
 - Windows: nothing was run there. By reading, a file SQLite has open can't be deleted or replaced on it.
 
@@ -174,7 +188,7 @@ A request app made from another has none of it.
 | select by id | 33 us, 12 KB | 30 us, 10 KB | 28 us, 10 KB |
 
 - The first write for a new user takes 5.1 ms, the first read for one nobody has written for 1.7 ms, and a step on a database that
-  was closed 2.6 ms. An open one holds 16 KB in .NET, 177 KB in SQLite and 3 files, so the 64 that may be open hold 12 MB.
+  was closed 2.8 ms. An open one holds 16 KB in .NET, 192 KB in SQLite and 4 files, so the 64 that may be open hold 13 MB.
 - A request app: 886 us, 245.8 KB, as before.
 
 ## How it is made
@@ -195,7 +209,8 @@ public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, s
 - **`call`:** no new member. `property` lies among the frame's items, so `GetItem` asks for it without making one.
 
 New names, all private or internal. From the reviews, in `source/list`: `Event`, `Says`, `IsFixed`, `Written`, `Named`, `Lay`. From the end:
-`IsMoved` (connection, pool, database), `Lost`, `Same`, `End` (pool), `IsGone` (medium), `On` (provider).
+`IsMoved`, `Moved` (medium), `Witness` (file), `Lost`, `End`, `Release` (pool), `Checkpoint` (connection), `IsAgain`, `IsProgram` (database),
+`On`, `First`, `Remove`, `Missing` (provider).
 
 ## Settled here, smaller than a question
 
@@ -225,6 +240,7 @@ New names, all private or internal. From the reviews, in `source/list`: `Event`,
 ## What's left
 
 - A cached `call` whose goal reads a variable it isn't passed: to Ingi, for a branch of its own (170).
-- Codeanalyzer's bench on what the question costs an insert, and a cached step's key; I timed only the question itself.
+- What the question costs an insert is 3 to 9 us by codeanalyzer's bench, against the code before it. I didn't run the two by turns.
+- `cp` over an open database, for the docs (above).
 - `run.sh` writes the rows for the part `source` now; codeanalyzer ran it whole.
 - Run 8: the build's part. The 18 stubs in `BuildCheckTests` are its, and the 2 in `SelectReadingTests` are stage 3's.

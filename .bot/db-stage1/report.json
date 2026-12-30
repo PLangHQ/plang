@@ -3637,6 +3637,59 @@
         "health": "two holes in decision 169",
         "notes": "see v24/report.md"
       }
+    },
+    {
+      "id": "112d6d5f-dd8a-40e7-93ba-0f54539fe60b",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T14:36:53Z",
+      "timestamp_end": "2026-12-30T14:52:56Z",
+      "intent": "Fix what codeanalyzer v24 found: a database file replaced while a statement runs",
+      "before": {
+        "assumptions": "the report's two holes are real; both seen red first",
+        "risk": "a connection more for each open database"
+      },
+      "plan": ".bot/db-stage1/coder/v25/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/medium/file.cs",
+            "PLang/app/module/db/code/sqlite/medium/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the file keeps one connection that runs nothing and is only asked whether it has moved"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/source/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "that a program's own file was there is kept when it is closed; static lambdas; names"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DatabaseMovedTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "each guard has a test, seen red without it"
+        }
+      ],
+      "after": {
+        "status": "done; codeanalyzer next",
+        "health": "see v25/gate-tests.md",
+        "notes": "The start is the end of the entry before it."
+      }
     }
   ]
 }
