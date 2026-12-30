@@ -15,14 +15,55 @@ public class BuildSourceTests
 
     // ---- the order
 
-    // the goals a data source names are built right after Setup, wherever they stand
+    // the goals a data source names are built right after Setup, wherever they stand, and no other is taken for one: these are
+    // named as a table, a column or a word of Setup's is
     [Test]
-    public async Task ASetupGoal_IsBuiltAfterSetup_AndBeforeTheRest()
+    [Arguments("Apple")]
+    [Arguments("Users")]
+    [Arguments("Orders")]
+    [Arguments("Create")]
+    [Arguments("Data")]
+    public async Task ASetupGoal_IsBuiltAfterSetup_AndBeforeTheRest(string name)
     {
-        await using var built = await Built.Shop().Goal("/Apple.goal", Price).Build();
+        await using var built = await Built.Shop().Goal($"/{name}.goal", Price).Build();
 
-        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo("/Setup.goal /ShopTables.goal /Apple.goal");
+        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo($"/Setup.goal /ShopTables.goal /{name}.goal");
+        await Assert.That(built.Why($"/{name}.goal")).IsEqualTo("");
+        await Assert.That(built.Count).IsEqualTo(3);
+    }
+
+    // in the order the data sources stand in, one of them in a folder
+    [Test]
+    public async Task SetupGoals_AreBuiltAsTheirDataSourcesStand()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "zoo/ShopTables"), Built.Source("archive", "ArchiveTables"))
+            .Goal("/zoo/ShopTables.goal", Sale).Goal("/ArchiveTables.goal", Built.Users).Goal("/Apple.goal", Price).Build();
+
+        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo("/Setup.goal /zoo/ShopTables.goal /ArchiveTables.goal /Apple.goal");
+        await Assert.That(built.Error.Count).IsEqualTo(0);
+    }
+
+    // Setup isn't built this time, and what its last build saved names the setup goal
+    [Test]
+    public async Task WithSomeFilesBuilt_TheSavedSetupSaysTheOrder()
+    {
+        await using var built = await Built.Shop().Build();
+        await built.Goal("/ShopTables.goal", Sale, Built.Create("item", "create table item(id integer primary key, size number)"))
+            .Goal("/Apple.goal", "select size from item => " + Built.Db("select", "select size from item")).Build("Apple.goal", "ShopTables.goal");
+
+        await Assert.That(string.Join(" ", built.Asked)).IsEqualTo("/ShopTables.goal /Apple.goal");
         await Assert.That(built.Why("/Apple.goal")).IsEqualTo("");
+    }
+
+    // said as that, and never as two with one database
+    [Test]
+    public async Task ADataSourceMadeTwice_StopsTheBuild_AndIsSaidAsThat()
+    {
+        await using var built = await new Built().Goal("/Setup.goal", Built.Source("shop", "ShopTables"), Built.Source("shop", "ShopTables", "/db/shop.sqlite"))
+            .Goal("/ShopTables.goal", Sale).Build();
+
+        await Assert.That(built.Why("/Setup.goal")).Contains("The data source shop is made twice");
+        await Assert.That(built.Why("/Setup.goal")).DoesNotContain("shop and shop");
     }
 
     // with some files built, the other goals are as the last build saved them

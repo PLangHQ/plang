@@ -35,13 +35,14 @@ public class Default : IBuilder
         if (await listResult.Value() is global::app.type.item.list.@this listed)
             foreach (var row in listed.Items(context))
                 if (await row.Value() is path file) files.Add(file);
+        var setup = context.App.build?.Setup ?? new();
         if (files.Count == 0)
-            return Found([]);
+            return await Found([]);
 
-        // the goals, with the folders the listing didn't go into
-        data.@this Found(List<Goal> goals)
+        // the goals as they are built, with the folders the listing didn't go into
+        async Task<data.@this> Found(List<Goal> goals)
         {
-            var found = context.Ok(new global::app.type.item.list.@this<Goal>(goals, context.App.type.list[typeof(global::app.type.item.list.@this<Goal>)]));
+            var found = context.Ok(await setup.Order(goals, context.App));
             found.Properties["skipped"] = listResult.Properties["skipped"];
             return found;
         }
@@ -88,7 +89,6 @@ public class Default : IBuilder
         }
 
         // a folder with two Setups stops the build, as it stops a start
-        var setup = context.App.build?.Setup ?? new();
         foreach (var file in files.Where(setup.Is))
             if (await context.App.goal.list.Setup.In(setup.Folder(file)) is { Success: false, Error.Key: "SetupTwice" } twice) return twice;
         var gone = new List<global::app.error.@this>();
@@ -123,7 +123,6 @@ public class Default : IBuilder
             if (isCached) goal.Merge(saved);
             allGoals.Add(goal);
         }
-        allGoals = setup.Order(allGoals);
 
         if (unreadable.Count > 0)
             return context.Error(new global::app.error.@this(
@@ -136,7 +135,7 @@ public class Default : IBuilder
         _buildTimer.Restart();
         foreach (var each in gone) await action.Warn(each);
 
-        return Found(allGoals);
+        return await Found(allGoals);
     }
 
     // --- Fold: indent-authored sub-steps → gate-action Child ---

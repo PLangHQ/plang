@@ -135,7 +135,9 @@ public class @this
     /// <summary>Why <paramref name="source"/> can't be beside <paramref name="other"/>, another data source: some name could be
     /// both's, or one file is, and they would be two with one database. Null when it can.</summary>
     private protected Error? Twice(Source source, Source other)
-        => other.Name.Meets(source.Name)
+        => other.Name.Text.Equals(source.Name.Text, StringComparison.OrdinalIgnoreCase)
+            ? new Error($"The data source {source} is made twice: one step makes it. For another one, write another name.", "DataSourceTwice", 400)
+            : other.Name.Meets(source.Name)
             ? new Error($"The data sources {other} and {source} would have one database for some names: give one of them another written part.", "DataSourceTwice", 400)
             : source.Path != null && source.Path.Equals(other.Path)
                 ? new Error($"The data sources {other} and {source} are both in {source.Path}: a database has one name.", "DataSourceTwice", 400) : null;

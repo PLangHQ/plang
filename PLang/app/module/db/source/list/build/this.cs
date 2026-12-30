@@ -53,7 +53,7 @@ internal sealed class @this : list.@this
     private async ValueTask<IReadOnlyList<(Action Action, Source Source)>> Made()
     {
         if (_setup == null) return _made;
-        var said = _setup.Step.Items().SelectMany(data.Always).Where(action => action.Module.Handler(action.Name) == typeof(db.Source)).ToList();
+        var said = _setup.Step.Items().SelectMany(step => step.Always).Where(action => action.Module.Handler(action.Name) == typeof(db.Source)).ToList();
         if (said.SequenceEqual(_said, ReferenceEqualityComparer.Instance)) return _made;
         var made = new List<(Action Action, Source Source)>();
         foreach (var action in said)
@@ -121,7 +121,7 @@ internal sealed class @this : list.@this
     private bool Is(Goal goal, Goal? other) => ReferenceEquals(goal, other) || goal.Address != null && string.Equals(goal.Address, other?.Address, StringComparison.OrdinalIgnoreCase);
 
     // Whether `action` is one that `goal`, a setup, does each time it runs.
-    private bool IsStep(Action action, Goal goal) => goal.Step.Items().SelectMany(data.Always).Any(each => ReferenceEquals(each, action));
+    private bool IsStep(Action action, Goal goal) => goal.Step.Items().SelectMany(step => step.Always).Any(each => ReferenceEquals(each, action));
 
     // ---- a step that says something of a data source
 
@@ -194,13 +194,13 @@ internal sealed class @this : list.@this
                     return new Error($"{variable.Text} isn't there when {goal.Name} runs. It makes the database of the data source {source}, and has "
                         + (source.Name.Part.Where(part => part.IsVariable).Select(part => part.Text).ToList() is { Count: > 0 } there ? $"{string.Join(" and ", there)} alone." : "no variable."),
                         "SetupVariable", 400);
-            written.UnionWith(Written(action, context));
+            written.UnionWith(Bound(action, context));
         }
         return null;
     }
 
-    // The names `action` writes to: the ones its step says, and its own where it says none.
-    private IEnumerable<string> Written(Action action, actor.context.@this context)
+    // The names `action` binds: the ones its step says, and its own where it says none.
+    private IEnumerable<string> Bound(Action action, actor.context.@this context)
     {
         if (action.Module[action.Name] is not { } element) return [];
         var variable = _app.type.list[typeof(Variable)];
@@ -382,10 +382,10 @@ internal sealed class @this : list.@this
         foreach (var source in all) touch.Add((source, await Look(action, source, goal)));
         if (isAny) return Fit(touch);
 
-        foreach (var (source, its_) in touch)
-            if (its_.Error is { } unfit)
-                throw new global::app.error.AppException(isSetup ? all.Count == 1 ? unfit : new Error($"On the data source {source}: {unfit.Message}", unfit.Key, unfit.Status)
-                    : unfit.Key == "SqlInvalid" && action is not ISetup ? await Elsewhere(action, source, unfit, goal) : unfit);
+        foreach (var each in touch)
+            if (each.Touch.Error is { } unfit)
+                throw new global::app.error.AppException(isSetup ? all.Count == 1 ? unfit : new Error($"On the data source {each.Source}: {unfit.Message}", unfit.Key, unfit.Status)
+                    : unfit.Key == "SqlInvalid" && action is not ISetup ? await Elsewhere(action, each.Source, unfit, goal) : unfit);
         return (Union(touch), all);
     }
 
@@ -534,7 +534,7 @@ internal sealed class @this : list.@this
                 var row = new dict(type["dict"]);
                 if (made.Count > 0) row = row.Set("source", source.Name.Text);
                 if (!source.IsMade) all = all.Add(row.Set("name", "").Set("column", new global::app.type.item.list.@this(new List<object?>(), type["list"])));
-                else if (source.Setup == null || await Its(source))
+                else if (source.Setup == null || await IsThere(source))
                     foreach (var table in await (await source.Schema(await Goal(source), (await Goal(source)).Step.Items(), context)).Table(context))
                         if (IsShown(table.Name))
                             all = all.Add(row.Set("name", table.Name).Set("column", table.Column.Where(column => IsShown(column.Name)).Aggregate(
@@ -546,7 +546,7 @@ internal sealed class @this : list.@this
         catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
 
         // whether its setup goal is there: a step that says it wrong is refused where it is asked about itself
-        async ValueTask<bool> Its(Source source)
+        async ValueTask<bool> IsThere(Source source)
         {
             try { return await Goal(source) != null; }
             catch (global::app.error.AppException) { return false; }

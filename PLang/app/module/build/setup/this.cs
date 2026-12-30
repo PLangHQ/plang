@@ -1,6 +1,6 @@
-using System.Text.RegularExpressions;
 using File = app.type.item.path.file.@this;
 using Goal = app.goal.@this;
+using Goals = app.module.build.goal.list.@this;
 using Path = app.type.item.path.@this;
 using Sources = app.module.db.source.list.build.@this;
 
@@ -14,7 +14,7 @@ namespace app.module.build.setup;
 internal sealed class @this
 {
     // every goal this build builds, by its address; what each folder has: a Setup, nothing, or what stops it; and the data
-    // sources of each Setup
+    // sources of each Setup, and of each goal that has none
     private readonly Dictionary<string, Goal> _goal = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Path, data.@this> _folder = [];
     private readonly Dictionary<Goal, Sources> _source = new(ReferenceEqualityComparer.Instance);
@@ -45,8 +45,9 @@ internal sealed class @this
     internal async ValueTask<Sources> Source(Goal goal, app.@this app)
     {
         var found = await Of(goal, app.actor.list.System.Context);
-        if (!found.Success || await found.Value() is not Goal setup) return new(app, this, null, found.Error);
-        return _source.TryGetValue(setup, out var source) ? source : _source[setup] = new(app, this, setup, null);
+        var setup = found.Success ? await found.Value() as Goal : null;
+        // with no Setup, why is told of the goal, so the list is its own
+        return _source.TryGetValue(setup ?? goal, out var source) ? source : _source[setup ?? goal] = new(app, this, setup, found.Error);
     }
 
     /// <summary>The goal <paramref name="name"/> that a step of <paramref name="setup"/>, of <paramref name="app"/>, names, found
@@ -88,15 +89,24 @@ internal sealed class @this
             : context.Error(new Error($"The tables are made by {file}, which isn't built. Build it, and then the goals that use them.", "SetupNotBuilt", 404));
     }
 
-    /// <summary><paramref name="goals"/> in the order they are built: a Setup makes the tables the other goals' steps are checked
-    /// on, so it is first, and the goals its data sources name are next. Which those are isn't known before its steps are
-    /// built, so each goal whose name stands in the words of one comes there, in their order.</summary>
-    internal List<Goal> Order(List<Goal> goals)
+    /// <summary><paramref name="goals"/>, those this build builds, in the order it builds them.</summary>
+    internal async Task<Goals> Order(List<Goal> goals, app.@this app)
     {
-        var place = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var step in goals.Where(goal => Is(goal.Path!)).SelectMany(goal => goal.Step.Items()))
-            foreach (Match word in Regex.Matches(step.Text, @"[\w-]+")) place.TryAdd(word.Value, place.Count);
-        return [.. goals.OrderBy(goal => Is(goal.Path!) ? -1 : place.GetValueOrDefault(goal.Path!.Stem.ToString(), place.GetValueOrDefault(goal.Name, int.MaxValue)))];
+        var setup = new List<Goal>();
+        foreach (var goal in goals)
+            if (await Of(goal, app.actor.list.System.Context) is { Success: true } found && await found.Value() is Goal its && !setup.Exists(each => ReferenceEquals(each, its)))
+                setup.Add(its);
+        return new(goals, setup, this, app.type.list[typeof(global::app.type.item.list.@this<Goal>)]);
+    }
+
+    /// <summary>The goals this build builds that the data sources of <paramref name="setup"/>, of <paramref name="app"/>, name as
+    /// their setup goals, in their order, as far as its steps have code.</summary>
+    internal IEnumerable<Goal> Named(Goal setup, app.@this app)
+    {
+        foreach (var action in setup.Step.Items().SelectMany(step => step.Always))
+            if (action.Module.Handler(action.Name) == typeof(db.Source) && action[nameof(db.Source.Setup)]?.Value?.RawText is { } name
+                && app.goal.list.Find(name, setup, _goal.Values) is { } goal)
+                yield return goal;
     }
 
     /// <summary>The steps of <paramref name="saved"/>, what the last build saved, that <paramref name="goal"/>, the same Setup as

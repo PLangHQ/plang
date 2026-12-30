@@ -1,5 +1,4 @@
 using app.module.db.code;
-using Action = app.goal.step.action.@this;
 using Goal = app.goal.@this;
 
 namespace app.module.db.source;
@@ -20,9 +19,5 @@ public sealed partial class @this
     /// <paramref name="setup"/> somebody else made it, and what is in it isn't known.</summary>
     internal async Task<ISchema> Schema(Goal? setup, IEnumerable<Step> steps, actor.context.@this context)
         => await Database(context).Schema(setup,
-            [.. steps.SelectMany(Always).Where(action => typeof(ISetup).IsAssignableFrom(action.Module.Handler(action.Name)))], context);
-
-    /// <summary>The actions that <paramref name="step"/>, a setup's, runs each time it runs: none of a step that stands under
-    /// another, which may not run.</summary>
-    internal IEnumerable<Action> Always(Step step) => step.Line.Indent > 0 ? [] : step.Code.Items();
+            [.. steps.SelectMany(step => step.Always).Where(action => typeof(ISetup).IsAssignableFrom(action.Module.Handler(action.Name)))], context);
 }

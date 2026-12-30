@@ -27,6 +27,9 @@ internal sealed class Built : IAsyncDisposable
     /// <summary>What build.goals answered.</summary>
     internal data Goals { get; private set; } = null!;
 
+    /// <summary>How many goals the build said it found.</summary>
+    internal int Count { get; private set; }
+
     /// <summary>What the writer of each goal was sent, by its path.</summary>
     internal Dictionary<string, string> Message { get; } = [];
 
@@ -107,7 +110,11 @@ internal sealed class Built : IAsyncDisposable
         if (file.Length > 0) App.actor.list.System.Setting.Set("app.module.build.setting.files", App.actor.list.System.Context.Ok(file.ToList()));
         Goals = await (await User.Action("build.goals(Path=\"/\")")).Start(User);
         if (!Goals.Success) return this;
-        foreach (var each in ((global::app.type.item.list.@this<GoalDef>)(await Goals.Value())!).Items().ToList()) await Build(each);
+        // as Build.goal does it: how many there are is said first, and each is taken when the one before it is built
+        await User.Variable.Set("goals", Goals);
+        var goals = await User.Variable.Get("goals");
+        Count = int.Parse((await (await goals.Get("count")).Value())!.ToString()!);
+        foreach (var (_, each) in await goals.EnumerateItems()) await Build((GoalDef)(await each.Value())!);
         return this;
     }
 
