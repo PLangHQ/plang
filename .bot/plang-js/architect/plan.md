@@ -40,3 +40,17 @@ plang.js is the far end of plang's `output` channel and of `%!user%`: it receive
 
 | # | Decision | Ingi's words |
 |---|---|---|
+| 1 | The library is redesigned by OBP: a root `app`, context, Data. All that moves between browser and server is a signed Data. Each type is responsible for itself and knows how to render itself. What needs other information reaches it through context, which has app | "we need to redesign the library according to obp. There should be root, app, Context, Data. All data moving between browser and server is data, signed. We need types, each object is responsible for it self, each types should know how to render it self. Any method needing to access some other info should have access to context, context has app" |
+| 2 | The code structure is understood together before detail questions (the signing question waits) | "before you start with a question like that, you and I need to understand the code structure" |
+
+## The skeleton (proposed by the architect, not confirmed)
+
+```
+app                     the root
+app/actor               user (holds the key, signs), service (the server)
+app/actor/context       has app; a Data is born with one
+app/channel             what goes to and comes from the server
+app/screen/element      #cart: shows a Data
+app/data                name, type, value, properties, signature
+app/type/item/…         text, html, dict, list, number, file, signature: each writes itself
+```
