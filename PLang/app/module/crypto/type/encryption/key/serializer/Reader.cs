@@ -9,6 +9,12 @@ public sealed class Reader : global::app.type.reader.ITypeReader
 {
     public string Kind => global::app.type.reader.@this.AnyKind;
 
+    /// <summary>A record is read where it stands, so a signature over it is checked against what was taken from it: one
+    /// that covers a name, or an id, doesn't hold.</summary>
+    public bool IsEager => true;
+
+    public bool Reads(global::app.type.format.TokenKind token) => token == global::app.type.format.TokenKind.Object;
+
     public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
         where TReader : global::app.type.format.IReader, allows ref struct
     {

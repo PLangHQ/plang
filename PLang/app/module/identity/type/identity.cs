@@ -26,8 +26,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     Identity global::app.module.setting.named.INamed<Identity>.Rename(string name)
         => new(name, Secret, Type) { PublicKey = PublicKey, Created = Created };
 
-    /// <summary>Identity name (e.g., "default", "work"). Set at birth only.</summary>
-    [LlmBuilder, Out, Store] public string Name { get; init; } = "Identity";
+    /// <summary>What the app calls the identity (e.g., "default", "work"). It never leaves the app: kept, never sent. Set at
+    /// birth only.</summary>
+    [LlmBuilder, Store] public string Name { get; init; } = "Identity";
 
     /// <summary>The Ed25519 public key, URL-safe base64 (- and _, no =) — what the identity is, used as it is as a path
     /// segment, a URL part or a file name. A key in the standard alphabet reads in that form. Set at birth only: it is
@@ -184,13 +185,33 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     public static bool operator ==(Identity? a, Identity? b) => a is null ? b is null : a.Equals(b);
     public static bool operator !=(Identity? a, Identity? b) => !(a == b);
 
-    /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, or a text read as its public key;
-    /// null for anything else.</summary>
+    /// <summary>An identity as <paramref name="raw"/> holds it: an identity itself, a text read as its public key, or a
+    /// record, of which the public key alone is taken (a name in it is what somebody calls themselves); null for anything
+    /// else.</summary>
     public static Identity? Create(object? raw, global::app.type.@this type) => raw switch
     {
         Identity identity => identity,
         global::app.type.item.text.@this text => new Identity(type) { PublicKey = text.ToString() },
         string key => new Identity(type) { PublicKey = key },
+        global::app.type.item.dict.@this record when record.Has("publicKey") && record.Clr("publicKey", typeof(string)) is string key
+            => new Identity(type) { PublicKey = key },
         _ => null,
     };
+
+    /// <summary>An identity as <paramref name="raw"/> holds it, for <paramref name="data"/>, which is told when it holds
+    /// none.</summary>
+    static Identity? global::app.type.item.ICreate<Identity>.Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
+    {
+        if (Create(raw, data.Context.App.type.list[typeof(Identity)]) is { } identity) return identity;
+        data.Fail(new global::app.error.@this(
+            $"%{data.Name}% holds a {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name} — 'identity' cannot be created from it.",
+            "CreateItemDeclined", 400));
+        return null;
+    }
+
+    /// <summary>An identity from its <paramref name="record"/>, each member <paramref name="view"/> shows: from the app's
+    /// own store all of it; from anywhere else its public key, so a name or a secret in what arrived is dropped.</summary>
+    internal static Identity Read(global::app.type.item.dict.@this record, global::app.actor.context.@this context, global::app.View view)
+        => (Identity)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
+            .Read(record, new Identity(context.App.type.list[typeof(Identity)]), context, view);
 }
