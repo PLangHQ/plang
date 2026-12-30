@@ -112,12 +112,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "2a at 0a74f17fb read and two probes (typed percent text stays literal; 500 layer types coin 500 kept kinds): PASS; S-b coined kinds, S-a wipe on failure, S-c 2a must not ship without 2b, S-d cap"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v11/design.md",
+            ".bot/encryption/security/v11/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2a siblings of sign-opens: unfixed sign opened (opened and never-asked); fixed at e31a9e182 all ways closed; dict/list/encrypt/snapshot/setting/cache closed; sub app read"
         }
       ],
       "after": {
-        "status": "pass at v10",
+        "status": "pass at v11",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v10 pass"
+        "notes": "v1 fail, v2 fail, v3-v11 pass"
       }
     },
     {
