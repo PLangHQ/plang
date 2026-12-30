@@ -24,7 +24,7 @@ For Ingi, one at a time, before stage 2b:
 
 3. Not needed any more: the save closes the value, so plang's format is told nothing (decision 42).
 
-4. A message Anna encrypted for you opens by itself, and `%message!signature%` is then empty, where a message that wasn't encrypted says Anna. May a signature remember which form it covers, so it can stay and still never go out under her name? One small internal member on `signature` (decision 30). My suggestion is yes. Until then `%message!encryption.identity%` says who wrote it. When it was written can't be asked until this is answered; with a no it is built another way (decision 35).
+4. Answered (decision 48): the opened message keeps the signature it arrived in, as `%message!signature%`. Nothing is stripped.
 
 5. `append` to a `.plang` file leaves the value open after the first one, in an encrypted file too, and nothing reads it back (run, decision 45). Shall the step stop with an error? My suggestion is yes.
 
