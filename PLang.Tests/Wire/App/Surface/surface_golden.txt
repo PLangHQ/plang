@@ -3552,6 +3552,8 @@ type app.module.build
 
 type app.module.build.setting
 
+type app.module.crypto.setting
+
 type app.module.debug
   .enabled : bool
   .setting : app.module.debug.setting

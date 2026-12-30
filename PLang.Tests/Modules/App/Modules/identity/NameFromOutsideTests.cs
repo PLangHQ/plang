@@ -14,9 +14,10 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         {"@schema":"signature","type":"ed25519","nonce":"486f3b74-9c74-4c45-833a-e6441e7ee0d6","created":"2026-12-30T03:47:37.8744610\u002B00:00","expires":"2126-12-06T03:47:37.8744610\u002B00:00","identity":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc","hash":{"type":"keccak256","value":"etN20ibkKLkv0mnY/mGYxB4Cs3mwrVlu2lK2BG52TQk="},"signature":"a6mZTHnrNC3EFR86qPOWELFKtYg7One2YIR2zaj1zhp6TdW2xKm183W8oLLuu20zhr4RQf4RbkCW2ngLaUvKDA==","value":{"@schema":"data","type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc"}}}
         """;
 
-    // rule 17. It may arrive without the name or be refused; it never arrives with it
+    // rule 17. The name is dropped as the value is read, and the signature is checked over what was read, so bytes whose
+    // signature holds a name are refused
     [Test]
-    public async Task AnIdentityThatArrivesWithAName_IsNeverReadWithIt()
+    public async Task SignedBytesThatHoldAName_AreRefused()
     {
         await using var there = global::PLang.Tests.Root.App(Dir);
         var context = there.actor.list.User.Context;
@@ -24,11 +25,8 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         var arrived = await there.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(Named.Trim()), context,
             global::app.View.Out);
 
-        if (!arrived.Success) return;
-        var identity = await arrived.Value() as global::app.module.identity.Identity;
-        await Assert.That(identity).IsNotNull();
-        await Assert.That(identity!.PublicKey).IsEqualTo(Key);
-        await Assert.That(identity.Name).IsNotEqualTo("Ingi");
+        await Assert.That(arrived.Success).IsFalse().Because("it arrived, its name with it");
+        await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch").Because(arrived.Error.Message);
     }
 
     private async Task<string> Sent(global::app.data.@this data)

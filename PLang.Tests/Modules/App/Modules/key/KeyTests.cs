@@ -7,7 +7,7 @@ namespace PLang.Tests.App.Modules.encryption;
 /// <c>get</c> answers the public half alone, a name never leaves the app, a secret is shown as <c>****</c>, and a key's
 /// lock is the one the setting names. Each step is written in formal and run on a real app, its stores on the disk.
 /// </summary>
-public class KeyTests : System.IAsyncDisposable
+public partial class KeyTests : System.IAsyncDisposable
 {
     private const string Module = "key";
 

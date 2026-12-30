@@ -120,6 +120,40 @@
         "status": "red for the right reason",
         "notes": "see .bot/encryption/test-designer/summary.md"
       }
+    },
+    {
+      "id": "ca440410-bae3-4b57-ae20-fdd1c29df5bf",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T03:30:00Z",
+      "intent": "Stage 0: the key actions and encrypt's and decrypt's options as classes that refuse; then two traces for stages 1 and 2.",
+      "before": {
+        "assumptions": "new actions move the surface golden, no member of the core does",
+        "risk": "a dotted type name may not work as a step's option"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/key", "PLang/app/module/crypto/encrypt.cs", "PLang/app/module/crypto/decrypt.cs", "PLang/app/module/crypto/type/encryption/key/this.cs", "PLang.Tests/Wire/App/Surface/surface_golden.txt"],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "every action refuses with 501; the golden re-pinned in its own commit, naming decisions 20 and 12"
+        },
+        {
+          "paths": ["PLang/app/goal/step/action/formal/reader.cs", "PLang.Tests/Wire/App/Serialization/FormalReaderTests.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the formal reader refused a type with a dot in its name, which the formal writer writes"
+        },
+        {
+          "paths": [".bot/encryption/coder/trace-1-named-list.md", ".bot/encryption/coder/trace-2-the-root-layer.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "read from the code, nothing run"
+        }
+      ]
     }
   ]
 }

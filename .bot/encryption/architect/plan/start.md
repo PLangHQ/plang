@@ -93,7 +93,7 @@ Mine, told to Ingi before he said go: sent or shown, the value goes out open (si
 
 A friend's key is the public half alone. A password makes a key that is saved nowhere. Which part closed a value is said by the value, bound into it, and is what `decrypt` trusts by (rule 8 below). So `with key 'work'` and a friend's key are one option of `encrypt`, and nobody asks which kind it is.
 
-**The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", so the coder looks first at how one can serve both. A second copy of those hundred lines is not the answer; nor is a new core type without asking.
+**The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", and can have it with nothing added to the core (the coder's trace 1): an abstract setting of named things in `module/setting`, from which both derive, each keeping its own two lists and its own `[Own]`. What changes such a setting (one change at a time, on a copy, saved once) is shared the same way.
 
 **An encrypted value** (NEW, `module/crypto/type/encryption/this.cs`) is what a Data holds after `encrypt`: its kind the algorithm, and in it the nonce, the closed bytes, and what the opener needs (the key's id; for a friend X-Wing's part; for a password the salt and the numbers). It writes itself as its layer.
 
@@ -123,6 +123,14 @@ A friend's key is the public half alone. A password makes a key that is saved no
 | the same `.plang` file read twice in one run is `NonceReplay` today, unless the read says to ignore it | the same for an encrypted file; not changed here |
 | a channel, a file, http, a program's lines and the store all read through `Decode` | the layer is met in one place |
 
+**From the coder's trace 2** (`.bot/encryption/coder/trace-2-the-root-layer.md`), for stage 2:
+
+- The root is written in one place and read in one, plang's `Encode` and `Decode`. The pass that hashes the value for its signature meets every record in it, so it can note that something inside came encrypted. A write with nothing to close costs what it does today, and one that closes costs one pass more.
+- `Encode` can't tell a file from a message, where `Decode` is told (`origin`). So `Encode` would be told where it writes: a fourth thing in the locked core, which is Ingi's. Without it the file channel and the store each close the value, against rule 19.
+- Whether a value stands as the file's own layer is the Data's to say, by its own `Encryption`: `encrypt` and the closing write put the layer there, as a signature stands on its Data, and a Data whose value arrived encrypted has none. No type check, no new virtual, and a copy that loses it is written as a value and stays closed (rule 33). The coder confirms it first in stage 2.
+- A list that came encrypted and is added to another joins without its Data (`list.Enroll`, `Spread`), so its rows would be saved open. That is mended in stage 2, as behaviour, so the list it is added to is closed whole.
+- A snapshot is written by the goal's format, not by `Encode`. It holds something that came encrypted when one of its variables does, and is then closed whole as any value is when it's saved. No second place closes.
+
 ## What must hold
 
 Shape, which can't be mended once a value is saved:
@@ -146,14 +154,14 @@ Keys:
 11. A nonce, a salt and a key come from the machine, never from `%GUID%`.
 12. Two first `encrypt`s at once make one default key.
 13. A lock is always asked for by the name in the setting, and `code.setDefault` refuses one. One that is named and not loaded stops the step, and never falls back to `none`.
-14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock.
+14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock. (Its tests come once `ILock` is there, with a lock of the test's own.)
 15. A secret stays a secret: `****` where it is shown, and after `decrypt` what was `sensitive` is so again. A password is in no error and no property, and an empty one is refused, never the default key instead.
 16. What can't be encrypted stops the step. Nothing plain ever comes back as if it were encrypted, and an algorithm this machine can't do (AES with no support in the processor) is an error, never another one in its place.
 
 Names (decision 14):
 
-17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it.
-18. The question that asks for permission shows the asker's public key, and the path quoted, with its line breaks written out. Today the path stands bare in the sentence that says who asks, so a path can forge that sentence (`HandlePermissionDenied`).
+17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it. One whose signature covers a name is refused, since the hash is of the value as it is read, with no name in it. That is right: nothing is kept that an older app signed with its name.
+18. The question that asks for permission shows the asker's public key, which it doesn't today: it names only the folder. Its path is safe as it is, in quotes, and a path that could break out of them or write a line of its own is never asked for (`IsLegible`, pinned by `GateQuestionTests`). I had written that the path stands bare; it doesn't.
 
 The layer (decision 15):
 
