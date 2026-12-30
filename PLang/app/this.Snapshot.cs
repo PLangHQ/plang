@@ -6,9 +6,10 @@ public sealed partial class @this
     /// The run's state as a snapshot: the app written in the snapshot view, each object writing its own tagged members,
     /// taken once and answered as those bytes, so the run going on never changes what was taken, and whatever carries it
     /// (a save, an ask's pending state, an error's callback, a file) carries exactly them. It is born signed by the app's
-    /// own identity, which says that it is the app's run: a resume goes on only from one whose first signature says so. A save inside a task is refused: a task's context is no member of anything the
-    /// app writes, so its variables and its frames would be missing from what was saved; so is one while a task runs, whose
-    /// frames go on in the task's own stack, which nothing would run again.
+    /// own identity, which says that it is the app's run: a resume goes on only from one whose first signature says so. A
+    /// save inside a task is refused: a task's context is no member of anything the app writes, so its variables and its
+    /// frames would be missing from what was saved; so is one while a task runs, whose frames go on in the task's own stack,
+    /// which nothing would run again.
     /// </summary>
     public async System.Threading.Tasks.Task<data.@this<snapshot.@this>> Snapshot(actor.context.@this context)
     {
@@ -35,7 +36,7 @@ public sealed partial class @this
         // signed by the identity the app signs as now, in the snapshot's view, where it is read back
         var signed = await (await actor.list.System.Identity(context))
             .Use(identity => identity.Sign(taken, global::app.View.Snapshot, null, null, context,
-                asserted: value => value is snapshot.@this { Asserted: { } asserted } ? [asserted] : null));
+                asserted: _ => [snapshot.@this.Contract]));
         // a snapshot is never unsigned: a sign that failed says why, whole; one that answered with no signature is the
         // signer's fault, named so
         if (!signed.Success) return global::app.data.@this<snapshot.@this>.From(signed);

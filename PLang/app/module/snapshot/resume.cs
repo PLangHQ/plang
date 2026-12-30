@@ -49,13 +49,13 @@ public partial class resume : IContext
         foreach (var signature in signatures.All)
             if ((await signature.Expired(Context)).Value)
                 return Context.Error(new global::app.error.@this(
-                    $"%{Snapshot.Name}%'s signature has expired: a run goes on only from a snapshot whose signatures are still good",
+                    $"%{snapshot.Name}%'s signature has expired: a run goes on only from a snapshot whose signatures are still good",
                     "Expired", 403));
         if (await Snapshot.Value() is { } snap)
             return await snap.Refusal(snapshot, signatures, Context) is { } refused ? Context.Error(refused) : await snap.Resume(Context, Parallel);
         if (Snapshot.Error is { } error) return Context.Error(error);
         return Context.Error(new global::app.error.@this(
-            $"%{Snapshot.Name}% holds no snapshot: read one where it is kept, in a .plang file (`read file 'run.plang', write to %{Snapshot.Name}%`)",
+            $"%{snapshot.Name}% holds no snapshot: read one where it is kept, in a .plang file (`read file 'run.plang', write to %{snapshot.Name}%`)",
             "NoSnapshot", 400));
     }
 }

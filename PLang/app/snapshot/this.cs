@@ -45,9 +45,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     internal string? Asserted => Arrived ? null : Contract;
 
     /// <summary>Why this run, held by <paramref name="data"/> under <paramref name="signatures"/>, doesn't go on in this app;
-    /// null when it does. It goes on when the first of them says it is the app's run, it was signed here or came in under a sender, and everyone who
-    /// signed it, the sender too, is an identity of the app's in use (a rotated default is; an archived one isn't). Whether
-    /// a signature on it is past its end isn't asked.</summary>
+    /// null when it does. It goes on when the first of them says it is the app's run, it was signed here or came in under a
+    /// sender, and everyone who signed it, the sender too, is an identity of the app's in use (a rotated default is; an
+    /// archived one isn't). Whether a signature on it is past its end isn't asked.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Refusal(global::app.data.@this data,
         Signatures signatures, global::app.actor.context.@this context)
     {
@@ -74,14 +74,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     /// <summary>Those of <paramref name="signatures"/>, on this run held by <paramref name="data"/>, that a new one of the
-    /// app's goes over; null for none. A run that goes on stays one that does: all of them. On one that doesn't, none may be
+    /// app's goes over; null for none. A run that goes on stays one that does: what <paramref name="over"/> answers, as for
+    /// any value, and at the least the first, which says that it is the app's run. On one that doesn't, none may be
     /// left that would say it is the app's run once the app has sent it: when only the app's identities signed it, in use or
     /// archived, they go. Somebody else's among them stops it for good, so there, and where nothing says so, it is what
     /// <paramref name="over"/> answers, as for any value.</summary>
     internal async System.Threading.Tasks.Task<Signatures?> Under(global::app.data.@this data, Signatures signatures,
         System.Func<Signatures, Signatures?> over, global::app.actor.context.@this context)
     {
-        if (await Refusal(data, signatures, context) == null) return signatures;
+        if (await Refusal(data, signatures, context) == null) return over(signatures) ?? new(signatures.First);
         if (signatures.First.Contract?.Begins(Contract) != true) return over(signatures);
         var setting = await context.Setting.Get<global::app.module.signing.setting.@this>();
         foreach (var signature in signatures.All)
