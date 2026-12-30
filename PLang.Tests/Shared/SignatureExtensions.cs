@@ -19,7 +19,7 @@ public static class SignatureExtensions
     {
         using var bytes = new System.IO.MemoryStream();
         await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes,
-            new System.Text.Json.JsonWriterOptions { MaxDepth = signed.Signature!.Depth }))
+            new System.Text.Json.JsonWriterOptions { MaxDepth = signed.Signature!.Top.Depth }))
             await signed.Signature.Top.Over(signed).Output(
                 new global::app.type.item.wire.kind.plang.Writer(utf8, signed.Type?.View ?? view ?? global::app.View.Out,signed.Context));
         return bytes.ToArray();

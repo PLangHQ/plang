@@ -29,8 +29,9 @@ public sealed class @this : global::app.type.item.@this
     /// signed the data.</summary>
     internal signature.@this? Sender { get; }
 
-    /// <summary>These, on data that came in under <paramref name="sender"/>'s.</summary>
-    internal @this From(signature.@this? sender) => new(Top, sender);
+    /// <summary>The outermost their data is in: the sender's, when it lies over these as they are now, else the last of
+    /// these.</summary>
+    internal signature.@this Outermost => Sender?.Under is { } under && ReferenceEquals(under, _top) ? Sender : Top;
 
     /// <summary>What <c>%x!signature%</c> is of a value nobody signed: nothing alone, and its <c>.list</c> has no rows. A Data
     /// never holds this one. Born holding the app's <paramref name="type"/> signature.</summary>
@@ -55,20 +56,24 @@ public sealed class @this : global::app.type.item.@this
     /// <summary>All of them, from the data outwards.</summary>
     internal signature.@this[] All => _top?.Chain ?? [];
 
-    /// <summary>How deep a json writer goes to write them: as deep as it goes by itself, and a level for each that is over
-    /// another.</summary>
-    internal int Depth => 1000 + All.Length - 1;
+    /// <summary>Why they and <paramref name="more"/> can't stand on the data together; null when they can.</summary>
+    internal global::app.error.@this? Refusal(int more = 0)
+        => All.Length + more is var count && count <= Max ? null : new global::app.error.ActionError(
+            $"no more than {Max} signatures can lie over each other on data, and these would be {count}", "SignatureTooDeep", 400);
 
-    /// <summary>Whether no other may stand on the data with them.</summary>
-    internal bool IsFull => All.Length >= Max;
-
-    /// <summary>Why no other may go over them.</summary>
-    internal global::app.error.@this TooDeep => new global::app.error.ActionError(
-        $"{All.Length} have signed over each other here, and no more can: nothing was signed.", "SignatureTooDeep", 400);
-
-    /// <summary>These under <paramref name="sender"/>, the one their Data came in under, when that one lies over them as they
-    /// are now; else these alone.</summary>
-    internal @this Under(signature.@this? sender) => sender?.Under is { } under && ReferenceEquals(under, _top) ? new(sender) : this;
+    /// <summary>The one <paramref name="data"/>, which these are on, is kept under in <paramref name="view"/> as it is, null
+    /// when the app signs it anew: what is sent always is, and what plang keeps (its store, a snapshot) unless the outermost
+    /// can be read back as the one over it. That is the one it came in under, or an only one that isn't over it as it
+    /// crosses, as its owner signed a row: changed after signing, it is refused where it is read.</summary>
+    internal async System.Threading.Tasks.Task<signature.@this?> Stored(global::app.data.@this data, global::app.View view,
+        global::app.actor.context.@this context)
+    {
+        if (view != global::app.View.Store && view != global::app.View.Snapshot) return null;
+        var outermost = Outermost;
+        if (outermost.Under != null) return ReferenceEquals(outermost, Sender) ? outermost : null;
+        if (await outermost.Covers(data, view, context) == null) return outermost;
+        return !outermost.IsStored && await outermost.Covers(data, global::app.View.Out.Arrived, context) != null ? outermost : null;
+    }
 
     /// <summary>Those but the ones <paramref name="identity"/> made on top, up to the first of somebody else's, which one
     /// over it covers; null when none is left.</summary>

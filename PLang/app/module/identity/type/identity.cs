@@ -85,31 +85,24 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
             }
             catch (global::app.error.AppException exception) { return context.Error(exception.Error); }
 
-            return await Signed(data, view, context, hash, lasts, words, over == null ? null : signed => signed.Signature is { } signatures ? over(signatures) : null);
+            return await Signed(data, view, context, hash, lasts, words, over);
         }
     }
 
     /// <summary><paramref name="data"/> under the signature the app sends or saves it with, settled in
-    /// <paramref name="view"/>: over those on the data, whoever made them, and in place of the one it came in under. Two of
-    /// those stay when somebody else made them: the only one there is, which says who wrote it; and the one an encrypted
-    /// value or a snapshot came in under, which open and go on only when the app itself hands them in, so a save makes
-    /// nothing of theirs the app's.</summary>
+    /// <paramref name="view"/>: over those on the data, whoever made them, and in place of the one it came in under. That one
+    /// stays when it is the only one there is and somebody else's, since it says who wrote the data.</summary>
     internal System.Threading.Tasks.Task<global::app.data.@this> Send(global::app.data.@this data, global::app.View view,
         global::app.actor.context.@this context)
-        => Signed(data, view, context, null, null, null, sent =>
-        {
-            if (sent.Signature is not { } signatures || sent.Sender is not { } sender) return sent.Signature;
-            if (sender.Identity.Equals(this)) return ReferenceEquals(sender, signatures.Top) ? null : signatures;
-            var guarded = sent.Type?.View != null || sent.Encryption is { } encryption && ReferenceEquals(encryption, sent.Peek());
-            return guarded ? signatures.Under(sender) : signatures;
-        });
+        => Signed(data, view, context, null, null, null, signatures =>
+            signatures.Sender is { } sender && sender.Identity.Equals(this) && ReferenceEquals(sender, signatures.Top) ? null : signatures);
 
-    // the data signed: until it has lasted as long as it says (none: for good), asserting the contracts, and over the
-    // signatures `over` answers. No `over`: it covers the data alone, and those the data held go
+    // the data signed: until it has lasted as long as it says (none: for good), asserting the contracts, and over what
+    // `over` answers of the signatures on it. No `over`: it covers the data alone, and those the data held go
     private async System.Threading.Tasks.Task<global::app.data.@this> Signed(global::app.data.@this data, global::app.View? view,
         global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash,
         global::app.type.item.duration.@this? lasts, System.Collections.Generic.IEnumerable<string>? asserted,
-        System.Func<global::app.data.@this, Signatures?>? over)
+        System.Func<Signatures, Signatures?>? over)
     {
         if (Secret is not { } secret)
             return context.Error(new global::app.error.@this(
@@ -137,20 +130,27 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 await settled.Value();
                 if (!settled.Success) return context.Error(settled.Error!);
             }
-            under = over?.Invoke(settled);
+            var signatures = settled.Signature;
+            // an encrypted value and a snapshot open and go on only when the app itself hands them in, so the one they came
+            // in under stays on them when it is somebody else's: nothing the app signs makes them its own
+            if (signatures?.Sender is { } sender && !sender.Identity.Equals(this)
+                && (settled.Type?.View != null || settled.Encryption is { } encryption && ReferenceEquals(encryption, settled.Peek())))
+                signatures = new Signatures(signatures.Outermost, sender);
+            under = signatures == null ? null : over?.Invoke(signatures);
             // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
-            if (under?.All.Length > Signatures.Max) return context.Error(under.TooDeep);
+            if (under?.Refusal() is { } refused) return context.Error(refused);
             // one that came off a row of plang's store is over it as the store wrote it: where the data crosses in another
             // form, it goes no further
-            if (under?.First is { IsKept: true } kept && await kept.Covers(settled, global::app.View.Out.Arrived, context) != null)
+            if (under?.First is { IsStored: true } stored && await stored.Covers(settled, global::app.View.Out.Arrived, context) != null)
                 under = settled.Signature = null;
             // the signatures it held are not this one's to cover, and an encrypted value that arrived in them is a value now:
             // both go before the hash is made of what will be written
             if (over == null || settled.Signature == null) settled.Signature = null;
             var kind = hash ?? (await context.Setting.Get<global::app.module.signing.setting.@this>()).Hash.Value;
-            // those under it are over the data as it is: shown with a secret as stars it is another, so a secret stops it
-            if (under != null && view == global::app.View.Out)
-                await settled.Digest(settled.Type?.View ?? global::app.View.Use, kind, context);
+            // those under it are over the data as it is: shown with a secret as stars it is another, so a secret stops it. A
+            // type written in its own view (a snapshot) leaves every secret out
+            if (under != null && view == global::app.View.Out && settled.Type?.View == null)
+                await global::app.View.Use.Look(under.Top.Over(settled), context);
             digest = under?.Top.Digest(kind) ?? await settled.Digest(view ?? settled.Type?.View ?? global::app.View.Use, kind, context);
         }
         // a secret inside: the field, by the name the step gave what holds it

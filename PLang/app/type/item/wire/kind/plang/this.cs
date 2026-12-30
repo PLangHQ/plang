@@ -33,18 +33,12 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         try
         {
             (data, view) = await view.Judge(data, context);
-            // What the app sends is signed by the app at the I/O boundary, over those on the data. What plang keeps (its
-            // store, a snapshot) is written as it is held when the outermost can be read back as the one over it: the one it
-            // came in under, or an only one that isn't over it as it crosses, as its owner signed a row (changed after signing,
-            // it is refused where it is read). Skipped with no actor (an internal write). What the wire signs is this
-            // write, not the Data it carries: a copy is signed, so the Data stays as it was, a later read of it changes no
-            // layer, and each send signs afresh, with its own nonce.
-            var signature = data.Signature?.Under(data.Sender);
-            var held = (view == global::app.View.Store || view == global::app.View.Snapshot) && signature != null
-                       && (signature.Top.Under != null ? ReferenceEquals(signature.Top, data.Sender)
-                           : await signature.Top.Covers(data, view, context) == null
-                             || !signature.Top.IsKept && await signature.Top.Covers(data, global::app.View.Out.Arrived, context) != null);
-            if (context.Actor != null && !held)
+            // What the app sends is signed by the app at the I/O boundary, over those on the data; what plang keeps may stay
+            // under the one it has, which its signatures say. Skipped with no actor (an internal write). What the wire signs
+            // is this write, not the Data it carries: a copy is signed, so the Data stays as it was, a later read of it changes
+            // no layer, and each send signs afresh, with its own nonce.
+            var signature = data.Signature?.Outermost;
+            if (context.Actor != null && (data.Signature == null || await data.Signature.Stored(data, view, context) == null))
             {
                 // signed by the identity the app signs as now, in the view being written: the verifier, re-hashing the
                 // wire-reconstructed bag in the same view, gets matching bytes
@@ -54,14 +48,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
                 // A Data that should cross signed and couldn't be is the write's failure — never sent unsigned. A failed
                 // result signs as itself, so what tells is the signature it holds.
                 if (signed.Signature == null) return signed;
-                (data, signature) = (signed, signed.Signature);
+                (data, signature) = (signed, signed.Signature.Top);
             }
             await using var utf8 = new Utf8JsonWriter(stream, new JsonWriterOptions { MaxDepth = signature?.Depth ?? 0 });
             var writer = new Writer(utf8, view, context);
             try
             {
                 if (signature != null)
-                    await signature.Top.Over(data).Output(writer);
+                    await signature.Over(data).Output(writer);
                 else
                     await data.Output(writer, layer: true);
             }
@@ -154,7 +148,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
                     new global::app.type.item.list.@this([closed], context.App.type.list["list"]), context: context)
             });
         }
-        opened.Signature = opened.Signature!.From(read.Sender);
+        opened.Signature = new global::app.type.item.signature.list.@this(opened.Signature!.Top, read.Sender);
         // what it holds may be closed itself: that one says how it still is
         opened.Encryption ??= encryption;
         opened.Name = read.Name;

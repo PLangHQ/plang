@@ -77,8 +77,12 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The signature this one is over; none when it is over the data itself.</summary>
     internal @this? Under { get; }
 
+    /// <summary>The view what it is over was signed in, and is held to it in: one made here, as the app sends it; one that
+    /// was read, as its read says.</summary>
+    internal global::app.View View => _arrival?.Over ?? global::app.View.Use;
+
     /// <summary>Whether it came off a row of plang's own store, over it as the store wrote it.</summary>
-    internal bool IsKept => _arrival is { } arrival && ReferenceEquals(arrival.Signed, global::app.View.Store);
+    internal bool IsStored => ReferenceEquals(View, global::app.View.Store);
 
     /// <summary>This one and those under it, from the data outwards.</summary>
     internal @this[] Chain
@@ -92,6 +96,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             return [.. chain];
         }
     }
+
+    /// <summary>How deep a json writer goes to write it: as deep as it goes by itself, and a level for each signature under
+    /// it.</summary>
+    internal int Depth => global::app.type.item.kind.json.Writer.Deepest + Chain.Length - 1;
 
     /// <summary>Why this signature, as it arrived, and those it is over do not hold for <paramref name="bearer"/>, the Data
     /// its read made — null when they all hold. Asked by the read that set it, before that read answers: what holds then
@@ -114,11 +122,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             if (await signature.Covers(bearer, context) is { } uncovered) return uncovered;
         if (Proven(bearer, context) is { } unproven) return unproven;
 
-        var arrives = arrival.View == global::app.View.Out;
         // a message whose signer named no end and that has no window is refused; a file has none and is good
-        if (arrives && _expires is null && (await arrival.Window(context)).Error is { } unbounded) return unbounded;
+        if (arrival.HasCrossed && _expires is null && (await arrival.Window(context)).Error is { } unbounded) return unbounded;
         // one read from plang's own store presents the same nonce on every read, which isn't replay
-        if (arrives && await Once(bearer, context) is { } seen) return seen;
+        if (arrival.HasCrossed && await Once(bearer, context) is { } seen) return seen;
         foreach (var signature in chain[..^1])
             if (signature.Proven(bearer, context) is { } forged) return forged;
         return null;
@@ -159,9 +166,9 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? Refused(bearer, $"Signature has expired (at {at.Value:O})", "Expired")
             : null;
 
-    // Why its hash is not what it is over, in the view it was signed in: one made here, as the app sends it
+    // Why its hash is not what it is over, in the view it was signed in
     private System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
-        => Covers(bearer, _arrival?.Signed ?? global::app.View.Use, context);
+        => Covers(bearer, View, context);
 
     /// <summary>Why this one's hash is not what it is over: the signature under it, else <paramref name="bearer"/> in the
     /// view of its own type (a snapshot's), else in <paramref name="view"/>. Null when it is.</summary>
@@ -355,12 +362,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         /// <summary>The view what it is over is held to it in. The one over the whole content was made for the view it was
         /// read in, so the one on a row of plang's own store is over the row as the store writes it; one under another, or
         /// inside an encryption, is over the data as it crosses, wherever it is kept.</summary>
-        internal global::app.View Signed => (_top ? View : global::app.View.Out).Arrived;
+        internal global::app.View Over => (_top ? View : global::app.View.Out).Arrived;
 
-        /// <summary>Whether it came to the app (a message, a url) and was not read from where things are kept (a file,
-        /// plang's own store).</summary>
+        /// <summary>Whether it crossed from an actor to be read here, in a message or in a file: its nonce counts once. One
+        /// off plang's own store, or under another, did not.</summary>
+        internal bool HasCrossed => _top && View == global::app.View.Out;
+
+        /// <summary>Whether it was sent to the app (a message, a url), so of those that crossed, one not read from where things
+        /// are kept (a file): what the app closed for itself doesn't open there.</summary>
         internal async System.Threading.Tasks.Task<bool> Sent(global::app.actor.context.@this context)
-            => _top && View != global::app.View.Store
+            => HasCrossed
                && (_location?.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context)
                    is not { Success: true } window || !window.Peek().IsNull);
 
@@ -377,7 +388,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         private async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.duration.@this>> Asked(global::app.actor.context.@this context)
         {
-            if (!_top || View !=global::app.View.Out) return context.Ok<global::app.type.item.duration.@this>(null!);
+            if (!HasCrossed) return context.Ok<global::app.type.item.duration.@this>(null!);
             var setting = await context.Setting.Get<global::app.module.signing.setting.@this>();
             return _location is { } location ? location.Window(setting, context) : setting.Window(context);
         }
