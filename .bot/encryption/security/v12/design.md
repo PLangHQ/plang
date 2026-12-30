@@ -57,3 +57,9 @@ The checks before any secret is used (cheap, and the same for any message): oute
 - **F-C4** the order of checks (section 6) and a cap on pairs tried; `check` or not, as you choose.
 - **F-C5** `sign`'s `Contracts` from a program refuse the reserved word, or a goal can sign "for" any key it likes with the app's own signature. (Harmless to Bob, who also compares the signer, but a goal should not forge what only `encrypt` writes.)
 - **F-C6** the friend's payload is written in the Send view: a secret inside stops the step (rule 15), never `****` signed as if it were the value.
+
+## Afterword (the architect's message, 2026-12-30)
+
+Taken: `check`, exact lengths, raw bytes, the order, F-C1, F-C2 (met by holding no signature on the opened value), F-C5, F-C6, the docs sentence. Changed: `identity` capped, not exact (a signer can be another's code): fine if the cap is small (128), it is base64url, and it is held to the outer signer's key before any secret. Not taken, read, none above low:
+- **No `Delivery` fact.** The encrypted value still holds the signature it arrived with, so `%msg!signature.identity%` asks the deliverer of the value before the open (rule 23 keeps `%msg%` as it was after `decrypt`), and the opened answer's writer is the layer's `identity`, held equal to the inner signer at the open. Nothing is lost. Low.
+- **No cap on pairs, no semaphore.** With `check` a message that fits none costs one lock open and one decapsulation for each key the app has made. With lock `none` that is small even for hundreds of archived keys. A latent ratchet, not a finding today: it becomes medium at the first lock whose open waits on a person or costs a KDF, so stage 4 (the real lock) must either keep opened pairs for the run or open only for senders the app lists, and `ILock`'s summary should say now that an open for an unasked message never waits on a person.
