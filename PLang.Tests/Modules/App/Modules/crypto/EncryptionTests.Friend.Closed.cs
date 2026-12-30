@@ -136,7 +136,7 @@ public partial class EncryptionTests
     public async Task OneChangeInAnyFieldOfAFriends_IsDecryptFailed(string algorithm)
     {
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
-        var layer = await FriendLayer($", Algorithm=\"{algorithm}\"");
+        var layer = await FriendLayer($", algorithm: \"{algorithm}\"");
         // Changed: every leaf but v, type and part, then the two changes of type
         var changes = Changed(layer).ToList();
         await Assert.That(changes.Count).IsGreaterThanOrEqualTo(7);

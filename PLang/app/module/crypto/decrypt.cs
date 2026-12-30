@@ -1,3 +1,5 @@
+using app.module.crypto.code;
+
 namespace app.module.crypto;
 
 /// <summary>
@@ -15,9 +17,8 @@ public partial class Decrypt : IContext
     [Sensitive]
     public partial data.@this<global::app.type.item.sensitive.@this>? Password { get; init; }
 
-    public async Task<data.@this> Start()
-    {
-        if (Password is not { IsInitialized: true }) return await Value.Decrypt();
-        return await (await type.encryption.key.Password.Create(Password, Context)).Use(password => Value.Decrypt(password));
-    }
+    [Code]
+    public partial ICrypto Crypto { get; }
+
+    public async Task<data.@this> Start() => await Crypto.Decrypt(this);
 }

@@ -73,7 +73,7 @@ public partial class EncryptionTests
     {
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
         await Done(Order);
-        await Encrypt("order", options: $", Algorithm=\"{algorithm}\"");
+        await Encrypt("order", options: $"algorithm: \"{algorithm}\"");
         await Save("secret", "order.plang");
         var layer = Layer("order.plang");
         await (await Bare(layer.ToJsonString())).IsSuccess();
@@ -403,7 +403,7 @@ public partial class EncryptionTests
         await Done("key.create(Name=\"home\")");
         var gone = ((Identity)(await (await Done("identity.create(Name=\"gone\", Default=true)")).Value())!).PublicKey;
         await Done(Order);
-        await Encrypt("order", options: ", Key=\"home\"");
+        await Encrypt("order", options: "key: \"home\"");
         await Save("secret", "order.plang");
         var layer = Layer("order.plang");
         var system = _app.actor.list.System.Context;

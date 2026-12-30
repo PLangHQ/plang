@@ -1,4 +1,8 @@
 using app.error;
+using app.module.key.code;
+using Encryption = global::app.module.crypto.type.encryption.@this;
+using Password = global::app.module.crypto.type.encryption.key.Password;
+using Sensitive = global::app.type.item.sensitive.@this;
 
 namespace app.module.crypto.code;
 
@@ -7,6 +11,50 @@ public class Default : ICrypto
     public string Name => "default";
     public bool IsBuiltIn { get; set; }
     public string? Source { get; set; }
+
+    public async Task<data.@this<Encryption>> Encrypt(Encrypt action)
+    {
+        var context = action.Context;
+        var setting = (await context.Setting.Get<setting.@this>()).Encryption;
+        if (action.Encryption is not { IsInitialized: true }) return data.@this<Encryption>.From(await Encrypt(action.Value, setting, context));
+        return data.@this<Encryption>.From(await action.Encryption.Use(step => Encrypt(action.Value, Lay(step, setting, context), context)));
+    }
+
+    public async Task<data.@this> Decrypt(Decrypt action)
+    {
+        if (action.Password is not { IsInitialized: true }) return await action.Value.Decrypt();
+        return await (await Password.Create(action.Password, action.Context)).Use(password => action.Value.Decrypt(password));
+    }
+
+    // What the step says, laid over the setting: a copy of the setting with each option the step names in place of its own.
+    // Who can open the value is one choice, so a step that names a key or a password leaves neither of the setting's.
+    private setting.encryption.@this Lay(setting.encryption.@this step, setting.encryption.@this setting, actor.context.@this context)
+    {
+        var laid = (setting.encryption.@this)setting.Copy();
+        var options = step.Named(context).ToDictionary(option => laid.Property(option.Name)!.Name);
+        if (options.ContainsKey(nameof(laid.Key)) || options.ContainsKey(nameof(laid.Password))) (laid.Key, laid.Password) = (null, null);
+        foreach (var (name, option) in options) laid.Property(name)!.SetValue(laid, option.Peek());
+        return laid;
+    }
+
+    // The value encrypted as the setting says: with its password, for the friend whose key it holds, or with the app's key
+    // it names, which is the default when it names none.
+    private async Task<data.@this> Encrypt(data.@this value, setting.encryption.@this setting, actor.context.@this context)
+    {
+        if (setting.Key != null && setting.Password != null)
+            return context.Error(new ActionError(
+                "A value is encrypted with a key or with a password, never both: nothing was encrypted.", "KeyAndPassword", 400));
+        var algorithm = setting.Algorithm.Value;
+        if (setting.Password is { } characters)
+            return await (await Password.Create(context.Ok<Sensitive>(characters), context)).Use(password => value.Encrypt(password, algorithm));
+        // one that holds a public half is somebody's to encrypt for, by that half alone; a name is one of the app's own
+        if (setting.Key is { PublicKey.Length: > 0 } friend) return await value.Encrypt(friend.Public, algorithm);
+
+        var (keys, missing) = context.App.Code.Get<IEncryption>();
+        if (keys == null) return context.Error(missing!);
+        return await (setting.Key is { } name ? await keys.Get(name, context) : await keys.Default(context))
+            .Use(key => value.Encrypt(key, algorithm));
+    }
 
     public async Task<data.@this<global::app.module.crypto.type.hash.@this>> Hash(Hash action)
     {

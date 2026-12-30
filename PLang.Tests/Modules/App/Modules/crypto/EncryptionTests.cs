@@ -67,8 +67,8 @@ public partial class EncryptionTests : System.IAsyncDisposable
         return await Ctx.Variable.Get(name);
     }
 
-    private Task<global::app.data.@this> Encrypt(string value, string name = "secret", string options = "")
-        => Into(name, $"crypto.encrypt(Value=%{value}%{options})");
+    private Task<global::app.data.@this> Encrypt(string value, string name = "secret", string? options = null)
+        => Into(name, options == null ? $"crypto.encrypt(Value=%{value}%)" : $"crypto.encrypt(Value=%{value}%, Encryption={{{options}}})");
 
     private Task<global::app.data.@this> Decrypt(string value, string name = "back")
         => Into(name, $"crypto.decrypt(Value=%{value}%)");
@@ -233,7 +233,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         // the option is a choice of the kinds, so it is refused where it is read or where it runs
         try
         {
-            var made = await Run("crypto.encrypt(Value=%order%, Algorithm=\"rot13\")");
+            var made = await Run("crypto.encrypt(Value=%order%, Encryption={algorithm: \"rot13\"})");
             await Assert.That(made.Success).IsFalse();
             await Assert.That(made.Peek().IsNull).IsTrue();
         }
@@ -387,7 +387,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
     public async Task AnAlgorithmSaidOnTheStep_IsTheOneUsed_AndDecryptNeedsNoWord()
     {
         await Done(Order);
-        await Encrypt("order", options: ", Algorithm=\"aes-256-gcm\"");
+        await Encrypt("order", options: "algorithm: \"aes-256-gcm\"");
         await Save("secret", "order.plang");
 
         await Assert.That(Layer("order.plang")["type"]!.GetValue<string>()).IsEqualTo("aes-256-gcm");
@@ -399,12 +399,12 @@ public partial class EncryptionTests : System.IAsyncDisposable
     [Test]
     public async Task TheSettingSaysTheAlgorithm_AndAValueIsOpenedByItsOwn()
     {
-        await Done("variable.set(Name=%!crypto.setting.encryption%, Value=\"aes-256-gcm\")");
+        await Done("variable.set(Name=%!crypto.setting.encryption.algorithm%, Value=\"aes-256-gcm\")");
         await Secret();
         await Save("secret", "order.plang");
         await Assert.That(Layer("order.plang")["type"]!.GetValue<string>()).IsEqualTo("aes-256-gcm");
 
-        await Done("variable.set(Name=%!crypto.setting.encryption%, Value=\"xchacha20-poly1305\")");
+        await Done("variable.set(Name=%!crypto.setting.encryption.algorithm%, Value=\"xchacha20-poly1305\")");
 
         await Decrypt("secret");
         await Holds("back");
@@ -442,7 +442,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Done("key.create(Name=\"home\")");
         await Done("key.create(Name=\"work\")");
         await Done(Order);
-        await Encrypt("order", options: ", Key=\"work\"");
+        await Encrypt("order", options: "key: \"work\"");
 
         await Done("key.rename(Name=\"work\", NewName=\"office\")");
         await Done("key.archive(Name=\"office\")");
@@ -457,10 +457,10 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Done("key.create(Name=\"home\")");
         await Done("key.create(Name=\"work\")");
         await Done(Order);
-        await Done("crypto.encrypt(Value=%order%, Key=\"work\")");
+        await Done("crypto.encrypt(Value=%order%, Encryption={key: \"work\"})");
         await Done("key.archive(Name=\"work\")");
 
-        var made = await Run("crypto.encrypt(Value=%order%, Key=\"work\")");
+        var made = await Run("crypto.encrypt(Value=%order%, Encryption={key: \"work\"})");
 
         await Assert.That(made.Success).IsFalse();
         await Assert.That(made.Peek().IsNull).IsTrue();
@@ -473,7 +473,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Done("key.create(Name=\"workkey\")");
         await Done(Order);
 
-        await Encrypt("order", options: ", Key=\"workkey\"");
+        await Encrypt("order", options: "key: \"workkey\"");
         await Save("secret", "order.plang");
 
         await Assert.That(System.IO.File.ReadAllText(File("order.plang"))).DoesNotContain("workkey");
@@ -487,7 +487,7 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Done(Order);
         await Done("key.create(Name=\"home\")");
 
-        await Fails("crypto.encrypt(Value=%order%, Key=\"nobody\")", "NotFound");
+        await Fails("crypto.encrypt(Value=%order%, Encryption={key: \"nobody\"})", "NotFound");
     }
 
     // rule 11

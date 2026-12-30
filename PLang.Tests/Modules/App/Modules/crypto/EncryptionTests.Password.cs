@@ -24,7 +24,7 @@ public partial class EncryptionTests
         => await Ctx.Variable.Set(name, new global::app.type.item.sensitive.@this(password, _app.type.list[typeof(global::app.type.item.sensitive.@this)]));
 
     private Task<global::app.data.@this> Close(string value = "order", string name = "secret", string password = "pw", string options = "")
-        => Into(name, $"crypto.encrypt(Value=%{value}%, Password=%{password}%{options})");
+        => Into(name, $"crypto.encrypt(Value=%{value}%, Encryption={{password: %{password}%{options}}})");
 
     private Task<global::app.data.@this> Open(string value = "secret", string name = "back", string password = "pw")
         => Into(name, $"crypto.decrypt(Value=%{value}%, Password=%{password}%)");
@@ -64,7 +64,7 @@ public partial class EncryptionTests
         await Done(Order);
         await Pw();
 
-        await Close(options: $", Algorithm=\"{algorithm}\"");
+        await Close(options: $", algorithm: \"{algorithm}\"");
         await Save("secret", "order.plang");
 
         var layer = Layer("order.plang");
@@ -150,7 +150,7 @@ public partial class EncryptionTests
         await Cheap();
         await Done(Order);
 
-        await Into("secret", "crypto.encrypt(Value=%order%, Password=\"in the goal itself\")");
+        await Into("secret", "crypto.encrypt(Value=%order%, Encryption={password: \"in the goal itself\"})");
 
         await Into("back", "crypto.decrypt(Value=%secret%, Password=\"in the goal itself\")");
         await Holds("back");
@@ -230,7 +230,7 @@ public partial class EncryptionTests
         await Pw("4711", "pin");
         await Done("variable.set(Name=%box%, Value={\"in\": %pin%})");
 
-        var made = await Refuses("crypto.encrypt(Value=%box%, Password=%pw%)");
+        var made = await Refuses("crypto.encrypt(Value=%box%, Encryption={password: %pw%})");
 
         await Assert.That(made.Error!.Message).Contains("box.in is a secret");
     }
@@ -324,7 +324,7 @@ public partial class EncryptionTests
         // set, to nothing
         await Ctx.Variable.Set("none", null);
 
-        await Refuses($"crypto.encrypt(Value=%order%, Password={password})", "PasswordEmpty");
+        await Refuses($"crypto.encrypt(Value=%order%, Encryption={{password: {password}}})", "PasswordEmpty");
         await Refuses($"crypto.decrypt(Value=%secret%, Password={password})", "PasswordEmpty");
     }
 
@@ -335,7 +335,7 @@ public partial class EncryptionTests
         await Cheap();
         await Secret();
 
-        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%nothing%)", "VariableNotFound");
+        var made = await Refuses("crypto.encrypt(Value=%order%, Encryption={password: %nothing%})", "VariableNotFound");
         var opened = await Refuses("crypto.decrypt(Value=%secret%, Password=%nothing%)", "VariableNotFound");
 
         await Assert.That(made.Error!.Message).Contains("nothing");
@@ -350,7 +350,7 @@ public partial class EncryptionTests
         await Done(Order);
         await Pw("pass\ud800word");
 
-        await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)", "PasswordNotText");
+        await Refuses("crypto.encrypt(Value=%order%, Encryption={password: %pw%})", "PasswordNotText");
     }
 
     [Test]
@@ -361,10 +361,10 @@ public partial class EncryptionTests
         await Pw();
         await Done("key.create(Name=\"work\")");
         // each alone goes through
-        await Done("crypto.encrypt(Value=%order%, Key=\"work\")");
-        await Done("crypto.encrypt(Value=%order%, Password=%pw%)");
+        await Done("crypto.encrypt(Value=%order%, Encryption={key: \"work\"})");
+        await Done("crypto.encrypt(Value=%order%, Encryption={password: %pw%})");
 
-        await Refuses("crypto.encrypt(Value=%order%, Key=\"work\", Password=%pw%)", "KeyAndPassword");
+        await Refuses("crypto.encrypt(Value=%order%, Encryption={key: \"work\", password: %pw%})", "KeyAndPassword");
     }
 
     [Test]
@@ -378,10 +378,10 @@ public partial class EncryptionTests
         await Cheap();
         await Done(Order);
         await Pw();
-        await Done("crypto.encrypt(Value=%order%, Password=%pw%)");
+        await Done("crypto.encrypt(Value=%order%, Encryption={password: %pw%})");
         await Setting(name, value);
 
-        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)", "PasswordSetting");
+        var made = await Refuses("crypto.encrypt(Value=%order%, Encryption={password: %pw%})", "PasswordSetting");
 
         await Assert.That(made.Error!.Message).Contains(name);
     }
@@ -436,7 +436,7 @@ public partial class EncryptionTests
         await Cheap();
         await Done(Order);
         await Pw();
-        await Close(options: $", Algorithm=\"{algorithm}\"");
+        await Close(options: $", algorithm: \"{algorithm}\"");
         await Save("secret", "order.plang");
         var layer = Layer("order.plang");
         // the control for every change: as it is, it opens
@@ -552,8 +552,8 @@ public partial class EncryptionTests
             await Refuses($"crypto.decrypt(Value=%secret%, Password=\"{said}x\")", "DecryptFailed"),
         };
         await Setting("passes", "1");
-        errors.Add(await Refuses($"crypto.encrypt(Value=%order%, Password=\"{said}\")"));
-        errors.Add(await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)"));
+        errors.Add(await Refuses($"crypto.encrypt(Value=%order%, Encryption={{password: \"{said}\"}})"));
+        errors.Add(await Refuses("crypto.encrypt(Value=%order%, Encryption={password: %pw%})"));
         foreach (var error in errors)
         {
             await Assert.That(error.Error!.Message).DoesNotContain(said);
@@ -573,7 +573,7 @@ public partial class EncryptionTests
         await Closed(2);
         await Setting("parallel", parallel);
 
-        var made = await Refuses("crypto.encrypt(Value=%order%, Password=%pw%)", "PasswordSetting");
+        var made = await Refuses("crypto.encrypt(Value=%order%, Encryption={password: %pw%})", "PasswordSetting");
         var opened = await Refuses("crypto.decrypt(Value=%secret%, Password=%pw%)", "PasswordSetting");
 
         await Assert.That(made.Error!.Message).Contains("parallel");

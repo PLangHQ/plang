@@ -48,7 +48,7 @@ public partial class EncryptionTests
     {
         At(from);
         await Done(Message);
-        await Into("secret", $"crypto.encrypt(Value=%message%, Key=%{key}%{options})");
+        await Into("secret", $"crypto.encrypt(Value=%message%, Encryption={{key: %{key}%{options}}})");
         return await Wire("secret");
     }
 
@@ -93,7 +93,7 @@ public partial class EncryptionTests
     {
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
         var bob = await PublicKey(Bob);
-        var message = await FromBob($", Algorithm=\"{algorithm}\"");
+        var message = await FromBob($", algorithm: \"{algorithm}\"");
         var layer = LayerIn(message);
         await Assert.That(string.Join(",", layer.Select(each => each.Key).Order()))
             .IsEqualTo("@schema,check,ciphertext,identity,nonce,part,type,v,value");
@@ -191,7 +191,7 @@ public partial class EncryptionTests
         await Arrives(fromAnna, Bob);
         await Holds("got");
         await Friend(Carol, Bob, "carol");
-        await Into("onward", "crypto.encrypt(Value=%got%, Key=%carol%)");
+        await Into("onward", "crypto.encrypt(Value=%got%, Encryption={key: %carol%})");
         var onward = await Wire("onward");
 
         await Arrives(onward, Carol);
@@ -252,7 +252,7 @@ public partial class EncryptionTests
         const string pin = "4711-only-in-the-pin";
         await Friend(Anna, Bob);
         await Done($"variable.set(Name=%pw%, Value=\"{pin}\", Type={{name:\"sensitive\"}})");
-        await Into("secret", "crypto.encrypt(Value=%pw%, Key=%key%)");
+        await Into("secret", "crypto.encrypt(Value=%pw%, Encryption={key: %key%})");
         var message = await Wire("secret");
 
         await Arrives(message);
@@ -269,7 +269,7 @@ public partial class EncryptionTests
         await Done("variable.set(Name=%pw%, Value=\"4711\", Type={name:\"sensitive\"})");
         await Done("variable.set(Name=%box%, Value={\"in\": %pw%})");
 
-        var made = await Run("crypto.encrypt(Value=%box%, Key=%key%)");
+        var made = await Run("crypto.encrypt(Value=%box%, Encryption={key: %key%})");
 
         await Assert.That(made.Success).IsFalse();
         await Assert.That(made.Peek().IsNull).IsTrue();
@@ -304,7 +304,7 @@ public partial class EncryptionTests
         var (keys, missing) = _app.Code.Get<global::app.module.key.code.IEncryption>();
         await Assert.That(keys).IsNotNull().Because(missing?.Message ?? "");
         var key = await (await keys!.Default(Ctx)).Value();
-        var algorithm = (await Ctx.Setting.Get<global::app.module.crypto.setting.@this>()).Encryption.Value;
+        var algorithm = (await Ctx.Setting.Get<global::app.module.crypto.setting.@this>()).Encryption.Algorithm.Value;
         var secret = await order.Encrypt(key!, algorithm);
         await secret.IsSuccess();
 
