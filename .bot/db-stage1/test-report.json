@@ -20,8 +20,8 @@
     }
   },
   "coverage": {
-    "changed_files_covered": 17,
-    "changed_files_total": 17,
+    "changed_files_covered": 38,
+    "changed_files_total": 40,
     "uncovered_files": [],
     "details": "tester/v19/coverage.json (db tests only)"
   },
