@@ -1543,3 +1543,16 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
 | 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
 | 2026-12-30 | encryption | 2d906339b | test/plan/encryption/start.goal | 24 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/AChangedOrderStaysEncrypted.test.goal | 10 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen.test.goal | 12 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/UseEncryption.test.goal | 6 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/UseEncryptionWithAKey.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/UseEncryptionWithAPassword.test.goal | 9 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/EncryptionAskedOfAJsonStops.test.goal | 10 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/WithAPassword.test.goal | 7 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/WithAKeyNamed.test.goal | 6 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/ForAKey.test.goal | 9 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep.test.goal | 5 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/start.goal | 31 | 0 | 0 | 0 | stage 2b, every step as written |

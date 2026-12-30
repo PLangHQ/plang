@@ -82,12 +82,11 @@
               ]
             },
             {
-              "name": "Algorithm",
+              "name": "Encryption",
               "type": {
-                "name": "choice",
-                "kind": "encryption"
+                "name": "app.module.crypto.setting.encryption"
               },
-              "value": "aes-256-gcm"
+              "value": {"algorithm":"aes-256-gcm"}
             }
           ]
         },
