@@ -1509,3 +1509,8 @@ of one goal are 5 rows.
 | 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/once/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
 | 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/run/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
 | 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/cleanup/app/type/text/GrepCountsTheMatchingLines.test.goal | 3 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/condition/if/CountingAsTheBodyOfAnIf.test.goal | 7 | 0 | 0 | 0 | every step as written, after a refused first answer |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/cache/EveryReadIsCached.test.goal | 8 | 0 | 0 | 0 | builds as written; red at run: the second read isn't the cached one |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/timeout/EverySleepHasItsOwnDeadline.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk.test.goal | 11 | 0 | 0 | 0 | builds as written; red at run: the second read isn't the cached one |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
