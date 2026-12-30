@@ -2,6 +2,8 @@
 
 **Verdict: FAIL.** Two small fixes on the key's way in (1, 2). Nothing saved has to change shape.
 
+**Since the reviewed commit** (up to 63045c824, read as a diff, not re-run): the lock now binds the pair's kind and public half and wipes the plain bytes, an identity that arrives has an empty name, and a785a3cac is taken back. The wipe runs after both secrets are written out, so it is safe with `none`. The lines behind findings 1 to 7 are unchanged; 8 too.
+
 ## The two questions
 
 **Identity: as before?** Yes. The members that moved to `module/setting/named` do what they did. 111 of 112 identity tests pass; the red one (`AnIdentity_InText_IsItsPublicKey_InJson_ItsNameAndKey`) is one of the five. Differences: a name from outside is dropped (the branch's purpose), and every ask now reads the rows (finding 4). An arrived identity record `{}` is accepted with an empty key, on the parent too.
