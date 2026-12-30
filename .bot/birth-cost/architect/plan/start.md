@@ -29,7 +29,7 @@ One rule for all of them (pattern 11): the first who asks has it made, and what 
 | 3 | `actor/setting/this.cs`, `Get<T>()` | a `Data` at every read of a setting, only to carry an error | only for a setting that doesn't open |
 | 4 | `call/this.cs` | a lock and a set of names on every frame | the names at the first name; the lock goes, if something the frame has can do its job |
 | 5 | `goal/step/action/this.cs` | each action's moments, its empty child steps and its empty defaults | the moments at the first clause, the other two at their first ask |
-| 6 | `type.Alias`, `Internal`, `IsNested`, `Values` (`type/this.cs`) | the type's empty kind, only to be asked something it never answers | a type with no kind of its own answers without making one |
+| 6 | `type.Alias`, `Internal`, `IsNested`, `Values` (`type/this.cs`) | the type's empty kind, only to be asked something it never answers | taken out again (decision 4): it saved one empty kind for each start |
 
 Each is a private change in a class. No member comes or goes on a locked surface, and the surface golden doesn't move. If one can't be done that way, it's left out and I'm told.
 
@@ -76,7 +76,7 @@ Bytes, in `BirthTests` and in its way: what one birth or one ask allocates, with
 3. a setting read again; and one whose saved row was refused still throws why
 4. a frame with no arguments and no tags; and two branches that tag one frame at once keep both tags
 5. a catalog action's birth, and a program action's; and a clause read after an action still binds and runs
-6. asking a type with no kind for its aliases, whether it is internal, and whether it is nested makes no kind; `integer` still finds number's int
+6. gone with row 6 (decision 4)
 
 Asks, with a filesystem that counts (as `RealPathGateTests.Counting`):
 7. a goal loaded once: the filesystem sees 2 stats of its `.pr` and 1 read (4 and 1 today)
@@ -96,3 +96,4 @@ The tests are green, the bench shows a root request, a root start and a sub app'
 1. The branch holds the plain ones (Ingi's yes, 2026-12-26) and the loader's asks (Ingi, 2026-12-30: "Yes" to starting it). What was to be looked at closer first stays out.
 2. The loader goes to two asks, not one: one ask would need a new member on `path`, which is locked, for the last few KB.
 3. After the coder's reading (2026-12-30): the numbers in test 7 are the filesystem's; a refused stat is the load's answer, and a waiting one is `PermissionDenied` (the coder's, in place of my "as it is"); `Beside` goes with `Files`; the child steps' type is kept in a private field of the action.
+4. Row 6 is out (the codeanalyzer counted it: 146 empty kinds for each root start in place of 147, none for a sub app's request). The `Owns` loop that came with it stays. Its other findings: 2 stays as the plan states the order, 3 is in the backlog, 4 to 6 are done (df43bba7f).

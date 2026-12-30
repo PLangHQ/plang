@@ -7,11 +7,13 @@ Ingi's yes to the small branch after `cleanup`: what is made at birth and never 
 | Part | What | Who | Status |
 |---|---|---|---|
 | tests | bytes and asks, red first | test-designer | done (33c94058c, 4fb27f441) |
-| 1 | six things made only when asked for | coder | done (21a7f2124, 6760dd8fb); row 6 stays only if the bench shows it saves something |
+| 1 | six things made only when asked for | coder | done (21a7f2124, 6760dd8fb); row 6 taken out again (df43bba7f) |
 | 2 | a built file is asked about twice, not four times | coder | done (97bf9cbc1) |
-| review | with the bench | codeanalyzer | in progress on 6760dd8fb |
+| review | with the bench | codeanalyzer | PASS on 6760dd8fb; its round done in df43bba7f |
+| gate | `./dev.sh full` on 9ab430b3c | coder | one red, the standing one (the container runs as root); 567 plang tests, 0 failed |
+| llm live, docs, merge | | builder, docs | in progress |
 
-My own reading of the code, for the one round after the review: `_childType` is a glued name; five `HasKind ? kind.X : null` in `type` could be one private member answering the kind it was given, or none; an action's constructor in a block body; `new(StringComparer…)` for a frame's names stands twice.
+What it saved (codeanalyzer, one machine, one sitting): a root start 3,427 → 3,106 KB, a sub app's request 207 → 173 KB, a root app's birth 2,090 → 2,018 KB, a sub app's 37 → 35 KB. Each is the lowest on record there.
 
 The decisions are at the end of [plan/start.md](plan/start.md).
 
