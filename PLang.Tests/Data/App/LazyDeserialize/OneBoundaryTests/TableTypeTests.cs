@@ -209,6 +209,24 @@ public class TableTypeTests
         await Assert.That(await Text(app, "name,age\n", "%t!count%")).IsEqualTo("0");
     }
 
+    // a record that is short has nothing in the columns it doesn't reach; half a line break after the last is no record
+    [Test]
+    [Arguments("a,b\n1,2\n3\n4,5\n", "1,2 | 3,- | 4,5")]
+    [Arguments("a,b\n1,2,9\n3,4", "1,2 | 3,4")]
+    [Arguments("a,b\r\n1,2\r\n\r", "1,2")]
+    [Arguments("a,b\r\n1,2\r\n", "1,2")]
+    [Arguments("a,b\n\"1,\"\"x\",2\n", "1,\"x,2")]
+    public async Task TheRowsOfACsv_AreItsRecords(string csv, string rows)
+    {
+        await using var app = NewApp();
+        var read = (table)global::app.type.table.serializer.csv.Read(csv, "csv", app.actor.list.User.Context)!;
+
+        var said = read.Items(app.actor.list.User.Context).Select(row => (global::app.type.item.dict.@this)row.Peek())
+            .Select(row => $"{row.Stored("a") ?? "-"},{row.Stored("b") ?? "-"}");
+
+        await Assert.That(string.Join(" | ", said)).IsEqualTo(rows);
+    }
+
     // the rows are the table, and the columns are `!column`
     [Test]
     [Arguments("rows")]

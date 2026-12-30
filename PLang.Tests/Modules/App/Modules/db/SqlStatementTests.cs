@@ -92,6 +92,23 @@ public class SqlStatementTests
         await Assert.That(asked.Count).IsEqualTo(most + 2);
     }
 
+    // one as long as a list of rows written out isn't run twice: kept, it is only weight
+    [Test]
+    [Arguments(9_000, 1)]
+    [Arguments(11_000, 2)]
+    public async Task SqlThatIsLong_IsntKept(int length, int prepared)
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var asked = new List<int>();
+        var sql = $"select '{new string('a', length)}' as word";
+
+        for (var i = 0; i < 2; i++)
+            await Assert.That((await Opened.Table(await Run(opened, connection, sql, new Opened.counting(asked)))).CountRaw).IsEqualTo(1);
+
+        await Assert.That(asked.Count).IsEqualTo(prepared);
+    }
+
     [Test] public async Task AValueFromTheRunBefore_IsNeverThere()
     {
         await using var opened = await Opened.Memory();
@@ -321,7 +338,9 @@ public class SqlStatementTests
         await (await opened.Run(connection, "insert into t values (@v)", ("v", bytes))).IsSuccess();
 
         await Assert.That(await opened.Cell(connection, "select typeof(v) as v from t")).IsEqualTo("blob");
-        await Assert.That(((byte[])((dict)(await opened.Rows(connection, "select v from t")).First(opened.User)!.Peek()).Stored("v")!).SequenceEqual(bytes)).IsTrue();
+        var rows = await opened.Rows(connection, "select v from t");
+        await Assert.That(((byte[])((dict)rows.First(opened.User)!.Peek()).Stored("v")!).SequenceEqual(bytes)).IsTrue();
+        await Assert.That(rows.Column[0].Type.Name).IsEqualTo("binary");
     }
 
     // a value of plang's own, a list and a dict as their json, and one that is worked out has no declared type

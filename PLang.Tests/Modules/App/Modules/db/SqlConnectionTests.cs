@@ -60,6 +60,8 @@ public class SqlConnectionTests
     [Test] public async Task ADatabaseThatIsntThere_IsAnError_AndIsntMade()
     {
         await using var opened = await Opened.Memory();
+        // the folder is there, so nothing but the leave it opens with keeps SQLite from making the file
+        System.IO.Directory.CreateDirectory(opened.At(""));
         using var database = new database(await opened.Asked("shop.sqlite"), opened.User);
 
         var error = await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
@@ -87,6 +89,56 @@ public class SqlConnectionTests
         await other.Make();
         using var reader = await other.connection.Take();
         await Assert.That(await opened.Cell(reader, "select name from product")).IsEqualTo("hat");
+    }
+
+    // a folder that is there may be the app's own, with more in it than the database
+    [Test] public async Task AFolderThatIsThere_IsLeftAsItIs()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        await using var opened = await Opened.Memory();
+        const System.IO.UnixFileMode mode = (System.IO.UnixFileMode)0b111_101_101;
+        System.IO.Directory.CreateDirectory(opened.At("sub"), mode);
+        System.IO.File.SetUnixFileMode(opened.At("sub"), mode);
+        using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
+
+        await database.Make();
+
+        await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite"))).IsTrue();
+        await Assert.That(System.IO.File.GetUnixFileMode(opened.At("sub"))).IsEqualTo(mode);
+    }
+
+    // the gate is asked about what SQLite opens beside the file too: one that leads out of the app stops the open
+    [Test]
+    [Arguments("-wal")]
+    [Arguments("-shm")]
+    [Arguments("-journal")]
+    public async Task AFileBesideIt_ThatTheGateRefuses_StopsTheOpen(string suffix)
+    {
+        await using var opened = await Opened.File();
+        var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "plang-db-outside-" + System.Guid.NewGuid().ToString("N")[..8]);
+        await System.IO.File.WriteAllTextAsync(outside, "outside");
+        System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite" + suffix), outside);
+        using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
+
+        var refused = await Assert.That(async () => await database.connection.Take()).Throws<global::app.error.AppException>();
+
+        await Assert.That(refused!.Error.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(await System.IO.File.ReadAllTextAsync(outside)).IsEqualTo("outside");
+        System.IO.File.Delete(outside);
+    }
+
+    // SQLite takes its journal away when the last connection closes: one that comes back to a pool that is gone does
+    [Test] public async Task AConnectionThatComesBackToAPoolThatIsGone_IsClosed()
+    {
+        await using var opened = await Opened.File();
+        var connection = await opened.Database.connection.Take();
+        await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
+
+        opened.Database.Dispose();
+        await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite-wal"))).IsTrue();
+        connection.Dispose();
+
+        await Assert.That(System.IO.File.Exists(opened.At("sub/shop.sqlite-wal"))).IsFalse();
     }
 
     // what the connection shuts out it shuts out of a file too
@@ -140,6 +192,10 @@ public class SqlConnectionTests
 
     // ---- a statement that is stopped
 
+    // numbers that take SQLite seconds, but end: a statement nothing stops makes its test red, and never hangs it
+    private static string Long(int count) => $"with recursive n(x) as (select 1 union all select x + 1 from n limit {count})";
+    private const int Seconds = 50_000_000;
+
     [Test]
     [Arguments("select count(*) as many from n")]
     [Arguments("select max(x) as most from n")]
@@ -151,14 +207,30 @@ public class SqlConnectionTests
         using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
 
         var began = System.Diagnostics.Stopwatch.StartNew();
-        var stopped = await connection.Run($"{Opened.Numbers} {sql}", null, new allow.select(), run);
+        var stopped = await connection.Run($"{Long(Seconds)} {sql}", null, new allow.select(), run);
 
-        await Assert.That(stopped.Error!.Key).IsEqualTo("Cancelled");
+        await Assert.That(stopped.Error?.Key).IsEqualTo("Cancelled");
         await Assert.That(began.ElapsedMilliseconds).IsLessThan(5000);
         await Assert.That(await opened.Cell(connection, "select 1 as one")).IsEqualTo(1L);
     }
 
-    // a change that is stopped has changed nothing, and an answer half read beside it goes on
+    // only what the run asked for is stopped: a select half read on the same connection goes on
+    [Test] public async Task AStatementThatIsStopped_LeavesTheHalfReadOneBesideItWhole()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, $"{Opened.Numbers} select x from n limit 1000");
+        await Assert.That(rows.At(2, opened.User)).IsNotNull();
+        using var limit = new CancellationTokenSource(100);
+        using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
+
+        var stopped = await connection.Run($"{Long(Seconds)} select count(*) as many from n", null, new allow.select(), run);
+
+        await Assert.That(stopped.Error?.Key).IsEqualTo("Cancelled");
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+    }
+
+    // a change that is stopped has changed nothing
     [Test] public async Task AChangeThatIsStopped_ChangedNothing()
     {
         await using var opened = await Opened.File();
@@ -167,9 +239,9 @@ public class SqlConnectionTests
         using var limit = new CancellationTokenSource(100);
         using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
 
-        var stopped = await connection.Run($"insert into product {Opened.Numbers} select x from n", null, new Opened.everything(), run);
+        var stopped = await connection.Run($"insert into product {Long(5_000_000)} select x from n", null, new Opened.everything(), run);
 
-        await Assert.That(stopped.Error!.Key).IsEqualTo("Cancelled");
+        await Assert.That(stopped.Error?.Key).IsEqualTo("Cancelled");
         await Assert.That(await opened.Cell(connection, "select count(*) as many from product")).IsEqualTo(0L);
     }
 
@@ -192,6 +264,24 @@ public class SqlConnectionTests
     }
 
     // ---- one writes at a time
+
+    // who writes waits for its turn, however long the one before it takes; who only reads doesn't
+    [Test] public async Task AWriter_WaitsForItsTurn()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        using var reader = await opened.Database.connection.Take();
+        var turn = (SemaphoreSlim)Opened.Field(opened.Database.connection, "_turn")!;
+        await turn.WaitAsync();
+
+        var write = opened.Run(connection, "create table product(id integer)");
+        await Assert.That(write.IsCompleted).IsFalse();
+        await Assert.That(await opened.Cell(reader, "select 1 as one")).IsEqualTo(1L);
+        await Assert.That(write.IsCompleted).IsFalse();
+
+        turn.Release();
+        await (await write).IsSuccess();
+    }
 
     [Test]
     [Arguments("memory")]

@@ -6,7 +6,6 @@ namespace PLang.Tests.App.Modules.db;
 
 /// <summary>
 /// The rows a select answers: read as they are asked for, kept once they are, and there whatever the connection does next.
-/// Where a test asks a select that has no end, a read past what was asked for would never come back.
 /// </summary>
 public class SqlRowsTests
 {
@@ -20,13 +19,12 @@ public class SqlRowsTests
     // how many rows of the table are read, asking for none
     private static int Read(table table) => (int)Opened.Field(Opened.Rows(table), "_count")!;
 
-    [Test, Timeout(20_000)] public async Task ARowThatIsAskedFor_IsAllThatIsRead(CancellationToken _)
+    [Test] public async Task ARowThatIsAskedFor_IsAllThatIsRead()
     {
         await using var opened = await Opened.Memory();
-        using var run = new CancellationTokenSource();
-        using var context = opened.User.Child(opened.App.actor.list.User, run.Token);
+        var context = opened.User;
         using var connection = await opened.Database.connection.Take();
-        var rows = await Opened.Table(await connection.Run(Endless, null, new allow.select(), context));
+        var rows = await Opened.Table(await connection.Run(Endless + " limit 100000", null, new allow.select(), context));
         await Assert.That(Read(rows)).IsEqualTo(0);
 
         // whether there are any, and a column of the first
@@ -44,8 +42,6 @@ public class SqlRowsTests
         await Assert.That(Read(rows)).IsEqualTo(8);
         await Assert.That((await rows.Any("x", new("=="), new("", 12, context: context), context)).ToBoolean()).IsTrue();
         await Assert.That(Read(rows)).IsEqualTo(12);
-
-        run.Cancel();
     }
 
     [Test] public async Task HowMany_ReadsTheRest_AndARowIsReadOnce()
@@ -228,11 +224,30 @@ public class SqlRowsTests
         await Assert.That(unread.CountRaw).IsEqualTo(500);
     }
 
-    // a table nobody has any more, half read: the rest of its rows are read for nobody, neither by a change nor by the
-    // connection going back, and its statement is free. They have no end, so reading them would never come back.
-    [Test, Timeout(20_000)] public async Task RowsNobodyHasAnyMore_AreNotRead(CancellationToken _)
+    // a rollback takes away what is read, so the rows are read before it
+    [Test] public async Task ARollback_TheRowsAreAsTheyWere()
     {
         await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        await (await opened.Run(connection, "create table product(id integer primary key)")).IsSuccess();
+        await (await opened.Run(connection, "begin")).IsSuccess();
+        await (await opened.Run(connection, $"insert into product {Opened.Numbers} select x from n limit 1000")).IsSuccess();
+        var rows = await opened.Rows(connection, "select id from product");
+
+        await (await opened.Run(connection, "rollback")).IsSuccess();
+
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+        await Assert.That(await opened.Cell(connection, "select count(*) as many from product")).IsEqualTo(0L);
+    }
+
+    // a table nobody has any more, half read: the rest of its rows are read for nobody, neither by a change nor by the
+    // connection going back, and its statement is free. They have no end and are far apart, so whoever read them would go on
+    // until the time is up.
+    [Test] public async Task RowsNobodyHasAnyMore_AreNotRead()
+    {
+        await using var opened = await Opened.Memory();
+        using var limit = new CancellationTokenSource(10_000);
+        using var run = opened.User.Child(opened.App.actor.list.User, limit.Token);
         var connection = await opened.Database.connection.Take();
 
         for (var i = 0; i < 3; i++)
@@ -244,15 +259,21 @@ public class SqlRowsTests
         Drop();
         GC.Collect();
         connection.Dispose();
+        await Assert.That(limit.IsCancellationRequested).IsFalse();
 
         // on a thread that ends, so no stack and no task holds the table after
         void Drop()
         {
             long first = 0;
-            var thread = new Thread(() => first = X(((table)opened.Run(connection, Endless).Result.Peek()).First(opened.User)));
+            string? error = null;
+            var thread = new Thread(() =>
+            {
+                try { first = X(((table)connection.Run(Endless + " where x % 1000000 = 1", null, new allow.select(), run).Result.Peek()).First(run)); }
+                catch (Exception stopped) { error = stopped.Message; }
+            });
             thread.Start();
             thread.Join();
-            if (first != 1) throw new InvalidOperationException($"the first row is {first}");
+            if (first != 1) throw new InvalidOperationException($"the first row is {first}: {error}");
         }
     }
 
@@ -335,28 +356,27 @@ public class SqlRowsTests
             ? (table)global::app.type.table.serializer.csv.Read(csv, "csv", opened.User)!
             : opened.Rows(connection, $"{Opened.Numbers} select x as id, 'n' || x as name, x + 0.5 as price, 1 as sold, '2026' as created from n limit {Rows}").Result;
 
-        var shared = Weigh(Made);
+        var shared = Weigh(() => { var rows = Made(); _ = rows.CountRaw; return rows; });
         // the same values, each row a dict over its own dictionary
         var each = Weigh(() => Made().Items(opened.User)
             .Select(row => new dict((Dictionary<string, object?>)((dict)row.Peek()).Clr(typeof(Dictionary<string, object?>))!, type)).ToList());
 
-        Console.WriteLine($"{from}: {shared / Rows} B a row, each with its own names {each / Rows}");
-        await Assert.That(shared / Rows).IsLessThan(Bound);
+        Console.WriteLine($"{from}: {shared} B a row, each with its own names {each}");
+        // the values alone are more than the floor, so a measure of nothing is red
+        await Assert.That(shared).IsBetween(200, Bound);
+        await Assert.That(each).IsGreaterThan(Bound);
 
-        // the least of a few: what else the process holds comes and goes
+        // bytes a row, of a few made one after another and all kept, so none that goes cancels out one that comes
         long Weigh(Func<object> make)
         {
+            const int Times = 5;
             make();
-            var least = long.MaxValue;
-            for (var i = 0; i < 5; i++)
-            {
-                var before = GC.GetTotalMemory(forceFullCollection: true);
-                var rows = make();
-                if (rows is table table) _ = table.CountRaw;
-                least = Math.Min(least, GC.GetTotalMemory(forceFullCollection: true) - before);
-                GC.KeepAlive(rows);
-            }
-            return least;
+            var kept = new object[Times];
+            var before = GC.GetTotalMemory(forceFullCollection: true);
+            for (var i = 0; i < Times; i++) kept[i] = make();
+            var bytes = GC.GetTotalMemory(forceFullCollection: true) - before;
+            GC.KeepAlive(kept);
+            return bytes / (Times * Rows);
         }
     }
 
