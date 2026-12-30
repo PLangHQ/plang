@@ -23,7 +23,7 @@ A server starts, answers a GET by running a goal, and stops. What the goal write
 
 **Beside the core, from stage 1's reports:**
 
-5. `goal/list/this.cs`: a goal that is held asks the disk at most once a second whether it changed (78). One whose `.goal` is there and whose `.pr` is gone is refused as not built (79). In the same file, the small ones from the codeanalyzer's v2: `held` and `read` as names, `Remove` finding its row by a walk where there is an index by `.pr`, a goal read again going last in the list.
+5. `goal/list/this.cs`: a goal that is held asks the disk at most once a second whether it changed (78). That is a call's rule, in `Find`: a call less than a second after the disk was last asked about the goal, by a load or by a call, answers the held one. A load asks every time, as now. So of the tests in `LoaderAsksTests`, only `AHeldGoalCalledByItsName_AsksOneStatAndReadsNothing` moves: right after a load it asks nothing. One whose `.goal` is there and whose `.pr` is gone is refused as not built (79). In the same file, the small ones from the codeanalyzer's v2: `held` and `read` as names, `Remove` finding its row by a walk where there is an index by `.pr`, a goal read again going last in the list.
 6. `event/on/this.cs`, the refusal of a name that is no event: it names what was asked for. Its fixed example made the builder bind before every step.
 7. `PlangConsole/Program.cs`: SIGTERM is taken as Ctrl+C is (91).
 
