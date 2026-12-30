@@ -583,6 +583,9 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - The read takes the outermost for the sender's. Sent on, that one comes off and the next sender's goes on, so they never pile up.
     - Data nobody signed by a `sign` step keeps its first sender's as its own, so who wrote it is still known when somebody sends it on (as in 53, his).
     - Mine: `encrypt`'s own signature is of the same sort as a send's. Where the data has one of its own it comes off when it has opened, and where it has none it stays as the writer's. So `encrypt` and `decrypt` give back what went in, and its contract never stands on data somebody signed.
+        - From security, before the shape: `encrypt` signs always, with the contract that names the key, and it is checked before anything opens. So nobody can close Anna's signed paper for Dave in Anna's name. It comes off only after that check. Who closed it stays known: `%message!encryption.identity%`, there today. A goal that means "Anna wrote this to me in secret" asks that one, since `!signature` says only who signed what is inside. A test and a line for the docs.
     - Mine: the 256 are those on the data. The sender's and `encrypt`'s lie over them and aren't counted, so a full paper can be encrypted and sent on.
     - A changed value has neither (his, under 55).
+    - For the docs: a message that is only sent becomes a paper of its writer's when somebody sends it on, with no end of its own. Who means it for five minutes signs it so.
+    - Not changed here: a `.plang` file fetched from a url is held to a message's time and nonce, as today (`identity` 205). In the backlog, for packages.
     - What asks who sent: the opening of the app's own part and the trust list, `resume`, and the cache's key beside who signed. What asks who signed: a permission, `verify`, `!signature`.
