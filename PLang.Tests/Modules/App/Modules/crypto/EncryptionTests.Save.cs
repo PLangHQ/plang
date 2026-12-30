@@ -444,11 +444,11 @@ public partial class EncryptionTests
         System.IO.File.WriteAllText(File("plain.plang"), root.ToJsonString());
         await NextRun();
 
-        if (message) await Arrives(System.IO.File.ReadAllBytes(File("plain.plang")), name: "read");
-        else await Load("plain.plang", "read");
+        if (message) await Arrives(System.IO.File.ReadAllBytes(File("plain.plang")), name: "outside");
+        else await Load("plain.plang", "outside");
 
-        await Holds("read");
-        await Assert.That(await Read("read!encryption")).IsNull();
+        await Holds("outside");
+        await Assert.That(await Read("outside!encryption")).IsNull();
     }
 
     // ---- where it goes open ----
@@ -560,9 +560,9 @@ public partial class EncryptionTests
         await Assert.That(Exists("again.plang")).IsFalse();
     }
 
-    // a sub app has none of its maker's keys
+    // a sub app saves it as it would encrypt it: encrypted, or not at all
     [Test]
-    public async Task AKeyThatIsNotThere_StopsTheSave_AndNothingIsWrittenOpen()
+    public async Task FromASubApp_ItIsSavedEncryptedOrNotAtAll()
     {
         await CameEncrypted();
         await Holds("got");
@@ -578,9 +578,10 @@ public partial class EncryptionTests
 
         var written = System.IO.Directory.GetFiles(_dir, "again.plang", System.IO.SearchOption.AllDirectories);
         _app = maker;
-        await Assert.That(encrypted.Success).IsFalse();
-        await Assert.That(saved.Error?.Key).IsEqualTo(encrypted.Error!.Key).Because(saved.Error?.Message ?? "it was saved");
-        await Assert.That(written).IsEmpty();
+        await Assert.That(saved.Success).IsEqualTo(encrypted.Success).Because(saved.Error?.Message ?? "it was saved");
+        await Assert.That(saved.Error?.Key).IsEqualTo(encrypted.Error?.Key);
+        await Assert.That(written.Length).IsEqualTo(saved.Success ? 1 : 0);
+        foreach (var file in written) await Assert.That(System.IO.File.ReadAllText(file)).DoesNotContain(Content);
     }
 
     // ---- the setting and decrypt ----

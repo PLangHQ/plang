@@ -106,8 +106,9 @@ public partial class EncryptionTests
 
         await Opens("got");
         await Assert.That(await Read("got!encryption.identity.publicKey")).IsEqualTo(bob);
-        // the opened value holds no signature: not the outer one, and not the writer's
-        await Assert.That(await Read("got!signature")).IsNull();
+        // who wrote it, and who sent it
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(bob);
     }
 
     [Test]
@@ -145,7 +146,8 @@ public partial class EncryptionTests
         await Closed("got");
         await DecryptOpens("got");
         await Assert.That(await Read("back!encryption")).IsNull();
-        await Assert.That(await Read("back!signature")).IsNull();
+        // the signature inside the encryption: who wrote it
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(await PublicKey(Bob));
     }
 
     // the window and the nonce are the outer signature's: what is inside is checked with neither
