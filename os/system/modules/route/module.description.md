@@ -1,0 +1,1 @@
+The addresses the app's web server answers: add a route that runs a goal, add a static route that sends files, remove a route. An address (`"/product/%id%"`, `"/img/**"`) is what a browser asks for, never a file to read or an item of a list

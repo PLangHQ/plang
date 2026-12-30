@@ -3852,6 +3852,8 @@ type query
 
 type redirect
 
+type route.address
+
 type screen
   .title : text
   .width : number
@@ -3939,6 +3941,8 @@ type variable
 type warning
   .key : text
   .message : text
+
+type webserver
 
 type window
   .id : number
@@ -4434,6 +4438,33 @@ action permission.give
 action permission.request
   Error : error required
 
+action response.redirect
+  Url : text required
+
+action response.set
+  Status : status
+  Header : dict
+  Cookie : dict
+  Expires : duration
+
+action route.add
+  Path : route.address required
+  Goal : action required
+  Method : choice<httpmethod>
+  Size : size
+  Timeout : duration
+  Unsigned : bool
+  Webserver : webserver
+
+action route.remove
+  Path : route.address required
+  Webserver : webserver
+
+action route.static
+  Path : list<text> required
+  Cache : duration
+  Webserver : webserver
+
 action screen.close
   Screen : screen required
 
@@ -4573,6 +4604,19 @@ action variable.set
   Value : item required
   Type : type
   Default : bool
+
+action webserver.require
+  Signature : bool
+
+action webserver.start
+  Host : text
+  Port : number
+  Certificate : path
+  Key : path
+  OnStart : action
+
+action webserver.stop
+  Webserver : webserver required
 
 action window.call
   Name : text required

@@ -221,10 +221,15 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         var goal = leaf[(cut + 1)..];
 
         // the goal in that folder: one already read there (in each place it names: a /system/ one the app's own, then
-        // the os's), then one there on disk
-        if (Goal(goal, Found.In(folder)) is { } there) return context.Ok(there);
-        foreach (var place in folder.Place(context))
-            if (!place.Equals(folder) && Goal(goal, Found.In(place)) is { } placed) return context.Ok(placed);
+        // the os's), then one there on disk. One already read goes through its load, which reads it again when its .pr
+        // changed since; the name is asked again of what is held then, as the file may no longer hold it.
+        foreach (var place in folder.Place(context).Where(place => !place.Equals(folder)).Prepend(folder))
+        {
+            if (Goal(goal, Found.In(place)) is not { } held) continue;
+            var loaded = await Load(held.Path!);
+            if (!loaded.Success) return data.@this<goal.@this>.From(loaded);
+            if (Goal(goal, Found.In(place)) is { } there) return context.Ok(there);
+        }
         var at = global::app.type.item.path.@this.Resolve(folder.Combine(goal + ".goal").Raw, context);
         if (!await (await at.Exists(context)).ToBooleanAsync())
         {

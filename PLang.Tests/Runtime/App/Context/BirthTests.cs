@@ -352,8 +352,8 @@ public class BirthTests
         for (var i = 0; i < 50; i++) await app.goal.list.Find("Four", caller);
         var born = (System.GC.GetAllocatedBytesForCurrentThread() - from) / 50;
 
-        // 1,152 bytes on this machine; 3,048 with the goals' lists made at every find
-        await Assert.That(born).IsLessThan(2_100L).Because("the goals a name may be are kept until a goal comes in");
+        // 2,864 bytes on this machine, the held goal's load in it; 8,576 with the goals' lists made at every find
+        await Assert.That(born).IsLessThan(5_700L).Because("the goals a name may be are kept until a goal comes in");
     }
 
     // a code's types are made at their first ask: a code made and never asked scans nothing

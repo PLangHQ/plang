@@ -1,0 +1,32 @@
+{
+  "name": "RequireSignature",
+  "comment": "What `before request to /order/**, require signature` calls: an event calls a goal, and this is the goal. The request\ngoes on when it is signed, and is refused when it isn't.",
+  "step": [
+    {
+      "index": 0,
+      "text": "require signature",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "webserver",
+          "name": "require",
+          "property": [
+            {
+              "name": "Signature",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "RequireSignature.goal",
+  "hash": "5632a017aa7f7165e6c855df2d61cc4a95c564e754eb52a889416d4029953205"
+}

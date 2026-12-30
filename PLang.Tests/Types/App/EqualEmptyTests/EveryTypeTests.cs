@@ -56,7 +56,7 @@ public class EveryTypeTests : System.IAsyncDisposable
         "app.channel.setting", "app.channel.list", "format", "app.call", "app.call.step", "app.call.setting",
         "app.call.setting.frame", "app.call.setting.diff", "app.call.list", "app.call.isolated", "app.call.goal",
         "app.call.composed", "app.call.binding", "app.call.action", "app.call.clause","actor", "app.actor.context.trace",
-        "app.module.llm.decider.setting",
+        "app.module.llm.decider.setting", "webserver", "route.address",
     ];
 
     [Test]

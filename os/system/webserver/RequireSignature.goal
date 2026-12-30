@@ -1,0 +1,4 @@
+/ What `before request to /order/**, require signature` calls: an event calls a goal, and this is the goal. The request
+/ goes on when it is signed, and is refused when it isn't.
+RequireSignature
+- require signature

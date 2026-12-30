@@ -131,6 +131,22 @@ public class LoaderAsksTests
     }
 
     [Test]
+    public async Task AHeldGoalCalledByItsName_AsksOneStatAndReadsNothing()
+    {
+        Built();
+        var (app, disk) = Counted_();
+        await using var _ = app;
+        var first = await Loaded(app);
+        disk.Forget();
+
+        var found = await app.goal.list.Find("/Start");
+
+        await Assert.That(await found.Value()).IsSameReferenceAs(first);
+        await Assert.That(disk.Asked("stat", Pr)).IsEqualTo(1);
+        await Assert.That(disk.Asked("read", Pr)).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task AGoalChangedOnDisk_IsReadAgainOnce_AskedAsAFirstLoadIs()
     {
         Built();

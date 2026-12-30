@@ -1,0 +1,1 @@
+What the web server's answer to a request carries besides what is written out: its status, its headers, its cookies, or a redirect to another address. These belong to the answer being sent and are no variables, though the step says `set`

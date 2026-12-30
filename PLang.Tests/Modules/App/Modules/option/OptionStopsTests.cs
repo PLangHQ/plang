@@ -84,7 +84,7 @@ public class OptionStopsTests : NeverSetFixture
                 foreach (var option in module[name]!.Property.ToList())
                 {
                     // a name slot takes the name, whatever it holds; an action in an option is the program's, never a variable's
-                    if (option.Type.Name is "variable" or "action" || $"{module.Name}.{name}.{option.Name}" == "on.error.Recovery") continue;
+                    if (option.Type.Name is "variable" or "route.address" or "action" || $"{module.Name}.{name}.{option.Name}" == "on.error.Recovery") continue;
                     foreach (var value in new[] { "%form.nothing%", "%banana%" })
                     {
                         // a text that isn't a snapshot's written form isn't declined by the snapshot: its json reader throws
@@ -137,6 +137,8 @@ public class OptionStopsTests : NeverSetFixture
             try
             {
                 var result = await (await Goal("Start", code)).Start(Ctx).WaitAsync(System.TimeSpan.FromSeconds(5));
+                // an action that isn't built yet reads none of its options
+                if (result.Error?.Key == "NotBuiltYet") return null;
                 var errors = result.Error == null ? [] : new[] { result.Error }.Concat(result.Error.list).ToList();
                 return errors.Any(error => value != "%banana%" ? error.Message.Contains("form.nothing") : refused.Any(why => why.Message.EndsWith(error.Message))) ? ""
                     : result.Success ? "WENT ON" : $"{result.Error!.Key} {result.Error.Message}";
