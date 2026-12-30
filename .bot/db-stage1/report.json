@@ -4743,6 +4743,25 @@
         "health": "good",
         "notes": "One name left (Order's local `all`), not worth a round."
       }
+    },
+    {
+      "id": "5d0c7a52-9b1e-4f7a-8c23-2e6f1b9a4d71",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T23:21:00Z",
+      "timestamp_end": "2026-12-30T23:26:00Z",
+      "intent": "Review what came after security v15 on run 9 (coder v33)",
+      "before": { "assumptions": "v15 passed at d9a8ef156.", "risk": "The build's setup goal lookup differs from the run's." },
+      "plan": ".bot/db-stage1/security/v16/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/build/setup/this.cs", "PLang/app/module/build/goal/list/this.cs", "PLang/app/goal/list/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "The change narrows the lookup. A probe found the build taking '..' (finding 19, low); probe removed."
+        }
+      ],
+      "after": { "status": "pass", "health": "no critical, high or medium", "notes": "19 low, for the backlog" }
     }
   ]
 }

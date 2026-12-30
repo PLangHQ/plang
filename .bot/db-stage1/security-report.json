@@ -336,7 +336,22 @@
       "exploit_sketch": "create data source other, path .data/.db/data/data.sqlite: builds; start answers PermissionDenied",
       "proposed_fix": "the build asks what folder asks of a path, without a permission question; backlog",
       "status": "open"
+    },
+    {
+      "id": 19,
+      "severity": "low",
+      "category": "path-traversal",
+      "vector": "The build's setup goal lookup takes a name with '..', which the run refuses",
+      "preconditions": "a developer writes such a setup goal",
+      "impact": "builds, then the program doesn't start (GoalNameClimbs); nothing outside the build's goals is reached",
+      "affected_files": [
+        "PLang/app/goal/list/this.cs",
+        "PLang/app/module/build/setup/this.cs"
+      ],
+      "exploit_sketch": "create data source shop, setup goal x/../ShopTables",
+      "proposed_fix": "one '..' refusal that both goal.list.Find overloads ask; backlog with 18",
+      "status": "open"
     }
   ],
-  "summary": "Run 9 at d9a8ef156: no critical, high or medium. 15 and 16 fixed. Low open: 2, 6, 7, 8, 9, 12, 13, 14, 17, 18. semgrep: no finding in a changed file."
+  "summary": "Run 9 at dfc1e5172: no critical, high or medium. 15 and 16 fixed. Low open: 2, 6, 7, 8, 9, 12, 13, 14, 17, 18, 19. semgrep: no finding under module/build or module/db."
 }
