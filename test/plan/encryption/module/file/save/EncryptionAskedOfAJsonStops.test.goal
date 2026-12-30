@@ -2,9 +2,9 @@
 EncryptionAskedOfAJsonStops
 - set %report% = {"total": 42}
 - save %report% to 'asked.plang', use encryption
-- set %stopped% = "no"
-- call SaveAsJson, on error set %stopped% = "yes"
-- assert %stopped% is "yes"
+- set %key% = "none"
+- call SaveAsJson, on error set %key% = %!error.Key%
+- assert %key% equals "PlangFileNeeded"
 - set %there% = "no"
 - if 'asked.json' exists, set %there% = "yes"
 - assert %there% is "no"

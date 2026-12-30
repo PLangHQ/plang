@@ -64,7 +64,7 @@ public partial class EncryptionTests
         await Assert.That(Exists("saved.plang")).IsFalse();
     }
 
-    // only plang's own format holds it; the refusal is about the file, not that a save can't encrypt
+    // only plang's own format holds it
     [Test]
     [Arguments("order.json", "{}")]
     [Arguments("order.json", "{password: %pw%}")]
@@ -75,10 +75,8 @@ public partial class EncryptionTests
         await Done(Order);
         await Pw();
 
-        var saved = await Run($"file.save(Path=\"{file}\", Value=%order%, Encryption={encryption})");
+        await Refuses($"file.save(Path=\"{file}\", Value=%order%, Encryption={encryption})", "PlangFileNeeded");
 
-        await Assert.That(saved.Success).IsFalse();
-        await Assert.That(saved.Error!.Key).IsNotEqualTo("SaveEncryption");
         await Assert.That(Exists(file)).IsFalse();
     }
 
@@ -92,10 +90,8 @@ public partial class EncryptionTests
         await _app.Give(Ctx.Url(url));
         await Done(Order);
 
-        var saved = await Run($"file.save(Path=\"{url}\", Value=%order%, Encryption={{}})");
+        await Refuses($"file.save(Path=\"{url}\", Value=%order%, Encryption={{}})", "PlangFileNeeded");
 
-        await Assert.That(saved.Success).IsFalse();
-        await Assert.That(saved.Error!.Key).IsNotEqualTo("SaveEncryption");
         await Assert.That(server.Requests).IsEmpty();
     }
 
@@ -127,9 +123,12 @@ public partial class EncryptionTests
 
         var saved = await Run("file.save(Path=\"report.PLANG\", Value=%order%, Encryption={})");
 
-        await Assert.That(saved.Error?.Key).IsNotEqualTo("SaveEncryption");
         if (saved.Success) await Assert.That(Layer("report.PLANG")["part"]!.GetValue<string>()).IsEqualTo("secret");
-        else await Assert.That(Exists("report.PLANG")).IsFalse();
+        else
+        {
+            await Assert.That(saved.Error!.Key).IsEqualTo("PlangFileNeeded");
+            await Assert.That(Exists("report.PLANG")).IsFalse();
+        }
     }
 
     [Test]
@@ -269,10 +268,7 @@ public partial class EncryptionTests
     {
         await CameEncrypted();
         if (looked) await Holds("got");
-        var saved = await _app.Snapshot(Ctx).Saved().Text(Ctx);
-        await NextRun();
-
-        await _app.Restore(await Ctx.Snapshot(saved), Ctx);
+        await SaveTheRunAndGoOn();
 
         await SavesEncrypted("got");
     }
@@ -348,6 +344,111 @@ public partial class EncryptionTests
         var children = node is JsonObject map ? map.Select(entry => entry.Value) : node as JsonArray;
         foreach (var child in children ?? [])
             foreach (var found in EncryptionLayers(child)) yield return found;
+    }
+
+    // as encrypt does with a closed value: a layer over it, and each decrypt takes off one
+    [Test]
+    public async Task AValueStillClosed_SavedWithEncryption_HasTwoLayers()
+    {
+        await Cheap();
+        await Done(Order);
+        await Pw();
+        await Close();
+        await Save("secret", "pw.plang");
+        await NextRun();
+        await Load("pw.plang", "got");
+
+        await Done("file.save(Path=\"again.plang\", Value=%got%, Encryption={})");
+
+        await Assert.That(Layer("again.plang")["part"]!.GetValue<string>()).IsEqualTo("secret");
+        await NextRun();
+        await Cheap();
+        await Pw();
+        await Load("again.plang", "kept");
+        await Closed("kept");
+        await Open("kept", "opened");
+        await Holds("opened");
+    }
+
+    // ---- a run saved and gone on with ----
+
+    private async Task SaveTheRunAndGoOn()
+    {
+        var saved = await _app.Snapshot(Ctx).Saved().Text(Ctx);
+        await NextRun();
+        await _app.Restore(await Ctx.Snapshot(saved), Ctx);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AfterAResume_EncryptionAnswersWhatItDidBefore(bool looked)
+    {
+        // what it answers is asked in a run of its own, so that the one nothing has looked at stays that way
+        await CameEncrypted("first");
+        await Holds("first");
+        var algorithm = await Read("first!encryption.algorithm");
+        var key = await Read("first!encryption.key");
+        await Assert.That(key).IsNotNull();
+        await NextRun();
+        await Load("order.plang", "got");
+        if (looked) await Holds("got");
+
+        await SaveTheRunAndGoOn();
+
+        await Holds("got");
+        await Assert.That(await Read("got!encryption.algorithm")).IsEqualTo(algorithm);
+        await Assert.That(await Read("got!encryption.key")).IsEqualTo(key);
+    }
+
+    [Test]
+    public async Task AfterAResume_WhatWasNeverEncrypted_SaysNothing()
+    {
+        await Done(Order);
+
+        await SaveTheRunAndGoOn();
+
+        await Holds("order");
+        await Assert.That(await Read("order!encryption")).IsNull();
+    }
+
+    private static IEnumerable<JsonNode> Fields(JsonNode? node, string name)
+    {
+        if (node is JsonObject map)
+            foreach (var (key, child) in map)
+            {
+                if (key == name && child != null) yield return child;
+                foreach (var found in Fields(child, name)) yield return found;
+            }
+        if (node is JsonArray list)
+            foreach (var child in list)
+                foreach (var found in Fields(child, name)) yield return found;
+    }
+
+    // a mark set from outside would be worse than one that is lost: a saved run is the only place it is read, so the
+    // very field a saved run writes says nothing on a record from a file or a message
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task TheMarkASavedRunWrites_OnARecordFromOutside_SaysNothing(bool message)
+    {
+        await CameEncrypted();
+        await Holds("got");
+        var run = await _app.Snapshot(Ctx).Saved().Text(Ctx);
+        var mark = Fields(JsonNode.Parse(run), "encryption").FirstOrDefault();
+        await Assert.That(mark).IsNotNull().Because(run);
+        await Done("variable.set(Name=%plain%, Value={\"total\": 42, \"buyer\": \"" + Content + "\"})");
+        await Save("plain", "plain.plang");
+        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("plain.plang")))!.AsObject();
+        root["value"]!["encryption"] = mark!.DeepClone();
+        System.IO.File.WriteAllText(File("plain.plang"), root.ToJsonString());
+        await NextRun();
+
+        if (message) await Arrives(System.IO.File.ReadAllBytes(File("plain.plang")), name: "read");
+        else await Load("plain.plang", "read");
+
+        await Holds("read");
+        await Assert.That(await Read("read!encryption")).IsNull();
     }
 
     // ---- where it goes open ----
@@ -450,10 +551,12 @@ public partial class EncryptionTests
         await Holds("got");
         if (loaded) await Loaded(name);
         await Lock(name);
+        await Done(Order);
+        var encrypted = await Run("crypto.encrypt(Value=%order%)");
+        await Assert.That(encrypted.Success).IsFalse();
 
-        var saved = await Run("file.save(Path=\"again.plang\", Value=%got%)");
+        await Refuses("file.save(Path=\"again.plang\", Value=%got%)", encrypted.Error!.Key);
 
-        await Assert.That(saved.Success).IsFalse();
         await Assert.That(Exists("again.plang")).IsFalse();
     }
 
@@ -470,11 +573,13 @@ public partial class EncryptionTests
         _app = sub;
         await Ctx.Variable.Set("form", got.Copy("form"));
 
+        var encrypted = await Run("crypto.encrypt(Value=%form%)");
         var saved = await Run("file.save(Path=\"again.plang\", Value=%form%)");
 
         var written = System.IO.Directory.GetFiles(_dir, "again.plang", System.IO.SearchOption.AllDirectories);
         _app = maker;
-        await Assert.That(saved.Success).IsFalse();
+        await Assert.That(encrypted.Success).IsFalse();
+        await Assert.That(saved.Error?.Key).IsEqualTo(encrypted.Error!.Key).Because(saved.Error?.Message ?? "it was saved");
         await Assert.That(written).IsEmpty();
     }
 
