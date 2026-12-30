@@ -32,7 +32,7 @@ For Ingi, one at a time, before stage 2b:
 
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
-7. What goes out when an opened message is sent on: the sender's signature alone (as a channel does today), or the sender's on top and the writer's still on the data. He said no to a member on `signature` that says it came from inside (decision 51). Blocks the build of 48 and 49's write.
+7. Answered (decision 53): the app signs what it sends; its own signature on the value is replaced, somebody else's is kept under it. Open: what a `sign` step made, with contracts or a time of its own.
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
