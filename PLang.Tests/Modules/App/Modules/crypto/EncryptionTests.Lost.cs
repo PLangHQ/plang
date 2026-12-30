@@ -137,28 +137,29 @@ public partial class EncryptionTests
 
     // Bob couldn't open what he got: what she signed wouldn't be what is read. So encrypt says it, and names her
     [Test]
-    [Arguments("a friend's key", "foo")]
-    [Arguments("a password", "foo")]
-    [Arguments("a friend's key", "an escaped letter")]
-    [Arguments("a password", "an escaped letter")]
-    public async Task HerMessageWrittenOtherwise_IsNotEncryptedForSomebodyElse(string with, string field)
+    [Arguments("a friend's key")]
+    [Arguments("a password")]
+    public async Task HerMessageHoldingAnUnknownField_IsNotEncryptedForSomebodyElse(string with)
     {
         var hers = await PublicKey(Eve);
-        var (encryption, _) = await ForBob(with, field);
+        var (encryption, _) = await ForBob(with, "foo");
 
         var made = await Run($"crypto.encrypt(Value=%message%, Encryption={encryption})");
         await Assert.That(made.Error?.Key).IsEqualTo("SignedFormNotKept");
         await Assert.That(made.Error!.Message).Contains(hers);
     }
 
-    // what shows the refusal above is about how hers is written
+    // what can be opened again is encrypted, however it is written: for Bob it crosses as it came, so an escaped letter
+    // opens. "nothing" shows the refusal above is about the field.
     [Test]
-    [Arguments("a friend's key")]
-    [Arguments("a password")]
-    public async Task HerMessageAsPlangWritesIt_IsEncryptedForBob_AndOpensWithHerSignature(string with)
+    [Arguments("a friend's key", "nothing")]
+    [Arguments("a password", "nothing")]
+    [Arguments("a friend's key", "an escaped letter")]
+    [Arguments("a password", "an escaped letter")]
+    public async Task HerMessageThatStillOpens_IsEncryptedForBob_AndOpensWithHerSignature(string with, string field)
     {
         var hers = await PublicKey(Eve);
-        var (encryption, opening) = await ForBob(with, "nothing");
+        var (encryption, opening) = await ForBob(with, field);
         await Into("secret", $"crypto.encrypt(Value=%message%, Encryption={encryption})");
 
         await Arrives(await Wire("secret"), who: Bob);
