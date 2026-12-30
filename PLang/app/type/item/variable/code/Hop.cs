@@ -154,31 +154,24 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
     /// takes its slot in the parent and hands it to the next. A slot holding nothing leaves the write nowhere to land.
     /// Whether <paramref name="parent"/> is the variable's binding (<paramref name="binding"/>) is the root's to say, and
     /// what is asked of the value (<paramref name="asked"/>) is the writer's.</summary>
-    internal virtual System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.data.@this? parent, object? value,
+    internal virtual async System.Threading.Tasks.ValueTask<global::app.data.@this> Write(global::app.data.@this? parent, object? value,
         global::app.actor.context.@this context, bool binding = false, Asked asked = Asked.All)
-        => parent is null ? Next is null ? Set(parent, value, context, binding, asked) : new(context.NotFound(Text))
-            : parent.Signature == null ? Unsigned(parent, value, context, binding, asked)
-            : Signed(parent, value, context, binding, asked);
-
-    // A write that landed in parent, at this step or deeper, changed what parent covers — whether a level repointed or the
-    // rebuild stopped in place below (a structure, a domain object, a bag)
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Unsigned(global::app.data.@this parent, object? value,
-        global::app.actor.context.@this context, bool binding, Asked asked)
     {
+        if (parent is null) return Next is null ? await Set(parent, value, context, binding, asked) : context.NotFound(Text);
         var written = await Landed(parent, value, context, binding, asked);
-        if (written.Success) parent.Changed();
+        // a write that landed in parent, at this step or deeper, changed what its signatures are over — whether a level
+        // repointed or the rebuild stopped in place below (a structure, a domain object, a bag)
+        if (written.Success && !IsAbout(parent, written)) parent.Changed();
         return written;
     }
 
-    // As unsigned, but the signatures on parent stay when they are still over what it holds: what is about a value is under
-    // none of them
-    private async System.Threading.Tasks.ValueTask<global::app.data.@this> Signed(global::app.data.@this parent, object? value,
-        global::app.actor.context.@this context, bool binding, Asked asked)
-    {
-        var written = await Landed(parent, value, context, binding, asked);
-        if (written.Success && (parent.Signature == null || !await parent.Signature.Covers(parent))) parent.Changed();
-        return written;
-    }
+    // Whether the write that landed on `written`, at this step or deeper, is about a value (it went through a `!` name) and
+    // under none of the signatures on `parent`. One made for a row of plang's own store is over what is about its value too,
+    // and so is any over a value whose type is written in a view of its own (a run), be it parent's or the one written on.
+    private bool IsAbout(global::app.data.@this parent, global::app.data.@this written)
+        => parent.Signature is { } signature && Chain.Any(hop => hop is Property { IsBinding: true })
+            && !ReferenceEquals(signature.First.View, global::app.View.Store)
+            && parent.Type?.View == null && written.Type?.View == null;
 
     // The write at this step (the last) or through it to the next. A value never changes: the write further in makes a
     // new one in the slot, which this step then writes into the parent, so each step up holds a new value too. A node

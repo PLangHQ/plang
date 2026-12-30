@@ -99,6 +99,52 @@ public partial class EncryptionTests
         await Assert.That(saved.Error!.Message).Contains("!token");
     }
 
+    // a list is signed over the run in it with what is about that run, so a note on the run is a change of the list, and
+    // one on the list isn't
+    [Test]
+    public async Task ANoteOnARunInASignedList_DropsTheListsSignature()
+    {
+        await SavedRun();
+        await Done("variable.set(Name=%box%, Value=[])");
+        await Done("list.add(ListName=%box%, Value=%run%)");
+        await Into("box", "signing.sign(Data=%box%)");
+        await Done("variable.set(Name=%box!note%, Value=\"mine\")");
+        await Assert.That((await Ctx.Variable.Get("box")).Signature).IsNotNull();
+
+        await Done("variable.set(Name=%box[0]!note%, Value=\"mine\")");
+
+        await NobodySigned("box");
+    }
+
+    // what somebody says is about a value, in a part of what they sent that nobody has opened, is a field no reader reads:
+    // it isn't there when the message was changed and kept, in a row or in a file closed with the app's own key
+    [Test]
+    [Arguments("a store row")]
+    [Arguments("a closed file")]
+    public async Task ANoteSomebodySent_InAPartNobodyOpened_IsntThereWhenKept(string kept)
+    {
+        At(Bob);
+        await Ctx.Variable.Set("box", new global::app.data.@this("box", new global::app.type.item.wire.@this(
+            """[{"type":{"name":"text"},"value":"hello","properties":{"note":"eve-says"}}]""",
+            _app.type.list["list"], _app.type.list.Plang, global::app.View.Out), context: Ctx));
+        var bytes = await Wire("box");
+        await Assert.That(System.Text.Encoding.UTF8.GetString(bytes)).Contains("eve-says");
+        await Arrives(bytes);
+        await Done("list.add(ListName=%got%, Value=\"mine\")");
+
+        var back = "back";
+        if (kept == "a store row") back = await Through("got", kept);
+        else
+        {
+            await Done("file.save(Path=\"kept.plang\", Value=%got%, Encryption={})");
+            await NextRun();
+            await Load("kept.plang", back);
+        }
+
+        await Assert.That(await Read(back + "[0]")).IsEqualTo("hello");
+        await NotThere(back + "[0]!note");
+    }
+
     // what is about a value in a list stays in the app as one on its own does
     [Test]
     public async Task ANoteOnAValueInAList_IsNotSent()

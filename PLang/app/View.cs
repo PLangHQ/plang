@@ -649,36 +649,10 @@ public abstract class View
         // else they are read, and the value shows the mask. Ones that can't be read can't be judged: the write's error.
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
-            if (!IsOut(slice, context)) return false;
+            if (!await base.Pastes(slice, context)) return false;
             try { await Use.Look(slice, context); }
             catch (global::app.type.item.sensitive.InsideException) { return false; }
             return true;
-        }
-
-        /// <summary>Whether the bytes of <paramref name="slice"/> are what this view writes of its value: written for others,
-        /// and no row in them says what is about its value. Nobody but plang's own store says that, so such bytes are read,
-        /// which skips it, and the value writes itself.</summary>
-        private protected bool IsOut(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-        {
-            if (!ReferenceEquals(slice.Type.View ?? Out, slice.View)) return false;
-            if (!ReferenceEquals(slice.View, Out) || slice.Raw is not string raw
-                || !raw.Contains("\"properties\"", System.StringComparison.OrdinalIgnoreCase)) return true;
-            try
-            {
-                using var document = System.Text.Json.JsonDocument.Parse(raw);
-                return !Says(document.RootElement);
-            }
-            // bytes that are no json say nothing, and the write of them says why
-            catch (System.Text.Json.JsonException) { return true; }
-
-            bool Says(System.Text.Json.JsonElement element) => element.ValueKind switch
-            {
-                System.Text.Json.JsonValueKind.Object => context.Json.IsRow(element)
-                    && element.EnumerateObject().Any(field => field.Name.Equals("properties", System.StringComparison.OrdinalIgnoreCase))
-                    || element.EnumerateObject().Any(field => Says(field.Value)),
-                System.Text.Json.JsonValueKind.Array => element.EnumerateArray().Any(Says),
-                _ => false,
-            };
         }
 
         internal override View Sent => Send;
@@ -742,7 +716,7 @@ public abstract class View
         // Out's bytes are this view's too, once looked into: a secret met in them stops the write
         internal override async System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
         {
-            if (!IsOut(slice, context)) return false;
+            if (!ReferenceEquals(slice.Type.View ?? Out, slice.View)) return false;
             await Look(slice, context);
             return true;
         }
@@ -908,7 +882,7 @@ public abstract class View
 
         // Out's bytes hold their secrets' characters, or what the sender showed
         internal override System.Threading.Tasks.ValueTask<bool> Pastes(global::app.type.item.wire.@this slice, global::app.actor.context.@this context)
-            => new(IsOut(slice, context));
+            => new(ReferenceEquals(slice.Type.View ?? Out, slice.View));
 
         public override string ToString() => "whole";
     }

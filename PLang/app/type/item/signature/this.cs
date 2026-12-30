@@ -170,8 +170,8 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? Refused(bearer, $"Signature has expired (at {at.Value:O})", "Expired")
             : null;
 
-    /// <summary>Why its hash is not what it is over, in the view it was signed in. Null when it is.</summary>
-    internal System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
+    // Why its hash is not what it is over, in the view it was signed in
+    private System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
         => Covers(bearer, View, context);
 
     /// <summary>Why this one's hash is not what it is over: the signature under it, else <paramref name="bearer"/> in the
