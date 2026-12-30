@@ -1382,6 +1382,46 @@
         "notes": "full sweep not rerun; see builder/summary.md"
       },
       "timestamp_end": "2026-12-30T02:32:46.431040Z"
+    },
+    {
+      "id": "3b7c2f4e-9a1d-4c58-8e0b-6d2a5f91c7a4",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T02:30:00Z",
+      "timestamp_end": "2026-12-30T02:44:00Z",
+      "intent": "Review run 3 of db stage 1: the row type and the table's array storage (coder and builder)",
+      "before": {
+        "assumptions": "coder and builder done at ebf9e5497",
+        "risk": "an array leaving the table; a row behaving unlike a dict where a dict is taken"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/table", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/dict/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read, probed with a throwaway test (deleted), one reverted mutation of table.Again"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bench rows for db, birth, request at ebf9e5497"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v9/report.md", ".bot/db-stage1/codeanalyzer/v9/verdict.json"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS; four points for the architect"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "clean",
+        "notes": "next: tester"
+      }
     }
   ]
 }
