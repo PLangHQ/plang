@@ -586,15 +586,14 @@ public class DataTests : System.IAsyncDisposable
 
 
     [Test]
-    public async Task Properties_HasOutAttribute()
+    public async Task Properties_IsStored_NeverOut()
     {
-        // data-normalize Stage 1: [Out] is the wire whitelist. Properties already
-        // ships via Wire's custom Write — the tag aligns the attribute
-        // with reality so Stage 2's filter sees it correctly.
+        // [Out] is the wire whitelist, and what is about a value never crosses; plang keeps it ([Store]).
         var prop = typeof(Data).GetProperty(nameof(Data.Properties));
 
         await Assert.That(prop).IsNotNull();
-        await Assert.That(prop!.GetCustomAttribute<OutAttribute>()).IsNotNull();
+        await Assert.That(prop!.GetCustomAttribute<OutAttribute>()).IsNull();
+        await Assert.That(prop.GetCustomAttribute<global::app.StoreAttribute>()).IsNotNull();
     }
 
 
