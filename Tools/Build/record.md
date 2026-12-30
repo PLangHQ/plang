@@ -1526,3 +1526,14 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-30 | encryption | b16d71490 | test/plan/kept-values/app/type/identity/AnIdentityComesBack.test.goal | 7 | 0 | 0 | 0 | one step changed, every step as written |
 | 2026-12-30 | encryption | b2bfccc27 | test/plan/encryption/module/key/get/MyKeySavedForAFriend.test.goal | 7 | 0 | 0 | 0 | a delete step added, every step as written |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/decrypt/ReadTheOrder.goal | 2 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted.test.goal | 8 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo.test.goal | 7 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen.test.goal | 6 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain.test.goal | 10 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/encrypt/ADecimalComesBack.test.goal | 5 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/encrypt/AnOrderComesBack.test.goal | 5 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting.test.goal | 6 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep.test.goal | 5 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/module/crypto/encrypt/WithAKeyNamed.test.goal | 6 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
+| 2026-12-30 | encryption | 0a74f17fb | test/plan/encryption/start.goal | 18 | 0 | 0 | 0 | stage 2a, every step as written at the first answer |
