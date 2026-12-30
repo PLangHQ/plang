@@ -167,11 +167,11 @@ public abstract class Hop : global::app.type.item.@this, global::app.type.item.I
 
     // Whether the write that landed on `written`, at this step or deeper, is about a value (it went through a `!` name) and
     // under none of the signatures on `parent`. One made for a row of plang's own store is over what is about its value too,
-    // and so is any over a value whose type is written in a view of its own (a run), be it parent's or the one written on.
+    // and so is any when what was written on is of a type written in a view of its own (a run).
     private bool IsAbout(global::app.data.@this parent, global::app.data.@this written)
         => parent.Signature is { } signature && Chain.Any(hop => hop is Property { IsBinding: true })
             && !ReferenceEquals(signature.First.View, global::app.View.Store)
-            && parent.Type?.View == null && written.Type?.View == null;
+            && written.Type?.View == null;
 
     // The write at this step (the last) or through it to the next. A value never changes: the write further in makes a
     // new one in the slot, which this step then writes into the parent, so each step up holds a new value too. A node
