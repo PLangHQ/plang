@@ -1,7 +1,7 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v26 (run 7, the end, third round). **Status: FAIL (small, one test) → coder.** Code `95dd830f6`.
-Report: `v26/report.md`.
+**Version:** v27 (run 7, the end, fourth round). **Status: PASS → security, then the tester.** HEAD `952d81059`.
+Report: `v27/report.md`.
 
 ## What this is
 
@@ -10,20 +10,19 @@ does what a restart would, and no write answers success and is lost (decision 16
 
 ## What was done (the review)
 
-v25's findings are fixed: a step on a closed database is 179.7 KB again, and that the program's database was there is kept
-once. The production code passes; no member added to the locked core; the `db` bench holds.
-
-One finding: `ANameThatBecameALink_IsNotMadeWhereItLeads` (`SqlConnectionTests.cs:177`) stays green with `Make`'s
-`Look(all, asker)` (`sqlite/medium/file.cs:122`) removed, since `Exists` refuses a link leading outside first. A link
-leading to a name inside the app, expecting `PlaceMoved`, goes red without the line (tried, reverted).
+v24 to v26 reviewed the production code and its fix rounds (`v24/` to `v26/report.md`); it passed at v26 (`95dd830f6`).
+v26's one finding, a test that passed without the line it names, is fixed: announced mutation, one red, reverted.
 
 ## Code example
 
 ```csharp
-System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), opened.At("sub/other.sqlite"));
-await Assert.That(stopped!.Error.Key).IsEqualTo("PlaceMoved");
+var other = opened.At("sub/other.sqlite");   // inside the app: the gate has nothing against it
+System.IO.File.CreateSymbolicLink(opened.At("sub/shop.sqlite"), other);
+...
+await Assert.That(stopped!.Error.Key).IsEqualTo(place.Moved.Key);
 ```
 
-## Next
+## Open, not blocking
 
-The coder: that test. Then security, then the tester.
+- A backup copied over a database with `cp` isn't seen (`v24/report.md`): the architect's, whether the docs say so.
+- The moved-link tests have no `RunOn(OS.Linux)`, and `Look` looks on Linux only.
