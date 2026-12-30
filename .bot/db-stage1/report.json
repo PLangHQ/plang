@@ -4311,6 +4311,32 @@
       ],
       "timestamp_end": "2026-12-30T18:20:00+00:00",
       "after": { "status": "PASS", "health": "good", "notes": "next: security and tester" }
+    },
+    {
+      "id": "5e2b9c14-7a3d-4f0e-9b61-2c8d4a17f9e3",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T18:21:00Z",
+      "timestamp_end": "2026-12-30T18:27:00Z",
+      "intent": "Security review of run 8: row ids, how many databases are open, delete data source.",
+      "before": { "assumptions": "the coder's tests hold the listed ways around the question", "risk": "a delete can't be taken back" },
+      "plan": ".bot/db-stage1/security/v14/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db/source/list/this.cs", "PLang/app/module/db/code/Sqlite.cs", "PLang/app/module/db/code/sqlite/this.cs", "PLang/app/module/db/code/sqlite/medium/file.cs", "PLang/app/module/db/code/sqlite/id/this.cs", "PLang/app/actor/permission/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read and probed with a temporary test, removed; db tests 193, 0 failed; semgrep: nothing in changed production files"
+        },
+        {
+          "paths": [".bot/db-stage1/security/v14/result.md", ".bot/db-stage1/security/v14/verdict.json", ".bot/db-stage1/security-report.json"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "pass; medium 15 to the coder, low 16"
+        }
+      ],
+      "after": { "status": "PASS", "health": "one medium open", "notes": "coder: 15" }
     }
   ]
 }

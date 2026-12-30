@@ -1,24 +1,22 @@
 # security summary: db-stage1
 
-**Version:** v13 (run 7's end, 916ce4f90). v1 and v2 read the plan; v3 to v12 runs 1 to 7.
+**Version:** v14 (run 8, 298c996c8). v1 and v2 read the plan; v3 to v13 runs 1 to 7.
 
-**What this is:** plang's database module. Run 7: a program has more than one database (`create data source`,
-`set data source`), one for each user. The end of the run: the cache key knows the data source, and a file deleted or
-replaced while the program runs loses no write.
+**What this is:** plang's database module. Run 8: row ids two programs don't share, memory decides how many databases are
+open, and `delete data source`, which asks the person first.
 
-**What was done:** since v12 only tests changed. A temporary probe (removed) put a file with hostile triggers and a view in
-a user's place while the program ran: all refused and rolled back. **PASS.**
+**What was done:** the changed code read and probed. **PASS** (no critical or high). Nothing a step or an event sets answers
+the question, and a link in the way deletes nothing elsewhere.
 
-- 10 (high) and 11 (medium) are fixed.
-- **14, low:** with two programs on one database and the file replaced alone, emptying the old journal can erase the other
-  program's write.
-- Low, older: 2, 6, 7, 8, 9, 12, 13.
+- **15, medium, open:** a data source with a variable in its name and a `path` is one file for all values;
+  `delete data source users/5` asks about one and deletes all. Fix in `source/list/this.cs` `Add`.
+- **16, low:** an upsert `on conflict do update` with no column overwrites a row when a new id is taken.
+- Low, older: 2, 6, 7, 8, 9, 12, 13, 14. 10 and 11 are fixed.
 
-Details: `v13/result.md`, `v12/result.md`, `../security-report.json`.
+Details: `v14/result.md`, `../security-report.json`.
 
-**Next:** architect: run 7 is through its chain; 14 wants a docs line or nothing. The cached call whose goal picks its own
-database is Ingi's.
+**Next:** coder: 15 (16 is a line in an error message, and run 9's teaching). The tester's review runs as planned.
 
 ```plang
-- insert into orders in data source users/5, product="hat"   / the file was replaced: its triggers are held to the same list
+- create data source users/%user.id%, path shared.db, setup goal UserTables   / should be refused
 ```

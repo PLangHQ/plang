@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T16:20:00Z",
+  "timestamp": "2026-12-30T18:25:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -277,7 +277,37 @@
       "exploit_sketch": "plang writes users/5; a second process has it open; mv backup.sqlite over data.sqlite; the second process empties its journal, opens, inserts 'other'; plang inserts 'plang': both ok, rows 'backup,plang'. With the Checkpoint call taken out: 'backup,other,plang'",
       "proposed_fix": "architect's call: say that a file is replaced with the programs stopped. Removing the call alone reads the old journal into the new file",
       "status": "open"
+    },
+    {
+      "id": 15,
+      "severity": "medium",
+      "category": "injection",
+      "vector": "Run 8 (the sharing is from run 7, missed by security then). `create data source users/%user.id%` with a path is accepted: the folder takes the path and ignores the name's parts, so every value is one file. `delete data source users/5` asks `Delete the database users/5 and everything in it?` and deletes the file that holds every user's rows",
+      "preconditions": "the developer writes a data source with a variable in its name, a path, and a setup goal",
+      "impact": "one yes, asked about one user, loses every user's data; it can't be brought back. Every user's step also reads and writes the same rows",
+      "affected_files": [
+        "PLang/app/module/db/source/list/this.cs",
+        "PLang/app/module/db/code/sqlite/folder/this.cs"
+      ],
+      "exploit_sketch": "probe (run, removed): create data source users/%user.id%, path shared.db, setup UserTables; insert for 5 and for 6 (both in shared.db); delete data source users/5, answer y: asked about users/5, shared.db is gone",
+      "proposed_fix": "in source.list.Add, beside the check that a path holds no variable: a name with a variable takes no path (DataSourceNameRefused)",
+      "status": "open"
+    },
+    {
+      "id": 16,
+      "severity": "low",
+      "category": "injection",
+      "vector": "Run 8's claim on row ids. An upsert written `on conflict do update` with no column, as the example in its own error message is, also fires on the primary key. A new id that another program gave to a row in the same millisecond updates that row instead of stopping with ValueExists",
+      "preconditions": "two programs on one database, the same ten bits and counter in one millisecond (about once in two million), and an upsert with no conflict target",
+      "impact": "another row of that table is silently overwritten",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/allow/upsert.cs",
+        "PLang/app/module/db/code/sqlite/id/this.cs"
+      ],
+      "exploit_sketch": "SQLite alone (run): row (7, alice); insert (7, bob) on conflict do update set email, name returning id: answers 7, the row is bob",
+      "proposed_fix": "write the column in the example and in run 9's teaching: on conflict(email) do update; then an id that is taken stops the insert",
+      "status": "open"
     }
   ],
-  "summary": "Run 7's end at 916ce4f90 passes: only tests changed since v12; a replaced file's hostile triggers and view are refused. Low open: 2, 6, 7, 8, 9, 12, 13, 14. semgrep not run (not installed)."
+  "summary": "Run 8 at 298c996c8: no critical or high. Nothing a step or an event sets answers the delete question, and a link or swapped folder deletes nothing elsewhere. Medium open: 15 (a variable name with one path: the question names one user, all are deleted). Low open: 2, 6, 7, 8, 9, 12, 13, 14, 16. semgrep run: no finding in a changed production file."
 }
