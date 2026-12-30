@@ -43,7 +43,6 @@ public class Data
 
 **Key subtypes**:
 - `Data<T>` — generic typed wrapper, `Value` returns `T`
-- `DynamicData` — computed on each access via `Func<object?>` (lazy variables like `%!goal%`)
 - `DataList<T>` — typed list that extends Data, carries error state
 
 **Relay, don't repackage**: Intermediate layers pass Data as-is. Never extract `.Value` and rewrap it — that loses Type, Properties, and metadata. Use `Merge()` to combine results.
@@ -113,7 +112,7 @@ Context
 
 ### Context variables (lazy)
 
-All prefixed with `!`. Two live in the context's memory, resolved on access via `DynamicData`: `%!app%` and
+All prefixed with `!`. Two are system variables, a new Data at each read (`type/item/variable/list/system/`): `%!app%` and
 `%!context%`. The place in play is the system's shortcuts (`/system/shortcut/*.goal`, each a goal returning its
 asker's place): `%!goal%`, `%!step%`, `%!error%`, `%!test%`, `%!channel%`. Any other `%!x%` is the app's member
 (`%!call%`, `%!event%`, `%!trace%`, …).
@@ -294,13 +293,15 @@ A handler is a clause by implementing `IClause` (`module/IClause.cs`): it answer
 
 | Clause | Runs on | Does |
 |---|---|---|
-| `on.timeout` | before and after each attempt | gives the attempt a deadline; past it the attempt fails with `Timeout` (408) |
-| `on.cache` | before and after each attempt | a hit answers in the action's place; a success of the work is stored |
+| `on.timeout` | each attempt: begun before the work, ended after it | gives the attempt a deadline; past it the attempt fails with `Timeout` (408) |
+| `on.cache` | each attempt: begun before the work, ended after it | a hit answers in the action's place; a success of the work is stored |
 | `on.error` | the failure, after the attempt | retries, recovers or ignores |
 
 One frame spans the action's whole run (`goal/step/action/this.cs`, `Start`): the attempt, then on a failure the action's own `on.error` clauses, then the actor's error events. A retry is another attempt in the same frame, with a fresh deadline and a fresh cache lookup. Several `on.error` clauses are asked in the order written, and the first whose filters match takes the failure.
 
-An `on.event` step can hold a clause and run it on a moment it names; a clause that doesn't answer that moment is refused (`ClauseNoEvent`).
+A cache and a timeout belong to one attempt (`goal/step/action/attempt/this.cs`, internal). Their events only hand them to it (`action.Take`): the actor's before events come first, then the action's own clauses. The attempt then begins them in that order, the first outermost, the action is dispatched, and the attempt ends each one that began, the last one first, whatever happened between. So a check bound before the action runs also when the cache holds the answer, and a held timeout and the action's own both hold. A clause that fails as it begins, or answers in the action's place, is the answer, and those after it never begin. What a clause knows between its begin and its end is on the handler made for that attempt (`attempt.IClause`, `Begin` and `End`). The order written decides about a success that comes too late: `timeout …, cache …` keeps it, `cache …, timeout …` doesn't, and the step answers `Timeout` both ways. An action with no clause makes no attempt object.
+
+An `on.event` step can hold a clause and bind it on actions' moments. A cache or a timeout held this way is one event, before the start: `on.unbind` takes it whole, a sub app takes it in whole, and `%!app.event.list%` shows one row. `When` isn't asked of a clause, since its kind knows which side it runs on. A moment the kind has no side of (`on.error` held on a start) is refused with `ClauseNoEvent`, and so is what no action stands under (a step, a goal).
 
 ---
 
@@ -308,7 +309,7 @@ An `on.event` step can hold a clause and run it on a moment it names; a clause t
 
 `on.cache` (`module/on/cache.cs`) keeps a success under `step:key:<name>` when the step names a key, else under `step:goal:<fingerprint>`, so a named key never reads another step's own entry. A named key is the whole key, shared by every actor and step that names it.
 
-The fingerprint (`goal/step/action/this.Fingerprint.cs`) is the actor's name, the goal's address, the step, the action's place in it, its module and name, and a sha256 of what it runs with. For each option every source that may answer it goes in (what C# gave, what the step wrote, the settings, what the build froze), so whichever wins is covered. The values are never in the key, only the digest, written as it goes (`crypto/type/hash/digest/this.cs`).
+The fingerprint (`goal/step/action/this.Fingerprint.cs`) is the actor's name, the goal's address, the step, the action's place in it, its module and name, and a sha256 of what it runs with. These are those of the action that runs, also when an `on.event` step holds the cache, so two steps that read the same file each have an entry of their own. For each option every source that may answer it goes in (what C# gave, what the step wrote, the settings, what the build froze), so whichever wins is covered. The values are never in the key, only the digest, written as it goes (`crypto/type/hash/digest/this.cs`).
 
 The rule for what goes in: **what a step can read of what it is handed can change its answer, so it is in the key.** A value is added whole (type, content, properties, who signed it and the contracts it was signed for, what it came from); a file is what it holds, its bytes and where it is; text with variables is the text as written plus what each variable holds, with nothing rendered; an option naming a variable adds what the variable holds, when the action is cacheable; a held action adds what it would run with. A url counts as a file does, by what it holds, so it is fetched once for each reference, also on a hit: by its address alone a changed page would answer as before. A value with no written form is `CacheKeyNeeded`.
 

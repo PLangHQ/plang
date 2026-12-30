@@ -61,6 +61,8 @@ What it **asks** before refusing (below):
 - an action the decider didn't list that the step's main work, a condition's body or a recovery runs (a body inside a recovery is the recovery's). A `goal.call` held by another action needn't be listed;
 - an action left out that is certain only through its module, because the module's share is under 0.9: its score answers which of the module's actions, not whether the step asks for one.
 
+The known code the writer is handed follows the same picks. On a step the decider sees an `if` in, a question's answer (`file.exists`) is what the `if` tests, so no set is handed it as its value.
+
 What it **warns** of (built with, not refused): an action the decider was only possibly sure of, and one taken from its popular-action choice.
 
 ## Questions — what only the decider can say
@@ -108,7 +110,7 @@ After a build, `build.unreached` warns about each call, in the app's own goals, 
 
 ## The decider's stage 2 is told the variables' types
 
-The decider works in two stages; stage 2 resolves what stage 1 left open: which action of a module, whether the step uses it at all, a branch's yes/no, a popular action's share, and which option a choice takes. Stage 2 is given the step's variables **with the types the build knows** (`app/goal/step/this.Scope.cs`, `Scope.Typed`), so it chooses knowing `%count%` is a `number` and `%name%` a `text`. Scope also checks those variables against the settings store and refuses one whose stored type is wrong, one message per mistyped property.
+The decider works in two stages; stage 2 resolves what stage 1 left open: which action of a module, whether the step uses it at all, a branch's yes/no, a popular action's share, and which option a choice takes. It asks the action of at most two modules, the first two by stage 1's share that no common action has settled: the step's main module whatever its share, another only with 0.1 or more of its own and 0.2 or more of what the settled ones leave. A certain clause (`on.cache`, `on.timeout`, `on.error`) settles no module, so `on.event` is still asked about in a step that binds one. Stage 2 is given the step's variables **with the types the build knows** (`app/goal/step/this.Scope.cs`, `Scope.Typed`), so it chooses knowing `%count%` is a `number` and `%name%` a `text`. Scope also checks those variables against the settings store and refuses one whose stored type is wrong, one message per mistyped property.
 
 ## The teaching-edit rule
 

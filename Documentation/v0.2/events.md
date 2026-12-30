@@ -14,7 +14,7 @@ Start
 An event (`PLang/app/event/this.cs`) is an item's moment, the side it runs on (`before` or `after`), and what it runs. It has four kinds, each its own class under `PLang/app/event/`:
 
 - `call`: what `on.event` binds, a goal call (`event/call/this.cs`);
-- `clause`: an action's own `on.error`, `on.cache`, `on.timeout` (`event/clause/this.cs`);
+- `clause`: `on.error`, `on.cache`, `on.timeout`, an action's own or one an `on.event` holds (`event/clause/this.cs`);
 - `code`: a C# handler, as debug's watch or the test runner bind (`event/code/this.cs`);
 - `inherited`: a maker's event a sub app took in (`event/inherited/this.cs`).
 

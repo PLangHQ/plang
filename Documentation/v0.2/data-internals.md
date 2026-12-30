@@ -301,7 +301,6 @@ public virtual object? Value
 {
     get
     {
-        if (_valueFactory != null) { _value = _valueFactory(); _valueFactory = null; }
         if (_value == null && _raw != null)
             _value = Materialize();   // reader.Of(Type.Name, Type.Kind).Read(_raw, Kind, ctx)
         return _value;
@@ -315,7 +314,7 @@ public virtual object? Value
 
 **`_raw` survives materialization; mutation invalidates it.** `Materialize()` sets `_value` but does **not** clear `_raw` — that is the verbatim-passthrough invariant ([wire-serialization.md](wire-serialization.md#wire-passthrough--rawuntouched--emitrawverbatim)). The `Value` setter, `SetValueDirect`, and navigation-set all clear `_raw` so subsequent serialize renders from `_value` via the renderer.
 
-**Two lazinesses, kept distinct.** `_valueFactory` / `DynamicData` is *recompute-on-every-access* (a live view); `_raw` materialization is *parse-once-and-cache*. Different meanings, both kept; the `Value` getter runs the factory first, then the raw materialize.
+**Parse once.** `_raw` materialization is *parse-once-and-cache*. What answers anew at each read is a system variable, which makes a new Data per read ([variables.md](variables.md#system-variables)).
 
 **Access-driven resolution.** `ScalarValue` (the `%x%` / `write out %x%` rule) returns the raw source form without a structured parse: a text raw is the string, a byte raw decodes utf-8 strict (else stays `byte[]` — never lossy mojibake). Navigation (`%x.field%`) and `as <type>` / `As<T>` go through `Materialize` or `ForceMaterialize`. Property access (`%x!prop%`) reads `Data.Properties` — body untouched, status checks don't materialize.
 

@@ -36,12 +36,8 @@ Example: `639128355356621271_6f1c8e2a`.
 
 ## Access from PLang
 
-Registered alongside `!app`, `!fileSystem`, `!callStack` etc. in
-`Context.RegisterContextVariables()`:
-
-```csharp
-vars.Set(new Data.DynamicData("!trace", () => Trace));
-```
+`%!trace%` is a `!` name the app answers, as `%!call%` and `%!event%` are
+([architecture.md](architecture.md#context-variables-lazy)).
 
 In `.goal` source:
 
