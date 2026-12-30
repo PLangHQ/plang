@@ -8,23 +8,36 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// </summary>
 public partial class EncryptionTests
 {
-    // Eve's message {form: {total: 5}}, its inner record holding `field` when she signs it: she signs it as it stands
+    // Eve's message {form: {total: 5}, text: "hello"}, as `field` says when she signs it: a field in its inner record, or
+    // written as plang doesn't write it. She signs it as it stands.
     private async Task<byte[]> FromEveHolding(string field)
     {
         At(Eve);
-        await Done("variable.set(Name=%order%, Value={\"form\": {\"total\": 5}})");
+        await Done("variable.set(Name=%order%, Value={\"form\": {\"total\": 5}, \"text\": \"hello\"})");
         var record = Unsigned(JsonNode.Parse(await Wire("order"))!).DeepClone().AsObject();
         var form = record["value"]!["form"]!.AsObject();
         if (!form.ContainsKey("type")) throw new System.InvalidOperationException($"no inner record: {record.ToJsonString()}");
-        if (field != "nothing") form[field] = field == "properties" ? new JsonObject { ["note"] = "eve-says" } : JsonValue.Create(1);
+        if (field is "foo") form["foo"] = 1;
+        if (field is "properties") form["properties"] = new JsonObject { ["note"] = "eve-says" };
+
+        var plain = record["value"]!.ToJsonString();
+        var written = field switch
+        {
+            "an escaped letter" => plain.Replace("\"hello\"", "\"\\u0068ello\""),
+            "a number as 5.0" => System.Text.RegularExpressions.Regex.Replace(plain, @"(?<=:)5(?=[,}])", "5.0"),
+            "a space between" => plain.Replace("\"form\":", "\"form\": "),
+            _ => plain,
+        };
+        if (field is not ("nothing" or "foo" or "properties") && written == plain)
+            throw new System.InvalidOperationException($"nothing to write otherwise in {plain}");
 
         // the value as bytes nobody has opened, so what she signs and sends is what is written here
         await Ctx.Variable.Set("hers", new global::app.data.@this("hers", new global::app.type.item.wire.@this(
-            record["value"]!.ToJsonString(), _app.type.list["dict"], _app.type.list.Plang, global::app.View.Out), context: Ctx));
+            written, _app.type.list["dict"], _app.type.list.Plang, global::app.View.Out), context: Ctx));
         var bytes = await Wire("hers");
         var sent = System.Text.Encoding.UTF8.GetString(bytes);
-        if (field != "nothing" && !sent.Contains("\"" + field + "\""))
-            throw new System.InvalidOperationException($"'{field}' didn't stay in what she signed: {sent}");
+        if (!sent.Contains(written))
+            throw new System.InvalidOperationException($"she didn't sign it as written ({written}): {sent}");
         return bytes;
     }
 
@@ -67,6 +80,10 @@ public partial class EncryptionTests
     [Arguments("set as members", "nothing", "an open file")]
     [Arguments("set as members", "foo", "an open file")]
     [Arguments("set as members", "properties", "an open file")]
+    // nothing unknown in hers, only written otherwise than plang writes it
+    [Arguments("set as members", "an escaped letter", "a file saved encrypted")]
+    [Arguments("set as members", "a number as 5.0", "a file saved encrypted")]
+    [Arguments("set as members", "a space between", "a file saved encrypted")]
     public async Task BobsText_IsThereInTheNextRun_WhateverEvePutInHers(string how, string field, string kept)
     {
         var (bobs, eves) = await KeptMessages(field, how);
@@ -85,5 +102,32 @@ public partial class EncryptionTests
         var why = asked.Success ? "" : $"{asked.Error!.Key}; decrypt answers {(await Run($"crypto.decrypt(Value=%{name}%)")).Error?.Key ?? "ok"}";
         await Assert.That(asked.Success).IsTrue().Because($"{eves}; {why}");
         await Assert.That((await (await Ctx.Variable.Get("text")).Value())?.ToString()).IsEqualTo("hello").Because(eves);
+    }
+
+    // hers alone, as it came: what the app couldn't open again it doesn't write. The step says so, and there is no file
+    [Test]
+    public async Task HerMessageAlone_HoldingAnUnknownField_IsNotSavedEncrypted()
+    {
+        var eves = await FromEveHolding("foo");
+        await Arrives(eves, name: "message");
+
+        var saved = await Run("file.save(Path=\"hers.plang\", Value=%message%, Encryption={})");
+
+        await Assert.That(saved.Success).IsFalse().Because("it was saved");
+        await Assert.That(Exists("hers.plang")).IsFalse();
+    }
+
+    // what shows the refusal above is about the field
+    [Test]
+    public async Task HerMessageAlone_AsPlangWritesIt_IsSavedEncryptedAndReadBack()
+    {
+        var eves = await FromEveHolding("nothing");
+        await Arrives(eves, name: "message");
+
+        await Done("file.save(Path=\"hers.plang\", Value=%message%, Encryption={})");
+        await NextRun();
+        await Load("hers.plang", "kept");
+
+        await Assert.That(await Read("kept.form.total")).IsEqualTo("5");
     }
 }
