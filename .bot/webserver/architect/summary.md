@@ -27,6 +27,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's suggestion: one `%user%`, the app's columns by a dot and plang's facts by `!` (`%user!identity%`) | 32 | It mixes two people when an admin loads somebody else's row, and it reserves a name in every program, so a `%user%` nobody set is no longer told |
 | the architect's suggestion: a step `restart webserver` takes a new version of the goals | 39 | Goal files reload by themselves, so no step is needed for it |
 | the architect's suggestion: v0.1's count of requests and times is left out, an app counts from its own table | 41 | A table costs an insert for each request, and a percentile there has to sort them all |
+| the architect's suggestions: a step `get request metrics`, then `%!webserver.time.hour%` | 42 | They are read by their path, and `count` and `error` aren't times: `time` alone reads like a clock |
 
 ### Decisions
 
@@ -72,7 +73,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 38 | The browser asks each time whether a static file changed, unless its route says `cache 30 days`; one file can have its own, by a route of its own | "Yes, let's do that. Would it be possible to also cache individual files?" | Ingi |
 | 39 | Any goal file reloads by itself while the server runs; a restart is only for when the runtime changes. A new process taking over the port without a gap is in the backlog | "Yeah, we only need to restart the web server if the runtime changes. Any goal file should hot reload. Yes, let's keep the first version like that." | Ingi |
 | 40 | The server writes only problems by itself, to the `error` channel; saving each request is an event the app adds, `after request, call SaveRequest` | "Yes, I think that's the correct way to do it." | Ingi |
-| 41 | The server counts its requests' times itself, in C#: `count`, `error`, `p50`, `p90`, `p95`, `p99` and `max`, for the server and for each route, static files apart | "we should plan for having like P50, P90, P95 and so on. Because I think that needs to be in the C# code, so it doesn't cost us much"; "Yes, I think those are the right numbers." | Ingi; where they are is asked |
+| 41 | The server counts its requests' times itself, in C#: `count`, `error`, `p50`, `p90`, `p95`, `p99` and `max`, for the server and for each route, static files apart | "we should plan for having like P50, P90, P95 and so on. Because I think that needs to be in the C# code, so it doesn't cost us much"; "Yes, I think those are the right numbers." | Ingi |
+| 42 | The numbers are on the web server instance, not on the app, under `metric` | "You're correct. Of course, it should live on the web server instance, not on the app. would you then add a property to web server instance that's called metric? I find it kind of strange, this web server .time." | Ingi |
 
 ### Leaning, not settled
 
@@ -129,7 +131,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - A request keeps the goals it has loaded. While files are being copied, one that comes in just then can meet a new goal and an old one.
   - The start step itself (host, port) and a DLL need the process restarted.
 - **How 40 is met** (the architect's): runtime2 has the channels `output`, `error`, `input` and `debug`, and no log, so what the server has to say by itself (a certificate that can't be read, port 80 not opened, a route's size gone over, a runtime error with its `Id`, 29) goes to `error`; an app points it elsewhere as any channel, `set error channel as SaveError`. One line for each request isn't written, except with `--debug`; an app that wants it binds `after request, call SaveRequest`, which runs when the answer has been sent, so nobody waits for it. It needs the answer's status and the time it took, whose names are the plan's. v0.1 writes two lines a request at its information level.
-- **How 41 is met** (the architect's suggestion): `get request metrics for the last hour, write to %metrics%` answers `count`, `error` (the 500s), `p50`, `p90`, `p95`, `p99` and `max` in ms, and `route`, each route with the same.
+- **How 41 is met** (the architect's): `error` is the 500s, and the times are in ms.
   - **Kept from v0.1** (`RequestMetrics` on `main`): no time is kept, only a count in one of 51 slots, each 25% wider than the one before, so a request costs a few additions and an answer adds up slots, never sorts. It's close, not exact (within its slot). By minute for 24 hours, and by route for each hour, at most 200 routes; about 2 MB when full, by calculation.
   - **Changed: static files are counted apart from goals.** v0.1 puts them in one total, so a page's 30 files, each a millisecond, pull P50 down and hide a slow goal.
   - **Added:** P90; v0.1 has P50, P95, P99 and max.
@@ -137,20 +139,21 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - A route counts its own requests and the server its total (OBP: the element the question is about), in place of v0.1's static class.
   - The time runs from when the request came in until its answer was sent, the wait for a turn (35) with it.
   - Kept in memory: a goal file's reload keeps them, a restart starts over. An app that wants them longer saves them from a goal on a timer; hours' P95s can't be averaged into a day's.
-  - **Where they are** (Ingi, 2026-12-30: "I just question where you want to put this data. Would we look into app.diagnostics?"). `app.diagnostic` is his idea of 2026-11-03, a draft and not built (`.bot/bench-notes/codeanalyzer/diagnostic.md`, in the backlog): off by default, turned on to measure each goal, step and action. The architect's suggestion: the numbers are on the server and its routes, `%!webserver.time.hour.p95%`, `%!webserver.time.day.p95%`, `%!webserver.route["/search"].time.hour.p95%`, and `app.diagnostic` shows them from there when it's built. Why: each request is an app of its own, so its `%!app…%` is gone with the request, and the server is what outlives them; these are always counted, where diagnostic is turned on; and a member on `app` is the locked core. What the two share is the row that counts and answers a percentile (the draft's "fixed histogram, no raw sample list"): made here as the module's own type, taken by diagnostic later, never made twice. Read by its path, the step `get request metrics` isn't needed. Asked 2026-12-30.
+- **How 42 is met** (the architect's): `%!webserver.metric.hour.p95%` (the last hour), `%!webserver.metric.day.p95%` (the last 24 hours), `%!webserver.route["/search"].metric.hour.p95%`. Each route counts itself, a static one too (`%!webserver.route["/img/**"].metric%`); the server's own are its goals', so the files need no word of their own. Not on `app`: each request is an app of its own, whose `%!app…%` is gone with it. `app.diagnostic` (Ingi's idea of 2026-11-03, a draft: `.bot/bench-notes/codeanalyzer/diagnostic.md`) is off until turned on and measures goals, steps and actions; when it's built it shows these from here and takes the type that counts.
+- **The answer's status, headers and cookies** (the architect's suggestion): three steps of the module, `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, `set cookie "theme" to "dark", expires in 30 days` (and `delete cookie "theme"`; read as `%!user.data!cookie.theme%`). Not options on `write out`: that writes to any channel, the console too, which has no status. With none said it's 200, and an error's own status when one is thrown (29). A cookie is for this site only, over https, and a script on the page can't read it, as in v0.1 (`HttpOnly`, `Secure`). They go before the page, so a step that comes after `write out` has begun to send fails and says so; v0.1 has the cookie set by plang.js then, and nothing for a browser without it. Who somebody is never comes from a cookie: that's `%!user.identity%`. The words are to be measured with the builder, since `set …` is `variable.set`'s. Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
 1. The request: `%!user.data%` (18, 19, 20).
 2. Routes: done (22, 23, 24).
-3. The answer: 25 to 28. Left: status, headers, a cookie.
+3. The answer: 25 to 28. Status, headers and a cookie, asked.
 4. Errors: 29.
 5. The caller: 18, 21, 24, 30 to 32. A login is the app's own, a row in its table.
 6. The certificate: 33, 34.
 7. Limits: 35.
 8. Other sites and proxies: 36, 37. Left: a browser's safety headers.
 9. Static files: 38.
-10. Running: 39, 40, 41.
+10. Running: 39 to 42.
 11. The open connection to the page, and forms that ask the user (parked).
 
 ### Parked
