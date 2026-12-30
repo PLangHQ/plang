@@ -9,7 +9,8 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// again to make it green: a new form is a new version beside this one. The two exceptions were before anything was saved
 /// outside tests: the orders were made anew when the own part's word became <c>secret</c> (decision 36), and all of them,
 /// the store too, when what is signed names its field <c>contract</c> (decision 55), and when the hash inside an own-key
-/// value came to be over the data as it crosses. The keys are made-up test keys.
+/// value came to be over the data as it crosses. The orders and the store once more when what the app closes came to
+/// lie under its key's word (decision 61). The keys are made-up test keys.
 /// </summary>
 public partial class EncryptionTests
 {

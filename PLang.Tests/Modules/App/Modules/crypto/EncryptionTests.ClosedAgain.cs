@@ -326,6 +326,29 @@ public partial class EncryptionTests
         await SavedClosedOutOfARow("got");
     }
 
+    // each says how it came: the order by the app's own key, the card inside it by Bob
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AFriendsCardInsideAnOrderTheAppEncrypts_StillSaysItIsTheFriends(bool looked)
+    {
+        var bob = await PublicKey(Bob);
+        await Arrives(await FromBob());
+        if (looked) await Holds("got");
+        await Done("variable.set(Name=%order%, Value={\"number\": 7, \"card\": %got%})");
+        await Encrypt("order");
+        await Save("secret", "order.plang");
+
+        await NextRun();
+        await Load("order.plang", "order");
+
+        // the app's own names nobody
+        await Assert.That(await Read("order!encryption")).IsNotNull();
+        await Assert.That((await Run("variable.set(Name=%who%, Value=%order!encryption.identity%)")).Success).IsFalse();
+        await Assert.That(await Read("order.card!encryption.identity")).IsEqualTo(bob);
+        await Holds("order.card");
+    }
+
     [Test]
     public async Task NeverEncrypted_KeptInAStoreRow_SaysNothing_AndIsSavedOpen()
     {

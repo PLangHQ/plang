@@ -12,13 +12,15 @@ public partial class EncryptionTests
 {
     private const string Reserved = "plang encryption for abc";
 
-    // %name%, signed by signer as C# can and a sign step can't: with the word, or with nothing asserted
+    // %name%, signed by signer as C# can and a sign step can't: with the word, or with what it asserts otherwise
+    // (nothing, unless said)
     private async Task<global::app.data.@this> Vouched(Identity signer, global::app.data.@this data, bool word,
-        global::app.View? view = null)
+        global::app.View? view = null, string? otherwise = null)
     {
-        var contracts = word
+        var asserted = word ? Reserved : otherwise;
+        var contracts = asserted != null
             ? new global::app.data.@this<global::app.type.item.list.@this>("Contracts",
-                global::PLang.Tests.Shared.Make.List(new List<string> { Reserved }, Ctx), context: Ctx)
+                global::PLang.Tests.Shared.Make.List(new List<string> { asserted }, Ctx), context: Ctx)
             : null;
         var signed = await signer.Sign(data, view, null, contracts, Ctx);
         await Assert.That(signed.Success).IsTrue().Because($"{signed.Error?.Key}: {signed.Error?.Message}");
@@ -38,8 +40,9 @@ public partial class EncryptionTests
         var eve = await Mine();
         At(Anna);
         var secret = await Secret();
-        await Ctx.Variable.Set("foreign", await Vouched(eve, secret, word));
-        await Save("foreign", "order.plang");
+        // Eve is the one who saves it: her signature is the one the file comes in under
+        var file = await (await Vouched(eve, secret, word)).AsSigned();
+        System.IO.File.WriteAllBytes(File("order.plang"), file);
         await NextRun();
         await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{eve.PublicKey}\"])");
 
@@ -85,7 +88,8 @@ public partial class EncryptionTests
     {
         await SavedRun();
         var run = await Ctx.Variable.Get("run");
-        await Ctx.Variable.Set("run", await Vouched(await Mine(), run, word));
+        // a run goes on only under its own word, so the one that must go on is signed with it
+        await Ctx.Variable.Set("run", await Vouched(await Mine(), run, word, otherwise: global::app.snapshot.@this.Contract));
 
         // the signature is asked before the frames: a run of the app's own is past it, whatever it then holds
         var resumed = await Run("snapshot.resume(Snapshot=%run%)");

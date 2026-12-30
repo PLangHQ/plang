@@ -162,7 +162,8 @@ public class ArrivedSignatureTests
     {
         var context = _app.actor.list.User.Context;
         var signed = await (await context.App.Identity()).Sign(
-            new Data("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context);
+            new Data("callback", context.EmptySnapshot(), context: context), global::app.View.Snapshot, null, null, context,
+            asserted: _ => [global::app.snapshot.@this.Contract]);
         using var sent = new System.IO.MemoryStream();
         await (await Plang.Encode(sent, signed, context, global::app.View.Out)).IsSuccess();
 
