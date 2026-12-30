@@ -65,10 +65,44 @@ public class DatabaseRunTests
     [Test] public Task AForeignKeyToNothing_IsPlangsOwnError_WithNoRowValue()
         => Refused("RowMissing", Create(Users), Insert("insert into orders(id, user_id, note) values (@id, @user, @note)", ("user", 7L), ("note", "Secretname")));
 
-    [Test] public void AWholeList_WithNoColumnNamed_Stops() => Assert.Fail("Not implemented");
+    // which of its fields go in is the step's to say
+    [Test]
+    [Arguments("insert", AddUser)]
+    [Arguments("update", "update users set name = @name where id = @id")]
+    [Arguments("upsert", "insert into users(id, name) values (@id, @name) on conflict do update set name=excluded.name returning id")]
+    public async Task AWholeList_WithNoColumnNamed_Stops(string action, string sql)
+    {
+        await using var program = await Program.With(Create(Users));
+        await program.User.Variable.Set("users", Rows(new { name = "a" }));
+
+        var stopped = await program.Run(Do("db", action, ("Sql", sql), ("Row", "%users%")));
+
+        await Assert.That(stopped.Error!.Key).IsEqualTo("FieldMissing");
+        await Assert.That(stopped.Error.Message).Contains("name=");
+        await Assert.That(program.Ask("select count(*) from users")).IsEqualTo("0");
+    }
+
+    // a list of dicts, each with the members one of these has
+    internal static List<object?> Rows(params object[] row)
+        => row.Select(each => (object?)each.GetType().GetProperties().ToDictionary(field => field.Name, field => field.GetValue(each))).ToList();
 
     // the third of five has no field the table needs: the step stops, names the field, and no row is saved
-    [Test] public void ARowWithoutARequiredField_SavesNoRow() => Assert.Fail("Not implemented");
+    [Test] public async Task ARowWithoutARequiredField_SavesNoRow()
+    {
+        await using var program = await Program.With(Create(Users));
+        await program.User.Variable.Set("people", Rows(new { fullName = "a", mail = "1" }, new { fullName = "b", mail = "2" },
+            new { mail = "Secretname" }, new { fullName = "d", mail = "4" }, new { fullName = "e", mail = "5" }));
+
+        var stopped = await program.Run(Each("insert", "ids", "insert into users(id, name, email) values (@id, @name, @email)", "%people%", "name=fullName, email=mail"));
+
+        await Assert.That(stopped.Error!.Key).IsEqualTo("ValueMissing");
+        await Assert.That(stopped.Error.Message).Contains("Row 3");
+        await Assert.That(stopped.Error.Message).Contains("nothing in: fullName");
+        await Assert.That(stopped.Error.Message).DoesNotContain("Secretname");
+        await Assert.That(program.Ask("select count(*) from users")).IsEqualTo("0");
+        // the database goes on as before
+        await (await program.Run(Insert(AddUser, ("name", "f")))).IsSuccess();
+    }
 
     // ---- the id
 
@@ -171,7 +205,22 @@ public class DatabaseRunTests
     }
 
     // a whole list and an insert … select: each row its own id
-    [Test] public void EachRowOfAListAndOfAnInsertSelect_GetsItsOwnId() => Assert.Fail("Not implemented");
+    [Test] public async Task EachRowOfAListAndOfAnInsertSelect_GetsItsOwnId()
+    {
+        await using var program = await Program.With(Create(Users), Create("create table archive(id integer primary key, name text)"));
+        await program.User.Variable.Set("people", Rows(new { name = "a" }, new { name = "b" }, new { name = "c" }));
+
+        await (await program.Run(Each("insert", "ids", AddUser, "%people%", "name"),
+            Sql("execute", "moved", "insert into archive(id, name) select snowflake(), name from users order by name"))).IsSuccess();
+
+        await Assert.That(program.Ask("select id from users order by name")).IsEqualTo((string)(await program.Has("ids"))!);
+        await Assert.That(await program.Has("moved")).IsEqualTo(3L);
+        var all = program.Ask("select id from users union all select id from archive order by 1").Split(',').Select(long.Parse).ToList();
+        await Assert.That(all.Distinct().Count()).IsEqualTo(6);
+        // the archive's are later ones, from the same counter
+        await Assert.That(program.Ask("select (select min(id) from archive) > (select max(id) from users)")).IsEqualTo("1");
+        await Assert.That(program.Ask("select name from archive order by id")).IsEqualTo("a,b,c");
+    }
 
     // ---- its values
 

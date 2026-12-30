@@ -213,7 +213,7 @@ public class SetupRunTests
         await (await app.Start()).IsSuccess();
         await Assert.That(System.IO.File.Exists(program.Database)).IsFalse();
 
-        await Assert.That((await sent.Start(program.User)).Error!.Key).IsEqualTo("CreateOutsideSetup");
+        await Assert.That((await sent.Start(program.User)).Error!.Key).IsEqualTo("OutsideSetup");
         await Assert.That(System.IO.File.Exists(program.Database)).IsFalse();
     }
 
@@ -226,7 +226,7 @@ public class SetupRunTests
         await program.Goal("/setup/UserTables.goal", Create(Users), Create("create table product(id integer primary key)"));
         await program.Goal("/Start.goal", Do("goal", "call", ("Name", "/setup/UserTables")));
 
-        await Assert.That((await program.Start()).Error!.Key).IsEqualTo("CreateOutsideSetup");
+        await Assert.That((await program.Start()).Error!.Key).IsEqualTo("OutsideSetup");
         await Assert.That(System.IO.File.Exists(program.Database)).IsFalse();
     }
 
@@ -237,7 +237,7 @@ public class SetupRunTests
         await program.Goal("/Setup.goal", Create(Users), Do("goal", "call", ("Name", "Tables")));
         await program.Goal("/Start.goal");
 
-        await Assert.That((await program.Start()).Error!.Key).IsEqualTo("CreateOutsideSetup");
+        await Assert.That((await program.Start()).Error!.Key).IsEqualTo("OutsideSetup");
         await Assert.That(program.Ask("select count(*) from sqlite_master where name = 'product'")).IsEqualTo("0");
     }
 
@@ -253,12 +253,29 @@ public class SetupRunTests
         await app.Start();
 
         await Assert.That(asked.Count).IsGreaterThan(0);
-        await Assert.That(asked.All(answer => answer.Error?.Key == "CreateOutsideSetup")).IsTrue();
+        await Assert.That(asked.All(answer => answer.Error?.Key == "OutsideSetup")).IsTrue();
         await Assert.That(program.Ask("select count(*) from sqlite_master where name = 'product'")).IsEqualTo("0");
     }
 
     // an event on each step, whose goal says drop table, while a database is being set up
-    [Test] public void AnEventsDrop_WhileADatabaseIsSetUp_IsRefused() => Assert.Fail("Not implemented");
+    [Test]
+    [Arguments("drop", "drop table users")]
+    [Arguments("alter", "alter table users add column phone text")]
+    public async Task AnEventsDrop_WhileADatabaseIsSetUp_IsRefused(string action, string sql)
+    {
+        await using var program = new Program();
+        await program.Goal("/Tables.goal", Do("db", action, ("Sql", sql)));
+        await program.Goal("/Setup.goal", Create(Users), Set("x", 1));
+        await program.Goal("/Start.goal");
+        var app = await program.Made();
+        var asked = await OnEachStepOfSetup(app, "/Tables.goal");
+
+        await app.Start();
+
+        await Assert.That(asked.Count).IsGreaterThan(0);
+        await Assert.That(asked.All(answer => answer.Error?.Key == "OutsideSetup")).IsTrue();
+        await Assert.That(program.Ask("select group_concat(name) from pragma_table_info('users')")).IsEqualTo("id,name,email");
+    }
 
     // runs the goal at `path` after each step of Setup, and holds what it answers
     private static async Task<List<global::app.data.@this>> OnEachStepOfSetup(global::app.@this app, string path)
@@ -378,7 +395,7 @@ public class SetupRunTests
     }
 
     // done to the file by another program
-    private static void Past(Program program, string sql)
+    internal static void Past(Program program, string sql)
     {
         SQLitePCL.raw.sqlite3_open_v2(program.Database, out var handle, SQLitePCL.raw.SQLITE_OPEN_READWRITE, null);
         var code = SQLitePCL.raw.sqlite3_exec(handle, sql);
@@ -390,7 +407,8 @@ public class SetupRunTests
     [Arguments("create table t(id text primary key, name text)")]
     [Arguments("create table t(key integer primary key, name text)")]
     [Arguments("create table t(id integer, name text)")]
-    [Arguments("create table t(id integer, name text, primary key(id, name))")]    public async Task ATableWithoutItsId_IsNotMade(string sql)
+    [Arguments("create table t(id integer, name text, primary key(id, name))")]
+    public async Task ATableWithoutItsId_IsNotMade(string sql)
     {
         await using var program = new Program();
         await program.Goal("/Setup.goal", Create(sql));
@@ -435,7 +453,22 @@ public class SetupRunTests
     [Test] public void AChangedSetupStep_Runs_AndTheBuildWarned() => Assert.Fail("Not implemented");
 
     // a column added, dropped, and added again with the same words: all three run, and the column is there
-    [Test] public void TwoStepsWithTheSameWords_AreTwoSteps() => Assert.Fail("Not implemented");
+    [Test] public async Task TwoStepsWithTheSameWords_AreTwoSteps()
+    {
+        await using var program = new Program();
+        var add = Says("add column phone to users", Do("db", "alter", ("Sql", "alter table users add column phone text")));
+        await program.Goal("/Setup.goal", Create(Users), add,
+            Says("drop column phone in users", Do("db", "alter", ("Sql", "alter table users drop column phone"))), add);
+        await program.Goal("/Start.goal");
+
+        for (var i = 0; i < 2; i++)
+        {
+            await (await program.Start()).IsSuccess();
+            await Assert.That(program.Error).IsEqualTo("");
+            await Assert.That(program.Ask("select name from pragma_table_info('users') where name = 'phone'")).IsEqualTo("phone");
+            await Assert.That(program.Ask("select count(*) from plang_setup")).IsEqualTo("4");
+        }
+    }
 
     // create data source with its path changed, and the app started again: the row in the system database says the
     // new path, and there is one row

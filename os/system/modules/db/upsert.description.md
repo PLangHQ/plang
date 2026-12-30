@@ -1,0 +1,1 @@
+Insert or update: add a row to a table in the program's database, or change the row that is there already by a unique column or its id; also `insert or replace`, and with each row of a list or a form. The answer is the row's id, the one it already had when it was there

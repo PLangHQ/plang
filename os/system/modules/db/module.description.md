@@ -1,1 +1,1 @@
-The program's database: make its tables, add a row to a table, and find rows with SQL or with words that mean it. A table is named by the step (`users`, `orders`); a list or a dict already in a variable is the list module's, a file is the file module's
+The program's database: make its tables and change them, add, change and delete rows, one or a whole list at once, and find rows with SQL or with words that mean it. A table is named by the step (`users`, `orders`); a list or a dict already in a variable is the list module's, a file is the file module's

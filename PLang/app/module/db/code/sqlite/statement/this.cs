@@ -19,17 +19,23 @@ internal sealed class @this
     // how many times SQLite had prepared it again when its columns were read
     private int _prepared;
 
-    // whether it reads the values of a list
-    private readonly bool _isListed;
+    // how many times it reads the values of a list, and which of its parameters hold one now
+    private readonly int _listed;
+    private bool[]? _isList;
 
-    /// <summary><paramref name="handle"/>, prepared from <paramref name="sql"/> under <paramref name="allow"/>; it reads the
-    /// values of a list when <paramref name="isListed"/>.</summary>
-    internal @this(sqlite3_stmt handle, string sql, allow.@this allow, bool isListed, global::app.type.list.@this type)
+    // whether a list given to it can be what a column is to hold; else its values have to be read
+    private readonly bool _isListHeld;
+
+    /// <summary><paramref name="handle"/>, prepared from <paramref name="sql"/> under <paramref name="allow"/>. The first
+    /// thing it does beside reading is <paramref name="first"/>, null when it only reads, and it reads the values of a list
+    /// <paramref name="listed"/> times.</summary>
+    internal @this(sqlite3_stmt handle, string sql, allow.@this allow, allow.act.@this? first, int listed, global::app.type.list.@this type)
     {
         Handle = handle;
         Sql = sql;
         Allow = allow;
-        _isListed = isListed;
+        _listed = listed;
+        _isListHeld = first is { Code: not raw.SQLITE_DELETE };
         _type = type;
         Column = new(handle, type);
         IsReading = Column.Count > 0 && raw.sqlite3_stmt_readonly(handle) != 0;
@@ -58,6 +64,9 @@ internal sealed class @this
     /// <summary>Whether it is kept when its run is done.</summary>
     internal bool IsKept { get; set; }
 
+    /// <summary>Whether it is run again for the next row, and so keeps what it was given till then.</summary>
+    internal bool IsRepeated { get; set; }
+
     // its rows, held by whoever has the table alone: made once for the statement, empty while no answer is open
     private readonly WeakReference<answer.@this?> _answer = new(null);
 
@@ -81,41 +90,75 @@ internal sealed class @this
     /// <summary>The row it stands on.</summary>
     internal object?[] Row() => Column.Row(Handle);
 
-    /// <summary>Its run is done: it is as it was before, no value held and no row stood on; closed when it isn't kept.</summary>
+    /// <summary>Its run is done: it is as it was before, no value held and no row stood on; closed when it isn't kept. One
+    /// that is run again for the next row holds its values.</summary>
     internal void Give()
     {
         raw.sqlite3_reset(Handle);
-        raw.sqlite3_clear_bindings(Handle);
         Answer = null;
+        if (IsRepeated) return;
+        raw.sqlite3_clear_bindings(Handle);
+        if (_isList != null) Array.Clear(_isList);
         if (!IsKept) Close();
     }
 
     /// <summary>Gone for good.</summary>
     internal void Close() => raw.sqlite3_finalize(Handle);
 
-    /// <summary>Gives each <c>@name</c> its value from <paramref name="value"/>, as a value and never as SQL, and
-    /// <c>@id</c> the value of <paramref name="id"/>, a new row's, which the SQL then has to name. One that has no value
-    /// stops it.</summary>
-    internal async ValueTask Bind(dict? value, global::app.data.@this? id, actor.context.@this context)
+    /// <summary>Whether its SQL names a value <paramref name="name"/>.</summary>
+    internal bool Has(string name) => _name.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gives each <c>@name</c> its value from <paramref name="value"/>, as a value and never as SQL. One that has no
+    /// value stops it, and so does a list that isn't read.</summary>
+    internal async ValueTask Bind(dict? value, actor.context.@this context)
     {
-        if (id != null && !_name.Any(IsId))
-            throw new global::app.error.AppException(new Error(
-                "The SQL of an insert names the new row's id: insert into users (id, name) values (@id, @name). "
-                + "plang gives @id its value when the step says none.", "SqlIdMissing", 400));
+        for (var i = 0; i < _name.Length; i++) await Bind(i, value, context);
+        Read();
+    }
+
+    /// <summary>Gives each <c>@name</c> that is the same for every one of <paramref name="rows"/> its value: all but the ones
+    /// a row has a field for, and <c>@id</c> when each row is new (<paramref name="isNew"/>).</summary>
+    internal async ValueTask Bind(row.list.@this rows, bool isNew, actor.context.@this context)
+    {
+        for (var i = 0; i < _name.Length; i++)
+            if (!rows.Has(_name[i]) && !(isNew && IsId(_name[i]))) await Bind(i, rows.Value, context);
+    }
+
+    /// <summary>Gives each <c>@name</c> that <paramref name="row"/>, one of <paramref name="rows"/>, has a field for its value
+    /// there, and <c>@id</c> the value <paramref name="id"/> when the row is new. A list that isn't read stops it.</summary>
+    internal async ValueTask Bind(row.list.@this rows, global::app.data.@this? row, object? id, actor.context.@this context)
+    {
         for (var i = 0; i < _name.Length; i++)
         {
             var name = _name[i];
-            var isId = id != null && IsId(name);
-            if (!isId && value?.Has(name) != true)
-                throw new global::app.error.AppException(new Error($"The SQL has @{name}, and no value is given for it.", "SqlValueMissing", 400));
-            // a value held as C# has it is given as it is; any other is asked for it
-            var code = isId ? await Bind(i + 1, id!, context)
-                : Bind(i + 1, value!.Stored(name)) ?? await Bind(i + 1, value.Get(name, context)!, context);
-            if (code == raw.SQLITE_OK) continue;
-            throw new global::app.error.AppException(code == raw.SQLITE_TOOBIG
-                ? new Error($"The value of @{name} is longer than the database takes.", "SqlTooLong", 413)
-                : new connection.fault.@this(code, null).Error);
+            if (id != null && IsId(name)) Bound(i, id is global::app.data.@this data ? await Bind(i + 1, data, context) : Bind(i + 1, id)!.Value);
+            else if (rows.Has(name))
+            {
+                // the row before may have had a list there
+                if (_isList != null) _isList[i] = false;
+                var field = await rows.Field(name, row!, context);
+                Bound(i, field.IsInitialized ? await Bind(i + 1, field, context) : raw.sqlite3_bind_null(Handle, i + 1));
+            }
         }
+        Read();
+    }
+
+    // Gives the name at `i` the value it has in `value`. One held as C# has it is given as it is; any other is asked for it.
+    private async ValueTask Bind(int i, dict? value, actor.context.@this context)
+    {
+        var name = _name[i];
+        if (value?.Has(name) != true)
+            throw new global::app.error.AppException(new Error($"The SQL has @{name}, and no value is given for it.", "SqlValueMissing", 400));
+        Bound(i, Bind(i + 1, value.Stored(name)) ?? await Bind(i + 1, value.Get(name, context)!, context));
+    }
+
+    // Goes on when SQLite took the value of the name at `i`, by the `code` it answered.
+    private void Bound(int i, int code)
+    {
+        if (code == raw.SQLITE_OK) return;
+        throw new global::app.error.AppException(code == raw.SQLITE_TOOBIG
+            ? new Error($"The value of @{_name[i]} is longer than the database takes.", "SqlTooLong", 413)
+            : new connection.fault.@this(code, null).Error);
     }
 
     // SQLite's answer to the value `data` holds, judged once, as what leaves the program is: a secret the step names goes
@@ -140,14 +183,31 @@ internal sealed class @this
 
     // ---- a list
 
+    /// <summary>What is wrong when it holds more lists than it reads the values of: SQL that only compares with a list finds
+    /// nothing and says nothing. Null when it reads as many.</summary>
+    internal string? Unread
+    {
+        get
+        {
+            if (_isList == null) return null;
+            var list = _name.Where((_, i) => _isList[i]).ToList();
+            if (list.Count <= _listed) return null;
+            var words = list.Count == 1 ? $"@{list[0]} is a list, and the SQL doesn't read what is in it"
+                : $"@{string.Join(" and @", list)} are lists, and the SQL reads what is in {(_listed == 0 ? "none" : _listed)} of them";
+            return $"{words}. It is read as: where id in (select value from json_each(@{list[^1]})).";
+        }
+    }
+
+    // Goes on when every list it holds is read. One can be what a column is to hold, where a row gets values.
+    private void Read()
+    {
+        if (!_isListHeld && Unread is { } unread) throw new global::app.error.AppException(new Error(unread, "SqlListUnread", 400));
+    }
+
     // SQLite's answer to `list`, one value however long it is: its json, each value in it written as its column holds it.
-    // SQL that only compares with the json finds nothing and says nothing, so a select has to read the values in it.
     private async ValueTask<int> List(int at, global::app.type.item.@this list, View view, actor.context.@this context)
     {
-        if (IsReading && !_isListed)
-            throw new global::app.error.AppException(new Error(
-                $"@{_name[at - 1]} is a list, and the SQL doesn't read what is in it: where id in (select value from json_each(@{_name[at - 1]})).",
-                "SqlListUnread", 400));
+        (_isList ??= new bool[_name.Length])[at - 1] = true;
         await view.Look(list, context);
         var json = new System.Buffers.ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(json, new JsonWriterOptions

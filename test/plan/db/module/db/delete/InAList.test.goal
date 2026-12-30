@@ -1,0 +1,3 @@
+/ a delete where id in a list takes those rows and no other, and an empty list takes none
+InAList
+- run app '/plan/db/module/db/delete/inalist', goal=Start

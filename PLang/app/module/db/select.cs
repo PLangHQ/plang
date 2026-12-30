@@ -2,7 +2,7 @@ namespace app.module.db;
 
 /// <summary>Reads rows from the program's database: a table, whose rows are read as they are asked for.</summary>
 [Action("select", Cacheable = false)]
-public partial class select : IContext
+public partial class select : ISql
 {
     /// <summary>The SQL, one <c>select</c>. A value in it is written <c>@name</c>, never as a variable.</summary>
     [IsNotNull, global::app.Attributes.Implied]

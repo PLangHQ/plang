@@ -1,0 +1,8 @@
+Sql — the update, in SQLite's SQL · say: `update <table>, set <column>=<value> where …` · builder: one `update <table> set <column> = @name, … where …`. The `where` is the step's own, whole: a step with none gets none, and NEVER leave one out that the step has. Every value is written `@name` and goes in `Value` or in `Field`; NEVER a `%variable%` and never a value's characters inside the SQL.
+Value — the value of each `@name` in the SQL · say: `set name=%name% where id=%id%` · builder: a dict, one key for each `@name`, without the `@`. With a `Row` it holds only what is the same for every row.
+Row — a list, each of whose rows changes what its fields say, or a form: one dict · say: `update users with %form% where …` · builder: the variable after `with`, as the step has it. Left out when the step gives each value itself.
+Field — for each `@name` that is a row's own, the row's field it comes from · say: `name=fullName` (the column `name` gets the field `fullName`), `price` (both have the same name) · builder: a dict from the `@name`, without the `@`, to the field's name as text. ONLY with `Row`, and ALWAYS with it. A name is in `Field` or in `Value`, never in both: a `%variable%` or a value in quotes is Value's, a bare word is a field.
+Optional — whether it is fine that no row changes · say: `it is fine if no row changes` · builder: `true` ONLY when the step says so, in any words. Without it an update that changes no row stops the step.
+Returns — how many rows changed, a number.
+
+- `id in %ids%`, where the variable is a list, is `id in (select value from json_each(@ids))`, never `in (@ids)`.

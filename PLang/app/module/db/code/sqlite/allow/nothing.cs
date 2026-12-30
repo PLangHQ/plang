@@ -5,5 +5,5 @@ public sealed record nothing : @this
 {
     public override string Name => "no action";
 
-    protected override bool Names(act.@this act) => false;
+    protected override bool Names(act.@this act, act.@this? first) => false;
 }

@@ -9,11 +9,34 @@ public interface IDatabase : ICode
     /// <summary>The rows the action asks for.</summary>
     Task<data.@this> Select(select action, source.@this source);
 
-    /// <summary>The id of the row the action adds.</summary>
+    /// <summary>What the action asks that isn't a select's, as a table: what a table is, how a select is read.</summary>
+    Task<data.@this> Query(query action, source.@this source);
+
+    /// <summary>The id of the row the action adds; of each, in their order, when it is given a list.</summary>
     Task<data.@this> Insert(insert action, source.@this source);
+
+    /// <summary>The id of the row the action adds, or changes when it is there already; of each when it is given a
+    /// list.</summary>
+    Task<data.@this> Upsert(upsert action, source.@this source);
+
+    /// <summary>How many rows the action changes.</summary>
+    Task<data.@this> Update(update action, source.@this source);
+
+    /// <summary>How many rows the action takes out.</summary>
+    Task<data.@this> Delete(delete action, source.@this source);
+
+    /// <summary>How many rows the action adds, changes or takes out.</summary>
+    Task<data.@this> Execute(execute action, source.@this source);
 
     /// <summary>Makes the table, the view or the index the action says, and warns when it is there already.</summary>
     Task<data.@this> Create(create action, source.@this source);
+
+    /// <summary>Changes the table the action says, and warns when a column it adds is there already.</summary>
+    Task<data.@this> Alter(alter action, source.@this source);
+
+    /// <summary>Drops the table, the view or the index the action says, and no row of another table; it warns when one still
+    /// points to it.</summary>
+    Task<data.@this> Drop(drop action, source.@this source);
 
     /// <summary>The steps of Setup whose work the database holds, each by its key: a list, empty when there is no
     /// database.</summary>

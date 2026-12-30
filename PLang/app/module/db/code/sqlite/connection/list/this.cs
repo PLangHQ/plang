@@ -20,16 +20,18 @@ public sealed class @this : IDisposable
     private int _count;
     private readonly medium.@this _medium;
     private readonly global::app.type.list.@this _type;
+    private readonly id.@this _id;
     // SQLite lets one write at a time; the others wait here
     private readonly SemaphoreSlim _turn = new(1, 1);
     private bool _disposed;
 
     /// <summary>The pool of the database in <paramref name="medium"/>, whose rows are of the app's
-    /// <paramref name="type"/>s.</summary>
-    internal @this(medium.@this medium, global::app.type.list.@this type)
+    /// <paramref name="type"/>s, and whose new rows get their ids from <paramref name="id"/>.</summary>
+    internal @this(medium.@this medium, global::app.type.list.@this type, id.@this id)
     {
         _medium = medium;
         _type = type;
+        _id = id;
     }
 
     /// <summary>A connection that is the caller's until it disposes it: a free one, else one opened now for
@@ -57,7 +59,7 @@ public sealed class @this : IDisposable
         }
 
         handle.@this handle;
-        try { handle = new(await _medium.Open(context), _medium.IsJournaled, _type); }
+        try { handle = new(await _medium.Open(context), _medium.IsJournaled, _type, _id); }
         catch
         {
             lock (_gate) _count--;
@@ -67,17 +69,19 @@ public sealed class @this : IDisposable
         return new(this, handle);
     }
 
-    // The connection back, for the next one who takes it. A pool that is gone keeps none, so it closes.
+    // The connection back, for the next one who takes it. A pool that is gone keeps none, and nor does any keep one that may
+    // not be used again, so it closes.
     internal void Add(handle.@this handle)
     {
         lock (_gate)
         {
-            if (!_disposed)
+            if (!_disposed && handle.IsWhole)
             {
                 _free.Push(handle);
                 return;
             }
             _all.Remove(handle);
+            _count--;
         }
         handle.Close();
     }

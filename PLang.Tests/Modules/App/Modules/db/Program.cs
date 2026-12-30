@@ -117,6 +117,24 @@ internal sealed class Program : IAsyncDisposable
     internal static Func<Program, StepDef> One(string to, string sql, params (string Name, object? Value)[] value)
         => program => Step(program, "select", to, [("Sql", sql), ("One", true), .. Value(value)]);
 
+    /// <summary>The db action <paramref name="action"/>, whose answer goes to the variable <paramref name="to"/> when it is said.</summary>
+    internal static Func<Program, StepDef> Sql(string action, string? to, string sql, params (string Name, object? Value)[] value)
+        => program => Step(program, action, to, [("Sql", sql), .. Value(value)]);
+
+    /// <summary>The db action <paramref name="action"/> for a list or a form, <paramref name="row"/>, each name in the SQL the
+    /// field that <paramref name="field"/> says (<c>name=title, price</c>), or what is the same for every row.</summary>
+    internal static Func<Program, StepDef> Each(string action, string? to, string sql, object? row, string field, params (string Name, object? Value)[] value)
+        => program => Step(program, action, to, [("Sql", sql), ("Row", row),
+            ("Field", field.Split(", ").Select(each => each.Split('=')).ToDictionary(each => each[0], each => (object?)each[^1])), .. Value(value)]);
+
+    /// <summary>What the variable <paramref name="name"/> has, as C# has it: a list as its values with commas between.</summary>
+    internal async Task<object?> Has(string name)
+    {
+        var item = await (await User.Variable.Get(name)).Value();
+        return item is global::app.type.item.list.@this list
+            ? string.Join(",", list.Items(User).Select(each => each.Peek().Clr<object>())) : item?.Clr<object>();
+    }
+
     /// <summary>The variable <paramref name="name"/> set to <paramref name="value"/>.</summary>
     internal static Func<Program, StepDef> Set(string name, object? value) => program => Make.Step($"set %{name}%", Set(program, name, value));
 

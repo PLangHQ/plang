@@ -11,8 +11,12 @@ Start
 - call /plan/db/module/db/select/NoRowIsEmpty
 / an update that changes no row stops, unless the step says that's fine
 - call /plan/db/module/db/update/RowsChanged
+/ a form changes a row by the fields the step names
+- call /plan/db/module/db/update/AFormChangesARow
 / a delete that takes no row goes on
 - call /plan/db/module/db/delete/RowsTaken
+/ a delete where id in a list takes those rows
+- call /plan/db/module/db/delete/InAList
 / insert or update keeps the row's id
 - call /plan/db/module/db/upsert/SameIdBothTimes
 / a list and a form are inserted by the columns the step names
@@ -59,6 +63,10 @@ Start
 - call /plan/db/module/db/source/ACalledGoalNamesData
 / query and execute take other SQL
 - call /plan/db/module/db/query/OtherSql
+/ rows copied into another table each get an id of their own
+- call /plan/db/module/db/execute/EachRowItsOwnId
+/ Setup adds, renames and drops a column, and drops a table
+- call /plan/db/module/db/setup/ColumnsChange
 / what is there already doesn't stop Setup
 - call /plan/db/module/db/setup/AlreadyThereGoesOn
 / each step in Setup runs once in the app's life

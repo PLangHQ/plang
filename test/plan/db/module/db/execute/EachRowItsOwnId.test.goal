@@ -1,0 +1,3 @@
+/ rows copied from one table into another in one step: each new row gets an id of its own, and the step answers how many
+EachRowItsOwnId
+- run app '/plan/db/module/db/execute/eachrowitsownid', goal=Start

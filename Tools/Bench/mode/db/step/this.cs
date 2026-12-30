@@ -157,7 +157,8 @@ internal sealed class @this(born.@this born)
         var file = new global::app.module.db.source.@this(context).File;
         var allowed = await file.Authorize(global::app.type.item.path.verb.write, app.actor.list.System.Context);
         db.program.@this.Must(allowed);
-        using var database = new global::app.module.db.code.sqlite.@this((global::app.type.item.path.file.place.@this)allowed.Peek(), context);
+        using var database = new global::app.module.db.code.sqlite.@this((global::app.type.item.path.file.place.@this)allowed.Peek(), context,
+            new global::app.module.db.code.sqlite.id.@this());
         var type = app.type.list;
         global::app.type.table.column.list.@this Column(params string[] name)
             => new(name.Select(each => new global::app.type.property.@this { Name = each, Type = type["item"] }), type["row"]);
@@ -192,6 +193,7 @@ internal sealed class @this(born.@this born)
     private sealed record everything : global::app.module.db.code.sqlite.allow.@this
     {
         public override string Name => "everything";
-        protected override bool Names(global::app.module.db.code.sqlite.allow.act.@this act) => true;
+        protected override bool Names(global::app.module.db.code.sqlite.allow.act.@this act,
+            global::app.module.db.code.sqlite.allow.act.@this? first) => true;
     }
 }

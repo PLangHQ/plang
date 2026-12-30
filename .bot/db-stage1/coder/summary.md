@@ -1,128 +1,83 @@
-# db-stage1, coder: v14 (run 4, a program with a database of its own, after the review)
+# db-stage1, coder: v15 (run 5, the other actions, and a list or a form at once)
 
 ## What this is
 
-A plang program can have a database. `Setup.goal` makes its tables, and `insert` and `select` work on the database `data`,
-the only one so far. Setup's steps run once in the app's life, before the app's own goal.
+A plang program has a database (`Setup.goal` makes its tables; run 4 gave `create`, `insert`, `select`). This run gives the
+other seven actions, and lets `insert`, `update` and `upsert` take a whole list or a form.
 
 ```plang
-Setup
-- create table users, columns: name(text, not null)
-
-Start
-- insert into users, name="Anna", write to %id%
-- select * from users where id=%id%, return 1, write to %user%
+- insert %products% into products, name=title, price, store=%store.id%, write to %ids%
+- update users with %form% where id=%id%, name=fullName
+- insert or update users, email=%email%, name=%name%, write to %id%
+- execute sql "insert into archive (name) select name from users", write to %moved%
 ```
+
+## What was done
+
+- **`db/update, delete, upsert, execute, query, alter, drop`**, each handing itself on whole. All are `ISql` (`Sql`, `Value`); the three that take rows are `IRow` (`Row`, `Field`).
+- **`db/row/list`** is what a step writes: its rows, and the field each `@name` takes. A field is asked for as `%row.title%` is, its path read once. Nothing asks what type a row is.
+- **`code/sqlite/write/`**: what a row answers and what a list does: an id (`insert`), the id the row has (`upsert`), how many (`count`, `update`).
+- **`code/sqlite/this.cs`**: one way to read, one to write, one to change what the database is made of. The `Setup` check, the transaction, the check of the marks and the warnings are each written once.
+- **`allow/`**: a statement is what it writes first (135). `delete` and `upsert` may update after that, when no trigger or view does it.
+- **`snowflake()`** on each connection, from the counter that gives the ids; refused in a view and a trigger.
+- **`drop`** runs with foreign keys off. They go on again in one place, when the connection goes back, however the step ended; a connection where that fails is closed.
+- **Teaching** for the seven, and `Row` and `Field` in `insert`'s. Four plang tests for the builder (`builder-handoff.md`).
 
 ```csharp
-// an action hands itself on whole; the data source finds its kind of database by name
-public Task<data.@this> Start() => new source.@this(Context).Insert(this);
+// a list, a form and one row's values go the same way
+private async Task<data.@this> Write(ISql action, write.@this write)
+{
+    var rows = await Rows(action);          // read before anybody waits for the place to write
+    ...
+    return rows.IsList ? await connection.Write(Add, context) : await Add();
+}
 ```
 
-## After the tester (v13)
+New keys: `OutsideSetup` (was `CreateOutsideSetup`), `NoRowsAffected`, `RowRefused`, `FieldMissing`, `FieldTwice`, `FieldRefused`.
 
-Four tests and no production code: a Setup step with two inserts, one with an insert in a loop, a build that runs no
-Setup, and a connection that goes back with a transaction open. Each goes red when what it guards is broken.
+## What one row costs
 
-Security v7 passed with one low, left open: rows read ahead have no byte limit.
+planghost, Release, a database in a file, 10,000 rows in one step:
 
-## After the reviews (codeanalyzer v10 and v11)
+| | Time | Bytes |
+|---|---|---|
+| SQLite alone, four values, one transaction | 0.9 µs | 0 |
+| the row itself: its element, its id, the run | 3.4 µs | 870 B |
+| each field more | about 0.9 µs | about 780 B |
+| **a row of four fields** | **7.0 µs** | **4.0 KB** |
+| the same row as a step in a loop | 94 µs | 42 KB |
 
-v11 left two names, now `entry` and `path`. The rest is from v10:
+A field costs what reading `%row.name%` and judging it as something that leaves the program costs. The judging is what
+stops a secret inside a field, so it stays. A table's rows cost the same as dicts. `upsert` with one field is 5.0 µs, `update`
+with two 3.9 µs.
 
-- **Setup is found in any case.** `Setup/Setup.goal` never ran on Linux, because `Find` asked for two spellings while `goal.IsSetup` ignores case. Now `Find` looks among the folders and files there are, as a call does. Two setups that differ in case alone stop the start with `SetupTwice`.
-- **An insert that adds no row answers empty** instead of an id no row has: `insert or ignore`, `on conflict do nothing`, and an `insert … select` that finds nothing. SQLite is asked how many rows it added. In Setup such a step is still marked, since it ran. `insert.notes.md` says it; no golden moved.
-- **Names:** `hasNoSource`, `context` for `asker`, the class `entry` for `held`. In `handle`, a transaction has `Begin`; an answer has `Open`, `End` (read to its end) and `Drop` (the rows left are thrown away).
-- `setup` and `schema` ask a value's `Letters` instead of `ToString()`.
+A single `insert` and a `select` by id cost what they did in run 4, measured beside run 4's code, three times each:
 
-```csharp
-if (!answer.Success) return answer;
-return connection.Changed > 0 ? context.Ok(id.Peek()) : context.Ok();
-```
+| | Run 4 | Now |
+|---|---|---|
+| `insert`, a step | 82 to 85 µs, 41.0 KB | 84 to 86 µs, 40.7 KB |
+| `select` by id, a step | 35 to 36 µs, 15.9 KB | 36 to 37 µs, 15.9 KB |
 
-**For the architect, from the review, not touched:** the root app's bytes against run 3 (birth 2,147 to 2,198 KB, request 3,611 to 3,665 KB), a second list in a select that isn't read with `json_each`, and `create`'s warning when it can't be written.
+A root app's birth is 2,229 KB (2,198 in run 4).
 
-## The second round
+## Settled here, and worth knowing
 
-- **`Sql` is `[Implied]`** in `select`, `insert` and `create`, so the build takes SQL the step gave in other words. `build-checks.md` says so. No golden moved.
-- **An app's database is found once.** The provider worked out the file's path, the mode and the test's name for the database at every step; now it does so at the app's first (`Sqlite.cs`, `_name`). It holds the app weakly.
-- **`ASecondSelect_SeesWhatWasWrittenSinceTheFirst`** now checks that the first answer was read whole and that one connection is open. It goes red without the reading.
+- **SQL that changes nothing is refused under an action that changes** (a `select`, an `explain`): it would answer the count of the statement before it.
+- **A `delete` under `execute` reads its lists too**; only where a row gets values can a list be one.
+- **An empty list runs like any other**: it answers an empty list, or 0 for `update`, and wrong SQL is still told.
+- **A `drop` of a table that has triggers is refused.** plang makes none, so that is only so in a file somebody gave.
+- **An `add column` that is there already** is found as the brief said, in a database in memory, and only after it has failed. A computed column, or one whose check names another column, isn't recognised and stays an error.
+- **A `query` in `Setup`** is marked by the app and not in the database, like any step that changes nothing there.
 
-```csharp
-// before: every step made the path and asked for the mode and the test
-var file = source.File;
-if (source.IsMemory) { ... }
-// now
-if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, out var there)) return there;
-```
+## Not done
 
-## What was done in the first round
+- **`%row% as dict` and `%table% as list` (the brief's 23) are still refused.** A conversion is asked of the type it goes to: `dict` and `list` answer the row and the table as they are, since each is one, and `set` then refuses them for not being the plain type. A `row` or a `table` is never asked, so it needs a change in `dict` and `list`, which are locked.
+- **No test shows a connection closed because its foreign keys couldn't be turned on again.** I have no way to make SQLite refuse.
 
-- **Actions:** `module/db/{select,insert,create}.cs` → `db/source` → `db/code/IDatabase.cs` → `db/code/Sqlite.cs`. The file is `.data/.db/data/data.sqlite`, made at the first write. In a test it's in memory, one per test. `%!db.setting.synchronous%` is `normal` or `full`.
-- **Setup:** `goal/setup/this.cs` and `goal/setup/run/this.cs`, started in `Launch`. A db step saves its mark in the transaction its work is in; any other step is marked in the app's store after it. `IsTolerableError`, `context.Setup` and `test/app/setupgoal` are gone, and `SetupRunTests` replaces the old `SetupTests`.
-- **Rows half read:** a run has one open answer at most. It lies on the goal's frame, which disposes it as it ends. `call/this.cs` has no new member others can call, but `SetItem` now keeps things in a concurrent dictionary, and a frame disposes what lies on it.
-- **Points 27 to 30** (`table`, `row`, the columns) are done. A header `@schema` is refused with `ReservedKey`.
-- **Teaching** in `os/system/modules/db/`, ten files. The first decider page and the surface are re-pinned: the `db` module, and `Count` on `row` and `table` (decision 124).
-- **Two new goals:** `setup/SetupAlone` and `setting/EachSaveWaits`. They aren't built, and nothing of `db` has run from a built goal yet. See `builder-handoff.md`.
+## Smells checked
 
-Gate: `v14/gate-tests.md`.
-
-## The numbers (planghost)
-
-| | run 3 | run 4, first round | now |
-|---|---|---|---|
-| insert, from C# | 3.8 us, 1.2 KB | 4.1 us, 1.4 KB | 4.1 us, 1.4 KB |
-| one row by its id, from C# | 4.4 us, 1.9 KB | 4.6 us, 2.1 KB | 4.4 us, 2.1 KB |
-| insert, a step | - | 86 us, 43.8 KB | **75 us, 41.0 KB** |
-| one by id, a step | - | 47 us, 18.7 KB | **37 us, 15.9 KB** |
-| 10,000 inserts, a step | - | 914 ms, 450 MB | **805 ms, 422 MB** |
-| sub birth / sub request | 41 / 211 KB | 39 / 212 KB | 39 / 209 KB |
-| root birth / root request | 2,147 / 3,611 KB | 2,194 / 3,657 KB | 2,194 / 3,660 KB |
-
-**What was taken away from every step,** about 6 us and 2.7 KB when measured alone (the whole step fell by 8 to 11 us):
-
-| Part | Cost |
-|---|---|
-| The file's path (three `Combine`) | 0.8 us, 1.4 KB |
-| Asking the mode and the test, which makes a choice each time | 2.6 us, 1.3 KB |
-| The test's name for the database, so only in a test | about 2.9 us |
-
-**An insert's step by its parts, now** (75 us, 41 KB, four values):
-
-| Part | Cost |
-|---|---|
-| Opening the step's dict of values and filling its variables (backlog) | 41 us, 32.5 KB |
-| The database's work: the values judged and bound, the statement, the id | 9 us, 3.7 KB |
-| The connection and `synchronous` | 0.3 us, 0.1 KB |
-| Reading `Sql` out of the step | 1.3 us, 1.0 KB |
-| The action around that: its frame, its events, its properties | about 11 us |
-| The step around the action | about 6 us |
-| **Not found** | about 7 us |
-
-The action and the step share the memory that is left, about 3.7 KB. Their times are what was left over when the parts
-inside them were taken off, so they are approximate. A whole `set %x% = %name%` step is 8.6 us, less than the two rows
-together, so some of what I put on them may belong with the 7 us. Those 7 us show up only when the dict is opened inside
-the action. I ruled out reading, judging and storing the values, then the hour was up.
-
-- **The root's 47 KB more** is probably the new classes, which `module.Discover` reads through reflection at each root birth (backlog; run 2 added 22 KB that way). I haven't measured it by its parts. Sub apps don't pay it.
-- The 0.2 KB more from C# is probably the second async method the public `Run` goes through. The insert action doesn't take that way.
-- The bench's "First of the rows" is now of a two-row select, so its time can't be compared with earlier rows.
-
-## For the reviewers
-
-- **`handle`, `connection` and `list` grew, against the brief's expectation:** 329 to 451 lines, 63 to 143, and 124 to 184. The transaction, plang's own statement list, `synchronous`, the time limit and the wait for a connection came in.
-- `insert or replace` can delete a row that SQLite never names to the list (decision 87).
-- A step with several db actions is marked with the last one. A db action in a loop, or in a goal Setup calls, is marked by the store after it, so a crash between the two runs it again.
-- A variable set in Setup stays in Setup.
-- A view with no end and very large values can use much memory within its five seconds.
-- `SQLITE_MISMATCH` comes out as `DatabaseFailed`; `ValueRefused` may fit better.
-- The provider keeps the databases of sub apps in other folders open for as long as the root lives.
-- `alter table users rename to plang_setup` isn't named by SQLite, so run 5 has to refuse it itself.
-- The type list still shows `first`, `last`, `random` and `all` for `table`, the same flaw `.count` had. Decision 124 names only `count`.
-- `%t!count%` on a csv that can't be read is empty instead of an error (backlog).
-- `os/system/modules/db/Builder/llm/{GetDataSourceForStepSystem,MethodSelectionSystem}.llm` are v0.1's. I found no user of them and left them.
+Verb and noun, creative name, second answer, fork, stray helper, late stamp, clr leak, envelope: none left in the diff that I know of.
 
 ## What's left
 
-- The reviews of run 4 go on. The builder has built the nine goals.
-- The 7 us above, and the dict's 41 us (backlog).
+The builder builds thirteen tests. The gate is in `v15/gate-tests.md`.

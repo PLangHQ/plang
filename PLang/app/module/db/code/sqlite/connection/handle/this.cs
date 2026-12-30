@@ -32,16 +32,21 @@ internal sealed class @this
     private readonly strdelegate_authorizer _authorizer;
     private readonly delegate_progress _progress;
 
+    private readonly delegate_function_scalar _snowflake;
+    // SQLite's word for a function that only SQL said to it directly may call: none in a view, a trigger or a default
+    private const int DirectOnly = 0x80000;
+
     private readonly allow.@this _nothing = new allow.nothing(), _plang = new allow.plang();
-    // What a statement may do now, the first thing it was refused, what it makes, and whether it reads a list's values.
+    // What a statement may do now; the first thing it was refused, the first it does beside reading, and what it makes or
+    // drops; and how many times it reads a list's values.
     private allow.@this _allow;
-    private allow.act.@this? _refused, _made;
-    private bool _isListed;
+    private allow.act.@this? _refused, _first, _named;
+    private int _listed;
     // What stops the statement that runs: its run, or the time (Environment.TickCount64) it may take.
     private CancellationToken _stop;
     private long _until = long.MaxValue;
-    // Whether SQLite was last told to wait for the disk at each save.
-    private bool _isFull;
+    // Whether SQLite was last told to wait for the disk at each save, and whether to hold rows to their foreign keys.
+    private bool _isFull, _isKeyed = true;
 
     // The one it does things for; null while nobody has it.
     private connection.@this? _holder;
@@ -51,12 +56,14 @@ internal sealed class @this
     private statement.@this? _open;
 
     /// <summary>Over <paramref name="handle"/>, just opened, whose database is to keep its journal in WAL when
-    /// <paramref name="isJournaled"/>. Its rows are of the app's <paramref name="type"/>s.</summary>
-    internal @this(sqlite3 handle, bool isJournaled, global::app.type.list.@this type)
+    /// <paramref name="isJournaled"/>. Its rows are of the app's <paramref name="type"/>s, and SQL that asks for
+    /// <c>snowflake()</c> gets the next of <paramref name="id"/>.</summary>
+    internal @this(sqlite3 handle, bool isJournaled, global::app.type.list.@this type, id.@this id)
     {
         _handle = handle;
         _type = type;
         _allow = _nothing;
+        _snowflake = (answer, _, _) => raw.sqlite3_result_int64(answer, id.Next());
         _authorizer = Asked;
         _progress = _ => _stop.IsCancellationRequested || Environment.TickCount64 >= _until ? 1 : 0;
 
@@ -81,12 +88,13 @@ internal sealed class @this
         var setting = !Set(raw.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, 0) ? "no extensions"
             : !Set(raw.SQLITE_DBCONFIG_DEFENSIVE, 1) ? "no writes to its own tables"
             : !Set(raw.SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0) ? "no trust in what the file brings"
-            : !Set(raw.SQLITE_DBCONFIG_ENABLE_FKEY, 1) ? "foreign keys on"
+            : !Key(true) ? "foreign keys on"
             : raw.sqlite3_limit(_handle, raw.SQLITE_LIMIT_ATTACHED, -1) != 0 ? "no other database attached"
             : isJournaled && !Journal() ? "its journal in WAL"
             : raw.sqlite3_exec(_handle, "pragma synchronous=normal") != raw.SQLITE_OK ? "how it saves"
             // SQLite makes the table a list is read through at its first use, and asks for more than reading then
             : raw.sqlite3_exec(_handle, "select value from json_each('[]')") != raw.SQLITE_OK ? "how a list is read"
+            : raw.sqlite3_create_function(_handle, "snowflake", 0, raw.SQLITE_UTF8 | DirectOnly, null, _snowflake) != raw.SQLITE_OK ? "the ids of new rows"
             : raw.sqlite3_set_authorizer(_handle, _authorizer, null) != raw.SQLITE_OK ? "a list of what each statement may do"
             : null;
         if (setting != null)
@@ -96,9 +104,17 @@ internal sealed class @this
         raw.sqlite3_busy_timeout(_handle, 0);
         raw.sqlite3_progress_handler(_handle, Between, _progress, null);
         return null;
+    }
 
-        bool Set(int code, int value)
-            => raw.sqlite3_db_config(_handle, code, value, out int now) == raw.SQLITE_OK && now == value;
+    // Whether SQLite took `value` for its setting `code`.
+    private bool Set(int code, int value) => raw.sqlite3_db_config(_handle, code, value, out int now) == raw.SQLITE_OK && now == value;
+
+    // Whether SQLite now holds rows to their foreign keys as `isKeyed` says.
+    private bool Key(bool isKeyed)
+    {
+        if (!Set(raw.SQLITE_DBCONFIG_ENABLE_FKEY, isKeyed ? 1 : 0)) return false;
+        _isKeyed = isKeyed;
+        return true;
     }
 
     // The database's journal in WAL, so that who reads and who writes don't wait for each other. The file keeps it, so
@@ -119,10 +135,11 @@ internal sealed class @this
     // SQLite's question before each thing a statement does. It is asked from inside SQLite, so nothing may be thrown.
     private int Asked(object user, int code, string? first, string? second, string? database, string? inside)
     {
-        var act = new allow.act.@this(code, first, second, database);
-        if (act.IsMaking) _made ??= act;
-        _isListed |= act.IsListed;
-        if (_allow.Allows(act)) return raw.SQLITE_OK;
+        var act = new allow.act.@this(code, first, second, database, inside);
+        if (!act.IsReading) _first ??= act;
+        if (act.IsNaming) _named ??= act;
+        if (act.IsListed) _listed++;
+        if (_allow.Allows(act, _first)) return raw.SQLITE_OK;
         _refused ??= act;
         return raw.SQLITE_DENY;
     }
@@ -138,8 +155,8 @@ internal sealed class @this
         lock (_gate) _holder = holder;
     }
 
-    /// <summary>Nobody's any more, once its open answer is read to its end and a transaction that isn't ended is undone;
-    /// false when <paramref name="holder"/> doesn't have it.</summary>
+    /// <summary>Nobody's any more, once its open answer is read to its end, a transaction that isn't ended is undone, and
+    /// rows are held to their foreign keys again; false when <paramref name="holder"/> doesn't have it.</summary>
     internal bool Release(connection.@this holder)
     {
         lock (_gate)
@@ -147,8 +164,27 @@ internal sealed class @this
             if (_holder != holder) return false;
             Finish();
             Undo();
+            if (!_isKeyed) Key(true);
             _holder = null;
             return true;
+        }
+    }
+
+    /// <summary>Whether it may be used again: one that doesn't hold rows to their foreign keys may not.</summary>
+    internal bool IsWhole
+    {
+        get { lock (_gate) return _isKeyed; }
+    }
+
+    /// <summary>Holds no row to its foreign keys until <paramref name="holder"/> gives it back. What stopped it, or
+    /// null.</summary>
+    internal fault.@this? Unkey(connection.@this holder)
+    {
+        lock (_gate)
+        {
+            Held(holder);
+            Finish();
+            return Key(false) ? null : new(new Error("The database didn't turn its foreign keys off.", "DatabaseFailed", 500));
         }
     }
 
@@ -183,16 +219,16 @@ internal sealed class @this
         }
     }
 
-    /// <summary>What <paramref name="sql"/> would make, under <paramref name="allow"/>, by the name SQLite asks about; it is
-    /// asked even when a thing by that name is there already. Null when SQLite names none.</summary>
-    internal allow.act.@this? Made(connection.@this holder, string sql, allow.@this allow)
+    /// <summary>What <paramref name="sql"/> would make or drop, under <paramref name="allow"/>, by the name SQLite asks about;
+    /// for one it would make it asks even when a thing by that name is there already. Null when SQLite names none.</summary>
+    internal allow.act.@this? Named(connection.@this holder, string sql, allow.@this allow)
     {
         lock (_gate)
         {
             Held(holder);
             Finish();
             Prepared(sql, allow, out _)?.Close();
-            return _made;
+            return _named;
         }
     }
 
@@ -200,8 +236,8 @@ internal sealed class @this
     private statement.@this? Prepared(string sql, allow.@this allow, out fault.@this? fault)
     {
         fault = null;
-        _refused = _made = null;
-        _isListed = false;
+        _refused = _first = _named = null;
+        _listed = 0;
         _allow = allow;
         int code = raw.sqlite3_prepare_v3(_handle, sql, raw.SQLITE_PREPARE_PERSISTENT, out var handle, out string rest);
         _allow = _nothing;
@@ -209,8 +245,14 @@ internal sealed class @this
         if (IsEmpty(handle)) { fault = new(new Error("There is no statement in the SQL.", "SqlEmpty", 400)); return null; }
         try
         {
-            if (IsBlank(rest)) return new(handle, sql, allow, _isListed, _type);
-            fault = new(new Error("The SQL holds more than one statement. A step runs one: write each in a step of its own.", "SqlManyStatements", 400));
+            // one that only explains does nothing of what it was asked about
+            var first = raw.sqlite3_stmt_isexplain(handle) == 0 ? _first : null;
+            var listed = _listed;
+            if (!IsBlank(rest))
+                fault = new(new Error("The SQL holds more than one statement. A step runs one: write each in a step of its own.", "SqlManyStatements", 400));
+            else if (!allow.Takes(first))
+                fault = new(new Error($"The SQL changes nothing, and {allow.Name} is for SQL that does. Rows are read with select, and what a table is with query.", "SqlRefused", 403));
+            else return new(handle, sql, allow, first, listed, _type);
         }
         catch (global::app.error.AppException refused) { fault = new(refused.Error); }
         raw.sqlite3_finalize(handle);
@@ -234,7 +276,7 @@ internal sealed class @this
 
     private static bool IsEmpty(sqlite3_stmt? statement) => statement == null || statement.IsInvalid;
 
-    /// <summary><paramref name="statement"/> back, its run done.</summary>
+    /// <summary><paramref name="statement"/> back, its run done; it keeps what it was given when it is run again.</summary>
     internal void Give(statement.@this statement)
     {
         lock (_gate) statement.Give();
@@ -437,7 +479,7 @@ internal sealed class @this
     internal bool Step(statement.@this statement, CancellationToken stop, long until, out fault.@this? fault)
     {
         fault = null;
-        _refused = null;
+        _refused = _first = null;
         _allow = statement.Allow;
         _stop = stop;
         _until = until;

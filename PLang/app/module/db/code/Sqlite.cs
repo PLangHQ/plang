@@ -24,7 +24,7 @@ public sealed class Sqlite : IDatabase, IDisposable
     public Sqlite(actor.context.@this context)
     {
         _context = context;
-        _empty = new(context);
+        _empty = new(context, _id);
     }
 
     public string Name => "sqlite";
@@ -34,11 +34,32 @@ public sealed class Sqlite : IDatabase, IDisposable
     public Task<data.@this> Select(select action, source.@this source)
         => Do(source, action.Context, async database => await (await database.IsThere(action.Context) ? database : _empty).Select(action));
 
+    public Task<data.@this> Query(query action, source.@this source)
+        => Do(source, action.Context, async database => await (await database.IsThere(action.Context) ? database : _empty).Query(action));
+
     public Task<data.@this> Insert(insert action, source.@this source)
-        => Do(source, action.Context, database => database.Insert(action, _id.Next()));
+        => Do(source, action.Context, database => database.Insert(action));
+
+    public Task<data.@this> Upsert(upsert action, source.@this source)
+        => Do(source, action.Context, database => database.Upsert(action));
+
+    public Task<data.@this> Update(update action, source.@this source)
+        => Do(source, action.Context, database => database.Update(action));
+
+    public Task<data.@this> Delete(delete action, source.@this source)
+        => Do(source, action.Context, database => database.Delete(action));
+
+    public Task<data.@this> Execute(execute action, source.@this source)
+        => Do(source, action.Context, database => database.Execute(action));
 
     public Task<data.@this> Create(create action, source.@this source)
         => Do(source, action.Context, database => database.Create(action));
+
+    public Task<data.@this> Alter(alter action, source.@this source)
+        => Do(source, action.Context, database => database.Alter(action));
+
+    public Task<data.@this> Drop(drop action, source.@this source)
+        => Do(source, action.Context, database => database.Drop(action));
 
     public async Task<data.@this<List>> Setup(source.@this source, actor.context.@this context)
         => data.@this<List>.From(await Do(source, context, async database => context.Ok(
@@ -68,12 +89,12 @@ public sealed class Sqlite : IDatabase, IDisposable
     private async ValueTask<database> Database(source.@this source, File file, string name)
     {
         if (_database.TryGetValue(name, out var database)) return database;
-        if (source.IsMemory) return _database.GetOrAdd(name, _ => new database(_context));
+        if (source.IsMemory) return _database.GetOrAdd(name, _ => new database(_context, _id));
         var allowed = await file.Authorize(global::app.type.item.path.verb.write, source.System);
         if (!allowed.Success || allowed.Exits)
             throw new global::app.error.AppException(allowed.Error ?? new Error(
                 $"The database at {file} needs a permission, and the question for it waits for its answer.", "PermissionDenied", 403));
-        return _database.GetOrAdd(name, _ => new database((Place)allowed.Peek(), _context));
+        return _database.GetOrAdd(name, _ => new database((Place)allowed.Peek(), _context, _id));
     }
 
     // A test's entry among the databases: one in memory, under its name until the test ends.
@@ -86,7 +107,7 @@ public sealed class Sqlite : IDatabase, IDisposable
         {
             _sqlite = sqlite;
             _name = name;
-            sqlite._database[name] = new database(sqlite._context);
+            sqlite._database[name] = new database(sqlite._context, sqlite._id);
         }
 
         public void Dispose()

@@ -39,7 +39,7 @@ public class SqlAllowListTests
     private sealed record everything : allow.@this
     {
         public override string Name => "everything";
-        protected override bool Names(allow.act.@this act) => true;
+        protected override bool Names(allow.act.@this act, allow.act.@this? first) => true;
     }
 
     // ONE connection from the pool throughout: a create, then a select with a drop in it, then an attach. The list is
@@ -48,7 +48,7 @@ public class SqlAllowListTests
     [Test] public async Task OneConnection_AfterACreate_ADropUnderSelectAndAnAttach_AreRefused()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         var file = System.IO.Path.Combine(app.filesystem.root.Absolute, "other.sqlite");
         SQLitePCL.sqlite3 first;
 
@@ -76,7 +76,7 @@ public class SqlAllowListTests
     [Test] public async Task SqlPreparedUnderCreate_AskedForUnderQuery_IsRefused()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
         const string sql = "create table if not exists users(name text)";
 
@@ -92,7 +92,7 @@ public class SqlAllowListTests
     [Test] public async Task AConnectionInThePool_RefusesEveryStatement()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         var connection = await database.connection.Take(app.actor.list.User.Context);
         await (await Run(app, connection, "create table users(name text)", new allow.create())).IsSuccess();
         var handle = Handle(connection);
@@ -117,7 +117,7 @@ public class SqlAllowListTests
     [Test] public async Task WhatIsAskedOnlyWhileAStatementRuns_IsRefused()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
         var file = System.IO.Path.Combine(app.filesystem.root.Absolute, "copy.sqlite");
 
@@ -132,7 +132,7 @@ public class SqlAllowListTests
     [Test] public async Task WhatTheConnectionShutsOut_IsShutUnderAnyList()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
         var file = System.IO.Path.Combine(app.filesystem.root.Absolute, "other.sqlite");
         var all = new everything();
@@ -162,7 +162,7 @@ public class SqlAllowListTests
     [Test] public async Task TheConnectionsSettings_AreTheOnesSqliteHas()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
         var handle = Handle(connection);
 
@@ -181,6 +181,13 @@ public class SqlAllowListTests
     {
         "select" => new allow.select(),
         "query" => new allow.query(),
+        "insert" => new allow.insert(),
+        "update" => new allow.update(),
+        "delete" => new allow.delete(),
+        "upsert" => new allow.upsert(),
+        "execute" => new allow.execute(),
+        "alter" => new allow.alter(),
+        "drop" => new allow.drop(),
         _ => new allow.create(),
     };
 
@@ -202,7 +209,6 @@ public class SqlAllowListTests
     [Arguments("query", "select upper(name), count(*) from users group by name")]
     [Arguments("query", "pragma table_info(users)")]
     [Arguments("query", "pragma table_xinfo(users)")]
-    [Arguments("query", "pragma table_list")]
     [Arguments("query", "pragma index_list(users)")]
     [Arguments("query", "pragma index_info(names)")]
     [Arguments("query", "pragma index_xinfo(names)")]
@@ -213,7 +219,7 @@ public class SqlAllowListTests
     public async Task WhatAnActionIsFor_ItsListLetsItDo(string action, string sql)
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await Filled(app, database);
 
         await (await Run(app, connection, sql, List(action))).IsSuccess();
@@ -252,7 +258,7 @@ public class SqlAllowListTests
     public async Task WhatAnActionIsNotFor_ItsListRefuses(string action, string sql, string act)
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await Filled(app, database);
 
         await Refused(await Run(app, connection, sql, List(action)), act);
@@ -280,21 +286,65 @@ public class SqlAllowListTests
         + "23 change a table, an index, a view or a trigger | 27 build the index sqlite_master again | 31 call the function upper")]
     [Arguments("create", "temp", "sqlite_master", "31 call the function upper")]
     [Arguments("create", null, "sqlite_temp_master", "31 call the function upper")]
+    [Arguments("insert", "main", "users", "18 insert into users | 20 read users | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("insert", "main", "sqlite_sequence", "20 read sqlite_sequence | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("insert", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("update", "main", "users", "20 read users | 21 select | 23 update users | 31 call the function upper | 33 select recursively")]
+    [Arguments("update", "main", "sqlite_master", "20 read sqlite_master | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("update", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("delete", "main", "users", "9 delete from users | 20 read users | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("delete", "main", "sqlite_master", "20 read sqlite_master | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("delete", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("upsert", "main", "users", "18 insert into users | 20 read users | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("upsert", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("execute", "main", "users", "9 delete from users | 18 insert into users | 20 read users | 21 select | 23 update users | "
+        + "31 call the function upper | 33 select recursively")]
+    [Arguments("execute", "main", "sqlite_master", "20 read sqlite_master | 21 select | 31 call the function upper | 33 select recursively")]
+    [Arguments("execute", "temp", "users", "21 select | 31 call the function upper | 33 select recursively")]
+    // SQLite says the database first when a table is altered
+    [Arguments("alter", null, "main", "26 alter the table upper")]
+    [Arguments("alter", null, "temp", "")]
+    [Arguments("alter", "main", "users", "")]
+    [Arguments("drop", "main", "users", "10 drop the index users | 11 drop the table users | 17 drop the view users | 20 read users | 31 call the function upper")]
+    [Arguments("drop", "main", "sqlite_master", "9 drop a table, an index, a view or a trigger | 10 drop the index sqlite_master | "
+        + "11 drop the table sqlite_master | 17 drop the view sqlite_master | 20 read sqlite_master | "
+        + "23 change a table, an index, a view or a trigger | 31 call the function upper")]
+    [Arguments("drop", "temp", "users", "31 call the function upper")]
     [Arguments("nothing", "main", "users", "")]
     public async Task AList_AllowsWhatItNames_AndNothingElse(string action, string? database, string name, string acts)
     {
         allow.@this list = action == "nothing" ? new allow.nothing() : List(action);
 
-        var allowed = Enumerable.Range(0, 64).Select(code => new allow.act.@this(code, name, "upper", database)).Where(list.Allows);
+        var allowed = Enumerable.Range(0, 64).Select(code => new allow.act.@this(code, name, "upper", database))
+            .Where(act => list.Allows(act, act.IsReading ? null : act));
 
         await Assert.That(string.Join(" | ", allowed.Select(act => $"{act.Code} {act}"))).IsEqualTo(acts);
     }
+
+    // what a foreign key does along with a delete is the delete's, and only in one: the first thing a statement writes says
+    // what it is. A trigger's or a view's own update isn't a foreign key's.
+    [Test]
+    [Arguments("delete", raw.SQLITE_DELETE, raw.SQLITE_UPDATE, null, true)]
+    [Arguments("delete", raw.SQLITE_DELETE, raw.SQLITE_UPDATE, "t", false)]
+    [Arguments("delete", raw.SQLITE_UPDATE, raw.SQLITE_DELETE, null, true)]
+    [Arguments("delete", raw.SQLITE_DELETE, raw.SQLITE_INSERT, null, false)]
+    [Arguments("upsert", raw.SQLITE_INSERT, raw.SQLITE_UPDATE, null, true)]
+    [Arguments("upsert", raw.SQLITE_INSERT, raw.SQLITE_UPDATE, "t", false)]
+    [Arguments("upsert", raw.SQLITE_INSERT, raw.SQLITE_DELETE, null, false)]
+    [Arguments("insert", raw.SQLITE_INSERT, raw.SQLITE_UPDATE, null, false)]
+    [Arguments("insert", raw.SQLITE_INSERT, raw.SQLITE_DELETE, null, false)]
+    [Arguments("update", raw.SQLITE_UPDATE, raw.SQLITE_INSERT, null, false)]
+    [Arguments("update", raw.SQLITE_UPDATE, raw.SQLITE_DELETE, null, false)]
+    [Arguments("drop", raw.SQLITE_DELETE, raw.SQLITE_DELETE, null, false)]
+    public async Task WhatComesAfterTheFirst_IsAllowed_WhenItIsTheActionsOwn(string action, int first, int code, string? trigger, bool isAllowed)
+        => await Assert.That(List(action).Allows(new allow.act.@this(code, "orders", "name", "main", trigger), new allow.act.@this(first, "users", null, "main")))
+            .IsEqualTo(isAllowed);
 
     // what follows the first statement is read by SQLite: a second one is refused and neither has run, a comment is fine
     [Test] public async Task ASecondStatement_IsRefused_AndACommentIsNot()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
 
         var many = await Run(app, connection, "create table users(name text); ; create table orders(name text)", new allow.create());
@@ -316,7 +366,7 @@ public class SqlAllowListTests
     public async Task WhatStopsAStatement_HasItsKey(string sql, string key)
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
         await (await Run(app, connection, "create table product(price integer check (price > 0))", new everything())).IsSuccess();
 
@@ -327,7 +377,7 @@ public class SqlAllowListTests
     [Test] public async Task Query_ReadsThePragmasThatSayWhatATableIs_AndNoOther()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
         var list = new allow.query();
         var answer = await Run(app, connection, "pragma pragma_list", new everything());
@@ -338,16 +388,16 @@ public class SqlAllowListTests
 
         // what SQLite names, and what some of its builds have besides
         var read = pragmas.Concat(["database_list", "wal_checkpoint", "key", "rekey"]).Distinct().Order(StringComparer.Ordinal)
-            .Where(name => list.Allows(new allow.act.@this(raw.SQLITE_PRAGMA, name, null, null)));
+            .Where(name => list.Allows(new allow.act.@this(raw.SQLITE_PRAGMA, name, null, null), null));
 
-        await Assert.That(string.Join(" ", read)).IsEqualTo("foreign_key_list index_info index_list index_xinfo table_info table_list table_xinfo");
+        await Assert.That(string.Join(" ", read)).IsEqualTo("foreign_key_list index_info index_list index_xinfo table_info table_xinfo");
     }
 
     // the callback SQLite holds is the connection's for its life: collected, the process would die
     [Test] public async Task TheListHolds_AfterACollection()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(app.actor.list.User.Context);
 
         for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
@@ -355,7 +405,7 @@ public class SqlAllowListTests
         await Refused(await Run(app, connection, "create table t(a)", new allow.select()), "make a table");
     }
 
-    // in query, in execute, in a Setup step and in the build's own check: refused in all four, and no file is made
+    // in query, in execute and in a step of Setup: refused in all three, and no file is made
     [Test]
     [Arguments("attach database 'other.sqlite' as other")]
     [Arguments("detach database other")]
@@ -365,16 +415,47 @@ public class SqlAllowListTests
     [Arguments("pragma writable_schema=1")]
     [Arguments("pragma database_list")]
     [Arguments("select 1; attach database 'other.sqlite' as other")]
-    public void SqlThatReachesPastTheDatabase_IsRefused_AndNoFileIsMade(string sql)
-        => Assert.Fail("Not implemented: " + sql);
+    public async Task SqlThatReachesPastTheDatabase_IsRefused_AndNoFileIsMade(string sql)
+    {
+        await using var program = await Program.With(Program.Create("create table users(id integer primary key, name text)"));
+        // what a refused statement could leave: a file beside the program's, or beside whoever runs it
+        string[] files = [program.At("other.sqlite"), program.At("copy.sqlite"), "other.sqlite", "copy.sqlite"];
+
+        foreach (var action in new[] { "query", "execute" })
+            await (await program.Run(Program.Do("db", action, ("Sql", sql)))).IsFailure();
+        foreach (var action in new[] { "create", "alter", "drop" })
+        {
+            await program.Goal("/Setup.goal", Program.Do("db", action, ("Sql", sql)));
+            await (await program.Start()).IsFailure();
+        }
+
+        foreach (var file in files) await Assert.That(System.IO.File.Exists(file)).IsFalse();
+        // and what the database was told holds: a foreign key is still held to, and its own tables aren't written
+        await Assert.That(program.Ask("select name from sqlite_master where name not like 'plang%' and name not like 'sqlite%'")).IsEqualTo("users");
+    }
+
+    // the build asks the same lists before it takes a step
+    [Test] public void SqlThatReachesPastTheDatabase_IsRefusedByTheBuild() => Assert.Fail("Not implemented");
 
     [Test]
     [Arguments("create temp table t(a)")]
     [Arguments("create virtual table t using fts5(a)")]
     [Arguments("create view v as select 1")]
     [Arguments("create trigger t after insert on users begin select 1; end")]
-    public void QueryAndExecute_MakeNothing(string sql)
-        => Assert.Fail("Not implemented: " + sql);
+    public async Task QueryAndExecute_MakeNothing(string sql)
+    {
+        await using var program = await Program.With(Program.Create("create table users(id integer primary key, name text)"));
+        var before = program.Ask("select name from sqlite_master order by name");
+
+        foreach (var action in new[] { "query", "execute" })
+        {
+            var refused = await program.Run(Program.Do("db", action, ("Sql", sql)));
+            await Assert.That(refused.Error!.Key).IsEqualTo("SqlRefused");
+            await Assert.That(refused.Error.Message).Contains($"{action} may not do that");
+        }
+
+        await Assert.That(program.Ask("select name from sqlite_master order by name")).IsEqualTo(before);
+    }
 
     // the llm's answer is checked before the step is taken: a variable written in Sql, a drop under db.select, an
     // insert under db.query, a create outside Setup. Each refused, and the next question to the llm says which and why.
@@ -410,12 +491,13 @@ public class SqlAllowListTests
     public async Task TheTableOfWhatSetupHasRun_IsRefused(string sql)
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await Marked(app, database);
         sql = sql.Replace("{0}", Marks);
 
         // to every list an action has, and to one that allows all there is
-        foreach (allow.@this list in new allow.@this[] { new allow.select(), new allow.query(), new allow.insert(), new allow.create(), new everything() })
+        foreach (allow.@this list in new allow.@this[] { new allow.select(), new allow.query(), new allow.insert(), new allow.create(), new allow.update(),
+                     new allow.delete(), new allow.upsert(), new allow.execute(), new allow.alter(), new allow.drop(), new everything() })
             await (await Run(app, connection, sql, list)).IsFailure();
         await Assert.That((await Run(app, connection, sql, new everything())).Error!.Key).IsEqualTo("SqlRefused");
 
@@ -426,7 +508,7 @@ public class SqlAllowListTests
     [Test] public async Task AViewOrATriggerThatReadsTheMarks_CantBeUsed()
     {
         await using var app = NewApp();
-        using var database = new database(app.actor.list.User.Context);
+        using var database = new database(app.actor.list.User.Context, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await Marked(app, database);
         await Run(app, connection, $"create view v as select * from {Marks}", new allow.create());
         await Run(app, connection, $"create trigger t after insert on users begin delete from {Marks}; end", new everything());

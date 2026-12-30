@@ -1,0 +1,12 @@
+Start
+- query "pragma table_info(users)", write to %columns%
+- assert %columns!count% equals 4
+- assert %columns[1].name% equals "name"
+- assert %columns[2].name% equals "mobile"
+- assert %columns[3].name% equals "city"
+- select * from users, return 1, write to %user%
+- assert %user.name% equals "Anna"
+- assert %user.mobile% equals "555"
+- assert "<%user.city%>" equals "<>"
+- query "pragma table_info(old_users)", write to %gone%
+- assert %gone!count% equals 0

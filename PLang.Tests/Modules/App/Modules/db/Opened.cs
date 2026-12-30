@@ -15,16 +15,16 @@ internal sealed class Opened : IAsyncDisposable
     internal sealed record everything : allow.@this
     {
         public override string Name => "everything";
-        protected override bool Names(allow.act.@this act) => true;
+        protected override bool Names(allow.act.@this act, allow.act.@this? first) => true;
     }
 
     // a select's list that counts the selects it's asked about: once each time a statement of one is prepared
     internal sealed record counting(List<int> Asked) : allow.select
     {
-        protected override bool Names(allow.act.@this act)
+        protected override bool Names(allow.act.@this act, allow.act.@this? first)
         {
             if (act.Code == SQLitePCL.raw.SQLITE_SELECT) Asked.Add(act.Code);
-            return base.Names(act);
+            return base.Names(act, first);
         }
     }
 
@@ -38,14 +38,14 @@ internal sealed class Opened : IAsyncDisposable
     internal static Task<Opened> Memory()
     {
         var opened = new Opened();
-        opened.Database = new database(opened.User);
+        opened.Database = new database(opened.User, new global::app.module.db.code.sqlite.id.@this());
         return Task.FromResult(opened);
     }
 
     internal static async Task<Opened> File()
     {
         var opened = new Opened();
-        opened.Database = new database(await opened.Asked("sub/shop.sqlite"), opened.User);
+        opened.Database = new database(await opened.Asked("sub/shop.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
         await opened.Database.Make(opened.User);
         return opened;
     }

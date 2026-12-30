@@ -4138,11 +4138,33 @@ action crypto.verify
   Hash : item required
   Algorithm : choice<hash>
 
+action db.alter
+  Sql : text required
+  Value : dict
+
 action db.create
   Sql : text required
   Value : dict
 
+action db.delete
+  Sql : text required
+  Value : dict
+
+action db.drop
+  Sql : text required
+  Value : dict
+
+action db.execute
+  Sql : text required
+  Value : dict
+
 action db.insert
+  Sql : text required
+  Value : dict
+  Row : item
+  Field : dict
+
+action db.query
   Sql : text required
   Value : dict
 
@@ -4150,6 +4172,19 @@ action db.select
   Sql : text required
   Value : dict
   One : bool
+
+action db.update
+  Sql : text required
+  Value : dict
+  Row : item
+  Field : dict
+  Optional : bool
+
+action db.upsert
+  Sql : text required
+  Value : dict
+  Row : item
+  Field : dict
 
 action debug.tag
   Tags : dict required

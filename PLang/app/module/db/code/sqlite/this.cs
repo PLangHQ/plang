@@ -1,4 +1,3 @@
-using number = app.type.item.number.@this;
 using Place = app.type.item.path.file.place.@this;
 using Run = app.goal.setup.run.@this;
 using table = app.type.table.@this;
@@ -14,23 +13,28 @@ namespace app.module.db.code.sqlite;
 public sealed class @this : IDisposable
 {
     private readonly medium.@this _medium;
-    private readonly allow.@this _select = new allow.select(), _insert = new allow.insert(), _create = new allow.create();
+    private readonly allow.@this _select = new allow.select(), _query = new allow.query();
+    private readonly allow.@this _create = new allow.create(), _alter = new allow.alter(), _drop = new allow.drop();
+    private readonly write.@this _insert = new write.insert(), _upsert = new write.upsert();
+    private readonly write.@this _delete = new write.count(new allow.delete()), _execute = new write.count(new allow.execute());
     private readonly mark.list.@this _mark = new();
+    private readonly id.@this _id;
 
     /// <summary>The database's connections: the ones nobody is using.</summary>
     public connection.list.@this connection { get; }
 
     /// <summary>One in memory, there as long as a connection to it is. Its rows are of the types of
-    /// <paramref name="context"/>'s app.</summary>
-    public @this(actor.context.@this context) : this(new medium.memory(), context) { }
+    /// <paramref name="context"/>'s app, and new ones get their ids from <paramref name="id"/>.</summary>
+    internal @this(actor.context.@this context, id.@this id) : this(new medium.memory(), context, id) { }
 
     /// <summary>The one in the file at <paramref name="place"/>, where the gate said yes to writing.</summary>
-    internal @this(Place place, actor.context.@this context) : this(new medium.file(place), context) { }
+    internal @this(Place place, actor.context.@this context, id.@this id) : this(new medium.file(place), context, id) { }
 
-    private @this(medium.@this medium, actor.context.@this context)
+    private @this(medium.@this medium, actor.context.@this context, id.@this id)
     {
         _medium = medium;
-        connection = new connection.list.@this(medium, context.App.type.list);
+        _id = id;
+        connection = new connection.list.@this(medium, context.App.type.list, id);
     }
 
     /// <summary>Whether it is there: one in a file is once it is made.</summary>
@@ -39,21 +43,25 @@ public sealed class @this : IDisposable
     /// <summary>Makes the database when it isn't there: only this does, so nothing that reads one makes it.</summary>
     internal Task Make(actor.context.@this context) => _medium.Make(context);
 
-    // ---- what an action asks
+    // ---- rows read
 
     /// <summary>The rows <paramref name="action"/> asks for: a table, or what its one row holds.</summary>
-    internal async Task<data.@this> Select(select action)
+    internal async Task<data.@this> Select(select action) => await Read(action, _select, (await action.One.Value())?.Value == true);
+
+    /// <summary>What <paramref name="action"/> asks, a table: rows, or what a table is.</summary>
+    internal Task<data.@this> Query(query action) => Read(action, _query, false);
+
+    private async Task<data.@this> Read(ISql action, allow.@this allow, bool isOne)
     {
         var context = action.Context;
         var sql = await action.Sql.Value();
         var value = await Value(action.Value);
-        var isOne = (await action.One.Value())?.Value == true;
         var connection = await Take(context);
         // left with its goal, it goes back with the rows; until then a step that stops gives it back here
         var isLeft = false;
         try
         {
-            var answer = await connection.Run(sql!, value, _select, context);
+            var answer = await connection.Run(sql!, value, allow, context);
             if (!answer.Success) return answer;
             if (isOne) return await One((table)answer.Peek(), connection, context);
             connection.Leave(context.call.Scope);
@@ -72,101 +80,159 @@ public sealed class @this : IDisposable
         return context.Ok(rows.Column.Count > 1 ? row.Peek() : await ((dict)row.Peek()).Entries(context).First().Value());
     }
 
-    /// <summary>Adds the row <paramref name="action"/> says, and answers its id: the one the step gives, else
-    /// <paramref name="next"/>. Empty when the SQL adds none (<c>insert or ignore</c>, and the row is there).</summary>
-    internal async Task<data.@this> Insert(insert action, long next)
+    // ---- rows written
+
+    /// <summary>Adds the rows <paramref name="action"/> says, and answers the id each has.</summary>
+    internal Task<data.@this> Insert(insert action) => Write(action, _insert);
+
+    /// <summary>Adds the rows <paramref name="action"/> says, or changes the ones that are there, and answers the id each
+    /// has.</summary>
+    internal Task<data.@this> Upsert(upsert action) => Write(action, _upsert);
+
+    /// <summary>Changes rows, and answers how many.</summary>
+    internal async Task<data.@this> Update(update action)
+        => await Write(action, new write.update((await action.Optional.Value())?.Value == true));
+
+    /// <summary>Takes rows out, and answers how many.</summary>
+    internal Task<data.@this> Delete(delete action) => Write(action, _delete);
+
+    /// <summary>Changes rows in any way, and answers how many.</summary>
+    internal Task<data.@this> Execute(execute action) => Write(action, _execute);
+
+    private async Task<data.@this> Write(ISql action, write.@this write)
     {
         var context = action.Context;
-        var sql = await action.Sql.Value();
-        var value = await Value(action.Value);
-        var id = value?.Get("id", context) is { } entry && await entry.Value() is { IsNull: false } item
-            ? new data.@this("id", item, context: context) : new data.@this("id", next, context: context);
+        var sql = (await action.Sql.Value())!;
+        // a file or an address is read here, before anybody waits for the place to write
+        var rows = await Rows(action);
         await Make(context);
         using var connection = await Take(context);
-        var run = context.call.Scope?.GetItem<Run>();
-        return run?.Ends(context.call.Current?.Action) == true ? await Once(run, connection, Add, context) : await Add();
+        if (context.call.Scope?.GetItem<Run>() is { } run && run.Ends(context.call.Current?.Action))
+            return await Once(run, connection, Add, context);
+        return rows.IsList ? await connection.Write(Add, context) : await Add();
 
-        async Task<data.@this> Add()
-        {
-            var answer = await connection.Run(sql!, value, id, _insert, context);
-            if (!answer.Success) return answer;
-            return connection.Changed > 0 ? context.Ok(id.Peek()) : context.Ok();
-        }
+        Task<data.@this> Add() => connection.Run(sql, rows, write, _id, context);
     }
 
-    /// <summary>Makes what <paramref name="action"/> says, as a step of Setup: only there. What is there already is left as
-    /// it is, with a warning.</summary>
-    internal async Task<data.@this> Create(create action)
+    // The rows `action` writes: the list or the form it is given, or the one its values say.
+    private async ValueTask<row.list.@this> Rows(ISql action)
     {
         var context = action.Context;
-        if (context.call.Scope?.GetItem<Run>() is not { } run)
-            return context.Error(new Error("A table, a view or an index is made in Setup, by a step of its own, and nowhere else.", "CreateOutsideSetup", 403));
-        var sql = (await action.Sql.Value())!;
         var value = await Value(action.Value);
-        await Make(context);
-        using var connection = await Take(context);
-        string? warning = null;
-        var answer = run.Ends(context.call.Current?.Action) ? await Once(run, connection, Add, context) : await connection.Write(Add, context);
-        // said when the place to write is free again: the channel may be a goal of the program's, and that may write too
-        if (answer.Success && warning != null)
-            await context.Actor!.Channel[global::app.channel.list.@this.Error].WriteText(warning + "\n");
-        return answer;
+        if (action is not IRow { Row: var row, Field: var property }) return new(value, context);
+        var field = await Value(property);
+        if (row is not { IsInitialized: true } && field == null) return new(value, context);
+        var item = row == null ? null : await row.Value();
+        if (row?.Error is { } unread) throw new global::app.error.AppException(unread);
+        return item is null or { IsNull: true }
+            ? throw new global::app.error.AppException(new Error("Row is empty: there is no list, and no form, to take the fields from.", "RowRefused", 400))
+            : new(item, field, value, context);
+    }
 
-        async Task<data.@this> Add()
-        {
-            using var memory = new @this(context);
-            using var other = await memory.connection.Take(context);
-            var schema = new schema.@this(connection, context);
-            var empty = new schema.@this(other, context);
-            var made = await schema.Made(sql, _create, empty);
-            if (made is var (type, name) && await schema.Has(type, name))
-            {
-                warning = await Warning(type, name, schema, empty);
-                return context.Ok();
-            }
+    // ---- what the database is made of
 
-            var done = await connection.Run(sql, value, null, _create, context);
-            if (!done.Success || made is not ("table", var table) || await schema.HasId(table)) return done;
-            return context.Error(new Error(
-                $"The table {table} has no id. Every table has one, a whole number that is its key: write `id integer primary key` first among its columns.",
-                "TableIdMissing", 400));
-        }
-
-        // what is there already, and the columns a table there lacks of the ones the step names
-        async Task<string> Warning(string type, string name, schema.@this schema, schema.@this empty)
+    /// <summary>Makes what <paramref name="action"/> says. What is there already is left as it is, with a warning.</summary>
+    internal Task<data.@this> Create(create action) => Change(action, true, async (sql, value, connection, schema, warning) =>
+    {
+        var context = action.Context;
+        using var memory = new @this(context, _id);
+        using var other = await memory.connection.Take(context);
+        var empty = new schema.@this(other, context);
+        var made = await schema.Made(sql, _create, empty);
+        if (made is var (type, name) && await schema.Has(type, name))
         {
             var words = $"db.create: the {type} {name} is there already, so nothing was made.";
+            // the columns a table there lacks of the ones the step names
             if (type == "table" && await empty.Make(sql, _create))
             {
                 var column = await schema.Column(name);
                 var missing = (await empty.Column(name)).Where(each => !column.Contains(each, StringComparer.OrdinalIgnoreCase)).ToList();
                 if (missing.Count > 0) words += $" It has no column {string.Join(", ", missing)}, which the step names.";
             }
-            return words;
+            warning.Add(words);
+            return context.Ok();
+        }
+
+        var done = await connection.Do(sql, value, _create, context);
+        if (!done.Success || made is not ("table", var table) || await schema.HasId(table)) return done;
+        return context.Error(new Error(
+            $"The table {table} has no id. Every table has one, a whole number that is its key: write `id integer primary key` first among its columns.",
+            "TableIdMissing", 400));
+    });
+
+    /// <summary>Changes a table as <paramref name="action"/> says. A column that is there already is left as it is, with a
+    /// warning.</summary>
+    internal Task<data.@this> Alter(alter action) => Change(action, true, async (sql, value, connection, schema, warning) =>
+    {
+        var context = action.Context;
+        var done = await connection.Do(sql, value, _alter, context);
+        if (done.Success) return done;
+        using var memory = new @this(context, _id);
+        using var other = await memory.connection.Take(context);
+        if (await schema.Added(sql, _alter, _create, new schema.@this(other, context)) is not var (table, column)
+            || !(await schema.Column(table)).Contains(column, StringComparer.OrdinalIgnoreCase)) return done;
+        warning.Add($"db.alter: the column {column} is in the table {table} already, so nothing was added.");
+        return context.Ok();
+    });
+
+    /// <summary>Drops what <paramref name="action"/> says, and nothing else: the rows that point to a table's rows stay as they
+    /// are, with a warning that names their tables.</summary>
+    internal Task<data.@this> Drop(drop action) => Change(action, false, async (sql, value, connection, schema, warning) =>
+    {
+        var act = connection.Named(sql, _drop);
+        var done = await connection.Do(sql, value, _drop, action.Context);
+        if (!done.Success || act is not { Kind: "table", First: { } table }) return done;
+        var pointing = await schema.Pointing(table);
+        if (pointing.Count > 0) warning.Add($"db.drop: the table {table} is gone, and {string.Join(", ", pointing)} still "
+            + $"{(pointing.Count == 1 ? "points" : "point")} to it.");
+        return done;
+    });
+
+    // Does `work`, a change to what the database is made of, as a step of Setup: only there. It is all saved or none of it,
+    // and none when the table of what Setup has run isn't as it was. With `isKeyed` false no row is held to its foreign keys
+    // meanwhile. `work` says what the developer should hear in its last parameter.
+    private async Task<data.@this> Change(ISql action, bool isKeyed,
+        Func<text, dict?, connection.@this, schema.@this, List<string>, Task<data.@this>> work)
+    {
+        var context = action.Context;
+        if (context.call.Scope?.GetItem<Run>() is not { } run)
+            return context.Error(new Error(
+                "A table, a view or an index is made, changed and dropped in Setup, by a step of its own, and nowhere else.", "OutsideSetup", 403));
+        var sql = (await action.Sql.Value())!;
+        var value = await Value(action.Value);
+        await Make(context);
+        using var connection = await Take(context);
+        var schema = new schema.@this(connection, context);
+        List<string> warning = [];
+        var answer = isKeyed ? await Saved() : await connection.Unkeyed(Saved, context);
+        if (!answer.Success) return answer;
+        // said when the place to write is free again: the channel may be a goal of the program's, and that may write too
+        foreach (var words in warning)
+        {
+            var written = await context.Actor!.Channel[global::app.channel.list.@this.Error].WriteText(words + "\n");
+            if (!written.Success) return written;
+        }
+        return answer;
+
+        Task<data.@this> Saved() => run.Ends(context.call.Current?.Action) ? Once(run, connection, Guarded, context) : connection.Write(Guarded, context);
+
+        async Task<data.@this> Guarded()
+        {
+            var shape = await _mark.Shape(schema);
+            var done = await work(sql, value, connection, schema, warning);
+            return !done.Success || shape.SequenceEqual(await _mark.Shape(schema)) ? done
+                : context.Error(new Error($"The SQL would change {sqlite.mark.list.@this.Table}, the table of what Setup has run, and only plang does that.",
+                    "SqlRefused", 403));
         }
     }
+
+    // ---- Setup
 
     /// <summary>The steps of Setup whose work it holds, each by its key.</summary>
     internal async Task<List<string>> Setup(actor.context.@this context)
     {
         using var connection = await Take(context);
         return await _mark.All(new schema.@this(connection, context));
-    }
-
-    // ---- how
-
-    // A connection for a step, once the rows its run is still owed are read: they lie with the goals it is in, outward.
-    private async ValueTask<connection.@this> Take(actor.context.@this context)
-    {
-        for (var frame = context.call.Current; frame != null; frame = frame.Caller) frame.GetItem<connection.@this>()?.Dispose();
-        return await connection.Take(context);
-    }
-
-    private async ValueTask<dict?> Value(data.@this<dict>? property)
-    {
-        if (property is not { IsInitialized: true }) return null;
-        var value = await property.Value();
-        return property.Error is { } error ? throw new global::app.error.AppException(error) : value;
     }
 
     // Does the `work` of the step `run` is at, and marks it, both saved or neither. Another process may have done it since
@@ -183,6 +249,22 @@ public sealed class @this : IDisposable
         }, context);
         if (answer.Success) run.Mark();
         return answer;
+    }
+
+    // ---- how
+
+    // A connection for a step, once the rows its run is still owed are read: they lie with the goals it is in, outward.
+    private async ValueTask<connection.@this> Take(actor.context.@this context)
+    {
+        for (var frame = context.call.Current; frame != null; frame = frame.Caller) frame.GetItem<connection.@this>()?.Dispose();
+        return await connection.Take(context);
+    }
+
+    private async ValueTask<dict?> Value(data.@this<dict>? property)
+    {
+        if (property is not { IsInitialized: true }) return null;
+        var value = await property.Value();
+        return property.Error is { } error ? throw new global::app.error.AppException(error) : value;
     }
 
     public void Dispose() => connection.Dispose();

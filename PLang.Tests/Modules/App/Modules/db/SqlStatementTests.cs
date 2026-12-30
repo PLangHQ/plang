@@ -53,8 +53,8 @@ public class SqlStatementTests
 
         var refused = await Run(opened, connection, sql, new allow.nothing());
         await Assert.That(refused.Error!.Key).IsEqualTo("SqlRefused");
-        await Assert.That((await Run(opened, connection, "pragma table_list", new allow.query())).Error).IsNull();
-        await Assert.That((await Run(opened, connection, "pragma table_list", new allow.select())).Error!.Key).IsEqualTo("SqlRefused");
+        await Assert.That((await Run(opened, connection, "pragma table_info(product)", new allow.query())).Error).IsNull();
+        await Assert.That((await Run(opened, connection, "pragma table_info(product)", new allow.select())).Error!.Key).IsEqualTo("SqlRefused");
     }
 
     // a list that says no while its own statement runs: what it says holds then, not what it said when it was prepared
@@ -165,7 +165,7 @@ public class SqlStatementTests
         raw.sqlite3_open(opened.At("other.sqlite"), out var other);
         raw.sqlite3_exec(other, $"pragma encoding='{encoding}'; create table note(name text, at datetime, day date, done bool)");
         raw.sqlite3_close(other);
-        using var database = new global::app.module.db.code.sqlite.@this(await opened.Asked("other.sqlite"), opened.User);
+        using var database = new global::app.module.db.code.sqlite.@this(await opened.Asked("other.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(opened.User);
         await Assert.That(await opened.Cell(connection, "pragma encoding")).IsEqualTo(encoding);
 

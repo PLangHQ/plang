@@ -17,6 +17,12 @@ internal sealed class @this
     internal async Task<bool> Has(schema.@this schema, string key)
         => await schema.Has("table", Table) && (await schema.Ask($"select key from {Table} where key = @key", ("key", key))).Count > 0;
 
+    /// <summary>What the database's own list says of the table and of what is on it, in the same order each time; nothing when
+    /// it isn't there.</summary>
+    internal Task<List<string>> Shape(schema.@this schema)
+        => schema.Ask($"select type || ' ' || name || ' ' || coalesce(sql, '') from sqlite_master "
+            + $"where '{Table}' in (lower(name), lower(tbl_name)) order by type, name");
+
     /// <summary>Marks <paramref name="key"/>, in the transaction its work is done in.</summary>
     internal async Task Add(schema.@this schema, string key)
     {

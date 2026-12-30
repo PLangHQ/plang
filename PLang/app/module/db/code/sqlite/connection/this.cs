@@ -30,14 +30,14 @@ public sealed class @this : IDisposable
     /// </summary>
     public async Task<data.@this> Run(text sql, dict? value, allow.@this allow, actor.context.@this context)
     {
-        var answer = await Run(sql, value, null, allow, context);
+        var answer = await Do(sql, value, allow, context);
         return answer.Success && answer.Peek() is table table ? await table.Type.Create(table, context) : answer;
     }
 
-    /// <summary>Runs <paramref name="sql"/>, whose <c>@id</c> is <paramref name="id"/> when a new row has one. A table it
-    /// answers is nobody's value yet, so no event is told of it: an event's goal could ask for the place to write, which
-    /// whoever runs this may have.</summary>
-    internal async Task<data.@this> Run(text sql, dict? value, data.@this? id, allow.@this allow, actor.context.@this context)
+    /// <summary>Does <paramref name="sql"/> for plang, as <see cref="Run(text, dict?, allow.@this, actor.context.@this)"/>
+    /// runs it. A table it answers is nobody's value yet, so no event is told of it: an event's goal could ask for the place
+    /// to write, which whoever asks this may have.</summary>
+    internal async Task<data.@this> Do(text sql, dict? value, allow.@this allow, actor.context.@this context)
     {
         fault.@this? fault;
         statement.@this? statement = null;
@@ -47,7 +47,7 @@ public sealed class @this : IDisposable
             (fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, allow, context.CancellationToken);
             if (statement != null)
             {
-                await statement.Bind(value, id, context);
+                await statement.Bind(value, context);
                 (fault, answer) = await _pool.Start(this, _handle, statement, context);
             }
         }
@@ -59,11 +59,56 @@ public sealed class @this : IDisposable
         return answer == null ? context.Ok() : context.Ok(new table(answer.Column, answer, context.App.type.list["table"]));
     }
 
-    /// <summary>How many rows the last change on it changed.</summary>
-    internal int Changed => _handle.Changed(this);
+    /// <summary>
+    /// Runs <paramref name="sql"/> once for each of <paramref name="rows"/>, and answers what <paramref name="write"/> makes
+    /// of it. It is prepared once, given what is the same for every row once, and then each row its own. The first row that
+    /// fails ends it, and the error says which it was; the ones before it are written, so a list is run in a transaction.
+    /// </summary>
+    internal async Task<data.@this> Run(text sql, row.list.@this rows, write.@this write, id.@this next, actor.context.@this context)
+    {
+        fault.@this? fault;
+        statement.@this? statement = null;
+        data.@this? row = null;
+        var place = 0;
+        try
+        {
+            (fault, statement) = await _pool.Prepare(this, _handle, sql.RawText!, write.Allow, context.CancellationToken);
+            if (statement == null) return await Failed(fault!, context);
+            if (write.Refused(statement) is { } refused) return context.Error(refused);
+            statement.IsRepeated = true;
+            await statement.Bind(rows, write.IsNew, context);
+            List<object?> result = [];
+            foreach (var each in rows)
+            {
+                (row, place) = (each, place + 1);
+                // one that isn't read yet is what it holds
+                if (each != null) await each.Value();
+                if (each?.Error is { } unread) throw new global::app.error.AppException(unread);
+                object? id = write.IsNew ? (object?)await rows.Id(each, context) ?? next.Next() : null;
+                await statement.Bind(rows, each, id, context);
+                // a run that is stopped starts no more of them
+                (fault, var answer) = await _pool.Start(this, _handle, statement, context);
+                if (fault != null) return context.Error(await rows.Stopped((await Failed(fault, context)).Error!, each, place, context));
+                result.Add(write.Row(statement, (id as data.@this)?.Peek() ?? id, _handle.Changed(this), answer));
+                _handle.Give(statement);
+            }
+            return context.Ok(rows.IsList ? write.List(result) : result[0]);
+        }
+        catch (global::app.error.AppException refused) { return context.Error(await rows.Stopped(refused.Error, row, place, context)); }
+        catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
+        finally
+        {
+            if (statement != null)
+            {
+                statement.IsRepeated = false;
+                _handle.Give(statement);
+            }
+        }
+    }
 
-    /// <summary>What <paramref name="sql"/> would make under <paramref name="allow"/>; null when SQLite names nothing.</summary>
-    internal allow.act.@this? Made(text sql, allow.@this allow) => _handle.Made(this, sql.RawText!, allow);
+    /// <summary>What <paramref name="sql"/> would make or drop under <paramref name="allow"/>; null when SQLite names
+    /// nothing.</summary>
+    internal allow.act.@this? Named(text sql, allow.@this allow) => _handle.Named(this, sql.RawText!, allow);
 
     // SQLite's own words may hold a row's values, so they are said in debug alone
     private async Task<data.@this> Failed(fault.@this fault, actor.context.@this context)
@@ -103,6 +148,12 @@ public sealed class @this : IDisposable
         }
         catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
     }
+
+    /// <summary>Does <paramref name="work"/> with no row held to its foreign keys: SQLite would take the rows of other tables
+    /// out, or empty them, along with a table that is dropped. SQLite takes no word of it in a transaction, so
+    /// <paramref name="work"/> begins its own. They are held again when this goes back, however the work ended.</summary>
+    internal async Task<data.@this> Unkeyed(Func<Task<data.@this>> work, actor.context.@this context)
+        => _handle.Unkey(this) is { } fault ? await Failed(fault, context) : await work();
 
     // ---- its rows
 

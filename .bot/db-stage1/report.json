@@ -2212,22 +2212,131 @@
       "plan": ".bot/db-stage1/codeanalyzer/v14/plan.md",
       "actions": [
         {
-          "paths": ["Tools/Bench/mode/db", "Tools/Bench/born/this.cs", "Tools/Bench/run.sh", "Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/mode/db",
+            "Tools/Bench/born/this.cs",
+            "Tools/Bench/run.sh",
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "the database's bench: a database in a file, SQLite alone beside each number, six runs for the noise bands"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v14/report.md"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v14/report.md"
+          ],
           "type": "review",
           "category": "doc",
           "confidence": "high",
           "context": "held memory per request app traced to the settings store's pool per app (the base grows the same); birth growth priced by temporary mutation in a throwaway worktree, since removed"
         }
       ],
-      "after": { "status": "pass", "health": "the bench runs and is recorded", "notes": "held-memory growth is older than the branch; the +48 KB needs its reason in the decisions" },
+      "after": {
+        "status": "pass",
+        "health": "the bench runs and is recorded",
+        "notes": "held-memory growth is older than the branch; the +48 KB needs its reason in the decisions"
+      },
       "timestamp_end": "2026-12-30T06:34:00Z"
+    },
+    {
+      "id": "7a1f6c1e-5a43-4a7e-9d0c-52d0b1f0e915",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T06:37:23Z",
+      "timestamp_end": "2026-12-30T07:12:04Z",
+      "intent": "db-stage1 run 5: update, delete, upsert, query, execute, alter, drop, and a list or a form at once",
+      "before": {
+        "assumptions": "the brief's SQLite facts hold on the shipped 3.53.3 (checked by a probe)",
+        "risk": "SQL that writes more than its action says; foreign keys left off after a drop"
+      },
+      "plan": ".bot/db-stage1/coder/v15/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/update.cs",
+            "PLang/app/module/db/delete.cs",
+            "PLang/app/module/db/upsert.cs",
+            "PLang/app/module/db/execute.cs",
+            "PLang/app/module/db/query.cs",
+            "PLang/app/module/db/alter.cs",
+            "PLang/app/module/db/drop.cs",
+            "PLang/app/module/db/ISql.cs",
+            "PLang/app/module/db/IRow.cs",
+            "PLang/app/module/db/source/this.cs",
+            "PLang/app/module/db/code/IDatabase.cs",
+            "PLang/app/module/db/code/Sqlite.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "the seven actions, each handed on whole to its data source"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/row/list/this.cs",
+            "PLang/app/module/db/code/sqlite/write",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/this.cs",
+            "PLang/app/module/db/code/sqlite/statement/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "one way to write for a row, a form and a list: prepared once, one transaction, the failing row named by its place"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/allow",
+            "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+            "PLang/app/module/db/code/sqlite/schema/this.cs",
+            "PLang/app/module/db/code/sqlite/mark/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a statement is what it writes first; snowflake(); foreign keys off in a drop; the marks compared before and after"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang.Tests/Modules/App/Modules/option/OptionStopsTests.cs",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three new classes and the stubs of this run; nine guards broken on purpose, each seen red and reverted; goldens moved by db alone"
+        },
+        {
+          "paths": [
+            "os/system/modules/db",
+            "test/plan/db",
+            "Documentation/v0.2/build-checks.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "teaching for the seven, Row and Field; four plang tests, not built yet"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/dict",
+            "PLang/app/type/item/list"
+          ],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "row as dict and table as list need the locked types, so they are left"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "see v15/gate-tests.md",
+        "notes": "the builder builds thirteen plang tests; nothing of run 6 or 7 is here"
+      }
     }
   ]
 }

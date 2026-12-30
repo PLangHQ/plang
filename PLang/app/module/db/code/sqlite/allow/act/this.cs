@@ -5,9 +5,21 @@ namespace app.module.db.code.sqlite.allow.act;
 /// <summary>
 /// One thing a statement is about to do, as SQLite says it: its code for it, the names it is done to, and the database it
 /// is done in (<c>main</c>, <c>temp</c>, or none said). The names are the ones SQLite has worked out, never the SQL's text.
+/// <paramref name="Trigger"/> is the trigger or the view it is done from; null when the statement does it itself, or a
+/// foreign key along with it.
 /// </summary>
-public readonly record struct @this(int Code, string? First, string? Second, string? Database)
+public readonly record struct @this(int Code, string? First, string? Second, string? Database, string? Trigger = null)
 {
+    /// <summary>Whether it only reads, or works a value out. The first thing a statement does that isn't this says what the
+    /// statement is.</summary>
+    public bool IsReading => Code is raw.SQLITE_SELECT or raw.SQLITE_READ or raw.SQLITE_FUNCTION or raw.SQLITE_RECURSIVE;
+
+    /// <summary>Whether it is done to rows in one of the program's own tables.</summary>
+    public bool IsRow => IsMain && !IsReserved;
+
+    /// <summary>Whether it is done to a table of SQLite's own: no program can make one with such a name.</summary>
+    public bool IsReserved => First?.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase) == true;
+
     /// <summary>Whether it is done in the program's own database: named so, or no database said and no temporary table named.</summary>
     public bool IsMain => Database == "main" || (Database == null && First?.StartsWith("sqlite_temp", StringComparison.OrdinalIgnoreCase) != true);
 
@@ -29,11 +41,22 @@ public readonly record struct @this(int Code, string? First, string? Second, str
 
     private bool IsMarks(string? table) => string.Equals(table, mark.list.@this.Table, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Whether it makes a table, a view or an index.</summary>
-    public bool IsMaking => Code is raw.SQLITE_CREATE_TABLE or raw.SQLITE_CREATE_VIEW or raw.SQLITE_CREATE_INDEX;
+    /// <summary>Whether it makes a table, a view or an index, or drops one.</summary>
+    public bool IsNaming => Code is raw.SQLITE_CREATE_TABLE or raw.SQLITE_CREATE_VIEW or raw.SQLITE_CREATE_INDEX
+        or raw.SQLITE_DROP_TABLE or raw.SQLITE_DROP_VIEW or raw.SQLITE_DROP_INDEX;
 
-    /// <summary>Whether it reads the values of a list, given as its json.</summary>
-    public bool IsListed => Code == raw.SQLITE_READ && string.Equals(First, "json_each", StringComparison.OrdinalIgnoreCase);
+    /// <summary>What <see cref="IsNaming"/> names: <c>table</c>, <c>view</c> or <c>index</c>.</summary>
+    public string Kind => Code switch
+    {
+        raw.SQLITE_CREATE_TABLE or raw.SQLITE_DROP_TABLE => "table",
+        raw.SQLITE_CREATE_VIEW or raw.SQLITE_DROP_VIEW => "view",
+        _ => "index",
+    };
+
+    /// <summary>Whether it reads the values of a list given as its json, or counts them. SQLite asks once for each place in
+    /// the SQL that does; a place that reads another column of <c>json_each</c> beside them says nothing more.</summary>
+    public bool IsListed => Code == raw.SQLITE_READ && string.Equals(First, "json_each", StringComparison.OrdinalIgnoreCase)
+        && (string.IsNullOrEmpty(Second) || string.Equals(Second, "value", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// What it does, in words:<c>alter the table users</c>. SQLite asks about its own list first when something is made
