@@ -62,14 +62,18 @@
           "context": "Headless browser can't hear the page and file:// blocks modules: harness choice sent to the architect"
         },
         {
-          "paths": ["PLang.Tests/Wire/js/plang"],
+          "paths": [
+            "PLang.Tests/Wire/js/plang"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "medium",
           "context": "C# stage 1 tests and harness (architect's pick); the plang.js names they stand on are in Page.Contract"
         },
         {
-          "paths": ["PLang/app/module/browser/type/cdp/this.cs"],
+          "paths": [
+            "PLang/app/module/browser/type/cdp/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
@@ -94,42 +98,59 @@
       "plan": ".bot/plang-js/coder/v1/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/browser/type/cdp/this.cs"],
+          "paths": [
+            "PLang/app/module/browser/type/cdp/this.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "DevTools' message is born in the System context of the pipe's app"
         },
         {
-          "paths": ["plang.js.targets", "PlangConsole/PLangConsole.csproj", "PLang.Tests/Directory.Build.props", "dev.sh"],
+          "paths": [
+            "plang.js.targets",
+            "PlangConsole/PLangConsole.csproj",
+            "PLang.Tests/Directory.Build.props",
+            "dev.sh"
+          ],
           "type": "create",
           "category": "config",
           "confidence": "high",
           "context": "The compiler pinned by version and sha512 per platform, one per repo under obj/tsc; imported by the console and Wire only. dev.sh counts js/plang as Wire's"
         },
         {
-          "paths": ["js/plang"],
+          "paths": [
+            "js/plang"
+          ],
           "type": "create",
           "category": "code",
           "confidence": "high",
           "context": "app, actor, context, data, types, plang's format, identity, signing, store. Its own json reader: JSON.parse rounds and forgets the characters"
         },
         {
-          "paths": ["PLang/app/type/item/number/kind/long/this.cs", "PLang/app/type/item/number/kind/decimal/this.cs"],
+          "paths": [
+            "PLang/app/type/item/number/kind/long/this.cs",
+            "PLang/app/type/item/number/kind/decimal/this.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "A long and a decimal written as text are read; no surface change"
         },
         {
-          "paths": ["PLang/app/type/item/number/this.cs"],
+          "paths": [
+            "PLang/app/type/item/number/this.cs"
+          ],
           "type": "decision",
           "category": "code",
           "confidence": "high",
           "context": "Not built: number's Write(plang.Writer) adds a line to the pinned surface, and the brief says stop and ask. Proposal in v1/result.md"
         },
         {
-          "paths": ["PLang.Tests/Wire/js/plang", "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"],
+          "paths": [
+            "PLang.Tests/Wire/js/plang",
+            "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
@@ -140,6 +161,46 @@
         "status": "stage 1 built; writing a large number as text waits on the architect (the pinned surface)",
         "health": "dev.sh full on 0eda17149: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567, 1 skipped",
         "notes": "4 tests skipped until the signature branch. See coder/v1/result.md"
+      },
+      "timestamp_end": "2026-12-30T22:20:00Z"
+    },
+    {
+      "id": "d89ebd9a-da8c-44cd-8be0-ef8b1fc39ffa",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T22:06:03Z",
+      "intent": "Review plang.js stage 1",
+      "before": {
+        "assumptions": "Parent is runtime2 bd90c71a3; coder's gate is the full run",
+        "risk": "Two languages that must agree; signing"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang",
+            "plang.js.targets",
+            "PLang/app/module/browser/type/cdp/this.cs",
+            "PLang/app/type/item/number/kind"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Whole diff; four bugs confirmed with throwaway probes, removed"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v1/report.md",
+            ".bot/plang-js/codeanalyzer/v1/verdict.json"
+          ],
+          "type": "create",
+          "category": "doc",
+          "context": "FAIL, next: coder"
+        }
+      ],
+      "after": {
+        "status": "FAIL, next: coder",
+        "health": "Four behaviour bugs, each small",
+        "notes": "Finding 2 needs a decision; bench not run (load 60+)"
       },
       "timestamp_end": "2026-12-30T22:20:00Z"
     }

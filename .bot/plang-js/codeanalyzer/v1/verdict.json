@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "81280d25dc30f0e8e13758598b4a2030f6ce06ec",
+  "summary": "NEEDS WORK: a null property from plang becomes a dict in plang.js; a slow IndexedDB open gives the user a new identity; Store.add overwrites without a database; a deleted .ts leaves its .js. Next: coder."
+}
