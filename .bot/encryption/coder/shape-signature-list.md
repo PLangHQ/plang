@@ -135,3 +135,5 @@ private readonly @this? _under;     // the signature it is over; none when it is
   - One under it seen: the outermost is used up, but it covers just that one, so that message could never open again. The same outer signature with a fresh one under it can't be made: it would no longer hold.
   - So no step that takes them all at once is needed. The test: a replayed inner one is refused; the same data under fresh signatures opens.
 - **L4**, tests: 32 signatures over a value 60 levels deep; 33 is `SignatureTooDeep`, never an error of the json reader's; the same for one kept as a value.
+
+**L1, as the architect ruled it** (in place of the check in `Covers` above): no list in `Covers`. A test pins the kinds of hash a signature takes, `keccak256` and `sha256`, and says why, so whoever adds a weak kind is stopped there. L3's order is ruled as written.
