@@ -12,7 +12,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 |---|---|---|
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
-| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | built, the review's five findings fixed, the full run green but for the standing root one (2ac9c377e: C# 12,369, plang 582 of 583, one skipped); security passed the fixes (v11), the reviewer has one more, being fixed (decision 33); stage 3's layer is proposed to security (decision 34) |
+| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | built, the review's five findings fixed, the full run green but for the standing root one (2ac9c377e: C# 12,369, plang 582 of 583, one skipped); security passed the fixes (v11), the reviewer has one more, being fixed (decision 33); stage 3's layer is fixed (decision 34, security v12) and the coder traces it |
 | 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
@@ -24,7 +24,7 @@ For Ingi, one at a time, before stage 2b:
 
 3. One more thing in the locked core: plang's format is told where it writes, as it is told today where it reads from. It has to know a file (encrypt again) from a message (goes open). My suggestion is yes; the other way is that the file channel and the store each do the encrypting.
 
-4. May a signature say which form it covers, so an opened value keeps who signed it (`%order!signature%`)? One small internal member on `signature` (decision 30). My suggestion is yes.
+4. A message Anna encrypted for you opens by itself, and `%message!signature%` is then empty, where a message that wasn't encrypted says Anna. May a signature remember which form it covers, so it can stay and still never go out under her name? One small internal member on `signature` (decision 30). My suggestion is yes. Until then `%message!encryption.identity%` says who wrote it.
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
