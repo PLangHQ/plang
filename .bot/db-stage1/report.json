@@ -2484,6 +2484,44 @@
       "after": {
         "status": "done"
       }
+    },
+    {
+      "id": "24ba1c48-f1e8-4fde-ae3f-c04fd6cea703",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T07:51:25Z",
+      "intent": "Re-review db-stage1 run 5 after the v15 fix",
+      "before": {
+        "assumptions": "v15 failed on one silent drop plus four shape fixes; coder a1e3c65b8 fixed them; builder had nothing",
+        "risk": "the new row's id now goes through View.Send per row, unmeasured"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v16/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v16/report.md",
+            ".bot/db-stage1/codeanalyzer/v16/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "v15's five findings closed; new cost from the id fix, confirmed by benching v15's module against head and by a reverted mutation"
+        },
+        {
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db bench rows for cee4f4780"
+        }
+      ],
+      "after": {
+        "status": "FAIL, fix: coder",
+        "health": "one performance regression on the insert and list path",
+        "notes": "v15 #4 was codeanalyzer's own ask and caused it"
+      },
+      "timestamp_end": "2026-12-30T08:05:31Z"
     }
   ]
 }

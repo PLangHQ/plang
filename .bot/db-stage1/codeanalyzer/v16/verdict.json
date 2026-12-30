@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "fix": "coder",
+  "hash": "cee4f4780522e23747bff0eb076d1f69c4fd959c",
+  "summary": "v15's five findings are closed, but plang's own new id is now a Data judged by View.Send: +600 B per insert step, +1 KB and ~20% time per list row (42.1 to 52.0 MB for 10,000). Bind and answer it as a long again; an id a row brings stays judged. The cost came from a fix codeanalyzer v15 asked for."
+}
