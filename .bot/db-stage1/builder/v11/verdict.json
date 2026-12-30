@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "b8b4462d9d38a2c76c1c65ac3be7d3cfec9c8fa2",
+  "summary": "Nothing for the builder in codeanalyzer v16: the fix is C# (plang's new id bound as a number again). No teaching, goal or .pr changed, and the coder's gate on 74d605da5 has plang at 572 pass, 0 fail, so nothing was rebuilt or rerun."
+}

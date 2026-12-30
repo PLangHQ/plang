@@ -3,6 +3,11 @@
 **Version:** v9 (run 5 of stage 1, `architect/plan/brief-run-5.md`, the Builder part). Earlier runs: v1 to v8, in their
 folders and git history.
 
+## v11: after codeanalyzer v16 (74d605da5)
+
+Nothing for the builder: the fix is C# (plang's new id is bound as a number again). No teaching, goal or `.pr` changed
+(`coder/v17/gate-tests.md`: plang 572 pass, 0 fail). Nothing was rebuilt or rerun.
+
 ## v10: after codeanalyzer v15 (a1e3c65b8)
 
 Nothing for the builder. The coder's fix stops a step whose `Field` has a name the SQL lacks (`FieldUnread`); no
