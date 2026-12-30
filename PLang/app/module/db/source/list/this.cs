@@ -161,39 +161,37 @@ public sealed class @this
 
     // ---- which one a step says
 
-    // The data source an action said, with the values its name had. It lies on the action's frame and on its step's, so
-    // the variables in the name are read once for a run of the step: the action and the events of it are on one database,
-    // whatever is in them later.
-    private sealed record said(Action Action, Source Source);
-
-    // The data source `name` says, `action`'s, for whoever asks first from `inner`, a frame of its run; it lies there for
-    // the others. A loop's item has frames of its own, and what one of them says is never another's.
-    private async ValueTask<Source> Said(Action action, data.@this<Name> name, Frame? inner, actor.context.@this context)
+    // The data source `name` says as `action` runs, which lies from then on the action's frame and its step's: the events of
+    // them are on the one that was written in, whatever is in the name's variables later. Nobody but the action lays it. A
+    // loop's item has frames of its own, and what is said there goes no further.
+    private async ValueTask<Source> Of(Action action, data.@this<Name> name, actor.context.@this context)
     {
-        var at = new List<Frame>(2);
-        for (var frame = inner; frame != null && !Holds(frame); frame = frame.Caller)
+        var source = await Named(Written(name), context);
+        for (var frame = context.call.Current; frame != null && !Holds(frame); frame = frame.Caller)
         {
-            if (frame.GetItem<said>() is { } kept && ReferenceEquals(kept.Action, action)) return Running(kept.Source, context);
             var isStep = frame.Action == null && frame.Step != null;
-            if (isStep || ReferenceEquals(frame.Action, action)) at.Add(frame);
+            if (isStep || ReferenceEquals(frame.Action, action)) frame.SetItem(source);
             if (isStep) break;
         }
-        var source = await Named(Written(name), context);
-        foreach (var frame in at) frame.SetItem(new said(action, source));
         return source;
     }
 
-    // The data source of what an event came of, whose innermost frame is `inner`; null when that says none. Of an action it is
-    // the action's, and of a step the last that was said there, else the one it is to say.
-    private async ValueTask<Source?> Came(Frame? inner, actor.context.@this context)
+    // The data source of the action or the step that the event running in `running` came of; null when that says none. It is the
+    // one it was on, and before it has run, the one its name says now, for the event alone: the action asks for itself. A
+    // name that says none yet is the action's to refuse, so then too it is null.
+    private async ValueTask<Source?> Event(Frame running, actor.context.@this context)
     {
-        for (var frame = inner; frame != null && !Holds(frame); frame = frame.Caller)
+        // a retry is in the frame of the first try, so what lies there before an action is an earlier try's
+        var isBefore = running.Event!.Peek() is global::app.@event.@this { Name: "start" } @event && @event.When.Value == global::app.@event.When.before;
+        for (var frame = running.Caller; frame != null && !Holds(frame); frame = frame.Caller)
         {
-            if (frame.GetItem<said>() is { } kept) return Running(kept.Source, context);
             var action = frame.Action;
             if (action != null && !IsSql(action)) continue;
+            if (!(isBefore && action != null) && frame.GetItem<Source>() is { } source) return Running(source, context);
             action ??= frame.Step is { } step ? Says(step) : null;
-            return action?[nameof(ISql.Source)] is { } name ? await Said(action, name.Data(context).As<Name>(), frame, context) : null;
+            if (action?[nameof(ISql.Source)] is not { } name) return null;
+            try { return await Named(Written(name.Data(context).As<Name>()), context); }
+            catch (global::app.error.AppException) { return null; }
         }
         return null;
     }
@@ -213,7 +211,7 @@ public sealed class @this
 
     /// <summary>
     /// The one that holds where <paramref name="context"/>'s run is: from its frame outward, the nearest that is set, a setup's
-    /// that runs there, or the one the step said that an event came of. None on the way, or the way leads to another actor's
+    /// that runs there, or the one of the step that an event came of. None on the way, or the way leads to another actor's
     /// run, and it is <c>data</c>.
     /// </summary>
     private async ValueTask<Source> Of(actor.context.@this context)
@@ -235,7 +233,7 @@ public sealed class @this
                 inner = frame;
             }
             if (frame.GetItem<Run>() is { } run) return run.Source;
-            if (frame.Event != null && await Came(frame.Caller, context) is { } came) return came;
+            if (frame.Event != null && await Event(frame, context) is { } its) return its;
         }
         return data;
     }
@@ -334,7 +332,7 @@ public sealed class @this
         if (action.Sql.HasVariable) return context.Error(action.Variable);
         try
         {
-            var source = action.Source is { IsInitialized: true } name ? await Said(action.Action, name, context.call.Current, context) : await Of(context);
+            var source = action.Source is { IsInitialized: true } name ? await Of(action.Action, name, context) : await Of(context);
             var run = context.call.Scope?.GetItem<Run>();
             // what a database is made of is changed by the steps that set it up alone, and those change no other
             if (action is ISetup making && !ReferenceEquals(run?.Source, source)) return context.Error(making.Outside);

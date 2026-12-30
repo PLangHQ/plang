@@ -119,7 +119,10 @@ public sealed class @this
         // a database's mark is enough where it can be found again: a name with a variable may say another one, or none, at the
         // next start, so the store has that step's mark too
         public Task<data.@this> Add(Step step, string key, bool isMarked)
-            => isMarked && setup.source.IsFixed(step, context) ? Task.FromResult<data.@this>(context.Ok()) : setup._app.store.Set(Table, key, new data.@this(key, new Dictionary<string, object?> { ["text"] = step.Text, ["at"] = DateTimeOffset.UtcNow },
-                context: setup._app.actor.list.System.Context));
+        {
+            if (isMarked && setup.source.IsFixed(step, context)) return Task.FromResult<data.@this>(context.Ok());
+            var row = new Dictionary<string, object?> { ["text"] = step.Text, ["at"] = DateTimeOffset.UtcNow };
+            return setup._app.store.Set(Table, key, new data.@this(key, row, context: setup._app.actor.list.System.Context));
+        }
     }
 }

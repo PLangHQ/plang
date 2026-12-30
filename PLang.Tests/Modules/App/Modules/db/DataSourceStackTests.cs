@@ -207,11 +207,12 @@ public class DataSourceStackTests
         await Assert.That(program.Ask("users/2", Lines)).IsEqualTo("");
     }
 
-    // an event before asks first, and then changes the variable: the step and the event are on one database
+    // an event before is on what the name says then, and the step on what it says when the step writes: here the event's goal
+    // changes the variable in between
     [Test]
     [Arguments("step")]
     [Arguments("action")]
-    public async Task AnEventsGoalBeforeTheStep_AndTheStep_AreOnOneDataSource(string type)
+    public async Task AnEventsGoalBeforeTheStep_ThatChangesTheVariable_ChangesWhereTheStepWrites(string type)
     {
         await using var program = await Program.WithUsers();
         await program.Goal("/Log.goal", Line("event"), Set("user", _two));
@@ -220,9 +221,68 @@ public class DataSourceStackTests
         await program.Each(type, "before", "/Log");
         await (await program.Run(In(User, Order("a")))).IsSuccess();
 
-        await Assert.That(program.Ask("users/1", Products)).IsEqualTo("first,a");
         await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("event");
         await Assert.That(program.Ask("users/2", Lines)).IsEqualTo("");
+        await Assert.That(program.Ask("users/1", Products)).IsEqualTo("first");
+        await Assert.That(program.Ask("users/2", Products)).IsEqualTo("first,a");
+    }
+
+    // the step sets the variable itself, after the event before it has asked: with the event it writes where it does without
+    [Test]
+    [Arguments("step", true)]
+    [Arguments("step", false)]
+    [Arguments("action", true)]
+    [Arguments("action", false)]
+    public async Task AnEventsGoalBeforeTheStep_NeverDecidesWhereTheStepWrites(string type, bool isSetBefore)
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", Line("event"));
+        await (await program.Run(In("users/1", Order("first")), In("users/2", Order("first")))).IsSuccess();
+        if (isSetBefore) await (await program.Run(Is(1))).IsSuccess();
+
+        await program.Each(type, "before", "/Log");
+        await (await program.Run(As("the user is 2, add", Set("user", _two), In(User, Order("a"))))).IsSuccess();
+
+        await Assert.That(program.Ask("users/1", Products)).IsEqualTo("first");
+        await Assert.That(program.Ask("users/2", Products)).IsEqualTo("first,a");
+        // a name that says nothing yet leaves the event on what holds where the step stands
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo(isSetBefore ? "event" : "");
+        await Assert.That(program.Ask(Lines)).IsEqualTo(isSetBefore ? "" : "event");
+        // before the insert itself its name says user 2
+        await Assert.That(program.Ask("users/2", Lines)).IsEqualTo(type == "action" ? "event" : "");
+    }
+
+    // what the step wrote in stays its events' to its end, whatever its later actions do with the variable
+    [Test] public async Task AnEventsGoalBeforeALaterAction_IsOnWhatTheStepWroteIn()
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", Line("event"));
+        await (await program.Run(In("users/1", Order("first")), In("users/2", Order("first")), Is(1))).IsSuccess();
+
+        await program.Each("action", "before", "/Log");
+        await (await program.Run(As("add, and go on", In(User, Order("a")), Set("user", _two), Set("seen", true)))).IsSuccess();
+
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("event,event,event");
+        await Assert.That(program.Ask("users/2", Lines)).IsEqualTo("");
+    }
+
+    // a retry reads all the step says again, so the row and the data source are one user's
+    [Test] public async Task ARetriedStep_IsOnWhatItsNameSaysThen()
+    {
+        await using var program = await Program.WithUsers(Create("create table orders(id integer primary key, product text check(product <> 'of 1'))"), Create(Program.Log));
+        await program.Goal("/Log.goal", Line("event"));
+        await program.Goal("/Next.goal", Set("user", _two));
+        await (await program.Run(In("users/1", Order("first")), In("users/2", Order("first")), Is(1))).IsSuccess();
+
+        await program.Each("action", "before", "/Log");
+        await (await program.Run(Says("add, on error call Next, retry once", In(User, Order("of %user.id%")), each => Make.Action(each.Writer, "on", "error",
+            Make.Recovery(each.Writer, Make.Call(each.Writer, "/Next")), ("Order", "GoalFirst"), ("RetryCount", 1))))).IsSuccess();
+
+        await Assert.That(program.Ask("users/1", Products)).IsEqualTo("first");
+        await Assert.That(program.Ask("users/2", Products)).IsEqualTo("first,of 2");
+        // each try has its own event before it
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("event");
+        await Assert.That(program.Ask("users/2", Lines)).IsEqualTo("event");
     }
 
     // a loop's step is on as many databases as it has items, so an event of the step is on what holds where the step stands
