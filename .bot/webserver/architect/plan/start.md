@@ -2,7 +2,7 @@
 
 A web server is a module in plang 2. An app starts one with a step, says which addresses it answers and which goal each one runs, and changes that while it runs.
 
-**Status, 2026-12-30:** a plan, not started. It waits for Ingi's go. The decisions (1 to 67), with Ingi's words, are in `../summary.md`; a number in parentheses here is one of them.
+**Status, 2026-12-30:** Ingi has said yes (68, 69), and stage 1 is next. The decisions, with Ingi's words, are in `../summary.md`; a number in parentheses here is one of them. The code named here was read again after runtime2 (bd90c71a3) came in.
 
 Placed at `test/plan/webserver/` when the work starts.
 
@@ -204,11 +204,12 @@ Ingi's rule since June holds: what goes as `application/plang` is signed at the 
 
 - **The host is new, and it closes a hole.** `read https://…` signs the method, path and body today, and not the host (`type/item/path/http/this.cs`, `Sign`; its comment says the receiver checks the host, but the host isn't there to check). A website that gets such a request could send it on to another plang website, and be taken for the one who signed. Nothing checks these signatures yet, so nothing has gone wrong. Both ways out are changed to the form above: `read` and `save` of a url, and `http.request` with a body in plang's format, which names no address today.
 - **The server knows its own name** from its `host`. Left out, the server answers this machine only (localhost), and takes signatures for that name only. The name is never taken from the request's `Host` header, which the sender writes.
-- **Checked by what is there:** `type/item/wire/kind/plang/this.cs` (`Decode`) checks the signer, the time and that it's used once. New is only what it was signed for.
+- **Checked by what is there:** `type/item/wire/kind/plang/this.cs` (`Decode`) checks the signer, the time and that it's used once. New is what it was signed for, and how long it may last.
+- **A request's signature lasts 5 minutes, whatever it says itself.** One made later than now (a small difference between clocks aside) is refused, and so is one that names an end further off. Today a signature dated 2099 is good until then (the backlog, "A signature made in the future is taken"), and the server would have to remember each of those as used until 2099.
 
 ## The locked core
 
-For Ingi's yes. Each is what something already decided needs.
+Ingi's yes, 2026-12-30 (68). Each is what something already decided needs; the surface golden is re-pinned with that number. Anything more comes to the architect first.
 
 | New | What for |
 |---|---|
@@ -233,6 +234,7 @@ By reading, not run. Any that turns out otherwise comes back to me before more i
 4. A property on the user isn't hidden by a member the actor has (`identity`).
 5. `"/product/%id%(number)"` is kept as written; the step doesn't look for `%id%`.
 6. An app whose goal has ended stays up while a server runs, and a stop lets running requests finish: a request's app must not end with the actor that started the server.
+7. `before request to /order/**, require signature` holds an action that is no goal call, and an event runs only a goal call or a clause (`event/call/this.cs`, `EventNoGoalCall`). The way that needs nothing new in the core: a goal that ships with plang, `/system/webserver/RequireSignature`, which the event calls and which runs the action. The words the developer writes stay as they are.
 
 ## Stages
 
@@ -240,7 +242,7 @@ Each ends with its tests green and a review, security's too, before the next one
 
 | | Stage | The developer gets |
 |---|---|---|
-| 1 | **Words and doubts.** The builder's answers on every step above are measured, and the six above are tried | nothing yet |
+| 1 | **Words and doubts.** The builder's answers on every step above are measured, and the seven above are tried (`brief-stage-1.md`) | nothing yet |
 | 2 | **A server that answers.** Start, stop, `on start`, routes, `%!user.data%`, `.path`, `.header`, `.cookie`, `.ip`, `write out`, status, header, cookie, redirect, the two events, the limits, a plain error answer | a json API |
 | 3 | **Who is asking.** What a signed request is, both ways; `%!user.identity%`, `require signature`, `no signature`, `developer` | an API that knows its callers |
 | 4 | **Files.** Static routes, types, 304, parts, `cache`, compressing, an event on a file | css, images, film |

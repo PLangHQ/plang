@@ -13,25 +13,44 @@
       "plan": ".bot/webserver/architect/plan/start.md",
       "actions": [
         {
-          "paths": [".bot/webserver/architect/summary.md"],
+          "paths": [
+            ".bot/webserver/architect/summary.md"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "high",
           "context": "67 decisions talked through with Ingi one at a time, his words beside each; read against each other before the plan was written"
         },
         {
-          "paths": [".bot/webserver/architect/plan/start.md", ".bot/webserver/architect/plan/start.goal"],
+          "paths": [
+            ".bot/webserver/architect/plan/start.md",
+            ".bot/webserver/architect/plan/start.goal"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "medium",
           "context": "The plan for the server itself; plang.js, the open connection and ask are branches after it. Six doubts found by reading are listed to be tried first"
         },
         {
-          "paths": [".bot/architect/backlog.md"],
+          "paths": [
+            ".bot/architect/backlog.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "Many websites under one root, Let's Encrypt, the port takeover, clean, and plang.js as its own branch"
+        },
+        {
+          "paths": [
+            ".bot/webserver/architect/plan/brief-stage-1.md",
+            ".bot/webserver/architect/plan/js.md",
+            ".bot/webserver/architect/plan/start.md",
+            ".bot/webserver/architect/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Ingi said yes to the locked-core rows and to starting (68, 69); runtime2 merged in; the brief for stage 1, and what is known about plang.js for the orchestrator (70)"
         }
       ]
     }

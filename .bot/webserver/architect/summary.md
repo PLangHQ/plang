@@ -105,6 +105,9 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 65 | What a visitor sends is kept as they wrote it, and is made safe when it goes into a page. `clean`, for html a user wrote, is in the backlog | "Yes, just add it to backlog, it's not really webserver concern" | Ingi |
 | 66 | plang.js is a branch of its own: a full rework, as OBP | "The plang js framework will need full rework , it doesn't follow Obp, so it's a special branch" | Ingi |
 | 67 | This branch takes Ed25519 as the browser's key. Other signing algorithms come with plang.js | "Plang needs to learn other signing algos, but this comes with Plang js do let's assume ed25519" | Ingi |
+| 68 | The six additions to the locked core, as the plan lists them: `%!user%`; a user's identity is who signed; `%Identity%` is the caller in a system goal too; `developer` on the actor; an app made from a request, inside the code only; a setting a sub app hasn't got is its maker's | "Agree" (to "Is it yes to these six?") | Ingi |
+| 69 | The line starts, stage 1 first, with a review after each stage, security's too | "yes you can start" | Ingi |
+| 70 | Ingi prepares plang.js beside this branch. What the server's plan knows about it is in `plan/js.md` | "I will start to prepare the js framework, can you send orchestrator info that you are aware of" | Ingi |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -244,7 +247,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 
 ### The plan is written (2026-12-30): `plan/start.md`, with its index of tests beside it
 
-Not started; it waits for Ingi's go. What came up while it was written, all by reading:
+Ingi's go came the same day (68, 69). What came up while it was written, all by reading:
 
 - **The server has an app of its own** (the architect's), between the app that starts it and each request's. An event is held on the actor that bound it, so two servers in one app would share each other's `before request`; and a reload is a new such app in the old one's place. `ConfigureWebserver` therefore doesn't see `Start`'s variables: it's given what it needs.
 - **What a signed request is** (the architect's, on Ingi's rule of 2026-06-15 that signing is the border's, keyed to `application/plang`): a Data in plang's format whose properties say the method and the whole address with its host; the body when there is one in that format, else the header `X-Signature`. This replaces, in the note on 20, that only the method and the address are signed.
@@ -252,7 +255,15 @@ Not started; it waits for Ingi's go. What came up while it was written, all by r
 - **A server with no `host` answers this machine only,** and never takes its name from the request's `Host` header.
 - **Each app has its own cache** (`app/this.cs`, `_cache`), and it is where a used signature is remembered: a request's app has to use the starting app's, for that and for `cache for 10 min`.
 - **A setting made while running doesn't reach a sub app.** Ingi's rule from `windows` ("if sub app ask for setting and is unset, then get it from parent") comes along, since a page needs it.
-- **For Ingi's yes:** the six rows under "The locked core" in the plan.
+- **Ingi's yes to the six rows** under "The locked core" in the plan: 68.
+
+### Before stage 1 was sent (2026-12-30)
+
+- runtime2 (bd90c71a3) is merged in, with no conflicts, and the code the plan names was read again.
+- **A seventh doubt:** an event runs only a goal call or a clause (`EventNoGoalCall`), and `require signature` is neither. The way with nothing new in the core is a goal that ships with plang.
+- **A request's signature lasts 5 minutes, whatever it says** (the architect's). A signature dated 2099 is good until then today (the backlog, "A signature made in the future is taken").
+- **Stage 1 has a little code after all:** the actions' names, options and teaching, each answering `NotBuiltYet`, since the builder can only choose among actions that are there. No server.
+- The brief is `plan/brief-stage-1.md`: coder, builder, codeanalyzer, security.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
