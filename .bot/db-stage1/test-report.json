@@ -1,15 +1,15 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T05:21:13Z",
-  "tested_version": "v13",
+  "timestamp": "2026-12-30T05:49:00Z",
+  "tested_version": "v14",
   "test_run": {
     "csharp": {
-      "total": 12386,
-      "passed": 12278,
+      "total": 12390,
+      "passed": 12282,
       "failed": 108,
       "skipped": 0,
-      "note": "the coder gate on a3566b988, not rerun; db classes rerun here, 13 red, all baseline"
+      "note": "the coder gate on 44afba8dc, not rerun; db classes rerun here: 381, 107 red, all baseline"
     },
     "plang": {
       "total": 36,
@@ -29,35 +29,15 @@
   "findings": [
     {
       "id": 1,
-      "severity": "major",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/SetupRunTests.cs",
-      "code_file": "PLang/app/goal/setup/run/this.cs",
-      "issue": "Ends => action != null leaves all green",
-      "impact": "a second db action in a Setup step, or later turns of a loop in its body, skipped silently",
-      "suggestion": "a Setup step with two inserts; a db action in a step body that runs twice"
-    },
-    {
-      "id": 2,
       "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/SetupRunTests.cs",
-      "code_file": "PLang/app/this.cs",
-      "issue": "a build that runs Setup leaves all green",
-      "impact": "a build would change the developer database",
-      "suggestion": "start with build on, no database file"
-    },
-    {
-      "id": 3,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs",
-      "code_file": "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
-      "issue": "Release without Undo leaves all green",
-      "impact": "a pooled connection could keep a transaction and the place to write",
-      "suggestion": "begin and insert under the everything list, dispose, take again: no row"
+      "type": "weak-assertion",
+      "test_file": "test/plan/db/module/db/select/ContainsInWords.test.goal",
+      "code_file": "os/system/modules/db/select.notes.md",
+      "issue": "looks for lowercase words only",
+      "impact": "a rebuild without lower() on the value would still pass",
+      "suggestion": "add a step with contains Apple when the goal is next rebuilt"
     }
   ],
-  "verdict": "needs-fixes",
-  "summary": "Run 4 behaves and its built goals are right; three behaviours have no test that goes red."
+  "verdict": "approved",
+  "summary": "The three behaviours v13 found unguarded now each have a test that goes red. No new red names."
 }
