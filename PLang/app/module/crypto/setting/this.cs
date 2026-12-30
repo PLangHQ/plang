@@ -18,18 +18,16 @@ public sealed class @this : global::app.type.item.setting.module.@this
     [Out, Store, global::app.module.Default("none")]
     public global::app.type.item.text.@this Lock { get; set; } = null!;
 
-    /// <summary>The algorithm a value is encrypted with when its step names none — <c>%!crypto.setting.encryption%</c>. A
-    /// value says its own, so one is decrypted with the algorithm it was made with, whatever this says now.</summary>
-    [Out, Store, global::app.module.Default("xchacha20-poly1305")]
-    public global::app.type.item.choice.@this<global::app.module.crypto.type.encryption.kind.@this> Encryption { get; set; } = null!;
+    /// <summary>How a value is encrypted when its step doesn't say — <c>%!crypto.setting.encryption%</c>.</summary>
+    [Out, Store] public encryption.@this Encryption { get; set; }
 
     /// <summary>The biggest encrypted value that is made or opened, in the characters it is written in —
     /// <c>%!crypto.setting.max%</c>.</summary>
     [Out, Store, global::app.module.Default("100 MiB")]
     public global::app.type.item.size.@this Max { get; set; } = null!;
 
-    /// <summary>What a password costs to try — <c>%!crypto.setting.password%</c>.</summary>
-    [Out, Store] public password.@this Password { get; set; }
+    /// <summary>What a password costs to try — <c>%!crypto.setting.argon2id%</c>.</summary>
+    [Out, Store] public argon2id.@this Argon2id { get; set; }
 
     /// <summary>Whose signature over an encrypted value is let through besides the app's own, by their public keys —
     /// <c>%!crypto.setting.trust%</c>; nobody's at first. A value the app encrypted, kept in a file and signed by one of

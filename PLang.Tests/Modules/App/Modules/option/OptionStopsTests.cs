@@ -43,7 +43,7 @@ public class OptionStopsTests : NeverSetFixture
     private static string? Beside(string option) => option switch
     {
         "on.error.RetryOver" => "RetryCount=1",
-        "signing.verify.Contracts" => "Data=%signed%",
+        "signing.verify.Contract" => "Data=%signed%",
         "http.request.StreamAs" or "http.request.MaxSSEBufferSize" => "OnStream=output.write(Data=\"a\")",
         _ => null,
     };
@@ -60,12 +60,6 @@ public class OptionStopsTests : NeverSetFixture
         ["screen.draw.Data"] = "asked once the screen is there: none is open here",
         ["screen.send.Data"] = "asked once the screen is there: none is open here",
         ["terminal.send.Data"] = "asked once the program is there: none is open here",
-        ["crypto.encrypt.Value"] = "refuses every step until stage 2",
-        ["crypto.encrypt.Key"] = "refuses every step until stage 2",
-        ["crypto.encrypt.Password"] = "refuses every step until stage 2",
-        ["crypto.encrypt.Algorithm"] = "refuses every step until stage 2",
-        ["crypto.decrypt.Value"] = "refuses every step until stage 2",
-        ["crypto.decrypt.Password"] = "refuses every step until stage 2",
         ["identity.export.Name"] = "the action refuses every step until there are critical actions",
         ["assert.compare.Right"] = "asked only with an operator: with none, the left is what counts",
         ["assert.compare.Message"] = "asked only when the assert fails",

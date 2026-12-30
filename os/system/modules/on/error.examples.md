@@ -4,7 +4,7 @@ Step text: `read file.txt, on error call HandleMissing`
 Formal: `file.read(Path="file.txt"); on.error(Recovery=[goal.call(Name="HandleMissing")])` — no filter, no retry, nothing to ignore. The read is the step's action; the call is in `Recovery`.
 
 Step text: `verify %data% with contracts ['C1'], on error call HandleContractError`
-Formal: `signing.verify(Data=%data%, Contracts=["C1"]); on.error(Recovery=[goal.call(Name="HandleContractError")])`
+Formal: `signing.verify(Data=%data%, Contract=["C1"]); on.error(Recovery=[goal.call(Name="HandleContractError")])`
 
 Step text: `write 'hi' to dbg, on error set %failed% = true`
 Formal: `output.write(Data="hi", channel="dbg"); on.error(Recovery=[variable.set(Name=%failed%, Value=true)])` — the recovery is a `set`; it goes inside `Recovery`, never a top-level variable.set after the clause (that would run every time, not only on error).

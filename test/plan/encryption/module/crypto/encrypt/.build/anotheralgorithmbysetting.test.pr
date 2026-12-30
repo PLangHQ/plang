@@ -4,7 +4,7 @@
   "step": [
     {
       "index": 0,
-      "text": "set %!crypto.setting.encryption% = 'aes-256-gcm'",
+      "text": "set %!crypto.setting.encryption.algorithm% = 'aes-256-gcm'",
       "line": {
         "number": 3,
         "indent": 0
@@ -15,21 +15,14 @@
           "name": "set",
           "property": [
             {
-              "name": "Value",
-              "type": {
-                "name": "text"
-              },
-              "value": "aes-256-gcm"
-            },
-            {
               "name": "Name",
               "type": {
                 "name": "variable"
               },
-              "value": "%!crypto.setting.encryption%",
+              "value": "%!crypto.setting.encryption.algorithm%",
               "variable": [
                 {
-                  "text": "%!crypto.setting.encryption%",
+                  "text": "%!crypto.setting.encryption.algorithm%",
                   "code": [
                     {
                       "variable": "!crypto"
@@ -39,10 +32,20 @@
                     },
                     {
                       "property": "encryption"
+                    },
+                    {
+                      "property": "algorithm"
                     }
                   ]
                 }
               ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "text"
+              },
+              "value": "aes-256-gcm"
             }
           ],
           "default": [
@@ -381,5 +384,5 @@
   ],
   "visibility": "Public",
   "file": "AnotherAlgorithmBySetting.test.goal",
-  "hash": "aad2de6c0c0e0d8bac7a44b32bc064ef90366bc09d0a96458968555b9ab7972e"
+  "hash": "044aec64fb8dc30334356ecf840ca286229992d089e65cbddc636303d6a19030"
 }

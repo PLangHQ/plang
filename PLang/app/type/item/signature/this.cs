@@ -46,6 +46,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     public text Nonce { get; }
 
     /// <summary>When the signature was minted.</summary>
+    [global::app.LlmBuilder]
     public datetime Created { get; }
 
     // The expiry the signer signed — null is a permanent attestation. What the wire carries and the signing
@@ -53,6 +54,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private readonly datetime? _expires;
 
     /// <summary>The expiry the signer signed — <c>%x!signature.expires%</c>; null when its signer named none.</summary>
+    [global::app.LlmBuilder]
     public datetime? Expires => _expires;
 
     // When the signature stops being good: the expiry its signer signed, else — arrived in a message — the arrival's window
@@ -72,19 +74,95 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         return new(System.DateTimeOffset.UtcNow > end.Value, type);
     }
 
-    /// <summary>Why this signature, as it arrived, does not hold for <paramref name="bearer"/>, the Data its read made —
-    /// null when it holds. Asked by the read that set it, before that read answers: what holds then holds for good (a
-    /// change to the Data drops its signature), so no member refuses after. Its time stays a live fact
-    /// (<see cref="Expired"/>), asked by whoever trusts a window. A signature signed here was born with its bytes: only its
-    /// time is checked.</summary>
-    internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this bearer)
-        => _arrival is { } arrival ? await Verify(bearer, arrival) : Late(bearer, await End(bearer.Context));
+    /// <summary>The signature this one is over; none when it is over the data itself.</summary>
+    internal @this? Under { get; }
 
-    /// <summary>Why this signature, as a value (kept, read back, or just made), does not hold for the
-    /// <see cref="Data"/> under it — null when it holds: the end its signer signed, the hash, its signer's math. Its nonce
-    /// and a message's window are its arrival's, so asked again it answers the same.</summary>
+    /// <summary>The view what it is over was signed in, and is held to it in: one made here, as plang's own store writes it
+    /// when it was made for a row there, else as the app sends it; one that was read, as its read says.</summary>
+    internal global::app.View View => _arrival?.Over ?? _view;
+    private readonly global::app.View _view = global::app.View.Use;
+
+    /// <summary>Whether it came off a row of plang's own store, over it as the store wrote it.</summary>
+    internal bool IsRow => Arrived && ReferenceEquals(View, global::app.View.Store);
+
+    /// <summary>It was read, not made here.</summary>
+    internal bool Arrived => _arrival != null;
+
+    /// <summary>This one and those under it, from the data outwards.</summary>
+    internal @this[] Chain
+    {
+        get
+        {
+            if (Under == null) return [this];
+            var chain = new System.Collections.Generic.List<@this>();
+            for (var signature = this; signature != null; signature = signature.Under) chain.Add(signature);
+            chain.Reverse();
+            return [.. chain];
+        }
+    }
+
+    /// <summary>How deep a json writer goes to write it: as deep as it goes by itself, and a level for each signature under
+    /// it.</summary>
+    internal int Depth => global::app.type.item.kind.json.Writer.Deepest + Chain.Length - 1;
+
+    /// <summary>Why this signature, as it arrived, and those it is over do not hold for <paramref name="bearer"/>, the Data
+    /// its read made — null when they all hold. Asked by the read that set it, before that read answers: what holds then
+    /// holds for good (a change to the Data drops its signature), so no member refuses after. Its time stays a live fact
+    /// (<see cref="Expired"/>), asked by whoever trusts a window. A signature signed here was born with its bytes: only its
+    /// time is checked.
+    ///
+    /// <para>The times come first and then the hashes, from the data outwards, so a damaged copy spends no nonce of the
+    /// true one; then this one's math and its nonce, so a repeat costs one signature's math however many lie under it;
+    /// then the others' math. The nonce stops a message from coming twice, so only this one's counts: what lies under it
+    /// may come as often as somebody sends it.</para></summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.data.@this bearer)
+    {
+        var context = bearer.Context;
+        var chain = Chain;
+        foreach (var signature in chain)
+            if (Late(bearer, await signature.End(context)) is { } late) return late;
+        if (_arrival is not { } arrival) return null;
+        foreach (var signature in chain)
+            if (await signature.Covers(bearer, context) is { } uncovered) return uncovered;
+        if (Proven(bearer, context) is { } unproven) return unproven;
+
+        // a message whose signer named no end and that has no window is refused; a file has none and is good
+        if (arrival.HasCrossed && _expires is null && (await arrival.Window(context)).Error is { } unbounded) return unbounded;
+        // one read from plang's own store presents the same nonce on every read, which isn't replay
+        if (arrival.HasCrossed && await Once(bearer, context) is { } seen) return seen;
+        foreach (var signature in chain[..^1])
+            if (signature.Proven(bearer, context) is { } forged) return forged;
+        return null;
+    }
+
+    /// <summary>Why this signature, as a value (kept, read back, or just made), and those it is over do not hold for the
+    /// <see cref="Data"/> under them — null when they all hold: the ends their signers signed, the hashes, the math. A
+    /// nonce and a message's window are an arrival's, so asked again it answers the same.</summary>
     internal async System.Threading.Tasks.Task<global::app.error.@this?> Check(global::app.actor.context.@this context)
-        => Late(Data, _expires) ?? await Covers(Data, _arrival?.View.Arrived ?? global::app.View.Use, context);
+    {
+        return Due(Data) ?? await Holds(Data, context);
+    }
+
+    /// <summary>Why this signature and those it is over do not cover <paramref name="bearer"/>, their time aside: the
+    /// hashes, from the data outwards, and the math. Null when they do.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Holds(global::app.data.@this bearer,
+        global::app.actor.context.@this context)
+    {
+        foreach (var signature in Chain)
+            if (await signature.Covers(bearer, context) is { } uncovered) return uncovered;
+        foreach (var signature in Chain)
+            if (signature.Proven(bearer, context) is { } forged) return forged;
+        return null;
+    }
+
+    /// <summary>Why this signature and those it is over are not good now: one is past the end its signer named. Null when
+    /// they are.</summary>
+    internal global::app.error.@this? Due(global::app.data.@this bearer)
+    {
+        foreach (var signature in Chain)
+            if (Late(bearer, signature._expires) is { } late) return late;
+        return null;
+    }
 
     // The refusal of a signature past its end, or null while it is good
     private static global::app.error.@this? Late(global::app.data.@this bearer, datetime? end)
@@ -92,15 +170,34 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? Refused(bearer, $"Signature has expired (at {at.Value:O})", "Expired")
             : null;
 
-    // Why this signature does not cover bearer: the hash of the Data, in the view of its own type (a snapshot's), else the
-    // one given, and its signer's math over its signing bytes. Null when it does.
-    private async System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.View view,
+    // Why its hash is not what it is over, in the view it was signed in
+    private System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.actor.context.@this context)
+        => Covers(bearer, View, context);
+
+    /// <summary>Why this one's hash is not what it is over: the signature under it, else <paramref name="bearer"/> in the
+    /// view of its own type (a snapshot's), else in <paramref name="view"/>. Null when it is.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Covers(global::app.data.@this bearer, global::app.View view,
         global::app.actor.context.@this context)
     {
         if (Hash.Bytes.Length == 0) return Refused(bearer, "Missing data hash", "DataHashMismatch");
         if (Hash.Algorithm is not { } kind) return Refused(bearer, "The signed hash names no kind — it can't be checked", "DataHashMismatch");
-        if (!(await bearer.Digest(bearer.Type?.View ?? view, kind, context)).DigestEquals(Hash))
-            return Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
+        var digest = Under?.Digest(kind) ?? await bearer.Digest(bearer.Type?.View ?? view, kind, context);
+        return digest.DigestEquals(Hash) ? null : Refused(bearer, "Data hash does not match signed hash", "DataHashMismatch");
+    }
+
+    /// <summary>What one over this signs: a tag no Data's digest begins with, everything this one's signer signed, and its
+    /// signature. The data is bound by the hash in there, so it isn't hashed again.</summary>
+    internal hash Digest(global::app.module.crypto.type.hash.kind.@this kind)
+    {
+        var digest = kind.Digest();
+        digest.Add("plang signature over signature 1", System.Text.Encoding.UTF8.GetString(ToSigningBytes()),
+            System.Convert.ToBase64String(Signature.Value));
+        return digest.Hash;
+    }
+
+    // Why this one's signature isn't its signer's over its signing bytes, or null when it is
+    private global::app.error.@this? Proven(global::app.data.@this bearer, global::app.actor.context.@this context)
+    {
         var (signer, missing) = context.App.Code.Get<global::app.module.signing.code.ISigning>();
         if (signer == null) return missing;
         return signer.Verify(new binary(ToSigningBytes(), Signature.Type), Signature,
@@ -108,28 +205,21 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
             ? null : Refused(bearer, "Signature verification failed", "SignatureInvalid");
     }
 
-    // Whether this signature, as it arrived, holds for bearer: its time, that it covers it in the view it is read back in,
-    // and — arrived from another actor — its nonce, once.
-    private async System.Threading.Tasks.Task<global::app.error.@this?> Verify(global::app.data.@this bearer, Arrival arrival)
+    // Presents this one's nonce: its refusal when it was seen before
+    private async System.Threading.Tasks.Task<global::app.error.@this?> Once(global::app.data.@this bearer,
+        global::app.actor.context.@this context)
     {
-        var context = bearer.Context;
-        // late, it is refused before its nonce is presented, so a late arrival never takes a nonce from one in time
-        if (Late(bearer, await End(context)) is { } late) return late;
-        if (await Covers(bearer, arrival.View.Arrived, context) is { } refused) return refused;
-        if (arrival.View != global::app.View.Out) return null;
-        // a message whose signer named no end and that has no window is refused; a file has none and is good
-        if (_expires is null && (await arrival.Window(context)).Error is { } unbounded) return unbounded;
-        // a read whose step ignores the nonce presents none: everything above still held
+        // a read whose step ignores the nonce presents none
         if ((await context.Setting.Get<global::app.module.signing.setting.@this>()).Nonce.Value == global::app.module.signing.type.nonce.ignore)
             return null;
         // A replay is a wire arriving twice: an arrival presents its nonce once, remembered until the signature expires (one
-        // with no end while the app's cache lives) — atomically, so of two reads of one wire only the first arrives. One
-        // read from plang's own store presents the same nonce on every read, which isn't replay. The entry is the app's
-        // (its System's context), as the cache is, so it holds nothing of the reader.
+        // with no end while the app's cache lives) — atomically, so of two reads of one wire only the first arrives. It is
+        // its signer's: the nonce is whatever a signer chose, and nobody uses up another's by signing with it first. The
+        // entry is the app's (its System's context), as the cache is, so it holds nothing of the reader.
         var remembered = await End(context) is { } end
             ? new global::app.goal.step.CacheSettings { DurationMs = (long)System.Math.Max(1, (end.Value - System.DateTimeOffset.UtcNow).TotalMilliseconds) }
             : null;
-        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.App.actor.list.System.Context.Ok(true), remembered)
+        return await context.App.Cache.TryAddAsync($"nonce:{Identity.PublicKey}:{Nonce}", context.App.actor.list.System.Context.Ok(true), remembered)
             ? null : Refused(bearer, "Nonce has already been used", "NonceReplay");
     }
 
@@ -153,8 +243,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     [global::app.LlmBuilder]
     public global::app.module.identity.Identity Identity { get; }
 
-    /// <summary>Contracts asserted by this signature (e.g. <c>["C0"]</c>).</summary>
-    public global::app.type.item.list.@this? Contracts { get; }
+    /// <summary>What its signer asserted by it — <c>%x!signature.contract%</c> the first, <c>.contract.list</c> all; null
+    /// when nothing.</summary>
+    [global::app.LlmBuilder]
+    public contract.@this? Contract { get; }
 
     /// <summary>Whether this signature asserts exactly <paramref name="required"/>, case aside: none required, it asserts
     /// none. A secret among them stops the question.</summary>
@@ -162,7 +254,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     {
         var asked = new System.Collections.Generic.HashSet<string>(
             required == null ? [] : await required.Words(context), System.StringComparer.OrdinalIgnoreCase);
-        return asked.SetEquals(ContractStrings());
+        return asked.SetEquals(Contract?.Text ?? []);
     }
 
     /// <summary>The digest the signature covers — the typed crypto hash (it owns
@@ -184,14 +276,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         hash hash,
         binary signature,
         datetime? expires = null,
-        global::app.type.item.list.@this? contracts = null)
-        : this(type, value, algorithm, nonce, created, identity, hash, signature, expires, contracts, null)
+        contract.@this? contract = null)
+        : this(type, value, algorithm, nonce, created, identity, hash, signature, expires, contract, null)
     {
     }
 
-    /// <summary>A signature made now over <paramref name="value"/>, born with its bytes: <paramref name="sign"/> is its
-    /// signer's key math over the signing bytes of the fields it is born with — the identity signs, and its key never
-    /// enters the signature.</summary>
+    /// <summary>A signature made now over <paramref name="value"/>, or over the signature <paramref name="under"/> it, born
+    /// with its bytes: <paramref name="sign"/> is its signer's key math over the signing bytes of the fields it is born
+    /// with — the identity signs, and its key never enters the signature. <paramref name="view"/> is the one the value was
+    /// hashed in.</summary>
     internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
@@ -202,12 +295,15 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         hash hash,
         System.Func<@this, binary> sign,
         datetime? expires,
-        global::app.type.item.list.@this? contracts)
-        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contracts, null)
+        contract.@this? contract,
+        @this? under = null,
+        global::app.View? view = null)
+        : this(type, value, algorithm, nonce, created, identity, hash, null!, expires, contract, null, under, view)
         => Signature = sign(this);
 
     /// <summary>A signature as it arrived by a read: <paramref name="arrival"/> is that read, which checks it before it
-    /// answers. Every layer over another bearer (<see cref="Over"/>) shares it.</summary>
+    /// answers, and <paramref name="under"/> the signature it is over. Every layer over another bearer
+    /// (<see cref="Over"/>) shares both.</summary>
     internal @this(
         global::app.type.@this type,
         global::app.data.@this value,
@@ -218,11 +314,16 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         hash hash,
         binary signature,
         datetime? expires,
-        global::app.type.item.list.@this? contracts,
-        Arrival? arrival)
+        contract.@this? contract,
+        Arrival? arrival,
+        @this? under = null,
+        global::app.View? view = null)
         : base(type)
     {
         _arrival = arrival;
+        // made in any other than plang's own store's, it is over the data as the app sends it
+        if (ReferenceEquals(view, global::app.View.Store)) _view = view;
+        Under = under;
         Data = value;
         Algorithm = algorithm;
         Nonce = nonce;
@@ -231,13 +332,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         Hash = hash;
         Signature = signature;
         _expires = expires;
-        Contracts = contracts;
+        Contract = contract;
     }
 
     /// <summary>This layer over <paramref name="bearer"/> — the Data that holds it, as it is now. What verify re-hashes and
     /// what a write sends, so a bearer changed after signing is one the signature doesn't cover.</summary>
     internal @this Over(global::app.data.@this bearer)
-        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contracts, _arrival);
+        => new(Type, bearer, Algorithm, Nonce, Created, Identity, Hash, Signature, _expires, Contract, _arrival, Under, _view);
 
     // The read this signature arrived by, shared by every layer over it; none for one signed here
     private readonly Arrival? _arrival;
@@ -251,10 +352,37 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         {
             View = view;
             _location = location;
+            _top = true;
+        }
+
+        /// <summary>One read in <paramref name="view"/> under the signature that arrived, or inside an encryption: what it
+        /// signs wasn't sent by it, so it ends only where its signer named an end.</summary>
+        internal Arrival(global::app.View view)
+        {
+            View = view;
         }
 
         /// <summary>The view the signature was read in: plang's own store's, or another actor's (Out).</summary>
         internal global::app.View View { get; }
+
+        // whether it is the one over the whole content
+        private readonly bool _top;
+
+        /// <summary>The view what it is over is held to it in. The one over the whole content was made for the view it was
+        /// read in, so the one on a row of plang's own store is over the row as the store writes it; one under another, or
+        /// inside an encryption, is over the data as it crosses, wherever it is kept.</summary>
+        internal global::app.View Over => (_top ? View : global::app.View.Out).Arrived;
+
+        /// <summary>Whether it crossed from an actor to be read here, in a message or in a file: its nonce counts once. One
+        /// off plang's own store, or under another, did not.</summary>
+        internal bool HasCrossed => _top && View == global::app.View.Out;
+
+        /// <summary>Whether it was sent to the app (a message, a url), so of those that crossed, one not read from where things
+        /// are kept (a file): what the app closed for itself doesn't open there.</summary>
+        internal async System.Threading.Tasks.Task<bool> Sent(global::app.actor.context.@this context)
+            => HasCrossed
+               && (_location?.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context)
+                   is not { Success: true } window || !window.Peek().IsNull);
 
         // the file or url its content was read off; none for a message
         private readonly global::app.type.item.path.@this? _location;
@@ -269,7 +397,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
 
         private async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.duration.@this>> Asked(global::app.actor.context.@this context)
         {
-            if (View != global::app.View.Out) return context.Ok<global::app.type.item.duration.@this>(null!);
+            if (!HasCrossed) return context.Ok<global::app.type.item.duration.@this>(null!);
             var setting = await context.Setting.Get<global::app.module.signing.setting.@this>();
             return _location is { } location ? location.Window(setting, context) : setting.Window(context);
         }
@@ -306,11 +434,25 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// its own <see cref="global::app.type.item.@this.Write"/> (text→String,
     /// datetime→DateTimeOffset, binary→Bytes), and the <c>value</c> slot recurses
     /// through <see cref="global::app.data.@this.Output"/> so the inner Data writes
-    /// itself as a layer-level <c>@schema:"data"</c> record.
+    /// itself as a layer-level <c>@schema:"data"</c> record. One over another signature has that one's layer in its
+    /// <c>value</c>; they are written in a loop, so the stack stays as it is however many there are.
     /// </summary>
     protected internal override async System.Threading.Tasks.ValueTask Write(IWriter w)
     {
-        w.BeginObject();
+        for (var signature = this; signature != null; signature = signature.Under)
+        {
+            w.BeginObject();
+            await signature.Fields(w);
+            w.Name("value");
+        }
+        // The inner Data is a full layer-level payload (its own @schema:data).
+        await Data.Output(w, layer: true);
+        for (var signature = this; signature != null; signature = signature.Under) w.EndObject();
+    }
+
+    // This one's own fields, inside the object that is open
+    private async System.Threading.Tasks.ValueTask Fields(IWriter w)
+    {
         w.Name(global::app.data.@this.WireSchema); w.String(WireSchemaSignature);
         // `type` = the algorithm within this layer — uniform with every layer
         // ({@schema:archive, type:gzip}, {@schema:encryption, type:aes-…}).
@@ -320,16 +462,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if (_expires is { } exp) { w.Name("expires"); await exp.Output(w); }
         // who signed, by what finds it — its public key; never the identity whole, so no view writes a private key
         w.Name("identity"); await (await Identity.Key(w.Context))!.Output(w);
-        // Contracts are bare strings on the wire (and in ToSigningBytes), not
-        // data records — emit the strings directly.
-        if (Contracts is not null)
-        {
-            // bare strings, as signed: the list's own write gives each a Data record ({type, value}), not this slot's shape
-            w.Name("contracts");
-            w.BeginArray(-1);
-            foreach (var c in ContractStrings()) w.String(c);
-            w.EndArray();
-        }
+        if (Contract is { } contract) { w.Name("contract"); await contract.Output(w); }
         // hash sub-object {type, value} — read straight off the typed hash.
         w.Name("hash");
         w.BeginObject();
@@ -337,9 +470,6 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         w.Name("value"); w.String(Hash.ToBase64());
         w.EndObject();
         w.Name("signature"); await Signature.Output(w);
-        // The inner Data is a full layer-level payload (its own @schema:data).
-        w.Name("value"); await Data.Output(w, layer: true);
-        w.EndObject();
     }
 
     /// <summary>The <c>@schema</c> value identifying a signature layer.</summary>

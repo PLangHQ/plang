@@ -172,7 +172,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         var (provider, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
         if (provider == null) throw new global::app.error.AppException(missing!);
         var listed = await provider.List(context);
-        if (await listed.Value() is not { } identities) throw new global::app.error.AppException(listed.Error!);
+        if (await listed.Value() is not { } identities)
+            throw new global::app.error.AppException(listed.Error ?? new global::app.error.@this(
+                "the app's identities were asked for and none were given, so nothing says whose signature this is", "IdentitiesMissing", 500));
         return (await identities.Contains(signature.Identity, context)).Value
                || (await identities.Archived.Contains(signature.Identity, context)).Value;
     }

@@ -61,6 +61,11 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     /// <summary>It was read as the layer it is, so it stands as one only under the signature it came with.</summary>
     internal bool Arrived { get; }
 
+    /// <summary>What the app's signature asserts when it sends or saves this one: that the app closed it for itself. Null for
+    /// any other, one that was read among them, whoever closed it; and for one closed for somebody else, since the
+    /// signature is readable and would tell who that is.</summary>
+    internal virtual string? Asserted => null;
+
     /// <summary>The closed bytes.</summary>
     internal byte[] Closed => Base64Url.DecodeFromChars(Value);
 
@@ -100,16 +105,16 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
     /// decoded.</summary>
     internal bool IsOver(global::app.module.crypto.setting.@this setting) => Value.Length > setting.Max.Value;
 
-    /// <summary>Whether it opens by itself where it is read: <paramref name="signature"/> is the one over it, which holds, and
-    /// <paramref name="sent"/> is whether it came to the app (a message, a url) and was not read from where things are
-    /// kept (a file, plang's own store). No secret is used to tell.</summary>
-    internal abstract System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
-        actor.context.@this context);
+    /// <summary>Whether it opens by itself where it is read: <paramref name="data"/> is the one that holds it closed, with who
+    /// sent and signed it so, which hold, and <paramref name="sent"/> is whether it came to the app (a message, a url) and was
+    /// not read from where things are kept (a file, plang's own store). No secret is used to tell.</summary>
+    internal abstract System.Threading.Tasks.Task<bool> Opens(Binding data, bool sent);
 
     /// <summary>What was closed, open: its layer taken off, one and no more, by <paramref name="key"/> and no other, or with
-    /// none by the one of the app's keys that opens it. The signature inside was checked and covers the form it was closed in,
-    /// so the answer holds none; no hash covers a name, so one written in there is dropped. Nothing of the answer is kept
-    /// here. Whatever it is that doesn't fit, the answer is the same error; one the step can mend is its own.</summary>
+    /// none by the one of the app's keys that opens it. The answer holds who signed the data; the signature encrypting made
+    /// over them has been checked and goes, and stays as the writer's only where nobody else signed. No hash covers a name,
+    /// so one written in there is dropped. Nothing of the answer is kept here. Whatever it is that doesn't fit, the answer
+    /// is the same error; one the step can mend is its own.</summary>
     internal async System.Threading.Tasks.Task<Binding> Decrypt(actor.context.@this context, key.@this? key = null)
     {
         var failed = context.Error(new global::app.error.@this(
@@ -120,8 +125,10 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
             if (IsOver(await context.Setting.Get<global::app.module.crypto.setting.@this>())) return failed;
             if ((key == null ? await Open(context) : await Open(key, context)) is not { } opened) return failed;
             if (!opened.Success) return opened;
-            opened.Signature = null;
+            if (opened.Signature!.Top.Under is { } under) opened.Signature = new global::app.type.item.signature.list.@this(under);
             opened.Name = "";
+            // it came out of this encryption, so what it came with before this closed it goes; one still closed is that value
+            if (!ReferenceEquals(opened.Encryption, opened.Peek())) opened.Encryption = null;
             return opened;
         }
         catch (global::app.error.AppException) { return failed; }

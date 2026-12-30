@@ -1,0 +1,16 @@
+/ Bob posts an order, and Carol fetches it and posts it on as it is. What arrives says Bob wrote it and Carol sent it.
+AMessageSentOnSaysWhoWroteItAndWhoSentIt
+- run terminal './mail.py', keep running, on output call Play, write to %server%
+- wait for %server%, write to %exitCode%
+- assert %exitCode% equals 0
+- assert %message.total% equals 42
+- assert %message!signature.identity% equals %bob%
+- assert %message!sender.identity% equals %carol%
+- assert %message!signature.list.count% equals 1
+
+Play
+- set %url% = "http://127.0.0.1:%!data%"
+- run app '/plan/encryption/module/signing/sign/bob', goal=Send, url=%url%, write to %bob%
+- run app '/plan/encryption/module/signing/sign/carol', goal=Forward, url=%url%, write to %carol%
+- get %url%/message, write to %message%
+- get %url%/done

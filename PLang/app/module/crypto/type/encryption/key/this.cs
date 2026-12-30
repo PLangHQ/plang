@@ -83,24 +83,25 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>The SHA-256 of the public half's bytes: which key a value is for.</summary>
     private protected byte[] Hash => SHA256.HashData(Base64Url.DecodeFromChars(PublicKey));
 
-    /// <summary>What the signature inside a value closed for this key's public half asserts: that it was written for this
-    /// one.</summary>
+    /// <summary>What the signature inside a value closed with this key asserts: that it was written for this one.</summary>
     internal virtual string Contract => $"{Encryption.Contract} for {Base64Url.EncodeToString(Hash)}";
 
     /// <summary>The view a Data closed with this key is written in: what the app keeps for itself is written as its store
     /// writes it.</summary>
     internal virtual global::app.View View => global::app.View.Store;
 
-    /// <summary>What the signature inside asserts; null for nothing.</summary>
-    internal virtual data.@this<List>? Contracts(actor.context.@this context) => null;
-
-    /// <summary>Its <see cref="Contract"/> and no other, for a signature to assert.</summary>
-    private protected data.@this<List> Asserted(actor.context.@this context)
+    /// <summary>Its <see cref="Contract"/> and no other, for the signature inside to assert.</summary>
+    internal data.@this<List> Asserted(actor.context.@this context)
     {
         var types = context.App.type.list;
         return context.Ok<List>(new List(System.Collections.Immutable.ImmutableList.Create<object?>(
             new Text(Contract, types[typeof(Text)])), types["list"]));
     }
+
+    /// <summary>Whether <paramref name="signature"/> was made for what this key closes: it asserts that and nothing
+    /// else.</summary>
+    internal bool IsFor(global::app.type.item.signature.@this signature)
+        => signature.Contract is { } contract && contract.Text.SequenceEqual([Contract]);
 
     /// <summary>This key holding <paramref name="secret"/> and <paramref name="privateKey"/>, each closed by
     /// <paramref name="lock"/>; why, when the lock can't close one. The bytes given are wiped, whatever the answer.</summary>
@@ -153,7 +154,7 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
             var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm.Name);
             try
             {
-                return Task.FromResult<data.@this>(context.Ok<Encryption>(new Secret(type, Id, salt, nonce,
+                return Task.FromResult<data.@this>(context.Ok<Encryption>(new Secret(type, Id, Contract, salt, nonce,
                     value => algorithm.Encrypt(derived, nonce, value.Bound, plain))));
             }
             finally { CryptographicOperations.ZeroMemory(derived); }

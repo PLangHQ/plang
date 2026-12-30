@@ -1,0 +1,1 @@
+{ "status": "fail", "summary": "A sign step (or encrypt, decrypt) on the app's own file sent in by another drops the sender, and after a save it opens as the app's own; Secret.Opens' sender check has no test; root request +16 to 21 KB unexplained." }

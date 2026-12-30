@@ -46,7 +46,7 @@ public class SignActionTests
         TimeSpan? expires = null, Dictionary<string, object>? headers = null)
     {
         var action = new sign(Ctx) { Data = new Data("", data, context: Ctx),
-            Contracts = contracts is null ? null : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(contracts, Ctx), context: Ctx),
+            Contract = contracts is null ? null : new global::app.data.@this<global::app.type.item.list.@this>("", global::PLang.Tests.Shared.Make.List(contracts, Ctx), context: Ctx),
             Expires = expires.HasValue ? Ctx.Ok<global::app.type.item.duration.@this>((global::app.type.item.duration.@this)expires.Value) : null,
         };
         return await new global::app.goal.step.action.composed.@this(action, Ctx).Start(Ctx);
@@ -54,7 +54,7 @@ public class SignActionTests
 
     // sign answers the Data it signed, holding its layer (Data.Signature).
     private static global::app.type.item.signature.@this Layer(Data result)
-        => result.Signature!;
+        => result.Signature!.First;
 
     #region Happy Path & Field Population
 
@@ -125,7 +125,7 @@ public class SignActionTests
         var result = await SignData("test");
 
         await result.IsSuccess();
-        await Assert.That(Layer(result).Contracts).IsNull();
+        await Assert.That(Layer(result).Contract).IsNull();
     }
 
     [Test]
@@ -134,7 +134,7 @@ public class SignActionTests
         var result = await SignData("test", contracts: new List<string> { "C0", "C1" });
 
         await result.IsSuccess();
-        var contracts = System.Linq.Enumerable.ToList(Layer(result).ContractStrings());
+        var contracts = System.Linq.Enumerable.ToList(Layer(result).Contract!.Text);
         await Assert.That(contracts.Count).IsEqualTo(2);
         await Assert.That(contracts).Contains("C0");
         await Assert.That(contracts).Contains("C1");
@@ -230,8 +230,8 @@ public class SignActionTests
         var result = await SignData("test", contracts: new List<string>());
         await result.IsSuccess();
         var sd = Layer(result);
-        await Assert.That(sd.Contracts).IsNotNull();
-        await Assert.That(System.Linq.Enumerable.Count(sd.ContractStrings())).IsEqualTo(0);
+        await Assert.That(sd.Contract).IsNotNull();
+        await Assert.That(sd.Contract!.Text.Count).IsEqualTo(0);
     }
 
     #endregion

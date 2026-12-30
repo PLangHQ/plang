@@ -3,18 +3,20 @@ using System.Text.Json.Nodes;
 namespace PLang.Tests.App.Modules.encrypting;
 
 /// <summary>
-/// Where a Data is handed on, or loses its signature (rules 29 and 33). A value that arrived closed is written as the
-/// file's own layer only under the signature it came with; under any other it is a value inside a data, which never opens
-/// by itself. Every other value keeps saying it is encrypted wherever it goes, signature or none.
+/// Where a Data is handed on, or loses its signature (rules 29 and 33, and 56). A value that arrived closed keeps the
+/// signature it came with over it, under the app's new one; else it is a value inside a data. Either way it is never the
+/// app's own layer, which would open by itself. Every other value keeps saying it is encrypted wherever it goes,
+/// signature or none.
 /// </summary>
 public partial class EncryptionTests
 {
-    // what was written: the layer as it came under the sender's signature, or a value inside a data under another's
+    // what was written: the layer under the sender's signature, or a value inside a data under another's
     private static async Task GoesAsItCameOrAsAValue(string written, string sender)
     {
-        var root = JsonNode.Parse(written)!;
-        var whole = root["value"]!["@schema"]!.GetValue<string>();
-        await Assert.That(whole).IsEqualTo(root["identity"]!.GetValue<string>() == sender ? "encryption" : "data").Because(written);
+        var signature = JsonNode.Parse(written)!;
+        while (signature["value"] is JsonObject under && under["@schema"]?.GetValue<string>() == "signature") signature = under;
+        var whole = signature["value"]!["@schema"]!.GetValue<string>();
+        await Assert.That(whole).IsEqualTo(signature["identity"]!.GetValue<string>() == sender ? "encryption" : "data").Because(written);
     }
 
     // a stranger's file, read, opened as a file is, and what it holds still closed
@@ -28,7 +30,7 @@ public partial class EncryptionTests
         return sender;
     }
 
-    // one nobody opened is written as a value in a data the app signs, as every unopened signed file is today
+    // one nobody opened is written under the app's signature, and never as the app's own layer
     [Test]
     public async Task AnArrivedValueNobodyOpened_IsSavedAsAValue_AndStaysClosed()
     {
@@ -37,9 +39,9 @@ public partial class EncryptionTests
 
         await Save("got", "passed.plang");
 
-        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("passed.plang")))!;
-        await Assert.That(root["identity"]!.GetValue<string>()).IsNotEqualTo(sender);
-        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
+        var written = System.IO.File.ReadAllText(File("passed.plang"));
+        await Assert.That(JsonNode.Parse(written)!["identity"]!.GetValue<string>()).IsNotEqualTo(sender);
+        await GoesAsItCameOrAsAValue(written, sender);
         await NextRun();
         await Load("passed.plang", "read");
         await Closed("read");
@@ -53,8 +55,9 @@ public partial class EncryptionTests
         await Save("got", "passed.plang");
 
         var root = JsonNode.Parse(System.IO.File.ReadAllText(File("passed.plang")))!;
-        await Assert.That(root["identity"]!.GetValue<string>()).IsEqualTo(sender);
-        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
+        await Assert.That(root["identity"]!.GetValue<string>()).IsEqualTo(await Me());
+        await Assert.That(root["value"]!["identity"]!.GetValue<string>()).IsEqualTo(sender);
+        await Assert.That(root["value"]!["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
     }
 
     [Test]
@@ -75,17 +78,33 @@ public partial class EncryptionTests
         await Closed(at);
     }
 
-    // a property set on it takes the signature off, so the app signs it, as a value
+    // set on it, it is a change: the sender's signature goes, and the app signs it as a value
     [Test]
     public async Task APropertySetOnAnArrivedValue_MakesItAValue()
+    {
+        await Arrived();
+        await Done("variable.set(Name=%got.note%, Value=\"seen\")");
+
+        await Save("got", "noted.plang");
+
+        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("noted.plang")))!;
+        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
+    }
+
+    // what is set about it is under no signature: it is saved as it came, under the sender's
+    [Test]
+    public async Task APropertySetAboutAnArrivedValue_LeavesItAsItCame()
     {
         await Arrived();
         await Done("variable.set(Name=%got!note%, Value=\"seen\")");
 
         await Save("got", "noted.plang");
 
-        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("noted.plang")))!;
-        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
+        var written = System.IO.File.ReadAllText(File("noted.plang"));
+        var root = JsonNode.Parse(written)!;
+        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("signature");
+        await Assert.That(Unsigned(root)["@schema"]!.GetValue<string>()).IsEqualTo("encryption");
+        await Assert.That(written).DoesNotContain("\"note\"");
     }
 
     [Test]
@@ -111,7 +130,7 @@ public partial class EncryptionTests
         return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    // a stream takes every signature off and the app signs again
+    // a stream is a send: the app's goes on top
     [Test]
     public async Task AnArrivedValue_WrittenToAStream_GoesAsAValue()
     {

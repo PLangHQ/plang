@@ -1,0 +1,8 @@
+/ a save encrypts when the step says so, and the file opens where it is read
+UseEncryption
+- set %report% = {"total": 42}
+- save %report% to 'used.plang', use encryption
+- read 'used.plang', write to %back%
+- assert %back!encryption% is not empty
+- assert %back.total% is 42
+- delete file 'used.plang'

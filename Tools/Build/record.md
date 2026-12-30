@@ -1543,3 +1543,48 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
 | 2026-12-30 | encryption | 2d906339b | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
 | 2026-12-30 | encryption | 2d906339b | test/plan/encryption/start.goal | 24 | 0 | 0 | 0 | stage 4, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/AChangedOrderStaysEncrypted.test.goal | 10 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen.test.goal | 12 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/UseEncryption.test.goal | 6 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/UseEncryptionWithAKey.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/UseEncryptionWithAPassword.test.goal | 9 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/file/save/EncryptionAskedOfAJsonStops.test.goal | 10 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/WithAPassword.test.goal | 7 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 1 | 1 | 0 | stage 2b; the step with a quoted password answered right and refused ("is in the step but not in your answer"), .pr not kept |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/WithAKeyNamed.test.goal | 6 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/ForAKey.test.goal | 9 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep.test.goal | 5 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 5bc603aee | test/plan/encryption/start.goal | 31 | 0 | 0 | 0 | stage 2b, every step as written |
+| 2026-12-30 | encryption-shape | 1885b3d30 | test/plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting.test.goal | 6 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/file/save/UseEncryptionWithAPassword.test.goal | 9 | 0 | 0 | 0 | stage 2b; as written after one retry (see the report to the architect) |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/encrypt/WithAPassword.test.goal | 7 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt.test.goal | 8 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/seenbob/Send.goal | 5 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/latebob/Send.goal | 5 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 2c97629c2 | test/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival test rebuilt, asserts moved; every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 2c97629c2 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival test rebuilt, asserts moved; every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 17b0ddcd5 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | the expiry written as "2s"; every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 010889c0e | test/module/signing/contractmismatch/SigningContractMismatch.test.goal | 5 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/module/signing/verifyunsigned/SigningVerifyUnsigned.test.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt.test.goal | 8 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/bob/Send.goal | 3 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/bob/SendEnding.goal | 7 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/bob/SendSigned.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/carol/Change.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/carol/Forward.goal | 3 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/signers/anna/Sign.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/signers/bob/Sign.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/signers/carol/Sign.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt.test.goal | 12 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt.test.goal | 12 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive.test.goal | 13 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired.test.goal | 15 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/ThreePeopleSignOnePaper.test.goal | 23 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/start.goal | 39 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | cdf86b74d | test/module/signing/tamper/PropertyAddedAfterSigningFailsVerify.test.goal | 6 | 0 | 0 | 0 | `%signed.note%` where it said `!`; every step as written |
+| 2026-12-30 | encryption-shape | 6e1a281ec | test/plan/own-names/app/type/file/ANoteOnAFile_NamesNobody.test.goal | 11 | 0 | 0 | 0 | a note about a file beside one put on it; every step as written |

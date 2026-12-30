@@ -3,6 +3,7 @@
 Start
 - call Stage1
 - call Stage2a
+- call Stage2b
 - call Stage3
 - call Stage4
 
@@ -41,6 +42,36 @@ Stage2a
 - call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo
 / saved to json it is plain
 - call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain
+
+Stage2b
+/ a changed order that came encrypted is encrypted again when saved
+- call /plan/encryption/module/file/save/AChangedOrderStaysEncrypted
+/ a report that an encrypted order is put in is saved open
+- call /plan/encryption/module/file/save/AReportHoldingAnEncryptedOrderIsOpen
+/ a save encrypts when the step says so
+- call /plan/encryption/module/file/save/UseEncryption
+/ with one of the app's keys
+- call /plan/encryption/module/file/save/UseEncryptionWithAKey
+/ with a password
+- call /plan/encryption/module/file/save/UseEncryptionWithAPassword
+/ asked of a .json file, the step stops and there is no file
+- call /plan/encryption/module/file/save/EncryptionAskedOfAJsonStops
+/ a read value says who signed the file it opened from
+- call /plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt
+/ a message seen before is an error, and on error decrypts it and goes on with it
+- call /plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError
+/ a late message is an error, and on error decrypts it and goes on with it
+- call /plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError
+/ all who signed a paper stand in one list on it
+- call /plan/encryption/module/signing/sign/ThreePeopleSignOnePaper
+/ a message sent on says who wrote it and who sent it
+- call /plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt
+/ a changed message sent on says only who sent it
+- call /plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt
+/ what a sign step said arrives with what is sent
+- call /plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive
+/ an order read past the end its signer named is expired
+- call /plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired
 
 Stage3
 / encrypted for a key, and decrypted by who holds its other half

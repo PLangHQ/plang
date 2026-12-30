@@ -1,0 +1,1004 @@
+{
+  "name": "AChangedMessageSentOnSaysOnlyWhoSentIt",
+  "comment": "Bob posts an order, and Carol fetches it, changes it and posts it on. Bob signed what it no longer says, so what\narrives has Carol's signature alone.",
+  "step": [
+    {
+      "index": 0,
+      "text": "run terminal './mail.py', keep running, on output call Play, write to %server%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "open",
+          "property": [
+            {
+              "name": "App",
+              "type": {
+                "name": "text"
+              },
+              "value": "./mail.py"
+            },
+            {
+              "name": "OnOutput",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "Play"
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "binary",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "pipe",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "clean",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "wait for %server%, write to %exitCode%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "wait",
+          "property": [
+            {
+              "name": "Process",
+              "type": {
+                "name": "process",
+                "template": "plang"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%exitCode%",
+              "variable": [
+                {
+                  "text": "%exitCode%",
+                  "code": [
+                    {
+                      "variable": "exitCode"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 1 uses terminal.wait, which the decider was not sure of (0.59)"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "assert %exitCode% equals 0",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%exitCode%",
+              "variable": [
+                {
+                  "text": "%exitCode%",
+                  "code": [
+                    {
+                      "variable": "exitCode"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "assert %message.total% equals 43",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message.total%",
+              "variable": [
+                {
+                  "text": "%message.total%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    },
+                    {
+                      "property": "total"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 43
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %message!signature.identity% equals %carol%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message!signature.identity%",
+              "variable": [
+                {
+                  "text": "%message!signature.identity%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "identity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%carol%",
+              "variable": [
+                {
+                  "text": "%carol%",
+                  "code": [
+                    {
+                      "variable": "carol"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %message!sender.identity% equals %carol%",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message!sender.identity%",
+              "variable": [
+                {
+                  "text": "%message!sender.identity%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    },
+                    {
+                      "property": "!sender"
+                    },
+                    {
+                      "property": "identity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%carol%",
+              "variable": [
+                {
+                  "text": "%carol%",
+                  "code": [
+                    {
+                      "variable": "carol"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %message!signature.list.count% equals 1",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%message!signature.list.count%",
+              "variable": [
+                {
+                  "text": "%message!signature.list.count%",
+                  "code": [
+                    {
+                      "variable": "message"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "list"
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Play",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %url% = \"http://127.0.0.1:%!data%\"",
+          "line": {
+            "number": 13,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%url%",
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "http://127.0.0.1:%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "run app '/plan/encryption/module/signing/sign/bob', goal=Send, url=%url%, write to %bob%",
+          "line": {
+            "number": 14,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "app",
+              "name": "start",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/bob"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "Send"
+                },
+                {
+                  "name": "Variable",
+                  "type": {
+                    "name": "dict",
+                    "template": "plang"
+                  },
+                  "value": {"url":"%url%"},
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%bob%",
+                  "variable": [
+                    {
+                      "text": "%bob%",
+                      "code": [
+                        {
+                          "variable": "bob"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "run app '/plan/encryption/module/signing/sign/carol', goal=Change, url=%url%, write to %carol%",
+          "line": {
+            "number": 15,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "app",
+              "name": "start",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/carol"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "Change"
+                },
+                {
+                  "name": "Variable",
+                  "type": {
+                    "name": "dict",
+                    "template": "plang"
+                  },
+                  "value": {"url":"%url%"},
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%carol%",
+                  "variable": [
+                    {
+                      "text": "%carol%",
+                      "code": [
+                        {
+                          "variable": "carol"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "get %url%/message, write to %message%",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "http",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Url",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%url%/message",
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "content",
+                  "type": {
+                    "name": "entity"
+                  },
+                  "value": {
+                    "mime": "application/json",
+                    "encoding": "utf-8"
+                  }
+                },
+                {
+                  "name": "timeout",
+                  "type": {
+                    "name": "duration"
+                  },
+                  "value": "30s"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                },
+                {
+                  "name": "redirect",
+                  "type": {
+                    "name": "redirect"
+                  },
+                  "value": {
+                    "follow": true,
+                    "max": 10
+                  }
+                },
+                {
+                  "name": "maxresponsesize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 104857600
+                },
+                {
+                  "name": "maxssebuffersize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 10485760
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%message%",
+                  "variable": [
+                    {
+                      "text": "%message%",
+                      "code": [
+                        {
+                          "variable": "message"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "get %url%/done",
+          "line": {
+            "number": 17,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "http",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Url",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%url%/done",
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "content",
+                  "type": {
+                    "name": "entity"
+                  },
+                  "value": {
+                    "mime": "application/json",
+                    "encoding": "utf-8"
+                  }
+                },
+                {
+                  "name": "timeout",
+                  "type": {
+                    "name": "duration"
+                  },
+                  "value": "30s"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                },
+                {
+                  "name": "redirect",
+                  "type": {
+                    "name": "redirect"
+                  },
+                  "value": {
+                    "follow": true,
+                    "max": 10
+                  }
+                },
+                {
+                  "name": "maxresponsesize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 104857600
+                },
+                {
+                  "name": "maxssebuffersize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 10485760
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "44c2a7fe0d3be0a88b83491d208533fcafffee240f566962ee6ed25b26b77802"
+    }
+  ],
+  "visibility": "Public",
+  "file": "AChangedMessageSentOnSaysOnlyWhoSentIt.test.goal",
+  "hash": "ba448720013de3fe7580d13cead697b240b69f1bfb6b56f0ae49fe4a43629a88"
+}

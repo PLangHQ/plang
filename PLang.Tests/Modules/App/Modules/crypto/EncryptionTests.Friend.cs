@@ -48,7 +48,7 @@ public partial class EncryptionTests
     {
         At(from);
         await Done(Message);
-        await Into("secret", $"crypto.encrypt(Value=%message%, Key=%{key}%{options})");
+        await Into("secret", $"crypto.encrypt(Value=%message%, Encryption={{key: %{key}%{options}}})");
         return await Wire("secret");
     }
 
@@ -70,7 +70,14 @@ public partial class EncryptionTests
     }
 
     private static JsonObject LayerIn(byte[] message)
-        => (JsonObject)JsonNode.Parse(message)!["value"]!.DeepClone();
+        => (JsonObject)Unsigned(JsonNode.Parse(message)!).DeepClone();
+
+    // what lies under the signatures, however many there are
+    private static JsonNode Unsigned(JsonNode node)
+    {
+        while (node["@schema"]?.GetValue<string>() == "signature") node = node["value"]!;
+        return node;
+    }
 
     private async Task Opens(string name)
     {
@@ -93,7 +100,7 @@ public partial class EncryptionTests
     {
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
         var bob = await PublicKey(Bob);
-        var message = await FromBob($", Algorithm=\"{algorithm}\"");
+        var message = await FromBob($", algorithm: \"{algorithm}\"");
         var layer = LayerIn(message);
         await Assert.That(string.Join(",", layer.Select(each => each.Key).Order()))
             .IsEqualTo("@schema,check,ciphertext,identity,nonce,part,type,v,value");
@@ -106,8 +113,9 @@ public partial class EncryptionTests
 
         await Opens("got");
         await Assert.That(await Read("got!encryption.identity.publicKey")).IsEqualTo(bob);
-        // the opened value holds no signature: not the outer one, and not the writer's
-        await Assert.That(await Read("got!signature")).IsNull();
+        // who wrote it, and who sent it
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("got")).IsEqualTo(bob);
     }
 
     [Test]
@@ -120,9 +128,9 @@ public partial class EncryptionTests
         await Opens("got");
     }
 
-    // sent on, it goes under the app's own signature, never the writer's
+    // sent on, the writer's stays next to the data and the app's goes over it
     [Test]
-    public async Task AnOpenedMessage_SentOn_GoesUnderTheAppsOwn()
+    public async Task AnOpenedMessage_SentOn_GoesUnderTheAppsOwn_OverTheWriters()
     {
         var bob = await PublicKey(Bob);
         await Arrives(await FromBob());
@@ -131,7 +139,9 @@ public partial class EncryptionTests
         var sent = JsonNode.Parse(await Written("got", global::app.View.Out))!;
 
         await Assert.That(sent["identity"]!.GetValue<string>()).IsEqualTo(await Me());
-        await Assert.That(sent.ToJsonString()).DoesNotContain(bob);
+        await Assert.That(sent["value"]!["identity"]!.GetValue<string>()).IsEqualTo(bob);
+        // the one it came under doesn't go along
+        await Assert.That(sent["value"]!["value"]!["@schema"]!.GetValue<string>()).IsNotEqualTo("signature");
     }
 
     [Test]
@@ -145,7 +155,8 @@ public partial class EncryptionTests
         await Closed("got");
         await DecryptOpens("got");
         await Assert.That(await Read("back!encryption")).IsNull();
-        await Assert.That(await Read("back!signature")).IsNull();
+        // the signature inside the encryption: who wrote it
+        await Assert.That(await Read("back!signature.identity")).IsEqualTo(await PublicKey(Bob));
     }
 
     // the window and the nonce are the outer signature's: what is inside is checked with neither
@@ -191,7 +202,7 @@ public partial class EncryptionTests
         await Arrives(fromAnna, Bob);
         await Holds("got");
         await Friend(Carol, Bob, "carol");
-        await Into("onward", "crypto.encrypt(Value=%got%, Key=%carol%)");
+        await Into("onward", "crypto.encrypt(Value=%got%, Encryption={key: %carol%})");
         var onward = await Wire("onward");
 
         await Arrives(onward, Carol);
@@ -252,7 +263,7 @@ public partial class EncryptionTests
         const string pin = "4711-only-in-the-pin";
         await Friend(Anna, Bob);
         await Done($"variable.set(Name=%pw%, Value=\"{pin}\", Type={{name:\"sensitive\"}})");
-        await Into("secret", "crypto.encrypt(Value=%pw%, Key=%key%)");
+        await Into("secret", "crypto.encrypt(Value=%pw%, Encryption={key: %key%})");
         var message = await Wire("secret");
 
         await Arrives(message);
@@ -269,7 +280,7 @@ public partial class EncryptionTests
         await Done("variable.set(Name=%pw%, Value=\"4711\", Type={name:\"sensitive\"})");
         await Done("variable.set(Name=%box%, Value={\"in\": %pw%})");
 
-        var made = await Run("crypto.encrypt(Value=%box%, Key=%key%)");
+        var made = await Run("crypto.encrypt(Value=%box%, Encryption={key: %key%})");
 
         await Assert.That(made.Success).IsFalse();
         await Assert.That(made.Peek().IsNull).IsTrue();
@@ -281,14 +292,45 @@ public partial class EncryptionTests
     [Arguments("plang encryption for abc")]
     [Arguments("Plang Encryption for abc")]
     [Arguments("PLANG ENCRYPTION")]
+    [Arguments("plang snapshot")]
+    [Arguments("Plang Snapshot")]
     public async Task ASignWithPlangsOwnContractWord_IsRefused(string contract)
     {
         await Done(Message);
-        await Done("signing.sign(Data=%message%, Contracts=[\"my own contract\"])");
+        await Done("signing.sign(Data=%message%, Contract=[\"my own contract\"])");
 
-        var signed = await Run($"signing.sign(Data=%message%, Contracts=[\"{contract}\"])");
+        var signed = await Run($"signing.sign(Data=%message%, Contract=[\"{contract}\"])");
 
         await Assert.That(signed.Error?.Key).IsEqualTo("ContractReserved").Because($"'{contract}' was signed");
+        await Assert.That(signed.Peek().IsNull).IsTrue();
+    }
+
+    // the words are plang's two, not every one that begins as they do
+    [Test]
+    public async Task ASignWithAContractThatOnlyBeginsWithPlang_IsSigned()
+    {
+        await Done(Message);
+
+        await Done("signing.sign(Data=%message%, Contract=[\"plang meetup\"])");
+    }
+
+    // nor when the word is what a variable holds, alone, as the list, or as a row in one
+    [Test]
+    [Arguments("[%word%]", "plang encryption for abc")]
+    [Arguments("%words%", "plang encryption for abc")]
+    [Arguments("[\"I accept\", %word%]", "plang encryption for abc")]
+    [Arguments("[%word%]", "plang snapshot")]
+    [Arguments("%words%", "plang snapshot")]
+    [Arguments("[\"I accept\", %word%]", "plang snapshot")]
+    public async Task ASignWithPlangsOwnContractWord_OutOfAVariable_IsRefused(string contract, string word)
+    {
+        await Done(Message);
+        await Done($"variable.set(Name=%word%, Value=\"{word}\")");
+        await Done("variable.set(Name=%words%, Value=[%word%])");
+
+        var signed = await Run($"signing.sign(Data=%message%, Contract={contract})");
+
+        await Assert.That(signed.Error?.Key).IsEqualTo("ContractReserved").Because(signed.Error?.Message ?? "it was signed");
         await Assert.That(signed.Peek().IsNull).IsTrue();
     }
 
@@ -304,7 +346,7 @@ public partial class EncryptionTests
         var (keys, missing) = _app.Code.Get<global::app.module.key.code.IEncryption>();
         await Assert.That(keys).IsNotNull().Because(missing?.Message ?? "");
         var key = await (await keys!.Default(Ctx)).Value();
-        var algorithm = (await Ctx.Setting.Get<global::app.module.crypto.setting.@this>()).Encryption.Value;
+        var algorithm = (await Ctx.Setting.Get<global::app.module.crypto.setting.@this>()).Encryption.Algorithm.Value;
         var secret = await order.Encrypt(key!, algorithm);
         await secret.IsSuccess();
 

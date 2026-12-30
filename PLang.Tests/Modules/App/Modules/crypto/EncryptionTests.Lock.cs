@@ -71,7 +71,7 @@ public partial class EncryptionTests
     // rule 14: it opens what it closed and closes nothing new
     [Test]
     [Arguments("")]
-    [Arguments(", Key=\"default\"")]
+    [Arguments(", Encryption={key: \"default\"}")]
     public async Task AKeyWhoseLockIsNotTheSettings_EncryptsNothing(string key)
     {
         var mine = await Loaded("mine");

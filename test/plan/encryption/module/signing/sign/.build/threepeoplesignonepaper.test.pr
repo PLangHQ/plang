@@ -1,0 +1,1358 @@
+{
+  "name": "ThreePeopleSignOnePaper",
+  "comment": "Anna writes a paper and signs it, then Bob signs it, then Carol, each an app of its own. All three stand in one\nlist on the paper, and a goal reads who signed, when and to what.",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/encryption/module/signing/sign/signers/anna', goal=Sign, write to %anna%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/encryption/module/signing/sign/signers/anna"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Sign"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%anna%",
+              "variable": [
+                {
+                  "text": "%anna%",
+                  "code": [
+                    {
+                      "variable": "anna"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "copy file 'signers/anna/paper.plang' to 'signers/bob/paper.plang', overwrite",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "copy",
+          "property": [
+            {
+              "name": "Source",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/anna/paper.plang"
+            },
+            {
+              "name": "Destination",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/bob/paper.plang"
+            },
+            {
+              "name": "Overwrite",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ],
+          "default": [
+            {
+              "name": "subfolder",
+              "type": {
+                "name": "choice",
+                "kind": "subfolder"
+              },
+              "value": "include"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "run app '/plan/encryption/module/signing/sign/signers/bob', goal=Sign, write to %bob%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/encryption/module/signing/sign/signers/bob"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Sign"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%bob%",
+              "variable": [
+                {
+                  "text": "%bob%",
+                  "code": [
+                    {
+                      "variable": "bob"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "copy file 'signers/bob/paper.plang' to 'signers/carol/paper.plang', overwrite",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "copy",
+          "property": [
+            {
+              "name": "Source",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/bob/paper.plang"
+            },
+            {
+              "name": "Destination",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/carol/paper.plang"
+            },
+            {
+              "name": "Overwrite",
+              "type": {
+                "name": "bool"
+              },
+              "value": true
+            }
+          ],
+          "default": [
+            {
+              "name": "subfolder",
+              "type": {
+                "name": "choice",
+                "kind": "subfolder"
+              },
+              "value": "include"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "run app '/plan/encryption/module/signing/sign/signers/carol', goal=Sign, write to %carol%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/encryption/module/signing/sign/signers/carol"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Sign"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%carol%",
+              "variable": [
+                {
+                  "text": "%carol%",
+                  "code": [
+                    {
+                      "variable": "carol"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "read 'signers/carol/paper.plang', write to %paper%",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "read",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/carol/paper.plang"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%paper%",
+              "variable": [
+                {
+                  "text": "%paper%",
+                  "code": [
+                    {
+                      "variable": "paper"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {
+                "name": "file",
+                "kind": "plang"
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %paper!signature.identity% equals %anna%",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%paper!signature.identity%",
+              "variable": [
+                {
+                  "text": "%paper!signature.identity%",
+                  "code": [
+                    {
+                      "variable": "paper"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "identity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%anna%",
+              "variable": [
+                {
+                  "text": "%anna%",
+                  "code": [
+                    {
+                      "variable": "anna"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "assert %paper!signature.list.count% equals 3",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%paper!signature.list.count%",
+              "variable": [
+                {
+                  "text": "%paper!signature.list.count%",
+                  "code": [
+                    {
+                      "variable": "paper"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "list"
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "set %who% = []",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%who%",
+              "variable": [
+                {
+                  "text": "%who%",
+                  "code": [
+                    {
+                      "variable": "who"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": []
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "set %what% = []",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%what%",
+              "variable": [
+                {
+                  "text": "%what%",
+                  "code": [
+                    {
+                      "variable": "what"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "list"
+              },
+              "value": []
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "foreach %paper!signature.list%, call Signer item=%signer%",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "loop",
+          "name": "foreach",
+          "property": [
+            {
+              "name": "Collection",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%paper!signature.list%",
+              "variable": [
+                {
+                  "text": "%paper!signature.list%",
+                  "code": [
+                    {
+                      "variable": "paper"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "list"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Item",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%signer%",
+              "variable": [
+                {
+                  "text": "%signer%",
+                  "code": [
+                    {
+                      "variable": "signer"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Signer"
+            },
+            {
+              "name": "Parameter",
+              "type": {
+                "name": "list"
+              },
+              "value": [{"name":"item","type":{"name":"item","template":"plang"},"value":"%signer%","variable":[{"text":"%signer%","code":[{"variable":"signer"}]}]}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "assert %who[0]% equals %anna%",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%who[0]%",
+              "variable": [
+                {
+                  "text": "%who[0]%",
+                  "code": [
+                    {
+                      "variable": "who"
+                    },
+                    {
+                      "index": {
+                        "number": 0
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%anna%",
+              "variable": [
+                {
+                  "text": "%anna%",
+                  "code": [
+                    {
+                      "variable": "anna"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "assert %who[1]% equals %bob%",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%who[1]%",
+              "variable": [
+                {
+                  "text": "%who[1]%",
+                  "code": [
+                    {
+                      "variable": "who"
+                    },
+                    {
+                      "index": {
+                        "number": 1
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%bob%",
+              "variable": [
+                {
+                  "text": "%bob%",
+                  "code": [
+                    {
+                      "variable": "bob"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "text": "assert %who[2]% equals %carol%",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%who[2]%",
+              "variable": [
+                {
+                  "text": "%who[2]%",
+                  "code": [
+                    {
+                      "variable": "who"
+                    },
+                    {
+                      "index": {
+                        "number": 2
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%carol%",
+              "variable": [
+                {
+                  "text": "%carol%",
+                  "code": [
+                    {
+                      "variable": "carol"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "text": "assert %what[0]% equals 'I accept'",
+      "line": {
+        "number": 18,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%what[0]%",
+              "variable": [
+                {
+                  "text": "%what[0]%",
+                  "code": [
+                    {
+                      "variable": "what"
+                    },
+                    {
+                      "index": {
+                        "number": 0
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "I accept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "text": "assert %what[1]% equals 'I accept'",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%what[1]%",
+              "variable": [
+                {
+                  "text": "%what[1]%",
+                  "code": [
+                    {
+                      "variable": "what"
+                    },
+                    {
+                      "index": {
+                        "number": 1
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "I accept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "text": "assert %what[2]% equals 'I accept'",
+      "line": {
+        "number": 20,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%what[2]%",
+              "variable": [
+                {
+                  "text": "%what[2]%",
+                  "code": [
+                    {
+                      "variable": "what"
+                    },
+                    {
+                      "index": {
+                        "number": 2
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "text"
+              },
+              "value": "I accept"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "text": "delete file 'signers/anna/paper.plang'",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/anna/paper.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "delete file 'signers/bob/paper.plang'",
+      "line": {
+        "number": 22,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/bob/paper.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "delete file 'signers/carol/paper.plang'",
+      "line": {
+        "number": 23,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "signers/carol/paper.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Signer",
+      "step": [
+        {
+          "index": 0,
+          "text": "add %signer.identity% to %who%",
+          "line": {
+            "number": 26,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "list",
+              "name": "add",
+              "property": [
+                {
+                  "name": "ListName",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%who%",
+                  "variable": [
+                    {
+                      "text": "%who%",
+                      "code": [
+                        {
+                          "variable": "who"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%signer.identity%",
+                  "variable": [
+                    {
+                      "text": "%signer.identity%",
+                      "code": [
+                        {
+                          "variable": "signer"
+                        },
+                        {
+                          "property": "identity"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "at",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "add %signer.contract% to %what%",
+          "line": {
+            "number": 27,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "list",
+              "name": "add",
+              "property": [
+                {
+                  "name": "ListName",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%what%",
+                  "variable": [
+                    {
+                      "text": "%what%",
+                      "code": [
+                        {
+                          "variable": "what"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%signer.contract%",
+                  "variable": [
+                    {
+                      "text": "%signer.contract%",
+                      "code": [
+                        {
+                          "variable": "signer"
+                        },
+                        {
+                          "property": "contract"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "at",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "assert %signer.created% is not empty",
+          "line": {
+            "number": 28,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "assert",
+              "name": "compare",
+              "property": [
+                {
+                  "name": "Left",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%signer.created%",
+                  "variable": [
+                    {
+                      "text": "%signer.created%",
+                      "code": [
+                        {
+                          "variable": "signer"
+                        },
+                        {
+                          "property": "created"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Operator",
+                  "type": {
+                    "name": "choice",
+                    "kind": "operator"
+                  },
+                  "value": "isnotempty"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "c84926df79c5469e2aef5df11dd4e1c98865e9ca6409ef2fdcb7fe581fbdc3fc"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ThreePeopleSignOnePaper.test.goal",
+  "hash": "28a572337f20b710c21399c16f658caf9a32be8184ef0539384db1d26fd0e6e6"
+}

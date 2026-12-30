@@ -1,0 +1,1505 @@
+{
+  "name": "ALateMessageIsDecryptedOnError",
+  "comment": "Bob, an app of its own, encrypts an order for this app and posts it, and it is fetched later than this app takes a\nmessage. Reading it is an error, Expired, and the goal's on error decrypts what the error holds and goes on with the\norder: changes it and saves it. Bob named no end for the order itself, so it has not expired.",
+  "step": [
+    {
+      "index": 0,
+      "text": "get my encryption key, write to %mine%",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "key",
+          "name": "get",
+          "property": []
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%mine%",
+              "variable": [
+                {
+                  "text": "%mine%",
+                  "code": [
+                    {
+                      "variable": "mine"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "save %mine% to 'latebob/anna.plang'",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "latebob/anna.plang"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%mine%",
+              "variable": [
+                {
+                  "text": "%mine%",
+                  "code": [
+                    {
+                      "variable": "mine"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "run terminal './mail.py', keep running, on output call Play, write to %server%",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "open",
+          "property": [
+            {
+              "name": "App",
+              "type": {
+                "name": "text"
+              },
+              "value": "./mail.py"
+            },
+            {
+              "name": "OnOutput",
+              "type": {
+                "name": "action"
+              },
+              "value": {
+                "module": "goal",
+                "name": "call",
+                "property": [
+                  {
+                    "name": "Name",
+                    "type": {
+                      "name": "goal"
+                    },
+                    "value": "Play"
+                  }
+                ]
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "binary",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "pipe",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "clean",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "wait for %server%, write to %exitCode%",
+      "line": {
+        "number": 8,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "terminal",
+          "name": "wait",
+          "property": [
+            {
+              "name": "Process",
+              "type": {
+                "name": "process",
+                "template": "plang"
+              },
+              "value": "%server%",
+              "variable": [
+                {
+                  "text": "%server%",
+                  "code": [
+                    {
+                      "variable": "server"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%exitCode%",
+              "variable": [
+                {
+                  "text": "%exitCode%",
+                  "code": [
+                    {
+                      "variable": "exitCode"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 3 uses terminal.wait, which the decider was not sure of (0.78)"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "assert %exitCode% equals 0",
+      "line": {
+        "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%exitCode%",
+              "variable": [
+                {
+                  "text": "%exitCode%",
+                  "code": [
+                    {
+                      "variable": "exitCode"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "text": "assert %order.total% equals 42",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%order.total%",
+              "variable": [
+                {
+                  "text": "%order.total%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    },
+                    {
+                      "property": "total"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 42
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "text": "assert %order!signature.identity% equals %bob%",
+      "line": {
+        "number": 11,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%order!signature.identity%",
+              "variable": [
+                {
+                  "text": "%order!signature.identity%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "identity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%bob%",
+              "variable": [
+                {
+                  "text": "%bob%",
+                  "code": [
+                    {
+                      "variable": "bob"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "text": "assert %order!signature.expired% is false",
+      "line": {
+        "number": 12,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%order!signature.expired%",
+              "variable": [
+                {
+                  "text": "%order!signature.expired%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    },
+                    {
+                      "property": "!signature"
+                    },
+                    {
+                      "property": "expired"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "set %order.total% = 43",
+      "line": {
+        "number": 13,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%order.total%",
+              "variable": [
+                {
+                  "text": "%order.total%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    },
+                    {
+                      "property": "total"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "number"
+              },
+              "value": 43
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "save %order% to 'late.plang'",
+      "line": {
+        "number": 14,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "save",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "late.plang"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%order%",
+              "variable": [
+                {
+                  "text": "%order%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "text": "read 'late.plang', write to %kept%",
+      "line": {
+        "number": 15,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "read",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "late.plang"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%kept%",
+              "variable": [
+                {
+                  "text": "%kept%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Type",
+              "type": {
+                "name": "type"
+              },
+              "value": {
+                "name": "file",
+                "kind": "plang"
+              }
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "text": "assert %kept.total% equals 43",
+      "line": {
+        "number": 16,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%kept.total%",
+              "variable": [
+                {
+                  "text": "%kept.total%",
+                  "code": [
+                    {
+                      "variable": "kept"
+                    },
+                    {
+                      "property": "total"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 43
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "text": "delete file 'latebob/anna.plang'",
+      "line": {
+        "number": 17,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "latebob/anna.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "text": "delete file 'late.plang'",
+      "line": {
+        "number": 18,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "file",
+          "name": "delete",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "late.plang"
+            }
+          ],
+          "default": [
+            {
+              "name": "recursive",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Play",
+      "step": [
+        {
+          "index": 0,
+          "text": "set %url% = \"http://127.0.0.1:%!data%\"",
+          "line": {
+            "number": 21,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%url%",
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "http://127.0.0.1:%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "run app '/plan/encryption/module/crypto/decrypt/latebob', goal=Send, url=%url%, write to %bob%",
+          "line": {
+            "number": 22,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "app",
+              "name": "start",
+              "property": [
+                {
+                  "name": "Path",
+                  "type": {
+                    "name": "path"
+                  },
+                  "value": "/plan/encryption/module/crypto/decrypt/latebob"
+                },
+                {
+                  "name": "Goal",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "Send"
+                },
+                {
+                  "name": "Variable",
+                  "type": {
+                    "name": "dict",
+                    "template": "plang"
+                  },
+                  "value": {"url":"%url%"},
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%bob%",
+                  "variable": [
+                    {
+                      "text": "%bob%",
+                      "code": [
+                        {
+                          "variable": "bob"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "set %!signing.setting.expiry% = \"2s\"",
+          "line": {
+            "number": 23,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%!signing.setting.expiry%",
+                  "variable": [
+                    {
+                      "text": "%!signing.setting.expiry%",
+                      "code": [
+                        {
+                          "variable": "!signing"
+                        },
+                        {
+                          "property": "setting"
+                        },
+                        {
+                          "property": "expiry"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "2s"
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ],
+          "warning": [
+            {
+              "key": "Popular",
+              "message": "step 2 uses variable.set from the decider's popular-action choice (0.97): unsure"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "wait 3 seconds",
+          "line": {
+            "number": 24,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "timer",
+              "name": "sleep",
+              "property": [
+                {
+                  "name": "Duration",
+                  "type": {
+                    "name": "duration"
+                  },
+                  "value": "3s"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "get %url%/message, on error key 'Expired' call goal Open, write to %order%",
+          "line": {
+            "number": 25,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "http",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Url",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%url%/message",
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "content",
+                  "type": {
+                    "name": "entity"
+                  },
+                  "value": {
+                    "mime": "application/json",
+                    "encoding": "utf-8"
+                  }
+                },
+                {
+                  "name": "timeout",
+                  "type": {
+                    "name": "duration"
+                  },
+                  "value": "30s"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                },
+                {
+                  "name": "redirect",
+                  "type": {
+                    "name": "redirect"
+                  },
+                  "value": {
+                    "follow": true,
+                    "max": 10
+                  }
+                },
+                {
+                  "name": "maxresponsesize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 104857600
+                },
+                {
+                  "name": "maxssebuffersize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 10485760
+                }
+              ]
+            },
+            {
+              "module": "on",
+              "name": "error",
+              "property": [
+                {
+                  "name": "Key",
+                  "type": {
+                    "name": "text"
+                  },
+                  "value": "Expired"
+                },
+                {
+                  "name": "Recovery",
+                  "type": {
+                    "name": "list",
+                    "kind": "action"
+                  },
+                  "value": [
+                    {
+                      "module": "goal",
+                      "name": "call",
+                      "property": [
+                        {
+                          "name": "Name",
+                          "type": {
+                            "name": "goal"
+                          },
+                          "value": "Open"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "ignore",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%order%",
+                  "variable": [
+                    {
+                      "text": "%order%",
+                      "code": [
+                        {
+                          "variable": "order"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "get %url%/done",
+          "line": {
+            "number": 26,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "http",
+              "name": "request",
+              "property": [
+                {
+                  "name": "Url",
+                  "type": {
+                    "name": "text",
+                    "template": "plang"
+                  },
+                  "value": "%url%/done",
+                  "variable": [
+                    {
+                      "text": "%url%",
+                      "code": [
+                        {
+                          "variable": "url"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "choice",
+                    "kind": "httpmethod"
+                  },
+                  "value": "GET"
+                },
+                {
+                  "name": "content",
+                  "type": {
+                    "name": "entity"
+                  },
+                  "value": {
+                    "mime": "application/json",
+                    "encoding": "utf-8"
+                  }
+                },
+                {
+                  "name": "timeout",
+                  "type": {
+                    "name": "duration"
+                  },
+                  "value": "30s"
+                },
+                {
+                  "name": "unsigned",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                },
+                {
+                  "name": "redirect",
+                  "type": {
+                    "name": "redirect"
+                  },
+                  "value": {
+                    "follow": true,
+                    "max": 10
+                  }
+                },
+                {
+                  "name": "maxresponsesize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 104857600
+                },
+                {
+                  "name": "maxssebuffersize",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 10485760
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "45042d67e6594c0c71fa56c380bb773678dfc51d0b8c29da2ed69d3c3016f2a8"
+    },
+    {
+      "name": "Open",
+      "step": [
+        {
+          "index": 0,
+          "text": "decrypt %!error.data[0]%, write to %opened%",
+          "line": {
+            "number": 29,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "crypto",
+              "name": "decrypt",
+              "property": [
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!error.data[0]%",
+                  "variable": [
+                    {
+                      "text": "%!error.data[0]%",
+                      "code": [
+                        {
+                          "variable": "!error"
+                        },
+                        {
+                          "property": "data"
+                        },
+                        {
+                          "index": {
+                            "number": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "module": "variable",
+              "name": "set",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "variable"
+                  },
+                  "value": "%opened%",
+                  "variable": [
+                    {
+                      "text": "%opened%",
+                      "code": [
+                        {
+                          "variable": "opened"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Value",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%!data%",
+                  "variable": [
+                    {
+                      "text": "%!data%",
+                      "code": [
+                        {
+                          "variable": "!data"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "default",
+                  "type": {
+                    "name": "bool"
+                  },
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "return %opened%",
+          "line": {
+            "number": 30,
+            "indent": 0
+          },
+          "code": [
+            {
+              "module": "goal",
+              "name": "return",
+              "property": [
+                {
+                  "name": "Data",
+                  "type": {
+                    "name": "item",
+                    "template": "plang"
+                  },
+                  "value": "%opened%",
+                  "variable": [
+                    {
+                      "text": "%opened%",
+                      "code": [
+                        {
+                          "variable": "opened"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "name": "depth",
+                  "type": {
+                    "name": "number"
+                  },
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "eaf69a11b09e45589dac1d0edb154da65e7e3989cdad69af6f868aa366e2b3e7"
+    }
+  ],
+  "visibility": "Public",
+  "file": "ALateMessageIsDecryptedOnError.test.goal",
+  "hash": "4c74c787cff0e88cc03fb9abf2fea7d3af7ad46e853913e28701536a00ccb179"
+}

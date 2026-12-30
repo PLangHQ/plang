@@ -1,20 +1,17 @@
 # codeanalyzer: encryption
 
-**Version:** v8, stage 4 mended. **Verdict: PASS**, tester next.
+**Version:** v14, decision 64 and follow-ups on `encryption-shape` (cbfb44c10..3f7af5bb1). **Verdict: PASS**, `encryption-shape` goes into `encryption`.
 
 ## What this is
-`encrypt %x% with password %pw%` (Argon2id), and the fixes to the v7 review.
+What the app closes with its own key is signed over the form it reads back in; somebody else's signature that isn't over that form stops the encrypting.
 
 ## What was done
-Review only: `v8/report.md`. Stage 4's two findings are mended and every earlier stage is closed. Left, not blocking: an asker with the lower `parallel` can wait for ever under a steady stream of askers with a higher one; `encrypt` with no algorithm asks for the crypto setting twice. Root request 3,180 KB.
+Review only: `v14/report.md`. v13's points are built (`View.Keeps`, `IsAbout`, the action reader's test).
+
+**Open, to fix on `encryption`:** a plain number signed by another app is refused by every encrypt, and once a step has read it, a plain `.plang` save of it can't be read back. Older than these commits; cause not pinned down.
 
 ## Code example
 ```csharp
-// module/key/code/Default.cs: one count, each asker by its own number
-lock (_gate)
-{
-    if (_working < parallel) { _working++; return; }
-    left = _left.Task;
-}
-await left.WaitAsync(cancellation);
+// View.cs: one place says whether plang keeps what a view writes
+case "properties" when (typeRef?.View ?? reader.View).Keeps:
 ```

@@ -72,9 +72,9 @@ public class LettersUnreadTests : SensitiveFixture
     public async Task AContractSignedWithOne_HoldsForThatOneOnly(string contract, bool holds)
     {
         await Two();
-        await Out("signing.sign(Data=\"an order\", Contracts=[%a%])");
+        await Out("signing.sign(Data=\"an order\", Contract=[%a%])");
 
-        var result = await Run($"signing.verify(Data=%out%, Contracts=[%{contract}%])");
+        var result = await Run($"signing.verify(Data=%out%, Contract=[%{contract}%])");
 
         await Assert.That(result.Success).IsEqualTo(holds).Because(Why(result));
         if (!holds) await Assert.That(result.Error!.Key).IsEqualTo("ContractMismatch");

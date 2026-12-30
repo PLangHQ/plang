@@ -6,9 +6,11 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// What an app saved, kept as it left it: its store (the identity's row and the default key's) and an order it encrypted
 /// with each algorithm, recorded 2026-12-30 with the first layer (v 1). What is saved today opens in years, so this goes
 /// red when the layer, the bound bytes, the key's row or the signature over them moves. The files are never recorded
-/// again to make it green: a new form is a new version beside this one. The one exception was before anything was saved
-/// outside tests: the orders were made anew when the own part's word became <c>secret</c> (decision 36), with the store
-/// kept as it was. The keys are made-up test keys.
+/// again to make it green: a new form is a new version beside this one. The two exceptions were before anything was saved
+/// outside tests: the orders were made anew when the own part's word became <c>secret</c> (decision 36), and all of them,
+/// the store too, when what is signed names its field <c>contract</c> (decision 55), and when the hash inside an own-key
+/// value came to be over the data as it crosses. The orders and the store once more when what the app closes came to
+/// lie under its key's word (decision 61). The keys are made-up test keys.
 /// </summary>
 public partial class EncryptionTests
 {

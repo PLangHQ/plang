@@ -92,8 +92,7 @@ public partial class EncryptionTests
         }
         var signed = await identity.Sign((await Ctx.Variable.Get("message")).Copy(), global::app.View.Out, null, asserted, Ctx);
         await signed.IsSuccess();
-        await Ctx.Variable.Set("inner", signed);
-        return await Wire("inner");
+        return await signed.AsSigned();
     }
 
     // the layer as its sender puts it on the wire: the whole of the message, under the sender's signature
@@ -110,8 +109,7 @@ public partial class EncryptionTests
         var signed = await identity.Sign(new global::app.data.@this("forged", made, context: Ctx) { Encryption = made },
             null, null, null, Ctx);
         await signed.IsSuccess();
-        await Ctx.Variable.Set("forged", signed);
-        var message = await Wire("forged");
+        var message = await signed.AsSigned();
         // what goes on the wire is the layer made by hand, field for field
         await Assert.That(JsonNode.DeepEquals(LayerIn(message), layer)).IsTrue()
             .Because($"made {layer.ToJsonString()}, sent {LayerIn(message).ToJsonString()}");

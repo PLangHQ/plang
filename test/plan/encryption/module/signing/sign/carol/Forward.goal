@@ -1,0 +1,5 @@
+/ Carol: fetches what was posted and posts it on as it is, and answers who Carol is.
+Forward
+- get %url%/message, write to %message%
+- post %message% to %url%/message, header Content-Type: application/plang
+- set %id% = %MyIdentity%

@@ -14,7 +14,8 @@ public partial class @this
 {
     /// <summary>
     /// The digest of this Data as it crosses the wire in <paramref name="view"/> — the bytes its own <see cref="Output"/>
-    /// writes at a layer (its <c>@schema</c>, type, value, properties; no signature, and never its name, in any view),
+    /// writes at a layer (its <c>@schema</c>, type and value, its properties where the view shows them; no signature, and
+    /// never its name, in any view),
     /// hashed by <paramref name="kind"/>. What a signature binds: sign and verify both write the same bytes, so they
     /// agree, whatever the Data is named where it is read. What binds a signed value to its place is its type, which the
     /// hash covers: an own setting's type is its class, and its class has one address (the type's name), so a signed
@@ -31,7 +32,8 @@ public partial class @this
 
     /// <summary>
     /// Data writes ITSELF to the wire — it owns its <c>@schema</c> layer (its identity), then its
-    /// <c>type</c>, then the underlying <c>value</c> (delegated to the item), then <c>properties</c>.
+    /// <c>type</c>, then the underlying <c>value</c> (delegated to the item), then <c>properties</c>, in the
+    /// views that show them.
     /// One async pass, resolving lazily at each node — no pre-resolve walk, no Normalize tree.
     /// <paramref name="layer"/>: this Data begins a layer of plang's own format.
     /// </summary>
@@ -39,7 +41,7 @@ public partial class @this
         // The view writes it: its record around what it holds (its value, or — when it failed — its error); one whose value
         // holds variables kept as written (Store), used (Out), or both (Debug). What crosses writes the record of the
         // Data the value resolves to — its type, not the template's.
-        // One that is closed is no record: where it is written whole, its value is the layer. A property has no place in
-        // that layer, so with one it is a value in a record as any other.
-        => layer && IsClosed && !HasProperties && !HasProperty ? _item.Output(writer) : writer.View.Write(this, writer, layer);
+        // One that is closed is no record: where it is written whole, its value is the layer. What the view shows beside it
+        // has no place in that layer, so with any it is a value in a record as any other.
+        => layer && IsClosed && writer.View.Properties(this) == null && !HasProperty ? _item.Output(writer) : writer.View.Write(this, writer, layer);
 }

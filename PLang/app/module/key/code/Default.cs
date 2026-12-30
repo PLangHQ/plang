@@ -46,6 +46,15 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
         return context.Error(new ActionError("none of the app's encryption keys opens this value", "DecryptFailed", 400));
     }
 
+    public async Task<data.@this<global::app.type.item.@bool.@this>> IsFor(global::app.type.item.signature.@this signature, actor.context.@this context,
+        string? id = null)
+    {
+        var (setting, error) = await Setting(context);
+        if (error != null) return context.Error<global::app.type.item.@bool.@this>(error);
+        return context.Ok<global::app.type.item.@bool.@this>(
+            setting!.Key.Items().Concat(setting.Archived.Items()).Any(key => (id == null || key.Id == id) && key.IsFor(signature)));
+    }
+
     // how many passwords are being worked out now, for the app and its sub apps, and what says that one is done
     private int _working;
     private TaskCompletionSource _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -80,7 +89,7 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
 
     public async Task<data.@this<Binary>> Derive(Binary password, Binary salt, Number memory, Number passes, actor.context.@this context)
     {
-        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Password;
+        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Argon2id;
         if (setting.NoPlace is { } wrong) return context.Error<Binary>(wrong);
         var argon = PasswordBasedKeyDerivationAlgorithm.Argon2id(new Argon2Parameters
         {

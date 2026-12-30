@@ -121,18 +121,21 @@ public class ArchiveActionTests : IDisposable
         await Assert.That(new global::app.data.@this("a", archive, context: Ctx).Type.kind.Name).IsEqualTo("gzip");
     }
 
-    // The value and its properties come back; its name is the variable it is written to, never the archive's.
+    // The value and what is on it come back, nothing of what is about it; its name is the variable it is written to,
+    // never the archive's.
     [Test]
     public async Task AValuesProperties_SurviveTheRoundTrip()
     {
         var value = Text("note", "Hello");
-        value.Properties["metadata"] = "some value";
+        value.Properties["metadata"] = "about it";
+        value.Property.Add("lang", new global::app.data.@this("lang", "on it", context: Ctx));
 
         var restored = await Unpack((await (await Pack(value)).Value())!);
 
         await restored.IsSuccess();
         await Assert.That((await restored.Value())?.ToString()).IsEqualTo("Hello");
-        await Assert.That((await restored.Opened("metadata"))?.ToString()).IsEqualTo("some value");
+        await Assert.That(restored.Properties.Contains("metadata")).IsFalse();
+        await Assert.That((await restored.Property["lang"]!.Value())?.ToString()).IsEqualTo("on it");
     }
 
     [Test]

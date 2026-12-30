@@ -39,17 +39,14 @@ public sealed class Password : @this
     /// <summary>That it was closed with a password, whichever it was.</summary>
     internal override string Contract => $"{Encryption.Contract} with password";
 
-    /// <summary>That, whoever closed it.</summary>
-    internal override data.@this<global::app.type.item.list.@this>? Contracts(actor.context.@this context) => Asserted(context);
-
     /// <summary><paramref name="plain"/> closed with a key worked out of the password and a new salt, by the numbers
     /// <paramref name="setting"/> says.</summary>
     internal override async Task<data.@this<Encryption>> Encrypt(byte[] plain, Identity identity, kind.@this algorithm,
         global::app.module.crypto.setting.@this setting, actor.context.@this context)
     {
-        if (setting.Password.Wrong is { } wrong) return context.Error<Encryption>(wrong);
-        var memory = setting.Password.Memory.Value / 1024;
-        var passes = setting.Password.Passes.ToInt64();
+        if (setting.Argon2id.Wrong is { } wrong) return context.Error<Encryption>(wrong);
+        var memory = setting.Argon2id.Memory.Value / 1024;
+        var passes = setting.Argon2id.Passes.ToInt64();
         var salt = RandomNumberGenerator.GetBytes(Argon2id.SaltLength);
         return data.@this<Encryption>.From(await (await Derive(salt, memory, passes, context)).Use(secret =>
         {
@@ -76,11 +73,11 @@ public sealed class Password : @this
     internal override async Task<data.@this<Binary>?> Decrypt(Argon2id value, actor.context.@this context)
     {
         if (value.Type.kind is not kind.@this { IsSupported: true } algorithm) return null;
-        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Password;
+        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Argon2id;
         if (value.IsCostly(setting))
             return context.Error<Binary>(new ActionError(
                 $"This value's password takes {value.Memory} KiB and {value.Passes} passes to try, more than four times what "
-                + $"%!crypto.setting.password% says ({setting.Memory} and {setting.Passes}). Raise it to decrypt this one, if you know who wrote it.",
+                + $"%!crypto.setting.argon2id% says ({setting.Memory} and {setting.Passes}). Raise it to decrypt this one, if you know who wrote it.",
                 "PasswordTooCostly", 400));
 
         var worked = await Derive(Base64Url.DecodeFromChars(value.Salt), value.Memory, value.Passes, context);

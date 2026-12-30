@@ -245,11 +245,12 @@ public sealed class @this : global::app.type.item.note.IAbout
             await writer.View.Variables(value, writer);
         }
         else writer.Null();
-        if (Properties.Count > 0)
+        // what is about the value, as the view shows a Data's
+        if (Properties.Count > 0 && writer.View.Properties(Data(writer.Context)) is { } properties)
         {
             writer.Name("properties");
             writer.BeginObject();
-            foreach (var kvp in Properties)
+            foreach (var kvp in properties)
             {
                 writer.Name(kvp.Key);
                 await global::app.type.item.@this.Create(kvp.Value, writer.Context).Output(writer);

@@ -93,7 +93,7 @@ public class SensitiveLettersTests : SensitiveFixture
         App.TestIdentity();
         await Unreadable();
 
-        var result = await Run("signing.sign(Data=\"an order\", Contracts=%list%)");
+        var result = await Run("signing.sign(Data=\"an order\", Contract=%list%)");
 
         await Assert.That(result.Success).IsFalse();
         await Assert.That(result.Error!.Key).IsEqualTo("Broken");
@@ -336,7 +336,7 @@ public class SensitiveLettersTests : SensitiveFixture
         App.TestIdentity();
         await Holding();
 
-        var result = await Stopped($"signing.sign(Data=\"an order\", Contracts={contracts})");
+        var result = await Stopped($"signing.sign(Data=\"an order\", Contract={contracts})");
 
         await Assert.That(result.Error!.Message).Contains("contract");
         await Assert.That(result.Error.Message).DoesNotContain("an order");
@@ -350,7 +350,7 @@ public class SensitiveLettersTests : SensitiveFixture
         await Holding();
         await Run("variable.set(Name=%order%, Value={\"id\": 1})");
 
-        var result = await Stopped("signing.sign(Data=%order%, Contracts=[%form%])");
+        var result = await Stopped("signing.sign(Data=%order%, Contract=[%form%])");
 
         await Assert.That(result.Error!.Message).DoesNotContain("order");
         await Assert.That(result.Error.Message).Contains("contract");
@@ -364,10 +364,10 @@ public class SensitiveLettersTests : SensitiveFixture
     {
         App.TestIdentity();
         await Holding();
-        var signed = await Run("signing.sign(Data=\"an order\", Contracts=[\"****\"])", "variable.set(Name=%signed%, Value=%!data%)");
+        var signed = await Run("signing.sign(Data=\"an order\", Contract=[\"****\"])", "variable.set(Name=%signed%, Value=%!data%)");
         await Assert.That(signed.Success).IsTrue().Because(Why(signed));
 
-        var result = await Run($"signing.verify(Data=%signed%, Contracts={contracts})");
+        var result = await Run($"signing.verify(Data=%signed%, Contract={contracts})");
 
         await StopsKeeping(result);
         await Assert.That(result.Error!.Key).IsNotEqualTo("ContractMismatch");
@@ -380,8 +380,8 @@ public class SensitiveLettersTests : SensitiveFixture
     {
         App.TestIdentity();
 
-        var result = await Run("signing.sign(Data=\"an order\", Contracts=[\"C0\"])", "variable.set(Name=%signed%, Value=%!data%)",
-            $"signing.verify(Data=%signed%, Contracts={contracts})");
+        var result = await Run("signing.sign(Data=\"an order\", Contract=[\"C0\"])", "variable.set(Name=%signed%, Value=%!data%)",
+            $"signing.verify(Data=%signed%, Contract={contracts})");
 
         await Assert.That(result.Success).IsEqualTo(holds).Because(Why(result));
         if (!holds) await Assert.That(result.Error!.Key).IsEqualTo("ContractMismatch");

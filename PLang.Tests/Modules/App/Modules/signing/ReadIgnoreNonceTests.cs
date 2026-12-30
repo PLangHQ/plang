@@ -41,9 +41,7 @@ public class ReadIgnoreNonceTests
             : Make.Action(Ctx, "signing", "sign", ("Data", "%order%"), ("Expires", expires));
         var signed = await sign.Start(Ctx);
         await signed.IsSuccess();
-        using var wire = new System.IO.MemoryStream();
-        await (await Plang.Encode(wire, signed.Earlier(ago), Ctx, global::app.View.Out)).IsSuccess();
-        return wire.ToArray();
+        return await signed.Earlier(ago).AsSigned();
     }
 
     // the signed order, written to name

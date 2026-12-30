@@ -708,7 +708,7 @@ public class FormalReaderTests : System.IAsyncDisposable
 
     // a type whose name holds a dot reads where the writer writes it: on a property, and as a list's kind
     [Test]
-    [Arguments("crypto", "encrypt", "Key", "encryption.key", null)]
+    [Arguments("crypto", "encrypt", "Encryption", "crypto.setting.encryption", null)]
     [Arguments("variable", "set", "Value", "list", "encryption.key")]
     [Arguments("variable", "set", "Value", "tool.call", null)]
     public async Task ATypeNamedWithADot_ReadsBackAsItWasWritten(string module, string name, string property, string type, string? kind)

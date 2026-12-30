@@ -8,10 +8,10 @@ public class NameFromOutsideTests : variable.NeverSetFixture
 {
     private const string Key = "4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc";
 
-    // An identity named "Ingi", sent by an app that still wrote names, signed for real and good until 2126. Recorded from
-    // that app (2026-12-30), so these are the bytes another could still send
+    // An identity named "Ingi", as an app that writes names sends one, signed for real and good until 2126. The value is
+    // what such an app wrote, signed again in today's form: the bytes another could still send
     private const string Named = """
-        {"@schema":"signature","type":"ed25519","nonce":"486f3b74-9c74-4c45-833a-e6441e7ee0d6","created":"2026-12-30T03:47:37.8744610\u002B00:00","expires":"2126-12-06T03:47:37.8744610\u002B00:00","identity":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc","hash":{"type":"keccak256","value":"etN20ibkKLkv0mnY/mGYxB4Cs3mwrVlu2lK2BG52TQk="},"signature":"a6mZTHnrNC3EFR86qPOWELFKtYg7One2YIR2zaj1zhp6TdW2xKm183W8oLLuu20zhr4RQf4RbkCW2ngLaUvKDA==","value":{"@schema":"data","type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc"}}}
+        {"@schema":"signature","type":"ed25519","nonce":"486f3b74-9c74-4c45-833a-e6441e7ee0d6","created":"2026-12-30T03:47:37.8744610\u002B00:00","expires":"2126-12-06T03:47:37.8744610\u002B00:00","identity":"5vJNiZbYfZKfTjY3GiaDcdaLNAMR00BvvGdog1jRjj0","hash":{"type":"keccak256","value":"etN20ibkKLkv0mnY/mGYxB4Cs3mwrVlu2lK2BG52TQk="},"signature":"zaiXuP8ohL7MktFRrkiqB38S5qJLWjS5qnRbgtHPikdlTbX6VM4PHzMVV+oeRmVUdmg+5cySSDs8gxIrWmuPAw==","value":{"@schema":"data","type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"4mvELKfZnH-1dWw6GgH7_PBn6rN9-FVqAKlPQjfKsbc"}}}
         """;
 
     // rule 17. The name is dropped as the value is read, and the signature is checked over what was read, so bytes whose
@@ -31,10 +31,10 @@ public class NameFromOutsideTests : variable.NeverSetFixture
 
     private const string DeepKey = "eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM";
 
-    // {"a": {"b": [{"who": <an identity named "Ingi">}]}}, signed for real and good until 2126. Recorded from the app
-    // that still wrote names (203de0045)
+    // {"a": {"b": [{"who": <an identity named "Ingi">}]}}, signed for real and good until 2126, made as the
+    // one above
     private const string NamedDeep = """
-        {"@schema":"signature","type":"ed25519","nonce":"9fc4627f-a0ba-4550-992b-a7a2c7562030","created":"2026-12-30T04:50:05.4277356\u002B00:00","expires":"2126-12-06T04:50:05.4277356\u002B00:00","identity":"eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM","hash":{"type":"keccak256","value":"mTcaXY9X3MRHCYB2I4cQyP7cO644fNi9i4svQ6EOy6M="},"signature":"CxF31QHwI+zVoM64BSCeNCdlI0N62v0kUDLr81ts8R52i7OV3f13sZWiXO8wAk3iJqTd4B8pFVG4yxmT+qNFAQ==","value":{"@schema":"data","type":{"name":"dict"},"value":{"a":{"type":{"name":"dict"},"value":{"b":{"type":{"name":"list"},"value":[{"type":{"name":"dict"},"value":{"who":{"type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM"}}}}]}}}}}}
+        {"@schema":"signature","type":"ed25519","nonce":"9fc4627f-a0ba-4550-992b-a7a2c7562030","created":"2026-12-30T04:50:05.4277356\u002B00:00","expires":"2126-12-06T04:50:05.4277356\u002B00:00","identity":"5vJNiZbYfZKfTjY3GiaDcdaLNAMR00BvvGdog1jRjj0","hash":{"type":"keccak256","value":"mTcaXY9X3MRHCYB2I4cQyP7cO644fNi9i4svQ6EOy6M="},"signature":"vite5ubxr4420nQKYPFtIcR4ErNs9MUe470zAb4OvIHaG3Dm/ll+9E1t50ndORSmSYEfq694B0OOoZkV7/cOBQ==","value":{"@schema":"data","type":{"name":"dict"},"value":{"a":{"type":{"name":"dict"},"value":{"b":{"type":{"name":"list"},"value":[{"type":{"name":"dict"},"value":{"who":{"type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM"}}}}]}}}}}}
         """;
 
     // rule 17, deep inside: the message isn't refused, and the name is nowhere once it is read

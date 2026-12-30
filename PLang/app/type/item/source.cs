@@ -345,11 +345,12 @@ public class source : @this
 
     /// <summary>A fact read with <c>!</c> needs the content, as navigation does: its value is read, the Data keeping
     /// what it parses to, and that value answers its own facts (a dict's <c>!key</c>). It is read only for a fact its type
-    /// has (<see cref="Tells"/>). Who signed it and what it came encrypted with aren't read for: raw characters carry
-    /// neither, the Data they arrived in does.</summary>
+    /// has (<see cref="Tells"/>). Who signed it, who sent it and what it came encrypted with aren't read for: raw characters
+    /// carry none of them, the Data they arrived in does.</summary>
     internal override async System.Threading.Tasks.ValueTask<global::app.data.@this?> Fact(string key, global::app.data.@this parent)
     {
         if (string.Equals(key, nameof(global::app.data.@this.Signature), System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, nameof(global::app.data.@this.Sender), System.StringComparison.OrdinalIgnoreCase)
             || string.Equals(key, nameof(global::app.data.@this.Encryption), System.StringComparison.OrdinalIgnoreCase)
             || !await Tells(key, parent)) return null;
         var value = await parent.Value();

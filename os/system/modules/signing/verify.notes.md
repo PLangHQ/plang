@@ -1,4 +1,4 @@
 Data — the signed data to verify, exactly as the step names it (`verify %signed%` verifies %signed%). Returns a bool; a `write to %x%` keeps it.
-Contracts — the contracts the signature must carry, only when the step names them (`with contracts ['C1']`). Left out otherwise.
+Contract — what the signature must assert, one or more, always a list, only when the step names one (`with contract 'x'`, `with contracts ['C1']`). Left out otherwise.
 
 - signing.verify checks a signature (its contracts). Checking a value against a digest — `verify %content% against %hash%` — is the crypto module's verify, not this. This module is only about signed data and its contracts.

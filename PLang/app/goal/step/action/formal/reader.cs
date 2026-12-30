@@ -328,7 +328,8 @@ public sealed class Reader
         private async System.Threading.Tasks.Task<(global::app.type.property.@this Row, bool Frozen)> Row(string prop, global::app.type.property.@this property)
         {
             var slot = Face(property.Type);
-            var annotation = Annotation(prop, slot);
+            // written by the word the type goes by, which for a class of options is not its name
+            var annotation = Annotation(prop, property.Type.Face);
             Space();
             // the starting line's slot copied as it stands — the name alone (or with its type): still to fill, not a value
             if (Peek(",") || Peek(")"))

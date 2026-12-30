@@ -74,6 +74,10 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | encryption-shape | 13d8322db (signature layers; codeanalyzer box, Intel Core i7-8665U; run 2, A B A B with 879035cbe) | 30.00 | 0.27 ms, 35 KB | 29.58 ms, 2112 KB | 1.54 ms, 172 KB | 59.30 ms, 3206 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption-shape | 13d8322db (signature layers; codeanalyzer box, Intel Core i7-8665U; run 1) | 30.00 | 0.28 ms, 35 KB | 31.13 ms, 2110 KB | 2.29 ms, 174 KB | 74.81 ms, 3206 KB | 1.5 → 2.1 → 2.1 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption-shape | 879035cbe (the parent; codeanalyzer box, Intel Core i7-8665U; run 2) | 30.00 | 0.28 ms, 35 KB | 27.00 ms, 2098 KB | 2.36 ms, 174 KB | 52.48 ms, 3185 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption-shape | 879035cbe (the parent; codeanalyzer box, Intel Core i7-8665U; run 1) | 30.00 | 0.31 ms, 35 KB | 40.43 ms, 2091 KB | 2.04 ms, 172 KB | 76.69 ms, 3190 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | encryption | 5529c3a31 (stage 4 mended; codeanalyzer box, Intel Core i7-8665U; run 2) | 4.40 | 0.15 ms, 35 KB | 14.97 ms, 2088 KB | 1.23 ms, 174 KB | 25.78 ms, 3178 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | encryption | 5529c3a31 (stage 4 mended; codeanalyzer box, Intel Core i7-8665U; run 1) | 10.44 | 0.21 ms, 35 KB | 18.80 ms, 2089 KB | 1.92 ms, 172 KB | 27.54 ms, 3181 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | encryption | 2d906339b (stage 4; codeanalyzer box, Intel Core i7-8665U; root request +31 KB, 25 of it the nested setting's defaults) | 6.98 | 0.15 ms, 35 KB | 17.14 ms, 2083 KB | 1.30 ms, 174 KB | 27.02 ms, 3219 KB | - | - | - | - | - | - |

@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Identity = global::app.module.identity.Identity;
 
 namespace PLang.Tests.App.Modules.encrypting;
 
@@ -7,36 +6,13 @@ namespace PLang.Tests.App.Modules.encrypting;
 /// there, or with the one error when nothing opens it.</summary>
 public partial class EncryptionTests
 {
-    // %secret% of the app steps run in, under who's signature: what somebody who caught it can send
+    // %secret% of the app steps run in, as somebody who caught it sends it: it reaches who, who sends it on
     private async Task<byte[]> Under(string who)
     {
         var writer = _app;
-        At(who);
-        var identity = (Identity)(await (await _app.actor.list.System.Identity(_app.actor.list.System.Context)).Value())!;
+        var onward = await SentOnBy(who, await Wire("secret"));
         _app = writer;
-        var signed = await identity.Sign(await Ctx.Variable.Get("secret"), null, null, null, Ctx);
-        await signed.IsSuccess();
-        await Ctx.Variable.Set("taken", signed);
-        return await Wire("taken");
-    }
-
-    [Test]
-    public async Task CaughtAndSentInByAThird_ItStaysClosed()
-    {
-        var bob = await PublicKey(Bob);
-        await FromBob();
-        var sent = await Under(Eve);
-        await Assert.That(JsonNode.Parse(sent)!["identity"]!.GetValue<string>()).IsNotEqualTo(bob);
-        await Assert.That(LayerIn(sent)["identity"]!.GetValue<string>()).IsEqualTo(bob);
-
-        await Arrives(sent);
-
-        await Closed("got");
-        // whoever cares who handed it in asks; decrypt opens what Bob wrote for this app
-        await Assert.That(await Read("got!signature.identity")).IsEqualTo(await PublicKey(Eve));
-        At(Anna);
-        await DecryptOpens("got");
-        await Assert.That(await Read("got!type.name")).IsEqualTo("encryption");
+        return onward;
     }
 
     // the trust setting lets through files the app encrypted, and nothing a friend closed
@@ -48,10 +24,12 @@ public partial class EncryptionTests
         var eve = await PublicKey(Eve);
         At(Anna);
         await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{eve}\"])");
+        System.IO.File.WriteAllBytes(File("message.plang"), sent);
 
-        await Arrives(sent);
+        await Load("message.plang", "got");
 
         await Closed("got");
+        await DecryptOpens("got");
     }
 
     // the writer is never the app itself: a file it saved carries its own signature, so one sent back would match
@@ -136,7 +114,7 @@ public partial class EncryptionTests
     public async Task OneChangeInAnyFieldOfAFriends_IsDecryptFailed(string algorithm)
     {
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
-        var layer = await FriendLayer($", Algorithm=\"{algorithm}\"");
+        var layer = await FriendLayer($", algorithm: \"{algorithm}\"");
         // Changed: every leaf but v, type and part, then the two changes of type
         var changes = Changed(layer).ToList();
         await Assert.That(changes.Count).IsGreaterThanOrEqualTo(7);

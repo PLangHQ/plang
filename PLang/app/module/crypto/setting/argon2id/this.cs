@@ -1,9 +1,9 @@
 using Argon2id = global::app.module.crypto.type.encryption.Argon2id;
 
-namespace app.module.crypto.setting.password;
+namespace app.module.crypto.setting.argon2id;
 
-/// <summary>What a password costs to try — <c>%!crypto.setting.password%</c>. A value encrypted with one says its own
-/// numbers, so these are for new ones, and for how much of another's is taken.</summary>
+/// <summary>What a password costs to try, worked out by Argon2id — <c>%!crypto.setting.argon2id%</c>. A value encrypted with
+/// one says its own numbers, so these are for new ones, and for how much of another's is taken.</summary>
 public sealed class @this : global::app.type.item.setting.@this
 {
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
@@ -13,17 +13,17 @@ public sealed class @this : global::app.type.item.setting.@this
     public static bool Internal => true;
 
     /// <summary>The memory a new value's password is worked out in, in whole KiB —
-    /// <c>%!crypto.setting.password.memory%</c>, from 19 MiB to 1 GiB. A value that asks for more than four times it isn't
+    /// <c>%!crypto.setting.argon2id.memory%</c>, from 19 MiB to 1 GiB. A value that asks for more than four times it isn't
     /// opened.</summary>
     [Out, Store, global::app.module.Default("64 MiB")]
     public global::app.type.item.size.@this Memory { get; set; } = null!;
 
-    /// <summary>How many times that memory is gone over — <c>%!crypto.setting.password.passes%</c>, from 2 to 10. A value that
+    /// <summary>How many times that memory is gone over — <c>%!crypto.setting.argon2id.passes%</c>, from 2 to 10. A value that
     /// asks for more than four times it isn't opened.</summary>
     [Out, Store] public global::app.type.item.number.@this Passes { get; set; } = 3;
 
     /// <summary>How many passwords the app works out at once; the rest wait their turn —
-    /// <c>%!crypto.setting.password.parallel%</c>.</summary>
+    /// <c>%!crypto.setting.argon2id.parallel%</c>.</summary>
     [Out, Store] public global::app.type.item.number.@this Parallel { get; set; } = 2;
 
     /// <summary>Why no value is encrypted by these numbers, null when one is: too little is guessed too fast, and too much
@@ -43,5 +43,5 @@ public sealed class @this : global::app.type.item.setting.@this
     private bool IsWhole(global::app.type.item.number.@this number) => number.ToDouble() % 1 == 0;
 
     private global::app.error.@this Refused(string name, string value, string takes) => new global::app.error.ActionError(
-        $"%!crypto.setting.password.{name}% is {value}, and it must be {takes}.", "PasswordSetting", 400);
+        $"%!crypto.setting.argon2id.{name}% is {value}, and it must be {takes}.", "PasswordSetting", 400);
 }

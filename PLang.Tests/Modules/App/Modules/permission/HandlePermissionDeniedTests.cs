@@ -143,7 +143,7 @@ public class HandlePermissionDeniedTests
         await Assert.That(permission!.Run).IsFalse();
         await Assert.That(permission.Verbs).Contains(Verb.read);
         await Assert.That(permission.Identity.PublicKey).IsEqualTo((await sub.Identity()).PublicKey);
-        await Assert.That(row.Signature!.Expires).IsNull();
+        await Assert.That(row.Signature!.First.Expires).IsNull();
     }
 
     // what the sub app's permissions answer a read of place, with no action around the check, so no event requests on it
@@ -403,8 +403,8 @@ public class HandlePermissionDeniedTests
         var permission = await new global::app.data.@this("permission", row.Properties["permission"], parent: row).Value<Permission>();
         await Assert.That(permission!.Run).IsFalse();
         await Assert.That(permission.Verbs).Contains(Verb.read);
-        await Assert.That(row.Signature!.Expires).IsNotNull().Because("a permission given for 10 minutes must end");
-        var expires = row.Signature.Expires!.Value;
+        await Assert.That(row.Signature!.First.Expires).IsNotNull().Because("a permission given for 10 minutes must end");
+        var expires = row.Signature.First.Expires!.Value;
         await Assert.That(expires >= before.AddMinutes(10) && expires <= DateTimeOffset.UtcNow.AddMinutes(10)).IsTrue()
             .Because($"expires {expires:O}, asked at {before:O}");
     }

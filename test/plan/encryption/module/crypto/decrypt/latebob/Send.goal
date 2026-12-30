@@ -1,0 +1,8 @@
+/ Bob, for ALateMessageIsDecryptedOnError: encrypts an order for the key in anna.plang, posts it, and answers who Bob
+/ is.
+Send
+- read 'anna.plang', write to %anna%
+- set %order% = {"total": 42}
+- encrypt %order% for %anna%, write to %secret%
+- post %secret% to %url%/message, header Content-Type: application/plang
+- set %id% = %MyIdentity%

@@ -1,0 +1,30 @@
+/ Bob, an app of its own, encrypts an order for this app and posts it. Fetched the first time it opens by itself.
+/ Fetched again the read is an error, NonceReplay, and the goal's on error decrypts what the error holds and goes on
+/ with the order: changes it and saves it.
+AMessageSeenBeforeIsDecryptedOnError
+- get my encryption key, write to %mine%
+- save %mine% to 'seenbob/anna.plang'
+- run terminal './mail.py', keep running, on output call Play, write to %server%
+- wait for %server%, write to %exitCode%
+- assert %exitCode% equals 0
+- assert %first.total% equals 42
+- assert %order.total% equals 42
+- assert %order!signature.identity% equals %bob%
+- assert %order!signature.expired% is false
+- set %order.total% = 43
+- save %order% to 'seen.plang'
+- read 'seen.plang', write to %kept%
+- assert %kept.total% equals 43
+- delete file 'seenbob/anna.plang'
+- delete file 'seen.plang'
+
+Play
+- set %url% = "http://127.0.0.1:%!data%"
+- run app '/plan/encryption/module/crypto/decrypt/seenbob', goal=Send, url=%url%, write to %bob%
+- get %url%/message, write to %first%
+- get %url%/message, on error key 'NonceReplay' call goal Open, write to %order%
+- get %url%/done
+
+Open
+- decrypt %!error.data[0]%, write to %opened%
+- return %opened%

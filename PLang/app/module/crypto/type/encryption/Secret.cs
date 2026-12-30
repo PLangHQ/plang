@@ -38,11 +38,12 @@ public sealed class Secret : @this
     }
 
     /// <summary>One closed now: <paramref name="close"/> is the key's math over the bound bytes of the fields it is born
-    /// with.</summary>
-    internal Secret(global::app.type.@this type, string key, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
+    /// with, and <paramref name="contract"/> the key's.</summary>
+    internal Secret(global::app.type.@this type, string key, string contract, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
         : base(type, type.kind.Name, Base64Url.EncodeToString(nonce), "", arrived: false)
     {
         Key = key;
+        Asserted = contract;
         Salt = Base64Url.EncodeToString(salt);
         Close(close);
     }
@@ -63,20 +64,33 @@ public sealed class Secret : @this
         writer.Name("salt"); writer.String(Salt);
     }
 
-    /// <summary>Never one that was sent, and only under the signature of the app or of one it trusts.</summary>
-    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
-        actor.context.@this context)
-        => !sent && await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsTrusted(signature, context);
+    /// <summary>The contract of the key that closed it, when that was here.</summary>
+    internal override string? Asserted { get; }
 
-    /// <summary>By the key it names, asked before any lock is. The signature inside must be the app's own or one it
-    /// trusts.</summary>
+    /// <summary>Never one that was sent, and only when the signature it came in under is the app's and says that its key
+    /// closed it: over one the app only saved it says nothing. One the app trusts closed nothing with the app's key, so
+    /// theirs asserts nothing. Who else signed it isn't asked.</summary>
+    internal override async System.Threading.Tasks.Task<bool> Opens(Binding data, bool sent)
+    {
+        if (sent || data.Sender is not { } sender) return false;
+        var context = data.Context;
+        var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
+        if (!await setting.IsOwn(sender, context))
+            return await sender.Asserts(null, context) && await setting.IsTrusted(sender, context);
+        var (keys, _) = context.App.Code.Get<global::app.module.key.code.IEncryption>();
+        return keys != null && (await (await keys.IsFor(sender, context, Key)).Value())?.Value == true;
+    }
+
+    /// <summary>By the key it names, asked before any lock is. The signature inside must be the app's own, since only the app
+    /// has its key's secret, for this very key.</summary>
     internal override async System.Threading.Tasks.Task<Binding?> Open(key.@this key, actor.context.@this context)
     {
         if (!string.Equals(key.Id, Key, System.StringComparison.Ordinal)) return null;
         if (await key.Decrypt(this, context) is not { } bytes) return null;
         var read = new global::app.data.Wire(global::app.View.Store, context).ReadBuffered(bytes);
-        if (read is not { Success: true, Signature: { } signature } || await signature.Check(read) != null) return null;
+        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null
+            || !key.IsFor(signature)) return null;
         var setting = await context.Setting.Get<global::app.module.crypto.setting.@this>();
-        return await setting.IsTrusted(signature, context) ? read : null;
+        return await setting.IsOwn(signature, context) ? read : null;
     }
 }

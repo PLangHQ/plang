@@ -73,7 +73,7 @@ public partial class EncryptionTests
     {
         if (algorithm == "aes-256-gcm" && !NSec.Cryptography.Aes256Gcm.IsSupported) return;
         await Done(Order);
-        await Encrypt("order", options: $", Algorithm=\"{algorithm}\"");
+        await Encrypt("order", options: $"algorithm: \"{algorithm}\"");
         await Save("secret", "order.plang");
         var layer = Layer("order.plang");
         await (await Bare(layer.ToJsonString())).IsSuccess();
@@ -221,8 +221,7 @@ public partial class EncryptionTests
         var secret = await Secret();
         var signed = await identity.Sign(secret, null, null, null, Ctx);
         await signed.IsSuccess();
-        await Ctx.Variable.Set("foreign", signed);
-        await Save("foreign", "order.plang");
+        System.IO.File.WriteAllBytes(File("order.plang"), await signed.AsSigned());
         await NextRun();
         return identity.PublicKey;
     }
@@ -324,22 +323,18 @@ public partial class EncryptionTests
         await Holds("kept");
     }
 
-    // only the Data's own answer is !encryption: a property of that name that was sent is none
+    // only the Data's own answer is !encryption: a property of that name put into a message isn't there at all
     [Test]
     public async Task ASentPropertyNamedEncryption_DoesNotAnswer()
     {
         await Done(Order);
-        await Done("variable.set(Name=%order!note%, Value=\"xchacha20-poly1305\")");
-        await Save("order", "order.plang");
-        var record = JsonNode.Parse(System.IO.File.ReadAllText(File("order.plang")))!["value"]!.ToJsonString();
-        var note = "\"note\":";
-        await Assert.That(record).Contains(note);
-        await (await Bare(record, "noted")).IsSuccess();
-        await Assert.That(await Read("noted!note")).IsEqualTo("xchacha20-poly1305");
+        var message = JsonNode.Parse(await Wire("order"))!;
+        message["value"]!["properties"] = new JsonObject { ["encryption"] = "xchacha20-poly1305" };
 
-        await (await Bare(record.Replace(note, "\"encryption\":"))).IsSuccess();
+        await Arrives(System.Text.Encoding.UTF8.GetBytes(message.ToJsonString()));
 
         await Holds("got");
+        await Assert.That((await Ctx.Variable.Get("got")).Properties.ContainsKey("encryption")).IsFalse();
         await Assert.That(await Read("got!encryption")).IsNull();
     }
 
@@ -348,17 +343,14 @@ public partial class EncryptionTests
     [Test]
     [Arguments("variable.set(Name=%holder%, Value={\"card\": %secret%})", "holder.card")]
     [Arguments("variable.set(Name=%holder%, Value=[%secret%])", "holder[0]")]
-    [Arguments("variable.set(Name=%holder%, Value=\"x\"); variable.set(Name=%holder!card%, Value=%secret%)", "holder!card")]
     public async Task OneInsideAnotherValue_IsSavedAndReadBackClosed(string holds, string at)
     {
         await Secret();
-        foreach (var step in holds.Split("; ")) await Done(step);
+        await Done(holds);
         await Save("holder", "holder.plang");
         await NextRun();
 
         await Load("holder.plang", "holder");
-        // opened first: a property of a file nobody has opened isn't found, encrypted or not
-        if (at == "holder!card") await Done("assert.compare(Left=%holder%, Operator=\"==\", Right=\"x\")");
 
         await Closed(at);
         await Into("back", $"crypto.decrypt(Value=%{at}%)");
@@ -396,16 +388,21 @@ public partial class EncryptionTests
 
     // ---- the signature inside (rules 21 and 28) ----
 
-    // the value was signed by an identity this app no longer holds, so it holds, and is by somebody else
+    // the value was signed by an identity this app no longer holds, so it holds, and is by somebody else. Inside what
+    // the app's own key closed only the app's own may stand: trusting that key lets nothing through
     [Test]
-    public async Task AnInnerSignatureByAnother_IsDecryptFailed_UnlessItsKeyIsTrusted()
+    public async Task AnInnerSignatureByAnother_IsDecryptFailed_TrustedOrNot()
     {
         await Done("key.create(Name=\"home\")");
         var gone = ((Identity)(await (await Done("identity.create(Name=\"gone\", Default=true)")).Value())!).PublicKey;
         await Done(Order);
-        await Encrypt("order", options: ", Key=\"home\"");
+        await Encrypt("order", options: "key: \"home\"");
         await Save("secret", "order.plang");
         var layer = Layer("order.plang");
+        // it opens while that identity is the app's, so nothing else is wrong with it
+        await (await Bare(layer.ToJsonString())).IsSuccess();
+        await Decrypt("got");
+        await Holds("back");
         var system = _app.actor.list.System.Context;
         var identities = await system.Setting.Get<global::app.module.identity.setting.@this>();
         identities.Identity = new global::app.type.item.list.@this<Identity>(
@@ -415,10 +412,8 @@ public partial class EncryptionTests
 
         await Fails("crypto.decrypt(Value=%got%)");
 
-        // the same layer opens once that key is let through, so nothing else was wrong with it
         await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{gone}\"])");
-        await Decrypt("got");
-        await Holds("back");
+        await Fails("crypto.decrypt(Value=%got%)");
     }
 
     [Test]

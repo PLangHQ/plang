@@ -80,7 +80,12 @@ public sealed class Writer : IWriter
 
     // As deep as plang's readers read (System.Text.Json's reader default): a reader recurses per level, so a value
     // deeper than that is refused here, where it is written, never sent for a reader to fail on.
-    private const int Depth = 64;
+    // Signatures over each other go a level down each, and a reader recurses into none: whoever writes them gives the json
+    // writer that many levels more than it goes by itself, and the value's own are counted without them.
+    private int Depth => 64 + System.Math.Max(0, _writer.Options.MaxDepth - Deepest);
+
+    /// <summary>How deep .NET's json writer goes when it is told nothing.</summary>
+    internal const int Deepest = 1000;
 
     // So many levels further in (one, for an object or array begun here), or why not.
     private void Deeper(int levels = 1)

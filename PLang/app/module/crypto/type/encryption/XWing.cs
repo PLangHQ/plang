@@ -79,12 +79,20 @@ public sealed class XWing : @this
         writer.Name("check"); writer.String(Check);
     }
 
-    /// <summary>Only what is sent, by the one who wrote it, and never by the app itself: a value somebody caught and sent in
-    /// again, or one taken out of the app's own files, stays closed.</summary>
-    internal override async System.Threading.Tasks.Task<bool> Opens(global::app.type.item.signature.@this signature, bool sent,
-        actor.context.@this context)
-        => sent && Identity.Equals(signature.Identity)
-           && !await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsOwn(signature, context);
+    /// <summary>Only what is sent, whoever sends it. Neither the one who sent it nor the one who wrote it is the app itself,
+    /// by an identity in use or archived: one taken out of the app's own files and sent in stays closed.</summary>
+    internal override async System.Threading.Tasks.Task<bool> Opens(Binding data, bool sent)
+    {
+        if (!sent || data.Sender is not { } sender) return false;
+        var context = data.Context;
+        var (identities, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+        if (identities == null) throw new global::app.error.AppException(missing!);
+        var listed = await identities.List(context);
+        if (await listed.Value() is not { } list) throw new global::app.error.AppException(listed.Error!);
+        foreach (var identity in new[] { sender.Identity, Identity })
+            if ((await list.Contains(identity, context)).Value || (await list.Archived.Contains(identity, context)).Value) return false;
+        return true;
+    }
 
     /// <summary>The key's by its pair. What is inside is from outside, so it is read as what crosses is, and never as the
     /// app's own. It must be signed by the one the layer names, for this very key.</summary>
@@ -92,8 +100,8 @@ public sealed class XWing : @this
     {
         if (await key.Decrypt(this, context) is not { } bytes) return null;
         var read = new global::app.data.Wire(global::app.View.Out, context).ReadBuffered(bytes);
-        if (read is not { Success: true, Signature: { } signature } || await signature.Check(context) != null
-            ||!Identity.Equals(signature.Identity)) return null;
-        return signature.ContractStrings().SequenceEqual([key.Contract]) ? read : null;
+        if (read is not { Success: true, Signature.Top: { } signature } || await signature.Holds(read, context) != null
+            || !Identity.Equals(signature.Identity)) return null;
+        return key.IsFor(signature) ? read : null;
     }
 }
