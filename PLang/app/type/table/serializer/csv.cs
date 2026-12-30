@@ -20,29 +20,24 @@ public static class csv
         if (raw is not (string or byte[])) return raw;
         string text = new global::app.type.item.text.@this(raw, context.App.type.list[typeof(global::app.type.item.text.@this)]).ToString();
 
-        var column = new global::app.type.property.list.@this();
-        var rows = ImmutableList.CreateBuilder<object?>();
-        List<string> headers = [];
-        row.@this? row = null;
         var record = new record(text);
+        List<string> headers = [];
+        if (record.Next())
+            while (record.Field() is { } header) headers.Add(header);
+        // a csv says nothing of what is in a column, so every one is text
+        var column = new column.list.@this(headers.Select(header
+            => new global::app.type.property.@this { Name = header, Type = context.App.type.list["text"] }), context.App.type.list["row"]);
+        // two headers of one name are one column, which has the last one's field
+        int[] place = [.. headers.Select(header => column.At(header)!.Value)];
+
+        var rows = ImmutableList.CreateBuilder<object?>();
         while (record.Next())
         {
-            for (int c = 0; record.Field() is { } cell; c++)
-            {
-                if (row == null) headers.Add(cell);
-                // a cell past the last header is nowhere to be read by
-                else if (c < headers.Count) row[c] = cell;
-            }
-            if (row != null)
-            {
-                rows.Add(row.Make());
-                row.Clear();
-                continue;
-            }
-            // a csv says nothing of what is in a column, so every one is text
-            foreach (var header in headers)
-                column.Add(new global::app.type.property.@this { Name = header, Type = context.App.type.list["text"] });
-            row = new row.@this(headers, context.App.type.list["dict"]);
+            var row = new object?[column.Count];
+            // a field past the last header is nowhere to be read by
+            for (int c = 0; record.Field() is { } field; c++)
+                if (c < place.Length) row[place[c]] = field;
+            rows.Add(row);
         }
         // csv is how the characters were read; what they are is a table
         return new global::app.type.table.@this(column, rows.ToImmutable(), context.App.type.list["table"]);

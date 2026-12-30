@@ -76,7 +76,7 @@ internal sealed class @this
     }
 
     /// <summary>The row it stands on.</summary>
-    internal dict Row() => Column.Row(Handle);
+    internal object?[] Row() => Column.Row(Handle);
 
     /// <summary>Its run is done: it is as it was before, no value held and no row stood on; closed when it isn't kept.</summary>
     internal void Give()

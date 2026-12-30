@@ -1255,6 +1255,199 @@
         "health": "good",
         "notes": "no findings; next is the architect"
       }
+    },
+    {
+      "id": "f1ddfc2c-81c6-4c6e-9af9-6583e133bdbd",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T01:55:11Z",
+      "timestamp_end": "2026-12-30T02:28:19Z",
+      "intent": "Run 3: row, a plang type of its own, made when it's asked for; a table keeps its rows as arrays of values",
+      "before": {
+        "assumptions": "item's Fields and Rows are enough for a table to lay out what is put in it; dict loses only the word sealed",
+        "risk": "an array that gets out of a table; a sort or a where that is slower for laying its rows out again"
+      },
+      "plan": ".bot/db-stage1/coder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/table/row/this.cs",
+            "PLang/app/type/table/row/serializer/Reader.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "row inherits dict, which lost only the word sealed (decisions 104, 110)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/table/column/list/this.cs",
+            "PLang/app/type/table/serializer/Plang.cs",
+            "PLang/app/type/table/serializer/csv.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a table keeps a row as an array of its values; a new name set in it or added to it is a column more (106 to 108)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/list/this.Held.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "private seams so a kind of list keeps its rows in its own form; sort orders its keys directly"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement",
+            "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "rows are arrays; the queue is made only when needed; a plain text is one call"
+        },
+        {
+          "paths": [
+            "PLang.Tests",
+            "test/plan/db"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "RowTests and the edges; eight goals for the builder; the surface re-pinned with decision 104"
+        },
+        {
+          "paths": [
+            "Tools/Bench"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "a walk over the rows and a sort in part db; the row for run 3"
+        }
+      ],
+      "after": {
+        "status": "done, handed to the builder",
+        "health": "two decider pins red until the builder re-pins; eight goals stale until built",
+        "notes": "the storage stays: 20.6 MB against 48.1; a foreach is about 13 ms slower over 100,000 rows"
+      }
+    },
+    {
+      "id": "ec6393d1-e32b-4e64-aeb3-bfeb185fa882",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T02:29:11.554944Z",
+      "intent": "db-stage1 run 3: build the row goals and see to the decider's moved pins",
+      "before": {
+        "assumptions": "coder's 465d0efcf is complete; eight goals are stale until built",
+        "risk": "the new type word moves decider fixtures"
+      },
+      "plan": ".bot/db-stage1/builder/v3/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/db/app/type/table/row/.build"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "eight row tests built uncached, each step read against its .pr"
+        },
+        {
+          "paths": [
+            "test/plan/db/app/type/table/row"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "three tests asserted !count on a plain list; now .count, rebuilt"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "re-pinned: only the new type word row in the type choices"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "8/8 row tests and ACsvToo pass; five decider fixtures green",
+        "notes": "full sweep not rerun; see builder/summary.md"
+      },
+      "timestamp_end": "2026-12-30T02:32:46.431040Z"
+    },
+    {
+      "id": "3b7c2f4e-9a1d-4c58-8e0b-6d2a5f91c7a4",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T02:30:00Z",
+      "timestamp_end": "2026-12-30T02:44:00Z",
+      "intent": "Review run 3 of db stage 1: the row type and the table's array storage (coder and builder)",
+      "before": {
+        "assumptions": "coder and builder done at ebf9e5497",
+        "risk": "an array leaving the table; a row behaving unlike a dict where a dict is taken"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v9/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/table", "PLang/app/type/item/list/this.cs", "PLang/app/type/item/dict/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read, probed with a throwaway test (deleted), one reverted mutation of table.Again"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bench rows for db, birth, request at ebf9e5497"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v9/report.md", ".bot/db-stage1/codeanalyzer/v9/verdict.json"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS; four points for the architect"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "clean",
+        "notes": "next: tester"
+      }
+    },
+    {
+      "id": "3f1c9a52-7d4e-4b8a-9c61-2e5a8d0b6f17",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T01:55:00Z",
+      "timestamp_end": "2026-12-30T02:56:00Z",
+      "intent": "Judge run 3's tests by breaking each point of row and the table's arrays.",
+      "before": { "assumptions": "the coder's gate and the codeanalyzer's pass hold", "risk": "row guarded only by tests written after the code" },
+      "plan": ".bot/db-stage1/tester/v9/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/type/table"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "temporary mutations, all reverted"
+        },
+        {
+          "paths": [".bot/db-stage1/tester/v9/result.md", ".bot/db-stage1/tester/v9/verdict.json", ".bot/db-stage1/test-report.json", ".bot/db-stage1/tester/summary.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "pass, two minor gaps"
+        }
+      ],
+      "after": { "status": "pass", "health": "good", "notes": "next: architect" }
     }
   ]
 }

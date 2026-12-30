@@ -33,6 +33,22 @@ Start
 - call /plan/db/app/type/table/ListStepsTakeIt
 / a csv file is the same table
 - call /plan/db/app/type/table/ACsvToo
+/ a dot on a row is a column, also one called count
+- call /plan/db/app/type/table/row/ACountIsAColumn
+/ count on a row with no such column is an error
+- call /plan/db/app/type/table/row/NoCountIsAnError
+/ a new column set in a row is in that row alone
+- call /plan/db/app/type/table/row/SetInARow
+/ a new column set in a table's row is the table's, empty in the others
+- call /plan/db/app/type/table/row/SetInATablesRow
+/ a dict with new names added to a table brings its columns
+- call /plan/db/app/type/table/row/AddWithNewColumns
+/ reading a column that isn't there is an error
+- call /plan/db/app/type/table/row/AMissingColumnIsAnError
+/ a row is a row, not a dict
+- call /plan/db/app/type/table/row/ItIsNoDict
+/ a column can't be set on the table itself
+- call /plan/db/app/type/table/row/SetOnATableIsRefused
 / a data source per user: each reads its own
 - call /plan/db/module/db/source/EachUserReadsItsOwn
 / set data source holds for every goal called after it

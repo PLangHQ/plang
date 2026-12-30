@@ -30,7 +30,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [
         "null", "text", "tag", "app.type.item.prose", "sensitive", "list", "dict", "binary", "base64", "directory",
         "file", "url", "number", "bool", "date", "datetime", "time", "duration", "guid", "choice", "path",
-        "size", "culture", "status", "image", "table", "code", "archive", "snapshot", "app.parent",
+        "size", "culture", "status", "image", "table", "row", "code", "archive", "snapshot", "app.parent",
         "app.type.item.property.list",
     ];
 
@@ -106,16 +106,9 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     private Data Image(byte[] bytes) => Held(new item.image.@this(bytes, App.type.list["image"]));
 
-    // a csv's table: its header line, and a row when it has one
-    private Data Table(string[] headers, params System.Collections.Generic.Dictionary<string, object?>[] rows) => Held(
-        new global::app.type.table.@this(Column(headers), [.. rows], App.type.list[new global::app.type.@this("table", "csv"), Ctx]));
-
-    private global::app.type.property.list.@this Column(string[] headers)
-    {
-        var column = new global::app.type.property.list.@this();
-        foreach (var header in headers) column.Add(new global::app.type.property.@this { Name = header, Type = App.type.list["text"] });
-        return column;
-    }
+    // a table with a column "name" and a row, or with neither
+    private global::app.type.table.@this Table(bool filled)
+        => filled ? global::PLang.Tests.Shared.Make.Table(Ctx, ["name"], ["Ada"]) : global::PLang.Tests.Shared.Make.Table(Ctx, []);
 
     private Data Code(string source) => Held(new global::app.type.code.@this(source, "py", App.type.list["code"]));
 
@@ -166,9 +159,8 @@ public class EveryTypeTests : System.IAsyncDisposable
         "choice" => Choice(filled ? "==" : "!="),
         "path" => Held(global::app.type.item.path.@this.Resolve(filled ? "a.txt" : "b.txt", Ctx)),
         "image" => Image(filled ? [137, 80, 78, 71, 13, 10, 26, 10] : []),
-        "table" => filled
-            ? Table(["name"], new System.Collections.Generic.Dictionary<string, object?> { ["name"] = "Ada" })
-            : Table(["name"]),
+        "table" => Held(filled ? Table(true) : global::PLang.Tests.Shared.Make.Table(Ctx, ["name"])),
+        "row" => Held(Table(filled).Column.Row(filled ? ["Ada"] : [])),
         "code" => Code(filled ? "print(1)" : ""),
         "archive" => Archive(filled ? [1] : []),
         "snapshot" => Held(new global::app.snapshot.@this(filled ? (await Value("dict", filled: true)).Peek() : null, Ctx)),
@@ -203,6 +195,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("url")]
     [Arguments("image")]
     [Arguments("table")]
+    [Arguments("row")]
     [Arguments("code")]
     [Arguments("archive")]
     [Arguments("snapshot")]
@@ -224,6 +217,7 @@ public class EveryTypeTests : System.IAsyncDisposable
     [Arguments("url")]
     [Arguments("image")]
     [Arguments("table")]
+    [Arguments("row")]
     [Arguments("code")]
     [Arguments("archive")]
     [Arguments("snapshot")]
@@ -253,7 +247,7 @@ public class EveryTypeTests : System.IAsyncDisposable
 
     // With headers or without, a table is empty when it has no rows.
     [Test]
-    public async Task ATableWithNoHeadersAndNoRows_IsEmpty() => await IsEmpty(Table([]), true);
+    public async Task ATableWithNoHeadersAndNoRows_IsEmpty() => await IsEmpty(Held(Table(false)), true);
 
     // What is only known once opened.
     [Test]

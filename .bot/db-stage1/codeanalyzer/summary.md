@@ -1,25 +1,25 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v8 (run 2). **Verdict: PASS.** Judged `55f75d782`. Next: tester. Full findings: `v8/report.md`.
+**Version:** v9 (run 3). **Verdict: PASS.** Judged `ebf9e5497`. Next: tester. Full findings: `v9/report.md`.
 
 ## What this is
 
-Run 2 of stage 1: C# hands SQLite a statement, its values and its list, and gets a `table` whose rows are read when asked
-for (`PLang/app/module/db/code/sqlite/`, `PLang/app/type/item/list/this.Open.cs`). No action yet.
+Run 3 of stage 1: a table's row is its own plang type, `row`, built on `dict`; a table keeps each row as an array of its
+values and makes the `row` when asked.
 
 ## What was done
 
-v7 passed the production code. The tester then failed the tests (two that couldn't fail, four behaviours with none) and
-the coder fixed only tests. v8 broke the code under each new test and saw it go red. Production is unchanged, so the
-bench wasn't run again.
+Read the diff, `table/`, `row/`, `column.list` and `list/this.cs`; probed edge cases; one mutation (red, reverted); ran
+the bench's `db birth request` and added the rows to `Tools/Bench/record.md`. No source changed.
 
 ```csharp
-// what a row weighs, by what the asking thread makes: 540 B shared, 1,500 B with positions of its own
-await Assert.That(row).IsBetween(200, 820);
+// a table keeps [ "Lamp", 20 ]; the row is made at each ask
+private protected override object? Read(object? slot) => Column.Row((object?[])slot!);
 ```
 
 ## Left
 
-- Nit: `SqlConnectionTests.cs:177` `Seconds` is a count of numbers.
-- One unmeasured speed idea: a plain text read with one SQLite call (`v7/report.md`).
-- Run 3 has the actions, and `--debug` reading a whole table.
+- For the architect: `where`/`foreach` slower and storage kept; a row's own properties dropped when put in a table;
+  `%row% as dict` refused; the type listing says `row` has `.count : number`.
+- Nits for the coder: add-column-if-absent written three times; two `Of` in `table`; `(19f)` in `SqlRowsTests`.
+- Sub app birth 39 → 41 KB, parts not measured.

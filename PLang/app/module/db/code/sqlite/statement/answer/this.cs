@@ -12,12 +12,14 @@ internal sealed class @this : IEnumerator<object?>
     private readonly connection.handle.@this _handle;
     private readonly statement.@this _statement;
     private readonly actor.context.@this _context;
-    // the rows read ahead, first to last; the connection's to touch while the answer is open, its asker's after
-    private readonly Queue<dict> _ahead = new();
+    // the rows read ahead: the first, read as the statement starts, and those after it; the connection's to touch while the
+    // answer is open, its asker's after
+    private object?[]? _first;
+    private Queue<object?[]>? _ahead;
     private Error? _error;
     // whether SQLite has no more to give: every row is read, or an error ended it
     private volatile bool _isDone;
-    private dict? _current;
+    private object?[]? _current;
 
     /// <summary>The answer of <paramref name="statement"/>, which <paramref name="handle"/> runs for
     /// <paramref name="context"/>.</summary>
@@ -30,7 +32,7 @@ internal sealed class @this : IEnumerator<object?>
     }
 
     /// <summary>The columns every row has.</summary>
-    internal global::app.type.property.list.@this Column { get; private set; }
+    internal global::app.type.table.column.list.@this Column { get; private set; }
 
     /// <summary>What stops it while it is read: the run that asked for it.</summary>
     internal CancellationToken Stop => _context.CancellationToken;
@@ -40,24 +42,29 @@ internal sealed class @this : IEnumerator<object?>
     public bool MoveNext()
     {
         // done, no connection is asked: another may be using it
-        _current = _isDone ? Ahead : _handle.Next(this);
+        _current = _isDone ? Ahead() : _handle.Next(this);
         if (_current == null && _error != null) throw new global::app.error.AppException(_error);
         return _current != null;
     }
 
-    // the first of the rows read ahead; null when there are none
-    private dict? Ahead => _ahead.TryDequeue(out var row) ? row : null;
+    // the first of the rows read ahead, taken; null when there are none
+    private object?[]? Ahead()
+    {
+        if (_first is not { } first) return _ahead?.TryDequeue(out var row) == true ? row : null;
+        _first = null;
+        return first;
+    }
 
     // ---- its connection's, under the connection's lock
 
     /// <summary>The next row: one read ahead, else read now; null when there are no more.</summary>
-    internal dict? Next() => Ahead ?? Read();
+    internal object?[]? Next() => Ahead() ?? Read();
 
     /// <summary>One more row read ahead; false when there are no more.</summary>
     internal bool Fill()
     {
         if (Read() is not { } row) return false;
-        _ahead.Enqueue(row);
+        (_ahead ??= new()).Enqueue(row);
         return true;
     }
 
@@ -72,7 +79,7 @@ internal sealed class @this : IEnumerator<object?>
             Column = _statement.Column.Property;
             if (isRow)
             {
-                _ahead.Enqueue(_statement.Row());
+                _first = _statement.Row();
                 _handle.Begin(_statement, this);
             }
             else End(null);
@@ -81,7 +88,7 @@ internal sealed class @this : IEnumerator<object?>
         catch (Exception unread) { return new(Error.FromException(unread)); }
     }
 
-    private dict? Read()
+    private object?[]? Read()
     {
         if (_isDone) return null;
         try

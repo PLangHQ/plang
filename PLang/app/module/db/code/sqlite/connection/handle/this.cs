@@ -256,7 +256,7 @@ internal sealed class @this
     // ---- its open answers
 
     /// <summary>The next row of <paramref name="answer"/>; null when there are no more.</summary>
-    internal dict? Next(statement.answer.@this answer)
+    internal object?[]? Next(statement.answer.@this answer)
     {
         lock (_gate) return answer.Next();
     }

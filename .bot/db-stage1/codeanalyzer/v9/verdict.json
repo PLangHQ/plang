@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "ebf9e5497c54b3e6235f47c778f22b0df7344fac",
+  "summary": "Run 3 (row, a table of arrays) is sound: dict lost only 'sealed', no array leaves the table, table 48.1 -> 20.6 MB. For the architect: where/foreach are slower and the storage was kept; a row's own properties are dropped when put in a table; 'as dict' refuses a row; the type listing says row has .count. Next: tester."
+}

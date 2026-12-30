@@ -127,8 +127,9 @@ public partial class @this
         /// clones): every chunk in its place. O(1).</summary>
         public Held(ImmutableList<object?> items, Held like) : this(items, like._live) { }
 
-        /// <summary>How many rows are chunks. O(1).</summary>
-        public int Chunks => _live.Count;
+        /// <summary>The rows with each chunk's elements laid out in its place, one row each. O(1) with no chunk.</summary>
+        public ImmutableList<object?> Flat => _live.IsEmpty ? Items
+            : ImmutableList.CreateRange(Items.SelectMany(row => row is Chunk chunk ? chunk.List.Slots() : [row]));
 
         /// <summary>The lists the chunk rows are over, in row order. O(live chunks).</summary>
         public IEnumerable<@this> Lists => _live.Select(chunk => chunk.List);

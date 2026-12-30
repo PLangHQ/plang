@@ -21,7 +21,7 @@ namespace app.type.item.dict;
 /// dict is the reader's / <c>kind[json].Parse</c>'s job, never STJ reconstruction.</para>
 /// </summary>
 [global::app.Attributes.PlangType("dict")]
-public sealed partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
+public partial class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>
 {
     /// <summary>Catalog example — read via reflection by the schema builder.</summary>
     public static IReadOnlyList<string> Alias { get; } = ["dictionary", "map"];
