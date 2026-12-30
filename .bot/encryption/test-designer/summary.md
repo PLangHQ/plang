@@ -80,5 +80,28 @@ two classes, all green (cd80f87cf). `kept/password.plang` was recorded with the 
   runtime: nothing else can open one by itself.
 - With no ICU the coder ran the vectors; no case here runs that way (the mode is per process).
 
+## Stage 2b, save encrypts (red, on `encryption-shape`)
+`EncryptionTests.Save.cs` (48 cases), `option/SettingNameTests.cs` (the catalog rule of decision 44), six goals in
+`test/plan/encryption/module/file/save/` under `Stage2b` (not built), and `argon2id` in the three password goals (their
+`.pr` is stale until rebuilt). `Setting.cs` lost the case for the stub's `SaveEncryption`.
+
+At 5fcf9f9f8, over `EncryptionTests`, vectors, `PasswordParallelTests`, `SettingNameTests`, `AllowListTests`: 297 green,
+41 red, every red in `Save.cs`. Green there before the change, so guards: decrypted is saved open, `.json` and url open,
+a closed value saved as it stands, `%nothing%`, decrypt after `setting.save`.
+
+```csharp
+await CameEncrypted();                                     // saved by the app, read in a later run, untouched
+await Done("variable.set(Name=%got.total%, Value=9)");
+await SavesEncrypted("got", total: 9);                     // part "secret", and reads back in a later run
+```
+
+Found while probing: a run saved and resumed drops `!encryption` from a value already opened
+(`InARunSavedAndGoneOnWith(True)`). `save` can't mend that; the snapshot has to carry the mark. Every other path in the
+file keeps it.
+
+Not pinned: the error key for a file that isn't `.plang` (only that it isn't `SaveEncryption`), for a locked or missing
+key (only failed, no file); a closed value saved with the step's `Encryption`; `file.append`. Bare `use encryption` is
+taken to be `Encryption={}`.
+
 ## Next
-Nothing open for stage 4.
+Build 2b, then the goals by plang-builder; see every case that is red only for the stub go red against a broken build.
