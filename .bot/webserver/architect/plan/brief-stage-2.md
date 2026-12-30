@@ -2,7 +2,7 @@
 
 For everyone in the chain: coder, builder, codeanalyzer and security. Nothing is merged after it, and docs isn't in it.
 
-**Read first:** `test/plan/webserver/start.md`, whole. The decisions are in `../summary.md`, with Ingi's words; its table "Replaced decisions" says what no longer holds. What tests what: `brief-tests-2.md` beside this file (its table's numbers are the rows below) and `.bot/webserver/test-designer/test-plan.md`. The rules are `CLAUDE.md` and `Documentation/v0.2/obp-patterns.md`.
+**Read first:** `start.md` beside this file, whole. The coder's first step is to copy it over `test/plan/webserver/start.md`, which is older. The decisions are in `../summary.md`, with Ingi's words; its table "Replaced decisions" says what no longer holds. What tests what: `brief-tests-2.md` beside this file (its table's numbers are the rows below) and `.bot/webserver/test-designer/test-plan.md`. The rules are `CLAUDE.md` and `Documentation/v0.2/obp-patterns.md`.
 
 It is built in two runs, each reviewed before the next. **This is run 1.** Run 2 has its heading at the end, so it's known what stands on this. Build only run 1.
 
