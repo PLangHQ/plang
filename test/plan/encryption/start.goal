@@ -2,6 +2,7 @@
 / behaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.
 Start
 - call Stage1
+- call Stage2a
 
 Stage1
 / a created key is listed under its name
@@ -18,3 +19,21 @@ Stage1
 - call /plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain
 / my key saved for a friend is its public half alone
 - call /plan/encryption/module/key/get/MyKeySavedForAFriend
+
+Stage2a
+/ an order is encrypted and decrypted to the same order
+- call /plan/encryption/module/crypto/encrypt/AnOrderComesBack
+/ a decimal comes back a decimal
+- call /plan/encryption/module/crypto/encrypt/ADecimalComesBack
+/ with one of the app's keys named
+- call /plan/encryption/module/crypto/encrypt/WithAKeyNamed
+/ another algorithm for one step
+- call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep
+/ another algorithm for the run
+- call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting
+/ saved encrypted and read back open
+- call /plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen
+/ a read value says it came encrypted
+- call /plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted
+/ saved to json it is plain
+- call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain

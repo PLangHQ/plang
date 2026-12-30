@@ -1,0 +1,12 @@
+/ only plang's own format holds encryption: saved to a .json file it is plain json
+SavedToJsonItIsPlain
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'json.plang'
+- read 'json.plang', write to %back%
+- save %back% to 'plain.json'
+- read 'plain.json', write to %plain%
+- assert %plain.total% is 42
+- assert %plain!encryption% is empty
+- delete file 'json.plang'
+- delete file 'plain.json'

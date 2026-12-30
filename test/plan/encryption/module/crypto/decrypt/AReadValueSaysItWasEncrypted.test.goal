@@ -1,0 +1,9 @@
+/ a value read from an encrypted file says that it came encrypted, and how
+AReadValueSaysItWasEncrypted
+- set %order% = {"total": 42}
+- encrypt %order%, write to %secret%
+- save %secret% to 'said.plang'
+- read 'said.plang', write to %back%
+- assert %back!encryption% is not empty
+- assert %order!encryption% is empty
+- delete file 'said.plang'
