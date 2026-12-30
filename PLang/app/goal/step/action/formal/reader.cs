@@ -397,11 +397,10 @@ public sealed class Reader
             // a slot whose elements are records ([Records]: goal.call's Parameter) reads each a record, its name, its type
             // and its value (a %x% value born a template on its own): never rendered as one list, which would drop
             // their names. Any other slot is what the step wrote: a list of objects stays a list of objects
-            var holdsRecords = property.Member?.IsDefined(typeof(global::app.Attributes.RecordsAttribute), inherit: false) == true;
             if (value.Action != null) born = value.Action;
-            else if (holdsRecords && value.Items is { } records && records.All(r => r.Dict is [_]))
+            else if (property.Records && value.Items is { } records && records.All(r => r.Dict is [_]))
                 born = Born(type, await Arguments(records), []);
-            else if (holdsRecords && !value.IsVariable)
+            else if (property.Records && !value.IsVariable)
             { Fail($"`{prop}` takes a list of arguments, each a record: {prop}=[{{name: type = value}}, {{other: type = %x%}}]", at); return default; }
             else
             {

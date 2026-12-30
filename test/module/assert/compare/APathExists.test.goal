@@ -1,0 +1,12 @@
+/ "assert %path% exists" says what the if says: it holds when the file is there and stops when it is gone
+APathExists
+- save 'asserted.txt' with content 'x'
+- set %path% = "asserted.txt" as path
+- assert %path% exists
+- delete file 'asserted.txt'
+- set %key% = "no error"
+- call AssertIt, on error set %key% = %!error.Key%
+- assert %key% equals "AssertionFailed"
+
+AssertIt
+- assert %path% exists

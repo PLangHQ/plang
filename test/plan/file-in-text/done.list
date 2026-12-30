@@ -1,0 +1,5 @@
+file-in-text: what is done (parts 1, 2 and 3). The tests live in the concept tree; start.goal names each.
+
+1  a file put into a text is its content, as write out shows it; %content!path% and %photo!path% are the path
+2  a folder is its path, in a text, written out and saved; a folder is taken where a path is
+3  "exists" asks the thing (variable.exists), "is set" asks about the variable (variable.defined)

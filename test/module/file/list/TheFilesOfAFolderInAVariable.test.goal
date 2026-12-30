@@ -1,0 +1,12 @@
+/ list files in %dir% gives the folder's files, also after a step has looked inside it
+TheFilesOfAFolderInAVariable
+- save 'listed-folder/a.txt' with content 'x'
+- save 'listed-folder/b.txt' with content 'y'
+- read folder 'listed-folder', write to %dir%
+- assert %dir% contains "a.txt"
+- list files in %dir%, write to %files%
+- assert %files.count% equals 2
+- assert %files% contains "listed-folder/a.txt"
+- assert %files% contains "listed-folder/b.txt"
+- delete file 'listed-folder/a.txt'
+- delete file 'listed-folder/b.txt'

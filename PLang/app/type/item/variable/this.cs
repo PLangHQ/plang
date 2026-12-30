@@ -357,19 +357,6 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The name at a string-expecting boundary (<c>Variables.Get(name.Value)</c>).</summary>
     public static implicit operator string(@this v) => v.Name;
 
-    /// <summary>
-    /// variable's family <c>Convert</c> hook: the text a value holds, read as a variable
-    /// (<see cref="parser.@this.Whole"/>); text that isn't one is a decline with the parser's reason.
-    /// </summary>
-    public static global::app.data.@this Convert(object? value, string? kind, actor.context.@this context)
-    {
-        var raw = value as string
-            ?? (value as global::app.type.item.@this)?.Clr<string>()
-            ?? value?.ToString() ?? "";
-        var parser = new parser.@this(raw, context.App.type.list);
-        return parser.Whole is { } born ? context.Ok(born) : context.Error(parser.Error[0]);
-    }
-
     /// <summary>The raw-name callsites (<c>Data.As&lt;T&gt;</c>, the type's <c>Create</c> and
     /// <c>Read</c>, the variable reader) — throw boundaries: the variable <paramref name="raw"/> writes,
     /// or the parser's reason thrown. A <c>.pr</c> row's list (<paramref name="given"/>) already holds
@@ -439,7 +426,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         return data.IsInitialized ? new global::app.data.@this(key, data.Type, parent: parent) : data;
     }
 
-    /// <summary>A reference renders itself FRESH every read — like a computed, never memoized onto
+    /// <summary>A reference renders itself FRESH every read — never memoized onto
     /// the holding Data. The same authored reference (a goal-call param <c>planStep=%item%</c>) is
     /// reused across calls; caching one call's resolved value onto it would freeze every later call
     /// on the first binding.</summary>

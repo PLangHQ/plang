@@ -1,0 +1,102 @@
+{
+  "reviewer": "docs",
+  "branch": "cleanup",
+  "timestamp": "2026-12-30T01:21:54Z",
+  "reviewed_version": "v1",
+  "summary": "Docs say that a cache and a timeout belong to one attempt, how on.event holds them, which modules the decider's second stage asks, and no longer name the members the branch removes. One user-doc section: a cache bound on every run of an action.",
+  "stats": {
+    "gaps_found": 12,
+    "gaps_filled": 12,
+    "docs_updated": 12,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/Runtime2/data-spec.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/architecture.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 3,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/bans.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 4,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/build-checks.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 5,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/data-generic-design.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 6,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/data-internals.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 7,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/events.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 8,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/io-channels.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 9,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/test-architecture.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 10,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/trace.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 11,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/variables.md",
+      "description": "Matches the branch's code"
+    },
+    {
+      "id": 12,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "doc/caching.md",
+      "description": "Matches the branch's code"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

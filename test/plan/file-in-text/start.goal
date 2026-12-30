@@ -1,0 +1,53 @@
+/ file-in-text: what a file and a folder show inside a text, and what "exists" asks. This goal is the plan's index and
+/ its proof: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/file-in-text/architect/plan/start.md. The plan is done, so its tests live in the concept tree.
+Start
+- call Part1
+- call Part2
+- call Part3
+
+Part1
+/ a file just read, put into a text, is its content
+- call /module/variable/set/AFileInATextIsItsContent
+/ the same line gives the same answer before and after a step has used the file
+- call /module/variable/set/TheSameLineTwice
+/ write out "got: %content%" prints the content
+- call /module/output/write/AFileInATextWrittenOut
+/ a file that is gone stops the step with its own error
+- call /module/variable/set/AMissingFileInAText
+/ %content!path% in a text is the file's path
+- call /module/variable/set/TheFilesPathInAText
+/ %photo!path% is an image's path, before and after it is used
+- call /module/variable/set/TheImagesPathInAText
+
+Part2
+/ a folder in a text is its path, also after a step has looked inside it
+- call /module/variable/set/AFolderInATextIsItsPath
+/ a folder saved to a file is its path, never its files' names or their contents
+- call /module/file/save/AFolderIsItsPath
+/ save 'hi' to "%dir%/b.txt" lands in the folder
+- call /module/file/save/IntoAFolderInAVariable
+/ list files in %dir% gives the files
+- call /module/file/list/TheFilesOfAFolderInAVariable
+/ write out %dir% shows the folder's path, also after a step has looked inside it
+- call /module/output/write/AFolderWrittenOut
+/ "if %dir%" is a no when the folder is gone, with no error
+- call /module/condition/if/AFolderThatIsGone
+/ a folder saved to a .plang file and read back is the folder
+- call /module/file/save/AFolderSavedToPlangIsTheFolder
+/ delete %dir% deletes the folder
+- call /module/file/delete/AFolderInAVariableIsDeleted
+/ copy %dir% copies the folder
+- call /module/file/copy/AFolderInAVariableIsCopied
+
+Part3
+/ if %path% exists asks the disk: yes when the file is there, no when it's gone
+- call /module/condition/if/APathExistsWhenItsFileDoes
+/ a value that is there exists, also 0, "" and an empty list
+- call /module/condition/if/AValueThatIsThereExists
+/ a variable that was never set doesn't exist, and that is no error
+- call /module/condition/if/NeverSetDoesntExist
+/ if %path% is set asks about the variable, whatever is on the disk
+- call /module/condition/if/IsSetAsksTheVariable
+/ assert %path% exists says the same as the if
+- call /module/assert/compare/APathExists

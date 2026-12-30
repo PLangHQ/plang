@@ -134,33 +134,6 @@ public sealed class Writer : global::app.type.format.IWriter
     public void Name(string name) => Structural().Name(name);
     public void EndObject() { Structural().EndObject(); Close(); }
 
-    // A top-level scalar rides bare (its own scalar method, depth 0); a top-level container is json.
-    public void Value(object? normalized)
-    {
-        if (_depth > 0) { Structural().Value(normalized); return; }
-        switch (normalized)
-        {
-            case null: Null(); return;
-            case bool b: Bool(b); return;
-            case int i: Int(i); return;
-            case long l: Long(l); return;
-            case float f: Float(f); return;
-            case double d: Double(d); return;
-            case decimal dec: Decimal(dec); return;
-            case string s: String(s); return;
-            case System.DateTime dt: DateTime(dt); return;
-            case System.DateTimeOffset dto: DateTimeOffset(dto); return;
-            case System.TimeSpan ts: TimeSpan(ts); return;
-            case System.Guid g: Guid(g); return;
-            case System.Enum e: Enum(e); return;
-            case byte[] bytes: Bytes(bytes, _types[typeof(global::app.type.item.binary.@this)].kind); return;
-            // a plang value is never handed here, nor a collection: each writes itself through its own Output
-            default:
-                Structural().Value(normalized);
-                return;
-        }
-    }
-
     private void Close()
     {
         if (--_depth > 0) return;

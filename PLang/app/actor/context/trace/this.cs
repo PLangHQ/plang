@@ -1,7 +1,7 @@
 namespace app.actor.context.trace;
 
 /// <summary>
-/// Per-context trace identity. Born with the Context, shared across every goal,
+/// Per-context trace identity. Made at its Context's first ask for it, shared across every goal,
 /// step, and LLM call that runs inside that Context. Used to correlate runtime
 /// activity with diagnostic output written under <c>.build/traces/{Id}/...</c>.
 ///
@@ -21,15 +21,15 @@ public sealed class @this : global::app.type.item.@this
     public global::app.type.item.text.@this Id { get; }
 
     /// <summary>
-    /// When this Trace was created (= when its Context was constructed).
+    /// When its Context was made, whenever the trace was first asked for.
     /// </summary>
     [global::app.Out, global::app.Debug]
     public global::app.type.item.datetime.@this Started { get; }
 
-    /// <summary>A trace starting now, of the app's <paramref name="types"/>: its own, and its time's datetime.</summary>
-    public @this(global::app.type.list.@this types) : base(types[typeof(@this)])
+    /// <summary>The trace of a context made at <paramref name="started"/> (UTC), of the app's <paramref name="types"/>: its
+    /// own, and its time's datetime.</summary>
+    public @this(DateTimeOffset started, global::app.type.list.@this types) : base(types[typeof(@this)])
     {
-        var started = DateTimeOffset.UtcNow;
         Started = new(started, types[typeof(global::app.type.item.datetime.@this)]);
         Id = $"{started.Ticks}_{Guid.NewGuid().ToString("N")[..8]}";
     }

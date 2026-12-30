@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 namespace app.goal.step.action;
 
 // The class-zoom face of the action host — the catalog view. A .pr action carries its steps;
-// the same host at class zoom answers its declared parameter slots (the reflection leaf) for
-// the builder catalog. Reflection happens ONCE here, cached on the element.
+// the same host at class zoom answers for the builder catalog what its class is: its options, which the
+// class says itself, and its marks and what it returns, read off the class.
 public partial class @this : global::app.type.item.note.IAbout
 {
     // The catalog faces reach App by NAVIGATION — this action → its module → the module collection
@@ -61,7 +61,7 @@ public partial class @this : global::app.type.item.note.IAbout
     /// <summary>The PLang type this action returns, read off <c>Start()</c>'s signature. Every Start
     /// returns a Data, so there is always a type: <c>Task&lt;Data&lt;T&gt;&gt;</c> names T, and an
     /// undefined T (bare <c>Task&lt;Data&gt;</c> or <c>Data&lt;object&gt;</c>) is <c>item</c> — the
-    /// unconstrained plang type, C#'s <c>object</c>. Null only when <c>Run</c> isn't Data-shaped
+    /// unconstrained plang type, C#'s <c>object</c>. Null only when <c>Start</c> isn't Data-shaped
     /// at all, which no real action is.</summary>
     [JsonIgnore, LlmBuilder]
     public global::app.type.@this? Return
@@ -108,10 +108,12 @@ public partial class @this : global::app.type.item.note.IAbout
     [JsonIgnore, LlmBuilder]
     public global::app.type.item.file.@this Description => _description ??= new(Module.Folder.Combine($"{Name}.description.md"), App!.actor.list.System.Context!);
 
-    /// <summary>The action's notes, read line by line — {Name}.notes.md; no lines when the action has none.</summary>
+    /// <summary>The action's notes, read line by line — {Name}.notes.md; no lines when the action has none. One, whoever
+    /// asks at once: whoever reads it reads it for all.</summary>
     [JsonIgnore, LlmBuilder]
-    public global::app.type.item.note.@this Note => _note ??= new(this, new(Module.Folder.Combine($"{Name}.notes.md"), App!.actor.list.System.Context!),
-        App!.type.list[typeof(global::app.type.item.note.@this)]);
+    public global::app.type.item.note.@this Note => _note ?? System.Threading.Interlocked.CompareExchange(ref _note,
+        new(this, new(Module.Folder.Combine($"{Name}.notes.md"), App!.actor.list.System.Context!),
+            App!.type.list[typeof(global::app.type.item.note.@this)]), null) ?? _note;
 
     // What its notes are about: the action, its properties the parts each line names
     string global::app.type.item.note.IAbout.Noted => $"{Module.Name}.{Name}";

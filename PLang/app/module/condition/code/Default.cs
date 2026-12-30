@@ -14,11 +14,24 @@ public sealed class Default : IEvaluator
     // A condition with no Operator is Left's own truth (Operator.Truth) — the value answers for itself (a
     // path: does it exist). A Left that failed, or whose variable names nothing, is its error.
 
-    public Task<data.@this<global::app.type.item.@bool.@this>> Evaluate(If action) =>
-        action.Operator is { IsInitialized: true } op ? EvaluateOperator(op, action.Left, action.Right) : Operator.Truth(action.Left, action.Context);
-
-    public Task<data.@this<global::app.type.item.@bool.@this>> Evaluate(Elseif action) =>
-        action.Operator is { IsInitialized: true } op ? EvaluateOperator(op, action.Left, action.Right) : Operator.Truth(action.Left, action.Context);
+    public async Task<data.@this<global::app.type.item.@bool.@this>> Evaluate(
+        data.@this<global::app.type.item.choice.@this<Operator>>? op, data.@this? left, data.@this? right,
+        global::app.actor.context.@this context)
+    {
+        if (op is not { IsInitialized: true }) return await Operator.Truth(left, context);
+        return data.@this<global::app.type.item.@bool.@this>.From(await op.Use(async choice =>
+        {
+            Operator @operator = choice!;
+            // The operator answers a plang bool — true, false, or the developer's error. An operand whose
+            // variable names nothing is that error (VariableNotFound), whichever operator asks. A field a
+            // schema has that wasn't sent is null.
+            try { return await @operator.Evaluate(left, right, context); }
+            catch (Exception ex) when (ex is ArgumentException or OverflowException or InvalidCastException)
+            {
+                return EvaluationError(context, left, @operator, right, ex);
+            }
+        }));
+    }
 
     public async Task<global::app.error.@this?> Operands(data.@this<global::app.type.item.choice.@this<Operator>>? op, data.@this? right)
     {
@@ -29,32 +42,6 @@ public sealed class Default : IEvaluator
         if (op.HasVariable) return null;   // an operator named by a variable is known at run
         Operator @operator = (await op.Value())!;
         return @operator.Operands(hasRight);
-    }
-
-    public Task<data.@this<global::app.type.item.@bool.@this>> Evaluate(Compare action) =>
-        EvaluateOperator(action.Operator, action.Left, action.Right);
-
-    /// <summary>
-    /// Shared evaluation core for If / Elseif / Compare. The three actions
-    /// only differ in their declaring type — Operator, Left, Right have
-    /// identical semantics, and the guard + try/catch is identical.
-    /// </summary>
-    private static async Task<data.@this<global::app.type.item.@bool.@this>> EvaluateOperator(
-        data.@this<global::app.type.item.choice.@this<Operator>> operatorData, data.@this? left, data.@this? right)
-    {
-        var evaluated = await operatorData.Use(async choice =>
-        {
-            Operator op = choice!;
-            // The operator answers a plang bool — true, false, or the developer's error. An operand whose
-            // variable names nothing is that error (VariableNotFound), whichever operator asks. A field a
-            // schema has that wasn't sent is null.
-            try { return await op.Evaluate(left, right, operatorData.Context); }
-            catch (Exception ex) when (ex is ArgumentException or OverflowException or InvalidCastException)
-            {
-                return EvaluationError(operatorData.Context, left, op, right, ex);
-            }
-        });
-        return global::app.data.@this<global::app.type.item.@bool.@this>.From(evaluated);
     }
 
     private static data.@this<global::app.type.item.@bool.@this> EvaluationError(global::app.actor.context.@this ctx, data.@this? left, Operator op, data.@this? right, Exception ex)

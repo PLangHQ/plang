@@ -39,7 +39,7 @@ public class @this : global::app.goal.step.action.@this
 
     /// <summary>A keep takes its place once the line knows whether a value is produced: after the producers,
     /// keeping their value, or where it stands.</summary>
-    internal override void Prefill(global::app.goal.step.pick.line.@this line, string call)
+    internal override void Prefill(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, string call)
         => line.Keep(call, KeptValue.Replace(call, "Value=" + Answer, 1));
 
     /// <summary>A keep is known by what the step's words set (<c>%x% = 5</c>); else by the variable the decider chose, or the

@@ -99,7 +99,7 @@ the problem is catalog discovery, not the model — common causes:
 
 - the teaching file's name doesn't match the action (`<action>.description.md`);
 - it's in the wrong folder (must be `os/system/modules/<module>/`);
-- the C# handler isn't registered (check it appears in `app.Module` / `Describe()`).
+- the C# handler isn't registered (check it appears in `app.module`).
 
 Catalog authoring: [`catalog.md`](../../os/system/modules/catalog.md).
 

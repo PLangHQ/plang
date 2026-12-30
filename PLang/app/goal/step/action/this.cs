@@ -35,24 +35,43 @@ public partial class @this
     /// wants the qualified form composes the two objects (<c>$"{a.Module}.{a.Name}"</c>).</summary>
     public override string ToString() => Name;
 
-    /// <summary>The action's properties. A program action's are what its step set (the .pr's
-    /// <c>"property"</c>); a catalog action's (<c>module[name]</c>) are its handler class's, reflected.
-    /// Which one is decided by the list's constructor — the catalog element is born with its own.</summary>
+    /// <summary>The action's options. The module's action (<c>module[name]</c>), which holds its <see cref="Class"/>, asks
+    /// it what they are, at the first need, and keeps one list, whoever asks at once; a step's action holds none, and
+    /// has what its step set (the .pr's <c>"property"</c>).</summary>
     [JsonIgnore, LlmBuilder]
-    public global::app.type.property.list.@this Property { get; init; } = new();
+    public global::app.type.property.list.@this Property
+    {
+        get => _property ?? System.Threading.Interlocked.CompareExchange(ref _property,
+            (Class == null ? null : Resolver?.Property) ?? new(), null) ?? _property;
+        init => _property = value;
+    }
+    private global::app.type.property.list.@this? _property;
 
     /// <summary>What the build froze for the properties the step did not set (the .pr's
     /// <c>"default"</c>) — frozen so a later runtime that changes a <c>[Default]</c> runs the built
-    /// program the same.</summary>
+    /// program the same. Made at its first ask, empty: a catalog action holds none.</summary>
     [JsonIgnore]
-    public global::app.type.property.list.@this Default { get; init; } = new();
+    public global::app.type.property.list.@this Default
+    {
+        get => _default ?? System.Threading.Interlocked.CompareExchange(ref _default, new(), null) ?? _default;
+        init => _default = value;
+    }
+    private global::app.type.property.list.@this? _default;
 
     /// <summary>The branch body of a control-flow action (the steps that run when this condition fires).
     /// Empty on every non-control-flow action — the fire gate is <c>Child.Count &gt; 0 &amp;&amp; truthy</c>.
     /// Both nesting forms land here: inline <c>if/elseif/else</c> (each condition action carries its body)
-    /// and indented sub-step blocks (folded onto the gate action). A <c>step.list</c>, so it runs itself.</summary>
+    /// and indented sub-step blocks (folded onto the gate action). A <c>step.list</c>, so it runs itself. Made at its
+    /// first ask, empty.</summary>
     [Store, Debug, Default]
-    public global::app.goal.step.list.@this Child { get; internal set; }
+    public global::app.goal.step.list.@this Child
+    {
+        get => _child ?? System.Threading.Interlocked.CompareExchange(ref _child, new(_type), null) ?? _child;
+        internal set => _child = value;
+    }
+    private global::app.goal.step.list.@this? _child;
+    // the type of `Child`, the app's step list type, found at birth (the action's own type is `Type`)
+    private readonly global::app.type.@this _type;
 
     // `new`: this is the ACTION-cache flag (may this action's run result be
     // cached), a distinct concept from the item base's answer-keep rule —
@@ -74,21 +93,20 @@ public partial class @this
     public module.ICodeGenerated? Seed { get; init; }
 
     /// <summary>An action read or built field by field (a <c>.pr</c> row, a catalog element), born holding its type
-    /// and its child step list from <paramref name="types"/>, the app's type list (read at birth, never kept).</summary>
+    /// and its child step list's from <paramref name="types"/>, the app's type list (read at birth, never kept).</summary>
     public @this(global::app.type.list.@this types) : this(types, types[typeof(@this)]) { }
 
     /// <summary>An action of a role of its own (a clause, a keep, a loop), born holding <paramref name="type"/>.</summary>
     protected @this(global::app.type.list.@this types, global::app.type.@this type) : base(type)
     {
-        Child = new(types[typeof(global::app.goal.step.list.@this)]);
-        // born with its own moments: a clause its step reads after it binds on them
-        _on = new global::app.@event.on.@this(this);
+        _type = types[typeof(global::app.goal.step.list.@this)];
     }
 
-    // its own moments, holding its clauses for every actor (on.error, on.cache, on.timeout); a copy holds none
+    // its own moments, holding its clauses for every actor (on.error, on.cache, on.timeout): made as the first clause is
+    // read after it; a copy holds none
     private global::app.@event.on.@this? _on;
 
-    // its own moments, holding its clauses; a copy holds none, so its class's shared, closed ones
+    // its own moments, holding its clauses; one with no clause holds none, so its class's shared, closed ones
     private global::app.@event.on.@this Clauses => _on ?? global::app.@event.on.empty.Of(GetType());
 
     /// <summary>A copy is a new action: nothing is bound on it, its clauses' events would reach the actors and the app.
@@ -174,10 +192,10 @@ public partial class @this
     public global::app.type.property.@this? this[string name] => Property[name];
 
     /// <summary>
-    /// Starts this action, its own clauses around its catalog action's list for the running actor, in this order: the
-    /// actor's before events; one attempt (timeout's deadline, the cache lookup, the dispatch, the cache store); on a
-    /// failure its own <c>on error</c>, then the actor's error events; the actor's after events. A before that fails or
-    /// cancels is the result; every after still runs on it.
+    /// Starts this action, its own clauses around its catalog action's list for the running actor, in this order:
+    /// one attempt (the actor's before events, the clauses begun, the dispatch, the clauses ended); on a failure its own
+    /// <c>on error</c>, then the actor's error events; the actor's after events. A before that fails or cancels is the
+    /// result; every after still runs on it.
     /// Context travels as parameter — actions are shared objects, not per-request.
     /// Owns its own callstack push/pop; what its handler throws is <see cref="Dispatch"/>'s to answer.
     /// </summary>
@@ -229,11 +247,12 @@ public partial class @this
 
     /// <summary>
     /// One attempt of this action, inside the frame <see cref="Start"/> pushed for it: the actor's before events (a
-    /// policy runs even when the cache holds the answer), its own clauses before (timeout's deadline, the cache lookup),
-    /// its dispatch, its own clauses after (the cache stores the real result). A before that fails or answers in its
-    /// place (a mock, a cache hit, on.cancel) is the attempt's result. A retry (<c>on.error</c>) is another attempt in
-    /// the same frame — the actor's before again, a fresh deadline, a fresh cache lookup; it asks for the actor's list
-    /// itself, as on.error holds only the action.
+    /// policy runs even when the cache holds the answer), then the clauses, those the actor's events hold and its own,
+    /// begun (timeout's deadline, the cache lookup), its dispatch, and the clauses that began ended (the cache stores the
+    /// real result). A before that fails or answers in its place (a mock, on.cancel) is the attempt's result, and no
+    /// clause begins; so is a clause that does (a cache hit). A retry (<c>on.error</c>) is another attempt in the same
+    /// frame — the actor's before again, a fresh deadline, a fresh cache lookup; it asks for the actor's list itself, as
+    /// on.error holds only the action.
     /// </summary>
     internal async Task<global::app.data.@this> Attempt(actor.context.@this context)
         => await Attempt(await context.Actor!.@event.On(Catalog), context);
@@ -241,11 +260,18 @@ public partial class @this
     // One attempt with the actor's list for this action's catalog action, which Start asked for once.
     private async Task<global::app.data.@this> Attempt(global::app.@event.on.@this on, actor.context.@this context)
     {
+        var frame = context.call.Current!;
+        // the attempt before this one had clauses: this one takes its own
+        if (frame.GetItem<global::app.goal.step.action.attempt.@this>() != null)
+            frame.SetItem(new global::app.goal.step.action.attempt.@this(this));
         var answer = on.before.Count == 0 ? null
             : await on.before.Start(this, context, new global::app.data.@this("", new option(this, context), context: context));
         if (answer is not ({ Success: false } or { Handled: true }))
             answer = await Clauses.before.Start(this, context, answer) ?? answer;
-        var frame = context.call.Current!;
+        // none when no clause was given
+        var attempt = frame.GetItem<global::app.goal.step.action.attempt.@this>();
+        if (attempt != null && answer is { Success: true, Handled: false })
+            answer = await attempt.Begin(answer, context);
         global::app.data.@this data;
         if (answer is { Handled: true })
         {
@@ -259,15 +285,16 @@ public partial class @this
         else
             data = await Dispatch(context, frame);
         // A failure is the action's whoever caused it (an event before it, a clause, its handler, its result as it
-        // settles), and is put on its frame, where %!error% in its on.error reads it: here before the clauses after it,
+        // settles), and is put on its frame, where %!error% in its on.error reads it: here before the clauses end,
         // since one may answer another in its place or throw (a timeout, an outer deadline past), and what was cut off
         // is said by this one; and below, what they and the settling answer. A frame keeps an error once.
         if (data.Error is { } failure) frame.Record(failure, context);
+        if (attempt != null) data = await attempt.End(data, context);
         // The result leaves the attempt as it is here, inside the frame: a reference is bound to what it names,
         // read where it is written (`return %!goal%` is this goal, `%Now%` the moment of the return, a call
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
         // a value door, so a lazy source stays unread; a reference to nothing fails here, where on.error sees it.
-        data = await (await Clauses.after.Start(this, data, context)).Settle();
+        data = await data.Settle();
         if (data.Error is { } error) frame.Record(error, context);
         return data;
     }
@@ -292,7 +319,20 @@ public partial class @this
     /// <summary>Takes <paramref name="clause"/>, read after this action, on its own events — the one door to an item's
     /// own events: what the program binds when it is read stays on the item, and what is bound while it runs is held
     /// by the context that binds it.</summary>
-    internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, _on!);
+    internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, _on ??= new(this));
+
+    /// <summary>Takes <paramref name="clause"/>, run by <paramref name="handler"/>, into the attempt this action is in, which
+    /// begins it and ends it: given in the clause's own call, under this action's. <paramref name="result"/> passes on as
+    /// is.</summary>
+    internal Task<global::app.data.@this> Take(@this clause, global::app.goal.step.action.attempt.IClause handler,
+        global::app.data.@this result, actor.context.@this context)
+    {
+        var frame = context.call.Current!.Caller!;
+        if (frame.GetItem<global::app.goal.step.action.attempt.@this>() is not { } attempt)
+            frame.SetItem(attempt = new(this));
+        attempt.Add(clause, handler);
+        return Task.FromResult(result);
+    }
 
     /// <summary>The event that runs this action when <paramref name="item"/>'s moment <paramref name="name"/> comes,
     /// <paramref name="when"/>, held by <paramref name="binder"/> (an <c>on.event</c> step's) for <paramref name="actor"/>,
@@ -330,18 +370,22 @@ public partial class @this
     /// <summary>This catalog action's place in a step's pre-filled formal: a step action after the ones before
     /// it; an if opens the body the step's other actions go into, when the line nests. One whose Start declares
     /// a value (not a bare <c>item</c>) produces what a keep in the same step keeps — but not a condition, whose
-    /// verdict gates its body and is never kept.</summary>
-    internal virtual void Prefill(global::app.goal.step.pick.line.@this line, string call)
-        => line.Add(call, opens: Link == 0, produces: Link == null && Return is { } type && type.Name != "item");
+    /// verdict gates its body and is never kept, nor what an if tests (<see cref="IsTest"/>).</summary>
+    internal virtual void Prefill(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, string call)
+        => line.Add(call, opens: Link == 0, produces: Link == null && !IsTest(pick) && Return is { } type && type.Name != "item");
 
     /// <summary>What this catalog action adds to a step's known code, <paramref name="line"/>, by what
     /// <paramref name="pick"/> knows of the step: its call, whose answer a keep in the step keeps when it runs for
-    /// sure.</summary>
+    /// sure and no if tests it (<see cref="IsTest"/>).</summary>
     internal virtual Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
     {
-        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate);
+        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate && !IsTest(pick));
         return Task.CompletedTask;
     }
+
+    // Whether this catalog action's answer is what the step's if tests: a question, on a step pick sees an if in. So
+    // nothing in the step keeps it.
+    private bool IsTest(global::app.goal.step.pick.list.@this pick) => pick.IsCondition && IsQuestion;
 
     /// <summary>Why this action takes no <c>{ }</c> body; null for a condition, whose body it is.</summary>
     internal virtual string? Nest() => IsCondition ? null
@@ -430,8 +474,14 @@ public partial class @this
     /// so no sub app is held — and kept; it never runs itself. Null when the class isn't code-generated.</summary>
     internal module.ICodeGenerated? Resolver
         => _resolver ?? System.Threading.Interlocked.CompareExchange(ref _resolver,
-            Module.Create(Name, Module.App.actor.list.System.Context), null) ?? _resolver;
+            Create(Module.App.actor.list.System.Context), null) ?? _resolver;
     private module.ICodeGenerated? _resolver;
+
+    /// <summary>The runnable this catalog action is: its class, born with <paramref name="context"/>. Null when the class
+    /// isn't code-generated, and for a step's action, which holds none.</summary>
+    internal module.ICodeGenerated? Create(actor.context.@this context)
+        => typeof(module.ICodeGenerated).IsAssignableFrom(Class)
+            ? (module.ICodeGenerated)System.Activator.CreateInstance(Class, context)! : null;
 
     /// <summary>What a value the build wrote in a type its option no longer is answers — the step's own (file.read's
     /// <c>Template</c> written <c>true</c>, a choice now) or a default it froze (list.split's <c>Empty</c>): rebuild the

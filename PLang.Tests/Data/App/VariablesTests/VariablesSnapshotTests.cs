@@ -114,11 +114,9 @@ public class VariablesSnapshotTests : System.IAsyncDisposable
     }
 
     [Test]
-    public async Task Variables_Snapshot_ExcludesBangPrefixedAndDynamicData()
+    public async Task Variables_Snapshot_ExcludesBangPrefixedAndTheSystems()
     {
-        // Existing partition: skip !-prefix, DynamicData (Now/GUID/!app/MyIdentity).
-        // Settings is now a navigable resolver (not in _variables) so it's absent
-        // by construction — no special-case needed.
+        // the !-prefixed ones and the system's (Now, GUID, MyIdentity, Settings) are left out
         var src = global::PLang.Tests.Parent.App("/src").Testing();
         var vars = src.actor.list.User.Context.Variable;
         await vars.Set("user", "alice");        // user var — survives

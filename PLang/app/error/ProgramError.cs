@@ -3,7 +3,8 @@ using app.actor.context;
 namespace app.error;
 
 /// <summary>
-/// Legacy error type kept for backward compatibility.
+/// Error in what a step says, found when it is built.
+/// Example: an llm message with nothing in it, a literal that isn't of the kind the step asks for.
 /// </summary>
 public class ProgramError : Error
 {
@@ -15,12 +16,4 @@ public class ProgramError : Error
 
     public ProgramError(string message, actor.context.@this context, string key = "ProgramError", global::app.type.item.status.@this? status = null)
         : base(message, context, key, status) { }
-
-    public new static ProgramError FromException(Exception ex, string key = "Exception", global::app.type.item.status.@this? status = null)
-    {
-        return new ProgramError(ex.Message, key, status ?? 500)
-        {
-            Exception = ex
-        };
-    }
 }

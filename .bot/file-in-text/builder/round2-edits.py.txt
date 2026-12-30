@@ -1,0 +1,18 @@
+"""Round 2, on top of round 1: negating does not change which of the two is asked."""
+R = "/workspace/plang/os/system/"
+
+def swap(path, old, new, count=1):
+    p = R + path
+    t = open(p, encoding="utf-8").read()
+    assert t.count(old) == count, (path, old[:60], t.count(old))
+    open(p, "w", encoding="utf-8").write(t.replace(old, new))
+
+for notes in ("modules/condition/if.notes.md", "modules/assert/compare.notes.md"):
+    swap(notes, "A negation is on the answer, not another action. ",
+         "Asked in the negative it is the same question and the same action, the negation is on the answer: a thing said not to be there is still asked of the thing (variable.exists), only a variable said not to be set or defined is asked of the variable (variable.defined). ")
+
+swap("modules/variable/exists.description.md", "— and answer true or false:", "— or whether it is not (the negation is the step's, on the answer) — and answer true or false:")
+swap("modules/variable/defined.description.md", "or the step calls it a variable and asks whether it exists —", "or the step itself calls it a variable —")
+swap("builder/llm/decider.json", "— it exists, there is something at it, it is on the disk, or the opposite —", "— it exists, there is something at it, it is on the disk, or the opposite of any of these (asked in the negative it is the same question) —")
+swap("builder/llm/decider.json", "`check if variable %x% exists`\",", "`check if variable %x% exists`; a %variable% the step does not call a variable, said to exist or not, is the thing: variable.exists\",")
+print("applied")

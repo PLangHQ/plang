@@ -139,27 +139,19 @@ When `T` is `Action.@this` or `IEnumerable<Action.@this>`, `AsT_Impl` skips the 
 
 ---
 
-## `Action.GetParameter` — pure parameter lookup
+## Reading an action's parameters
 
-```csharp
-public Data GetParameter(string name, Actor.Context context);
-```
-
-Walks `Parameters` first, falls back to `Defaults`, returns `Data.NotFound(name)` when missing. **Pure lookup — no resolution side effects.** Resolution lives in `Data.As<T>(context)`.
-
-Why the `context` parameter even though the lookup is context-free today: contract symmetry with `As<T>(context)`. Both names "reach into the parameter graph" — a future variant that resolves on lookup (e.g. for handlers that want the resolved Data immediately) keeps the same signature. The hook is cheap; renaming the API later is not.
-
-**Within the source generator**, handlers call `__ResolveData(name)` which delegates to `GetParameter` and stamps the Data's `Context`. From outside, callers (e.g. tests composing actions directly) call `GetParameter` themselves and pipe through `As<T>`.
+The program holds properties, shared by every run. `action[name]` is what the step wrote and `action.Default[name]` what the build froze; `.Data(context)` makes a run's own Data from one. That is a pure lookup: a `%var%` in it is read at `Value()`.
 
 ---
 
-## `ICodeGenerated.SnapshotParams` — default-impl interface method
+## `ICodeGenerated.Property` and `SnapshotParams` — what the generator writes about a handler
 
-`ICodeGenerated` declares `List<ParamSnapshot> SnapshotParams() => new();` with an interface default impl. The generator emits a per-handler override that walks each declared property and produces a `ParamSnapshot` (delegating to `EmitSnapshotEntry` on the corresponding `Property` leaf).
+`Property` is what the class's options are, in the order it declares them, each made with its type, default and marks. Each ask makes a new list; the module's action asks once, at the first need, and keeps it (`action.Property`). A step's action never asks: it holds what the step wrote.
 
-**Don't implement `SnapshotParams` by hand.** Same reason handlers don't write `: ICodeGenerated` — the generator owns this surface. The default-impl exists so handlers without parameter properties (e.g. simple infrastructure actions) compile cleanly without a generated override.
+`SnapshotParams` answers one `ParamSnapshot` per declared property (`EmitSnapshotEntry` on the generator's property leaf). When an action fails, the action puts it on `Error.Params`, if the error has none.
 
-`App.Run` calls `handler.SnapshotParams()` from its catch block (and from the success-with-error path) and stamps the result onto `Error.Params` if not already populated. The generator no longer attaches snapshots inside generated `ExecuteAsync` — that responsibility moved to `App.Run` in v4 Phase 3 so all dispatch paths get consistent error context.
+**Don't implement either by hand.** The interface gives both an empty body for a test handler that has no options; a handler with options is a real action class.
 
 ---
 
@@ -277,7 +269,7 @@ The dispatch path is: callbacks read `RestoredFrame` to identify the resume `Pos
 
 ---
 
-## Action `Run()` returns are typed — and the `Data<T>` implicit-operator footgun
+## Action `Start()` returns are typed — and the `Data<T>` implicit-operator footgun
 
 Action handlers declare their return shape on the method signature, not via a separate attribute:
 
@@ -285,7 +277,7 @@ Action handlers declare their return shape on the method signature, not via a se
 - `Task<Data<object>>` for genuinely polymorphic actions (`goal.call`, `llm.query`, `callback.start`, `loop.foreach`, the `list.*` cascade, `math.*`, `condition.*` operators returning bool/string/…). Renders as `→ returns data`.
 - Bare `Task<Data>` for actions that produce no value (`output.write`, `error.throw`, side-effect-only writes). The catalog omits the `→ returns` line and the compile LLM rule treats `write to %x%` after such a step as invalid.
 
-`Modules.Describe()` reads the signature by reflection; `action.@this.ReturnTypeName` carries T's PLang name; the per-step template (`stepActionDetails.template`) renders the return line; the compile LLM uses T as the type-annotation on the trailing `variable.set`'s `Value`. There is no separate `Type=` parameter — the `Data<T>` wrapper carries it.
+The module's action answers it as `Return`, the PLang type read off `Start()`'s signature (`goal/step/action/this.Schema.cs`), which the builder's catalog shows. There is no separate `Type=` parameter — the `Data<T>` wrapper carries it.
 
 **The footgun.** `data.@this<T>` defines an implicit operator `@this<T>(T value)` (`PLang/app/data/this.cs`). When `T = object` and the source value is itself a `Data` subtype, the operator silently wraps it — you get `Data<object>{ Value = Data<bool>{ Value = true } }` instead of the inner `Data<bool>` passing through. Bites every method declared `Task<Data<object>>` whose body returns a base `Data` or `Data<U>` it received from another call. Symptom: downstream `Value.As<bool>()` sees a `Data<bool>` where it expected a `bool` and either resolves to `default(bool)` or throws.
 
@@ -309,7 +301,6 @@ public virtual object? Value
 {
     get
     {
-        if (_valueFactory != null) { _value = _valueFactory(); _valueFactory = null; }
         if (_value == null && _raw != null)
             _value = Materialize();   // reader.Of(Type.Name, Type.Kind).Read(_raw, Kind, ctx)
         return _value;
@@ -323,7 +314,7 @@ public virtual object? Value
 
 **`_raw` survives materialization; mutation invalidates it.** `Materialize()` sets `_value` but does **not** clear `_raw` — that is the verbatim-passthrough invariant ([wire-serialization.md](wire-serialization.md#wire-passthrough--rawuntouched--emitrawverbatim)). The `Value` setter, `SetValueDirect`, and navigation-set all clear `_raw` so subsequent serialize renders from `_value` via the renderer.
 
-**Two lazinesses, kept distinct.** `_valueFactory` / `DynamicData` is *recompute-on-every-access* (a live view); `_raw` materialization is *parse-once-and-cache*. Different meanings, both kept; the `Value` getter runs the factory first, then the raw materialize.
+**Parse once.** `_raw` materialization is *parse-once-and-cache*. What answers anew at each read is a system variable, which makes a new Data per read ([variables.md](variables.md#system-variables)).
 
 **Access-driven resolution.** `ScalarValue` (the `%x%` / `write out %x%` rule) returns the raw source form without a structured parse: a text raw is the string, a byte raw decodes utf-8 strict (else stays `byte[]` — never lossy mojibake). Navigation (`%x.field%`) and `as <type>` / `As<T>` go through `Materialize` or `ForceMaterialize`. Property access (`%x!prop%`) reads `Data.Properties` — body untouched, status checks don't materialize.
 
@@ -361,13 +352,15 @@ A value's boolean meaning belongs to the value, not to `Data`: each item answers
 
 **Equal is the value's own answer too.** `item.Compare(other, context)` lets the higher `Rank` drive, and the driver's `Order` reads the other side through its own `Create` (`"5"` equals 5, a text beside a path is read as a path). A type with an `Equals` of its own has `Order` and `Equals` ask one private place, so a step and .NET agree, and its hash agrees with its `Equals` (`number` keeps two: a step compares to a set number of digits, .NET exactly). `item`'s own `Order` says equal for the same object or when `Equals` says so. `list` and `dict` may wait for a row, so only `Order` answers for them; an image has an `Order` by its bytes and no `Equals`.
 
+**Is it there** is the value's answer too: `item.Exists(context)`, asked by `variable.exists` on the value as it stands. A value held is there. `path`, `file`, `url` and `directory` ask their place and read nothing, and answer a refusal as it is (`AsBooleanAsync` answers a no there). An image asks its path while its bytes aren't read, a value nobody has read answers as what it reads into (kept nowhere), and json content is there without a parse. Whether the *variable* is set is `variable.defined`.
+
 A value that doesn't exist is empty and not truthy: an absent Data (`IsInitialized == false`) holds the null item, which answers for it, so no caller checks `IsInitialized`. Presence — "was it given" — is a different question, `Data.HasValue` (`""`, `0` and `false` are present): the generator's typed slots, an http `Body`, crypto hash/verify ask that.
 
 `Data.ToBooleanAsync()` is THE door (`PLang/app/data/this.cs`, see `this.code.md`): it reads what the Data holds (`Held()` — a reference followed; one that names nothing, a variable never set or a property its value hasn't, is a failed read, `VariableNotFound`; a field a schema has that wasn't sent is the null item, with no error; any other value opened through its door, so a `[]` literal parses), then asks the item. A failure on the way (a parse, a read) lands on the Data, and a condition answers that error, never "empty". `Data.ToBoolean()` is the sync face (`Peek().IsTruthy()`, no read).
 
 `path` overrides `AsBooleanAsync` — truthiness means "does the resource exist". For `FilePath` that's a stat; for `HttpPath` it's a HEAD request. Because the probe can be I/O, the entire condition-evaluation pipeline is **async**:
 
-- `IEvaluator.Evaluate` returns `Task<data.@this<bool>>` (`PLang/app/module/condition/code/IEvaluator.cs`).
+- `IEvaluator.Evaluate(operator, left, right, context)` returns `Task<data.@this<bool>>` (`PLang/app/module/condition/code/IEvaluator.cs`); no operator is Left's own truth. `if`, `elseif`, `compare` and `assert.compare` all ask it, so a replaced evaluator changes all four.
 - `Operator.Evaluate` is `Func<data.@this?, data.@this?, context, Task<Answer>>` (`PLang/app/data/Operator.cs`); `Operator.Truth` is a value's own truth as a plang bool.
 - `assert.compare` asks the same operators an `if` does (`PLang/app/module/assert/code/Default.cs`).
 

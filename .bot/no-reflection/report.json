@@ -1,0 +1,202 @@
+{
+  "branch": "no-reflection",
+  "sessions": [
+    {
+      "id": "3b7c2f0e-9a41-4d6e-8c15-7f2a1b9d4e60",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T01:00:00Z",
+      "timestamp_end": "2026-12-29T01:40:00Z",
+      "intent": "Write the no-reflection plan's C# tests (rows 1, 3-9)",
+      "before": {
+        "assumptions": "Rows other than 3 and 9 are green today",
+        "risk": "Row 6's binding was read, not run"
+      },
+      "plan": ".bot/no-reflection/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs",
+            "PLang.Tests/Generator/Generator/Matrix/Snapshot/BoundCacheTests.cs",
+            "PLang.Tests/Types/App/TypedReturnsTests/LibraryOptionTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Row 6 is red: a single on.event holding on.cache never stores"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "rows 3, 6, 9 red; rest green",
+        "notes": "timestamps approximate"
+      }
+    },
+    {
+      "id": "9f7ab61a-cd40-4fac-8c76-5b30c4431d15",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T20:52:00Z",
+      "timestamp_end": "2026-12-29T21:02:25Z",
+      "intent": "Move file-in-text's plang tests to the concept tree; change no-reflection's rows 1 and 3.",
+      "before": {
+        "assumptions": "The new row 3 is green today.",
+        "risk": "low"
+      },
+      "plan": ".bot/no-reflection/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/file-in-text",
+            "test/module"
+          ],
+          "type": "move",
+          "category": "test",
+          "confidence": "high",
+          "context": "20 goals with their .pr; unbuilt at the new paths. done.list added."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Old row 3 removed; Records is its own test, so row 1 stays green as a guard."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "ActionOptionTests 10 of 12; red: Records, the byte bound"
+      }
+    },
+    {
+      "id": "7a1d4f0c-9b2e-4c63-8d17-5e90a3b61c24",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-29T21:10:00Z",
+      "timestamp_end": "2026-12-29T22:40:00Z",
+      "intent": "Measure no-reflection's first working state, then the one review of the branch.",
+      "before": {
+        "assumptions": "Cold start must not go up.",
+        "risk": "A birth could start asking for options."
+      },
+      "plan": ".bot/no-reflection/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/no-reflection/codeanalyzer/v1/measure.md",
+            ".bot/no-reflection/codeanalyzer/v1/report.md",
+            "Tools/Bench/record.md"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Temporary probe, bench mode and mutations announced, reverted, not committed."
+        }
+      ],
+      "after": {
+        "status": "FAIL, small findings",
+        "health": "structure holds; numbers good",
+        "notes": "Next: coder."
+      }
+    },
+    {
+      "id": "1b5f408d-c65f-41f6-b19a-ec86c0d9b779",
+      "bot": "docs",
+      "timestamp_start": "2026-12-29T22:19:14Z",
+      "timestamp_end": "2026-12-29T22:19:14Z",
+      "intent": "Document that an action's class says its own options.",
+      "before": {
+        "assumptions": "The code is in its last review fixes",
+        "risk": "low"
+      },
+      "plan": ".bot/no-reflection/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/v0.2/architecture.md",
+            "Documentation/v0.2/data-internals.md",
+            "Documentation/v0.2/type-system.md",
+            "Documentation/v0.2/build.md",
+            "Documentation/v0.2/good_to_know.md",
+            "CLAUDE.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Claims read from the branch's code; nothing built or run."
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "docs match head",
+        "notes": "Waiting for the architect's word on the merge."
+      }
+    },
+    {
+      "id": "1e7836ac-4986-4fbb-8f3c-241a85a24532",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T20:56:36Z",
+      "timestamp_end": "2026-12-29T22:28:17Z",
+      "intent": "The generator writes what an action's options are; no app reflects the class for it.",
+      "before": {
+        "assumptions": "Every option's facts can be read by the generator",
+        "risk": "A step's action answering with the catalog's options; the cold start going up"
+      },
+      "plan": ".bot/no-reflection/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Generators/Discovery/this.cs",
+            "PLang.Generators/Emission/Action/this.cs",
+            "PLang.Generators/Emission/Property/Data/this.cs",
+            "PLang/app/module/ICodeGenerated.cs",
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/this.Fingerprint.cs",
+            "PLang/app/goal/step/action/formal/reader.cs",
+            "PLang/app/module/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Only an action holding its Class asks it (decision 16), so no maker of a step's action has anything to remember."
+        },
+        {
+          "paths": [
+            "PLang/app/type/property/list/this.cs",
+            "PLang/app/type/property/this.cs",
+            "PLang/app/type/item/setting/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "The reflection goes. A setting's rows used the same constructor, which the plan didn't name; they take their type from the type list."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.Schema.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "One note per action: a race older than the branch, found by a test that failed now and then."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt",
+            "PLang.Tests/Modules/App/Modules/CatalogTests/ActionOptionTests.cs",
+            "PLang.Tests/Modules/App/Modules/option/OptionDefaultTests.cs",
+            "PLang.Tests/Modules/App/Modules/option/OptionStopsTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "The golden by the plan's table. The two option tests read the member off the class, by the architect's yes."
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 0cde3bb75: C# 12,071 with 2 red (one known, one a test fixed after it), plang 561 of 562 with 1 skipped, live llm 13 of 13",
+        "notes": "After the gate only two test files changed; both classes were run and are green."
+      }
+    }
+  ]
+}

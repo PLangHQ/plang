@@ -1,0 +1,4 @@
+{
+  "status": "pass",
+  "summary": "The developer docs say that an action's options are written into its class by the source generator and asked once by the module's action; stale interface and catalog lines around it are corrected. Nothing changes for a plang developer, so no user docs or CHANGELOG entry."
+}

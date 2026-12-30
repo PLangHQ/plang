@@ -4,20 +4,8 @@ using System.Text.Json.Serialization;
 namespace app.type.item.kind.json;
 
 /// <summary>
-/// The single STJ↔plang adapter. STJ consults it for any plang-typed value it
-/// meets mid-graph (a <c>path</c> field nested deep in a CLR object that the
-/// payload-level reader registry can't reach), and it routes that field to the
-/// owning type's <c>Read</c> via <c>App.Type.Reader</c> / the renderer for
-/// <c>Write</c>. The read-side mirror of the single write-side <c>Wire</c>
-/// converter.
-///
-/// <para>This replaces the format-coupled per-type value converters
-/// (<c>path.JsonConverter</c>, …): a new wire format ships one such adapter and
-/// reuses every type's <c>Read</c>/<c>Write</c> — types are never enumerated per
-/// format at the registration sites. Built per-actor with the actor context
-/// (exactly as <c>path.JsonConverter</c> was), so a path resolves scheme-correct
-/// and fully wired the moment it lands; the context-less form yields the bare
-/// file-scheme stub the global conversion fallback used.</para>
+/// Reads and writes a <c>path</c> that System.Text.Json meets inside a C# object: read, it is made in the context
+/// the converter was made with; written, it is its location as text.
 /// </summary>
 public sealed class Converter : JsonConverterFactory
 {
@@ -28,9 +16,7 @@ public sealed class Converter : JsonConverterFactory
     public Converter() { _context = null; }
     public Converter(global::app.actor.context.@this context) { _context = context; }
 
-    // Only the abstract path.@this slot, matching exactly what the deleted
-    // path.JsonConverter covered — concrete-subclass-typed slots fall through to
-    // STJ default as they did before (no behavior change).
+    // Only a slot typed path itself; one typed a subclass of it is System.Text.Json's own to write.
     public override bool CanConvert(System.Type typeToConvert)
         => typeToConvert == typeof(global::app.type.item.path.@this);
 
@@ -38,10 +24,7 @@ public sealed class Converter : JsonConverterFactory
         => new PathConverter(_context);
 
     /// <summary>
-    /// The path arm. Read resolves the raw string directly via
-    /// <c>path.@this.Resolve</c> so a mid-graph path field materializes the same way
-    /// the payload-level path would; Write emits the portable wire string (identical to the
-    /// deleted <c>path.JsonConverter.Write</c>).
+    /// A path's own converter: reads its text, or the bag a Data writes it as; writes its text.
     /// </summary>
     private sealed class PathConverter : JsonConverter<global::app.type.item.path.@this>
     {
@@ -73,10 +56,8 @@ public sealed class Converter : JsonConverterFactory
             }
             if (string.IsNullOrEmpty(raw)) return null;
 
-            // The path type owns its construction — resolve the raw string directly (what
-            // path/serializer/Default.Read did via the Readers.Of delegate; no reflection hop).
-            // The converter carries the reader's actor scope (the Json serializer wires it), so
-            // the path resolves through the scheme registry with it.
+            // The path type makes itself from the raw string, in the context this converter was made with: its scheme
+            // decides which path it is.
             if (_context is null)
                 throw new JsonException($"cannot read path '{raw}' — this converter is write-only (no reader context to resolve it with).");
             return global::app.type.item.path.@this.Resolve(raw!, _context);

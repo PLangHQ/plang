@@ -24,7 +24,8 @@ public partial class @this
         foreach (var option in action.Property)
         {
             digest.Add(option.Name);
-            var seed = Seed == null ? null : (option.Member as System.Reflection.PropertyInfo)?.GetValue(Seed) as global::app.data.@this;
+            // the real value, a sensitive one too: its class is asked, as nothing else on the seed answers one by name
+            var seed = Seed?.GetType().GetProperty(option.Name)?.GetValue(Seed) as global::app.data.@this;
             foreach (var given in new[] { seed, this[option.Name]?.Data(context), await context.Setting.Get(this, option.Name), Default[option.Name]?.Data(context) })
             {
                 try

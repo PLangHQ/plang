@@ -1,9 +1,8 @@
 namespace app.type.item.text;
 
 /// <summary>
-/// PLang <c>text</c> type — the canonical name for textual content (replaces
-/// the historical primitive <c>string</c> on the PLang surface; <c>string</c>
-/// stays as an accepted alias). Mirrors <c>image</c> but text-backed instead
+/// PLang <c>text</c> type — the canonical name for textual content; <c>string</c>
+/// is an accepted alias. Mirrors <c>image</c> but text-backed instead
 /// of bytes-backed.
 ///
 /// <para>Kind is open (no advertised vocabulary): a <c>text</c> value's kind
@@ -148,9 +147,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
 
     // The template rendered: one pass in order — each literal written as it is, each variable written
-    // in place through its value's own door (its Output into a text writer: a wire materializes to
-    // bare content, a container renders its json text, a null prints nothing). A variable whose read
-    // fails stops the render with that read's error; one that isn't there is an error at the reference.
+    // in place through its value's own door (opened as write out opens it, so a file is its content, then its
+    // Output into a text writer: a wire materializes to bare content, a container renders its json text, a null
+    // prints nothing). A variable whose value can't be read stops the render with that read's error; one that
+    // isn't there is an error at the reference.
     // One a secret is written into is a secret: the writer answers what it wrote. The \ right before a % are taken away
     // here and nowhere else: \\ is written as one, and the % after an odd one is a plain percent.
     private async System.Threading.Tasks.ValueTask<global::app.type.item.@this> Rendered(global::app.actor.context.@this context)
@@ -187,7 +187,11 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
             if (outer.Contains(value))
                 throw new global::app.error.AppException($"variable resolve cycle: {variable.Text} holds a template that renders {variable.Text}", "VarResolveCycle", 400);
             rendering.Value = outer.Add(value);
-            try { await bound.Output(w); }
+            try
+            {
+                if (await value.Open(context) is { } unopened) throw new global::app.error.AppException(unopened);
+                await bound.Output(w);
+            }
             finally { rendering.Value = outer; }
             at = pos - 1;
         }
@@ -372,7 +376,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return ClrConvert(_value, target);
     }
 
-    // ---- Ops (the behavioral targets of the `is string` sweep) ----
+    // ---- Ops ----
 
     /// <summary>Codepoint (Unicode scalar) count — surrogate pairs count once.
     /// Returns the PLang <c>number</c> (the public surface answers in PLang values).</summary>
@@ -425,16 +429,6 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return context.Ok(new global::app.type.item.list.@this<@this>(
             text.Length == 0 ? [] : [.. text.Split('\n').Select(line => (global::app.type.item.@this)new @this(line.TrimEnd('\r'), Type.Family))],
             context.App.type.list[typeof(global::app.type.item.list.@this<@this>)]));
-    }
-
-    /// <summary>How many lines match <paramref name="pattern"/>.</summary>
-    [LlmBuilder]
-    public async System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.number.@this>> GrepCount(@this pattern,
-        global::app.actor.context.@this context)
-    {
-        var counted = (context.App.Code.Get<global::app.data.code.IGrep>().Provider ?? new global::app.data.code.Default())
-            .GrepCount(new global::app.data.@this("", this, context: context), pattern._value);
-        return counted.Success ? counted.As<global::app.type.item.number.@this>() : global::app.data.@this<global::app.type.item.number.@this>.From(counted);
     }
 
     /// <summary>The item membership hook — substring, same policy as below. The needle is read

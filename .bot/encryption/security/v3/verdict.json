@@ -1,0 +1,1 @@
+{"status": "pass", "summary": "encryption plan at 8a8d40630, rules 1-21 read only: no critical or high open; E1 and E2 are in (rule 3 as a hash of the whole public half is better than my key id); conditions: E3 (state the friend's signer) is Ingi's and blocks stage 3, wording of line 80, unsigned password values, Argon2 runs in flight, sub app has its own keys, see design.md"}

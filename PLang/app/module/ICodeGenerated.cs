@@ -36,6 +36,10 @@ public interface ICodeGenerated
 
     Task<data.@this> Start();
 
+    /// <summary>What the class's options are, in the order it declares them, each made with its type, default and marks:
+    /// a new list at each ask, which the module's action keeps. A handler written by hand has none.</summary>
+    global::app.type.property.list.@this Property => new();
+
     /// <summary>
     /// Per-property snapshot of pr-side and final-resolved values.
     /// Called from the call-stack catch block so the resulting Error carries

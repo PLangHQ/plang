@@ -66,7 +66,7 @@ Notes are split across the topic docs below. Each section title maps to its doc 
 - `Errors.Push` sets `error.App = this.App` for callback materialisation → `data-internals.md`
 - System.IO Is Banned in Production C# (use `path.@this`) → `bans.md`
 - Console.* Is Banned in Production C# → `bans.md`
-- Action `Run()` returns are typed — and the `Data<T>` implicit-operator footgun → `data-internals.md`
+- Action `Start()` returns are typed — and the `Data<T>` implicit-operator footgun → `data-internals.md`
 - Truthiness — `IBooleanResolvable` and async condition evaluation → `data-internals.md`
 - Per-action LLM teaching lives in markdown, not attributes → `builder-runtime.md`
 - Build(): what an action settles at build time → `builder-runtime.md`

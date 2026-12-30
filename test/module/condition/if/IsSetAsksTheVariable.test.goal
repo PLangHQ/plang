@@ -1,0 +1,12 @@
+/ "is set" and "variable %x% exists" ask about the variable, whatever is on the disk
+IsSetAsksTheVariable
+- set %path% = "not-written-yet.txt" as path
+- set %isSet% = "no"
+- if %path% is set, set %isSet% = "yes"
+- assert %isSet% equals "yes"
+- set %variableThere% = "no"
+- if variable %path% exists, set %variableThere% = "yes"
+- assert %variableThere% equals "yes"
+- set %notSet% = "no"
+- if %path% is not set, set %notSet% = "yes"
+- assert %notSet% equals "no"

@@ -1,0 +1,4 @@
+{
+  "status": "pass",
+  "summary": "Docs say that a cache and a timeout belong to one attempt, how on.event holds them, which modules the decider's second stage asks, and no longer name the members the branch removes. One user-doc section: a cache bound on every run of an action."
+}

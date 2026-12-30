@@ -1,0 +1,23 @@
+/ cleanup: a cache and a timeout bound on every action run whole, and counting builds. This goal is the plan's index
+/ and its proof: each comment a behaviour, the step under it runs its test. The plan is
+/ .bot/cleanup/architect/plan/start.md.
+Start
+- call Part1
+- call Part2
+- call Part3
+
+Part1
+/ a cache bound on every read: the second read is the first's answer though the file changed
+- call /plan/cleanup/module/on/cache/EveryReadIsCached
+/ unbound, the next read is the disk's
+- call /plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk
+/ a timeout bound on every sleep: a long one fails with "Timeout", and the next step runs
+- call /plan/cleanup/module/on/timeout/EverySleepHasItsOwnDeadline
+
+Part2
+/ counting as the body of an "if": true counts, false doesn't
+- call /plan/cleanup/module/condition/if/CountingAsTheBodyOfAnIf
+
+Part3
+/ %text.grep("x").count% is how many lines match
+- call /plan/cleanup/app/type/text/GrepCountsTheMatchingLines

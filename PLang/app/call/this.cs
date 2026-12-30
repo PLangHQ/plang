@@ -168,12 +168,9 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     }
     private global::app.type.item.dict.@this? _tags;
 
-    // Parallel branches tag one caller's frame; the frame serializes the merge into its dict.
-    private readonly object _tagging = new();
-
     // Which of this frame's own variables (Parameter) it was born with — what its runner supplied (a goal call's
-    // parameters, a tool's arguments).
-    private readonly HashSet<string> _arguments = new(StringComparer.OrdinalIgnoreCase);
+    // parameters, a tool's arguments). Made at the first name: most frames are born with none.
+    private HashSet<string>? _arguments;
     // The call this frame was pushed for (a tool invocation, a goal call) — the one call its supplied names are for.
     private readonly global::app.goal.step.action.@this? _call;
 
@@ -308,12 +305,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>The frame a write to <paramref name="name"/> lands in: this one when it was born with the name, else
     /// the nearest caller that was; null when none was — the write goes to its context's memory.</summary>
-    internal virtual @this? Keeper(string name) => _arguments.Contains(name) ? this : Caller?.Keeper(name);
+    internal virtual @this? Keeper(string name) => _arguments?.Contains(name) == true ? this : Caller?.Keeper(name);
 
     /// <summary>True when this frame was pushed FOR <paramref name="call"/> and born with <paramref name="name"/> — its
     /// runner supplied it (a tool's argument), so the supplied value wins over the call's own row.</summary>
     public bool Supplies(global::app.goal.step.action.@this call, string name)
-        => ReferenceEquals(_call, call) && _arguments.Contains(name);
+        => ReferenceEquals(_call, call) && _arguments?.Contains(name) == true;
 
     /// <summary>What <paramref name="name"/> holds, read from this frame outward — an inner frame's shadows an outer's.
     /// Case-insensitive.</summary>
@@ -334,7 +331,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private bool IsAnswer(string name) => string.Equals(name, "!data", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The names this frame was born with — a goal call's own arguments, not its callers'.</summary>
-    internal IEnumerable<string> Arguments => _arguments;
+    internal IEnumerable<string> Arguments => (IEnumerable<string>?)_arguments ?? [];
 
     /// <summary>This frame's own variables, each the Data whole under its name (<c>%!call.scope.parameter.order%</c>) —
     /// the list itself, so what is written through it is the frame's. Kept, they come back as names it is born with,
@@ -346,7 +343,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         private set
         {
             _parameter = value;
-            foreach (var (name, _) in value.Members) _arguments.Add(name);
+            foreach (var (name, _) in value.Members) (_arguments ??= new(StringComparer.OrdinalIgnoreCase)).Add(name);
         }
     }
     private global::app.type.item.property.list.@this? _parameter;
@@ -355,7 +352,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private void Born(string name, global::app.data.@this variable)
     {
         Set(name, variable);
-        _arguments.Add(name);
+        (_arguments ??= new(StringComparer.OrdinalIgnoreCase)).Add(name);
     }
 
     /// <summary>The names this frame and its callers hold, the inner frame's first.</summary>
@@ -393,13 +390,18 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
 
     /// <summary>
     /// Merges <paramref name="tags"/> into this Call's <see cref="Tags"/> — each entry rides in as its typed
-    /// binding, staying lazy; a key already there is overwritten. The <c>debug.tag</c> action's door.
+    /// binding, staying lazy; a key already there is overwritten. The <c>debug.tag</c> action's door. Parallel branches
+    /// tag one caller's frame: a merge another branch's came before is made again on what that one left.
     /// </summary>
     public void Tag(global::app.type.item.dict.@this tags, global::app.actor.context.@this context)
     {
-        lock (_tagging)
-            foreach (var entry in tags.Entries(context))
-                Tags = Tags.Set(entry);
+        while (true)
+        {
+            var before = Tags;
+            var after = before;
+            foreach (var entry in tags.Entries(context)) after = after.Set(entry);
+            if (ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref _tags, after, before), before)) return;
+        }
     }
 
     /// <summary>

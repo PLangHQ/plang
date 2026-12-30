@@ -44,12 +44,15 @@ public class VariableResolveTests
     }
 
     [Test]
-    public async Task Convert_NotAVariable_DeclinesWithTheParsersReason()
+    public async Task Resolve_NotAVariable_ThrowsTheParsersReason()
     {
-        var born = @this.Convert("%x!!cost%", null, _app.actor.list.User.Context);
+        var parser = new global::app.type.item.variable.parser.@this("%x!!cost%", _app.type.list);
 
-        await born.IsFailure();
-        await Assert.That(born.Error!.Key).IsEqualTo("InvalidVariable");
+        var thrown = await Assert.That(() => @this.Resolve("%x!!cost%", _app.actor.list.User.Context))
+            .Throws<global::app.error.AppException>();
+
+        await Assert.That(thrown!.Error.Key).IsEqualTo("InvalidVariable");
+        await Assert.That(thrown.Error.Message).IsEqualTo(parser.Error[0].Message);
     }
 
     // A born Data<variable> slot — its value is already a variable. The typed ask passes it

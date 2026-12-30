@@ -1,0 +1,10 @@
+/ a timeout bound on every sleep: a long one fails with "Timeout", and the next step runs, with a deadline of its own
+EverySleepHasItsOwnDeadline
+- set %late% = false
+- set %went% = false
+- before each timer.sleep, timeout after 100 ms
+- sleep 5 seconds, on error key 'Timeout' set %late% = true
+- sleep 10 ms
+- set %went% = true
+- assert %late% is true
+- assert %went% is true

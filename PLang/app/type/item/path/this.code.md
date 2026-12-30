@@ -37,8 +37,8 @@ path.Resolve(raw, ctx)                                path/this.cs:117
   └─ http.Resolve: new http(raw) { Raw = raw }          path/http/this.cs:89
 path.Create(value, declared, data)  — ICreate courier  path/this.cs:89   (a string → Resolve; a refusal
                                                                           lands on data: SchemeNotRegistered)
-new file(absolute) / new http(raw)                      listings, derivations (Parent, Combine, WithName,
-                                                        WithExtension, InFolder), a redirect's Location
+new file(absolute) / new http(raw)                      listings, derivations (Parent, Combine, WithName),
+                                                        a redirect's Location
 ```
 
 Callers of `Resolve`, by whose text it is:

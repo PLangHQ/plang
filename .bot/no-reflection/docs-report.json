@@ -1,0 +1,60 @@
+{
+  "reviewer": "docs",
+  "branch": "no-reflection",
+  "timestamp": "2026-12-29T22:19:14Z",
+  "reviewed_version": "v1",
+  "summary": "The developer docs say that an action's options are written into its class by the source generator and asked once by the module's action; stale interface and catalog lines around it are corrected. Nothing changes for a plang developer, so no user docs or CHANGELOG entry.",
+  "stats": {
+    "gaps_found": 6,
+    "gaps_filled": 6,
+    "docs_updated": 6,
+    "docs_created": 0
+  },
+  "changes": [
+    {
+      "id": 1,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/architecture.md",
+      "description": "Modules section: registry and options, discovery, handler pattern, generator layout, property kinds, ICodeGenerated as it is"
+    },
+    {
+      "id": 2,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/data-internals.md",
+      "description": "Reading parameters; ICodeGenerated.Property and SnapshotParams; Start() return types"
+    },
+    {
+      "id": 3,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/type-system.md",
+      "description": "The module registry paragraph"
+    },
+    {
+      "id": 4,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/build.md",
+      "description": "Where to check a handler is registered"
+    },
+    {
+      "id": 5,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "Documentation/v0.2/good_to_know.md",
+      "description": "Index line: Start()"
+    },
+    {
+      "id": 6,
+      "type": "architecture-doc",
+      "action": "updated",
+      "file": "CLAUDE.md",
+      "description": "Lazy params: the class says its options; return types: action.Return"
+    }
+  ],
+  "findings": [],
+  "claude_md_proposals": [],
+  "character_proposals": []
+}

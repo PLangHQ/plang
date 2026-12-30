@@ -201,8 +201,8 @@ public class KeptStepTests
         await Assert.That((await (await new global::app.type.item.variable.@this("goal.Step.IsCached", context.App.type.list).Start(context)).Value())?.ToString()).IsEqualTo("true");
 
         // the build's guard: `if %goal.IsCached%` — a bare if, Left's own truth
-        var guard = new global::app.module.condition.If(context) { Left = await new global::app.type.item.variable.@this("goal.IsCached", context.App.type.list).Start(context) };
-        var answer = await new global::app.module.condition.code.Default().Evaluate(guard);
+        var left = await new global::app.type.item.variable.@this("goal.IsCached", context.App.type.list).Start(context);
+        var answer = await new global::app.module.condition.code.Default().Evaluate(null, left, null, context);
         await Assert.That((await answer.Value())?.ToString()).IsEqualTo("true");
     }
 

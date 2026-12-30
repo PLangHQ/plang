@@ -373,8 +373,7 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// Whether the holding <c>Data</c> may keep (rebind to) <see cref="Value"/>'s
     /// answer. True when the answer depends on nothing but the value itself
     /// (parse). False when the answer depends on outside state (a template
-    /// render, a computed value) — those answer fresh at every use and are
-    /// never kept.
+    /// render) — it answers fresh at every use and is never kept.
     /// </summary>
     public virtual bool Cacheable => true;
 
@@ -532,8 +531,8 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// <summary>
     /// True when the value is already its own final answer — opening its door
     /// (<see cref="Value"/>) returns itself, no resolve/render/load. A literal
-    /// scalar is final; a template renders, a file/url loads, a source parses, a
-    /// computed answers fresh, so those are NOT final. Metadata/structural reads
+    /// scalar is final; a template renders, a file/url loads, a source parses,
+    /// so those are NOT final. Metadata/structural reads
     /// may take a final value as-is; a non-final value must be read through its
     /// door, and a carrier must never stand between the Data and it.
     /// </summary>
@@ -770,6 +769,13 @@ public abstract class @this : global::app.data.IBooleanResolvable, ICreate<@this
     /// </summary>
     public virtual System.Threading.Tasks.Task<bool> AsBooleanAsync(global::app.actor.context.@this context)
         => System.Threading.Tasks.Task.FromResult(IsTruthy());
+
+    /// <summary>Whether what this value is, is there, as <paramref name="context"/> may see. A value held is there,
+    /// whatever is in it; one that stands for something at a place (a path, a file, a folder) asks the place, reads
+    /// nothing of it, and answers a refusal as it is.</summary>
+    public virtual System.Threading.Tasks.Task<global::app.data.@this<global::app.type.item.@bool.@this>> Exists(
+        global::app.actor.context.@this context)
+        => System.Threading.Tasks.Task.FromResult(context.Ok<global::app.type.item.@bool.@this>(true));
 
     /// <summary>
     /// The lazy narrow: an un-narrowed value (<c>type=item, kind=json</c>) reads

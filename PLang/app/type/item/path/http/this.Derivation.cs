@@ -28,19 +28,6 @@ public sealed partial class @this
         return Rebuild(basePath + "/" + name);
     }
 
-    public override global::app.type.item.path.@this WithExtension(string extension)
-    {
-        ArgumentNullException.ThrowIfNull(extension);
-        var path = _uri.AbsolutePath;
-        var lastSlash = path.LastIndexOf('/');
-        var fileName = lastSlash >= 0 ? path[(lastSlash + 1)..] : path;
-        var dir = lastSlash >= 0 ? path[..(lastSlash + 1)] : "";
-        var dot = fileName.LastIndexOf('.');
-        var stem = dot >= 0 ? fileName[..dot] : fileName;
-        var ext = extension.StartsWith('.') ? extension : (string.IsNullOrEmpty(extension) ? "" : "." + extension);
-        return Rebuild(dir + stem + ext);
-    }
-
     public override global::app.type.item.path.@this Combine(string child)
     {
         ArgumentException.ThrowIfNullOrEmpty(child);
@@ -48,16 +35,6 @@ public sealed partial class @this
         if (!basePath.EndsWith('/')) basePath += "/";
         var trimmedChild = child.TrimStart('/');
         return Rebuild(basePath + trimmedChild);
-    }
-
-    public override global::app.type.item.path.@this InFolder(string folder)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(folder);
-        var path = _uri.AbsolutePath;
-        var lastSlash = path.LastIndexOf('/');
-        var fileName = lastSlash >= 0 ? path[(lastSlash + 1)..] : path;
-        var dir = lastSlash >= 0 ? path[..lastSlash] : "";
-        return Rebuild(dir + "/" + folder + "/" + fileName);
     }
 
     private @this Rebuild(string newAbsolutePath)

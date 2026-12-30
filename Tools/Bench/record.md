@@ -74,6 +74,10 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | birth-cost | 6760dd8fb (codeanalyzer box, Intel Core i7-8665U, birth-cost) | 2.85 | 0.10 ms, 35 KB | 15.97 ms, 2018 KB | 1.21 ms, 173 KB | 26.94 ms, 3106 KB | 1.4 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 1.9 → 1.9 | - | - | - | - |
+| 2026-12-30 | birth-cost base | 13682d2fa (codeanalyzer box, Intel Core i7-8665U, birth-cost base) | 2.46 | 0.13 ms, 37 KB | 16.87 ms, 2090 KB | 1.66 ms, 207 KB | 25.02 ms, 3427 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | cleanup | 450fdc40c (codeanalyzer box, Intel Core i7-8665U, cleanup, load high) | 18.11 | 0.16 ms, 37 KB | 22.09 ms, 2085 KB | 1.24 ms, 203 KB | 47.36 ms, 3435 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-29 | no-reflection | 84c0d9a5d (review; codeanalyzer box, Intel Core i7-8665U) | 2.56 | 0.12 ms, 39 KB | 14.80 ms, 2090 KB | 1.71 ms, 209 KB | 31.24 ms, 3434 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.07 | 0.16 ms, 39 KB | 14.44 ms, 2129 KB | 1.05 ms, 211 KB | 26.03 ms, 3576 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | equal-and-empty | d52dc4bf2 (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty review) | 2.72 | 0.22 ms, 39 KB | 14.79 ms, 2135 KB | 1.18 ms, 211 KB | 28.83 ms, 3574 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | equal-and-empty base | c8e643a0e (codeanalyzer box, Intel Core i7-8665U @ 1.90GHz, 8 cpus, equal-and-empty base) | 2.49 | 0.12 ms, 39 KB | 14.81 ms, 2196 KB | 1.06 ms, 208 KB | 27.18 ms, 3625 KB | 1.6 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |

@@ -9,16 +9,16 @@ public class ClauseCallTests : NeverSetFixture
 {
     private const string Empty = "variable.set(Name=%n%, Value=null)";
 
-    // the variable a step reads, which keeps the call it is read in and answers value
+    // the variable whose `next` a step reads, which keeps the call it is read in and answers value
     private async Task<System.Func<global::app.call.@this?>> Read(string name, string value)
     {
         var held = Ctx.Ok(value).Peek();
         global::app.call.@this? call = null;
-        await Ctx.Variable.Set(new global::app.data.@this(name, new global::app.type.item.computed(_ =>
+        await Ctx.Variable.Set(new global::app.data.@this(name, new Counted(App.type.list["item"], () =>
         {
             call = Ctx.call.Current;
             return held;
-        }, App.type.list["item"]), context: Ctx));
+        }), context: Ctx));
         return () => call;
     }
 
@@ -34,9 +34,9 @@ public class ClauseCallTests : NeverSetFixture
     // ── while it runs ──
 
     [Test]
-    [Arguments("error.throw(Message=%wrapped%); on.error(Message=%clause%, Ignore=true)", "error.throw", "on.error")]
-    [Arguments("list.split(Value=%wrapped%); on.timeout(After=%clause%)", "list.split", "on.timeout")]
-    [Arguments("list.split(Value=%wrapped%); on.cache(Duration=%clause%)", "list.split", "on.cache")]
+    [Arguments("error.throw(Message=%wrapped.next%); on.error(Message=%clause.next%, Ignore=true)", "error.throw", "on.error")]
+    [Arguments("list.split(Value=%wrapped.next%); on.timeout(After=%clause.next%)", "list.split", "on.timeout")]
+    [Arguments("list.split(Value=%wrapped.next%); on.cache(Duration=%clause.next%)", "list.split", "on.cache")]
     public async Task WhileAClauseRuns_TheActionRunningIsTheClause(string step, string action, string clause)
     {
         var wrapped = await Read("wrapped", "10s");

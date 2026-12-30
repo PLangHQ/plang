@@ -1,0 +1,1 @@
+{ "status": "pass", "summary": "1fce42375 closes all four findings: each new test goes red on its own line, and the lookup by name is gone." }

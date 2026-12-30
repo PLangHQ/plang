@@ -1456,3 +1456,63 @@ of one goal are 5 rows.
 | 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/module/variable/set/AValuesOwnPercent.test.goal | 3 | 0 | 0 | 0 | rebuild, old and new alike |
 | 2026-12-29 | equal-and-empty | e15028589 | assert rebuild test/plan/equal-and-empty/start.goal | 47 | 1 | 1 | 0 | rebuild, old and new alike after a refused first answer |
 | 2026-12-29 | equal-and-empty | b5e93b5c8 | assert rebuild test/module/assert/APathsOwnTruth.test.goal | 8 | 0 | 0 | 0 | rebuild, old and new alike |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/assert/compare/APathExists.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/AFolderThatIsGone.test.goal | 6 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/APathExistsWhenItsFileDoes.test.goal | 18 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 10 | 4 | 4 | 0 | steps 5-8 refused: the body is %count% + 1; the formal offered variable.set(Value=%!data%) outside the if, and no math.add; .pr not committed |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/IsSetAsksTheVariable.test.goal | 10 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/condition/if/NeverSetDoesntExist.test.goal | 6 | 1 | 0 | 1 | step 4 'if %neverSet% does not exist' built variable.defined: the decider offered only it (0.87), the writer's first answer said exists and was refused; same answer at run |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/copy/AFolderInAVariableIsCopied.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/delete/AFolderInAVariableIsDeleted.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/list/TheFilesOfAFolderInAVariable.test.goal | 10 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/AFolderIsItsPath.test.goal | 13 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/AFolderSavedToPlangIsTheFolder.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/file/save/IntoAFolderInAVariable.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/output/write/AFileInATextWrittenOut.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | builds as written; red at run: the channel's goal gets the folder, not its text |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AFileInATextIsItsContent.test.goal | 5 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AFolderInATextIsItsPath.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/AMissingFileInAText.test.goal | 9 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheFilesPathInAText.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheImagesPathInAText.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-29 | file-in-text | 5b399447b | test/module/file/list/Cut3.test.goal | 14 | 0 | 0 | 0 | rebuild, every step as written |
+| 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/condition/if/AValueThatIsThereExists.test.goal | 16 | 0 | 0 | 0 | reworded, every step as written |
+| 2026-12-29 | file-in-text | 5aa0da037 | test/plan/file-in-text/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | reworded, every step as written |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/assert/compare/APathExists.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/AFolderThatIsGone.test.goal | 6 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/APathExistsWhenItsFileDoes.test.goal | 18 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/AValueThatIsThereExists.test.goal | 16 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/IsSetAsksTheVariable.test.goal | 10 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/condition/if/NeverSetDoesntExist.test.goal | 6 | 0 | 0 | 0 | moved, rebuilt; 'does not exist' now builds variable.exists (was variable.defined) |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/copy/AFolderInAVariableIsCopied.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/delete/AFolderInAVariableIsDeleted.test.goal | 7 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/list/TheFilesOfAFolderInAVariable.test.goal | 10 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/save/AFolderIsItsPath.test.goal | 13 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/save/AFolderSavedToPlangIsTheFolder.test.goal | 9 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/file/save/IntoAFolderInAVariable.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/output/write/AFileInATextWrittenOut.test.goal | 7 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/output/write/AFolderWrittenOut.test.goal | 11 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/AFileInATextIsItsContent.test.goal | 5 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/AFolderInATextIsItsPath.test.goal | 9 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/AMissingFileInAText.test.goal | 9 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheFilesPathInAText.test.goal | 7 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheImagesPathInAText.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/module/variable/set/TheSameLineTwice.test.goal | 8 | 0 | 0 | 0 | moved, rebuilt; old and new do the same |
+| 2026-12-29 | no-reflection | 1310731dd | test/plan/file-in-text/start.goal | 23 | 0 | 0 | 0 | rebuilt; only the called paths changed |
+| 2026-12-29 | cleanup | 5b2d7cf85 | os/system/builder/Build.goal | 12 | 0 | 0 | 0 | rebuild: build.load's path gone; goal calls now as written |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/module/math/IntDivSevenByTwoIsThree.test.goal | 2 | 0 | 0 | 0 | rebuild: intdiv's precision gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/module/on/event/basic/Start.goal | 6 | 0 | 0 | 0 | rebuild: on.event's scope gone, every step as written |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/module/on/event/override/Start.goal | 3 | 0 | 0 | 0 | rebuild: step 0 now binds file.read as written (old .pr bound type.step) |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/day/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/once/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/permission-gate/module/permission/give/run/A/system/permission/HandlePermissionDenied.goal | 4 | 0 | 0 | 0 | rebuild: permission.give's run gone |
+| 2026-12-29 | cleanup | 5b2d7cf85 | test/plan/cleanup/app/type/text/GrepCountsTheMatchingLines.test.goal | 3 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/condition/if/CountingAsTheBodyOfAnIf.test.goal | 7 | 0 | 0 | 0 | every step as written, after a refused first answer |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/cache/EveryReadIsCached.test.goal | 8 | 0 | 0 | 0 | builds as written; red at run: the second read isn't the cached one |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/timeout/EverySleepHasItsOwnDeadline.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk.test.goal | 11 | 0 | 0 | 0 | builds as written; red at run: the second read isn't the cached one |
+| 2026-12-30 | cleanup | 17ebacd34 | test/plan/cleanup/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | cleanup | 16da9baba | test/plan/cleanup/module/on/cache/EveryReadIsCached.test.goal | 10 | 0 | 0 | 0 | rewritten test, every step as written |
+| 2026-12-30 | cleanup | 16da9baba | test/plan/cleanup/module/on/unbind/AnUnboundCacheReadsTheDisk.test.goal | 13 | 0 | 0 | 0 | rewritten test, every step as written |

@@ -5,7 +5,8 @@
       "index": 0,
       "text": "before action file.read call OverrideFileRead",
       "line": {
-        "number": 2
+        "number": 2,
+        "indent": 0
       },
       "code": [
         {
@@ -15,22 +16,25 @@
             {
               "name": "Event",
               "type": {
-                "name": "event",
+                "name": "on",
                 "template": "plang"
               },
-              "value": "%!app.type.step.on.start%",
+              "value": "%!app.module.file.read.on.start%",
               "variable": [
                 {
-                  "text": "%!app.type.step.on.start%",
+                  "text": "%!app.module.file.read.on.start%",
                   "code": [
                     {
                       "variable": "!app"
                     },
                     {
-                      "property": "type"
+                      "property": "module"
                     },
                     {
-                      "property": "step"
+                      "property": "file"
+                    },
+                    {
+                      "property": "read"
                     },
                     {
                       "property": "on"
@@ -72,12 +76,12 @@
           ],
           "default": [
             {
-              "name": "scope",
+              "name": "sub",
               "type": {
                 "name": "choice",
-                "kind": "scope"
+                "kind": "sub"
               },
-              "value": "actor"
+              "value": "inherit"
             }
           ]
         }
@@ -87,7 +91,8 @@
       "index": 1,
       "text": "read file \"nonexistent.json\", write to %content%",
       "line": {
-        "number": 3
+        "number": 3,
+        "indent": 0
       },
       "code": [
         {
@@ -169,7 +174,8 @@
       "index": 2,
       "text": "write out %content%",
       "line": {
-        "number": 4
+        "number": 4,
+        "indent": 0
       },
       "code": [
         {
@@ -199,9 +205,7 @@
       ]
     }
   ],
-  "child": [],
   "visibility": "Public",
-  "path": "/module/on/event/override/Start.goal",
-  "prPath": "/module/on/event/override/.build/start.pr",
+  "file": "Start.goal",
   "hash": "8c8536db2c4aa006f48641adc99524446a40d6402a24184dc29711ddb5bf1f7f"
 }

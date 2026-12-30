@@ -247,19 +247,18 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         // [no-cache] — read off the attribute, its single source, not defaulted.
         var cacheable = clr.GetCustomAttribute<global::app.module.ActionAttribute>()?.Cacheable ?? true;
         var types = App.type.list;
-        // The catalog action is born with its class's properties, reflected on first read.
         _action[actionName] =
             typeof(global::app.module.IClause).IsAssignableFrom(clr)
                 ? new global::app.goal.step.action.clause.@this(types)
-                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) }
+                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr }
             : typeof(global::app.module.ILoop).IsAssignableFrom(clr)
                 ? new global::app.goal.step.action.loop.@this(types)
-                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) }
+                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr }
             : typeof(global::app.module.IKeep).IsAssignableFrom(clr)
                 ? new global::app.goal.step.action.keep.@this(types)
-                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) }
+                    { Module = this, Name = actionName, Cacheable = cacheable, Class = clr }
             : new global::app.goal.step.action.@this(types)
-                { Module = this, Name = actionName, Cacheable = cacheable, Class = clr, Property = new(this, actionName) };
+                { Module = this, Name = actionName, Cacheable = cacheable, Class = clr };
     }
 
     /// <summary>An event bound on a module runs for the module and for each of its actions (each http action).</summary>
@@ -349,11 +348,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>The class that runs one of this module's actions — its catalog action's.</summary>
     internal System.Type? Handler(string actionName) => this[actionName]?.Class;
 
-    /// <summary>The runnable for one of this module's actions — its class, born with the run's context.</summary>
-    internal ICodeGenerated? Create(string actionName, actor.context.@this context)
-        => Handler(actionName) is { } clr && typeof(ICodeGenerated).IsAssignableFrom(clr)
-            ? (ICodeGenerated)System.Activator.CreateInstance(clr, context)!
-            : null;
+    /// <summary>The runnable for one of this module's actions, which makes it, born with the run's context.</summary>
+    internal ICodeGenerated? Create(string actionName, actor.context.@this context) => this[actionName]?.Create(context);
 
     internal bool Contains(string actionName) => this[actionName] is not null;
 

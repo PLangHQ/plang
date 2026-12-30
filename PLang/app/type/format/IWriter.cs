@@ -101,10 +101,4 @@ public interface IWriter
     /// <summary>The Data's value is written: what the writer shows after it (plang's writer the stored variables and
     /// the properties), and the record closes. A bare format writes nothing.</summary>
     System.Threading.Tasks.ValueTask EndRecord(app.data.@this record) => default;
-
-    /// <summary>
-    /// Write a C# primitive (or a byte[], as plain bytes) in the current slot; a plang
-    /// value, a Data and a collection each write themselves.
-    /// </summary>
-    void Value(object? normalized);
 }

@@ -1,0 +1,8 @@
+/ a variable that was never set doesn't exist, and asking is no error
+NeverSetDoesntExist
+- set %there% = "no"
+- if %neverSet% exists, set %there% = "yes"
+- assert %there% equals "no"
+- set %missing% = "no"
+- if %neverSet% does not exist, set %missing% = "yes"
+- assert %missing% equals "yes"

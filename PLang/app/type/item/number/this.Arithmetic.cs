@@ -30,7 +30,7 @@ public sealed partial class @this
         => Retype(Wrap(() => DoOp(this, b, ArithOp.Mod, overflow, precision)), b);
     public @this Divide(@this b, global::app.type.item.choice.@this<Overflow> overflow, global::app.type.item.choice.@this<Precision> precision)
         => Retype(Wrap(() => DoDivide(this, b, precision)), b);
-    public @this IntDivide(@this b, global::app.type.item.choice.@this<Overflow> overflow, global::app.type.item.choice.@this<Precision> precision)
+    public @this IntDivide(@this b, global::app.type.item.choice.@this<Overflow> overflow)
         => Retype(Wrap(() => DoIntDivide(this, b, overflow)), b);
     public @this Power(@this exponent, global::app.type.item.choice.@this<Overflow> overflow, global::app.type.item.choice.@this<Precision> precision)
         => Retype(Wrap(() => DoPower(this, exponent, overflow, precision)), exponent);

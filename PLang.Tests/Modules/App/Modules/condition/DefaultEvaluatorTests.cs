@@ -14,10 +14,10 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
     private Data D(object? value) => value == null ? new Data("", context: _app.actor.list.User.Context) : _app.actor.list.User.Context.Ok(value);
 
     private Task<global::app.data.@this<global::app.type.item.@bool.@this>> Eval(object? left, string op, object? right)
-        => _eval.Evaluate(new Compare(_app.actor.list.User.Context) { Left = D(left), Operator = _app.actor.list.User.Context.Ok<global::app.type.item.choice.@this<Operator>>((global::app.type.item.choice.@this<Operator>)new Operator(op)), Right = D(right) });
+        => _eval.Evaluate(_app.actor.list.User.Context.Ok<global::app.type.item.choice.@this<Operator>>((global::app.type.item.choice.@this<Operator>)new Operator(op)), D(left), D(right), _app.actor.list.User.Context);
 
     private Task<global::app.data.@this<global::app.type.item.@bool.@this>> EvalIf(object? left, string op = "==", object? right = null)
-        => _eval.Evaluate(new If(_app.actor.list.User.Context) { Left = D(left), Operator = _app.actor.list.User.Context.Ok<global::app.type.item.choice.@this<Operator>>((global::app.type.item.choice.@this<Operator>)new Operator(op)), Right = D(right) });
+        => Eval(left, op, right);
 
     private bool IsTrue(global::app.data.@this<global::app.type.item.@bool.@this> result) => result.Success && (result.Peek() as global::app.type.item.@bool.@this)?.Value == true;
     private bool IsFalse(global::app.data.@this<global::app.type.item.@bool.@this> result) => result.Success && (result.Peek() as global::app.type.item.@bool.@this)?.Value == false;
@@ -301,7 +301,7 @@ public class DefaultEvaluatorTests : System.IAsyncDisposable
     // --- `if %x%` alone — no Operator: Left's own truth ---
 
     private Task<global::app.data.@this<global::app.type.item.@bool.@this>> Truth(object? left)
-        => _eval.Evaluate(new If(_app.actor.list.User.Context) { Left = D(left) });
+        => _eval.Evaluate(null, D(left), null, _app.actor.list.User.Context);
 
     [Test] public async Task BareIf_TrueBool_IsTrue() => await Assert.That(IsTrue(await Truth(true))).IsTrue();
     [Test] public async Task BareIf_FalseBool_IsFalse() => await Assert.That(IsFalse(await Truth(false))).IsTrue();

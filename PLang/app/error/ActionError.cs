@@ -11,9 +11,6 @@ public class ActionError : Error
     public ActionError(string message, string key = "ActionError", global::app.type.item.status.@this? status = null)
         : base(message, key, status) { }
 
-    public ActionError(string message, Step step, string key = "ActionError", global::app.type.item.status.@this? status = null)
-        : base(message, step, key, status) { }
-
     public ActionError(string message, actor.context.@this context, string key = "ActionError", global::app.type.item.status.@this? status = null)
         : base(message, context, key, status) { }
 

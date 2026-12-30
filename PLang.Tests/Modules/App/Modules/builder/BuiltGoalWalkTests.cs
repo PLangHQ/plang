@@ -4,7 +4,8 @@ using Filed = app.type.item.path.@this;
 namespace PLang.Tests.App.Modules.builder;
 
 /// <summary>Every built goal under <c>os/</c> and <c>test/</c>, walked as a build walks a goal it has steps to build in:
-/// the steps that keep their code are checked against what the steps above leave. None is refused (schema 220). No key,
+/// the steps that keep their code are checked against what the steps above leave, and each saved action against today's
+/// catalogue. None is refused (schema 220). No key,
 /// no network, and it writes nothing. A goal whose <c>.pr</c> is older than its <c>.goal</c> can be red until it is built.</summary>
 public class BuiltGoalWalkTests
 {
@@ -66,6 +67,9 @@ public class BuiltGoalWalkTests
                     continue;
                 }
                 read++;
+
+                // and its saved code against today's catalogue: an option or an action that went is named the day it goes
+                if (await top.Invalid(context) is { } stale) refused.Add($"{name}: stale: {stale.Message}");
 
                 var all = new Queue<Built>([top]);
                 while (all.TryDequeue(out var goal))

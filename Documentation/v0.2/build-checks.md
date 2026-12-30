@@ -46,20 +46,22 @@ The refusal tells the writer to keep the answer with a `variable.set` if the ste
 
 ## Agree — the code agrees with the decider
 
-`step.Pick.Agree` (`app/goal/step/pick/list/this.cs`) is where the code meets what the decider said the step may do. An action scored on its own is **certain** at 0.9. One the decider picks through its module is certain when its own score is at least 0.9 **and** the module's share of the work the settled modules leave (`Part`) is too; a module is settled when a common action of it scores 0.9 or more, in practice `variable.set`, so `set %x% = %x% + 1` is built `math.add(…)` then `variable.set(… Value=%!data%)`.
+`step.Pick.Agree` (`app/goal/step/pick/list/this.cs`) is where the code meets what the decider said the step may do. An action scored on its own is **certain** at 0.9. One the decider picks through its module is certain when its own score is at least 0.9 **and** the module's share of the work the settled modules leave (`Part`) is too; a module is settled when a common action of it that is no clause scores 0.9 or more, in practice `variable.set`, so `set %x% = %x% + 1` is built `math.add(…)` then `variable.set(… Value=%!data%)`.
 
 What it **refuses** outright:
 
 - an action the decider is certain of on its own score that the code leaves out (a certain action may sit anywhere in the step, inside a recovery or a callback);
 - an **option** the decider says the step gives that the chosen action leaves out, unless the value is the option's default;
 - an option of a closed choice the decider says the step does **not** give, that the code writes anyway;
-- an action the decider didn't list that sits **inside another action**: in a condition's body, or held by a callback or an event;
+- an action the decider didn't list that **another action holds**: a callback's or an event's, or one in a body there;
 - a step whose words write a variable (`%x% = …`) when no `variable.set` in the code writes it.
 
 What it **asks** before refusing (below):
 
-- an action the decider didn't list that the step's main work or a recovery runs (a body inside a recovery is the recovery's). A `goal.call` held by another action needn't be listed;
+- an action the decider didn't list that the step's main work, a condition's body or a recovery runs (a body inside a recovery is the recovery's). A `goal.call` held by another action needn't be listed;
 - an action left out that is certain only through its module, because the module's share is under 0.9: its score answers which of the module's actions, not whether the step asks for one.
+
+The known code the writer is handed follows the same picks. On a step the decider sees an `if` in, a question's answer (`file.exists`) is what the `if` tests, so no set is handed it as its value.
 
 What it **warns** of (built with, not refused): an action the decider was only possibly sure of, and one taken from its popular-action choice.
 
@@ -70,7 +72,7 @@ Some answers can't be judged by code, because only the step's sentence tells, in
 | Question | Asked when | The code stands when the yes is |
 |---|---|---|
 | `number` | the code writes a number the words don't write as digits (`retry once` → `RetryCount=1`) | 0.5 or more |
-| `action`, in the main work or a recovery | the code runs an action the decider didn't list | 0.9 or more |
+| `action`, in the main work, a condition's body or a recovery | the code runs an action the decider didn't list | 0.9 or more |
 | `action`, left out | the code leaves out an action certain only through its module | under 0.5 (the question asks whether the step asks for it) |
 | `variable` | a refusal asked for a set that keeps a calculation, the decider didn't list `variable.set`, and the answer writes one of the program's variables the step names | 0.5 or more: the person expects the variable to be different after the step |
 
@@ -108,7 +110,7 @@ After a build, `build.unreached` warns about each call, in the app's own goals, 
 
 ## The decider's stage 2 is told the variables' types
 
-The decider works in two stages; stage 2 resolves what stage 1 left open: which action of a module, whether the step uses it at all, a branch's yes/no, a popular action's share, and which option a choice takes. Stage 2 is given the step's variables **with the types the build knows** (`app/goal/step/this.Scope.cs`, `Scope.Typed`), so it chooses knowing `%count%` is a `number` and `%name%` a `text`. Scope also checks those variables against the settings store and refuses one whose stored type is wrong, one message per mistyped property.
+The decider works in two stages; stage 2 resolves what stage 1 left open: which action of a module, whether the step uses it at all, a branch's yes/no, a popular action's share, and which option a choice takes. It asks the action of at most two modules, the first two by stage 1's share that no common action has settled: the step's main module whatever its share, another only with 0.1 or more of its own and 0.2 or more of what the settled ones leave. A certain clause (`on.cache`, `on.timeout`, `on.error`) settles no module, so `on.event` is still asked about in a step that binds one. Stage 2 is given the step's variables **with the types the build knows** (`app/goal/step/this.Scope.cs`, `Scope.Typed`), so it chooses knowing `%count%` is a `number` and `%name%` a `text`. Scope also checks those variables against the settings store and refuses one whose stored type is wrong, one message per mistyped property.
 
 ## The teaching-edit rule
 

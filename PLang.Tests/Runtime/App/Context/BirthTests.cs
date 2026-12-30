@@ -417,4 +417,112 @@ public class BirthTests
         // 0 bytes on this machine; 88 with a closure and a function per property found
         await Assert.That(Asked(() => _ = action.Property["a"])).IsLessThan(44L).Because("a property is found by a walk, no function");
     }
+
+    private sealed class Nobody { }
+
+    // whether a type owns a C# class is asked of each type with nothing made
+    [Test]
+    public async Task ATypeAskedWhetherItOwnsAClass_MakesNothing()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
+        var type = app.type.list["goal"];
+        var clr = typeof(Nobody);
+
+        await Assert.That(Asked(() => _ = type.Owns(clr))).IsLessThan(40L).Because("a type answers what it owns with no function made");
+    }
+
+    // a context's values, its stack of deadlines and its trace are each made at their first ask
+    [Test]
+    public async Task AContextsValuesDeadlinesAndTrace_AreMadeWhenFirstAsked()
+    {
+        var actor = global::PLang.Tests.Parent.Actor.App.actor.list.User;
+
+        var born = Bytes(() => new global::app.actor.context.@this(actor.App, actor));
+
+        await Assert.That(born).IsLessThan(1_100L).Because("a context's values, deadlines and trace are made when first asked");
+    }
+
+    [Test]
+    public async Task ATraceAskedForLater_SaysItsContextsTime()
+    {
+        var actor = global::PLang.Tests.Parent.Actor.App.actor.list.User;
+        using var context = new global::app.actor.context.@this(actor.App, actor);
+        await Task.Delay(200);
+
+        var trace = context.Trace;
+
+        var late = trace.Started.Value.UtcDateTime - context.CreatedAt;
+        await Assert.That(late.Duration()).IsLessThan(System.TimeSpan.FromMilliseconds(100));
+        await Assert.That(trace.Id.ToString()).StartsWith($"{trace.Started.Value.UtcTicks}_");
+        await Assert.That(context.Trace).IsSameReferenceAs(trace);
+    }
+
+    [Test]
+    public async Task ASettingReadAgain_MakesNoCarrierForAnError()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
+        var context = app.actor.list.User.Context;
+
+        var read = Asked(() => _ = context.Setting.Get<global::app.goal.list.setting.@this>().Result);
+
+        await Assert.That(read).IsLessThan(530L).Because("a setting that opens is read with no Data made to carry an error");
+    }
+
+    [Test]
+    public async Task AFrameWithNoArguments_MakesNoSetOfNames()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
+        var context = app.actor.list.User.Context;
+        var setting = await context.call.Setting();
+        var goal = Make.Goal(global::PLang.Tests.Parent.Actor.Context, "Frame");
+
+        var born = Bytes(() =>
+        {
+            var frame = context.call.Push(goal, setting);
+            _ = frame.DisposeAsync();
+            return frame;
+        });
+
+        await Assert.That(born).IsLessThan(660L).Because("a frame's set of names is made at its first name");
+    }
+
+    [Test]
+    public async Task ParallelBranchesTaggingOneFrame_KeepEveryTag()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
+        var context = app.actor.list.User.Context;
+        var dict = app.type.list[typeof(global::app.type.item.dict.@this)];
+        var goal = Make.Goal(global::PLang.Tests.Parent.Actor.Context, "Tagged");
+        for (var round = 0; round < 20; round++)
+        {
+            await using var frame = context.call.Push(goal, await context.call.Setting());
+            using var together = new System.Threading.Barrier(8);
+
+            await Task.WhenAll(Enumerable.Range(0, 8).Select(branch => Task.Factory.StartNew(() =>
+            {
+                var tags = new global::app.type.item.dict.@this(
+                    new System.Collections.Generic.Dictionary<string, object?> { [$"branch{branch}"] = branch }, dict);
+                together.SignalAndWait();
+                frame.Tag(tags, context);
+            }, TaskCreationOptions.LongRunning)));
+
+            await Assert.That(frame.Tags.KeyNames.Count()).IsEqualTo(8);
+        }
+    }
+
+    // an action's moments, child steps and defaults are made when first asked: a catalog action and a program's one are
+    // born by the same door
+    [Test]
+    public async Task AnActionsBirth_MakesNoMomentsChildOrDefaults()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/birth").Testing();
+        var types = app.type.list;
+        var module = app.Module("math");
+
+        var program = Bytes(() => new global::app.goal.step.action.@this(types));
+        var catalog = Bytes(() => new global::app.goal.step.action.@this(types) { Module = module, Name = "add" });
+
+        await Assert.That(program).IsLessThan(250L).Because("a program action is born with nothing nobody asked for");
+        await Assert.That(catalog).IsLessThan(250L).Because("a catalog action is born with nothing nobody asked for");
+    }
 }

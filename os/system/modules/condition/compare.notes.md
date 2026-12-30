@@ -18,4 +18,4 @@ Right — the second value · say: the value after the comparison · builder: le
 - `is` and `isnot` ask about a value itself. When what is asked about is its type (`%x!type%`), the person is comparing types, however they say it: `Operator="=="`, or `"!="` for the negation.
 - There is no istrue, isfalse, isnull or isnotnull.
 - compare answers a yes/no and hands it on: `compare %a% > %b%, write to %isGreater%`; the `write to %x%` is its own action.
-- The subject's own module is not involved just because the question is about its contents (a question about what a file holds is still a compare, not a file action). Whether a variable is there at all (exists, is set, is defined) is no comparison: that is variable.exists, and no compare beside it.
+- The subject's own module is not involved just because the question is about its contents (a question about what a file holds is still a compare, not a file action). Whether a thing is there (it exists) is no comparison: that is variable.exists; whether a variable is there at all (is set, is defined) is variable.defined; no compare beside either.

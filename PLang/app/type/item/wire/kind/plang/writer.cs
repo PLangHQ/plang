@@ -144,5 +144,4 @@ public sealed class Writer : global::app.type.format.IWriter
     public void BeginObject() => _json.BeginObject();
     public void Name(string name) => _json.Name(name);
     public void EndObject() => _json.EndObject();
-    public void Value(object? normalized) => _json.Value(normalized);
 }
