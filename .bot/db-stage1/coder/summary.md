@@ -1,4 +1,4 @@
-# db-stage1, coder: v12 (run 4, a program with a database of its own, after the review)
+# db-stage1, coder: v13 (run 4, a program with a database of its own, after the review)
 
 ## What this is
 
@@ -19,7 +19,9 @@ Start
 public Task<data.@this> Start() => new source.@this(Context).Insert(this);
 ```
 
-## After the review (codeanalyzer v10)
+## After the reviews (codeanalyzer v10 and v11)
+
+v11 left two names, now `entry` and `path`. The rest is from v10:
 
 - **Setup is found in any case.** `Setup/Setup.goal` never ran on Linux, because `Find` asked for two spellings while `goal.IsSetup` ignores case. Now `Find` looks among the folders and files there are, as a call does. Two setups that differ in case alone stop the start with `SetupTwice`.
 - **An insert that adds no row answers empty** instead of an id no row has: `insert or ignore`, `on conflict do nothing`, and an `insert … select` that finds nothing. SQLite is asked how many rows it added. In Setup such a step is still marked, since it ran. `insert.notes.md` says it; no golden moved.
@@ -56,7 +58,7 @@ if (_name.TryGetValue(source.App, out var name) && _database.TryGetValue(name, o
 - **Teaching** in `os/system/modules/db/`, ten files. The first decider page and the surface are re-pinned: the `db` module, and `Count` on `row` and `table` (decision 124).
 - **Two new goals:** `setup/SetupAlone` and `setting/EachSaveWaits`. They aren't built, and nothing of `db` has run from a built goal yet. See `builder-handoff.md`.
 
-Gate: `v12/gate-tests.md`.
+Gate: `v13/gate-tests.md`.
 
 ## The numbers (planghost)
 
