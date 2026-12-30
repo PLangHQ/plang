@@ -52,12 +52,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "plan at c776e31c1 (encryption is a schema layer): PASS on the condition that nothing opens at the read; decrypt re-proves its key; strict layer header"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v5/design.md",
+            ".bot/encryption/security/v5/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "rules 21, 25-27 at 53f5ed8e4 (what opens by itself over the wire): PASS; W1 own file under its own outer signature, W2 sender key in the header before secret use"
         }
       ],
       "after": {
-        "status": "pass at v4",
+        "status": "pass at v5",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3 pass, v4 pass (conditional); read only"
+        "notes": "v1 fail, v2 fail, v3 pass, v4 pass, v5 pass; read only"
       }
     }
   ]
