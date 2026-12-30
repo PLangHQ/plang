@@ -1,0 +1,25 @@
+# What runs 5 to 7 must not forget
+
+Notes for the briefs, not briefs.
+
+**Run 5, the other actions:** `update`, `delete`, `upsert`, `query`, `execute`, `alter`, `drop`; a whole list or a form in `insert` and `update`.
+
+- How many rows a change touched isn't answered yet.
+- A `delete` that is given a list and never reads `json_each` is refused as a `select` is (117): `in (@ids)` would delete nothing and say nothing.
+- All rows of a list are saved or none.
+- `alter` in `Setup`: a column that is there already is a warning. SQLite's authorizer names neither the table nor the column when it is.
+- Each row of an `insert … select` gets its own id.
+
+**Run 6, the build:** the app's tables in memory, the writer shown them, each step's SQL prepared, and the tables and columns in the `.pr` (its shape is settled with the architect first).
+
+- `WordsBecomeSql` turns green here, and is measured, 20 of each in both languages.
+- A changed setup step gives a warning.
+
+**Run 7, data sources:**
+
+- `main` and `temp` are refused as names.
+- The test `AGoalCalledOnAnotherActor_HasItsCallers` holds the old answer: a goal on another actor is on `data` (69). Its name changes too.
+- An open answer is found by its data source, so a goal can have one on each (112).
+- What the build says about data sources (62) comes here, on top of run 6.
+
+**Without a run yet:** `--debug` asks a changed variable's list for its count, which reads a whole table (`call/Diff.cs`). The list should say its own summary. `list` is locked, so it goes to Ingi as a proposal first.

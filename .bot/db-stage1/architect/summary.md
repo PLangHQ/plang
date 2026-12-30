@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in five runs (92, 101, 109). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 has its brief, `plan/brief-run-3.md` |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 is being built (`plan/brief-run-3.md`), and run 4 has its brief, `plan/brief-run-4.md` |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -122,6 +122,18 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 108 | A table takes a column it didn't have, from `set %products[0].total% = 5` and from `add` of a row with new names. It comes last, and the rows with no value in it are empty there. Reading a column that isn't there is still an error, in a row and in a table. The build can warn that a step sets a new column, once it knows a table's columns (stage 2). The refusal was run 1's, nobody had decided it | Ingi, 2026-12-30: "Why shouldn't we allow that?", then "To your question about adding new columns: yes" and "reading a column that doesn't exist should give error, but setting it doesn't need to, if it is an issue we could pipe it some warning at build time" |
 | 109 | Stage 1 is built in five runs: `row` is a run of its own, before `Setup` and the actions stand on it, since the actions stand on what a select answers | the architect |
 | 110 | `row` inherits `dict`, and `dict` itself isn't changed: only the word `sealed` goes, which C# asks for. The class inside `dict` that would hold its entries in two ways (103) isn't built. It isn't needed either: the memory is saved by the table, which keeps values alone (106), and a row that is asked for may cost what a dict does | Ingi, 2026-12-30: "we are not changing dict, just inheriting it, so it shouldn't "open" dict to anything". Run 3 was stopped after some minutes for it |
+| 111 | Stage 1 is built in seven runs: 4 is `Setup`, `create`, `insert` and `select` on the main database, 5 the other actions, 6 the build, 7 data sources. Data sources come last, since what the build says about them stands on its check of the SQL. Ingi had been told six, with data sources after run 4 | the architect |
+| 112 | Before a db step runs, the answer still open in its run on that data source is read to its end, before a select too. So a run has at most one, a connection is held only while a step runs or its answer is open, and no step sees old data. Not taken: a connection for each open answer. It saves nothing, since a table keeps every row it has read, and it costs connections | the architect, from security's finding in run 2 |
+| 113 | Rows that nobody asked for (at a goal's end, before another step) are read for five seconds at most, and then the answer ends with an error to whoever asks for the rest. A stop between two rows stops only the one who asked | the architect, from security's and the coder's findings in run 2 |
+| 114 | plang's own statements (begin, save, undo, the mark that a setup step has run) have a list no action has, and a connection that goes back undoes an open transaction | the architect; security |
+| 115 | A `-wal`, `-shm` or `-journal` that is a link is refused by plang, not left to SQLite | the architect; security |
+| 116 | The SQL of an insert names the id as `@id`, and plang gives it when the step doesn't. The provider makes ids, and sub apps find their maker's in the code registry, so a process has one counter | the architect |
+| 117 | A list is one value, its json, everywhere, and `in` reads it with SQLite's `json_each`. No limit on its length, one statement for all lengths. A select that is given a list and doesn't read it so is refused | the architect; run in Python, not through plang |
+| 118 | `contains` is `instr(lower(name), lower(@part))`. SQLite's `lower` knows only a to z, so `Þórður` isn't found by `ÞÓRÐUR`; to be asked about | the architect |
+| 119 | A pool has at most 16 connections. When all are out, the open answers of others are read to their end before anybody waits | the architect |
+| 120 | Whether a setup step has run is asked of the database and of the system store. A db action marks it in its own transaction, and when none has, the system store does, so nobody asks whether a step is a db step | the architect, from 58 |
+| 121 | `Setup` runs as the User actor, since it's the developer's own program | the architect |
+| 122 | SQLite doesn't wait for the disk at each save (`synchronous` is `normal`, in WAL), so a power cut can lose the last saves. A setting makes it wait: `%!db.setting.synchronous%`, `normal` or `full`. Settings of every database are under `%!db.setting%`, never `%!db.sqlite.setting%`, and each implementation gets what it needs from there itself | Ingi, 2026-12-30, of two ways: "a as default but should be a setting"; "it should be db.setting....., just that each implementation needs to know how to get it"; the name `synchronous` is SQLite's |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 
@@ -196,6 +208,10 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | `return 1` answers a dict, and a dot on a row answers a dict's own `count` | 104 | a `row`, where a dot is a column |
 | A `dict` holds its entries through a class of its own, today's way or a row's array (103) | 110 | `dict` isn't changed; `row` inherits it |
 | A table refuses a row with a column it doesn't have (run 1) | 108 | it takes the column |
+| One connection for each data source in a run, on the run's outermost frame, shared by its open answers (88, 90) | 112 | a run has one open answer, which holds its connection |
+| A list in `in` is a parameter for each, at most 32,766 | 117 | one value, its json |
+| `contains` is written as `like` with the value in the middle | 118 | `instr`, so a `%` in the value is only a `%` |
+| Stage 1 in five runs (109) | 111 | seven |
 
 ## Open
 

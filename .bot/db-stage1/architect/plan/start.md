@@ -88,7 +88,7 @@ CheckAdmin
 - SQLite can't add a foreign key to a table that is there; the table has to be made again and its rows moved. What the llm is told about that is SQLite's provider's to say.
 - **The step says what is meant, and the llm writes the SQL** (Ingi, 2026-12-28: "the builder should fix the SQL from the user ... which is not a valid SQL statement, but the intent is there"). It sees the tables and columns, so `user` becomes `users` and `larger than` becomes `>`. It never makes up a column: one that nothing in the table fits stops the build. The build shows the SQL it wrote, so a wrong guess is seen. It's taught and measured, in English and Icelandic, and no code looks for a word in the step.
 
-- **`Sql` holds no variable.** Each `%variable%` is a named parameter beside it, and goes to the database as a value. A variable in `Sql` is refused by the step's check. A list in `in (%ids%)` is a parameter for each.
+- **`Sql` holds no variable.** Each `%variable%` is a named parameter beside it, and goes to the database as a value. A variable in `Sql` is refused by the step's check. A list is one value, its json, and SQLite reads it in `in` with a function of its own (117).
 - **Each database is one class** under `module/db/code/`. It answers for itself: open, run, which tables and columns, and whether a piece of SQL is right. The actions never ask which database it is.
 - **The data source holds its database** (the architect's; Ingi, asked 2026-12-29 whether it shouldn't be a `[Code]` slot on the action: "Yes" to this way). A `[Code]` slot on the action, as `http` and `archive` have, gives the whole app its one default provider (`app.Code.Get<T>()`, `PLang.Generators/Emission/Property/Code/this.cs`), and one app may have both SQL Server and SQLite. So an action goes to its data source and hands itself on, and the data source hands it to its database, which it finds by its kind's name in the same registry at its first use.
 - **A select answers a `table`,** the type a csv is when it's read (`type/table/this.cs`), and it's **built first** in stage 1, since `select` stands on it (Ingi, 2026-12-29: "let's do it now. You can decide in which stage").
@@ -103,10 +103,10 @@ CheckAdmin
   - The step runs the SQL and reads the first row, no more. So SQL that fails, fails in its own step and its `on error` is asked.
   - `%order.product%`, `!first`, `if %order%` and `if %order% is empty` need the first row, and `%order[2]%` three. A table with no rows is empty, whatever columns it has (`equal-and-empty` 38). `foreach` takes one at a time. `!count`, `!last`, `!random` and `!all` read the rest, when they're asked, and count then. Nothing is set on the table beforehand.
   - A row that has been read is kept, so the second read of `%order%` gives the same and asks the database nothing. Two that read at once share the one reading.
-  - **The table is as it was when the step ran.** What another connection changes meanwhile isn't seen: SQLite sees to that. What the same connection changes is: 5,000 rows read half-way came out part old and part new, and after a delete only 10 of them came. So before a connection changes anything, and before a transaction ends, the rest of its open answers is read (the architect's).
-  - **One connection for each data source in a run,** shared by all its open answers; a call in parallel has its own. So a goal with many open selects never waits for a connection it holds itself (security). Who waits for one from the pool stops after a time, with an error in plang's words, and never hangs. Before a run waits for somebody's answer (`ask`), the rest is read and the connection goes back.
-  - A reading that isn't finished holds its connection, and the database's log grows meanwhile. So it ends with the last row, and what is left at its goal's end is read then, since the variable may live on. At worst that costs what reading everything at once does.
-  - **What tells it that the goal has ended** (90): an open answer lies on its goal's frame, and the run's connection on the run's outermost one, both with `SetItem`. The frame disposes what lies on it when it ends, which it doesn't today (`call/this.cs`, `DisposeAsync`). That is behaviour inside the locked core with no new member, and Ingi's own way for a transaction ("dispose method should close the transaction if it's open"), used here first. After a cancel it's closed, not read. An error while the rest is read is kept, and is the answer to whoever asks for those rows.
+  - **The table is as it was when the step ran.** What another connection changes meanwhile isn't seen: SQLite sees to that. What the same connection changes is: 5,000 rows read half-way came out part old and part new, and after a delete only 10 of them came. And a second select on a connection that is half read still sees the old data (security). So **before a db step runs, whatever it is, the answer still open in its run is read to its end** (112).
+  - **A connection is held while a step runs and while its answer is open, and no longer** (112). A run has at most one open answer on each data source, so it never waits for a connection it holds itself (security). When the pool has none left, the open answers of others are read to their end first. Who still waits stops after a time, with an error in plang's words, and never hangs. Before a run waits for somebody's answer (`ask`), the rest is read and the connection goes back.
+  - A reading that isn't finished holds its connection, and the database's log grows meanwhile. So it ends with the last row, and what is left at its goal's end is read then, since the variable may live on. At worst that costs what reading everything at once does. What nobody asked for is read for five seconds at most (113), so rows with no end don't hang a program.
+  - **What tells it that the goal has ended** (90): an open answer lies on its goal's frame, with `SetItem`, and holds its connection. The frame disposes what lies on it when it ends, which it doesn't today (`call/this.cs`, `DisposeAsync`). That is behaviour inside the locked core with no new member, and Ingi's own way for a transaction ("dispose method should close the transaction if it's open"), used here first. After a cancel it's closed, not read. An error while the rest is read is kept, and is the answer to whoever asks for those rows.
   - **The rows a list holds do the reading** (100). They have a class of their own inside `list` (`Held`, `type/item/list/this.Held.cs`): all that a list does goes through it, so one that is filled as it's asked makes every list step right at once, and `table` stays one class. Asked for a position it reads that far, asked for all of it or for how many it reads the rest, and walked it gives each row as it comes. `list` gets no new member for others, and `is empty` and `if %order%` ask for the first row, never for the count.
   - An error while the rest is read is kept, and thrown as an `AppException` that carries it, since a list's members have no result to answer with. SQLite reads on the thread that asks. A database over the network would hold that thread meanwhile, which stage 4 has to answer.
 - **The types:** a column's declared type says what plang type its value is (a `datetime` column gives a datetime, not a text).
@@ -206,8 +206,8 @@ CheckAdmin
   - All the rows are saved or none. `update users with %form% where id=%id%, name=fullName` says it the same way.
 - **No row was changed:** `update` stops with `NoRowsAffected`, unless the step says that's fine; `delete` doesn't (Ingi, 2026-12-28). In v0.1 both did.
 - `return 1` with one column gives the value itself: `select count(*) from users, return 1, write to %count%` is a number.
-- A list where SQL takes a list (`in (%ids%)`) is a parameter for each; an empty one finds nothing, and one longer than the database takes (32,766 in SQLite) stops the step in plang's words. Anywhere else a list or a dict is one value, its json.
-- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes the `like`. What is looked for is always a parameter (`like '%' || @name || '%'`), so the SQL never holds a `%apple%`. In a `.sql` file a `%` is only a `%`. `\%` is a plain `%` in all of plang since `equal-and-empty` (Ingi's yes, 2026-12-28), and the words stay the usual way.
+- A list or a dict is one value, its json, everywhere (117). In `where id in %ids%` SQLite reads the list with `json_each`, so an empty one finds nothing and there's no limit on how long it is. Another database does it its own way.
+- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes `instr(lower(name), lower(@part)) > 0`. What is looked for is always a parameter, so the SQL never holds a `%apple%`, and a `%` in the value is only a `%`. In a `.sql` file a `%` is only a `%`. `\%` is a plain `%` in all of plang since `equal-and-empty` (Ingi's yes, 2026-12-28), and the words stay the usual way.
 - **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a setup step makes a table again.
 - **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
 - Two steps that use a new user's database at the same moment: one makes it, the other waits.
@@ -219,11 +219,12 @@ CheckAdmin
 - **A statement is prepared once on a connection and kept,** by its SQL and its action's list. Prepared each time, as run 1 does it, an insert took 5.9 µs and a select of one row 8.9; kept, 2.0 and 2.2 (Python on planghost, the machine busy; not through plang or C#).
   - The same SQL under another action's list is another statement, so what security asked for (64) holds.
   - When it has run it's reset and its parameters are cleared, so it keeps no value and no old view of the database. A connection keeps a set number of them, and the one used longest ago goes first.
-  - One whose rows are still being read is never handed out again: the same step in a loop, with an answer nobody has finished, gets another.
+  - One is never handed out while its rows are being read, since those are read to their end first (112).
 - **The rows of an answer share their columns' names and positions.** A row's own is its values, in one array (103, 106), and nothing else is stored for it. The table is born through its type's `Create`, once, and its rows are what is in it, as the dicts in a json document are.
 - **A value is made once** on its way from SQLite to the variable: no list of cells first and rows after, as the csv reader has it.
 - **What a program writes out is written row by row,** never gathered first.
 - **It's measured, beside SQLite alone.** `Tools/Bench/run.sh` gets a part `db`: an insert, a select of one row by its id, 10,000 inserts in a loop, and 100,000 rows, the first of them and all; time and bytes, and what the rows weigh once read. Each stands beside the same work done by SQLite without plang in the same process, so the number that's followed is what plang adds. The first row is recorded in run 2, and from then on the codeanalyzer compares at every review.
+- **SQLite doesn't wait for the disk at each save** (122, Ingi). A power cut can lose the last saves, and never damages the database. `- set %!db.setting.synchronous% = full` waits every time, for a program that can't lose a row; the docs say when to use it. All of them are under `%!db.setting%`, and each implementation knows how to get what it needs from there (Ingi).
 - Speed never takes away a check: the list, the gate and the rows read only when they're asked for stay.
 
 **What SQL can do on its own** (security, 2026-12-28; it tried SQLite's authorizer, which says before a statement runs what it's about to do):
@@ -243,13 +244,15 @@ CheckAdmin
 - **A database's error is plang's own,** by the database's code for it (a value that is there already, one that is missing), since some databases put the row's values in their text. The database's own words go to debug.
 - A value that goes into a database leaves the program, so it asks `View.Send` as any other does (`Documentation/v0.2/sensitive.md`). It comes back as plain text; a column of the type secret comes later.
 
-**Stage 1 is built in five runs** (92, 101, 109), each reviewed before the next one stands on it:
+**Stage 1 is built in seven runs** (92, 101, 109, 111), each reviewed before the next one stands on it:
 
 1. The `table` type, and SQLite opened with its list of what a statement may do. Done 2026-12-29 (029762a96).
 2. SQLite gives rows, fast: values in and out, statements that are kept, rows read when they're asked for, and the bench. No action yet, all of it in C#. Done 2026-12-30 (1255de5a5).
 3. `row`, a type of its own, stored as its values alone.
-4. `Setup`, data sources, `create`, `insert` and `select`.
-5. The other actions, the build's check, and what the `.pr` says about tables and columns.
+4. A program with a database of its own: `Setup`, `create`, `insert` of one row and `select`, on `data`.
+5. The other actions, and a whole list or a form at once.
+6. The build: the writer is shown the tables, the SQL is checked, and the `.pr` says which tables and columns a step touches.
+7. Data sources.
 
 ## Events on tables, built right after stage 1
 
@@ -481,7 +484,7 @@ MoveOrder
 | 29 | an endless query under a step's time limit, and one that is cancelled | stops on time, and the next step on that database works |
 | 30 | a unique value twice, a missing required one, a foreign key to nothing | plang's own keys, and no value of the row in the message |
 | 31 | a whole list with no column named; a column the table lacks; a row without a field the table needs, as the third of five | stops, and the build warned; the build stops; stops, and no row is saved |
-| 31b | `where id in %ids%` with 40,000 of them | stops, in plang's words |
+| 31b | `where id in %ids%` with 40,000 of them; a list given to a `select` that says `in (@ids)` | they are found; refused, and says how it's written (117) |
 | 32 | 100,000 ids from eight threads; a list and an `insert … select` | no two the same |
 | 33 | a secret as a value, by itself and inside a dict | saved whole; stops, and names it |
 | 34 | 200 steps that write to one database at once | all saved, and no thread stands waiting |
@@ -490,7 +493,8 @@ MoveOrder
 | 35e | a select of 1,000 rows: after the step; after `%order.product%`, `if %order%` and `if %order% is empty`; after `%order[2]%`; after `!count`; after `!count` again | one row read; one; three; all; none more |
 | 35f | half of the rows read, then an update of them all by another connection; the same in one transaction, and a delete | the rows as they were when the step ran, every one of them, each time |
 | 35g | a select whose rows nobody reads, and its goal ends; the variable read by the caller; a cancel in the middle | its connection is back in the pool; every row is there; closed |
-| 35i | more open selects in one goal than the pool has connections; the pool's connections all held by others | all are read; stops with an error, and doesn't hang |
+| 35i | more runs with an open select than the pool has connections; the pool's connections all held by statements that are running | all are read; stops with an error, and doesn't hang |
+| 35k | a select half read, a write by another connection, then a second select in the same goal; rows with no end, at the goal's end; a stop between two rows, and then a read on | the second sees the write; the goal ends, and whoever asks for the rest gets an error; the rows go on |
 | 35j | a select half read, and then an `ask` that waits | the connection is back in the pool, and every row is there afterwards |
 | 35h | SQL that fails when it runs, with `on error` on the step | the step's own `on error` is asked, not a later step's |
 | 35c | the `.pr` of `select *`, of `select name … where phone=…`, of a join, of an update, an insert and a delete that takes other rows with it | reads every column; reads `name` and `phone`; both tables; updates the column; inserts the ones the step names; deletes from both |
