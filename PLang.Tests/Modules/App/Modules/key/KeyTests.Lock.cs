@@ -117,6 +117,8 @@ public partial class KeyTests
     [Arguments("archive(Name=\"home\", Force=true)")]
     public async Task AKeyAlreadyLocked_KeepsItsLock_WhenTheListIsSavedAgain(string change)
     {
+        // the only key in use is never archived
+        if (change.StartsWith("archive")) await Done($"{Module}.create(Name=\"spare\")");
         var mine = await Loaded("mine");
         await Lock("mine");
         await Done($"{Module}.create(Name=\"home\")");

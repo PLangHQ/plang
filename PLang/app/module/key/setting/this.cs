@@ -18,11 +18,7 @@ public sealed class @this : global::app.module.setting.named.@this<Key>
     /// <summary>The keys in use; the first is the default.</summary>
     [Out, Store] public global::app.type.item.list.@this<Key> Key { get; set; }
 
-    /// <summary>The keys archived: closing nothing new, still opening what they closed.</summary>
-    [Out, Store] public global::app.type.item.list.@this<Key> Archived { get; set; }
-
     private protected override global::app.type.item.list.@this<Key> InUse { get => Key; set => Key = value; }
-    private protected override global::app.type.item.list.@this<Key> NotInUse { get => Archived; set => Archived = value; }
     private protected override string Word => "encryption key";
 
     internal override global::app.error.@this Unusable(string name)

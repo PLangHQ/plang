@@ -106,12 +106,11 @@ public abstract class @this<T, TSetting>
     // (a default made then would replace them).
     private protected async Task<(TSetting? Setting, global::app.error.@this? Error)> Setting(actor.context.@this context)
     {
-        var system = context.App.actor.list.System.Setting;
-        var loaded = await system.Load();
+        var system = context.App.actor.list.System;
+        var loaded = await system.Setting.Load();
         if (!loaded.Success) return (null, loaded.Error);
-        var setting = await system.Get<TSetting>();
-        var read = await setting.Load(context);
-        if (!read.Success) return (null, read.Error);
+        var setting = await system.Setting.Get<TSetting>();
+        if (await setting.Load(system.Context) is { } error) return (null, error);
         return (setting, null);
     }
 

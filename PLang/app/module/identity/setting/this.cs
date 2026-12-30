@@ -18,11 +18,7 @@ public sealed class @this : global::app.module.setting.named.@this<global::app.m
     /// <summary>The identities in use; the first is the one the app signs as.</summary>
     [Out, Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Identity { get; set; }
 
-    /// <summary>The identities archived: no longer signing, still the app's.</summary>
-    [Out, Store] public global::app.type.item.list.@this<global::app.module.identity.Identity> Archived { get; set; }
-
     private protected override global::app.type.item.list.@this<global::app.module.identity.Identity> InUse { get => Identity; set => Identity = value; }
-    private protected override global::app.type.item.list.@this<global::app.module.identity.Identity> NotInUse { get => Archived; set => Archived = value; }
     private protected override string Word => "identity";
 
     internal override global::app.error.@this Unusable(string name)

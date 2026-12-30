@@ -13,23 +13,32 @@ public abstract class @this<T> : global::app.type.item.setting.module.@this
     /// <summary>Born holding its type — the app's list hands it its own class.</summary>
     protected @this(global::app.type.@this type) : base(type) { }
 
-    // the two options the class saves its things in, each under its own name in the row
+    // the option the class saves the ones in use in, under its own name in the row
     private protected abstract global::app.type.item.list.@this<T> InUse { get; set; }
-    private protected abstract global::app.type.item.list.@this<T> NotInUse { get; set; }
+
+    /// <summary>The archived ones: used for nothing new (an identity signs no more, a key closes no more), still the app's
+    /// (a key opens what it closed).</summary>
+    [Out, Store] public global::app.type.item.list.@this<T> Archived { get; set; }
 
     // what one is called in an error: identity, encryption key
     private protected abstract string Word { get; }
 
-    /// <summary>Reads each one the saved row holds, so the members below find it read; the answer is the error of one that
-    /// doesn't read.</summary>
-    internal async Task<data.@this> Load(actor.context.@this context)
+    // the read of what the saved row holds, begun by the first asker; a copy's lists are made of what it read
+    private Task<global::app.error.@this?>? _load;
+
+    /// <summary>Reads each one the saved row holds, once, so the members below find it read; the answer is the error of one
+    /// that doesn't read, null when all do. What is kept of the read holds <paramref name="context"/>, so it is the
+    /// owner's, never an asker's.</summary>
+    internal Task<global::app.error.@this?> Load(actor.context.@this context) => _load ??= Read(context);
+
+    private async Task<global::app.error.@this?> Read(actor.context.@this context)
     {
-        foreach (var row in InUse.Items(context).Concat(NotInUse.Items(context)))
+        foreach (var row in InUse.Items(context).Concat(Archived.Items(context)))
         {
             await row.Value();
-            if (!row.Success) return row;
+            if (!row.Success) return row.Error;
         }
-        return context.Ok();
+        return null;
     }
 
     /// <summary>The default: the first in use, null when none is. Set on a copy, the one in use equal to the value moves to
@@ -48,29 +57,33 @@ public abstract class @this<T> : global::app.type.item.setting.module.@this
     /// <summary>The one named <paramref name="name"/>, whatever its case, in use or archived; null when there is
     /// none.</summary>
     internal T? Get(string name)
-        => InUse.Items().Concat(NotInUse.Items())
+        => InUse.Items().Concat(Archived.Items())
             .FirstOrDefault(each => string.Equals(each.Name, name, System.StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The one this setting holds that is <paramref name="item"/>, in use or archived; null when it holds
     /// none.</summary>
-    internal T? Get(T item) => Match(InUse, item) ?? Match(NotInUse, item);
+    internal T? Get(T item) => Match(InUse, item) ?? Match(Archived, item);
 
     /// <summary>Whether <paramref name="item"/> is one in use.</summary>
     internal bool IsInUse(T item) => Match(InUse, item) != null;
 
     /// <summary>Whether <paramref name="item"/> is one of the archived.</summary>
-    internal bool IsArchived(T item) => Match(NotInUse, item) != null;
+    internal bool IsArchived(T item) => Match(Archived, item) != null;
 
     /// <summary>Whether this holds the very lists <paramref name="setting"/> does: a change makes new lists, never changes
     /// one, so a copy that does was not changed.</summary>
     internal bool IsUnchanged(@this<T> setting)
-        => ReferenceEquals(InUse, setting.InUse) && ReferenceEquals(NotInUse, setting.NotInUse);
+        => ReferenceEquals(InUse, setting.InUse) && ReferenceEquals(Archived, setting.Archived);
 
-    /// <summary>Why <paramref name="item"/> can't be archived, null when it can: one not in use isn't there, and the
-    /// default is archived only by <paramref name="force"/>.</summary>
+    /// <summary>Why <paramref name="item"/> can't be archived, null when it can: one not in use isn't there, the only one in
+    /// use stays, and the default is archived only by <paramref name="force"/>, when the next one takes its
+    /// place.</summary>
     internal global::app.error.@this? Objection(T item, bool force)
     {
         if (!IsInUse(item)) return Missing(item.Name);
+        if (!InUse.Items().Skip(1).Any())
+            return new global::app.error.ActionError(
+                $"Cannot archive the only {Word} in use. Make another first.", "CannotArchiveDefault", 400);
         if (force || !item.Equals(Default)) return null;
         return new global::app.error.ActionError(
             $"Cannot archive the default {Word}. Set a different default first, or use force.", "CannotArchiveDefault", 400);
@@ -92,15 +105,15 @@ public abstract class @this<T> : global::app.type.item.setting.module.@this
         if (Objection(item, force) is { } objection) return objection;
         var match = Match(InUse, item)!;
         InUse = Of(InUse.Items().Where(each => !ReferenceEquals(each, match)));
-        NotInUse = Of([.. NotInUse.Items(), match]);
+        Archived = Of([.. Archived.Items(), match]);
         return null;
     }
 
     /// <summary>An archived one, in use again, last.</summary>
     internal global::app.error.@this? Unarchive(T item)
     {
-        if (Match(NotInUse, item) is not { } match) return Missing(item.Name);
-        NotInUse = Of(NotInUse.Items().Where(each => !ReferenceEquals(each, match)));
+        if (Match(Archived, item) is not { } match) return Missing(item.Name);
+        Archived = Of(Archived.Items().Where(each => !ReferenceEquals(each, match)));
         InUse = Of([.. InUse.Items(), match]);
         return null;
     }
@@ -111,10 +124,10 @@ public abstract class @this<T> : global::app.type.item.setting.module.@this
     {
         if (Get(name) != null) return Duplicate(name);
         var inUse = Match(InUse, item);
-        if ((inUse ?? Match(NotInUse, item)) is not { } match) return Missing(item.Name);
+        if ((inUse ?? Match(Archived, item)) is not { } match) return Missing(item.Name);
         var copy = match.Rename(name);
         if (inUse != null) InUse = Of(InUse.Items().Select(each => ReferenceEquals(each, match) ? copy : each));
-        else NotInUse = Of(NotInUse.Items().Select(each => ReferenceEquals(each, match) ? copy : each));
+        else Archived = Of(Archived.Items().Select(each => ReferenceEquals(each, match) ? copy : each));
         return null;
     }
 
