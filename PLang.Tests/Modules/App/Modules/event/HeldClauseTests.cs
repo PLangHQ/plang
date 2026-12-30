@@ -156,8 +156,10 @@ public class HeldClauseTests : NeverSetFixture
         await Assert.That(Bound()).IsEmpty();
     }
 
-    // a clause runs on an action: held on an item that is none and stands for none, it would never run
+    // a clause runs on an action: held on an item that is none and stands for none, it would never run. Nor on one step's
+    // own action: an actor's events are asked for by the module's action
     [Test]
+    [Arguments("%!step.code[0].on.start%", "on.timeout(After=\"100ms\")")]
     [Arguments("%!app.type.step.on.start%", "on.timeout(After=\"100ms\")")]
     [Arguments("%!app.type.goal.on.start%", Cache)]
     [Arguments("%!app.type.goal.on.error%", "on.error(Ignore=true)")]

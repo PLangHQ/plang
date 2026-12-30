@@ -15,6 +15,24 @@
         { "paths": ["test/plan/cleanup"], "type": "create", "category": "test", "confidence": "medium", "context": "Two of five plang tests; three wait for the builder's wordings." }
       ],
       "after": { "status": "waiting on plang-builder's wordings", "health": "C# red for their reasons" }
+    },
+    {
+      "id": "3ec07b38-debe-4929-bc00-0db903f99c47",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T22:35:00Z",
+      "timestamp_end": "2026-12-30T00:46:00Z",
+      "intent": "The plan's C#: a held cache or timeout runs whole, the build's two causes of refused counting, and the code nobody calls.",
+      "before": { "assumptions": "The plan's lists of what production doesn't call hold; each is grepped before it goes. The start time is approximate.", "risk": "Part 1 touches every action's run; the removals touch the locked core, with Ingi's yes (decisions 6 and 7)." },
+      "plan": ".bot/cleanup/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang/app/data", "PLang/app/type", "PLang/app/error", "PLang.Tests/Wire/App/Surface/surface_golden.txt"], "type": "delete", "category": "code", "confidence": "high", "context": "Parts 3 and 4: both tables and the tests that existed only for them. The surface re-pinned in a commit of its own." },
+        { "paths": ["PLang/app/goal/step/pick/list/this.cs", "PLang/app/goal/step/question/action/this.cs", "os/system/builder/llm/templates/confirm.template"], "type": "modify", "category": "code", "confidence": "high", "context": "Part 2: a settled module gives its place to the next, an unlisted action in a condition's body is asked about, a certain clause settles no module." },
+        { "paths": ["PLang/app/goal/step/action/attempt/this.cs", "PLang/app/goal/step/action/attempt/IClause.cs"], "type": "create", "category": "code", "confidence": "high", "context": "Part 1: the attempt begins its clauses and ends them. A pair of events for each clause was built first and dropped: its two halves still ran at the wrong times." },
+        { "paths": ["PLang/app/goal/step/action/this.cs", "PLang/app/goal/step/action/clause/this.cs", "PLang/app/event/clause/this.cs", "PLang/app/module/on/cache.cs", "PLang/app/module/on/timeout.cs", "PLang/app/module/on/event.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "Part 1: a held clause is one event that hands it over; one held on what has no action is refused." },
+        { "paths": ["PLang/app/goal/step/action/this.cs", "PLang/app/goal/step/this.Validate.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "A question's answer is the if's, not the set's; two refusals say what to write." },
+        { "paths": ["PLang.Tests/Modules/App/Modules/event/HeldClauseAttemptTests.cs", "PLang.Tests/Modules/App/Modules/event/HeldClauseTests.cs", "PLang.Tests/Wire/App/Decider/PickOptionTests.cs", "PLang.Tests/Wire/App/Decider/ModulePartTests.cs"], "type": "modify", "category": "test", "confidence": "high", "context": "HeldClauseTests changed by the architect's ruling only. New ones seen red before the fix or by mutation; the two order rows, the one for a step's own action and those that say what stays were green when written." }
+      ],
+      "after": { "status": "code done; waiting on plang-builder's teaching and .pr, the review, and the architect's word for the full run", "health": "Green on 089d5443f: 2,473 tests in the event and clause classes, Data 978, the surface. The full run and the plang tests not run.", "notes": ".bot/cleanup/coder/summary.md" }
     }
   ]
 }
