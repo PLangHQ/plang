@@ -77,7 +77,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
     /// <summary>The whole Data the bytes are — reconstructed, holding the signature it arrived in, checked before it is
     /// answered; between actors (Out) a Data without a signature is refused. A Data carries its own facts, so a
     /// <paramref name="template"/> asks nothing of it; the <paramref name="origin"/> says how long its signature is good
-    /// when its signer named no end.</summary>
+    /// when its signer named no end, and so whether what the app encrypted for itself opens here.</summary>
     public override async System.Threading.Tasks.Task<global::app.data.@this> Decode(byte[] raw,
         global::app.actor.context.@this context, global::app.View view, string name = "",
         System.Threading.CancellationToken ct = default, global::app.type.item.template.kind.@this? template = null, global::app.type.item.path.@this? origin = null)
@@ -101,7 +101,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // between actors a Data's name is no part of what crosses (not written, not signed): it is named by its
             // receiver, never by what the wire says
             if (view == global::app.View.Out) read.Name = name;
-            return read;
+            return await Opened(read, view, context, origin);
         }
         // what the bytes say a value is, refused by that value (a signature whose hash is of no kind), or a layer no
         // reader reads — the read's answer, its Error whole
@@ -112,6 +112,35 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             return context.Error(new global::app.error.ServiceError(
                 $"Plang deserialize failed: {ex.Message}", "PlangDeserializeError", 400) { Exception = ex });
         }
+    }
+
+    // What was read, opened when it is an encrypted value whole that the app closed for itself, kept where it was read from
+    // (plang's own store, or a place a signature has no end in: a file, never a url or a message), under the signature of
+    // the app or of one it trusts. The opened Data says what it came encrypted with. Anything else is answered as it was
+    // read, whatever the reason: an encrypted value that stays closed is no failure, as the app may only be passing it on.
+    private async System.Threading.Tasks.Task<global::app.data.@this> Opened(global::app.data.@this read, global::app.View view,
+        global::app.actor.context.@this context, global::app.type.item.path.@this? origin)
+    {
+        if (read.Encryption is not { } encryption) return read;
+        if (read.Signature is not { } signature)
+        {
+            // a layer nobody signed is a value like any other
+            read.Encryption = null;
+            return read;
+        }
+        if (view != global::app.View.Store)
+        {
+            if (origin == null) return read;
+            var window = origin.Window(await context.Setting.Get<global::app.module.signing.setting.@this>(), context);
+            if (!window.Success || !window.Peek().IsNull) return read;
+        }
+        if (!await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).IsTrusted(signature, context)) return read;
+
+        var opened = await encryption.Decrypt(context);
+        if (!opened.Success) return read;
+        opened.Encryption = encryption;
+        opened.Name = read.Name;
+        return opened;
     }
 
     /// <summary>plang content proves itself at its read: its bytes are decoded once (the signature checked), the

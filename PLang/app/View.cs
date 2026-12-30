@@ -899,6 +899,12 @@ public abstract class View
         internal override void Undeclared(object value, global::app.type.format.IWriter writer)
             => writer.String(value.ToString() ?? value.GetType().Name);
 
+        // a value that came encrypted shows how, and nothing of what is in it: a dump would leave on the disk what its
+        // file keeps closed
+        private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
+            => base.Record(data is { Error: null, Encryption: { } encryption } && !ReferenceEquals(encryption, data.Peek())
+                ? new global::app.data.@this(data.Name, encryption, context: writer.Context) : data, writer, layer);
+
         // a member that fails to read shows its error: a dump never ends on one
         internal override async System.Threading.Tasks.ValueTask Unread(global::app.type.item.kind.reflection.Tagged.Entry member,
             System.Exception thrown, global::app.type.format.IWriter writer)
