@@ -25,7 +25,8 @@ public sealed class signature : ISchemaReader
     {
         var context = reader.Context;
         // the signatures over each other, the outermost first, read in a loop: the stack stays as it is however many there are
-        var layers = new System.Collections.Generic.List<Fields> { new(context) };        // The inner data is born with the read's context (the data reader does the same) — the
+        var layers = new System.Collections.Generic.List<Fields> { new(context) };
+        // The inner data is born with the read's context (the data reader does the same) — the
         // verify re-hashes it through the wire, which needs the actor context.
         Data inner = context.Ok((object?)null);
 

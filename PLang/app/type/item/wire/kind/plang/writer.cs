@@ -27,6 +27,10 @@ public sealed class Writer : global::app.type.format.IWriter
     /// inside it keeps its own.</summary>
     internal bool Hashed { private get; init; }
 
+    /// <summary>A writer whose bytes are encrypted: no record in it says what its value came encrypted with. Opened again,
+    /// the value came out of this encryption, not of that one.</summary>
+    internal bool Encrypted { private get; init; }
+
     // whether a record has begun yet: only the first is the one hashed
     private bool _begun;
 
@@ -54,7 +58,11 @@ public sealed class Writer : global::app.type.format.IWriter
         var read = new global::app.data.@this(record.Name, reference, context: record.Context);
         var value = await read.Value();
         if (!read.Success) throw new global::app.error.AppException(read.Error!);
-        return new global::app.data.@this(record.Name, value, context: Context) { Attachment = (read.Carried ?? record.Carried)?.Copy() };
+        return new global::app.data.@this(record.Name, value, context: Context)
+        {
+            Attachment = (read.Carried ?? record.Carried)?.Copy(),
+            Encryption = read.Encryption ?? record.Encryption
+        };
     }
 
     public async System.Threading.Tasks.ValueTask BeginRecord(global::app.data.@this record, bool layer)
@@ -121,10 +129,10 @@ public sealed class Writer : global::app.type.format.IWriter
             _json.Name("property");
             await record.Property.Output(this);
         }
-        // what the value came encrypted with, in a run at rest alone: gone on with, the run encrypts it again when it is
-        // saved. One still closed is that very value, and is written as the value alone
-        if (ReferenceEquals(View, global::app.View.Snapshot) && record.Encryption is { } encryption
-            && !ReferenceEquals(encryption, record.Peek()))
+        // what the value came encrypted with, in what plang keeps (a run at rest, a row of its store): read back, the value is
+        // encrypted again when it is saved. One still closed is that very value, and is written as the value alone
+        if (!Encrypted && (ReferenceEquals(View, global::app.View.Snapshot) || ReferenceEquals(View, global::app.View.Store))
+            && record.Encryption is { } encryption && !ReferenceEquals(encryption, record.Peek()))
         {
             _json.Name(global::app.module.crypto.type.encryption.@this.Schema);
             await encryption.Output(this);

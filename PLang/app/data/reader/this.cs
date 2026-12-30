@@ -95,8 +95,10 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     // the properties a program added to the value: the list reads itself
                     property = global::app.type.item.property.list.@this.Read(ref reader);
                     break;
-                // what the value came encrypted with: only a run plang saved says it, and anywhere else the field is nobody's
-                case Encryption.Schema when ReferenceEquals(reader.View, global::app.View.Snapshot):
+                // what the value came encrypted with: only what plang keeps says it (a run at rest, a row of its store), and
+                // anywhere else the field is nobody's
+                case Encryption.Schema when ReferenceEquals(reader.View, global::app.View.Snapshot)
+                    || ReferenceEquals(reader.View, global::app.View.Store):
                     encryption = global::app.data.schema.@this.Instance.Reader(Encryption.Schema).Read(ref reader).Encryption;
                     break;
                 default:
