@@ -636,7 +636,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - What it mends, by reading: http's facts (59), an llm answer's whole conversation and cost, a program's path and stderr. Each goes along today when the value is sent on.
     - Plang's own store and a snapshot keep them; a permission is one, signed in the store's view.
     - What it costs (the coder): a `.plang` file is written as what is sent, so an llm answer saved to one and read in a later run can't be continued (`ConversationInvalid`), and a `%x!note%` of one's own is gone after a save. A file closed with the app's own key is written in the store's view inside, so there they stay. By reading; no test or teaching keeps a conversation in a file today.
-61. **Proposed, mine, with security and the coder; not built.** What opens or goes on by itself lies under the app's word that the app made it, and the app gives that word only over what it made.
+61. Mine, passed by security (v26); the coder's shape comes before the build. What opens or goes on by itself lies under the app's word that the app made it, and the app gives that word only over what it made.
     - Why: the third way round 56's guard (codeanalyzer v10, by a run). Eve closes the app's stolen file again, for the app's public half; it opens to the old closed value, a goal saves it, and the next run opens it by itself. With no step at all; and through `decrypt %got.form%`, where no sender is on the value. The guard looks for a stranger to keep, and each way loses the stranger somewhere else.
     - The cause: the app signs all it saves, and `Secret.Opens` takes its signature over an encryption for "I closed this", where it says only "I saved this".
     - A closed value knows from its birth whether it was made here or read (`Encryption.Arrived`). Over one made here, the app's signature says its key's contract, the word no step may write (`ContractReserved`). Over one that arrived it says nothing, however it came: wrapped, in a form, through a list, by a step.
@@ -644,4 +644,5 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - Plang's own store too: an arrived closed value isn't kept in a row under the signature it came with.
     - A saved run by the same rule: `resume` goes on from what the app itself saved, and one that was sent in and saved again isn't that.
     - What it costs: a closed value that sat in a saved run, or one that didn't open where it was read, needs `decrypt` after it is saved again.
-
+    - Security's three, kept: `Secret.Opens` still asks "not sent", since what the app sends carries the word too; the word hangs on the value the Data holds now and on the key that closed it, never on the Data's field; and a store row asks whether the value arrived before it asks what the signature covers (Eve's replay of a sent closed value, inside the five minutes, has the app's own word outermost).
+    - For the docs: a goal that saves received bytes as a file can put back an older true file of the app's own, and it opens. The word has no end, as no file's signature has.
