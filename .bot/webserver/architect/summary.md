@@ -101,6 +101,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 62 | An unsigned browser that opens a page needing a signature gets a small page with plang.js, which signs and asks again, once; anybody else gets a 401 | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
 | 63 | The layout is set once, `set layout "/ui/layout.html"`, in the goal `on start` calls | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
 | 64 | `%Identity%` is always the caller, in a goal that runs as System too; `%MyIdentity%` stays the app's | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 65 | What a visitor sends is kept as they wrote it, and is made safe when it goes into a page. `clean`, for html a user wrote, is in the backlog | "Yes, just add it to backlog, it's not really webserver concern" | Ingi |
 
 ### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
@@ -212,12 +213,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - No names of fields and nothing the server can find again itself (its own key, the goal's name beside its path).
   - The app is both who writes it and who reads it, so what encrypts it can also prove it wasn't changed (AES-GCM, 28 bytes), in place of a signature (64 bytes and more). For the encryption branch.
   - **The limit** (57): An `ask` whose callback is bigger stops and names what is big (`%order% is 14 kb: keep %order.id% and load it again`), so nobody ends with a ViewState without knowing.
-- **What a visitor sends, and scripts in it** (Ingi, 2026-12-30: "one thing about !user.data and other headers that comes from request, we should put it through xss parser, but we would need to allow us to get the raw, eg. %!user.data.message!raw%, what do you think?"). The architect's answer: on the way out, not on the way in.
-  - **Already there:** an html template escapes every value it writes (`docs/modules/ui.md`, "HTML Encoding"), wherever the value came from; `{{ x | raw }}` is the way around it. A text written to an element with no template is text, never html (27).
-  - **What cleaning on the way in costs:** it writes text as html, so "Jón & Anna" is kept as "Jón &amp; Anna" and shown so, since the page escapes it again; it reaches a mail, a file and a search too; a changed value has lost its signature; and what comes another way (an import, an API, an llm) never passed it.
-  - **Where the parser belongs:** html a visitor wrote and that should look like html (a text editor). Suggested: a filter beside `raw`, `{{ message | clean }}`, which keeps bold, links and lists and takes scripts away (v0.1 has the library, `HtmlSanitizer`). `raw` is then for the app's own html only.
-  - **For security's review:** escaping doesn't stop `<a href="{{ user.website }}">` with `javascript:…` in it.
-  - Ingi, 2026-12-30: "I get your argument, it just feels so bad to have <script>alert(1)</script>, just waiting in the db". What's right in it: the db outlives the page, and a day comes when somebody writes `raw`, or another program reads the table. Suggested for that: `clean` is a step too, `clean %!user.data.message%, write to %message%`, so html a visitor wrote is saved without its scripts, by the goal that saves it. A plain text stays as written; it's a text, as `'; drop table users` is one in the db because sql gets it as a parameter. A field that must hold no html at all is refused by its schema (`%!user.data% as createUser.schema.json`), never changed. Asked 2026-12-30.
+- **How 65 is met:** nothing is built for it here. An html template escapes every value it writes (`docs/modules/ui.md`, "HTML Encoding"), wherever it came from, and a text written to an element with no template is text, never html (27). The rest, and why it isn't cleaned on the way in, is in the backlog under `clean`. For security's review: a link whose address a visitor wrote (`javascript:…`), which escaping doesn't stop.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
