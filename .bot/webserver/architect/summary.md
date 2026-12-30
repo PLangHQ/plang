@@ -230,6 +230,15 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 35 against 48 | A goal has 30 s and a turn, the open connection has neither | The connection is no goal: its request's app is gone, only the answer is open |
 | 24 against 65 and forms | A POST needs a signature, a plain html form can't make one | plang.js sends every form; a sender without it needs `no signature` on its route (61) |
 
+### Found while checking, asked 2026-12-30
+
+- **The browser's key and plang 2's are of two kinds.** v0.1's client signs with ECDSA P-256 (`js/plang/src/crypto/ECDSASigner.ts` on `main`); plang 2 checks Ed25519 only (`module/signing/code/Ed25519.cs`). So today nothing a browser signs can be checked, and 18, 21, 24, 48 and 52 stand on it.
+  - Ed25519 in the browser: Chrome 137 (May 2025), Firefox 129, Safari 17 and later (caniuse); Samsung Internet's is listed as not supported or not listed, and older phones have none.
+  - The architect's suggestion: the browser keeps its P-256 key, and plang 2 learns to check it: a second provider beside `Ed25519`, taken by the algorithm the signature names already (`type/item/signature/this.cs`, `Algorithm`). Every browser can, and somebody who has a key from a v0.1 site is the same person when that site moves (the identity's text must then be the one v0.1 wrote in the site's tables: to be checked). An app's own key stays Ed25519.
+  - Ingi's "p256 is no longer recommended" (2026-12-22) was about encryption's new key.
+- **plang.js isn't in plang 2.** v0.1's is about 5,000 lines of TypeScript, still worked on (`js/plang` on `main`, last commit 2026-11-27). The architect's suggestion: bring it over and change it, never written anew: it holds what was learned the hard way (the key's storage in each browser, the service worker, the pages it got blank).
+- **The build is cut in four branches** (the architect's call; a large branch is cut into small ones): (1) the server without plang.js: start, routes, the request and `%!user%`, signatures checked, static files, certificate, limits, errors, reload, metric; (2) plang.js and pages: layout, parts, address, the signing page, streaming; (3) the open connection: 48 to 51; (4) `ask`: 52 to 57, when encryption is merged. The heavier way for all four, with security in from the design on: it's what comes from outside, and signatures.
+
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
 1. The request: 18, 19, 20, 43, 45.
