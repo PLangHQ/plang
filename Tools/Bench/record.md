@@ -78,6 +78,7 @@ two have no SQLite in them.
 | Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- db rows -->
+| 2026-12-30 | db-stage1 | 75ab9b1e3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v7) | 1.87 | 3.6 us, 1.0 KB / 2.1 us, 64 B | 4.4 us, 1.7 KB / 1.2 us, 264 B | 35.4 ms, 9.8 MB / 21.2 ms, 625.3 KB | 25.2 us, 5.8 KB / 1.1 us, 256 B | 169.9 ms, 50.1 MB / 96.4 ms, 27.2 MB | 48.1 MB / 26.2 MB | 17.6 ms, 7.9 MB | 15.6 ms, 14.1 MB |
 | 2026-12-30 | db-stage1 | 42b6bb0f9 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 2 after its review) | 2.47 | 3.6 us, 1.0 KB / 2.1 us, 64 B | 4.5 us, 1.7 KB / 1.1 us, 264 B | 35.1 ms, 9.8 MB / 20.4 ms, 625.3 KB | 25.5 us, 5.8 KB / 1.0 us, 256 B | 167.3 ms, 50.1 MB / 91.2 ms, 27.2 MB | 48.1 MB / 26.2 MB | 22.9 ms, 7.9 MB | 16.3 ms, 14.1 MB |
 | 2026-12-30 | db-stage1 | db0804d65 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer run2) | 1.75 | 3.7 us, 1.0 KB / 2.2 us, 64 B | 4.0 us, 1.7 KB / 1.2 us, 264 B | 36.0 ms, 9.8 MB / 21.6 ms, 625.3 KB | 25.6 us, 5.8 KB / 1.1 us, 256 B | 159.1 ms, 50.1 MB / 93.1 ms, 27.2 MB | 48.1 MB / 26.2 MB | 21.2 ms, 7.9 MB | 16.0 ms, 14.1 MB |
 | 2026-12-30 | db-stage1 | cc5429cad (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 2) | 1.88 | 3.6 us, 1.0 KB / 2.2 us, 64 B | 4.0 us, 1.7 KB / 1.1 us, 264 B | 35.7 ms, 9.8 MB / 22.0 ms, 625.3 KB | 25.6 us, 5.8 KB / 1.0 us, 256 B | 155.6 ms, 50.1 MB / 94.1 ms, 27.2 MB | 48.1 MB / 26.2 MB | 20.7 ms, 7.9 MB | 16.3 ms, 14.1 MB |
@@ -89,6 +90,7 @@ two have no SQLite in them.
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | db-stage1 | 75ab9b1e3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v7) | 2.69 | 0.07 ms, 39 KB | 9.84 ms, 2160 KB | 0.67 ms, 215 KB | 15.26 ms, 3620 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-30 | db-stage1 | db0804d65 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer run2) | 2.85 | 0.07 ms, 39 KB | 9.54 ms, 2165 KB | 0.67 ms, 211 KB | 15.22 ms, 3616 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-30 | db-stage1 | cc5429cad (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 2) | 2.77 | 0.07 ms, 39 KB | 9.55 ms, 2174 KB | 0.69 ms, 215 KB | 15.34 ms, 3625 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | - | - | - | - |
 | 2026-12-29 | db-stage1 | 440ef7a83 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus) | 2.89 | 0.07 ms, 39 KB | 9.45 ms, 2138 KB | 0.69 ms, 209 KB | 15.09 ms, 3590 KB | 1.5 → 2.1 → 2.1 → 2.1 | 0.1 → 2.1 → 2.1 → 2.1 | 4.3 s (529 pass, 0 fail) | 76.1 s (red: Modules) | 16.5 s | 6.7 s |

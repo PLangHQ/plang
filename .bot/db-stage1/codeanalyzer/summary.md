@@ -1,24 +1,24 @@
-# db-stage1 — codeanalyzer summary
+# db-stage1: codeanalyzer summary
 
-**Version:** v6 (run 2). **Verdict: FAIL.** Judged `db0804d65`. Next: the coder. Full findings: `v6/report.md`.
+**Version:** v7 (run 2). **Verdict: PASS.** Judged `75ab9b1e3`. Next: security, then tester. Full findings: `v7/report.md`.
 
 ## What this is
 
-Run 2 of stage 1 of the db module: C# hands SQLite a statement, its values and its list, and gets a `table` whose rows
-are read when they're asked for. Statements are kept, a database can be a file, and the bench measures it all.
+Run 2 of stage 1: C# hands SQLite a statement, its values and its list, and gets a `table` whose rows are read when asked
+for (`PLang/app/module/db/code/sqlite/`, `PLang/app/type/item/list/this.Open.cs`). No action yet.
 
 ## What was done
 
-Two blocking findings, both shown with a throwaway test:
-
-1. TEXT is read with `sqlite3_column_blob`, so a UTF-16 database gives garbled text with no error
-   (`statement/column/this.cs`, `written.cs`).
-2. The row maker a kept statement holds keeps the last row's values (`table/row/this.cs`).
+v6 failed it on two things, both now fixed with tests that go red without the fix: text from a UTF-16 database came back
+garbled, and a kept statement held its last row. The other six findings are fixed or in the backlog. Bench unchanged.
 
 ```csharp
-raw.sqlite3_column_text(statement, at);               // converts to UTF-8 (probed, a zero byte stays)
-var bytes = raw.sqlite3_column_blob(statement, at);
+// every row lets go of its values, read whole or not
+try { ...; return _row.Make(); }
+finally { _row.Clear(); }
 ```
 
-Six non-blocking notes and two questions for the architect are in the report. No member of `list` reads its rows other
-than through `Held`. The db bench matches the coder's row.
+## Left
+
+- One unmeasured speed idea: a plain text read with one SQLite call (`v7/report.md`).
+- Run 3 has the actions, and `--debug` reading a whole table.
