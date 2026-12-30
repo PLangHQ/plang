@@ -12,11 +12,11 @@
 
 **What the reviewer flagged, and what changed (v2):** a null property became a dict; a slow database gave the user a new key; `Store.add` overwrote in memory; a deleted source left its built `.js`; smaller ones in `Null`, `Error`, names and `cdp`. All fixed. Details: `v2/result.md`.
 
-**Open, for the architect:**
-1. A database that doesn't answer now fails the signing instead of making a new key. Locked-down browsers that never answer can't sign then. (`v2/result.md`)
-2. Writing a large number as text changes the pinned surface by one line, so it isn't built. (`v1/result.md`)
+**Decided (architect, 2026-12-30):** a database that doesn't answer fails the signing (`StoreUnavailable`); it stays. Writing a large number as text is moved to stage 3.
 
-**Next:** the review's second round. Four tests stay skipped until the signature branch.
+**Reviews:** codeanalyzer and security pass. Neither sent anything back to build.
+
+**Next:** the tester, then the auditor (blocked until the tester has run). The bench's `build` part is still owed. Four tests stay skipped until the signature branch.
 
 **Code example:** a property is a whole record, not a dict's entry.
 
