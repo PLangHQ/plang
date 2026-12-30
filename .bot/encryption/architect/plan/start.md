@@ -48,16 +48,21 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 - `%secret%` shown is scrambled text. It says that it is encrypted and how, never what is in it or its type.
 - `decrypt` needs no key named: the value says which one it was made with, by an id. A renamed or archived key still opens what it closed.
 - With no key yet, the first `encrypt` makes the default one, as the first signature makes the default identity.
-- A key's name never leaves the app. Neither does an identity's, from this branch on.
+- A key's name never leaves the app, and no name is taken from outside: a key or an identity that arrives is its public key and nothing more, whatever the bytes say. The same for an identity, from this branch on.
+- A channel can encrypt what goes through it: `set channel 'friend' call Send, encryption %key%`. The channel starts it, and the data encrypts itself.
 - There is no delete: what a deleted key closed would be lost for good.
 
 ## The shape
 
-Everything new is the crypto module's and a new `key` module's. Nothing is added to the locked core.
+Everything new is the crypto module's and a new `key` module's. In the locked core nothing is added: `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work and a new shape, and a channel's `Encryption` becomes the key itself (decision 13).
 
 **A key** (NEW, `module/key/type/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id, a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
 
-**A key encrypts, not the action.** The step hands it the value. A key with its secret closes for the app itself; one with only a public half closes for its owner. So `with key 'work'` and `for %key%` are one option of `encrypt`, and nobody asks which kind it is. A password makes a key too, one that is saved nowhere.
+**Data encrypts itself** (Ingi, decision 13). What is closed is the Data whole, and only the Data knows what that is, as it knows how to write itself and give its digest (`data.Digest(view, kind, context)`: the Data gives itself, the kind does the math). So `data.Encrypt(key)` writes itself and hands the bytes to the key, and answers the Data that holds the encrypted value; `data.Decrypt()` asks the encrypted value it holds. Both exist today and only hand back what they are (`data`, the transport file); here they get their work. Their shape changes (a key, a context, a task), which is a change to the locked `data` and part of what Ingi says yes to.
+
+**Whoever starts it calls that one door:** the `encrypt` step, and a channel that has a key (`channel`'s `Encryption`, a text nobody reads today, becomes the key itself: also locked, also his). A channel encrypts what it writes after the events before the write have run, and decrypts what it reads before anybody gets it.
+
+**The key does the math,** and each kind of key its own: one with its secret closes for the app itself, one with only a public half closes for its owner, a password makes a key that is saved nowhere. So `with key 'work'` and `for %key%` are one option of `encrypt`, and nobody asks which kind it is.
 
 **The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", so the coder looks first at how one can serve both. A second copy of those hundred lines is not the answer; nor is a new core type without asking.
 
@@ -84,6 +89,8 @@ Everything new is the crypto module's and a new `key` module's. Nothing is added
 5. A password is never saved, never shown, and is in no error. An empty one is refused, and never becomes the default key.
 6. A secret stays a secret: `****` where it is shown, and after `decrypt` what was `sensitive` is so again.
 7. What can't be encrypted stops the step. Nothing plain ever comes back as if it were encrypted.
+8. What arrives plain on a channel that encrypts is refused, never passed on as if it had been closed.
+9. No name from outside is ever taken (decision 14). A key or an identity that arrives has no name here until this app's own people give it one, and what is shown to a person who must trust it is the public key.
 
 ## For security, before a test is written
 
@@ -95,17 +102,19 @@ Everything new is the crypto module's and a new `key` module's. Nothing is added
 6. The X-Wing standard is a draft (11, September 2026). Which draft does libsodium follow, and what do we do if the last one differs? The kind's name could say it.
 7. Is a friend's key taken only when it is signed, and what does the developer check it against?
 8. With a password: is a value written as the store writes it, or judged as something sent?
+9. Where does plang take or show a name from outside today, beyond an identity that is sent whole? Every place where a person is asked to trust somebody is looked at.
 
 ## Stages, each reviewed before the next
 
 | Stage | What | Ends with |
 |---|---|---|
-| 0 | security's answers to the eight; the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
+| 0 | security's answers to the nine; the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
 | 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, `.enc` | a value closed in one run opens in the next |
 | 3 | for a friend | two apps, one message, nobody else |
 | 4 | with a password | |
-| 5 | docs, teaching, a move of the tests into the concept tree | merge |
+| 5 | a channel that encrypts what it writes and decrypts what it reads | two apps over a channel |
+| 6 | docs, teaching, a move of the tests into the concept tree | merge |
 
 ## Tests
 
@@ -114,8 +123,7 @@ One plang test for each thing under "What the developer sees", at `test/plan/enc
 ## What goes
 
 - `encrypt` and `decrypt` as they are, with their two 501 errors and what the docs and the teaching say of them.
-- `Data.Encrypt()` and `Data.Decrypt()`, which answer themselves and have no caller. `data` is locked: **asked, not answered.**
-- The channel's `encryption` and `signing`, read by nothing and refused at `channel.set`. `channel` is locked: **asked, not answered.**
+- The name in what an identity sends, and the reading of one.
 
 ## Not in this branch
 
@@ -125,7 +133,8 @@ A provider that really locks the keys. The identity's own key behind the same lo
 
 | Piece | Pattern | How |
 |---|---|---|
-| a key closes and opens | the value answers | no `if` on what kind of key it is |
+| the Data closes itself | the value answers | the step and the channel both call `data.Encrypt(key)` |
+| the key's math | a type per kind | no `if` on what kind of key it is |
 | algorithms | a type per kind, decided at birth | a kind each, as a hash's |
 | the encrypted value | saved data maps by its tags | `[Out]` and `[Store]` on its members, no envelope of its own |
 | the default key | the first asker loads it | made at the first `encrypt`, never at start |
@@ -145,3 +154,5 @@ A provider that really locks the keys. The identity's own key behind the same lo
 10. The keys lie open for now, behind a provider called `none` that anybody can replace, chosen in the setting. (Ingi: "for now that provider is "none" or something like that, then anybody can write their own, and override"none" in setting")
 11. An identity's name stops going out. (Ingi: "Yes stop sending identity name, it's just for internal") The test that pins it changes with this.
 12. Mine: a `key` module beside `crypto`, as `identity` is beside `signing`; one option of `encrypt` for "with key" and "for"; the type `encryption` and no new schema layer.
+13. Data encrypts and decrypts itself, and a channel starts it. (Ingi: "shouldn't data know how to encrypt it self, and decrypt? And isn't it channel that initiates that encryption that's calls data") I had asked to remove both from the core; that was wrong, and they get their work instead.
+14. No name is accepted from outside, for anything: only the public key. (Ingi: "if we ever start to accept name, somebody can start to call him self "Ingi" ... now we have 2 Ingi with different public keys")
