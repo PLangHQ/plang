@@ -106,3 +106,6 @@ From `ph-architect-webserver`: a signed request's method and address go in the s
 | 16 (being settled) | The browser's key: Ed25519, with an elliptic-curve fallback; P-256 is not to be the choice, a P-3xx is | "Let's start with a, but p-256 is no longer recommended, I think p-3xx is now, but I feel that we should have ed25519 and the other as fallback" |
 
 Parked with it: v0.1 visitors hold P-256 keys; with P-384 they become new visitors unless plang also checks P-256.
+| 17 | The browser's key is Ed25519, with P-384 where the browser has no Ed25519; no P-256. plang learns to check P-384, taken by the name in the signature (closes 16) | "Sorry, should have said a), Ed with p-386 as fallback" (P-384: there is no P-386) |
+
+The architect's, not confirmed: a returning visitor keeps the key they have; v0.1's P-256 keys are left behind, so those visitors are new when a site moves.
