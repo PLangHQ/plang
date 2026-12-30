@@ -166,14 +166,34 @@ public sealed class @this
     // loop's item has frames of its own, and what is said there goes no further.
     private async ValueTask<Source> Of(Action action, data.@this<Name> name, actor.context.@this context)
     {
-        var source = await Named(Written(name), context);
-        for (var frame = context.call.Current; frame != null && !Holds(frame); frame = frame.Caller)
+        Source? source = null;
+        try { return source = await Named(Written(name), context); }
+        finally
         {
-            var isStep = frame.Action == null && frame.Step != null;
-            if (isStep || ReferenceEquals(frame.Action, action)) frame.SetItem(source);
-            if (isStep) break;
+            // a name that says none takes away what an earlier try laid
+            for (var frame = context.call.Current; frame != null && !Holds(frame); frame = frame.Caller)
+            {
+                var isStep = frame.Action == null && frame.Step != null;
+                if (isStep || ReferenceEquals(frame.Action, action)) frame.SetItem(source!);
+                if (isStep) break;
+            }
         }
-        return source;
+    }
+
+    /// <summary>The parts of the name of the data source that <paramref name="action"/> is on if it runs now for
+    /// <paramref name="context"/>, each with its value: the one it says, by its step or its setting, else the one that holds
+    /// where it stands. None when its name can't be told, which the action refuses when it runs.</summary>
+    internal async ValueTask<IReadOnlyList<string>> Part(Action action, actor.context.@this context)
+    {
+        try
+        {
+            if (!IsSql(action)) return (await Of(context)).Part;
+            var name = (action.Seed as ISql)?.Source is { IsInitialized: true } seed ? seed
+                : action[nameof(ISql.Source)]?.Data(context) is { HasValue: true } said ? said.As<Name>()
+                : await context.Setting.Get(action, "source") is { IsInitialized: true } setting ? setting.As<Name>() : null;
+            return (name != null ? await Named(Written(name), context) : await Of(context)).Part;
+        }
+        catch (global::app.error.AppException) { return []; }
     }
 
     // The data source of the action or the step that the event running in `running` came of; null when that says none. It is the
@@ -189,8 +209,10 @@ public sealed class @this
             if (action != null && !IsSql(action)) continue;
             if (!(isBefore && action != null) && frame.GetItem<Source>() is { } source) return Running(source, context);
             action ??= frame.Step is { } step ? Says(step) : null;
-            if (action?[nameof(ISql.Source)] is not { } name) return null;
-            try { return await Named(Written(name.Data(context).As<Name>()), context); }
+            if (action?[nameof(ISql.Source)] is not { } said) return null;
+            var name = Written(said.Data(context).As<Name>());
+            var named = await Find(name);
+            try { return Running(await named.Of(name, context), context); }
             catch (global::app.error.AppException) { return null; }
         }
         return null;

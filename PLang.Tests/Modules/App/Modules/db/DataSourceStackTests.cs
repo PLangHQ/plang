@@ -300,6 +300,70 @@ public class DataSourceStackTests
         await Assert.That(program.Ask("users/2", Products)).IsEqualTo("first,a");
     }
 
+    // an event asks for a name that no data source has: that is said, and nothing is written elsewhere
+    [Test] public async Task AnEventsGoalBeforeAStepOnNoDataSource_WritesNowhere()
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", Line("event"));
+
+        await program.Each("step", "before", "/Log");
+        var stopped = await program.Run(In("shops/%user.id%", Order("a")));
+
+        await Assert.That(stopped.Error!.Key).IsEqualTo("DataSourceNotFound");
+        await Assert.That(program.Ask(Lines)).IsEqualTo("");
+    }
+
+    // the second try can't tell its name, so an event after it isn't on what the first try wrote in
+    [Test] public async Task AnEventsGoalAfterARetryWithNoName_IsNotOnTheFirstTrys()
+    {
+        await using var program = await Program.WithUsers(Create("create table orders(id integer primary key, product text check(product <> 'bad'))"), Create(Program.Log));
+        await program.Goal("/Log.goal", Line("event"));
+        await program.Goal("/Next.goal", Set("user", new Dictionary<string, object?> { ["id"] = "" }));
+        await (await program.Run(In("users/1", Order("first")), Is(1))).IsSuccess();
+
+        await program.AfterEachStep("/Log");
+        await program.Run(Says("add, on error call Next, retry once, ignore", In(User, Order("bad")), each => Make.Action(each.Writer, "on", "error",
+            Make.Recovery(each.Writer, Make.Call(each.Writer, "/Next")), ("Order", "GoalFirst"), ("RetryCount", 1), ("Ignore", true))));
+
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("");
+    }
+
+    // ---- a kept answer
+
+    private static global::app.goal.step.action.@this Cache(Program program)
+        => Make.Action(program.Writer, "on", "cache", ("Duration", TimeSpan.FromMinutes(5)));
+
+    // what is kept for one user is never another's, however the step comes to its data source, and is still found for the same
+    [Test]
+    [Arguments("set")]
+    [Arguments("said")]
+    [Arguments("setting")]
+    [Arguments("called")]
+    public async Task ACachedAnswer_IsItsDataSourcesOwn(string by)
+    {
+        await using var program = await Program.WithUsers();
+        await (await program.Run(In("users/1", Order("a")), In("users/2", Order("b")))).IsSuccess();
+        await program.Goal("/Read.goal", One("seen", Products));
+        if (by == "setting") program.User.Setting.Set("app.module.db.select.setting.source", User);
+        var step = by switch
+        {
+            "set" => Says("read, cache", Do("db", "select", ("Sql", Products), ("One", true)), Cache),
+            "called" => Says("call Read, cache", Call("/Read"), Cache),
+            _ => Says("read, cache", by == "said" ? In(User, Do("db", "select", ("Sql", Products), ("One", true))) : Do("db", "select", ("Sql", Products), ("One", true)), Cache),
+        };
+        async Task<object?> Read(int id)
+        {
+            await (await program.Run([Is(id), .. by is "set" or "called" ? new[] { On(User) } : [], As("read", step, Set("answer", "%!data%"))])).IsSuccess();
+            return await program.Has("answer");
+        }
+
+        await Assert.That(await Read(1)).IsEqualTo("a");
+        await Assert.That(await Read(2)).IsEqualTo("b");
+        // the row is another now, and the first user has what was kept
+        await (await program.Run(In("users/1", Do("db", "update", ("Sql", "update orders set product = 'c'"))))).IsSuccess();
+        await Assert.That(await Read(1)).IsEqualTo("a");
+    }
+
     // ---- a loop
 
     private static Func<Program, Make.StepDef> Each(bool isParallel, params Func<Program, Make.StepDef>[] body)

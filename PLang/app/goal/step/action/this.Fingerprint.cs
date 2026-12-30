@@ -21,6 +21,10 @@ public partial class @this
     private async System.Threading.Tasks.Task<global::app.error.@this?> Add(Digest digest, actor.context.@this context)
     {
         if (Module[Name] is not { } action) return null;
+        // the same step on another data source answers other rows, and so does a goal it calls
+        var part = await context.App.goal.list.Setup.source.Part(this, context);
+        digest.Add("source", part.Count.ToString());
+        digest.Add([.. part]);
         foreach (var option in action.Property)
         {
             digest.Add(option.Name);
