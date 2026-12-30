@@ -721,6 +721,55 @@ public partial class EncryptionTests
         await Assert.That(await Sender("got")).IsEqualTo(bob);
     }
 
+    // ---- encrypted and decrypted, what a signer said comes back ----
+
+    [Test]
+    public async Task ASignedPaper_EncryptedAndDecrypted_HoldsWhatItsSignerSaid()
+    {
+        var anna = await PublicKey(Anna);
+        At(Anna);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%, Contract=[\"I accept\"])");
+
+        await Into("secret", "crypto.encrypt(Value=%order%)");
+        await Into("back", "crypto.decrypt(Value=%secret%)");
+
+        await Assert.That(await Read("back.total")).IsEqualTo("42");
+        await Assert.That(await Count("back")).IsEqualTo("1");
+        await Assert.That(await Signer("back", 0)).IsEqualTo(anna);
+        await Assert.That(await Read("back!signature.contract")).IsEqualTo("I accept");
+        await Done("signing.verify(Data=%back%, Contract=[\"I accept\"])");
+    }
+
+    // ---- through plang's own store, and on ----
+
+    // Bob's data, kept in a row in one run and sent to Carol in the next: she sees him as who wrote it, and Anna as who
+    // sent it. Whether anything had read it before it was kept makes no difference
+    [Test]
+    [Arguments("\"hello\"", null)]
+    [Arguments("{\"total\": 42}", null)]
+    [Arguments("{\"total\": 42}", "got.total")]
+    public async Task AFriendsData_KeptInAStoreRowAndSentOn_StillSaysWhoWroteIt(string value, string? readFirst)
+    {
+        var bob = await PublicKey(Bob);
+        At(Bob);
+        await Done($"variable.set(Name=%order%, Value={value})");
+        var message = await Wire("order");
+        var anna = await PublicKey(Anna);
+        await Arrives(message);
+        if (readFirst != null) await Assert.That(await Read(readFirst)).IsEqualTo("42");
+        await (await _app.store.Set("kept", "form", await Ctx.Variable.Get("got"))).IsSuccess();
+
+        await NextRun();
+        var rows = await _app.store.GetAll<global::app.type.item.@this>("kept");
+        await Ctx.Variable.Set("kept", (await rows.Value())!.Items(Ctx).Single());
+        await Arrives(await Wire("kept"), Carol, "onward");
+
+        await Assert.That(await Signer("onward", 0)).IsEqualTo(bob);
+        await Assert.That(await Count("onward")).IsEqualTo("1");
+        await Assert.That(await Sender("onward")).IsEqualTo(anna);
+    }
+
     // ---- what empties it ----
 
     [Test]

@@ -29,11 +29,20 @@ public static class SignatureExtensions
     /// <paramref name="ago"/> earlier: its signature good, and that much nearer its end, the one its signer named or its
     /// window's.</summary>
     public static global::app.data.@this Earlier(this global::app.data.@this signed, TimeSpan ago)
+        => signed.SignedAgain(ago, signed.Signature!.Top.Nonce);
+
+    /// <summary>A copy of <paramref name="signed"/>, a Data just signed here, as its signer would have signed it with
+    /// <paramref name="nonce"/>: its signature good.</summary>
+    public static global::app.data.@this UnderNonce(this global::app.data.@this signed, global::app.type.item.text.@this nonce)
+        => signed.SignedAgain(TimeSpan.Zero, nonce);
+
+    private static global::app.data.@this SignedAgain(this global::app.data.@this signed, TimeSpan ago,
+        global::app.type.item.text.@this nonce)
     {
         var layer = signed.Signature!.Top;
         var signer = signed.Context.App.Code.Get<global::app.module.signing.code.ISigning>().Item1!;
         var binary = signed.Context.App.type.list[typeof(global::app.type.item.binary.@this)];
-        return signed.Holding(new global::app.type.item.signature.@this(layer.Type, layer.Data, layer.Algorithm, layer.Nonce,
+        return signed.Holding(new global::app.type.item.signature.@this(layer.Type, layer.Data, layer.Algorithm, nonce,
             new global::app.type.item.datetime.@this(layer.Created.Value - ago, layer.Created.Type), layer.Identity, layer.Hash,
             unsigned => signer.Sign(new global::app.type.item.binary.@this(unsigned.ToSigningBytes(), binary), signed.Context.Text(layer.Identity.Secret!.Characters)),
             layer.Expires is { } end ? new global::app.type.item.datetime.@this(end.Value - ago, end.Type) : null, layer.Contract));

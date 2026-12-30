@@ -140,7 +140,9 @@ public class ArrivedSignatureTests
     public async Task AStepCachedUnderANonceThatArrived_DoesItsOwnWork()
     {
         var wire = await Sent();
-        var nonce = (await Arrived(wire)).Signature!.First.Nonce.ToString();
+        // the send's: only the nonce on top is counted
+        var nonce = (await Arrived(wire)).Sender!.Nonce.ToString();
+        await Assert.That(nonce).IsEqualTo(System.Text.Json.Nodes.JsonNode.Parse(wire)!["nonce"]!.GetValue<string>());
 
         await (await CachedUnder(nonce, "after")).IsSuccess();
 
@@ -199,7 +201,8 @@ public class ArrivedSignatureTests
     public async Task AWireSeenOnce_IsAReplay_WhateverNowUtcIsSetTo()
     {
         var wire = await Sent();
-        var created = (await Ctx.Variable.Get("signed")).Signature!.First.Created.Value;
+        // the window runs from when it was sent
+        var created = System.Text.Json.Nodes.JsonNode.Parse(wire)!["created"]!.GetValue<DateTimeOffset>();
         await Ctx.SetNowUtc(created.AddMinutes(5).AddMilliseconds(-1));
         await (await Opened(wire)).IsSuccess();
         await Task.Delay(50);

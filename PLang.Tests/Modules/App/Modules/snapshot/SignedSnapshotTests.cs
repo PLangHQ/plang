@@ -607,6 +607,52 @@ public class SignedSnapshotTests
         await Assert.That(result.Error!.Key).IsEqualTo("Expired");
     }
 
+    // as plang writes the file, the signer's own lies under the app's send: a run read only past that end doesn't go on
+    [Test]
+    public async Task ASavedRunReadPastTheEndOfASignatureUnderTheSends_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        await context.Variable.Set("saved", await Saved(app));
+        var signed = await (await context.Action("signing.sign(Data=%saved%, Expires=\"PT3S\")")).Start(context);
+        await signed.IsSuccess();
+        var file = await Plang(signed, context);
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(2);
+        await Put(app, "run.plang", file);
+        while (DateTimeOffset.UtcNow <= signed.Signature!.First.Expires!.Value) await Task.Delay(100);
+
+        var read = await (await context.Action("file.read(Path=\"run.plang\")")).Start(context);
+        var result = read.Success ? await Resume(read, context) : read;
+
+        await result.IsFailure();
+        await Assert.That(result.Error!.Key).IsEqualTo("Expired");
+    }
+
+    // every one who signed the run is the app: another's over its own, sent by the app after, is no run of the app's
+    [Test]
+    public async Task ASavedRunAnotherSignedOver_SentByTheApp_IsRefused()
+    {
+        await using var app = App();
+        var context = app.actor.list.User.Context;
+        var saved = await Saved(app);
+        await using var other = App(new Keys("other"));
+        var theirs = other.actor.list.User.Context;
+        // as it reaches the other app, where a step signs it and sends it back
+        var got = await Read(await Plang(saved, context), theirs);
+        await got.IsSuccess();
+        await theirs.Variable.Set("got", got);
+        var signed = await (await theirs.Action("signing.sign(Data=%got%)")).Start(theirs);
+        await signed.IsSuccess();
+        var file = await Plang(signed, theirs);
+        // the app's own, the other's over it, the other's send
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(3);
+
+        var read = await Read(file, context);
+
+        await read.IsSuccess();
+        await Assert.That((await Resume(read, context)).Error?.Key).IsEqualTo("SnapshotNotTheApps");
+    }
+
     // A snapshot signed with an end, read while it was good and held past it: its end is asked when the run would go on.
     [Test]
     public async Task ASnapshotHeldPastItsSignaturesEnd_IsRefused()

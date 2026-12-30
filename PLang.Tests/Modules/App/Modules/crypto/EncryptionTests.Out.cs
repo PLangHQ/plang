@@ -114,6 +114,32 @@ public partial class EncryptionTests
         await Assert.That(await Sender("out")).IsEqualTo(eve);
     }
 
+    // %order% signed by writer, as Eve sends it on
+    private async Task<byte[]> SignedByAndSentOnByEve(string writer)
+    {
+        At(writer);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%)");
+        return await SentOnBy(Eve, await Wire("order"));
+    }
+
+    // the same paper and the same sender, signed by another: what was kept for the first is not its answer
+    [Test]
+    public async Task TheCache_NeverAnswersOneWritersPaper_WithWhatWasKeptForAnothers()
+    {
+        var bobs = await SignedByAndSentOnByEve(Bob);
+        var carols = await SignedByAndSentOnByEve(Carol);
+        var carol = await PublicKey(Carol);
+        const string asked = "variable.get(Name=%message%); on.cache(Duration=\"60s\"); variable.set(Name=%out%, Value=%!data%)";
+
+        await Arrives(bobs, Anna, "message");
+        await Step(asked);
+        await Arrives(carols, Anna, "message");
+        await Step(asked);
+
+        await Assert.That(await Read("out!signature.identity")).IsEqualTo(carol);
+    }
+
     // ---- one kept alone ----
 
     // %kept%: the last of so many, taken out of the list with all that lies under it

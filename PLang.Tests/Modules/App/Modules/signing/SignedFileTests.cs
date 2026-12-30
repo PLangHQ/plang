@@ -108,6 +108,20 @@ public class SignedFileTests
         await Refuses(await Read(), "Expired");
     }
 
+    // as plang writes a file, the signer's own lies under the app's send: its end is asked there too
+    [Test]
+    public async Task AFile_PastTheEndOfASignatureUnderTheSends_IsRefused()
+    {
+        await Ctx.Variable.Set("order", new Dictionary<string, object?> { ["total"] = 5L });
+        var signed = await Run("signing.sign(Data=%order%, Expires=\"PT5M\")");
+        await signed.IsSuccess();
+        var file = await Written(signed.Earlier(Old));
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(2);
+        await Keep("order.plang", file);
+
+        await Refuses(await Read(), "Expired");
+    }
+
     // `verify` asks the end again, after the read, and hears the same
     [Test]
     public async Task AnOldFilesValue_Verifies()

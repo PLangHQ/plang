@@ -72,6 +72,84 @@ public partial class EncryptionTests
         await Arrives(message, Carol);
     }
 
+    // %what% as who sends it, under a nonce who chose: none given, a new one
+    private async Task<(byte[] wire, global::app.type.item.text.@this nonce)> SentUnderNonce(string who, global::app.type.item.text.@this? nonce = null)
+    {
+        At(who);
+        var signed = await (await _app.Identity()).Sign(new global::app.data.@this("x", "from " + who, context: Ctx),
+            null, null, null, Ctx);
+        await signed.IsSuccess();
+        if (nonce != null) signed = signed.UnderNonce(nonce);
+        return (await signed.AsSigned(), signed.Signature!.Top.Nonce);
+    }
+
+    // a nonce is its signer's: another who uses it, by chance or to be first with it, takes nothing from them
+    [Test]
+    public async Task TwoSignersWithOneNonce_BothArrive()
+    {
+        var (bobs, nonce) = await SentUnderNonce(Bob);
+        var (carols, same) = await SentUnderNonce(Carol, nonce);
+        await Assert.That(same.ToString()).IsEqualTo(nonce.ToString());
+
+        await Arrives(bobs, Anna, "first");
+        await Holds(await Ctx.Variable.Get("first"));
+        await Arrives(carols, Anna, "second");
+        await Holds(await Ctx.Variable.Get("second"));
+
+        // each still counts once for its own signer
+        foreach (var again in new[] { bobs, carols })
+        {
+            var read = await _app.type.list.Plang.Decode(again, Ctx, global::app.View.Out);
+            if (read.Success) await read.Value();
+            await Assert.That(read.Error?.Key).IsEqualTo("NonceReplay");
+        }
+    }
+
+    private static async Task Holds(global::app.data.@this arrived)
+    {
+        await arrived.Value();
+        await arrived.IsSuccess();
+    }
+
+    // cut anywhere, a message at the limit is refused as any broken one is, and the whole one still arrives
+    [Test]
+    public async Task APaperAtTheLimit_CutOff_IsRefused()
+    {
+        await Deep(1);
+        await SignedBy(Limit);
+        var message = await Wire("order");
+        At(Carol);
+
+        foreach (var length in new[] { message.Length / 4, message.Length / 2, message.Length * 9 / 10, message.Length - 2 })
+        {
+            var read = await _app.type.list.Plang.Decode(message[..length], Ctx, global::app.View.Out);
+            if (read.Success) await read.Value();
+
+            await Assert.That(read.Success).IsFalse().Because($"cut at {length} of {message.Length} it was read");
+        }
+        await Arrives(message, Carol);
+    }
+
+    // the data is changed, and there is one signature too many: what is said is the count, so nothing was hashed
+    [Test]
+    public async Task OneMoreThanTheLimit_IsRefusedBeforeAnythingIsHashed()
+    {
+        await Deep(1);
+        await SignedBy(Limit);
+        var text = System.Text.Encoding.UTF8.GetString(await Wire("order"));
+        // the data lies under them all, so its number is the last one there
+        var at = text.LastIndexOf("42", StringComparison.Ordinal);
+        var damaged = System.Text.Encoding.UTF8.GetBytes(text[..at] + "43" + text[(at + 2)..]);
+        At(Carol);
+        var control = await _app.type.list.Plang.Decode(damaged, Ctx, global::app.View.Out);
+        if (control.Success) await control.Value();
+        await Assert.That(control.Error?.Key).IsEqualTo("DataHashMismatch").Because(control.Error?.Message ?? "it was read");
+
+        var read = await _app.type.list.Plang.Decode(OneMore(damaged), Ctx, global::app.View.Out);
+
+        await Assert.That(read.Error?.Key).IsEqualTo("SignatureTooDeep").Because(read.Error?.Message ?? "it was read");
+    }
+
     // The kinds of hash a signature takes. One over another binds what is under it by that hash alone, and which kind it is
     // is said by whoever signed, so a kind that is weak lets a stranger put another value under a signature. A new one
     // belongs here only if no two values of the same digest can be found.

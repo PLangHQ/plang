@@ -956,6 +956,30 @@
         "status": "decision 56 tests written, red",
         "notes": "goals not built until the coder's C# is in"
       }
+    },
+    {
+      "id": "5ff2116f-2547-4ba7-8e2f-ac9ee6706528",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:04:47.934497+00:00",
+      "timestamp_end": "2026-12-30T17:04:47.934497+00:00",
+      "intent": "Review 83495f0d7 and write the tests it left open, with the four security asked for",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Modules/App/Modules/signing",
+            "PLang.Tests/Modules/App/Modules/snapshot",
+            "PLang.Tests/Shared"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "two tests that asked the wrong signature; new tests for decisions 55-57 and security"
+        }
+      ],
+      "after": {
+        "status": "one red: TwoSignersWithOneNonce_BothArrive",
+        "health": "changed classes run, no full run"
+      }
     }
   ]
 }
