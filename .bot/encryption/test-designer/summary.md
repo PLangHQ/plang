@@ -24,9 +24,9 @@ A key's members `name`, `id`, `publicKey`; errors `NotFound`, `DuplicateName`, `
 as identity's; the lock setting `%!crypto.setting.lock%`; a loaded-lock error that names the lock.
 
 ## What can't be tested as written
-- Rule 14: with `none` the only lock and no `ILock` yet, "opens what it closed, closes nothing new" and "the lock's
-  name and the key's id are bound into what it closes" have no second lock. Only: a saved key is read whatever the
-  setting says, and its row holds `none`.
+- Rule 14: written once `ILock` was in (`key/KeyTests.Lock.cs`, 8 tests, red): what a key is closed and bound with, and
+  that a new setting locks new keys only. Not yet: `Open` and "closes nothing new", which need `encrypt` (stage 2), since
+  nothing in stage 1 uses a secret.
 - Rule 18's line breaks: the gate already refuses a path with `"` or a line break, so no question is ever asked for
   one. The tests pin that.
 - Rule 17 for signed bytes: a signature is checked over the value as read back, so dropping a name breaks the hash of

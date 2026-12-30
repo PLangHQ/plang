@@ -154,7 +154,7 @@ Keys:
 11. A nonce, a salt and a key come from the machine, never from `%GUID%`.
 12. Two first `encrypt`s at once make one default key.
 13. A lock is always asked for by the name in the setting, and `code.setDefault` refuses one. One that is named and not loaded stops the step, and never falls back to `none`.
-14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock. (Its tests come once `ILock` is there, with a lock of the test's own.)
+14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock. (Tests: stage 1 pins the closing, `KeyTests.Lock`, with a lock of the test's own. Stage 2 pins what uses a secret: `Open` gets the same bound, only the key's own lock opens it, and such a key closes nothing new.)
 15. A secret stays a secret: `****` where it is shown, and after `decrypt` what was `sensitive` is so again. A password is in no error and no property, and an empty one is refused, never the default key instead.
 16. What can't be encrypted stops the step. Nothing plain ever comes back as if it were encrypted, and an algorithm this machine can't do (AES with no support in the processor) is an error, never another one in its place.
 
