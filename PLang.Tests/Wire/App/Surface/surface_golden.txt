@@ -3717,6 +3717,9 @@ type duration
 type element
   .selector : text
 
+type encryption.key
+  .name : text
+
 type entity
 
 type error
@@ -4064,10 +4067,14 @@ action condition.if
   Right : item
 
 action crypto.decrypt
-  Input : binary required
+  Value : item required
+  Password : text
 
 action crypto.encrypt
-  Input : binary required
+  Value : item required
+  Key : encryption.key
+  Password : text
+  Algorithm : text
 
 action crypto.hash
   Data : item required
@@ -4208,6 +4215,29 @@ action identity.setDefault
   Name : text required
 
 action identity.unarchive
+  Name : text required
+
+action key.archive
+  Name : text required
+  Force : bool
+
+action key.create
+  Name : text
+  Default : bool
+
+action key.get
+  Name : text
+
+action key.list
+
+action key.rename
+  Name : text required
+  NewName : text required
+
+action key.setDefault
+  Name : text required
+
+action key.unarchive
   Name : text required
 
 action list.add
