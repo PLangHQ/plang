@@ -26,7 +26,7 @@ For Ingi, one at a time, before stage 2b:
 
 4. Answered (decision 48): opening strips no signature. `%message!signature%` is the one next to the data (who wrote it), `%message!encryption!signature%` the top one (who sent it).
 
-4b. Answered (decision 50): what a friend encrypted opens by itself whoever sent it, once. Open: how long the signature inside is good when it names no expiry; five minutes until he says otherwise.
+4b. On hold (decision 50): what a friend encrypted opens by itself whoever sent it, once. He said yes, then that he isn't confident yet; he has the JSON and the flow. Also open: how long the signature inside is good when it names no expiry; five minutes until he says otherwise.
 
 5. `append` to a `.plang` file leaves the value open after the first one, in an encrypted file too, and nothing reads it back (run, decision 45). Shall the step stop with an error? My suggestion is yes.
 
