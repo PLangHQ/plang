@@ -4750,18 +4750,58 @@
       "timestamp_start": "2026-12-30T23:21:00Z",
       "timestamp_end": "2026-12-30T23:26:00Z",
       "intent": "Review what came after security v15 on run 9 (coder v33)",
-      "before": { "assumptions": "v15 passed at d9a8ef156.", "risk": "The build's setup goal lookup differs from the run's." },
+      "before": {
+        "assumptions": "v15 passed at d9a8ef156.",
+        "risk": "The build's setup goal lookup differs from the run's."
+      },
       "plan": ".bot/db-stage1/security/v16/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/build/setup/this.cs", "PLang/app/module/build/goal/list/this.cs", "PLang/app/goal/list/this.cs"],
+          "paths": [
+            "PLang/app/module/build/setup/this.cs",
+            "PLang/app/module/build/goal/list/this.cs",
+            "PLang/app/goal/list/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "The change narrows the lookup. A probe found the build taking '..' (finding 19, low); probe removed."
         }
       ],
-      "after": { "status": "pass", "health": "no critical, high or medium", "notes": "19 low, for the backlog" }
+      "after": {
+        "status": "pass",
+        "health": "no critical, high or medium",
+        "notes": "19 low, for the backlog"
+      }
+    },
+    {
+      "id": "86a5ca9a-7034-498a-b0b8-a9f64f290bb0",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T23:24:57Z",
+      "intent": "Review run 9 round 3 (coder v33): the tests for v32's findings and the setup goal lookup",
+      "before": {
+        "assumptions": "v32 failed on tests only; codeanalyzer v33 and security v16 passed.",
+        "risk": "A new test that stays green with its line broken."
+      },
+      "plan": ".bot/db-stage1/tester/v33/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang/app/module/build/setup/this.cs"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "13 announced mutations, all red, all reverted; rewritten timing tests repeated 30 rounds"
+        }
+      ],
+      "timestamp_end": "2026-12-30T23:52:05Z",
+      "after": {
+        "status": "PASS, next: security",
+        "health": "good",
+        "notes": "Point 23 still needs a yes; security 17-19 in backlog."
+      }
     }
   ]
 }

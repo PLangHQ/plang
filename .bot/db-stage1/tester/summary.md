@@ -1,18 +1,16 @@
 # tester summary: db-stage1
 
-**Version:** v32 (run 9, judged at c036bf41e). **FAIL, tests only.**
+**Version:** v33 (run 9 round 3, judged at 32ff7ef7c). **PASS.**
 
 **What this is:** plang's database module. Run 9: a build knows the app's data sources and judges each db step on the one it
-may be on; upsert, row ids and the open databases as run 8's reviews asked.
+may be on; upsert, row ids and the open databases as run 8's reviews asked. v32 failed on missing tests; coder v33 added them.
 
-**What was done:** db classes 10 clean runs (916, no new red) and 74 mutations: 61 red. No production fault. Details:
-`v32/result.md`, `test-report.json`.
+**What was done:** broke each line v32 named again, plus the setup goal lookup and two breaks for the rewritten timing tests:
+13 of 13 red. db classes 924 of 926 (2 baseline stubs). No production fault, no code changed. Details: `v33/result.md`.
 
-**Next:** coder: paste the seven tests in `v32/result.md` (no production change). The first two matter: a false green on
-point 11, and an unguarded refusal of point 5.
+**Next:** security. Architect: point 23 (`.isCached`) needs a yes. Run 10: the llm's words and the plang tests.
 
 ```csharp
-// the false green: data alone already gives the whole expected answer, so the union is never needed
-.Goal("/ShopTables.goal", users, logWithCascade)   // only the second data source touches `log`
-await Assert.That(built.Touches("/Start.goal")).Contains("\"log\"");
+// v32's false green, now guarded: each data source has a table only its own delete reaches
+.IsEqualTo("""{"orders":{...},"users":{...},"log":{"read":["person"],"delete":["*"]}}""");
 ```

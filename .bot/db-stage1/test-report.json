@@ -1,29 +1,30 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T23:05:00Z",
-  "tested_version": "v32",
+  "timestamp": "2026-12-30T23:52:05Z",
+  "tested_version": "v33",
   "test_run": {
-    "note": "full suites not rerun: coder's gate on 7724b6c6f stands (counts below). Here: db classes, 916 tests, 10 clean runs with no new red, Debug, planghost.",
-    "csharp": { "total": 12926, "passed": 12923, "failed": 3, "skipped": 0, "from": "coder/v32/gate-tests.md; all 3 red names are in the baseline" },
-    "plang": { "total": 582, "passed": 573, "failed": 0, "skipped": 1, "stale": 8, "from": "coder/v32/gate-tests.md" }
+    "csharp": {
+      "total": 12936,
+      "passed": 12933,
+      "failed": 3,
+      "skipped": 0
+    },
+    "plang": {
+      "total": 582,
+      "passed": 573,
+      "failed": 0,
+      "skipped": 1
+    },
+    "note": "counts from coder/v33/gate-tests.md on 9eab2335b (8 plang stale); db classes rerun here: 926, 2 baseline red"
   },
-  "coverage": { "note": "not measured; 74 mutations instead, 61 red", "uncovered_files": [] },
-  "findings": [
-    { "id": 1, "severity": "major", "type": "false-green", "test_file": "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs", "code_file": "PLang/app/module/db/source/list/build/this.cs",
-      "issue": "OnTwo_ThePr_SaysWhatIsTouchedInEither is green with Union answering the first data source alone: data's touch is already the whole expected answer.", "impact": "The .pr could leave out what a step touches in every data source but the first.", "suggestion": "Test 1 in tester/v32/result.md." },
-    { "id": 2, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/BuildSourceTests.cs", "code_file": "PLang/app/module/db/source/list/build/this.cs",
-      "issue": "The refusal of a create/alter/drop of Setup that names another data source can go with all tests green.", "impact": "A build takes it.", "suggestion": "Test 2." },
-    { "id": 3, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/source/list/build/this.cs", "issue": "Setup as a setup goal: refusal untested.", "impact": "The refusal can be lost unseen.", "suggestion": "Test 3." },
-    { "id": 4, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/source/list/build/this.cs", "issue": "IsShown on a data source's name untested.", "impact": "Any length of name goes into the llm's message.", "suggestion": "Test 4." },
-    { "id": 5, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/source/list/build/this.cs", "issue": "A setup goal's step with a body of db steps: the exemption is untested.", "impact": "A right setup goal would stop the build.", "suggestion": "Test 5." },
-    { "id": 6, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/source/list/build/this.cs", "issue": "Reading what an earlier action of the same step wrote, in a setup goal, is untested.", "impact": "A right step would be refused.", "suggestion": "Test 6." },
-    { "id": 7, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/code/sqlite/schema/this.cs", "issue": "A column named plang_none (brief point 26) has no test.", "impact": "The upsert check could be skipped for it again.", "suggestion": "Test 7." },
-    { "id": 8, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseOpenTests.cs", "code_file": "PLang/app/module/db/code/sqlite/list/this.cs",
-      "issue": "The kept count under two first comers or a second Forget, and the carried _over, are unguarded.", "impact": "The count could drift.", "suggestion": "Assert _count equals the dictionary's Count at the end of ManyWhoComeFirst_SetItUpOnce." },
-    { "id": 9, "severity": "minor", "type": "edge-case", "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseOpenTests.cs",
-      "issue": "Older (run 8): WhenAllAreInUse_AllStay_AndWhatIsOverGoesWhenSomebodyIsDone rests on 400 ms; red in 29 of 75 runs at load about 80, 0 of 100 alone.", "impact": "A red now and then on a loaded machine.", "suggestion": "Wait for the three to be open, not for a time." }
-  ],
-  "verdict": "needs-fixes",
-  "summary": "No production fault found. One plan test is a false green (point 11) and one build refusal of point 5 is unguarded; five smaller gaps have tests written out in tester/v32/result.md."
+  "coverage": {
+    "changed_files_covered": 0,
+    "changed_files_total": 0,
+    "uncovered_files": [],
+    "note": "no coverage run; mutations instead"
+  },
+  "findings": [],
+  "verdict": "approved",
+  "summary": "Run 9 round 3: v32's findings are closed; 13 of 13 breaks go red, no new red name, rewritten timing tests 30 rounds green."
 }
