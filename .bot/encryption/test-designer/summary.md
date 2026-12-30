@@ -130,13 +130,15 @@ nonce counts once only when its signer named an end, never from a file (the top 
 
 `EncryptionTests.List.cs` (decisions 53 to 55): the list itself, a send over somebody else's signature, nonces from the
 outside in, the limit, `verify`, `resume`. The send tests in `Signature.cs` and `Friend.cs` are rewritten to 53.
-`Limit = 1000` is written in the test until the code has the number. Five goals in `test/plan/encryption/module/signing/sign/`.
+`Limit = 256` (Ingi's) is written in the test until the code has the number. Five goals in
+`test/plan/encryption/module/signing/sign/`. `EncryptionTests.Out.cs`: a plang channel, a program, the cache, a secret in
+another's message, one kept as a value. `EncryptionTests.Vouch.cs`: the reserved word at the trust list, a permission,
+`resume`, a setting's row, each with a control without the word.
 
-62 red of 363 over `EncryptionTests` and `SettingNameTests`: 49, 50 and 53 to 55 not built. A failed step inside an
+73 red of 378 over `EncryptionTests` and `SettingNameTests`: 49, 50 and 53 to 55 not built. A failed step inside an
 `on output` goal shows only as a timeout, so goals assert after the mailbox ends.
 
-Not written: a send by a channel or a program; a stranger's signature with the reserved word; the cache's key over the
-list; a secret in another's message written to a channel; the limit for a signature kept as a value.
+A trap met here: `Read(…)` uses the variable `%read%`, so never hold a value under that name.
 
 ## Next
 The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go

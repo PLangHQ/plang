@@ -845,6 +845,32 @@
         }
       ],
       "after": { "status": "red", "notes": "C# encryption and setting names: 304 green, 27 red of 331, decisions 49, 50 and 54 not built. plang: 26 pass, 3 stale" }
+    },
+    {
+      "id": "e6a1c0b7-5d2f-4c8e-9a34-7b1f2e9d4c85",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:00:00Z",
+      "timestamp_end": "2026-12-30T20:00:00Z",
+      "intent": "Tests for decisions 53 to 55: the signature list, sends over another's signature, the reserved word, the limit of 256",
+      "before": { "assumptions": "the coder has not built the signature list", "risk": "who wrote and who sent taken for each other" },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.List.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Out.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Vouch.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Signature.cs", "PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.Friend.cs"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "controls without the reserved word pass; the cache test was checked red with a fixed key"
+        },
+        {
+          "paths": ["test/plan/encryption/module/signing/sign/", "test/plan/encryption/start.goal", "test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "five goals in words, unbuilt until the C# is in"
+        }
+      ],
+      "after": { "status": "red", "notes": "C#: 305 green, 73 red of 378 (EncryptionTests and SettingNameTests); the list, the sends and the limit are not built" }
     }
   ]
 }
