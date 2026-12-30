@@ -129,8 +129,7 @@ public sealed class Writer : global::app.type.format.IWriter
         }
         // what the value came encrypted with, in what plang keeps (a run at rest, a row of its store): read back, the value is
         // encrypted again when it is saved. One still closed is that very value, and is written as the value alone
-        if (!hashed && (ReferenceEquals(View, global::app.View.Snapshot) || ReferenceEquals(View, global::app.View.Store))
-            && record.Encryption is { } encryption && !ReferenceEquals(encryption, record.Peek()))
+        if (!hashed && View.Keeps && record.Encryption is { } encryption && !ReferenceEquals(encryption, record.Peek()))
         {
             _json.Name(global::app.module.crypto.type.encryption.@this.Schema);
             await encryption.Output(this);

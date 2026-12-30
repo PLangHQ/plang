@@ -90,8 +90,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     break;
                 // what is about the value: only what plang keeps says it (a run, whose type has a view of its own, and a row
                 // of its store), and anywhere else the field is nobody's, since no signature covers it
-                case "properties" when (typeRef?.View ?? reader.View) is var view
-                    && (ReferenceEquals(view, global::app.View.Snapshot) || ReferenceEquals(view, global::app.View.Store)):
+                case "properties" when (typeRef?.View ?? reader.View).Keeps:
                     properties = Properties.Read(ref reader);
                     break;
                 case "property":
@@ -100,8 +99,7 @@ public sealed class @this : global::app.data.schema.ISchemaReader
                     break;
                 // what the value came encrypted with: only what plang keeps says it (a run at rest, a row of its store), and
                 // anywhere else the field is nobody's
-                case Encryption.Schema when ReferenceEquals(reader.View, global::app.View.Snapshot)
-                    || ReferenceEquals(reader.View, global::app.View.Store):
+                case Encryption.Schema when reader.View.Keeps:
                     encryption = global::app.data.schema.@this.Instance.Reader(Encryption.Schema).Read(ref reader).Encryption;
                     break;
                 default:

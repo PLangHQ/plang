@@ -308,11 +308,15 @@ public abstract class View
     /// (a server's binding label is not API surface).</summary>
     internal virtual string? Name(global::app.data.@this data) => null;
 
+    /// <summary>Whether plang keeps for itself what is written in this view (its store, a run at rest): only there is it said
+    /// what is about a value, and what it came encrypted with.</summary>
+    internal virtual bool Keeps => false;
+
     /// <summary>What is about <paramref name="data"/>'s value and not in it (<c>%x!note%</c>), as this view shows it, or
-    /// none: it stays in the app, so only what plang keeps for itself (its store, a run at rest) shows it. By default only
-    /// a value whose type is written in a view of its own (a run) shows it, as that view does.</summary>
-    internal virtual global::app.data.Properties? Properties(global::app.data.@this data)
-        => data.HasProperties ? data.Type?.View?.Properties(data) : null;
+    /// none: it stays in the app, so only a view plang keeps shows it. A value whose type is written in a view of its own (a
+    /// run) shows it as that view does.</summary>
+    internal global::app.data.Properties? Properties(global::app.data.@this data)
+        => data.HasProperties && (data.Type?.View ?? this).Keeps ? data.Properties : null;
 
     /// <summary>Whether <paramref name="type"/> declares what it shows in this view: any wire tag, or (in a dump) a
     /// <c>[Debug]</c> member.</summary>
@@ -480,7 +484,7 @@ public abstract class View
 
         internal override string? Name(global::app.data.@this data) => data.Name;
 
-        internal override global::app.data.Properties? Properties(global::app.data.@this data) => data.HasProperties ? data.Properties : null;
+        internal override bool Keeps => true;
 
         private protected override System.Threading.Tasks.ValueTask Template(global::app.type.item.@this value, global::app.type.format.IWriter writer)
             => value.Output(writer);   // the value as written: a template's text, a reference's name, as the step gave them

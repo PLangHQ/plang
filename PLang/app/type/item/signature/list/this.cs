@@ -70,7 +70,7 @@ public sealed class @this : global::app.type.item.@this
     internal async System.Threading.Tasks.Task<signature.@this?> Reuse(global::app.data.@this data, global::app.View view,
         global::app.actor.context.@this context)
     {
-        if (view != global::app.View.Store && view != global::app.View.Snapshot) return null;
+        if (!view.Keeps) return null;
         if (data.Peek() is global::app.module.crypto.type.encryption.@this { Arrived: true } || data.Type?.View != null) return null;
         var outermost = Outermost;
         if (outermost.Under != null) return ReferenceEquals(outermost, Sender) ? outermost : null;
