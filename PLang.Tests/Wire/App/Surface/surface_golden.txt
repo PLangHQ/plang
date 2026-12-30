@@ -419,7 +419,7 @@ class app.data.this
   Copy(System.String name) : app.data.this
   Copy(app.actor.context.this context) : app.data.this
   Created : System.DateTime { get; }
-  Decrypt() : System.Threading.Tasks.Task<app.data.this>
+  Decrypt(app.module.crypto.type.encryption.key.this key = …) : System.Threading.Tasks.Task<app.data.this>
   Diff(app.data.this other) : System.Threading.Tasks.ValueTask<app.data.this>
   Encrypt(app.module.crypto.type.encryption.key.this key, app.module.crypto.type.encryption.kind.this algorithm) : System.Threading.Tasks.Task<app.data.this>
   Encryption : app.module.crypto.type.encryption.this { get; } [LlmIgnore]
@@ -3555,6 +3555,8 @@ type app.module.build.setting
 
 type app.module.crypto.setting
 
+type app.module.crypto.setting.password
+
 type app.module.debug
   .enabled : bool
   .setting : app.module.debug.setting
@@ -4079,12 +4081,12 @@ action condition.if
 
 action crypto.decrypt
   Value : item required
-  Password : text
+  Password : sensitive
 
 action crypto.encrypt
   Value : item required
   Key : encryption.key
-  Password : text
+  Password : sensitive
   Algorithm : choice<encryption>
 
 action crypto.hash
