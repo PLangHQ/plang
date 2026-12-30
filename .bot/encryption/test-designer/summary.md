@@ -209,3 +209,5 @@ Not ruled: a plain save of a value out of a store row, read from an encrypted fi
 - No permission test: "`!` drops them as now" is unchanged behaviour.
 - `PropertyAddedAfterSigningFailsVerify.test.goal` says `.note`; its `.pr` is the builder's to rebuild.
 - Seen on the way: an llm answer saved to `.plang` doesn't read back (`DataHashMismatch`), and saved with `Encryption={}` doesn't open (`DecryptFailed`). Both are red tests here.
+
+Older cases turned to decision 60 (after 3c569ad2c). Gone as said elsewhere: `SettingANoteOnWhatCame_DropsItsSignaturesAndItsSender`, the `holder!card` row of `OneInsideAnotherValue_…`, the `%x!token%` row of `AMessageThatShowsASecret_IsTaken`. One red for the coder: `AnAboutFieldPutIntoAPartOfASignedMessage_IsRefused`. `ANoteOnAFile_NamesNobody.test.goal` needs the builder.

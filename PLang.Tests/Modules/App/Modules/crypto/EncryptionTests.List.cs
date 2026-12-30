@@ -976,28 +976,6 @@ public partial class EncryptionTests
         await Done("signing.verify(Data=%back%, Contract=[\"I accept\"])");
     }
 
-    // ---- a note set on what came ----
-
-    // a note is a change as a field is: what somebody signed is no longer what is held
-    [Test]
-    [Arguments(".")]
-    [Arguments("!")]
-    public async Task SettingANoteOnWhatCame_DropsItsSignaturesAndItsSender(string on)
-    {
-        At(Bob);
-        await Done(Paper);
-        await Into("order", "signing.sign(Data=%order%)");
-        await Arrives(await Wire("order"));
-        await Assert.That(await Count("got")).IsEqualTo("1");
-        await Assert.That(await Sender("got")).IsNotNull();
-
-        await Done($"variable.set(Name=%got{on}note%, Value=\"x\")");
-
-        await Assert.That(await Read($"got{on}note")).IsEqualTo("x");
-        await NobodySigned("got");
-        await Assert.That(await Read("got!sender")).IsNull();
-    }
-
     // ---- through plang's own store, and on ----
 
     // Bob's data, kept in a row in one run and sent to Carol in the next: she sees him as who wrote it, and Anna as who

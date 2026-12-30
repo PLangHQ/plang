@@ -352,13 +352,16 @@ public class ArrivedSignatureTests
         await Assert.That((await Read("outer.a")).Signature).IsNull();
     }
 
+    // on the value it is a change to what was signed; about the value it isn't
     [Test]
-    public async Task AWrittenProperty_UnsignsTheValue()
+    [Arguments(".", false)]
+    [Arguments("!", true)]
+    public async Task AWrittenProperty_UnsignsTheValue_UnlessItIsAboutIt(string on, bool signed)
     {
         await SignedOrder();
-        await (await Step("variable.set(Name=%signed!note%, Value=\"changed\")")).IsSuccess();
+        await (await Step($"variable.set(Name=%signed{on}note%, Value=\"changed\")")).IsSuccess();
 
-        await Assert.That((await Ctx.Variable.Get("signed")).Signature).IsNull();
+        await Assert.That((await Ctx.Variable.Get("signed")).Signature != null).IsEqualTo(signed);
     }
 
     // an edit in place (the list actions) changes the very Data the name holds: it holds no signature after, and verify
