@@ -95,3 +95,4 @@ The architect's, not confirmed: the server's own `to #x` wins over `data-target`
 | 11 | An error is a Data of type error that shows itself, by default next to the element that made the call (top of the page when nothing asked). This is customizable, and so is anything else the library does | "Yes, but this needs to be customizable, I think we need to give that power to use as well with anything else" |
 | 12 | Everything is customized by events: code runs before, after, or in place of what the library does. No replacing a type's class | "Yes" (to "events for everything, rather than also letting a developer replace a whole type class?") |
 | 13 | No external library, unlike v0.1 | "I also don't want any external library like we had in 0.1, there is no need for it" |
+| 14 | TypeScript, strict | "Yes typescript, and be strict" |
