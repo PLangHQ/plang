@@ -85,3 +85,9 @@ Parked: the server signs the event's call so its values come back unchanged; whi
 | 8 | A form is its own kind of element: it answers its data and calls its action as a goal (`app.goal[action].call(data)`). Plain HTML, nothing written; `on.submit` and `submit()` as other elements | "Yes forms, how to submit it", then "Yes" |
 
 Parked: what `app.goal[...]` takes in the browser is an address (`/product/5`), while the server's route is `/product/%id%`.
+
+| # | Decision | Ingi's words |
+|---|---|---|
+| 9 | Every link to the own site goes through plang.js with nothing written; `rel="external"` opts one out. A link or form takes `data-target`, a CSS selector (one or many elements), and the answer is shown there | "Yes, and yes on rel external, could we also set target on the link/form, so when we click a link, the result would render to that target"; "Btw target is css selector, so it could be one or more items"; "Ok" (to `data-target`) |
+
+The architect's, not confirmed: the server's own `to #x` wins over `data-target`; with a target the address bar stays.
