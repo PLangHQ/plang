@@ -30,6 +30,7 @@ For Ingi, one at a time, before stage 2b:
 
 5. `append` to a `.plang` file leaves the value open after the first one, in an encrypted file too, and nothing reads it back (run, decision 45). Shall the step stop with an error? My suggestion is yes.
 
+5b. Every signature made before 2b no longer verifies (the word `contract` in the signed bytes): start anew, or keep the old word in there? My suggestion: start anew. Asked 2026-12-30.
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
 7. Answered (decisions 55 and 56): signing the data and sending it are two things. `%x!signature.list%` is who signed the data, at most 256; a send puts the app's on top and touches none of them. Who sent it is `%x!sender%` (his). Only the sending counts once (57). Later: a `.plang` file read twice in a run.
@@ -64,3 +65,12 @@ Example:
 - **The keys lie unencrypted for now, behind a provider** (Ingi, 2026-12-30: "Yes, unencrypted for now, I think we need some code provider that decrypts the keys, for now that provider is "none" or something like that, then anybody can write their own, and override"none" in setting"). A code interface of the crypto module's that locks a key when it is saved and opens it when it is read; the one plang ships is `none`. The setting names the one to use.
 - **Mine, to look at with security:** each saved key says which provider locked it, so the setting can change and the old ones still open; a provider that is named and not loaded stops the step, and never falls back to `none`; what happens to the keys already saved when the setting changes; two ways to choose a provider, this setting and `code.setDefault`, must not become two answers; the identity's private key could use the same provider later.
 - **The first version does both** (Ingi, 2026-12-22: "both local and for friend on encryption"): `encrypt %password%` for the app itself, and `encrypt %message% for %friend%`. To design on the branch: how the app gets a friend's public key (the identity's own key signs, it doesn't encrypt), and what a Linux without OpenSSL 3.5 does. What was weighed: Only the app itself: AES-256-GCM with a random key, no curve at all. Someone else too: a public key is needed. NIST IR 8547 (October 2026, tables 4-6, read at the source): every elliptic curve, P-256 and P-384 alike, is deprecated after 2030 and disallowed after 2035; ML-KEM-768 is NIST's default for key establishment, and a hybrid with a curve is allowed; AES-256 has no end date. .NET 10 has `MLKem`, but on Linux it needs OpenSSL 3.5 (this container has 3.0.2).
+
+## 2026-12-30 — my own reading of 2b as built (13d8322db), to lay beside the codeanalyzer's
+
+- `IsKept` and the local `held` are banned words, and `held` in plang's `Encode` is four questions in one condition that the signatures should answer themselves.
+- Whether something was sent is asked in two ways: `Arrival.Sent`, and `arrival.View == Out` in `Check`.
+- The most that may stand on the data is asked in two places: `IsFull` in `sign`, and the length in `Identity.Signed`.
+- `Identity.Signed` works out a digest only for what it throws when a secret is inside, so the data is hashed for nothing on every send over others'.
+- 1000, the json writer's levels, stands in `signature.list.Depth` and in the json writer.
+- `Identity.Signed` is long, with a function handed in that decides what it lies over: do `Sign` and `Send` each have a part that is theirs?
