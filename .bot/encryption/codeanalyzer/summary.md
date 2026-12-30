@@ -1,15 +1,20 @@
 # codeanalyzer: encryption
 
-**Version:** v3, f1011ef9b. **Verdict: FAIL** on one small finding, coder next.
+**Version:** v4, stage 2a (06532d683 to 0a74f17fb). **Verdict: FAIL**, coder next.
 
 ## What this is
-The app's encryption keys (made, renamed, archived, listed, saved), and names no longer taken from outside. `encrypt` and `decrypt` still refuse.
+`encrypt` and `decrypt` for the app itself: a new layer of plang's format beside `signature`, and a file the app encrypted opening where it is read.
 
 ## What was done
-Review only: `v3/report.md`. Everything from v1 and v2 is closed. Left: `Identity.Create`'s dict arm takes an empty publicKey and throws `MissingMethodException` on an object one. One open question for the architect: a saved snapshot holds a key's name (decision 22 against 24).
+Review only: `v4/report.md`. Stage 1 (v1 to v3) is closed. Open:
+1. Blocking: `sign` on an arrived closed value keeps its mark, so it is written under the app's signature and opens at the next read.
+2. A dict or list literal drops the mark, and a dump shows the content.
+3. A plain read pays 384 B, 264 of it the unguarded `await Opened`.
+4. Identity's two doors differ on a numeric publicKey.
 
 ## Code example
 ```csharp
-// identity/type/identity.cs:197 — a second birth that asks less than the reader does
-global::app.type.item.dict.@this record when record.Has("publicKey") && record.Clr("publicKey", typeof(string)) is string key
+// data/this.cs: the mark goes when a signature is removed, not when another takes its place
+if (value == null) Changed();
+else _signature = value;
 ```
