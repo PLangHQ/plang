@@ -1,6 +1,6 @@
 # encryption: coder's summary
 
-**Version:** stage 4, with a password, on top of stages 2a and 3. The plan is `.bot/encryption/architect/plan/start.md` (stage 3 is decisions 34 to 36, stage 4 is 37 to 39); how it was traced is `trace-4-the-layer.md`, `trace-5-a-friend.md` and `trace-6-a-password.md`.
+**Version:** 2b, who signed and who sent it, on top of stage 4 (a password), 2a and 3. The plan is `.bot/encryption/architect/plan/start.md` (stage 3 is decisions 34 to 36, stage 4 is 37 to 39); how it was traced is `trace-4-the-layer.md`, `trace-5-a-friend.md` and `trace-6-a-password.md`.
 
 ## What this is
 
@@ -20,6 +20,24 @@
 - **A closed value that arrived** is a layer only under the signature it came with. A change, a new signature by the app or a literal makes it a value inside a `data`, which never opens by itself.
 - **`sign`** refuses a contract that begins with `plang encryption` (`ContractReserved`).
 
+## Who signed, and who sent it (2b, decisions 51 to 57; branch `encryption-shape`)
+
+```
+%x!signature%        who wrote the data: the signature next to it
+%x!signature.list%   everyone who signed the data, from it outwards, at most 256
+%x!sender%           the signature the message or file came in under
+```
+
+- **On the wire** signatures lie nested, each in the `value` of the one over it. One over another signs that one's signing bytes and signature, not the data again.
+- **A send, and a save to `.plang`** (`identity.Send`), puts one of the app's on top and changes none of those on the data. The last sender's goes, except where it is the only one and somebody else's, or lies over an encrypted value or a snapshot: those open and go on only when the app itself hands them in.
+- **`encrypt`** signs over what is there. Its own comes off once `Open` has checked it, and stays as the writer's when nobody else signed.
+- **A read** checks the count, the times, the hashes from the data outwards, the outermost's math, its nonce, then the math of the rest. Only the outermost's nonce counts.
+- **The form a signature is over** (`Arrival.Signed`): the data as it crosses, inside an encryption for every key. Only the one on top of a row of plang's own store is over the store's form (`IsKept`), and it goes no further than the row. The store's form changes once a value is read, so it can't be hashed again to find out.
+- **A contract** makes a signature about something else: it gives no permission, resumes no snapshot and is no setting's row.
+- What was signed before no longer verifies.
+
+`./dev.sh full` at 13d8322db: C# 12,665 with two red (the standing root one, and `NoBuiltGoalIsRefused`, for two goals the builder rebuilds); plang 601, 592 pass, 0 fail, 1 skipped, 8 stale, waiting for the builder.
+
 ## What proves it
 
 - plang-test-designer made a friend's layer by hand from the plan's table of bytes, not from this code, and it opens (`EncryptionTests.Friend.Forged.cs`).
@@ -29,8 +47,7 @@
 
 ## What is left
 
-- **2b (decisions 42 and 43):** its shape is on the branch `encryption-shape`: `crypto.setting.encryption` is a setting class, `encrypt` and `save` take one option of it, and the crypto provider does the work. `save` refuses the option there until it is built. The trace is `trace-7-save-encrypts.md`, with seven points to be ruled. Until 2b is in, an opened value is saved open, a friend's too, under the app's signature. Neither 2a nor 3 ships without it.
-- **A saved crypto setting breaks every `decrypt`** (trace 7, A): `%!crypto.setting.password%` answers `decrypt`'s `Password` by its name. To be ruled.
+- **2b** is built on `encryption-shape` and waits for its review, for the builder's teaching and for its plang tests to be built. Neither 2a nor 3 ships without it.
 - When a friend wrote a value can't be asked yet (decision 35, last point): in before the merge.
 - Security's S3 (`security/v13`), low: on a machine with no libsodium the open throws instead of leaving the value closed. For the architect to place.
 - For the docs: lowering the password setting may stop the app opening its older files; a container's memory limit may kill the process rather than answer `PasswordNoMemory`; a password in quotes stands in the `.goal`, the `.pr` and what `--debug` prints.

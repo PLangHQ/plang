@@ -1,6 +1,6 @@
 # Change of shape: who signed, who closed, who sent (decision 56)
 
-It changes `shape-signature-list.md`; what isn't named here stands. **Nothing of it is built or run**; what is said of today's code is read in my tree.
+It changes `shape-signature-list.md`; what isn't named here stands. **Built on `encryption-shape`, 13d8322db.** Where the build differs: `Data.Sender` only reads, from `signature.list`; `With` is named `Under`; only the outermost's nonce counts (decision 57); every signature inside an encryption is over the data as it crosses. The points under OPEN are ruled (decisions 56 and 57).
 
 ```
 %x!signature%            who signed the data: the first

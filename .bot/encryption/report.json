@@ -403,14 +403,27 @@
           "category": "doc",
           "confidence": "medium",
           "context": "2b traced; a saved crypto setting breaks every decrypt, found by a run"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/signature",
+            "PLang/app/data",
+            "PLang/app/module/identity/type/identity.cs",
+            "PLang/app/module/crypto",
+            "PLang/app/type/item/wire/kind/plang/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "decisions 51 to 57 on encryption-shape (f52efbafe, tests 83495f0d7, golden 13d8322db): who signed and who sent it are two questions; a signature is over the data as it crosses, and only the top of a store row is over the store's form"
         }
       ],
       "after": {
-        "status": "stage 4 done; 2b's shape is on encryption-shape and its trace has seven points to be ruled",
-        "health": "encryption: full gate at 8dadd7cca, 12,483 C# with the standing root one red, 587 plang with 586 pass and 1 skipped. encryption-shape: every C# suite, four red: the standing one, two teaching pins and the goals the builder rebuilds; plang tests not run",
-        "notes": "none of it ships without 2b: an opened value is saved open"
+        "status": "2b is built and pushed on encryption-shape; its review, the builder's teaching and 8 goals to build are left",
+        "health": "full gate at 13d8322db: 12,665 C# with 2 red (the standing root one, and two goals to rebuild); 601 plang, 592 pass, 0 fail, 1 skipped, 8 stale",
+        "notes": "what was signed before no longer verifies"
       },
-      "timestamp_end": "2026-12-30T12:34:00Z"
+      "timestamp_end": "2026-12-30T16:38:24Z"
     },
     {
       "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
@@ -726,23 +739,33 @@
       "timestamp_start": "2026-12-30T09:35:00Z",
       "timestamp_end": "2026-12-30T10:30:00Z",
       "intent": "Fix stage 4's six after the build and see its cases red",
-      "before": { "assumptions": "stage 4 as built (5069d0ffa)", "risk": "asserts that cannot fail" },
+      "before": {
+        "assumptions": "stage 4 as built (5069d0ffa)",
+        "risk": "asserts that cannot fail"
+      },
       "plan": ".bot/encryption/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/crypto"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto"
+          ],
           "type": "modify",
           "category": "test",
           "context": "kept password file, Bob's file, zero-led number, never-set password"
         },
         {
-          "paths": ["PLang/app"],
+          "paths": [
+            "PLang/app"
+          ],
           "type": "review",
           "category": "test",
           "context": "mutation batches on the runtime, each reverted, none committed"
         }
       ],
-      "after": { "status": "230/230 in the two encryption classes; full suite not run by me", "notes": "60 of 61 stage 4 cases seen red" }
+      "after": {
+        "status": "230/230 in the two encryption classes; full suite not run by me",
+        "notes": "60 of 61 stage 4 cases seen red"
+      }
     },
     {
       "id": "3f9b6d21-84ac-4e57-a1d0-5c7e2b9f4a68",
