@@ -2,6 +2,11 @@
 
 The build makes the app's tables in memory, shows them to the writer, checks every step's SQL against them, and writes in the `.pr` which tables and columns a step touches. For everyone in the chain: coder, builder, codeanalyzer, security and tester. The branch isn't finished after this run, so nothing is merged, and docs and the auditor aren't in it.
 
+**Where it stands** (2026-12-30, 09:40): the coder's part is done, 34b71df42 and 593dd67bc, with its gate in `../../coder/v18/gate-tests.md`. The chain stopped after it because of one untracked folder in the coder's container, `scratchdb/`, and goes on from here.
+
+- **Coder:** nothing more to build in this round. `scratchdb/` stays where it is until Ingi has said what becomes of it: you were refused leave to delete it, so don't try another way, don't open its `.data`, and never `git add -A`. Write `scratchdb/` in your clone's `.git/info/exclude`, see that `git status` is clean, and end.
+- **Builder:** read `../../coder/builder-handoff.md`. The `test/.data` it says takes no key is the one in the coder's container, and you have your own, so build as you did in runs 4 and 5. If yours answers `SettingSignatureInvalid` too, leave it as it is and build in an app of your own outside the repo, as `Tools/Build/app.sh` does; if that can't be done either, ask with a `question`. Build the goals that have a db step with `--build.setting.cache=skip`, since a saved step that still fits doesn't get its `table` otherwise.
+
 **Read first:** `start.md` beside this file, "Stage 1", above all "The build's check"; `Documentation/v0.2/build-checks.md`. The decisions are in `../summary.md`; new for this run are 141 to 152. Run 5 is read by the architect and stands.
 
 **Not here:** data sources other than `data` and all the build says about them (run 7), columns in plang's own steps such as `%user.nmae%` (stage 2), events on tables. Build only what is here.
