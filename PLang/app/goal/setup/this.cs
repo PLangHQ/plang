@@ -53,7 +53,7 @@ public sealed class @this
             // doesn't read or parse is the answer — setup doesn't run past it
             // a candidate is setup's by its path, the convention that names it, so what it holds is setup's: asked
             // before anything is read
-            var read = await _goals.Read(source.Pr, source, stat, context);
+            var read = await _goals.Read(source, stat, context);
             if (!read.Success) return read;
         }
 

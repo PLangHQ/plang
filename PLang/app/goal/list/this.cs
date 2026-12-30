@@ -66,7 +66,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         var stat = this[pr] is { } held && _stamp.TryGetValue(held, out var read) && read.Stat != null ? await pr.Stat(context) : null;
         var now = stat is { Success: true, Exits: false } ? await stat.Value() : null;
         var loaded = Fresh(pr, now) is { } goal ? context.Ok(goal)
-            : await Inherited(source, context) ?? await Read(pr, source, stat ?? await pr.Stat(context), context);
+            : await Inherited(source, context) ?? await Read(file, stat ?? await pr.Stat(context), context);
         if (loaded.Success && await loaded.Value() is goal.@this { IsSetup: true })
             return context.Error(new global::app.error.@this($"{pr}: a setup goal runs only through setup.", "SetupGoal", 400));
         return loaded;
@@ -100,13 +100,14 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         return await (await context.Actor!.@event.On(inherited)).load.after.Start(inherited, context.Ok(inherited), context);
     }
 
-    // The read of `pr`, the .pr of `source`, which `stat` says is there: one that isn't is a goal not built, and a refused
-    // stat is the answer; a question that waits is refused, as whoever asked for a goal can't hand it on. One read at a
-    // time for each .pr: a load that finds one in flight awaits it. Whoever takes the slot looks for the held goal again
-    // first: a read that ended between that load's ask and its turn has added it.
-    internal async Task<data.@this> Read(global::app.type.item.path.@this pr, global::app.type.item.path.@this source,
+    // The read of `source`'s .pr, which `stat` says is there: one that isn't is a goal not built, and a refused stat is
+    // the answer; a question that waits is refused, as whoever asked for a goal can't hand it on. One read at a time for
+    // each .pr: a load that finds one in flight awaits it. Whoever takes the slot looks for the held goal again first: a
+    // read that ended between that load's ask and its turn has added it.
+    internal async Task<data.@this> Read(global::app.type.item.path.file.@this source,
         data.@this<global::app.type.item.path.@this.StatInfo> stat, actor.context.@this context)
     {
+        var pr = source.Pr;
         if (!stat.Success) return stat;
         if (stat.Exits) return context.Error(new global::app.error.PermissionDenied(pr, global::app.type.item.path.verb.read));
         if (await stat.Value() is not { Exists: true } now)

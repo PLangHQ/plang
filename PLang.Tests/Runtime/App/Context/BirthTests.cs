@@ -525,20 +525,4 @@ public class BirthTests
         await Assert.That(program).IsLessThan(250L).Because("a program action is born with nothing nobody asked for");
         await Assert.That(catalog).IsLessThan(250L).Because("a catalog action is born with nothing nobody asked for");
     }
-
-    [Test]
-    public async Task ATypeWithNoKindOfItsOwn_IsAskedItsFactsWithNoKindMade()
-    {
-        var born = Bytes(() =>
-        {
-            var type = new global::app.type.@this("thing");
-            _ = type.Alias;
-            _ = type.Internal;
-            _ = type.IsNested;
-            _ = type.Values;
-            return type;
-        });
-
-        await Assert.That(born).IsLessThan(300L).Because("a type answers what it has of its own with no empty kind made to ask");
-    }
 }

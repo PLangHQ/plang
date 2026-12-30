@@ -121,7 +121,7 @@ public sealed class @this : IDisposable
     /// <summary>
     /// Set during setup execution, null otherwise.
     /// Steps check this to implement run-once semantics.
-    /// Propagates through goal.call since Goal.RunAsync uses the same context object.
+    /// Propagates through goal.call since the goal's Start uses the same context object.
     /// </summary>
     public Setup? Setup { get; set; }
 

@@ -66,12 +66,12 @@ public partial class @this
     [Store, Debug, Default]
     public global::app.goal.step.list.@this Child
     {
-        get => _child ?? System.Threading.Interlocked.CompareExchange(ref _child, new(_childType), null) ?? _child;
+        get => _child ?? System.Threading.Interlocked.CompareExchange(ref _child, new(_type), null) ?? _child;
         internal set => _child = value;
     }
     private global::app.goal.step.list.@this? _child;
-    // the app's type of the branch body, found at birth
-    private readonly global::app.type.@this _childType;
+    // the type of `Child`, the app's step list type, found at birth (the action's own type is `Type`)
+    private readonly global::app.type.@this _type;
 
     // `new`: this is the ACTION-cache flag (may this action's run result be
     // cached), a distinct concept from the item base's answer-keep rule —
@@ -98,7 +98,9 @@ public partial class @this
 
     /// <summary>An action of a role of its own (a clause, a keep, a loop), born holding <paramref name="type"/>.</summary>
     protected @this(global::app.type.list.@this types, global::app.type.@this type) : base(type)
-        => _childType = types[typeof(global::app.goal.step.list.@this)];
+    {
+        _type = types[typeof(global::app.goal.step.list.@this)];
+    }
 
     // its own moments, holding its clauses for every actor (on.error, on.cache, on.timeout): made as the first clause is
     // read after it; a copy holds none

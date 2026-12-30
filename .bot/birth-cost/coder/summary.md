@@ -16,7 +16,7 @@ A start and a request made things nobody asked for, and asked the disk the same 
 - context: its values, deadlines and trace at their first ask. The trace still says when the context was made.
 - call: the set of argument names at the first name; tags are swapped in with compare-and-swap, no lock.
 - action: its moments at the first clause, `Default` and `Child` at their first ask.
-- type: `Owns` makes nothing; a type with no kind answers its facts without making its empty kind. The type list's `Extension` makes none either.
+- type: `Owns` makes nothing. The type list's `Extension` makes no type only to carry a name.
 - setting: `Get<T>` makes no Data to carry an error.
 
 ## Code example
@@ -28,12 +28,14 @@ public TraceContext Trace
 ```
 
 ## Tests
-- The plan's tests are green: `BirthTests` 35, `LoaderAsksTests` 12. The surface golden didn't move.
-- On 6760dd8fb's code: Runtime 1,680, Types 1,311, Wire 714, Data 978, 0 failed; `BuiltGoalWalkTests` and the file module's classes, 0 failed.
-- On 21a7f2124's code: 163 Modules classes, 0 failed.
-- Not run yet: all of Modules, `plang --test`, `dev.sh full`.
+- The plan's tests are green: `BirthTests` 34, `LoaderAsksTests` 12. The surface golden didn't move.
+- The full run is on the branch's last code commit; its counts are in the message to the architect.
+
+## After the review (PASS on 6760dd8fb)
+- Row 6 (a type's facts asked without making its empty kind) came out, with its test: the bench showed one object saved in a root start and none in a sub request.
+- `goal.list.Read` takes the source alone and asks it for its `.pr`.
+- `Extension` asks `Made` with the names. A comment names `Start`. The action's field for its child list's type is `_type`, and its constructor has a block body.
+- Kept as they are, by the architect: the stat comes before what is bound `before` a load; the loader makes the file reference without the format's `Check`, which is in the backlog for the day a `.pr` is checked.
 
 ## What is left
-- The review (running on 6760dd8fb, with the bench), one round of fixes, then the full run on the last commit.
-- Row 6 (empty kinds) may come out if the bench shows it saves next to nothing.
-- Left as they are: in one start running one goal, 145 empty kinds are still made, 143 by the type list's scan and 2 by `source.Peek`.
+- The llm tests once live, the docs, the merge.
