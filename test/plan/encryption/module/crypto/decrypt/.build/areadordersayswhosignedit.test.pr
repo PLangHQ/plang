@@ -379,7 +379,7 @@
     },
     {
       "index": 6,
-      "text": "assert %back!encryption!signature.identity% equals %MyIdentity%",
+      "text": "assert %back!sender.identity% equals %MyIdentity%",
       "line": {
         "number": 9,
         "indent": 0
@@ -395,19 +395,16 @@
                 "name": "item",
                 "template": "plang"
               },
-              "value": "%back!encryption!signature.identity%",
+              "value": "%back!sender.identity%",
               "variable": [
                 {
-                  "text": "%back!encryption!signature.identity%",
+                  "text": "%back!sender.identity%",
                   "code": [
                     {
                       "variable": "back"
                     },
                     {
-                      "property": "!encryption"
-                    },
-                    {
-                      "property": "!signature"
+                      "property": "!sender"
                     },
                     {
                       "property": "identity"
@@ -481,5 +478,5 @@
   ],
   "visibility": "Public",
   "file": "AReadOrderSaysWhoSignedIt.test.goal",
-  "hash": "e20c5866e81a8ee19dce9587e2c4598c866aa02c0184a10561c07fe0a1ef9fd9"
+  "hash": "634a2084ad4a51e0d0ee5cf9d811d22be74291da4095e3686b828118649a2e13"
 }

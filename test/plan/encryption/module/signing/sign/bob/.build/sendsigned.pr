@@ -1,0 +1,333 @@
+{
+  "name": "SendSigned",
+  "comment": "Bob: signs an order with a contract and an end, posts it, and answers who Bob is.",
+  "step": [
+    {
+      "index": 0,
+      "text": "set %order% = {\"total\": 42}",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%order%",
+              "variable": [
+                {
+                  "text": "%order%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"total":42}
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "sign %order% with contract 'I accept', expires in 5 minutes, write to %order%",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "signing",
+          "name": "sign",
+          "property": [
+            {
+              "name": "Data",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%order%",
+              "variable": [
+                {
+                  "text": "%order%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Contract",
+              "type": {
+                "name": "list"
+              },
+              "value": ["I accept"]
+            },
+            {
+              "name": "Expires",
+              "type": {
+                "name": "duration"
+              },
+              "value": "PT5M"
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%order%",
+              "variable": [
+                {
+                  "text": "%order%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "post %order% to %url%/message, header Content-Type: application/plang",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "http",
+          "name": "request",
+          "property": [
+            {
+              "name": "Url",
+              "type": {
+                "name": "text",
+                "template": "plang"
+              },
+              "value": "%url%/message",
+              "variable": [
+                {
+                  "text": "%url%",
+                  "code": [
+                    {
+                      "variable": "url"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Method",
+              "type": {
+                "name": "choice",
+                "kind": "httpmethod"
+              },
+              "value": "POST"
+            },
+            {
+              "name": "Body",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%order%",
+              "variable": [
+                {
+                  "text": "%order%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Header",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"Content-Type":"application/plang"}
+            }
+          ],
+          "default": [
+            {
+              "name": "content",
+              "type": {
+                "name": "entity"
+              },
+              "value": {
+                "mime": "application/json",
+                "encoding": "utf-8"
+              }
+            },
+            {
+              "name": "timeout",
+              "type": {
+                "name": "duration"
+              },
+              "value": "30s"
+            },
+            {
+              "name": "unsigned",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            },
+            {
+              "name": "redirect",
+              "type": {
+                "name": "redirect"
+              },
+              "value": {
+                "follow": true,
+                "max": 10
+              }
+            },
+            {
+              "name": "maxresponsesize",
+              "type": {
+                "name": "number"
+              },
+              "value": 104857600
+            },
+            {
+              "name": "maxssebuffersize",
+              "type": {
+                "name": "number"
+              },
+              "value": 10485760
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "set %id% = %MyIdentity%",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%id%",
+              "variable": [
+                {
+                  "text": "%id%",
+                  "code": [
+                    {
+                      "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%MyIdentity%",
+              "variable": [
+                {
+                  "text": "%MyIdentity%",
+                  "code": [
+                    {
+                      "variable": "MyIdentity"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "SendSigned.goal",
+  "hash": "d0d9c4a577e8674b9cf999386cca7fd802163a16a1aebd8465cc15bde22b5e9f"
+}

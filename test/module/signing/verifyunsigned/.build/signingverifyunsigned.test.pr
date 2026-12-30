@@ -82,7 +82,7 @@
               ]
             },
             {
-              "name": "Contracts",
+              "name": "Contract",
               "type": {
                 "name": "list"
               },

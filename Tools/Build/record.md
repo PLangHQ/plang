@@ -1569,3 +1569,20 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption-shape | 2c97629c2 | test/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival test rebuilt, asserts moved; every step as written at the first answer |
 | 2026-12-30 | encryption-shape | 2c97629c2 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival test rebuilt, asserts moved; every step as written at the first answer |
 | 2026-12-30 | encryption-shape | 17b0ddcd5 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | the expiry written as "2s"; every step as written at the first answer |
+| 2026-12-30 | encryption-shape | 010889c0e | test/module/signing/contractmismatch/SigningContractMismatch.test.goal | 5 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/module/signing/verifyunsigned/SigningVerifyUnsigned.test.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt.test.goal | 8 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/bob/Send.goal | 3 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/bob/SendEnding.goal | 7 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/bob/SendSigned.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/carol/Change.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/carol/Forward.goal | 3 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/signers/anna/Sign.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/signers/bob/Sign.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/signers/carol/Sign.goal | 4 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt.test.goal | 12 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt.test.goal | 12 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive.test.goal | 13 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired.test.goal | 15 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/module/signing/sign/ThreePeopleSignOnePaper.test.goal | 23 | 0 | 0 | 0 | the signature layers' goals; every step as written |
+| 2026-12-30 | encryption-shape | 010889c0e | test/plan/encryption/start.goal | 39 | 0 | 0 | 0 | the signature layers' goals; every step as written |

@@ -663,10 +663,202 @@
               ]
             }
           ]
+        },
+        {
+          "index": 6,
+          "text": "call /plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt",
+          "line": {
+            "number": 60,
+            "indent": 0
+          },
+          "comment": "a read value says who signed the file it opened from",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "text": "call /plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError",
+          "line": {
+            "number": 62,
+            "indent": 0
+          },
+          "comment": "a message seen before is an error, and on error decrypts it and goes on with it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "text": "call /plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError",
+          "line": {
+            "number": 64,
+            "indent": 0
+          },
+          "comment": "a late message is an error, and on error decrypts it and goes on with it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "text": "call /plan/encryption/module/signing/sign/ThreePeopleSignOnePaper",
+          "line": {
+            "number": 66,
+            "indent": 0
+          },
+          "comment": "all who signed a paper stand in one list on it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/ThreePeopleSignOnePaper"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "text": "call /plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt",
+          "line": {
+            "number": 68,
+            "indent": 0
+          },
+          "comment": "a message sent on says who wrote it and who sent it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/AMessageSentOnSaysWhoWroteItAndWhoSentIt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "text": "call /plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt",
+          "line": {
+            "number": 70,
+            "indent": 0
+          },
+          "comment": "a changed message sent on says only who sent it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/AChangedMessageSentOnSaysOnlyWhoSentIt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "text": "call /plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive",
+          "line": {
+            "number": 72,
+            "indent": 0
+          },
+          "comment": "what a sign step said arrives with what is sent",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/ASignStepsContractAndEndArrive"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "text": "call /plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired",
+          "line": {
+            "number": 74,
+            "indent": 0
+          },
+          "comment": "an order read past the end its signer named is expired",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/signing/sign/AnOrderReadPastItsEndIsExpired"
+                }
+              ]
+            }
+          ]
         }
       ],
       "visibility": "Private",
-      "hash": "4c90dfb985691b1dc8dce5a4ff941580ad98e7d110cc55e92ab5dda0257c3313"
+      "hash": "816c960c4d014db87c2867e5ae3a4a380bc8a4fdb93ae4fc643b9e8efc2dd060"
     },
     {
       "name": "Stage3",
@@ -675,7 +867,7 @@
           "index": 0,
           "text": "call /plan/encryption/module/crypto/encrypt/ForAKey",
           "line": {
-            "number": 62,
+            "number": 78,
             "indent": 0
           },
           "comment": "encrypted for a key, and decrypted by who holds its other half",
@@ -706,7 +898,7 @@
           "index": 0,
           "text": "call /plan/encryption/module/crypto/encrypt/WithAPassword",
           "line": {
-            "number": 66,
+            "number": 82,
             "indent": 0
           },
           "comment": "encrypted with a password, and decrypted with it",
@@ -730,7 +922,7 @@
           "index": 1,
           "text": "call /plan/encryption/module/crypto/decrypt/AWrongPassword",
           "line": {
-            "number": 68,
+            "number": 84,
             "indent": 0
           },
           "comment": "a wrong password opens nothing",
@@ -754,7 +946,7 @@
           "index": 2,
           "text": "call /plan/encryption/module/crypto/decrypt/AfterTheSettingChanged",
           "line": {
-            "number": 70,
+            "number": 86,
             "indent": 0
           },
           "comment": "it opens after the app's setting has changed",
