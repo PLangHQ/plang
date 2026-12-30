@@ -32,7 +32,7 @@ For Ingi, one at a time, before stage 2b:
 
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
-7. Answered (decisions 53 and 55): the app signs what it sends, its own signature is replaced, somebody else's stays under it, and all stand in `%message!signature.list%`. He said yes to the four locked changes of the shape (55), `created`, `expires` and `contract` in a goal among them (6). Open: how many may lie over each other, his, from the coder's measure in steps. Later: a `.plang` file read twice in a run.
+7. Answered (decisions 53 and 55): the app signs what it sends, its own signature is replaced, somebody else's stays under it, and all stand in `%message!signature.list%`. He said yes to the four locked changes of the shape (55), `created`, `expires` and `contract` in a goal among them (6). At most 256 over each other (his). Later: a `.plang` file read twice in a run.
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
