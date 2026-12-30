@@ -94,8 +94,15 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 55 | The callback is kept small | "we also want to be careful with the amount of data the callback is. And now, in the old times in ASP.NET, we had view state. That was huge … if we can reduce the size of that callback, that would be really nice." | Ingi |
 | 56 | `on callback` and `keep` are also on the step that calls: each goal says what it needs back | "Yes and yes" | Ingi |
 | 57 | A callback has a limit, 2 kb, a setting; a bigger one stops the `ask` and names what is big | "Yes and yes" | Ingi |
+| 58 | A static file has a route, `add static route "/img/**"`; `*` stops at the folder, `**` takes the folders under it | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 59 | `robots.txt`, `sitemap.xml` and `.well-known` each need a route; nothing is open by itself | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 60 | `add route` in a page's goal goes to the server the request came to | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 61 | A route whose sender can't sign says `no signature`: `add route "/webhook/github", POST, no signature, call /webhook/Github` | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 62 | An unsigned browser that opens a page needing a signature gets a small page with plang.js, which signs and asks again, once; anybody else gets a 401 | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 63 | The layout is set once, `set layout "/ui/layout.html"`, in the goal `on start` calls | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
+| 64 | `%Identity%` is always the caller, in a goal that runs as System too; `%MyIdentity%` stays the app's | "Yes to all" | Ingi (the architect's suggestion, listed for him 2026-12-30) |
 
-### Leaning, not settled
+### How each is met (the architect's, where nothing else is said; 58 to 64 settled what was leaning here)
 
 - **One event for serving requests**, in place of v0.1's nine `on …` options (Ingi: "we would probably have one event there for serving requests"). How 8 and 9 are met (the architect's suggestion): `before request` with no path is the dynamic request's, one a route's goal answers. A static file runs nothing and makes no app (a request app costs about 2 ms and 244 KB, `Tools/Bench/record.md`), unless the event names its path: `before request to /video/* on %webserver%, call CheckAccess`. The first wording, `before each file in /video/*`, got a "Maybe" from Ingi.
 - **A static file has a route too:** `add static route "/img/*" to %webserver%`. The server answers only what has a route, a goal's or a static one; anything else is 404. A static route is added, changed and removed while the server runs, as any route (4). Goals and dot folders are never served, also inside one. Asked 2026-12-29.
@@ -205,6 +212,12 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - No names of fields and nothing the server can find again itself (its own key, the goal's name beside its path).
   - The app is both who writes it and who reads it, so what encrypts it can also prove it wasn't changed (AES-GCM, 28 bytes), in place of a signature (64 bytes and more). For the encryption branch.
   - **The limit** (57): An `ask` whose callback is bigger stops and names what is big (`%order% is 14 kb: keep %order.id% and load it again`), so nobody ends with a ViewState without knowing.
+- **What a visitor sends, and scripts in it** (Ingi, 2026-12-30: "one thing about !user.data and other headers that comes from request, we should put it through xss parser, but we would need to allow us to get the raw, eg. %!user.data.message!raw%, what do you think?"). The architect's answer: on the way out, not on the way in.
+  - **Already there:** an html template escapes every value it writes (`docs/modules/ui.md`, "HTML Encoding"), wherever the value came from; `{{ x | raw }}` is the way around it. A text written to an element with no template is text, never html (27).
+  - **What cleaning on the way in costs:** it writes text as html, so "Jón & Anna" is kept as "Jón &amp; Anna" and shown so, since the page escapes it again; it reaches a mail, a file and a search too; a changed value has lost its signature; and what comes another way (an import, an API, an llm) never passed it.
+  - **Where the parser belongs:** html a visitor wrote and that should look like html (a text editor). Suggested: a filter beside `raw`, `{{ message | clean }}`, which keeps bold, links and lists and takes scripts away (v0.1 has the library, `HtmlSanitizer`). `raw` is then for the app's own html only.
+  - **For security's review:** escaping doesn't stop `<a href="{{ user.website }}">` with `javascript:…` in it.
+  - Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
