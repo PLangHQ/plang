@@ -97,3 +97,7 @@ The architect's, not confirmed: the server's own `to #x` wins over `data-target`
 | 13 | No external library, unlike v0.1 | "I also don't want any external library like we had in 0.1, there is no need for it" |
 | 14 | TypeScript, strict | "Yes typescript, and be strict" |
 | 15 | A signature covers the bytes as sent, for C# and the browser alike (locked core). A signed Data keeps its bytes (a second copy, only for signed Data); the developer never sees or thinks about it. Changing the value drops the signature, as today | "Hmmm... I would have thought bytes, but when you say we need to keep the bytes on the server makes me wonder"; "Ok, transporting is majority of the signatures do it's fine. Having double only when doing step \"- sign %order%....\", it is ok to keep double I guess, and it is not something you need to think about, am I understanding it correctly" |
+
+Decision 15 is to be built in its own small branch from runtime2, after `encryption`, planned by `ph-architect-webserver`; `webserver` stage 3 and plang.js take it from runtime2. Their finding (read, not run): plang's store writes a record's name while the hash leaves it out, so for a kept file to be the signed bytes the name must stand on the signature layer beside the record.
+
+Asked, not answered: the browser's key, a) P-256 always (suggested), b) Ed25519 only, c) Ed25519 else P-256.
