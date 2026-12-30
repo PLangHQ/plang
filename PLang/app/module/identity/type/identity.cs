@@ -224,8 +224,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     internal static Identity Read(global::app.type.item.dict.@this record, global::app.actor.context.@this context, global::app.View view)
     {
         var type = context.App.type.list[typeof(Identity)];
-        if (Create(record, type) is null) throw new global::app.error.DeclinedException(new Identity(type).Wrong!);
+        if (Create(record, type) is not { } identity) throw new global::app.error.DeclinedException(new Identity(type).Wrong!);
         return (Identity)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
-            .Read(record, new Identity(type), context, view);
+            .Read(record, identity, context, view);
     }
 }
