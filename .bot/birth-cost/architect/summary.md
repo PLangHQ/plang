@@ -6,10 +6,12 @@ Ingi's yes to the small branch after `cleanup`: what is made at birth and never 
 
 | Part | What | Who | Status |
 |---|---|---|---|
-| tests | bytes and asks, red first | test-designer | in progress |
-| 1 | six things made only when asked for | coder | pending |
-| 2 | a built file is asked about twice, not four times | coder | pending |
-| review | with the bench | codeanalyzer | pending |
+| tests | bytes and asks, red first | test-designer | done (33c94058c, 4fb27f441) |
+| 1 | six things made only when asked for | coder | done (21a7f2124, 6760dd8fb); row 6 stays only if the bench shows it saves something |
+| 2 | a built file is asked about twice, not four times | coder | done (97bf9cbc1) |
+| review | with the bench | codeanalyzer | in progress on 6760dd8fb |
+
+My own reading of the code, for the one round after the review: `_childType` is a glued name; five `HasKind ? kind.X : null` in `type` could be one private member answering the kind it was given, or none; an action's constructor in a block body; `new(StringComparer…)` for a frame's names stands twice.
 
 The decisions are at the end of [plan/start.md](plan/start.md).
 
