@@ -42,6 +42,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 16 | **Set aside by 17.** The `on start` goal is the site's own, named as seen from the root: `root /plang.is, on start call Configure` is `plang.is/Configure.goal` | "I don't think you would need /plang.is/, that is already the working dir" | Ingi |
 | 17 | Many websites under one root is in the backlog, and a server has no working dir: it serves the app that starts it. The talk goes on with what one web server must be able to do | "Let's take this multiple website thing and let's just put that in the backlog … we're just complicating the web server at this early stage. So let's skip this and let's skip the working directory" | Ingi |
 | 18 | What the caller sends is `%!user.data%`, wrapped in Data, and who the caller is, `%!user.identity%`; `%Identity%` is a shortcut to that one. The same as app-systems 348 and 354: the user's incoming data, whatever it came in on (the console's line, an answered ask, a web request) | "we have a variable exclamation user, and this is kind of the user that we have running now … user.identity, and that would be the same as the identity variable we have today … if we want the data that the user submits, it would be exclamation user.data … all information coming in from the website is wrapped in data" | Ingi |
+| 19 | The query and the body are separate | "Yes, I agree that query and the body, it's separate" | Ingi |
+| 20 | A goal reads what the caller sends in one way, signed or not. A visitor whose page sends signed Data (plang's js, its service worker) and one who opens the same link for the first time, with a plain unsigned GET, get the same `%!user.data%` from the same goal | "He opens the website for the first time. That goal, that's going to take that query string, that search string. We cannot have different implementation of if the user is coming in for the first time or, have been visiting before" | Ingi |
 
 ### Leaning, not settled
 
@@ -54,13 +56,15 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **How 18 is met** (the architect's suggestions):
   - `%!user%` is a shortcut goal, as `%!event%` is: `return %!app.actor["user"]%`. `data` on the actor is new on the locked core, and it is Ingi's own.
   - It mirrors what `http.request` answers: `.` is what was sent, `!` how it came (`%!user.data!headers%`, `!method`, `!path`, `!ip`), and the body isn't read until it's used. A file in a form is a field of it. A signed request's signature is the Data's own, so `%!user.identity%` is who signed `%!user.data%`.
-  - **The query, asked 2026-12-30:** never mixed into the body. `/search?q=shoes` has no body, so the query is the data; with a body, the body is the data and the query is `%!user.data!query%`. Mixed, a url could add a field to a body the caller signed or a program checked.
+  - **The query (19):** `/search?q=shoes` has no body, so the query is the data; with a body, the body is the data and the query is `%!user.data!query%`. Mixed, a url could add a field to a body the caller signed or a program checked.
   - `%Identity%` today is the asker's actor's, so in a goal run as System it's the app's own (`code-modules.md`). As a shortcut to `%!user.identity%` it is the caller's there too, and `%MyIdentity%` stays the app's. To confirm.
   - Agreed earlier with Ingi (backlog, the schema entry): `set %form% = %!user.data% as createUser.schema.json`, and an empty input from a form is null. `docs/modules/variable.md` and `schema.md` still say `%request%`: for the docs pass.
 
+- **How 20 is met** (the architect's): the server makes `%!user.data%` before any goal runs; the signature, and so `%!user.identity%`, is the only difference. It asks two things of plang's js: a link's query is sent as the data, its values as text, as a browser writes them (`page=2` is "2", never 2), and the address stays in the address bar so it can be copied. Method and address are the Data's properties, so they are signed with it (v0.1 binds a signature to both). An unsigned page load is not only the first one: v0.1 measured that a hard reload goes around the service worker, and that Chromium loads a returning visitor's page twice, once unsigned (`Documentation/patterns/FirstPageLoad.md` on `main`); search engines and link previews never sign. So opening a link must not change anything.
+- **A route is open unless it says `signed`** (the architect's suggestion; v0.1's `SignedRequestRequired`, false too): `add route "/orders", signed, call /order/List`. Its goal never runs without an identity. A browser that comes unsigned (a hard reload) gets a small page with plang's js, which asks again signed; any other caller gets 401. Asked 2026-12-30.
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
-1. The request: `%!user.data%` (18). The query is asked, see "How 18 is met".
+1. The request: `%!user.data%` (18, 19, 20).
 2. Routes: methods, values in the path (`/product/%id%`), a route's own limits.
 3. The answer: a page or json, status, headers, a cookie, a redirect, a file.
 4. Errors: what the caller sees on a 404 and a 500, pages of the app's own; no goal names in an answer.
