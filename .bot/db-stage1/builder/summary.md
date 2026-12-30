@@ -3,6 +3,12 @@
 **Version:** v9 (run 5 of stage 1, `architect/plan/brief-run-5.md`, the Builder part). Earlier runs: v1 to v8, in their
 folders and git history.
 
+## v10: after codeanalyzer v15 (a1e3c65b8)
+
+Nothing for the builder. The coder's fix stops a step whose `Field` has a name the SQL lacks (`FieldUnread`); no
+teaching, goal or `.pr` changed, and the built goals pass under it (`coder/v16/gate-tests.md`: plang 572 pass, 0 fail).
+Nothing was rebuilt or rerun.
+
 ## What this is
 
 Run 5 gives a program's database `update`, `delete`, `upsert`, `query`, `execute`, `alter` and `drop`, and lets `insert`,
