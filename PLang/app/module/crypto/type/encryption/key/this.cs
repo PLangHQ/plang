@@ -113,9 +113,10 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         if (keys.IsArchived(this))
             return context.Error<Encryption>(new global::app.error.ActionError(
                 $"The encryption key '{Name}' is archived: it decrypts what it encrypted, and encrypts nothing new.", "ArchivedKey", 400));
-        if (!string.Equals(Lock, setting.Lock.ToString(), System.StringComparison.OrdinalIgnoreCase))
+        var named = await setting.Lock.Letters(context);
+        if (!string.Equals(Lock, named, System.StringComparison.OrdinalIgnoreCase))
             return context.Error<Encryption>(new global::app.error.ActionError(
-                $"The encryption key '{Name}' is closed by the lock '{Lock}', and %!crypto.setting.lock% names '{setting.Lock}': "
+                $"The encryption key '{Name}' is closed by the lock '{Lock}', and %!crypto.setting.lock% names '{named}': "
                 + "it decrypts what it encrypted, and encrypts nothing new. Make another key.", "KeyLockNotInUse", 400));
         if (!algorithm.IsSupported)
             return context.Error<Encryption>(new global::app.error.ActionError(

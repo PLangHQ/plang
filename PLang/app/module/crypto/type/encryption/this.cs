@@ -35,12 +35,12 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// &lt;algorithm&gt;}</c>, or <c>{encryption}</c> alone when <paramref name="algorithm"/> is none this app has: that one
     /// is only its characters. The bytes among them are base64url. <paramref name="arrived"/>: it was read as the layer it
     /// is, not made here.</summary>
-    internal @this(global::app.type.@this type, string algorithm, string part, string id, string salt, string nonce,
+    internal @this(global::app.type.@this type, string algorithm, string part, string key, string salt, string nonce,
         string closed, bool arrived) : base(type)
     {
         Algorithm = algorithm;
         Part = part;
-        Id = id;
+        Key = key;
         Salt = salt;
         Nonce = nonce;
         Value = closed;
@@ -49,8 +49,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>One closed now by a key's own part: <paramref name="close"/> is that key's math over the bound bytes of the
     /// fields it is born with.</summary>
-    internal @this(global::app.type.@this type, string id, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
-        : this(type, type.kind.Name, Own, id, Base64Url.EncodeToString(salt), Base64Url.EncodeToString(nonce), "", arrived: false)
+    internal @this(global::app.type.@this type, string key, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
+        : this(type, type.kind.Name, Own, key, Base64Url.EncodeToString(salt), Base64Url.EncodeToString(nonce), "", arrived: false)
     {
         Value = Base64Url.EncodeToString(close(this));
     }
@@ -62,7 +62,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public string Part { get; }
 
     /// <summary>The id of the app's key that closed it.</summary>
-    public string Id { get; }
+    public new string Key { get; }
 
     /// <summary>What its key was derived with, random for each value.</summary>
     internal string Salt { get; }
@@ -81,7 +81,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     /// <summary>Everything outside the closed bytes, as they are bound to it.</summary>
     internal byte[] Bound => new bound.@this($"plang encryption {Version}", System.Text.Encoding.UTF8.GetBytes(Algorithm),
-        System.Text.Encoding.UTF8.GetBytes(Part), System.Text.Encoding.UTF8.GetBytes(Id),
+        System.Text.Encoding.UTF8.GetBytes(Part), System.Text.Encoding.UTF8.GetBytes(Key),
         Base64Url.DecodeFromChars(Salt), Base64Url.DecodeFromChars(Nonce)).Bytes;
 
     /// <summary>What <paramref name="setting"/> says is too big to open, told by its characters, before one of them is
@@ -102,8 +102,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             if (IsOver(setting)) return failed;
             var (keys, _) = context.App.Code.Get<IEncryption>();
             if (keys == null) return failed;
-            var held = new key.@this(context.App.type.list[typeof(key.@this)]) { Id = Id };
-            if (await (await keys.Get(held, context)).Value() is not { } key) return failed;
+            var named = new key.@this(context.App.type.list[typeof(key.@this)]) { Id = Key };
+            if (await (await keys.Get(named, context)).Value() is not { } key) return failed;
             if (await key.Decrypt(this, context) is not { } bytes) return failed;
 
             var read = new global::app.data.Wire(global::app.View.Store, context).ReadBuffered(bytes);
@@ -133,7 +133,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         writer.Name("v"); writer.Long(Version);
         writer.Name("type"); writer.String(Algorithm);
         writer.Name("part"); writer.String(Part);
-        writer.Name("key"); writer.String(Id);
+        writer.Name("key"); writer.String(Key);
         writer.Name("salt"); writer.String(Salt);
         writer.Name("nonce"); writer.String(Nonce);
         writer.Name("value"); writer.String(Value);
@@ -150,9 +150,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
 
     public bool Equals(@this? other)
         => ReferenceEquals(this, other) || (other is not null && Algorithm == other.Algorithm
-            && Part == other.Part && Id == other.Id && Salt == other.Salt && Nonce == other.Nonce && Value == other.Value);
+            && Part == other.Part && Key == other.Key && Salt == other.Salt && Nonce == other.Nonce && Value == other.Value);
     public override bool Equals(object? obj) => Equals(obj as @this);
-    public override int GetHashCode() => System.HashCode.Combine(Id, Salt, Nonce);
+    public override int GetHashCode() => System.HashCode.Combine(Key,Salt, Nonce);
 
     /// <summary>An encrypted value is one already, or is read from the layer it was written as: none is made from anything
     /// else.</summary>

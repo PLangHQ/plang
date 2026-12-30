@@ -101,7 +101,7 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // between actors a Data's name is no part of what crosses (not written, not signed): it is named by its
             // receiver, never by what the wire says
             if (view == global::app.View.Out) read.Name = name;
-            return await Opened(read, view, context, origin);
+            return read.Encryption is { } encryption ? await Opened(read, encryption, view, context, origin) : read;
         }
         // what the bytes say a value is, refused by that value (a signature whose hash is of no kind), or a layer no
         // reader reads — the read's answer, its Error whole
@@ -114,14 +114,14 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
         }
     }
 
-    // What was read, opened when it is an encrypted value whole that the app closed for itself, kept where it was read from
+    // What was read, an encrypted value whole, opened when it is one that the app closed for itself, kept where it was read from
     // (plang's own store, or a place a signature has no end in: a file, never a url or a message), under the signature of
     // the app or of one it trusts. The opened Data says what it came encrypted with. Anything else is answered as it was
     // read, whatever the reason: an encrypted value that stays closed is no failure, as the app may only be passing it on.
-    private async System.Threading.Tasks.Task<global::app.data.@this> Opened(global::app.data.@this read, global::app.View view,
+    private async System.Threading.Tasks.Task<global::app.data.@this> Opened(global::app.data.@this read,
+        global::app.module.crypto.type.encryption.@this encryption, global::app.View view,
         global::app.actor.context.@this context, global::app.type.item.path.@this? origin)
     {
-        if (read.Encryption is not { } encryption) return read;
         if (read.Signature is not { } signature)
         {
             // a layer nobody signed is a value like any other

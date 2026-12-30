@@ -65,7 +65,7 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
     // asker's crypto setting names. A lock that isn't loaded stops it: nothing is closed by another in its place.
     private async Task<data.@this<Key>> Make(actor.context.@this context, string name)
     {
-        var named = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Lock.ToString();
+        var named = await (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Lock.Letters(context);
         var (@lock, missing) = context.App.Code.Get<ILock>(named);
         if (@lock == null)
             return context.Error<Key>(new ActionError(
