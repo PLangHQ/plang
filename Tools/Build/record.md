@@ -1561,3 +1561,8 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/encrypt/WithAPassword.test.goal | 7 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
 | 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/decrypt/AWrongPassword.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
 | 2026-12-30 | encryption-shape | fa96a8ca1 | test/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged.test.goal | 8 | 0 | 0 | 0 | stage 2b, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/AReadOrderSaysWhoSignedIt.test.goal | 8 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/AMessageSeenBeforeIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/seenbob/Send.goal | 5 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/ALateMessageIsDecryptedOnError.test.goal | 22 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
+| 2026-12-30 | encryption-shape | af950caf1 | test/plan/encryption/module/crypto/decrypt/latebob/Send.goal | 5 | 0 | 0 | 0 | arrival tests, every step as written at the first answer |
