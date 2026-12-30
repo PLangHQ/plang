@@ -1,27 +1,42 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T01:35:52Z",
+  "timestamp": "2026-12-30T05:08:10Z",
   "phase": "both",
   "attack_surface": [
     {
-      "area": "sqlite-connection",
-      "exposure": "SQL text run on a connection under an action's list; no action reaches it yet",
-      "trust_boundary": "SQL from a .pr step; later a database file somebody gave",
+      "area": "db-actions",
+      "exposure": "db.select, db.insert, db.create with builder-written SQL",
+      "trust_boundary": "values from outside, bound as @name; SQL from the .pr",
       "mitigations": [
-        "authorizer list per statement, everything refused in the pool",
-        "defensive, trusted_schema off, no extensions, no attach, length limits",
-        "one statement per run",
-        "plang's own errors",
-        "one holder per take",
-        "progress handler stops on cancel",
-        "file opened at the gated place, never made by a read"
+        "a variable in Sql is refused",
+        "an authorizer list per action",
+        "values judged by View.Send and bound, never spliced",
+        "one statement per step"
       ],
-      "gaps": [
-        "temp reachable by pragmas and no-column reads",
-        "a half-read select holds an old view",
-        "rows owed are read without a limit"
-      ]
+      "gaps": ["replace deletes rows the list never sees (finding 6)"]
+    },
+    {
+      "area": "setup",
+      "exposure": "runs before Start; the only place db.create works",
+      "trust_boundary": "the run lies on Setup's own frame; marks in a table no action reaches",
+      "mitigations": [
+        "called, event and sent goals get CreateOutsideSetup",
+        "plang_setup refused directly, through views and through a foreign key",
+        "work and mark in one transaction"
+      ],
+      "gaps": []
+    },
+    {
+      "area": "database-file",
+      "exposure": ".data/.db/data/data.sqlite and its -wal, -shm, -journal",
+      "trust_boundary": "path.Authorize and filesystem.Look",
+      "mitigations": [
+        "a select makes no file",
+        "a companion linked elsewhere is refused",
+        "a folder made for it is 0700"
+      ],
+      "gaps": ["rows read ahead have no byte limit (finding 5)"]
     },
     {
       "area": "table-from-csv",
@@ -55,7 +70,7 @@
       "severity": "low",
       "category": "info-disclosure",
       "vector": "query's pragma table_list/table_info answer for temp; a read of no column reports no database and IsMain accepts it; drop table if exists <name> under select is refused only when the temp table is there",
-      "preconditions": "plang has temp tables (events)",
+      "preconditions": "plang has temp tables (events) and the query action exists (run 5)",
       "impact": "temp table names, columns and row counts",
       "affected_files": [
         "PLang/app/module/db/code/sqlite/allow/query.cs",
@@ -72,9 +87,7 @@
       "vector": "an endless recursive select; values up to 100 MB",
       "preconditions": "a step that runs SQL (run 2)",
       "impact": "a thread held for ever",
-      "affected_files": [
-        "PLang/app/module/db/code/sqlite/connection/this.cs"
-      ],
+      "affected_files": ["PLang/app/module/db/code/sqlite/connection/this.cs"],
       "exploit_sketch": "with recursive r(x) as (select 1 union all select x from r) select * from r",
       "proposed_fix": "progress handler or sqlite3_interrupt on cancel and time limit, as the plan says",
       "status": "fixed"
@@ -84,30 +97,43 @@
       "severity": "low",
       "category": "info-disclosure",
       "vector": "a half-read select holds a read snapshot; the next select on the same connection sees old data",
-      "preconditions": "one connection kept over several steps (run 3), and another writer",
+      "preconditions": "one connection kept over several steps, and another writer",
       "impact": "stale rows",
-      "affected_files": [
-        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
-      ],
+      "affected_files": ["PLang/app/module/db/code/sqlite/connection/handle/this.cs"],
       "exploit_sketch": "a half reads t; b inserts; a counts 3, b counts 4",
-      "proposed_fix": "decide in run 3 how long an action keeps a connection",
-      "status": "open"
+      "proposed_fix": "decision 112: a db step first reads the open answer of its run to its end",
+      "status": "fixed"
     },
     {
       "id": 5,
       "severity": "low",
       "category": "resource-exhaustion",
-      "vector": "rows owed are read whole when a connection goes back or changes something; no row or byte limit, and the selecting step's time limit no longer applies",
-      "preconditions": "a held table over an endless or huge select, such as a view in a given database",
-      "impact": "memory exhaustion until cancelled",
+      "vector": "rows nobody asked for are read for 5 seconds with no limit on rows or bytes. Measured in the C# test host on planghost: an endless view of 10 MB zeroblobs passed 3 GB of working set after 708 ms; one of small whole numbers reached 887 MB in the 5 s",
+      "preconditions": "an endless or huge select or view, then any other db step or the goal's end. Today only who writes the SQL or supplies the app's own database file; medium once a data source can name a file somebody gave (run 7)",
+      "impact": "the process runs out of memory; 113's time limit stops the hang, not the growth",
       "affected_files": [
         "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
         "PLang/app/module/db/code/sqlite/statement/answer/this.cs"
       ],
-      "exploit_sketch": "a view over a recursive select without end; select * from it; keep the table; dispose",
-      "proposed_fix": "a limit on rows read ahead, and the selecting run's time limit kept with the answer",
+      "exploit_sketch": "create view big as with recursive n(x) as (select 1 union all select x + 1 from n) select x as id, zeroblob(10000000) as b from n; select * from big; then any db step",
+      "proposed_fix": "a byte and row limit on rows read ahead, ending the answer with RowsUnread as the time limit does",
+      "status": "open"
+    },
+    {
+      "id": 6,
+      "severity": "low",
+      "category": "injection",
+      "vector": "Sql is [Implied] (127), so the build no longer holds it to the step's words; a builder-written 'insert or replace' deletes rows, which SQLite never asks the authorizer about (decision 87)",
+      "preconditions": "the builder writes replace where the step didn't say it",
+      "impact": "rows lost by an insert; the .pr shows the SQL",
+      "affected_files": [
+        "PLang/app/module/db/insert.cs",
+        "PLang/app/module/db/code/sqlite/allow/insert.cs"
+      ],
+      "exploit_sketch": "a step 'insert into users, email=%email%' built as 'insert or replace ...' on a unique email",
+      "proposed_fix": "architect's call: the build refuses 'replace' in an insert's SQL when the step doesn't say it",
       "status": "open"
     }
   ],
-  "summary": "Run 2 passes at 5a451bd9d. Run 1's holder and interrupt items are fixed. Three low, latent items open. semgrep not run (not installed)."
+  "summary": "Run 4 passes at 5fdba9d95. No critical or high. Finding 4 is fixed; 2, 5 and 6 are low and open (5 measured, medium at run 7). semgrep not run (not installed)."
 }

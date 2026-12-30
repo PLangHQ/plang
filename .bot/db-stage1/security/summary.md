@@ -1,18 +1,20 @@
 # security summary: db-stage1
 
-**Version:** v6 (run 2 of stage 1, de6eaa159). v1 and v2 read the plan; v3 and v4 run 1's code; v5 run 2's.
+**Version:** v7 (run 4 of stage 1, 5fdba9d95). v1 and v2 read the plan; v3 to v6 runs 1 and 2.
 
-**What this is:** plang's database module. Run 2 gives a connection one holder, opens a database in a file, binds values,
-keeps statements and reads rows when they're asked for. There is no action yet.
+**What this is:** plang's database module. Run 4 gives a program `Setup`, `db.create`, `db.insert` and `db.select` on its
+own SQLite database.
 
-**What was done:** v5 read and probed the code: pass. v6 came after the tester's round: only tests changed, so the
-verdict stands. `SqlGateTests` now pins that a companion file linked out of the app stops the open. The db classes are
-green but for 24 stubs that need an action. Three low, latent: a half-read select gives the next select on its
-connection an old view; rows owed are read with no limit; `temp` (run 1). semgrep isn't installed here.
+**What was done:** read the actions, the provider, the connection, pool, authorizer lists, Setup and the frame changes, and
+probed the marks table and the five-second read through the real actions. **PASS.** Finding 4 (stale read) is fixed by 112.
+Open, all low: 2 (temp pragmas, run 5), 5 (rows read ahead have no byte limit, medium once run 7 opens given files),
+6 (`insert or replace` under `[Implied]` SQL). Details: `v7/result.md`, `../security-report.json`. semgrep isn't installed.
 
-**Next:** the tester. In run 3: how long an action keeps a connection; rollback when one goes back inside a transaction;
-the setup table's refusal; `View.Send` through the real action; which paths may name a database file.
+**Next:** tester. At run 5: `alter ... rename to plang_setup` isn't named by SQLite; `query`'s pragmas and temp.
+At run 7: a byte limit before a data source can name a file.
 
-```csharp
-using var connection = await database.connection.Take();   // disposed, it does nothing more
+```plang
+- select * from users where id=%id%, return 1, write to %user%
 ```
+`db.select(Sql="select * from users where id = @id limit 1", Value={id: %id%}, One=true)`: the value is bound, never
+part of the SQL.

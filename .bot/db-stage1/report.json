@@ -1941,6 +1941,36 @@
         "health": "clean",
         "notes": "root app bytes outside the band since run 3 still for the architect before merge"
       }
+    },
+    {
+      "id": "5c1e8a2f-7b34-4d19-9e60-2a8f4c6b1d07",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T05:04:00Z",
+      "timestamp_end": "2026-12-30T05:10:00Z",
+      "intent": "Security review of run 4 of db-stage1",
+      "before": {
+        "assumptions": "runs 1 and 2 passed with low latent findings",
+        "risk": "SQL now written by the builder; the Setup gate and the marks table are new"
+      },
+      "plan": ".bot/db-stage1/security/v7/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db", "PLang/app/goal/setup", "PLang/app/call/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "read, and probed through a temporary C# test that was removed; report written at the end, not in step with the work"
+        },
+        {
+          "paths": [".bot/db-stage1/security/v7/result.md", ".bot/db-stage1/security-report.json"],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "notes": "findings 2, 5 and 6 low and open"
+      }
     }
   ]
 }
