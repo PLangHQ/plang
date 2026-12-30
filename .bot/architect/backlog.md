@@ -136,6 +136,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
   - An app in a folder of its own already has its own `/`, key, settings and stores, and lies under its maker's folder. `run app` makes one, waits for it to end and lets it go, so an app that serves has to go on beside the step ("don't wait", which `run app` doesn't have).
   - Only one can listen on port 443, so apps that each start a server need it shared, by host.
   - A certificate sent to an app is in that app's reach: a permission to read the file is the whole app's, and a variable is its goals'.
+- **The web server gets its certificate from Let's Encrypt itself** (Ingi's yes to putting it here, 2026-12-30, `webserver` 33). The first version reads a file, and again when it changes, so certbot does the rest. With this, no certbot: the server asks for the certificate, answers the check on port 80, and renews it.
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
