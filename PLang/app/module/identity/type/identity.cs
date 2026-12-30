@@ -194,17 +194,22 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         Identity identity => identity,
         global::app.type.item.text.@this text => new Identity(type) { PublicKey = text.ToString() },
         string key => new Identity(type) { PublicKey = key },
-        global::app.type.item.dict.@this record when record.Has("publicKey") && record.Clr("publicKey", typeof(string)) is string key
+        global::app.type.item.dict.@this record when record.Has("publicKey") && record.Clr("publicKey", typeof(object)) is string { Length: > 0 } key
             => new Identity(type) { PublicKey = key },
         _ => null,
     };
+
+    /// <summary>Why a record's identity is none, null when it is one: it has a public key.</summary>
+    internal global::app.error.@this? Wrong => PublicKey.Length > 0 ? null
+        : new global::app.error.@this("This record is no identity: it has no publicKey.", "CreateItemDeclined", 400);
 
     /// <summary>An identity as <paramref name="raw"/> holds it, for <paramref name="data"/>, which is told when it holds
     /// none.</summary>
     static Identity? global::app.type.item.ICreate<Identity>.Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (Create(raw, data.Context.App.type.list[typeof(Identity)]) is { } identity) return identity;
-        data.Fail(new global::app.error.@this(
+        var types = data.Context.App.type.list;
+        if (Create(raw, types[typeof(Identity)]) is { } identity) return identity;
+        data.Fail(raw is global::app.type.item.dict.@this ? new Identity(types[typeof(Identity)]).Wrong! : new global::app.error.@this(
             $"%{data.Name}% holds a {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name} — 'identity' cannot be created from it.",
             "CreateItemDeclined", 400));
         return null;

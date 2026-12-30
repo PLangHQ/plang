@@ -37,6 +37,35 @@ public class IdentityFromOutsideTests : variable.NeverSetFixture
         await Assert.That(arrived.Error!.Message).Contains("publicKey");
     }
 
+    // the same record in a program is refused with the same error
+    [Test]
+    [Arguments("{\"publicKey\": null}")]
+    [Arguments("{\"publicKey\": \"\"}")]
+    [Arguments("{\"publicKey\": {}}")]
+    [Arguments("{\"name\": \"Ingi\"}")]
+    public async Task ARecordAProgramWrote_WithNoPublicKey_IsRefused(string record)
+    {
+        await (await Run($"variable.set(Name=%who%, Value={record})")).IsSuccess();
+        var data = await Ctx.Variable.Get("who");
+
+        var identity = await data.Value<global::app.module.identity.Identity>();
+
+        await Assert.That(ReferenceEquals(identity, null)).IsTrue().Because("it was taken");
+        await Assert.That(data.Error?.Key).IsEqualTo("CreateItemDeclined");
+        await Assert.That(data.Error!.Message).IsEqualTo("This record is no identity: it has no publicKey.");
+    }
+
+    [Test]
+    public async Task ARecordAProgramWrote_WithAPublicKey_IsThatIdentity()
+    {
+        await (await Run($"variable.set(Name=%key%, Value=\"{Key}\")", "variable.set(Name=%who%, Value={\"name\": \"Ingi\", \"publicKey\": %key%})")).IsSuccess();
+
+        var identity = await (await Ctx.Variable.Get("who")).Value<global::app.module.identity.Identity>();
+
+        await Assert.That(identity!.PublicKey).IsEqualTo(Key);
+        await Assert.That(identity.Name).IsEmpty();
+    }
+
     // a key in a text
     [Test]
     public async Task OneReadFromAText_HasAnEmptyName()

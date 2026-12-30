@@ -22,9 +22,7 @@ public sealed class Reader : global::app.type.reader.ITypeReader
             return new global::app.type.reader.Record("identity").Read(ref reader, kind);
         var record = (global::app.type.item.dict.@this)new global::app.type.item.dict.serializer.Reader().Read(ref reader, null);
         var identity = Identity.Read(record, reader.Context, reader.View);
-        if (identity.PublicKey.Length == 0)
-            throw new global::app.error.DeclinedException(new global::app.error.@this(
-                "This record is no identity: it has no publicKey.", "CreateItemDeclined", 400));
+        if (identity.Wrong is { } wrong) throw new global::app.error.DeclinedException(wrong);
         return identity;
     }
 }
