@@ -10,7 +10,7 @@ public partial class EncryptionTests
 {
     private const string Password = "correct horse battery";
 
-    private Task Setting(string name, string value) => Done($"variable.set(Name=%!crypto.setting.password.{name}%, Value={value})");
+    private Task Setting(string name, string value) => Done($"variable.set(Name=%!crypto.setting.argon2id.{name}%, Value={value})");
 
     // the floor: the smallest numbers a new value is made with
     private async Task Cheap()
@@ -85,8 +85,8 @@ public partial class EncryptionTests
     [Test]
     public async Task TheAppsNumbers_AsItShips()
     {
-        await Assert.That(await Read("!crypto.setting.password.passes")).IsEqualTo("3");
-        await Assert.That(await Read("!crypto.setting.password.parallel")).IsEqualTo("2");
+        await Assert.That(await Read("!crypto.setting.argon2id.passes")).IsEqualTo("3");
+        await Assert.That(await Read("!crypto.setting.argon2id.parallel")).IsEqualTo("2");
         await Done(Order);
         await Pw();
         await Close();
@@ -399,7 +399,7 @@ public partial class EncryptionTests
         var refused = await Refuses("crypto.decrypt(Value=%five%, Password=%pw%)", "PasswordTooCostly");
 
         await Holds("back");
-        await Assert.That(refused.Error!.Message).Contains("crypto.setting.password");
+        await Assert.That(refused.Error!.Message).Contains("crypto.setting.argon2id");
     }
 
     // the numbers are the writer's: what asks for more than four times the setting costs no work at all
@@ -423,7 +423,7 @@ public partial class EncryptionTests
 
         var refused = await Refuses("crypto.decrypt(Value=%got%, Password=%pw%)", "PasswordTooCostly");
 
-        await Assert.That(refused.Error!.Message).Contains("crypto.setting.password");
+        await Assert.That(refused.Error!.Message).Contains("crypto.setting.argon2id");
         await Assert.That(provider.Worked).IsEqualTo(1);
     }
 

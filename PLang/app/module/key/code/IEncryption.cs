@@ -22,7 +22,7 @@ public interface IEncryption : ICode
 
     /// <summary>The 32 bytes Argon2id (version 1.3, one lane) works out of <paramref name="password"/>'s bytes and
     /// <paramref name="salt"/>, in <paramref name="memory"/> KiB and <paramref name="passes"/>. No more are worked out at once
-    /// than <c>%!crypto.setting.password.parallel%</c> says: the rest wait. Memory that can't be had is an error.</summary>
+    /// than <c>%!crypto.setting.argon2id.parallel%</c> says: the rest wait. Memory that can't be had is an error.</summary>
     Task<data.@this<Binary>> Derive(Binary password, Binary salt, Number memory, Number passes, actor.context.@this context);
 
     /// <summary>A new key, its secrets closed by the lock the crypto setting names.</summary>

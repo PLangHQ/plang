@@ -133,6 +133,20 @@ public partial class EncryptionTests
         await Refuses("crypto.encrypt(Value=%order%, Encryption={algorithm: \"aes-256-gcm\"})", "ArchivedKey");
     }
 
+    // a saved setting answers an option of its own name that a step leaves out: decrypt's password is none of them
+    [Test]
+    public async Task WithTheSettingSaved_AStepWithNoPassword_StillDecrypts()
+    {
+        await Cheap();
+        await Done(Order);
+        await Encrypt("order");
+        await Done("setting.save(Setting=%!crypto.setting%)");
+
+        await Decrypt("secret");
+
+        await Holds("back");
+    }
+
     [Test]
     public async Task ThePassword_IsInNoViewOfTheSetting()
     {
