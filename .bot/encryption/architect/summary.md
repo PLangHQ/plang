@@ -12,7 +12,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 |---|---|---|
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
-| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | tests being written; the trace is ruled on (decision 29); security reads the layer's fields before the coder builds |
+| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | built (0a74f17fb); ten tests to put right, the goals to build, then the gate; both reviews are running |
 | 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |

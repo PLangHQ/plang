@@ -102,12 +102,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "2a layer fields and bound bytes (trace 4): PASS; own part needs no check value; no path from outside says no end; mark must follow the signature in every place it goes"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v10/design.md",
+            ".bot/encryption/security/v10/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "2a at 0a74f17fb read and two probes (typed percent text stays literal; 500 layer types coin 500 kept kinds): PASS; S-b coined kinds, S-a wipe on failure, S-c 2a must not ship without 2b, S-d cap"
         }
       ],
       "after": {
-        "status": "pass at v9",
+        "status": "pass at v10",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v9 pass; read only"
+        "notes": "v1 fail, v2 fail, v3-v10 pass"
       }
     },
     {
@@ -354,14 +364,19 @@
       "plan": ".bot/encryption/architect/plan/start.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/crypto", "test/plan/encryption"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "test/plan/encryption"
+          ],
           "type": "create",
           "category": "test",
           "confidence": "medium",
           "context": "82 C# tests, 79 red, most stopping at encrypt; 9 goal tests, unbuilt"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/crypto/EncryptRefusesTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto/EncryptRefusesTests.cs"
+          ],
           "type": "delete",
           "category": "test",
           "confidence": "high",

@@ -18,6 +18,7 @@ public interface ILock : ICode
     Task<data.@this<Binary>> Close(Binary secret, Binary bound, actor.context.@this context);
 
     /// <summary>What <see cref="Close"/> closed, open again; the answer is the error when <paramref name="bound"/> isn't
-    /// what it was closed with, or the lock can't open it.</summary>
+    /// what it was closed with, or the lock can't open it. The bytes it answers are wiped by the one who asked, so a lock
+    /// that keeps its own copy hands out another.</summary>
     Task<data.@this<Binary>> Open(Binary closed, Binary bound, actor.context.@this context);
 }
