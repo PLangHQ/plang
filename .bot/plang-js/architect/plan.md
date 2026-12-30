@@ -103,3 +103,6 @@ Decision 15 is to be built in its own small branch from runtime2, after `encrypt
 Asked, not answered: the browser's key, a) P-256 always (suggested), b) Ed25519 only, c) Ed25519 else P-256.
 
 From `ph-architect-webserver`: a signed request's method and address go in the signature's `contracts`, not in `properties` (`js.md` is corrected after stage 1). Whether `properties` is signed and sent at all is open with Ingi on `encryption` (question 60), so which element a server write goes to, and replace or add, must not be placed there until it is answered.
+| 16 (being settled) | The browser's key: Ed25519, with an elliptic-curve fallback; P-256 is not to be the choice, a P-3xx is | "Let's start with a, but p-256 is no longer recommended, I think p-3xx is now, but I feel that we should have ed25519 and the other as fallback" |
+
+Parked with it: v0.1 visitors hold P-256 keys; with P-384 they become new visitors unless plang also checks P-256.
