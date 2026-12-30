@@ -4582,7 +4582,10 @@
       "plan": ".bot/db-stage1/codeanalyzer/v32/plan.md",
       "actions": [
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v32/report.md", ".bot/db-stage1/codeanalyzer/v32/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v32/report.md",
+            ".bot/db-stage1/codeanalyzer/v32/verdict.json"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
@@ -4590,7 +4593,11 @@
         }
       ],
       "timestamp_end": "2026-12-30T21:30:00+00:00",
-      "after": { "status": "PASS", "health": "good", "notes": "next: tester" }
+      "after": {
+        "status": "PASS",
+        "health": "good",
+        "notes": "next: tester"
+      }
     },
     {
       "id": "c4a1e7b2-5d38-4f0a-9b6e-2f81d9a3c715",
@@ -4605,21 +4612,69 @@
       "plan": ".bot/db-stage1/security/v15/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db", "PLang/app/module/build"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/module/build"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "brief points 2, 3, 9, 12, 17, 18; probed with throwaway tests, removed"
         },
         {
-          "paths": [".bot/db-stage1/security/v15/result.md", ".bot/db-stage1/security-report.json"],
+          "paths": [
+            ".bot/db-stage1/security/v15/result.md",
+            ".bot/db-stage1/security-report.json"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
           "context": "pass; low 17 and 18"
         }
       ],
-      "after": { "status": "PASS", "health": "good", "notes": "no change asked of the coder; next: tester" }
+      "after": {
+        "status": "PASS",
+        "health": "good",
+        "notes": "no change asked of the coder; next: tester"
+      }
+    },
+    {
+      "id": "711ccc8d-ceb2-47b4-82a3-14f763c2b9f1",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T21:38:29.697353+00:00",
+      "intent": "Judge the tests of run 9 (the build and the data sources) by breaking each numbered point",
+      "before": {
+        "assumptions": "coder's gate on 7724b6c6f stands",
+        "risk": "false greens in the build's refusals and the kept count of open databases"
+      },
+      "plan": ".bot/db-stage1/tester/v32/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/module/build",
+            "PLang/app/goal"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "74 temporary MUT switches, 61 red; all reverted"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v32/result.md",
+            ".bot/db-stage1/test-report.json"
+          ],
+          "type": "create",
+          "category": "doc"
+        }
+      ],
+      "timestamp_end": "2026-12-30T23:01:09.289610+00:00",
+      "after": {
+        "status": "FAIL",
+        "health": "no production fault; one false green, one unguarded refusal, five small gaps",
+        "notes": "next: coder, tests only"
+      }
     }
   ]
 }
