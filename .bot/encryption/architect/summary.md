@@ -74,3 +74,5 @@ Example:
 - `Identity.Signed` works out a digest only for what it throws when a secret is inside, so the data is hashed for nothing on every send over others'.
 - 1000, the json writer's levels, stands in `signature.list.Depth` and in the json writer.
 - `Identity.Signed` is long, with a function handed in that decides what it lies over: do `Sign` and `Send` each have a part that is theirs?
+- From security's v24 (PASS), for the coder's one list: the nonce is remembered with its signer (`nonce:{key}:{nonce}`), so nobody can use up another's by signing with it first.
+- Security's B2 (a friend's data through the store loses its writer) isn't what I read: a test decides, by plang-test-designer. B4 (a default contract `C0` is gone) isn't so: only a comment ever said it.
