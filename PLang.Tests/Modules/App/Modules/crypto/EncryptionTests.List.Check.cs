@@ -295,7 +295,121 @@ public partial class EncryptionTests
         await Closed("kept");
     }
 
-    // nor because the goal signed it or encrypted it on the way: whichever signature the app makes goes over who sent it
+    // %wrapped% at Eve: the file Anna closed for herself, which Eve got hold of, closed again by Eve
+    private async Task<byte[]> ClosedAgainByEve(bool password, bool form)
+    {
+        await Friend(Anna, Eve);
+        At(Anna);
+        await Done(Order);
+        await Encrypt("order");
+        await Save("secret", "order.plang");
+        await Arrives(System.IO.File.ReadAllBytes(File("order.plang")), Eve, "stolen");
+        await Pw();
+        await Into("wrapped", $"crypto.encrypt(Value=%stolen%, Encryption={{{(password ? "password: %pw%" : "key: %key%")}}})");
+        if (form) await Done("variable.set(Name=%wrapped%, Value={\"form\": %wrapped%})");
+        return await Wire("wrapped");
+    }
+
+    // what somebody closed again for the app opens to the app's own closed value: read, not made here, so a save says
+    // nothing of it
+    [Test]
+    [Arguments(null)]
+    [Arguments("signing.sign(Data=%got%)")]
+    public async Task WhatTheAppClosed_ClosedAgainByAnotherAndSaved_StaysClosed(string? step)
+    {
+        await Arrives(await ClosedAgainByEve(password: false, form: false));
+
+        if (step != null) await Into("got", step);
+        await Save("got", "back.plang");
+        await NextRun();
+        await Load("back.plang", "kept");
+
+        await Closed("kept");
+        await DecryptOpens("kept");
+    }
+
+    // the same out of a field, by a step: who sent it is not on it at all
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task WhatTheAppClosed_ClosedAgainInAField_DecryptedAndSaved_StaysClosed(bool password)
+    {
+        await Arrives(await ClosedAgainByEve(password, form: true));
+
+        await Pw();
+        await Into("out", $"crypto.decrypt(Value=%got.form%{(password ? ", Password=%pw%" : "")})");
+        await Save("out", "back.plang");
+        await NextRun();
+        await Load("back.plang", "kept");
+
+        await Closed("kept");
+        await DecryptOpens("kept");
+    }
+
+    // what the app sent comes back as it left, the app's own signature outermost: kept in plang's store it is signed anew
+    [Test]
+    public async Task WhatTheAppClosedAndSent_SentBackAsItWas_StaysClosedInTheStore()
+    {
+        At(Anna);
+        await Done(Order);
+        await Encrypt("order");
+        await Arrives(await Wire("secret"));
+        await Closed("got");
+
+        await (await _app.store.Set("kept", "back", await Ctx.Variable.Get("got"))).IsSuccess();
+        await (await _app.store.Set("own", "order", await Ctx.Variable.Get("secret"))).IsSuccess();
+
+        await Ctx.Variable.Set("back", (await (await _app.store.GetAll<global::app.type.item.@this>("kept")).Value())!.Items(Ctx).Single());
+        await Ctx.Variable.Set("mine", (await (await _app.store.GetAll<global::app.type.item.@this>("own")).Value())!.Items(Ctx).Single());
+        await Closed("back");
+        await Holds("mine");
+    }
+
+    // the app says of what it closed for itself that it did, and nothing of what it closed for others: who can open that is
+    // nobody's to read
+    [Test]
+    [Arguments("", true)]
+    [Arguments("key: %key%", false)]
+    [Arguments("password: %pw%", false)]
+    public async Task TheAppsSignature_SaysOnlyOfItsOwn_ThatItClosedIt(string options, bool says)
+    {
+        await Friend(Bob, Anna);
+        await Pw();
+        await Done(Order);
+        await Into("secret", $"crypto.encrypt(Value=%order%{(options == "" ? "" : $", Encryption={{{options}}}")})");
+
+        var wire = System.Text.Encoding.UTF8.GetString(await Wire("secret"));
+
+        await Assert.That(wire.Contains("\"plang encryption for ")).IsEqualTo(says).Because(wire);
+        await Assert.That(wire.Contains("\"plang encryption with")).IsFalse();
+    }
+
+    // the word is of the very key that closed the value: another of the app's keys' opens nothing by itself
+    [Test]
+    [Arguments("work", true)]
+    [Arguments("default", false)]
+    public async Task TheAppsWord_IsOfTheKeyThatClosedIt(string key, bool opens)
+    {
+        At(Anna);
+        await Done(Order);
+        await Encrypt("order");
+        await Done("key.create(Name=\"work\")");
+        await Into("other", "crypto.encrypt(Value=%order%, Encryption={key: \"work\"})");
+        var wire = JsonNode.Parse(await Wire(key == "work" ? "other" : "secret"))!;
+        var contract = wire["contract"]!.AsArray().Select(each => each!.GetValue<string>()).ToList();
+        var signed = await (await Mine()).Sign(await Ctx.Variable.Get("other"), null, null,
+            new global::app.data.@this<global::app.type.item.list.@this>("Contracts",
+                global::PLang.Tests.Shared.Make.List(contract, Ctx), context: Ctx), Ctx);
+        System.IO.File.WriteAllBytes(File("other.plang"), await global::PLang.Tests.Shared.SignatureExtensions.AsSigned(signed));
+
+        await Load("other.plang", "got");
+
+        if (opens) await Holds("got");
+        else await Closed("got");
+    }
+
+    // nor because the goal signed it or encrypted it on the way: a value that was read is none the app closed, whichever
+    // signature the app makes
     [Test]
     [Arguments("signing.sign(Data=%got%)")]
     [Arguments("signing.sign(Data=%got%); signing.sign(Data=%got%)")]
@@ -304,7 +418,6 @@ public partial class EncryptionTests
     [Arguments("crypto.encrypt(Value=%got%); crypto.decrypt(Value=%got%); signing.sign(Data=%got%)")]
     public async Task WhatTheAppClosed_SentBack_StaysClosed_WhateverTheAppSigns(string steps)
     {
-        var eve = await PublicKey(Eve);
         At(Anna);
         await Done(Order);
         await Encrypt("order");
@@ -317,9 +430,6 @@ public partial class EncryptionTests
         await Load("back.plang", "kept");
 
         await Closed("kept");
-        var signed = (await Ctx.Variable.Get("kept")).Peek() is global::app.type.item.file.@this file
-            ? (await file.Decoded(Ctx)).Signature : (await Ctx.Variable.Get("kept")).Signature;
-        await Assert.That(signed!.All.Select(signature => signature.Identity.PublicKey)).Contains(eve);
         // the step that says so makes it the goal's
         await Decrypt("kept");
         await Holds("back");
