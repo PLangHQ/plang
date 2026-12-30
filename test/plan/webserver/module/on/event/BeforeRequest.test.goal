@@ -1,0 +1,16 @@
+/ LoadUser runs before the page's goal, which reads %user%
+BeforeRequest
+- start webserver, port 0, on start call ConfigureVisitor, write to %server%
+- get http://127.0.0.1:%server.port%/me, write to %answer%
+- assert %answer% equals "hello Anna"
+- stop webserver %server%
+
+ConfigureVisitor
+- add route "/me", call Me
+- before request, call LoadUser
+
+LoadUser
+- read 'visitor.json', write to %user%
+
+Me
+- write out "hello %user.name%"

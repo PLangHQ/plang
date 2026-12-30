@@ -281,6 +281,20 @@ public class OnEventTests
         await Assert.That(bound.Error.Message).Contains("'before' names no event").And.Contains("When=before");
     }
 
+    // the refusal's example is the path that was asked for, never another item's moment a writer would copy
+    [Test]
+    [Arguments("%!app.type.goal.on.before%", "app.type.goal")]
+    [Arguments("%!app.type.action.on.after%", "app.type.action")]
+    public async Task AtBind_TheRefusalNamesWhatWasAskedFor(string path, string asked)
+    {
+        var bound = await On(path, "before", "Log");
+
+        await bound.IsFailure();
+        await Assert.That(bound.Error!.Key).IsEqualTo("EventNotFound");
+        await Assert.That(bound.Error.Message).Contains(asked);
+        await Assert.That(bound.Error.Message).DoesNotContain("app.type.step");
+    }
+
     [Test]
     public async Task AtBind_AnItemThatIsNotThere_IsUnreached()
     {

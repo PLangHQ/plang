@@ -1,0 +1,16 @@
+/ an address with no route is a 404
+NoRoute
+- start webserver, port 0, on start call ConfigureOneRoute, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/nothing, on error call NothingThere
+- assert %status% equals 404
+- stop webserver %server%
+
+ConfigureOneRoute
+- add route "/", call OnlyOne
+
+OnlyOne
+- write out "one"
+
+NothingThere
+- set %status% = %!error.statusCode%

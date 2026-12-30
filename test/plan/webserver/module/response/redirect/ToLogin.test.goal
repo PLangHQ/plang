@@ -1,0 +1,22 @@
+/ redirect to "/login" is a 302 to it
+ToLogin
+- start webserver, port 0, on start call ConfigureLogin, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/private, don't follow redirects, on error call Sent
+- assert %status% equals 302
+- get http://127.0.0.1:%server.port%/private, write to %page%
+- assert %page% equals "the login page"
+- stop webserver %server%
+
+ConfigureLogin
+- add route "/private", call Private
+- add route "/login", call Login
+
+Private
+- redirect to "/login"
+
+Login
+- write out "the login page"
+
+Sent
+- set %status% = %!error.statusCode%

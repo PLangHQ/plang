@@ -1,0 +1,26 @@
+/ after request, call SaveRequest knows the address, the status and how long it took. The server is stopped before the
+/ file is read: stop waits for what still runs, and what runs after the answer is part of it.
+AfterRequest
+- delete file 'saved-request.json', ignore if not found
+- start webserver, port 0, on start call ConfigureCounted, write to %server%
+- get http://127.0.0.1:%server.port%/counted, write to %answer%
+- assert %answer% equals "counted"
+- stop webserver %server%
+- read 'saved-request.json', write to %saved%
+- assert %saved.path% equals "/counted"
+- assert %saved.status% contains "200"
+- assert %saved.duration% is not empty
+- delete file 'saved-request.json'
+
+ConfigureCounted
+- add route "/counted", call Counted
+- after request, call SaveRequest
+
+Counted
+- write out "counted"
+
+SaveRequest
+- set %path% = "%!event!item.path%"
+- set %status% = "%!event!item.status%"
+- set %duration% = "%!event!item.duration%"
+- save {"path": %path%, "status": %status%, "duration": %duration%} to 'saved-request.json'

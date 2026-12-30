@@ -1,0 +1,34 @@
+/ any other error gives the visitor a number, and the error channel the whole error under it
+OnlyANumber
+- delete file 'error-number.txt', ignore if not found
+- delete file 'error-whole.txt', ignore if not found
+- set error channel as SaveError
+- start webserver, port 0, on start call ConfigureBroken, write to %server%
+- set %status% = 0
+- set %message% = "none"
+- get http://127.0.0.1:%server.port%/broken, on error call BrokenPage
+- assert %status% equals 500
+- stop webserver %server%
+- read 'error-number.txt', write to %number%
+- read 'error-whole.txt', write to %whole%
+- assert %number% is not empty
+- assert %message% contains %number%
+- assert %whole% contains "ThereIsNoSuchGoal"
+- assert %message% does not contain "ThereIsNoSuchGoal"
+- delete file 'error-number.txt'
+- delete file 'error-whole.txt'
+
+ConfigureBroken
+- add route "/broken", call Broken
+
+Broken
+- call ThereIsNoSuchGoal
+
+BrokenPage
+- set %status% = %!error.statusCode%
+- set %message% = %!error.message%
+
+SaveError
+- set %failure% = %!data%
+- save "%failure.id%" to 'error-number.txt'
+- save "%failure.message%" to 'error-whole.txt'

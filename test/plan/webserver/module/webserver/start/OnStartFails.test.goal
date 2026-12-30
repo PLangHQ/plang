@@ -1,0 +1,27 @@
+/ an on start goal that fails: the step gives that error, and the port was never opened. A first server finds a free
+/ port and is stopped, so the second one is asked for a port that is known.
+OnStartFails
+- start webserver, port 0, on start call ConfigureProbe, write to %probe%
+- set %port% = %probe.port%
+- stop webserver %probe%
+- set %message% = "none"
+- start webserver, port %port%, on start call FailingSetup, on error call SetupRefused
+- assert %message% contains "the setup failed"
+- set %status% = -1
+- get http://127.0.0.1:%port%/, on error call NobodyThere
+- assert %status% equals 0
+
+ConfigureProbe
+- add route "/", call Probe
+
+Probe
+- write out "probe"
+
+FailingSetup
+- throw "the setup failed"
+
+SetupRefused
+- set %message% = %!error.message%
+
+NobodyThere
+- set %status% = %!error.statusCode%

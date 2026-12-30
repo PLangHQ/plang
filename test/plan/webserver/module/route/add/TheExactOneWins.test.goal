@@ -1,0 +1,30 @@
+/ /product/new comes before /product/%id%, whichever was added first
+TheExactOneWins
+- start webserver, port 0, on start call ConfigureExact, write to %server%
+- get http://127.0.0.1:%server.port%/product/new, write to %valueFirst%
+- assert %valueFirst% equals "a new product"
+- get http://127.0.0.1:%server.port%/order/new, write to %exactFirst%
+- assert %exactFirst% equals "a new order"
+- get http://127.0.0.1:%server.port%/product/5, write to %product%
+- assert %product% equals "product 5"
+- get http://127.0.0.1:%server.port%/order/7, write to %order%
+- assert %order% equals "order 7"
+- stop webserver %server%
+
+ConfigureExact
+- add route "/product/%id%", call OneProduct
+- add route "/product/new", call NewProduct
+- add route "/order/new", call NewOrder
+- add route "/order/%id%", call OneOrder
+
+OneProduct
+- write out "product %id%"
+
+NewProduct
+- write out "a new product"
+
+OneOrder
+- write out "order %id%"
+
+NewOrder
+- write out "a new order"

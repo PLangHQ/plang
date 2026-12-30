@@ -1,0 +1,16 @@
+/ a POST route asked with GET is a 405
+AnotherMethod
+- start webserver, port 0, on start call ConfigurePostOnly, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/order/create, on error call WrongMethod
+- assert %status% equals 405
+- stop webserver %server%
+
+ConfigurePostOnly
+- add route "/order/create", POST, no signature, call CreateOrder
+
+CreateOrder
+- write out "created"
+
+WrongMethod
+- set %status% = %!error.statusCode%

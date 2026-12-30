@@ -1,0 +1,26 @@
+/ the first write out has arrived before the goal is done: the caller saves a file when the first part comes, and the
+/ goal, still running, finds it
+AtOnce
+- delete file 'arrived.txt', ignore if not found
+- delete file 'streamed.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureParts, write to %server%
+- get http://127.0.0.1:%server.port%/parts, stream as bytes, on stream call PartArrived
+- check if 'streamed.txt' exists, write to %streamed%
+- assert %streamed% is true
+- delete file 'arrived.txt'
+- delete file 'streamed.txt'
+- stop webserver %server%
+
+ConfigureParts
+- add route "/parts", call SendParts
+
+SendParts
+- write out "first"
+- sleep for 3 seconds
+- check if 'arrived.txt' exists, write to %arrived%
+- if %arrived% is true then
+    - save "yes" to 'streamed.txt'
+- write out "last"
+
+PartArrived
+- save "yes" to 'arrived.txt'

@@ -1,0 +1,12 @@
+/ /Product/5/ is the same address as /product/5
+TheSameAddress
+- start webserver, port 0, on start call ConfigureCase, write to %server%
+- get http://127.0.0.1:%server.port%/Product/5/, write to %answer%
+- assert %answer% equals "product 5"
+- stop webserver %server%
+
+ConfigureCase
+- add route "/product/%id%(number)", call CaseProduct
+
+CaseProduct
+- write out "product %id%"

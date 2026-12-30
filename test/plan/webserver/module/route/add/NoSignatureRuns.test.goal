@@ -1,0 +1,12 @@
+/ a POST with no signature on a route that says no signature runs its goal
+NoSignatureRuns
+- start webserver, port 0, on start call ConfigureOpenPost, write to %server%
+- post http://127.0.0.1:%server.port%/save, body {"name": "made-up"}, write to %answer%
+- assert %answer% equals "saved made-up"
+- stop webserver %server%
+
+ConfigureOpenPost
+- add route "/save", POST, no signature, call SaveOpen
+
+SaveOpen
+- write out "saved %!user.data.name%"

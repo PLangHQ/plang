@@ -1,0 +1,27 @@
+/ two servers in one app, each with its own routes and its own before request
+TwoServers
+- start webserver, port 0, on start call ConfigureShop, write to %shop%
+- start webserver, port 0, on start call ConfigureBlog, write to %blog%
+- get http://127.0.0.1:%shop.port%/, write to %fromShop%
+- get http://127.0.0.1:%blog.port%/, write to %fromBlog%
+- assert %fromShop% equals "shop"
+- assert %fromBlog% equals "blog"
+- stop webserver %shop%
+- stop webserver %blog%
+
+ConfigureShop
+- before request, call MarkShop
+- add route "/", call ShowWho
+
+ConfigureBlog
+- before request, call MarkBlog
+- add route "/", call ShowWho
+
+MarkShop
+- set %who% = "%who%shop"
+
+MarkBlog
+- set %who% = "%who%blog"
+
+ShowWho
+- write out %who%

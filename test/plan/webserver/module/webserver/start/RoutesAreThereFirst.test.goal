@@ -1,0 +1,13 @@
+/ the on start goal runs before the port opens, so the first request finds its route, however slow that goal is
+RoutesAreThereFirst
+- start webserver, port 0, on start call ConfigureFirst, write to %server%
+- get http://127.0.0.1:%server.port%/first, write to %answer%
+- assert %answer% equals "here"
+- stop webserver %server%
+
+ConfigureFirst
+- sleep for 1 second
+- add route "/first", call First
+
+First
+- write out "here"

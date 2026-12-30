@@ -1,0 +1,21 @@
+/ the address, a cookie, a header and where they are calling from
+WhatCameAlong
+- start webserver, port 0, on start call ConfigureAlong, write to %server%
+- get http://127.0.0.1:%server.port%/came?page=2, headers X-Shop: "north", Cookie: "theme=dark", write to %answer%
+- assert %answer.path% equals "/came"
+- assert %answer.url% contains "/came?page=2"
+- assert %answer.theme% equals "dark"
+- assert %answer.shop% equals "north"
+- assert %answer.ip% contains "127.0.0.1"
+- stop webserver %server%
+
+ConfigureAlong
+- add route "/came", call SayAlong
+
+SayAlong
+- set %path% = "%!user.path%"
+- set %url% = "%!user.path.url%"
+- set %theme% = %!user.cookie.theme%
+- set %shop% = %!user.header["X-Shop"]%
+- set %ip% = "%!user.ip%"
+- write out {"path": %path%, "url": %url%, "theme": %theme%, "shop": %shop%, "ip": %ip%}

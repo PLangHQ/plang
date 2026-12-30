@@ -1,0 +1,18 @@
+/ a page's goal adds a route to the server its request came to, with no server named
+FromAPage
+- start webserver, port 0, on start call ConfigureAdmin, write to %server%
+- get http://127.0.0.1:%server.port%/open, write to %opened%
+- assert %opened% equals "opened"
+- get http://127.0.0.1:%server.port%/winter, write to %answer%
+- assert %answer% equals "winter"
+- stop webserver %server%
+
+ConfigureAdmin
+- add route "/open", call OpenWinter
+
+OpenWinter
+- add route "/winter", call Winter
+- write out "opened"
+
+Winter
+- write out "winter"

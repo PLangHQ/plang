@@ -1,0 +1,20 @@
+/ set response status 201, a header and a cookie are in the answer
+StatusHeaderCookie
+- start webserver, port 0, on start call ConfigureMade, write to %server%
+- get http://127.0.0.1:%server.port%/made, write to %answer%
+- assert %answer% equals "made"
+- assert %answer!status% equals 201
+- set %shop% = %answer!headers["X-Shop"]%
+- assert %shop% equals "north"
+- set %cookie% = %answer!headers["Set-Cookie"]%
+- assert %cookie% contains "theme=dark"
+- stop webserver %server%
+
+ConfigureMade
+- add route "/made", call Make
+
+Make
+- set response status 201
+- set response header "X-Shop" to "north"
+- set cookie "theme" to "dark", expires in 30 days
+- write out "made"

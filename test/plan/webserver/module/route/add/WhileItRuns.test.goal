@@ -1,0 +1,23 @@
+/ a route added while the server runs answers, and one removed is a 404
+WhileItRuns
+- start webserver, port 0, on start call ConfigureLater, write to %server%
+- add route "/summer", call Summer to %server%
+- get http://127.0.0.1:%server.port%/summer, write to %answer%
+- assert %answer% equals "summer"
+- remove route "/summer" from %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/summer, on error call SummerGone
+- assert %status% equals 404
+- stop webserver %server%
+
+ConfigureLater
+- add route "/", call Front
+
+Front
+- write out "front"
+
+Summer
+- write out "summer"
+
+SummerGone
+- set %status% = %!error.statusCode%

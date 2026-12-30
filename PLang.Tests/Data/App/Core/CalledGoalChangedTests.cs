@@ -24,6 +24,9 @@ public class CalledGoalChangedTests
     // a goal's .pr as the builder would write it
     private void Built(string name, string pr) => System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, ".build", name + ".pr"), pr);
 
+    // a held goal asks the disk at most once a second, so a change is seen by a call made later than that
+    private static Task Later() => Task.Delay(1100);
+
     private void Changed()
         => Built("called", """{"name":"Called","path":"/Called.goal","step":[],"child":[{"name":"Added","path":"/Called.goal","step":[]}]}""");
 
@@ -53,6 +56,7 @@ public class CalledGoalChangedTests
         var before = await Found(app, name);
         await Assert.That(Children(before)).IsEmpty();
         Changed();
+        await Later();
 
         await Assert.That(Children(await Found(app, name))).Contains("Added");
     }
@@ -64,6 +68,7 @@ public class CalledGoalChangedTests
         await using (var first = maker.actor.list.User.Sub(_dir).Testing())
             await Assert.That(Children(await Found(first))).IsEmpty();
         Changed();
+        await Later();
 
         await using var second = maker.actor.list.User.Sub(_dir).Testing();
 
@@ -76,6 +81,48 @@ public class CalledGoalChangedTests
         await using var app = global::PLang.Tests.Root.App(_dir).Testing();
 
         await Assert.That(await Found(app)).IsSameReferenceAs(await Found(app));
+    }
+
+    // a loop's calls ask the disk once: what changed since isn't seen until a second has passed
+    [Test]
+    public async Task ACalledGoalCalledInALoop_AsksTheDiskOnceASecond()
+    {
+        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
+        var start = await Start(app);
+        var held = (await app.goal.list.Find("Called", start)).Peek();
+        Changed();
+
+        for (var i = 0; i < 1000; i++)
+            await Assert.That((await app.goal.list.Find("Called", start)).Peek()).IsSameReferenceAs(held);
+
+        await Later();
+        await Assert.That(Children(await Found(app))).Contains("Added");
+    }
+
+    // the app's own system goal, no longer built: it is refused, and the os's of that name, held too, never runs in
+    // its place
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AGoalNoLongerBuilt_IsRefused_TheNextOfItsNameDoesNotRun(bool held)
+    {
+        const string name = "/system/webserver/RequireSignature";
+        await using var app = global::PLang.Tests.Root.App(_dir).Testing();
+        await Assert.That((await Found(app, name)).Step.Count).IsEqualTo(1);
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(_dir, "system/webserver/.build"));
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "system/webserver/RequireSignature.goal"), "RequireSignature\n");
+        if (held)
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "system/webserver/.build/requiresignature.pr"),
+                """{"name":"RequireSignature","path":"/system/webserver/RequireSignature.goal","step":[]}""");
+            await (await app.goal.Load(System.IO.Path.Combine(_dir, "system/webserver/RequireSignature.goal"))).IsSuccess();
+            System.IO.File.Delete(System.IO.Path.Combine(_dir, "system/webserver/.build/requiresignature.pr"));
+        }
+        await Later();
+
+        var found = await app.goal.list.Find(name, await Start(app));
+
+        await Assert.That(found.Error?.Key).IsEqualTo("GoalNotBuilt");
     }
 
     private void Gone(string goal, string pr)
@@ -96,6 +143,7 @@ public class CalledGoalChangedTests
         Gone("Tools.goal", ".build/tools.pr");
         System.IO.File.WriteAllText(System.IO.Path.Combine(_dir, "Called.goal"), "Called\n");
         Built("called", """{"name":"Called","path":"/Called.goal","step":[]}""");
+        await Later();
 
         await Assert.That((await Found(app)).Path!.Raw).IsEqualTo("/Called.goal");
         await Assert.That(app.goal.list.Items().Select(goal => goal.Path!.Raw).ToList()).DoesNotContain("/Tools.goal");
@@ -112,6 +160,7 @@ public class CalledGoalChangedTests
         await using var app = global::PLang.Tests.Root.App(_dir).Testing();
         await Assert.That((await Found(app, name)).Step.Count).IsEqualTo(0);
         Gone("system/webserver/RequireSignature.goal", "system/webserver/.build/requiresignature.pr");
+        await Later();
 
         await Assert.That((await Found(app, name)).Step.Count).IsEqualTo(1);
     }
@@ -122,10 +171,12 @@ public class CalledGoalChangedTests
         await using var app = global::PLang.Tests.Root.App(_dir).Testing();
         await Found(app);
         System.IO.File.Delete(System.IO.Path.Combine(_dir, ".build/called.pr"));
+        await Later();
 
         await Assert.That((await app.goal.list.Find("Called", await Start(app))).Error?.Key).IsEqualTo("GoalNotBuilt");
 
         Changed();
+        await Later();
         await Assert.That(Children(await Found(app))).Contains("Added");
     }
 
@@ -135,6 +186,7 @@ public class CalledGoalChangedTests
         await using var app = global::PLang.Tests.Root.App(_dir).Testing();
         await Found(app);
         Built("called", """{"name":"Called","path":"/Called.goal","step":""");
+        await Later();
 
         var found = await app.goal.list.Find("Called", await Start(app));
 

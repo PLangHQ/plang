@@ -1,0 +1,20 @@
+/ a POST with no signature, on a route that doesn't say no signature, is a 401 and its goal doesn't run
+APostIsSigned
+- delete file 'signed-ran.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureSignedOnly, write to %server%
+- set %status% = 0
+- post http://127.0.0.1:%server.port%/save, body {"name": "made-up"}, on error call Unsigned
+- assert %status% equals 401
+- check if 'signed-ran.txt' exists, write to %ran%
+- assert %ran% is false
+- stop webserver %server%
+
+ConfigureSignedOnly
+- add route "/save", POST, call SaveSigned
+
+SaveSigned
+- save "ran" to 'signed-ran.txt'
+- write out "saved"
+
+Unsigned
+- set %status% = %!error.statusCode%

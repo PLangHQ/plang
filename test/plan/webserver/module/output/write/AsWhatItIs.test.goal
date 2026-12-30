@@ -1,0 +1,31 @@
+/ a dict is answered as json, a rendered page as html, a text as text
+AsWhatItIs
+- start webserver, port 0, on start call ConfigureKinds, write to %server%
+- get http://127.0.0.1:%server.port%/dict, write to %dict%
+- assert %dict.city% equals "Akureyri"
+- set %dictType% = %dict!contentHeaders["Content-Type"]%
+- assert %dictType% contains "application/json"
+- get http://127.0.0.1:%server.port%/page, write to %page%
+- assert %page% contains "made-up page"
+- set %pageType% = %page!contentHeaders["Content-Type"]%
+- assert %pageType% contains "text/html"
+- get http://127.0.0.1:%server.port%/text, write to %text%
+- assert %text% equals "made-up text"
+- set %textType% = %text!contentHeaders["Content-Type"]%
+- assert %textType% contains "text/plain"
+- stop webserver %server%
+
+ConfigureKinds
+- add route "/dict", call SayDict
+- add route "/page", call SayPage
+- add route "/text", call SayText
+
+SayDict
+- write out {"city": "Akureyri"}
+
+SayPage
+- render 'page.html', write to %html%
+- write out %html%
+
+SayText
+- write out "made-up text"

@@ -1,0 +1,21 @@
+/ 17 kb is a 413, and max 1 mb on the route takes it
+RequestSize
+- start webserver, port 0, on start call ConfigureSizes, write to %server%
+- read 'seventeen-kb.txt', write to %big%
+- set %status% = 0
+- post http://127.0.0.1:%server.port%/small, body {"text": "%big%"}, on error call TooBig
+- assert %status% equals 413
+- post http://127.0.0.1:%server.port%/large, body {"text": "%big%"}, write to %answer%
+- assert %answer% equals "taken"
+- stop webserver %server%
+
+ConfigureSizes
+- set %!webserver.setting.request.size% = 16 kb
+- add route "/small", POST, no signature, call Take
+- add route "/large", POST, no signature, max 1 mb, call Take
+
+Take
+- write out "taken"
+
+TooBig
+- set %status% = %!error.statusCode%

@@ -1,0 +1,13 @@
+/ add route %address%, call …: the route answers at the address the variable holds
+FromAVariable
+- start webserver, port 0, on start call ConfigureFromTable, write to %server%
+- get http://127.0.0.1:%server.port%/from-a-variable, write to %answer%
+- assert %answer% equals "from the variable"
+- stop webserver %server%
+
+ConfigureFromTable
+- set %address% = "/from-a-variable"
+- add route %address%, call FromTable
+
+FromTable
+- write out "from the variable"

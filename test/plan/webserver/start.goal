@@ -36,6 +36,12 @@ Answers
 - call /plan/webserver/module/route/add/AnotherMethod
 / an address with no route is a 404
 - call /plan/webserver/module/route/add/NoRoute
+/ add route %address%, call …: the route answers at the address the variable holds
+- call /plan/webserver/module/route/add/FromAVariable
+/ a POST with no signature, on a route that doesn't say no signature, is a 401 and its goal doesn't run
+- call /plan/webserver/module/route/add/APostIsSigned
+/ the same POST on a route that says no signature runs its goal
+- call /plan/webserver/module/route/add/NoSignatureRuns
 / a form's fields, a json body and a query are each %!user.data%
 - call /plan/webserver/app/actor/user/WhatTheySent
 / with a body, the query is at %!user.path.query%, never mixed into the data
@@ -68,8 +74,8 @@ Answers
 Asking
 / a signed request: %!user.identity% and %Identity% are who signed, in a goal run as system too
 - call /plan/webserver/app/actor/user/WhoSigned
-/ a POST with no signature is a 401 and its goal doesn't run; no signature on the route lets it
-- call /plan/webserver/module/route/add/APostIsSigned
+/ a signed POST runs the goal of a route that doesn't say no signature
+- call /plan/webserver/module/route/add/ASignedPost
 / before request to /order/**, require signature: a 401 unsigned, the page signed
 - call /plan/webserver/module/webserver/require/ASignature
 / set user as developer: that one request sees the whole error, the next one doesn't

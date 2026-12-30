@@ -377,6 +377,44 @@
         "health": "good for stage 1",
         "notes": "Next: auditor. Architect: F1-F11 into the plan before stages 2 and 3"
       }
+    },
+    {
+      "id": "3bd0c27b-997a-42b5-9697-dea55fb3b99e",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T20:55:00Z",
+      "timestamp_end": "2026-12-30T21:14:00Z",
+      "intent": "Write the tests for stage 2 of webserver (a server that answers), per brief-tests-2.md",
+      "before": {
+        "assumptions": "No server is built; the plang tests stay unbuilt until the builder runs",
+        "risk": "The plang tests name members the plan does not fix (server port, the request in an after event, the error's number)"
+      },
+      "plan": ".bot/webserver/test-designer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["test/plan/webserver"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "30 plang tests and their fixtures, one per row under Answers; the index changed as the brief says. Not built"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/webserver",
+            "PLang.Tests/Data/App/Core/SubAppSettingTests.cs",
+            "PLang.Tests/Data/App/Core/CalledGoalChangedTests.cs",
+            "PLang.Tests/Modules/App/Modules/event/OnEventTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "All 48 rows. 44, 46, 47, 48 are real tests seen red for their reason; the rest are contract stubs, the types not existing. CalledGoalChangedTests waits 1.1 s after a change (decision 78)"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "red as intended",
+        "notes": "Next: coder, then builder for the .pr files. Full C# sweep not run; only the classes named"
+      }
     }
   ]
 }

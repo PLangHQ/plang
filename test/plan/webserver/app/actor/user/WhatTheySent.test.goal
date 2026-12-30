@@ -1,0 +1,17 @@
+/ a form's fields, a json body and a query are each %!user.data%
+WhatTheySent
+- start webserver, port 0, on start call ConfigureSent, write to %server%
+- upload {"city": "Akureyri"} to http://127.0.0.1:%server.port%/send, write to %fromForm%
+- assert %fromForm% equals "city Akureyri"
+- post http://127.0.0.1:%server.port%/send, body {"city": "Husavik"}, write to %fromJson%
+- assert %fromJson% equals "city Husavik"
+- get http://127.0.0.1:%server.port%/look?city=Isafjordur, write to %fromQuery%
+- assert %fromQuery% equals "city Isafjordur"
+- stop webserver %server%
+
+ConfigureSent
+- add route "/send", POST, no signature, call SayCity
+- add route "/look", call SayCity
+
+SayCity
+- write out "city %!user.data.city%"

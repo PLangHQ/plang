@@ -1,0 +1,22 @@
+/ a goal that runs past its time is stopped, a 503
+RequestTimeout
+- delete file 'finished.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureSlow, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/slow, on error call TooSlow
+- assert %status% equals 503
+- check if 'finished.txt' exists, write to %finished%
+- assert %finished% is false
+- stop webserver %server%
+
+ConfigureSlow
+- set %!webserver.setting.request.timeout% = 1 second
+- add route "/slow", call Slow
+
+Slow
+- sleep for 10 seconds
+- save "finished" to 'finished.txt'
+- write out "finished"
+
+TooSlow
+- set %status% = %!error.statusCode%

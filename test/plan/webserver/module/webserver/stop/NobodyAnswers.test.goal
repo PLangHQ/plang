@@ -1,0 +1,19 @@
+/ a stopped server answers nobody
+NobodyAnswers
+- start webserver, port 0, on start call ConfigureStopped, write to %server%
+- set %port% = %server.port%
+- get http://127.0.0.1:%port%/, write to %answer%
+- assert %answer% equals "up"
+- stop webserver %server%
+- set %status% = -1
+- get http://127.0.0.1:%port%/, on error call NoAnswer
+- assert %status% equals 0
+
+ConfigureStopped
+- add route "/", call Up
+
+Up
+- write out "up"
+
+NoAnswer
+- set %status% = %!error.statusCode%

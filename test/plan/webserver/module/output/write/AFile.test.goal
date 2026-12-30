@@ -1,0 +1,19 @@
+/ write out file "terms.pdf" is the file, with its own type
+AFile
+- delete file 'got-terms.pdf', ignore if not found
+- start webserver, port 0, on start call ConfigureTerms, write to %server%
+- get http://127.0.0.1:%server.port%/terms, write to %answer%
+- set %type% = %answer!contentHeaders["Content-Type"]%
+- assert %type% contains "application/pdf"
+- download http://127.0.0.1:%server.port%/terms, save to got-terms.pdf
+- read 'terms.pdf', write to %sent%
+- read 'got-terms.pdf', write to %got%
+- assert %got% equals %sent%
+- delete file 'got-terms.pdf'
+- stop webserver %server%
+
+ConfigureTerms
+- add route "/terms", call SendTerms
+
+SendTerms
+- write out file "terms.pdf"

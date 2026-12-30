@@ -1,0 +1,17 @@
+/ a port that is taken: the step gives the error, naming the port
+ThePortIsTaken
+- start webserver, port 0, on start call ConfigureHolder, write to %holder%
+- set %port% = "%holder.port%"
+- set %message% = "none"
+- start webserver, port %holder.port%, on start call ConfigureHolder, on error call PortRefused
+- assert %message% contains %port%
+- stop webserver %holder%
+
+ConfigureHolder
+- add route "/", call Holder
+
+Holder
+- write out "holder"
+
+PortRefused
+- set %message% = %!error.message%

@@ -1,0 +1,23 @@
+/ "/product/%id%(number)" gives the goal a number, and /product/abc is a 404 whose goal doesn't run
+ANumberInThePath
+- delete file 'number-ran.txt', ignore if not found
+- start webserver, port 0, on start call ConfigureNumbered, write to %server%
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/product/abc, on error call NotANumber
+- assert %status% equals 404
+- check if 'number-ran.txt' exists, write to %ran%
+- assert %ran% is false
+- get http://127.0.0.1:%server.port%/product/5, write to %answer%
+- assert %answer% equals "the next is 6"
+- stop webserver %server%
+
+ConfigureNumbered
+- add route "/product/%id%(number)", call ShowNext
+
+ShowNext
+- save "ran" to 'number-ran.txt'
+- set %next% = %id% + 1
+- write out "the next is %next%"
+
+NotANumber
+- set %status% = %!error.statusCode%

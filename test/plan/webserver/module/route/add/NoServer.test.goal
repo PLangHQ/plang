@@ -1,0 +1,25 @@
+/ add route where no server calls and none is named is refused, also when one runs: it never picks one
+NoServer
+- start webserver, port 0, on start call ConfigureLonely, write to %server%
+- set %message% = "none"
+- add route "/stray", call Stray, on error call NoServerRefused
+- assert %message% contains "server"
+- set %status% = 0
+- get http://127.0.0.1:%server.port%/stray, on error call StrayMissing
+- assert %status% equals 404
+- stop webserver %server%
+
+ConfigureLonely
+- add route "/", call Lonely
+
+Lonely
+- write out "lonely"
+
+Stray
+- write out "stray"
+
+NoServerRefused
+- set %message% = %!error.message%
+
+StrayMissing
+- set %status% = %!error.statusCode%

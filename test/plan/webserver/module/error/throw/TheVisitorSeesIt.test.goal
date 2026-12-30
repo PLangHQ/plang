@@ -1,0 +1,19 @@
+/ a message thrown with status 400 is what the visitor gets
+TheVisitorSeesIt
+- start webserver, port 0, on start call ConfigureBasket, write to %server%
+- set %status% = 0
+- set %message% = "none"
+- get http://127.0.0.1:%server.port%/basket, on error call EmptyBasket
+- assert %status% equals 400
+- assert %message% contains "The basket is empty"
+- stop webserver %server%
+
+ConfigureBasket
+- add route "/basket", call Basket
+
+Basket
+- throw "The basket is empty", status 400
+
+EmptyBasket
+- set %status% = %!error.statusCode%
+- set %message% = %!error.message%
