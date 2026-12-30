@@ -1955,14 +1955,21 @@
       "plan": ".bot/db-stage1/security/v7/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db", "PLang/app/goal/setup", "PLang/app/call/this.cs"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/goal/setup",
+            "PLang/app/call/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "medium",
           "context": "read, and probed through a temporary C# test that was removed; report written at the end, not in step with the work"
         },
         {
-          "paths": [".bot/db-stage1/security/v7/result.md", ".bot/db-stage1/security-report.json"],
+          "paths": [
+            ".bot/db-stage1/security/v7/result.md",
+            ".bot/db-stage1/security-report.json"
+          ],
           "type": "create",
           "category": "doc"
         }
@@ -1970,6 +1977,34 @@
       "after": {
         "status": "pass",
         "notes": "findings 2, 5 and 6 low and open"
+      }
+    },
+    {
+      "id": "0faf29ac-97a7-49a3-a38c-e5ac3b5e6136",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T05:12:00Z",
+      "timestamp_end": "2026-12-30T05:21:20Z",
+      "intent": "Judge run 4 tests by breaking each numbered point",
+      "before": {
+        "assumptions": "coder gate on a3566b988 covers HEAD",
+        "risk": "tests written beside the code"
+      },
+      "plan": ".bot/db-stage1/tester/v13/plan.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v13/result.md",
+            ".bot/db-stage1/test-report.json"
+          ],
+          "type": "review",
+          "category": "test",
+          "context": "mutation batches, all reverted"
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "three unguarded behaviours",
+        "notes": "session entry written at the end, not at the start"
       }
     }
   ]
