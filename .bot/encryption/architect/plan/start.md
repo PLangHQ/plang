@@ -292,6 +292,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 | 37 and 38, the name `%!crypto.setting.password%` for what a password costs to try | 44 | `%!crypto.setting.argon2id%` |
 | 12, `encrypt` with an option of its own for the key, one for the password, one for the algorithm | 43 | one option, the setting class, on `encrypt` and on `save` |
 | 30 and 35's "the opened value holds no signature" | 48 | it keeps the one next to the data as `!signature`; the top one is `!encryption!signature` |
+| 2a's kept files, never made anew; the app's own part asserts nothing | 51 | the signature inside the app's own part says its key as a friend's does; the files are made anew once more, before anything is merged |
 | 25, it opens by itself only when the one who sent it wrote it | 50 | whoever sent it, once: the signature inside is checked for its time and its nonce |
 | 38, one semaphore for the passwords worked out at once, made anew for another number | 41 | one count of those at work, and each asker waits for its own number |
 
@@ -496,3 +497,14 @@ A provider that really locks the keys. The identity's own key behind the same lo
         - For the docs: whoever comes in first uses the nonce, and the real one then stays encrypted until `decrypt`. `%x!signature%` names a key and not a person. A step that ignores the nonce ignores this one too.
         - To test: a goal that reads the same message twice finds it open both times. An opened value sent on or saved is signed anew by the app, and never reads as Anna's file in another app (33, 49).
         - A signature made in the future: the backlog's, this is one more way to it.
+51. Mine, on trace 8 (the coder's, with security's v18): how the two signatures are kept and told apart.
+    - **The write tells by the contract.** The signature inside one that `encrypt` made says who it is for, in the word no step can sign with (`plang encryption`). One that holds it is signed anew by the app when it goes out. The variable keeps its own.
+    - **Nobody sends that word.** What arrives with it over the data itself is refused as it is read (`ContractReserved`), so only what this app opened holds it (security's S1). A signed value inside a bigger one is tested too.
+    - **One place answers whether a signature is such a one**, since the sign, the read, the write and `verify` all ask: a member on `signature`. That is in the locked core, so it is Ingi's to say; nothing of it is built before.
+    - **Who vouches:** a permission kept or counted, and a snapshot gone on with, takes a signature that asserts nothing (`Asserts` with none asked, there today). A contract says what a signature is for, so one with any is no yes to something else. Security's rule and mine, over the reserved word alone, which leaves the next word to be thought of. A permission or a snapshot a step signed with a contract of its own no longer counts; plang makes none.
+    - **`verify`** passes on what this app opened, by itself or by `decrypt`, as on a message never encrypted. The mark isn't needed for it, since the word can't arrive. A signature that is a value itself still answers `ContractMismatch`.
+    - **The app's own part** says its key as a friend's does (`key.Contract`), not a new word, and its opening asks for it. No branch for files without it: nothing is merged, so the kept files are made anew.
+    - **The one over the encryption** is held on the encrypted value (the crypto module's class), set where the opening has both in hand, not by the signature's reader.
+    - **A saved run keeps neither signature**, as it keeps none of a message that never was encrypted; `!encryption` stays (46). That a saved run loses who signed is older, and goes in the backlog for all of them.
+    - **The writer isn't the app itself:** in use or archived, as is asked of the sender.
+    - `!signature.expired` on an old file that a friend or a password closed is true five minutes after it was written, though a file has no such time. Backlog, and a line for the docs.

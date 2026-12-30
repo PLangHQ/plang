@@ -32,6 +32,8 @@ For Ingi, one at a time, before stage 2b:
 
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
+7. One internal member on `signature` (locked core): whether it is the one inside an encryption (decision 51). Blocks the build of 48 to 50. My suggestion is yes.
+
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
 Example:
