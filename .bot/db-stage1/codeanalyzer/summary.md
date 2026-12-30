@@ -1,33 +1,32 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v29 (run 8). **Status: FAIL → coder.** Code `4636c62b4`, HEAD `229bd88c0`. Report: `v29/report.md`.
+**Version:** v30 (run 8). **Status: PASS → tester** (the architect runs the line; the brief also has security). Code
+`329460e34`, HEAD `f8c329c57`. Report: `v30/report.md`.
 
 ## What this is
 
 Run 8 of the database plan: row ids that two programs don't share, memory decides how many databases are open, and
-`delete data source` (`db.remove`), which asks the person first.
+`delete data source` (`db.remove`), which asks the person first. v29 failed it on two findings; v30 reviews the fix.
 
-## What was done (the review)
+## What was done
 
-Passes 1 to 5 over the changed production files, probes in C# (not committed), and the bench's `db` part with a row of its
-own for more users than 64, against `1e0bf3532`.
+Both v29 findings and the small ones are fixed. Probe: every option that holds members is a setting, and a dict written
+to it goes through the base `Set`. Bench `db` part twice: bytes unmoved.
 
-For the coder:
-1. `Sqlite.cs:341` chooses in-memory databases to close (`IsIdle` doesn't ask `IsKept`); the old code didn't. Shown by a
-   probe. No developer door reaches it today.
-2. `db/setting/this.cs:22` special-cases `Open` by name; the root is the base `item.setting.Set`, which writes a nested
-   setting's members without its own `Set`.
-3. Small: two `Remove`s with two meanings in `Sqlite.cs`; `Over` sets SQLite's limit; `ToString()` on the answer in
-   `actor/permission`.
+Left for the coder, to take with the next reviewer's findings:
+1. `Sqlite.cs:289`: `IsKept: true` is dead.
+2. `type/item/setting/this.cs`: `IsComposite` and `IsSetting` answer the same question; the first can go.
+3. `Sqlite.cs:338`: counting goes through every open database at each open (0.5 ms at 10,000, Debug build).
 
-For the architect: the open databases are a missing `sqlite.list` type.
-
-Bench: a step on an open database is unmoved (bytes identical). 500 users at random: 393 → 7,069 requests a second.
+For the architect: the open databases are a missing `sqlite/list` type.
 
 ## Code example
 
 ```csharp
-// today (Sqlite.cs, Trim)                       // and IsIdle should say no for one that isn't kept
-all = [.. _database.Select(each => each.Value)   internal bool IsIdle
-    .Where(database => database.IsIdle) ...          => IsKept && _end == null && Used != 0 && _user == 0 && connection.IsFree; // under _gate
+// the v29 fix in the base: a member that is a setting takes its dict itself, and may refuse one
+if (raw is global::app.type.item.dict.@this && IsSetting(key))
+{
+    var written = await ((@this)(option.GetValue(this) ?? Construct(option.PropertyType, context))).Set(raw, context);
+    return written.Success ? context.Ok(this) : written;
+}
 ```
