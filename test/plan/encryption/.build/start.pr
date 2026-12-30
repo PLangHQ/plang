@@ -1,0 +1,209 @@
+{
+  "name": "Start",
+  "comment": "encryption: a value only the right one can open. This goal is the plan's index and its proof: each comment a\nbehaviour, the step under it runs its test. The plan is .bot/encryption/architect/plan/start.md.",
+  "step": [
+    {
+      "index": 0,
+      "text": "call Stage1",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "child": [
+    {
+      "name": "Stage1",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/encryption/module/key/create/AKeyIsCreatedUnderItsName",
+          "line": {
+            "number": 8,
+            "indent": 0
+          },
+          "comment": "a created key is listed under its name",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/create/AKeyIsCreatedUnderItsName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/encryption/module/key/setDefault/TheKeySetIsTheDefault",
+          "line": {
+            "number": 10,
+            "indent": 0
+          },
+          "comment": "the key set as default is handed out when no name is said",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/setDefault/TheKeySetIsTheDefault"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey",
+          "line": {
+            "number": 12,
+            "indent": 0
+          },
+          "comment": "a renamed key is the same key under its new name",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "text": "call /plan/encryption/module/key/list/TheAppsKeysAreListed",
+          "line": {
+            "number": 14,
+            "indent": 0
+          },
+          "comment": "the app's keys are listed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/list/TheAppsKeysAreListed"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "text": "call /plan/encryption/module/key/archive/AnArchivedKeyIsNotListed",
+          "line": {
+            "number": 16,
+            "indent": 0
+          },
+          "comment": "an archived key is not listed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/archive/AnArchivedKeyIsNotListed"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "text": "call /plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain",
+          "line": {
+            "number": 18,
+            "indent": 0
+          },
+          "comment": "an unarchived key is in use again",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "text": "call /plan/encryption/module/key/get/MyKeySavedForAFriend",
+          "line": {
+            "number": 20,
+            "indent": 0
+          },
+          "comment": "my key saved for a friend is its public half alone",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/key/get/MyKeySavedForAFriend"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "f99863686d5a58a058530ee005124bb574e5ad01a6b977cd031fe2e57bddf485"
+    }
+  ],
+  "visibility": "Public",
+  "file": "start.goal",
+  "hash": "b19cf39d08de384396a68f42fef7f1b01fd1ea5f11842ec19981aa825ee837d4"
+}
