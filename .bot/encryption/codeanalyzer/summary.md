@@ -1,15 +1,15 @@
 # codeanalyzer: encryption
 
-**Version:** v11, decision 61 on `encryption-shape` (e26a81587..619ee7f26). **Verdict: FAIL**, coder next.
+**Version:** v12, the v11 rulings on `encryption-shape` (619ee7f26..23cc8140c). **Verdict: PASS**, 2b goes into `encryption`.
 
 ## What this is
 The app's signature says "I closed this" or "this is my run" only over what it made itself, and only that opens or goes on.
 
 ## What was done
-Review only: `v11/report.md`. The rule holds against the ways round v10. Two block: the app's own run, once encrypted, no longer goes on after it is saved or kept in a row again (regression); and the `SavedRun()` test helper makes a run that can never go on, so its refusals prove nothing. With a real run one test goes red: a run signed with a contract goes on.
+Review only: `v12/report.md`. What a value came encrypted with is under no signature now, so the app's own run goes on after it is encrypted and kept again. One note for the docs: that mark can be taken off a store row without the row failing to verify.
 
 ## Code example
 ```csharp
-// a run the app took, the one a test of "does not go on" needs
-await Ctx.Variable.Set("run", await _app.Snapshot(Ctx));
+// wire/kind/plang/writer.cs: the hashed record leaves out its name and its mark
+if (!hashed && (View == Snapshot || View == Store) && record.Encryption is { } encryption && ...)
 ```
