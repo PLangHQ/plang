@@ -49,6 +49,41 @@ public class RefusalTests : IAsyncDisposable
         await Assert.That(await Refusal("""{"@schema":"data","value":null}""")).IsEqualTo("read");
     }
 
+    // each is one character or one level from what is read
+    [Test]
+    public async Task NearlyTheFormat_IsAnErrorData()
+    {
+        var said = await _page.Text("""
+            const row = value => `{"@schema":"data","type":{"name":"list"},"value":${value}}`;
+            const nested = levels => row('['.repeat(levels) + ']'.repeat(levels));
+            const wrong = [];
+            for (const wire of [row('[1,]'), row('[,1]'), row('[1 2]'), row('[01]'), row('[1}'), row('[tru]'), row('["\\x"]'),
+                row('["a\nb"]'), row('[1]') + 'x', row('[1]').slice(0, -1), row('[1]').replace('",', '"'), nested(64)]) {
+                const data = plang.read(wire);
+                await data.value();
+                if (data.success) wrong.push('read: ' + wire);
+            }
+            for (const wire of [row('[1]'), ` ${row(' [ 1 , -0.5e+3 ] ')}\n`, row('[]'), nested(63)]) {
+                const data = plang.read(wire);
+                await data.value();
+                if (!data.success) wrong.push('refused: ' + wire + ' ' + data.error.message);
+            }
+            return wrong.join('\n');
+            """);
+        await Assert.That(said).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task AJavaScriptValueNoTypeTakes_IsAnErrorData()
+    {
+        var said = await _page.Text("""
+            const context = plang.app.actor.user.context;
+            return [NaN, Infinity, () => 1, Symbol('x'), new Date(), { deep: [new Map()] }]
+                .map(value => context.ok(value).error?.key ?? 'made').join();
+            """);
+        await Assert.That(said).IsEqualTo("NumberNotFinite,NumberNotFinite," + string.Join(",", Enumerable.Repeat("CreateItemDeclined", 4)));
+    }
+
     [Test]
     [Arguments("<html>502 Bad Gateway</html>")]
     [Arguments("{\"@schema\":\"data\",\"type\":{\"name\":\"text\"},\"value\":\"cut sho")]

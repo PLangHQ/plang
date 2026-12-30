@@ -81,6 +81,37 @@ public class NumberSerializerTests
         await Assert.That(w.Last).IsTypeOf<float>().And.IsEqualTo(2.5f);
     }
 
+    // a large one may arrive written as text (JavaScript rounds it as a number): it is read whole, as its token is
+    [Test]
+    [Arguments("long", "\"9007199254740993\"", "9007199254740993")]
+    [Arguments("long", "\"-9223372036854775808\"", "-9223372036854775808")]
+    [Arguments("long", "9007199254740993", "9007199254740993")]
+    [Arguments("ulong", "\"18446744073709551615\"", "18446744073709551615")]
+    [Arguments("decimal", "\"1234567890.123456789012345678\"", "1234567890.123456789012345678")]
+    [Arguments("decimal", "1234567890.123456789012345678", "1234567890.123456789012345678")]
+    public async Task ANumberWrittenAsText_IsRead_WithEveryDigit(string kind, string written, string digits)
+    {
+        var read = await Read($$"""{"@schema":"data","type":{"name":"number","kind":"{{kind}}"},"value":{{written}}}""");
+        var value = await read.Value();
+        await read.IsSuccess();
+        await Assert.That(((number)value!).Kind.Name).IsEqualTo(kind);
+        await Assert.That(value!.ToString()).IsEqualTo(digits);
+    }
+
+    [Test]
+    [Arguments("long", "nine")]
+    [Arguments("long", "9223372036854775808")]
+    [Arguments("decimal", "1,5")]
+    public async Task ATextThatIsNoSuchNumber_FailsTheRead(string kind, string text)
+    {
+        var read = await Read($$"""{"@schema":"data","type":{"name":"number","kind":"{{kind}}"},"value":"{{text}}"}""");
+        await read.Value();
+        await Assert.That(read.Success).IsFalse();
+    }
+
+    private Task<Data> Read(string wire)
+        => app.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(wire), app.actor.list.User.Context, global::app.View.Store);
+
     // the widths no primitive is named for: the small as an int, the wide as a long while they fit, past that digits
     [Test]
     [Arguments("ushort", "Int", "65535")]

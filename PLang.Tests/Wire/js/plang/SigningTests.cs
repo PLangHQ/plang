@@ -13,7 +13,7 @@ public class SigningTests
 {
     private const string SignText = """
         const user = plang.app.actor.user;
-        return await plang.write(await user.sign(user.context.ok(a0)));
+        return await plang.write(await plang.sign(user.context.ok(a0)));
         """;
 
     private const string Characters = "þæö 😀 + < > & ' \" \\ \n";
@@ -54,6 +54,39 @@ public class SigningTests
         await Assert.That(first.GetProperty("nonce").GetString()).IsNotEmpty();
         await Assert.That(second.GetProperty("nonce").GetString()).IsNotEqualTo(first.GetProperty("nonce").GetString());
         await Assert.That(DateTimeOffset.UtcNow - first.GetProperty("created").GetDateTimeOffset()).IsLessThan(TimeSpan.FromMinutes(1));
+    }
+
+    // the math holds: the key the layer names signed the bytes plang signs a layer over
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TheSignature_IsItsKeys_OverTheLayersSigningBytes(bool withoutEd25519)
+    {
+        await using var page = await Page.Open(withoutEd25519);
+        var wire = await page.Text(SignText, Characters);
+        await using var app = global::PLang.Tests.Parent.App("/app").Testing();
+        var context = app.actor.list.User.Context;
+
+        var signature = new global::app.data.Wire(global::app.View.Out, context: context).ReadBuffered(Encoding.UTF8.GetBytes(wire))!.Signature!;
+        var bytes = signature.ToSigningBytes();
+        var key = signature.Identity.PublicKey;
+
+        bool Holds(byte[] signed)
+        {
+            if (!withoutEd25519)
+                return new global::app.module.signing.code.Ed25519().Verify(new(signed, signature.Signature.Type), signature.Signature,
+                    (global::app.type.item.text.@this)key);
+            var point = System.Buffers.Text.Base64Url.DecodeFromChars(key);
+            using var ecdsa = ECDsa.Create(new ECParameters
+            {
+                Curve = ECCurve.NamedCurves.nistP384,
+                Q = new ECPoint { X = point[1..49], Y = point[49..97] },
+            });
+            return ecdsa.VerifyData(signed, signature.Signature.Value, HashAlgorithmName.SHA384);
+        }
+        await Assert.That(Holds(bytes)).IsTrue();
+        bytes[^3] ^= 1;
+        await Assert.That(Holds(bytes)).IsFalse();
     }
 
     private const string Waits = "waits on the signature branch: the layout it signs, and P-384 in plang";

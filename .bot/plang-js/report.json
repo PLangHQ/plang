@@ -81,6 +81,61 @@
         "notes": "the cdp fault blocks all browser tests and browser.start"
       },
       "timestamp_end": "2026-12-30T21:50:00Z"
+    },
+    {
+      "id": "b1c237c8-786b-45af-add3-4d471d066880",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T21:42:00Z",
+      "intent": "plang.js stage 1: the Data in the browser, its build, keys and signing",
+      "before": {
+        "assumptions": "Page.Contract's names yield to C#'s; the signature's layout is today's until its own branch",
+        "risk": "Digits, bytes and signing must agree between two languages; the locked surface"
+      },
+      "plan": ".bot/plang-js/coder/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/browser/type/cdp/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "DevTools' message is born in the System context of the pipe's app"
+        },
+        {
+          "paths": ["plang.js.targets", "PlangConsole/PLangConsole.csproj", "PLang.Tests/Directory.Build.props", "dev.sh"],
+          "type": "create",
+          "category": "config",
+          "confidence": "high",
+          "context": "The compiler pinned by version and sha512 per platform, one per repo under obj/tsc; imported by the console and Wire only. dev.sh counts js/plang as Wire's"
+        },
+        {
+          "paths": ["js/plang"],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "app, actor, context, data, types, plang's format, identity, signing, store. Its own json reader: JSON.parse rounds and forgets the characters"
+        },
+        {
+          "paths": ["PLang/app/type/item/number/kind/long/this.cs", "PLang/app/type/item/number/kind/decimal/this.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A long and a decimal written as text are read; no surface change"
+        },
+        {
+          "paths": ["PLang/app/type/item/number/this.cs"],
+          "type": "decision",
+          "category": "code",
+          "confidence": "high",
+          "context": "Not built: number's Write(plang.Writer) adds a line to the pinned surface, and the brief says stop and ask. Proposal in v1/result.md"
+        },
+        {
+          "paths": ["PLang.Tests/Wire/js/plang", "PLang.Tests/Wire/App/Serialization/NumberSerializerTests.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Page.Contract to C#'s names; new: the signature's math, near-miss json, refused JavaScript values, a browser that keeps nothing, numbers as text"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,55 @@
+import type Context from '../actor/context/this.js';
+import Error from '../error/this.js';
+import type Item from '../type/item/this.js';
+import PropertyList from '../type/item/property/list/this.js';
+import type Signature from '../type/item/signature/this.js';
+import type Writer from '../type/item/wire/kind/plang/writer.js';
+import type Type from '../type/this.js';
+
+/** What everything in plang moves as: a name, a type, a value, the value's properties and its signature. */
+export default class Data {
+    #item: Item;
+    #property: PropertyList | null;
+
+    /** The signature it holds, or null. */
+    signature: Signature | null = null;
+
+    constructor(readonly name: string, item: Item, readonly context: Context, property: PropertyList | null = null) {
+        this.#item = item;
+        this.#property = property;
+    }
+
+    get type(): Type { return this.#item.type; }
+
+    /** Why it failed, or null. */
+    get error(): Error | null { return this.#item.error; }
+    get success(): boolean { return this.error === null; }
+
+    /** What was added to the value, each a Data under its name. */
+    get property(): PropertyList { return this.#property ??= new PropertyList(); }
+    get hasProperty(): boolean { return this.#property !== null && !this.#property.isEmpty; }
+
+    /** The value, read by its type at the first ask. One that can't be read fails the Data; a failed Data's value is null. */
+    async value(): Promise<Item> {
+        try { this.#item = await this.#item.value(this.context); }
+        catch (thrown) { this.fail(Error.from(thrown)); }
+        return this.success ? this.#item : this.context.app.type.create(null, this.context);
+    }
+
+    /** This Data failed with `error`. */
+    fail(error: Error): void { this.#item = error; }
+
+    /** Writes itself: its type, value and property. `layer`: it begins a layer of plang's format. */
+    async output(writer: Writer, layer = false): Promise<void> {
+        writer.beginRecord(this, layer);
+        await this.#item.output(writer);
+        await writer.endRecord(this);
+    }
+
+    /** Writes itself as what a dict or a list holds. A null that says nothing more is the bare token: a record with no type
+     *  would be read back as a dict. */
+    async entry(writer: Writer): Promise<void> {
+        if (this.type.isNull && !this.hasProperty) writer.null();
+        else await this.output(writer);
+    }
+}

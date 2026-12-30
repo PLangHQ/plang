@@ -21,31 +21,33 @@ public sealed class Page : IAsyncDisposable
     /// app.actor.user, app.actor.service      each with .context; context.app is the app
     /// context.ok(value)                      a Data of a JavaScript value: string, number, bigint, boolean, null,
     ///                                        object (dict), array (list)
-    /// new Reader().read(text, context)       app/data/reader/this.js — a Data, never an exception
-    /// new Writer(context); await data.output(writer); writer.toString()
-    ///                                        app/type/item/wire/kind/plang/writer.js — a Data that holds a signature is
-    ///                                        written in its signature layer
-    /// data.name, data.type.name, data.type.kind, await data.value(), data.success, data.error.key / .message,
-    /// data.context, data.property.get(name), data.signature (null when none) .identity .algorithm
-    /// String(item)                           a text's characters, a number's digits, true / false
-    /// dict.get(name), list.get(index)        the entry's Data
-    /// await app.actor.user.sign(data)        the Data, signed with the user's key
+    /// app.type.plang.decode(text, context)   plang's format: a Data, never an exception
+    /// await app.type.plang.encode(data, context)
+    ///                                        a Data whose value is the text; one that holds a signature is written in
+    ///                                        its signature layer
+    /// data.type.name, data.type.kind (null when none) .name, await data.value(), data.success,
+    /// data.error.key / .message, data.context, data.property.get(name),
+    /// data.signature (null when none) .algorithm, .identity; await identity.key() is its public key
+    /// await item.letters(context)            a text's characters, a number's digits, true / false
+    /// dict.get(name), list.at(index)         the entry's Data
+    /// await app.actor.user.identity.sign(data)
+    ///                                        the Data, holding the signature of the user's key
     /// </code>
+    /// <c>plang</c> in the page is short for them: <c>app</c>, <c>read(text)</c>, <c>write(data)</c>, <c>sign(data)</c>,
+    /// and <c>say(data)</c>, its value's letters.
     /// </summary>
     private const string Contract = """
         import App from '/js/plang/app/this.js';
-        import Reader from '/js/plang/app/data/reader/this.js';
-        import Writer from '/js/plang/app/type/item/wire/kind/plang/writer.js';
 
         const app = new App();
+        const succeeded = data => { if (data.success) return data; throw new Error(data.error.key + ': ' + data.error.message); };
+        const say = async data => (await data.value()).letters(data.context);
         window.plang = {
             app,
-            read: text => new Reader().read(text, app.actor.service.context),
-            write: async data => {
-                const writer = new Writer(app.actor.user.context);
-                await data.output(writer);
-                return writer.toString();
-            },
+            say,
+            read: text => app.type.plang.decode(text, app.actor.service.context),
+            write: async data => say(succeeded(await app.type.plang.encode(data, app.actor.user.context))),
+            sign: async data => succeeded(await app.actor.user.identity.sign(data)),
         };
         window.ready = true;
         """;

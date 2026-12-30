@@ -65,7 +65,8 @@ DEVSH_PARALLEL="${DEVSH_PARALLEL:-3}"
 # untracked under the C# roots, with its content hash — and each suite's summary line. The next sweep
 # compares: the same snapshot runs nothing (the stored lines are the answer); changes only under
 # PLang.Tests/<Suite>/ run only those suites; anything else in the C# tree runs them all.
-CS_ROOTS=(PLang PLang.Generators PlangConsole PLang.Tests)
+# plang.js (js/plang) is compiled beside Wire's binary and tested there alone.
+CS_ROOTS=(PLang PLang.Generators PlangConsole PLang.Tests js/plang plang.js.targets)
 SWEEP=.devsh-sweep
 snapshot() {
   git rev-parse HEAD
@@ -91,6 +92,7 @@ affected_suites() { # stdin = changed files
   local f s all=0; declare -A hit=()
   while read -r f; do
     [ -z "$f" ] && continue
+    case "$f" in js/plang/*|plang.js.targets) hit[Wire]=1; continue ;; esac
     s=$(echo "$f" | sed -nE 's|^PLang\.Tests/([^/]+)/.*|\1|p')
     if [ -n "$s" ] && [[ " ${PROJECTS[*]} " == *" $s "* ]]; then hit[$s]=1; else all=1; fi
   done

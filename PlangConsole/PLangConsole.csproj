@@ -57,6 +57,8 @@
 
 	<!-- <OutDir>/os links to the repo's os tree, so /system/* resolves to the live os/system tree during dev. -->
 	<Import Project="..\os.targets" />
+	<!-- <OutDir>/js/plang is plang.js, compiled. -->
+	<Import Project="..\plang.js.targets" />
 	<Import Project="..\native.targets" />
 
 </Project>

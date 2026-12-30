@@ -1,0 +1,58 @@
+<Project>
+  <!-- plang.js: js/plang, TypeScript, is compiled to <OutDir>/js/plang, beside the binary (never under <OutDir>/os, which
+       links into the source). The compiler is TypeScript's native program, one file with its libraries: no Node, no npm.
+       It comes over https from the npm registry at the version below, and runs only when the archive's hash is the one
+       below. To move to another version, take each platform's `dist.integrity` (after "sha512-") from
+       https://registry.npmjs.org/@typescript/typescript-<platform>/<version>. -->
+  <PropertyGroup>
+    <TscVersion>7.1.2</TscVersion>
+    <TscOs Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux</TscOs>
+    <TscOs Condition="$([MSBuild]::IsOSPlatform('Windows'))">win32</TscOs>
+    <TscOs Condition="$([MSBuild]::IsOSPlatform('OSX'))">darwin</TscOs>
+    <TscPlatform>$(TscOs)-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</TscPlatform>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TscHash)' == ''">
+    <TscHash Condition="'$(TscPlatform)' == 'linux-x64'">LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==</TscHash>
+    <TscHash Condition="'$(TscPlatform)' == 'linux-arm64'">zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==</TscHash>
+    <TscHash Condition="'$(TscPlatform)' == 'win32-x64'">SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==</TscHash>
+    <TscHash Condition="'$(TscPlatform)' == 'win32-arm64'">rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==</TscHash>
+    <TscHash Condition="'$(TscPlatform)' == 'darwin-x64'">M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==</TscHash>
+    <TscHash Condition="'$(TscPlatform)' == 'darwin-arm64'">ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==</TscHash>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- one for the whole repo, not one per project -->
+    <TscFolder>$(MSBuildThisFileDirectory)obj/tsc/$(TscVersion)/$(TscPlatform)/</TscFolder>
+    <TscArchive>typescript-$(TscPlatform)-$(TscVersion).tgz</TscArchive>
+    <Tsc>$(TscFolder)package/lib/tsc</Tsc>
+    <PlangJsSource>$(MSBuildThisFileDirectory)js/plang/</PlangJsSource>
+  </PropertyGroup>
+
+  <!-- The compiler, checked. Projects that build side by side ask for it through the MSBuild task, which runs it once. -->
+  <Target Name="Tsc">
+    <Error Condition="'$(TscHash)' == ''" Text="plang.js.targets has no hash of TypeScript's compiler for $(TscPlatform)" />
+    <!-- the archive lands in its place only when its hash is right, so a download cut short is never kept -->
+    <DownloadFile Condition="!Exists('$(TscFolder)$(TscArchive)')" DestinationFolder="$(TscFolder)download" Retries="2"
+                  SourceUrl="https://registry.npmjs.org/@typescript/typescript-$(TscPlatform)/-/$(TscArchive)" />
+    <VerifyFileHash Condition="!Exists('$(TscFolder)$(TscArchive)')" File="$(TscFolder)download/$(TscArchive)"
+                    Hash="$(TscHash)" Algorithm="SHA512" HashEncoding="base64" />
+    <Move Condition="!Exists('$(TscFolder)$(TscArchive)')" SourceFiles="$(TscFolder)download/$(TscArchive)" DestinationFolder="$(TscFolder)" />
+    <VerifyFileHash File="$(TscFolder)$(TscArchive)" Hash="$(TscHash)" Algorithm="SHA512" HashEncoding="base64" />
+    <Exec Condition="!Exists('$(TscFolder)unpacked')" WorkingDirectory="$(TscFolder)" Command="tar -xzf $(TscArchive)" />
+    <Touch Files="$(TscFolder)unpacked" AlwaysCreate="true" Condition="!Exists('$(TscFolder)unpacked')" />
+  </Target>
+
+  <Target Name="PlangJsFiles">
+    <ItemGroup>
+      <PlangJs Include="$(PlangJsSource)app/**/*.ts" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="BuildPlangJs" AfterTargets="Build" DependsOnTargets="PlangJsFiles"
+          Inputs="@(PlangJs);$(PlangJsSource)tsconfig.json;$(MSBuildThisFileFullPath)"
+          Outputs="@(PlangJs->'$(OutDir)js/plang/app/%(RecursiveDir)%(Filename).js')">
+    <MSBuild Projects="$(MSBuildThisFileFullPath)" Targets="Tsc" Properties="TscHash=$(TscHash)" RemoveProperties="OutDir;Configuration;RunAnalyzers;RuntimeIdentifier" />
+    <!-- made anew, so a file whose source is gone goes too -->
+    <RemoveDir Directories="$(OutDir)js/plang" />
+    <Exec Command="&quot;$([MSBuild]::NormalizePath('$(Tsc)'))&quot; -p &quot;$(PlangJsSource)tsconfig.json&quot; --outDir &quot;$(OutDir)js/plang&quot;" />
+  </Target>
+</Project>

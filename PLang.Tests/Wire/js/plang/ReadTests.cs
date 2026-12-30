@@ -47,21 +47,21 @@ public class ReadTests : IAsyncDisposable
     [Test]
     public async Task AText_IsReadAsText_EveryCharacter()
     {
-        var (said, _) = await Read(Of("héllo þú 😀 + < > & ' \" \\ \n"), "return data.type.name + '|' + value");
+        var (said, _) = await Read(Of("héllo þú 😀 + < > & ' \" \\ \n"), "return data.type.name + '|' + await plang.say(data)");
         await Assert.That(said).IsEqualTo("text|héllo þú 😀 + < > & ' \" \\ \n");
     }
 
     [Test]
     public async Task AWholeNumber_IsReadAsANumberOfItsKind()
     {
-        var (said, _) = await Read(Of((Number)42L), "return data.type.name + '|' + data.type.kind + '|' + value");
+        var (said, _) = await Read(Of((Number)42L), "return data.type.name + '|' + data.type.kind.name + '|' + await plang.say(data)");
         await Assert.That(said).IsEqualTo("number|long|42");
     }
 
     [Test]
     public async Task ADecimal_KeepsItsDigits()
     {
-        var (said, _) = await Read(Of((Number)19.99m), "return data.type.kind + '|' + value");
+        var (said, _) = await Read(Of((Number)19.99m), "return data.type.kind.name + '|' + await plang.say(data)");
         await Assert.That(said).IsEqualTo("decimal|19.99");
     }
 
@@ -70,7 +70,7 @@ public class ReadTests : IAsyncDisposable
     [Arguments(false, "bool|false")]
     public async Task ABool_IsReadAsBool(bool value, string expected)
     {
-        var (said, _) = await Read(Of(value), "return data.type.name + '|' + value");
+        var (said, _) = await Read(Of(value), "return data.type.name + '|' + await plang.say(data)");
         await Assert.That(said).IsEqualTo(expected);
     }
 
@@ -91,12 +91,12 @@ public class ReadTests : IAsyncDisposable
             ["tag"] = new List<object?> { "a", 2L, true },
         });
         var (said, _) = await Read(data, """
-            const name = await value.get('name').value();
             const address = await value.get('address').value();
             const tag = value.get('tag');
             const tags = await tag.value();
-            return [data.type.name, name, await address.get('zip').value(), address.get('street').type.name,
-                tag.type.name, await tags.get(0).value(), await tags.get(1).value(), await tags.get(2).value()].join('|')
+            return [data.type.name, await plang.say(value.get('name')), await plang.say(address.get('zip')),
+                address.get('street').type.name, tag.type.name,
+                await plang.say(tags.at(0)), await plang.say(tags.at(1)), await plang.say(tags.at(2))].join('|')
             """);
         await Assert.That(said).IsEqualTo("dict|Jón|101|null|list|a|2|true");
     }
@@ -105,12 +105,19 @@ public class ReadTests : IAsyncDisposable
     public async Task AFailedData_IsReadAsItsError()
     {
         var failed = Context.Error(new global::app.error.ActionError("The basket is empty", "BasketEmpty", 400));
-        var said = await _page.Text("""
+        var wire = await failed.Written(global::app.View.Out);
+        var answer = await _page.Evaluate("""
             const data = plang.read(a0);
-            await data.value();
-            return [data.success, data.type.name, data.error.key, data.error.message].join('|');
-            """, await failed.Written(global::app.View.Out));
-        await Assert.That(said).IsEqualTo("false|error|BasketEmpty|The basket is empty");
+            const success = data.success;   // known at the read, before anybody asks for the value
+            return {
+                said: [success, data.type.name, data.error.key, data.error.status.code, data.error.message].join('|'),
+                written: await plang.write(data),
+            };
+            """, wire);
+        await Assert.That(answer.GetProperty("said").GetString()).IsEqualTo("false|error|BasketEmpty|400|The basket is empty");
+
+        var written = answer.GetProperty("written").GetString()!;
+        await Assert.That(Wire.Same(wire, written)).IsTrue().Because($"plang wrote {wire}, the page {written}");
     }
 
     [Test]
@@ -122,7 +129,7 @@ public class ReadTests : IAsyncDisposable
         var name = await new global::app.type.item.variable.parser.@this("%name%", _app.type.list).Variable.Single().Start(Context);
         await Assert.That(await name.Written(global::app.View.Out)).Contains("\"property\"");
 
-        var (said, _) = await Read(name, "return value + '|' + await data.property.get('lang').value()");
+        var (said, _) = await Read(name, "return await plang.say(data) + '|' + await plang.say(data.property.get('lang'))");
         await Assert.That(said).IsEqualTo("Ingi|is");
     }
 
@@ -136,7 +143,7 @@ public class ReadTests : IAsyncDisposable
 
         var answer = await _page.Evaluate("""
             const data = plang.read(a0);
-            return { value: String(await data.value()), written: await plang.write(data) };
+            return { value: await plang.say(data), written: await plang.write(data) };
             """, wire);
         await Assert.That(answer.GetProperty("value").GetString()).IsEqualTo("Ingi");
         await Assert.That(answer.GetProperty("written").GetString()).DoesNotContain("traceId");
@@ -153,7 +160,7 @@ public class ReadTests : IAsyncDisposable
         var answer = await _page.Evaluate("""
             const data = plang.read(a0);
             return {
-                said: [data.type.name, await data.value(), data.signature.algorithm, data.signature.identity].join('|'),
+                said: [data.type.name, await plang.say(data), data.signature.algorithm, await data.signature.identity.key()].join('|'),
                 written: await plang.write(data),
             };
             """, wire);
@@ -214,8 +221,7 @@ public class ReadTests : IAsyncDisposable
         };
         var said = await _page.Text("""
             const data = plang.read(a0);
-            const value = await data.value();
-            return data.type.kind + '|' + value;
+            return data.type.kind.name + '|' + await plang.say(data);
             """, await Of(number).Written(global::app.View.Out));
         await Assert.That(said).IsEqualTo($"{kind}|{digits}");
     }
@@ -226,7 +232,7 @@ public class ReadTests : IAsyncDisposable
         var holds = await _page.Holds("""
             const data = plang.read(a0);
             const inner = (await data.value()).get('list');
-            const entry = (await inner.value()).get(0);
+            const entry = (await inner.value()).at(0);
             return [data, inner, entry, plang.app.actor.user.context.ok('x')].every(d => d.context.app === plang.app)
                 && plang.app.actor.user.context.app === plang.app
                 && plang.app.actor.service.context.app === plang.app;

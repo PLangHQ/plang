@@ -6,8 +6,8 @@ public class KeyTests
 {
     // signs a text and answers the signature's algorithm and identity (the public key)
     private const string Sign = """
-        const signed = await plang.app.actor.user.sign(plang.app.actor.user.context.ok('hello'));
-        return signed.signature.algorithm + '|' + signed.signature.identity;
+        const signed = await plang.sign(plang.app.actor.user.context.ok('hello'));
+        return signed.signature.algorithm + '|' + await signed.signature.identity.key();
         """;
 
     private const string Databases = "return (await indexedDB.databases()).length";
@@ -42,8 +42,23 @@ public class KeyTests
         await using var page = await Page.Open();
         var holds = await page.Holds("""
             const user = plang.app.actor.user;
-            const [a, b] = await Promise.all([user.sign(user.context.ok('a')), user.sign(user.context.ok('b'))]);
-            return String(a.signature.identity) === String(b.signature.identity);
+            const [a, b] = await Promise.all([plang.sign(user.context.ok('a')), plang.sign(user.context.ok('b'))]);
+            return await a.signature.identity.key() === await b.signature.identity.key();
+            """);
+        await Assert.That(holds).IsTrue();
+    }
+
+    // a browser that refuses site data still signs, with one key for as long as the page is open
+    [Test]
+    public async Task ABrowserThatKeepsNothing_SignsWithOneKey()
+    {
+        await using var page = await Page.Open();
+        var holds = await page.Holds("""
+            IDBFactory.prototype.open = () => { throw new DOMException('no site data', 'SecurityError'); };
+            const user = plang.app.actor.user;
+            const a = await plang.sign(user.context.ok('a'));
+            const b = await plang.sign(user.context.ok('b'));
+            return await a.signature.identity.key() === await b.signature.identity.key();
             """);
         await Assert.That(holds).IsTrue();
     }
@@ -65,7 +80,7 @@ public class KeyTests
         await using var page = await Page.Open(withoutEd25519: true);
         var said = (await page.Text(Sign)).Split('|');
 
-        await Assert.That(said[0]).Contains("384");
+        await Assert.That(said[0]).IsEqualTo("p384");
         await Assert.That(said[1]).IsNotEmpty();
     }
 

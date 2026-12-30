@@ -55,6 +55,8 @@
 
   <!-- <OutDir>/os links to the repo's os tree, in a test as in a run (Shared is a library, never run). -->
   <Import Project="$(MSBuildThisFileDirectory)..\os.targets" Condition="'$(MSBuildProjectName)' != 'PLang.Tests.Shared'" />
+  <!-- plang.js, compiled beside the one test binary that serves it. -->
+  <Import Project="$(MSBuildThisFileDirectory)..\plang.js.targets" Condition="'$(MSBuildProjectName)' == 'PLang.Tests.Wire'" />
   <Import Project="$(MSBuildThisFileDirectory)..\native.targets" />
 
   <!-- The former GlobalUsings.cs, declared once for all test projects.
