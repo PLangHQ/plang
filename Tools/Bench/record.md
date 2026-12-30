@@ -74,6 +74,8 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | encryption | 5529c3a31 (stage 4 mended; codeanalyzer box, Intel Core i7-8665U; run 2) | 4.40 | 0.15 ms, 35 KB | 14.97 ms, 2088 KB | 1.23 ms, 174 KB | 25.78 ms, 3178 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption | 5529c3a31 (stage 4 mended; codeanalyzer box, Intel Core i7-8665U; run 1) | 10.44 | 0.21 ms, 35 KB | 18.80 ms, 2089 KB | 1.92 ms, 172 KB | 27.54 ms, 3181 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | encryption | 2d906339b (stage 4; codeanalyzer box, Intel Core i7-8665U; root request +31 KB, 25 of it the nested setting's defaults) | 6.98 | 0.15 ms, 35 KB | 17.14 ms, 2083 KB | 1.30 ms, 174 KB | 27.02 ms, 3219 KB | - | - | - | - | - | - |
 | 2026-12-30 | encryption | fbc307713 (before stage 4; codeanalyzer box, Intel Core i7-8665U) | 22.87 | 0.29 ms, 35 KB | 32.19 ms, 2086 KB | 1.94 ms, 171 KB | 30.99 ms, 3188 KB | - | - | - | - | - | - |
 | 2026-12-30 | encryption | 5467f8611 (stage 3; codeanalyzer box, Intel Core i7-8665U; root's +35 KB over 22be2a055 is the class count: one empty class added there costs the same) | 19.06 | 0.23 ms, 35 KB | 24.20 ms, 2083 KB | 2.19 ms, 171 KB | 34.97 ms, 3189 KB | - | - | - | - | - | - |
