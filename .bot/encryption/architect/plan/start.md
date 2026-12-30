@@ -643,7 +643,9 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - To send one, it is put on the object: `set %answer.cost% = %answer!cost%`.
     - What it costs: an llm answer saved to a `.plang` file and read in a later run can't be continued, unless it was saved with `use encryption`; the error says so. A `%x!note%` of one's own is gone after such a save, and nothing says it.
     - The first of those costs nothing: by the test designer's run an llm answer saved to a `.plang` file doesn't read back at all today (`DataHashMismatch`), encrypted or not. A message's members are tagged `[Store]` and none `[Out]`, so each is `{}` in the signed form. With this rule both should read back (by reading), the encrypted one with its conversation.
-    - The tests: cdf86b74d.
+    - The tests: cdf86b74d. Built: 2ee8c04ef, 3c569ad2c; both llm answers read back, the encrypted one with its conversation. Mine on it, sent back: a write asks the path whether it went through a `!`, and never hashes the value to find out; and bytes nobody opened aren't searched for the field, since no reader reads it.
+    - A field put inside a signed message on the way, under the top, is refused (`DataHashMismatch`); at the top it is skipped.
+    - A run that is sent still carries what is about it and about its variables, http's facts among them, since a run is written in its own view. It belongs with 28: the day a run is given to somebody else to hold, the whole of it is closed.
     - **Ingi isn't at rest with the `.plang` file.** Looked at again later (backlog). Until then nothing is built that makes it harder to turn.
     - What a step reads in the app is as it was: `%page!status%` after `get`, `%answer!cost%` after a question.
 61. Mine, passed by security (v26); the coder's shape comes before the build. What opens or goes on by itself lies under the app's word that the app made it, and the app gives that word only over what it made.
