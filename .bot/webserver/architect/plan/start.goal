@@ -1,0 +1,114 @@
+/ webserver: an app that answers on the web. This goal is the plan's index and its proof: each comment a behaviour, the
+/ test under it proves it. The text is start.md. The steps say what each test shows; the test designer writes them as
+/ plang that builds, keeping what each one proves.
+Start
+- call Answers
+- call Asking
+- call Files
+- call Pages
+- call Internet
+- call LongRunning
+
+Answers
+/ the on start goal runs before the port opens, so the first request finds its route
+- call /plan/webserver/module/webserver/start/RoutesAreThereFirst
+/ an on start goal that fails: the server doesn't start, and the step gives that error
+- call /plan/webserver/module/webserver/start/OnStartFails
+/ two servers in one app, each with its own routes and its own before request
+- call /plan/webserver/module/webserver/start/TwoServers
+/ a port that is taken: the step gives the error, naming the port
+- call /plan/webserver/module/webserver/start/ThePortIsTaken
+/ a stopped server answers nobody
+- call /plan/webserver/module/webserver/stop/NobodyAnswers
+/ a route added while the server runs answers, and one removed is a 404
+- call /plan/webserver/module/route/add/WhileItRuns
+/ a page's goal adds a route to the server its request came to
+- call /plan/webserver/module/route/add/FromAPage
+/ add route where no server calls and none is named is refused
+- call /plan/webserver/module/route/add/NoServer
+/ "/product/%id%(number)" gives the goal a number, and /product/abc is a 404
+- call /plan/webserver/module/route/add/ANumberInThePath
+/ /product/new comes before /product/%id%, whichever was added first
+- call /plan/webserver/module/route/add/TheExactOneWins
+/ /Product/5/ is the same address as /product/5
+- call /plan/webserver/module/route/add/TheSameAddress
+/ a POST route asked with GET is a 405
+- call /plan/webserver/module/route/add/AnotherMethod
+/ an address with no route is a 404
+- call /plan/webserver/module/route/add/NoRoute
+/ a form's fields, a json body and a query are each %!user.data%
+- call /plan/webserver/app/actor/user/WhatTheySent
+/ with a body, the query is at %!user.path.query%, never mixed into the data
+- call /plan/webserver/app/actor/user/QueryAndBody
+/ the address, a cookie, a header and where they are calling from
+- call /plan/webserver/app/actor/user/WhatCameAlong
+/ a dict is answered as json, a rendered page as html, a text as text
+- call /plan/webserver/module/output/write/AsWhatItIs
+/ write out file "terms.pdf" is the file, with its own type
+- call /plan/webserver/module/output/write/AFile
+/ the first write out has arrived before the goal is done
+- call /plan/webserver/module/output/write/AtOnce
+/ set response status 201, a header and a cookie are in the answer
+- call /plan/webserver/module/response/set/StatusHeaderCookie
+/ redirect to "/login" is a 302 to it
+- call /plan/webserver/module/response/redirect/ToLogin
+/ LoadUser runs before the page's goal, which reads %user%
+- call /plan/webserver/module/on/event/BeforeRequest
+/ after request, call SaveRequest knows the address, the status and how long it took
+- call /plan/webserver/module/on/event/AfterRequest
+/ a message thrown with status 400 is what the visitor gets
+- call /plan/webserver/module/error/throw/TheVisitorSeesIt
+/ any other error gives the visitor a number, and the error channel the whole error under it
+- call /plan/webserver/module/error/throw/OnlyANumber
+/ 17 kb is a 413, and max 1 mb on the route takes it
+- call /plan/webserver/module/webserver/setting/RequestSize
+/ a goal that runs past its time is stopped, a 503
+- call /plan/webserver/module/webserver/setting/RequestTimeout
+
+Asking
+/ a signed request: %!user.identity% and %Identity% are who signed, in a goal run as system too
+- call /plan/webserver/app/actor/user/WhoSigned
+/ a POST with no signature is a 401 and its goal doesn't run; no signature on the route lets it
+- call /plan/webserver/module/route/add/APostIsSigned
+/ before request to /order/**, require signature: a 401 unsigned, the page signed
+- call /plan/webserver/module/webserver/require/ASignature
+/ set user as developer: that one request sees the whole error, the next one doesn't
+- call /plan/webserver/app/actor/user/ADeveloper
+
+Files
+/ a file with no route is a 404, whatever its type
+- call /plan/webserver/module/route/static/OnlyWhatHasARoute
+/ "/img/*" stops at the folder, "/img/**" takes the folders under it
+- call /plan/webserver/module/route/static/StarAndTwoStars
+/ a goal, a .pr and .data are never served, also under "/**"; /.well-known/ is, with its own route
+- call /plan/webserver/module/route/static/NeverAGoal
+/ asked again it is a 304; cache 30 days says so to the browser
+- call /plan/webserver/module/route/static/Cache
+/ a part of a film asked for is that part
+- call /plan/webserver/module/route/static/APart
+/ before request to /video/**, call CheckAccess refuses the file, and the css beside it runs nothing
+- call /plan/webserver/module/on/event/BeforeAFile
+
+Pages
+/ opened in a browser, a page's part is inside the layout; asked for in plang's format, it is the part alone
+- call /plan/webserver/module/ui/layout/AroundThePage
+/ a 404 and a 500 give a page to a browser and json to a program; the app's own /system/error/404.html comes first
+- call /plan/webserver/module/error/show/ANicePage
+
+Internet
+/ http and www. are sent to the one https address, the path and query kept
+- call /plan/webserver/module/webserver/start/OneAddress
+/ the safety headers are there, and set response header changes one
+- call /plan/webserver/module/webserver/start/SafetyHeaders
+/ a header that says another ip is believed only from a proxy the app named
+- call /plan/webserver/module/webserver/setting/Proxy
+
+LongRunning
+/ count, error, p95 and the rest, for the server and for one route, files apart
+- call /plan/webserver/module/webserver/metric/CountsAndTimes
+/ a page's step with cache for 10 min runs once for two requests
+- call /plan/webserver/module/on/cache/TwoRequestsOneRun
+/ a page uses a setting made in the on start goal
+- call /plan/webserver/module/webserver/setting/APageSeesIt
+/ a changed goal, and a changed on start goal, are taken while the server runs — C# test, the goal is built between
+/ two requests; a certificate that changes — C# test

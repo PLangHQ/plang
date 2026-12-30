@@ -10,7 +10,30 @@
         "assumptions": "A webserver is a terminal app whose User starts it; each request is an app whose System is that User and whose User is the caller, identity optional (item-doors 317a, fast-apps 3, identity 8/20/25/135). None of the module exists on runtime2.",
         "risk": "Stores per actor is tabled (item-doors 317a) and the backlog says a webserver can't run without it."
       },
-      "actions": []
+      "plan": ".bot/webserver/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [".bot/webserver/architect/summary.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "67 decisions talked through with Ingi one at a time, his words beside each; read against each other before the plan was written"
+        },
+        {
+          "paths": [".bot/webserver/architect/plan/start.md", ".bot/webserver/architect/plan/start.goal"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "The plan for the server itself; plang.js, the open connection and ask are branches after it. Six doubts found by reading are listed to be tried first"
+        },
+        {
+          "paths": [".bot/architect/backlog.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Many websites under one root, Let's Encrypt, the port takeover, clean, and plang.js as its own branch"
+        }
+      ]
     }
   ]
 }

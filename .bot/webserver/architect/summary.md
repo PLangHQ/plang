@@ -242,6 +242,18 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **plang.js isn't in plang 2.** v0.1's is about 5,000 lines of TypeScript, still worked on (`js/plang` on `main`, last commit 2026-11-27). The architect's suggestion: bring it over and change it, never written anew: it holds what was learned the hard way (the key's storage in each browser, the service worker, the pages it got blank).
 - **The build is cut in four branches** (the architect's call; a large branch is cut into small ones): (1) the server without plang.js: start, routes, the request and `%!user%`, signatures checked, static files, certificate, limits, errors, reload, metric; (2) plang.js and pages: layout, parts, address, the signing page, streaming; (3) the open connection: 48 to 51; (4) `ask`: 52 to 57, when encryption is merged. The heavier way for all four, with security in from the design on: it's what comes from outside, and signatures.
 
+### The plan is written (2026-12-30): `plan/start.md`, with its index of tests beside it
+
+Not started; it waits for Ingi's go. What came up while it was written, all by reading:
+
+- **The server has an app of its own** (the architect's), between the app that starts it and each request's. An event is held on the actor that bound it, so two servers in one app would share each other's `before request`; and a reload is a new such app in the old one's place. `ConfigureWebserver` therefore doesn't see `Start`'s variables: it's given what it needs.
+- **What a signed request is** (the architect's, on Ingi's rule of 2026-06-15 that signing is the border's, keyed to `application/plang`): a Data in plang's format whose properties say the method and the whole address with its host; the body when there is one in that format, else the header `X-Signature`. This replaces, in the note on 20, that only the method and the address are signed.
+- **A hole closed on the way:** `read https://…` signs method, path and body, not the host (`type/item/path/http/this.cs`, `Sign`), so a website could send the request on to another and be taken for its signer. Nothing checks these signatures today. `http.request` with a plang body names no address at all.
+- **A server with no `host` answers this machine only,** and never takes its name from the request's `Host` header.
+- **Each app has its own cache** (`app/this.cs`, `_cache`), and it is where a used signature is remembered: a request's app has to use the starting app's, for that and for `cache for 10 min`.
+- **A setting made while running doesn't reach a sub app.** Ingi's rule from `windows` ("if sub app ask for setting and is unset, then get it from parent") comes along, since a page needs it.
+- **For Ingi's yes:** the six rows under "The locked core" in the plan.
+
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
 1. The request: 18, 19, 20, 43, 45.
