@@ -214,7 +214,44 @@
         "risk": "The store's behaviour when the database is silent decides who the user is"
       },
       "plan": ".bot/plang-js/coder/v2/plan.md",
-      "actions": []
+      "actions": [
+        {
+          "paths": [
+            "js/plang/app",
+            "plang.js.targets"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Findings 1-7 and two nits; a silent or failing database fails the signing (option a), to be confirmed"
+        },
+        {
+          "paths": [
+            "PLang/app/module/browser/type/cdp",
+            "PLang/app/module/browser/type/browser"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "The pipe's error thrown whole; the two filters that swallowed the old exception take the new one, by reading"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Wire/js/plang",
+            "PLang.Tests/Modules/App/Modules/browser/CdpEventTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Behaviour tests seen red first, except the cdp one"
+        }
+      ],
+      "after": {
+        "status": "round 1 fixed; two questions to the architect",
+        "health": "dev.sh full on d247e357f: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil)",
+        "notes": "See coder/v2/result.md"
+      },
+      "timestamp_end": "2026-12-30T22:30:43Z"
     }
   ]
 }
