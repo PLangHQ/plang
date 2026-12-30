@@ -147,6 +147,54 @@ public partial class EncryptionTests
         await Holds("back");
     }
 
+    // ---- a password the step writes in quotes ----
+
+    private const string QuotedEncrypt = "crypto.encrypt(Value=%order%, Encryption={password: \"" + Password + "\"}); variable.set(Name=%secret%, Value=%!data%)";
+    private const string QuotedSave = "file.save(Path=\"pw.plang\", Value=%order%, Encryption={password: \"" + Password + "\"})";
+
+    [Test]
+    [Arguments("encrypt %order% with password '" + Password + "', write to %secret%", QuotedEncrypt)]
+    [Arguments("save %order% to 'pw.plang' with password '" + Password + "'", QuotedSave)]
+    public async Task APasswordInQuotes_IsInTheAnswerTheBuildChecks(string text, string line)
+    {
+        await Goal("Close", line);
+        var step = _app.goal.list.Items().Single(goal => goal.Name == "Close").Step[0];
+        step.Text = text;
+
+        await Assert.That(string.Join("\n", await step.Cover(Ctx))).IsEqualTo("");
+    }
+
+    // lost on the way through the .pr, the value would be closed by the app's own key without a word
+    [Test]
+    [Arguments(QuotedEncrypt)]
+    [Arguments(QuotedSave)]
+    public async Task APasswordInQuotes_ThroughThePr_IsWhatClosesTheValue(string line)
+    {
+        await Goal("Close", line);
+        using var pr = new System.IO.MemoryStream();
+        await (await _app.type.list["goal"].kind.Encode(pr, Ctx.Ok(_app.goal.list.Items().Single(goal => goal.Name == "Close")), Ctx, global::app.View.Store)).IsSuccess();
+        var written = System.Text.Encoding.UTF8.GetString(pr.ToArray());
+        System.IO.Directory.CreateDirectory(File(".build"));
+        System.IO.File.WriteAllText(File(".build/close.pr"), written);
+        await Assert.That(written).Contains(Password);
+        await NextRun();
+        await Cheap();
+        await Done(Order);
+
+        var loaded = await _app.goal.Load(File("Close.goal"));
+        await loaded.IsSuccess();
+        await (await ((Goal)(await loaded.Value())!).Start(Ctx)).IsSuccess();
+        if (line == QuotedEncrypt) await Save("secret", "pw.plang");
+
+        await Assert.That(Layer("pw.plang")["part"]!.GetValue<string>()).IsEqualTo("argon2id").Because(written);
+        await Load("pw.plang", "got");
+        await Pw();
+        await Open("got", "opened");
+        await Holds("opened");
+    }
+
+    // ---- a save ----
+
     // a save looks into what it saves to see whether it came encrypted: that look is the read, so a nonce counts once, and
     // the variable is as it was
     [Test]
