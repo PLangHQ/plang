@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "1ee9c210e8186773b52c87b52f9b354d681cbe83",
+  "summary": "Tests only: the 19f weight pin measures 0 B and the 'never made by a read' test can't fail; stop, transaction statements, the writer's turn and two csv cases are unguarded"
+}

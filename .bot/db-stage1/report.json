@@ -1072,6 +1072,35 @@
         "health": "good",
         "notes": "three low latent open; semgrep not installed"
       }
+    },
+    {
+      "id": "64e358cc-d508-4111-b892-1c2b68046431",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T00:36:19Z",
+      "timestamp_end": "2026-12-30T00:59:00Z",
+      "intent": "Stage 1 run 2: break each point of the brief and see a test go red",
+      "before": {
+        "assumptions": "the coder's gate holds; the full run isn't repeated",
+        "risk": "tests that pass with their point broken"
+      },
+      "plan": ".bot/db-stage1/tester/v7/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/db"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "each point of the brief broken in the source, run, reverted; none of it committed"
+        },
+        {
+          "paths": [".bot/db-stage1/tester/v7/result.md", ".bot/db-stage1/test-report.json"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "9 findings; probes seen red with their break and green without"
+        }
+      ],
+      "after": { "status": "fail", "health": "no production fault found; two false greens in the tests", "notes": "coverage not run" }
     }
   ]
 }

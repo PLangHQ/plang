@@ -1,32 +1,30 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-29T22:30:00Z",
-  "tested_version": "v5",
-  "tested_commit": "9ce445f80dafd119539391d5f067545472fb0848",
+  "timestamp": "2026-12-30T00:58:00Z",
+  "tested_version": "v7",
   "test_run": {
-    "csharp": { "total": 12175, "passed": 12029, "failed": 146, "skipped": 0, "note": "coder's gate on f48bd6aa9 (same code), not repeated. Re-run here: SqlAllowListTests 82 (24 stubs red, names in baseline), TableTypeTests 33/0, TableStepTests 30/0, KeptFileTests 142/0" },
-    "plang": { "total": 568, "passed": 542, "failed": 0, "skipped": 1, "stale": 25, "note": "coder's gate, not repeated" }
+    "note": "the coder's gate on 42b6bb0f9 wasn't repeated; csharp is the four Sql classes run here (its 24 failed are baseline stubs), plang is the gate's",
+    "csharp": { "total": 178, "passed": 154, "failed": 24, "skipped": 0 },
+    "plang": { "total": 568, "passed": 542, "failed": 0, "skipped": 1, "stale": 25 }
   },
-  "coverage": { "note": "not collected: needs another full run on the same code; mutations used instead", "uncovered_files": [] },
+  "coverage": {
+    "changed_files_covered": null,
+    "changed_files_total": null,
+    "uncovered_files": [],
+    "note": "not run; each point was broken instead"
+  },
   "findings": [
-    {
-      "id": 1, "severity": "minor", "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
-      "code_file": "PLang/app/module/db/code/sqlite/connection/this.cs",
-      "issue": "No test names the keys SqlInvalid, ValueRefused, DatabaseBusy or SqlEmpty (grep of PLang.Tests; SqlEmpty's case asserts IsFailure only).",
-      "impact": "A wrong key for bad SQL or a CHECK constraint passes; a developer's error handling by key would miss it.",
-      "suggestion": "Run 2: one row each for SqlInvalid, ValueRefused, SqlEmpty."
-    },
-    {
-      "id": 2, "severity": "minor", "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/SqlAllowListTests.cs",
-      "code_file": "PLang/app/module/db/code/sqlite/allow/query.cs",
-      "issue": "Codeanalyzer v5's gap stands (their mutation, not repeated): a pragma added to query's list turns no test red.",
-      "impact": "query could be widened to a pragma that sets something.",
-      "suggestion": "Run 2: ask query about every name in pragma_list and write out the seven."
-    }
+    { "id": 1, "severity": "critical", "type": "false-green", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs", "code_file": "PLang/app/type/table/row/this.cs", "issue": "The 19f weight pin measures 0 B a row on the real code", "impact": "Rows that stop sharing names and positions (888 B against 494) pass", "suggestion": "Keep every table made while weighing; give the bound a floor" },
+    { "id": 2, "severity": "major", "type": "false-green", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs", "code_file": "PLang/app/module/db/code/sqlite/medium/file.cs", "issue": "ADatabaseThatIsntThere: the app's folder is missing, so no open could make the file", "impact": "A read that makes a database passes", "suggestion": "Create the app's folder first" },
+    { "id": 3, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs", "code_file": "PLang/app/module/db/code/sqlite/connection/handle/this.cs", "issue": "No half-read select beside a stopped statement", "impact": "Stopping by sqlite3_interrupt ends the half-read select", "suggestion": "v7/ProbeTests.cs.txt" },
+    { "id": 4, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs", "code_file": "PLang/app/module/db/code/sqlite/statement/this.cs", "issue": "No begin/rollback with an open answer", "impact": "Rows silently lost after a rollback (1 of 1000)", "suggestion": "v7/ProbeTests.cs.txt" },
+    { "id": 5, "severity": "major", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs", "code_file": "PLang/app/module/db/code/sqlite/connection/list/this.cs", "issue": "The one-writer turn can be removed", "impact": "A writer behind a long write gives up with DatabaseBusy", "suggestion": "v7/ProbeTests.cs.txt" },
+    { "id": 6, "severity": "major", "type": "edge-case", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlRowsTests.cs", "code_file": "PLang/app/type/table/serializer/csv.cs", "issue": "A short record and a lone CR at the end are untested", "impact": "A row shows the row before's cell; one row too many", "suggestion": "Two cases in v7/MoreProbes.cs.txt" },
+    { "id": 7, "severity": "minor", "type": "weak-assertion", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs", "code_file": "PLang/app/module/db/code/sqlite/connection/handle/this.cs", "issue": "A broken stop hangs the run", "impact": "No red test name", "suggestion": "Run it on a task under [Timeout]" },
+    { "id": 8, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs", "code_file": "PLang/app/module/db/code/sqlite/medium/file.cs", "issue": "An existing folder left as it is: untested", "impact": "The app's own folder set to 0700", "suggestion": "Assert an existing folder's mode after Make" },
+    { "id": 9, "severity": "minor", "type": "missing-coverage", "test_file": "PLang.Tests/Modules/App/Modules/db/SqlStatementTests.cs", "code_file": "PLang/app/module/db/code/sqlite/statement/column/this.cs", "issue": "Unasserted: binary for BLOB, long SQL not kept, a disposed pool closes, a refused -wal", "impact": "Small regressions pass", "suggestion": "One assert each" }
   ],
-  "verdict": "approved",
-  "summary": "The new test bodies check what their comments say. All six code findings of v3 now turn a test red when the code is broken, and the baseline file is written. Production code unchanged since v3. Two minor gaps for run 2."
+  "verdict": "needs-fixes",
+  "summary": "Tests only. Two false greens and four unguarded behaviours; no production fault found."
 }
