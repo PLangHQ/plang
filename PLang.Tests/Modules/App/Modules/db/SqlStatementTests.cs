@@ -165,7 +165,7 @@ public class SqlStatementTests
         raw.sqlite3_open(opened.At("other.sqlite"), out var other);
         raw.sqlite3_exec(other, $"pragma encoding='{encoding}'; create table note(name text, at datetime, day date, done bool)");
         raw.sqlite3_close(other);
-        using var database = new global::app.module.db.code.sqlite.@this(await opened.Asked("other.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
+        using var database = new global::app.module.db.code.sqlite.@this(await opened.Asked("other.sqlite"), false, opened.User, new global::app.module.db.code.sqlite.id.@this());
         using var connection = await database.connection.Take(opened.User);
         await Assert.That(await opened.Cell(connection, "pragma encoding")).IsEqualTo(encoding);
 

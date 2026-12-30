@@ -12,7 +12,7 @@ internal sealed record plang : @this
 
     protected override bool Names(act.@this act, act.@this? first) => act.Code switch
     {
-        raw.SQLITE_TRANSACTION or raw.SQLITE_SELECT => true,
+        raw.SQLITE_TRANSACTION or raw.SQLITE_SAVEPOINT or raw.SQLITE_SELECT => true,
         raw.SQLITE_PRAGMA => act.First?.ToLowerInvariant() is "synchronous" or "table_info" or "table_xinfo" or "foreign_key_list" or "index_list" or "index_info",
         raw.SQLITE_CREATE_TABLE or raw.SQLITE_CREATE_INDEX => act.IsMain && act.IsMark,
         raw.SQLITE_INSERT => act.IsMain && (act.IsMark || act.IsMaster),

@@ -62,7 +62,7 @@ public class SqlConnectionTests
         await using var opened = await Opened.Memory();
         // the folder is there, so nothing but the leave it opens with keeps SQLite from making the file
         System.IO.Directory.CreateDirectory(opened.At(""));
-        using var database = new database(await opened.Asked("shop.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
+        using var database = new database(await opened.Asked("shop.sqlite"), false, opened.User, new global::app.module.db.code.sqlite.id.@this());
 
         var error = await Assert.That(async () => await database.connection.Take(opened.User)).Throws<global::app.error.AppException>();
 
@@ -85,7 +85,7 @@ public class SqlConnectionTests
             await Assert.That(System.IO.File.GetUnixFileMode(opened.At("sub"))).IsEqualTo((System.IO.UnixFileMode)0b111_000_000);
 
         // made again it is left as it is, and another reads what is in it
-        using var other = new database(await opened.Asked("sub/shop.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
+        using var other = new database(await opened.Asked("sub/shop.sqlite"), false, opened.User, new global::app.module.db.code.sqlite.id.@this());
         await other.Make(opened.User);
         using var reader = await other.connection.Take(opened.User);
         await Assert.That(await opened.Cell(reader, "select name from product")).IsEqualTo("hat");
@@ -99,7 +99,7 @@ public class SqlConnectionTests
         const System.IO.UnixFileMode mode = (System.IO.UnixFileMode)0b111_101_101;
         System.IO.Directory.CreateDirectory(opened.At("sub"), mode);
         System.IO.File.SetUnixFileMode(opened.At("sub"), mode);
-        using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
+        using var database = new database(await opened.Asked("sub/shop.sqlite"), false, opened.User, new global::app.module.db.code.sqlite.id.@this());
 
         await database.Make(opened.User);
 
@@ -151,7 +151,7 @@ public class SqlConnectionTests
         using (var connection = await opened.Database.connection.Take(opened.User))
             await (await opened.Run(connection, "create table product(name text)")).IsSuccess();
         var place = await opened.Asked("sub/shop.sqlite");
-        using var database = new database(place, opened.User, new global::app.module.db.code.sqlite.id.@this());
+        using var database = new database(place, false, opened.User, new global::app.module.db.code.sqlite.id.@this());
         // asked about, and opened once
         (await database.connection.Take(opened.User)).Dispose();
         var held = await database.connection.Take(opened.User);
@@ -183,7 +183,7 @@ public class SqlConnectionTests
         var file = opened.At("sub/shop.sqlite" + suffix);
         System.IO.File.Delete(file);
         System.IO.File.CreateSymbolicLink(file, other);
-        using var database = new database(await opened.Asked("sub/shop.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
+        using var database = new database(await opened.Asked("sub/shop.sqlite"), false, opened.User, new global::app.module.db.code.sqlite.id.@this());
 
         var stopped = await Assert.That(async () => await database.connection.Take(opened.User)).Throws<global::app.error.AppException>();
 

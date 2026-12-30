@@ -23,6 +23,8 @@ public sealed class @this : IDisposable
     private readonly id.@this _id;
     // SQLite lets one write at a time; the others wait here
     private readonly SemaphoreSlim _turn = new(1, 1);
+    // whether its one connection is another pool's, which closes it
+    private readonly bool _isLent;
     private bool _disposed;
 
     /// <summary>The pool of the database in <paramref name="medium"/>, whose rows are of the app's
@@ -32,6 +34,41 @@ public sealed class @this : IDisposable
         _medium = medium;
         _type = type;
         _id = id;
+    }
+
+    /// <summary>A pool of the one connection <paramref name="handle"/>, which a holder of <paramref name="pool"/>'s lends to
+    /// whoever takes one here, until <see cref="Back"/>.</summary>
+    internal @this(@this pool, handle.@this handle) : this(pool._medium, pool._type, pool._id)
+    {
+        _isLent = true;
+        _count = Most;
+        _all.Add(handle);
+        _free.Push(handle);
+    }
+
+    /// <summary>Told when a connection comes back and nobody has one any more.</summary>
+    internal Action? Freed { get; set; }
+
+    /// <summary>Whether nobody has a connection.</summary>
+    internal bool IsFree
+    {
+        get { lock (_gate) return _free.Count == _count; }
+    }
+
+    /// <summary>The end of a pool that lends: it lends no more, once whoever has the connection is done with it, waited for as
+    /// for any. False when that took too long: somebody has it still.</summary>
+    internal async ValueTask<bool> Back(actor.context.@this context)
+    {
+        var isBack = true;
+        try { await Take(context); }
+        catch (Exception waited) when (waited is global::app.error.AppException or OperationCanceledException) { isBack = false; }
+        lock (_gate)
+        {
+            _disposed = true;
+            _free.Clear();
+            _all.Clear();
+        }
+        return isBack;
     }
 
     /// <summary>A connection that is the caller's until it disposes it: a free one, else one opened now for
@@ -45,6 +82,8 @@ public sealed class @this : IDisposable
         {
             lock (_gate)
             {
+                if (_disposed && _isLent)
+                    throw new global::app.error.AppException(new Error("The setup this step ran beside has ended: it came too late to be part of it.", "DatabaseBusy", 503));
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 if (_free.TryPop(out var free)) return new(this, free);
                 if (_count < Most)
@@ -55,7 +94,7 @@ public sealed class @this : IDisposable
             }
             if (!await Waited(null, began, turn, stop))
                 throw new global::app.error.AppException(new Error(
-                    $"The database is busy: {Most} statements are running on it, and none of them ended in {Patience / 1000} seconds.", "DatabaseBusy", 503));
+                    $"The database is busy: {(_isLent ? "a step of its setup is" : $"{Most} statements are")} running on it, and none ended in {Patience / 1000} seconds.", "DatabaseBusy", 503));
         }
 
         handle.@this handle;
@@ -73,17 +112,21 @@ public sealed class @this : IDisposable
     // not be used again, so it closes.
     internal void Add(handle.@this handle)
     {
+        bool isKept, isFree;
         lock (_gate)
         {
-            if (!_disposed && handle.IsWhole)
+            // one that is lent is looked at by the pool it is of, when it is back there
+            isKept = _isLent || !_disposed && handle.IsWhole;
+            if (isKept) _free.Push(handle);
+            else
             {
-                _free.Push(handle);
-                return;
+                _all.Remove(handle);
+                _count--;
             }
-            _all.Remove(handle);
-            _count--;
+            isFree = _free.Count == _count;
         }
-        handle.Close();
+        if (!isKept) handle.Close();
+        if (isFree) Freed?.Invoke();
     }
 
     /// <summary>The statement <paramref name="sql"/> is under <paramref name="allow"/>, on <paramref name="handle"/>, which
@@ -139,8 +182,14 @@ public sealed class @this : IDisposable
     private async ValueTask<bool> IsFull(actor.context.@this context)
         => (await context.Setting.Get<global::app.module.db.setting.@this>()).Synchronous.Value == global::app.module.db.setting.Synchronous.full;
 
-    /// <summary>Waits for the turn to write, which <see cref="Turned"/> gives to the next.</summary>
-    internal Task Turn(CancellationToken stop) => _turn.WaitAsync(stop);
+    /// <summary>Waits for the turn to write, which <see cref="Turned"/> gives to the next, for as long as anything is waited
+    /// for here. One that doesn't come is thrown, as an <see cref="global::app.error.AppException"/>.</summary>
+    internal async ValueTask Turn(CancellationToken stop)
+    {
+        if (!await _turn.WaitAsync(Patience, stop))
+            throw new global::app.error.AppException(new Error(
+                $"The database is busy: another step is writing to it, and wasn't done in {Patience / 1000} seconds.", "DatabaseBusy", 503));
+    }
 
     /// <summary>The turn to write is the next one's.</summary>
     internal void Turned() => _turn.Release();

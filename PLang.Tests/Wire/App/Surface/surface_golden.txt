@@ -3756,6 +3756,12 @@ type datetime
   .time : time
   .offset : duration
 
+type db.name
+
+type db.set
+
+type db.source
+
 type dict
   .count : number
 
@@ -4144,37 +4150,54 @@ action crypto.verify
 action db.alter
   Sql : text required
   Value : dict
+  Source : db.name
 
 action db.create
   Sql : text required
   Value : dict
+  Source : db.name
 
 action db.delete
   Sql : text required
   Value : dict
+  Source : db.name
 
 action db.drop
   Sql : text required
   Value : dict
+  Source : db.name
 
 action db.execute
   Sql : text required
   Value : dict
+  Source : db.name
 
 action db.insert
   Sql : text required
   Value : dict
   Row : item
   Field : dict
+  Source : db.name
 
 action db.query
   Sql : text required
   Value : dict
+  Source : db.name
 
 action db.select
   Sql : text required
   Value : dict
   One : bool
+  Source : db.name
+
+action db.set
+  Name : db.name required
+
+action db.source
+  Name : db.name required
+  Path : path
+  Kind : text
+  Setup : goal
 
 action db.update
   Sql : text required
@@ -4182,12 +4205,14 @@ action db.update
   Row : item
   Field : dict
   Optional : bool
+  Source : db.name
 
 action db.upsert
   Sql : text required
   Value : dict
   Row : item
   Field : dict
+  Source : db.name
 
 action debug.tag
   Tags : dict required

@@ -56,6 +56,8 @@ public sealed class Reader
             return context.Error(new global::app.error.@this(invalid.Message, "FormalInvalid", 400)
                 { FixSuggestion = invalid.Fix });
         }
+        // a value that is read where it stands is refused there, by its type
+        catch (global::app.error.AppException refused) { return context.Error(refused.Error); }
     }
 
     // The parse stops at the first problem; the message carries line and column.

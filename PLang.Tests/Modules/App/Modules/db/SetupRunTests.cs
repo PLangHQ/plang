@@ -432,7 +432,23 @@ public class SetupRunTests
     }
 
     // in a user's setup goal: loud, nothing of that run is saved, and it's tried again at that database's next use
-    [Test] public void AFailingStepInAUsersSetupGoal_SavesNothing_AndIsTriedAgain() => Assert.Fail("Not implemented");
+    [Test] public async Task AFailingStepInAUsersSetupGoal_SavesNothing_AndIsTriedAgain()
+    {
+        await using var program = await Program.WithUsers(Create(Orders), Order("first"), Says("read the list", Do("file", "read", ("Path", "list.txt"))));
+
+        for (var i = 0; i < 2; i++)
+        {
+            var stopped = await program.Run(In("users/5", Order("own")));
+            // the step's own error, whole
+            await Assert.That(stopped.Error!.Message).Contains("list.txt");
+            await Assert.That(program.Ask("users/5", "select count(*) from sqlite_master")).IsEqualTo("0");
+        }
+
+        await System.IO.File.WriteAllTextAsync(program.At("list.txt"), "x");
+        await (await program.Run(In("users/5", Order("own")))).IsSuccess();
+        await Assert.That(program.Ask("users/5", "select product from orders order by id")).IsEqualTo("first,own");
+        await Assert.That(program.Ask("users/5", "select count(*) from plang_setup")).IsEqualTo("3");
+    }
 
     // the main database's folder deleted and the app started again: its tables are made again, the config file
     // Setup wrote isn't
@@ -491,7 +507,22 @@ public class SetupRunTests
 
     // create data source with its path changed, and the app started again: the row in the system database says the
     // new path, and there is one row
-    [Test] public void AChangedCreateDataSource_TakesTheOldRowsPlace() => Assert.Fail("Not implemented");
+    [Test] public async Task AChangedCreateDataSource_TakesTheOldRowsPlace()
+    {
+        await using var program = new Program();
+        await program.Goal("/Tables.goal", Create(Orders));
+        await program.Goal("/Start.goal");
+        foreach (var path in new[] { "one.sqlite", "two.sqlite" })
+        {
+            await program.Goal("/Setup.goal", Source("shop", "Tables", path));
+            await (await program.Start()).IsSuccess();
+            await (await program.Run(In("shop", Order(path)))).IsSuccess();
+        }
+
+        await Assert.That(Program.AskFile(program.At("one.sqlite"), "select product from orders")).IsEqualTo("one.sqlite");
+        await Assert.That(Program.AskFile(program.At("two.sqlite"), "select product from orders")).IsEqualTo("two.sqlite");
+        await Assert.That((await (await program.App.store.GetAll<global::app.type.item.@this>("db.source")).Value())!.CountRaw).IsEqualTo(1);
+    }
 
     // ---- what is there already
 
@@ -589,7 +620,7 @@ public class SetupRunTests
         System.IO.Directory.CreateDirectory(folder);
         for (var i = 0; i < 2; i++)
             await using (var sub = global::PLang.Tests.Root.Sub(program.App.actor.list.User, folder))
-                await Assert.That((await new global::app.module.db.source.@this(sub.actor.list.User.Context).Setup()).Success).IsTrue();
+                await (await sub.goal.list.Setup.source.data.Mark(sub.actor.list.User.Context)).IsSuccess();
         await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(folder, "Start.goal"), "Start\n");
         System.IO.Directory.CreateDirectory(System.IO.Path.Combine(folder, ".build"));
         System.IO.File.Copy(program.At(".build/start.pr"), System.IO.Path.Combine(folder, ".build/start.pr"));

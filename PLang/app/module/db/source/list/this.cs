@@ -1,0 +1,337 @@
+using app.module.db.code;
+using Frame = app.call.@this;
+using Name = app.module.db.source.name.@this;
+using Path = app.type.item.path.@this;
+using Property = app.type.item.property.list.@this;
+using Run = app.goal.setup.run.@this;
+using Sets = app.module.db.source.set.list.@this;
+
+namespace app.module.db.source.list;
+
+// inside, since the actions db.source and db.set have these names one namespace out
+using Set = app.module.db.source.set.@this;
+using Source = app.module.db.source.@this;
+
+/// <summary>
+/// The data sources of an app: the program's own, <c>data</c>, and each that a step of Setup made, kept in the app's store.
+/// The first who asks for one that isn't <c>data</c> loads them, so a program that names none never reads them. It answers
+/// which one a step uses: the one it says, else the nearest that is set on its call stack, else <c>data</c>.
+/// </summary>
+public sealed class @this
+{
+    /// <summary>The name of the program's own data source.</summary>
+    internal const string Data = "data";
+
+    /// <summary>The kind of database a data source has when none is said.</summary>
+    internal const string Sqlite = "sqlite";
+
+    // the store's table of them
+    private const string Table = "db.source";
+
+    private readonly app.@this _app;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    // each looks for a table on its own: what the others are made of is worked out by one at a time
+    private readonly SemaphoreSlim _fit = new(1, 1);
+    // the ones Setup made, once they are loaded
+    private volatile IReadOnlyList<Source>? _all;
+
+    /// <summary>The data sources of <paramref name="app"/>.</summary>
+    internal @this(app.@this app)
+    {
+        _app = app;
+        data = new(new Name(Data, app.type.list), null, Sqlite, null, app);
+    }
+
+    /// <summary>The program's own.</summary>
+    internal Source data { get; }
+
+    // Those Setup made. A row that can't be read is thrown, and the next who asks reads again.
+    private async ValueTask<IReadOnlyList<Source>> All()
+    {
+        if (_all is { } all) return all;
+        await _gate.WaitAsync();
+        try { return _all ??= await Read(); }
+        finally { _gate.Release(); }
+    }
+
+    private async Task<IReadOnlyList<Source>> Read()
+    {
+        var context = _app.actor.list.System.Context;
+        var rows = await _app.store.GetAll<Source>(Table);
+        if (!rows.Success) throw new global::app.error.AppException(rows.Error!);
+        var all = new List<Source>();
+        foreach (var row in (await rows.Value())!.Items(context))
+        {
+            var source = await row.Value<Source>();
+            all.Add(row.Success && source != null ? source : throw new global::app.error.AppException(row.Error
+                ?? new Error($"The app's row of the data source '{row.Name}' can't be read.", "DataSourceUnread", 500)));
+        }
+        return all;
+    }
+
+    /// <summary>
+    /// Keeps the data source <paramref name="action"/> says, a step of Setup's own, in the place of the one with the same
+    /// written parts. Nothing of its database is made: the first who writes to it does that.
+    /// </summary>
+    internal async Task<data.@this> Add(db.Source action)
+    {
+        var context = action.Context;
+        if (context.call.Scope?.GetItem<Run>() is not { Source.Setup: null })
+            return context.Error(new Error("A data source is made in Setup, by a step of its own, and nowhere else.", "OutsideSetup", 403));
+        try
+        {
+            var name = Said(action.Name);
+            if (name.Key is Data or "main" or "temp")
+                return Refused($"The name {name} is taken: {(name.Key == Data ? "it is the program's own database" : "SQLite has a meaning for it")}.");
+            var variable = name.Part.Where(part => part.IsVariable).Select(part => part.Text.ToLowerInvariant()).ToList();
+            if (variable.Count != variable.Distinct().Count()) return Refused($"The name {name} has one variable twice.");
+            if (action.Path is { HasVariable: true })
+                return Refused($"The path of the data source {name} holds a variable. One path is one database: write it out, or leave it out and the database lies by its name.");
+            if (action.Setup is { HasVariable: true }) return Refused($"The setup goal of the data source {name} is written out, never a variable.");
+
+            var kind = (await action.Kind.Value())?.RawText;
+            if (action.Kind.Error is { } unread) return context.Error(unread);
+            string? setup = null;
+            if (action.Setup is { IsInitialized: true })
+            {
+                var goal = await action.Action.Pick(context, _app.goal.list, action.Action.Step?.Goal);
+                if (!goal.Success || goal.Exits) return goal;
+                setup = action.Action[nameof(db.Source.Setup)]!.Value!.RawText;
+            }
+            Path? path = null;
+            if (action.Path is { IsInitialized: true } said)
+            {
+                path = await said.Value();
+                if (said.Error is { } lost) return context.Error(lost);
+                // written from the app's root, and in small letters: what a disk calls one file is one on every disk
+                path = path is { IsNull: false } ? Path.Resolve(path.Relative(context).Raw.ToLowerInvariant(), _app.actor.list.System.Context) : null;
+            }
+            var source = new Source(name, path, kind ?? Sqlite, setup, _app);
+            var looked = await source.Database(context).Look(source, context);
+            return !looked.Success || looked.Exits ? looked : await Add(source, context);
+        }
+        catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+
+        data.@this Refused(string why) => context.Error(new Error(why, "DataSourceNameRefused", 400));
+    }
+
+    // Keeps `source`. One whose name another's could be is refused, since they would be two with one database.
+    private async Task<data.@this> Add(Source source, actor.context.@this context)
+    {
+        var key = source.Name.Key;
+        foreach (var each in (await All()).Prepend(data))
+        {
+            if (each.Name.Key == key) continue;
+            if (each.Name.Meets(source.Name))
+                return context.Error(new Error($"The data sources {each} and {source} would have one database for some names: "
+                    + "give one of them another written part.", "DataSourceTwice", 400));
+            if (source.Path != null && source.Path.Equals(each.Path))
+                return context.Error(new Error($"The data sources {each} and {source} are both in {source.Path}: a database has one name.",
+                    "DataSourceTwice", 400));
+        }
+        await _gate.WaitAsync();
+        try
+        {
+            var kept = await _app.store.Set(Table, key, new data.@this(key, source, context: _app.actor.list.System.Context));
+            if (!kept.Success) return kept;
+            _all = [.. _all!.Where(each => each.Name.Key != key), source];
+        }
+        finally { _gate.Release(); }
+        return context.Ok();
+    }
+
+    // The data source whose name `name`, a step's, is one of; what there is instead is thrown.
+    private async ValueTask<Source> Find(Name name)
+    {
+        if (data.Name.Has(name)) return data;
+        var all = await All();
+        return all.FirstOrDefault(each => each.Name.Has(name)) ?? throw new global::app.error.AppException(new Error(
+            $"There is no data source {name}: the app's are {string.Join(", ", all.Prepend(data))}. 'create data source', in Setup, makes one.",
+            "DataSourceNotFound", 404));
+    }
+
+    // The database `name`, a step's, says, with the values it has for `context`.
+    private async ValueTask<Source> Of(Name name, actor.context.@this context)
+        => Running(await (await Find(name)).Of(name, context), context);
+
+    /// <summary>The name <paramref name="property"/> holds, as the step writes it: nothing in it is opened.</summary>
+    internal Name Said(data.@this<Name> property)
+        => property.Peek() as Name ?? new Name(property.Peek().RawText ?? property.Peek().Variable.FirstOrDefault()?.Text ?? "", _app.type.list);
+
+    // ---- which one a step uses
+
+    /// <summary>The one <paramref name="action"/> uses: the one it says, else the one that holds where it stands.</summary>
+    internal ValueTask<Source> Of(ISql action)
+        => action.Source is { IsInitialized: true } said ? Of(Said(said), action.Context) : Of(action.Context);
+
+    /// <summary>
+    /// The one that holds where <paramref name="context"/>'s run is: from its frame outward, the nearest that is set, a setup's
+    /// that runs there, or the one the step says that an event came of. None on the way, or the way leads to another actor's
+    /// run, and it is <c>data</c>.
+    /// </summary>
+    internal async ValueTask<Source> Of(actor.context.@this context)
+    {
+        var at = context;
+        // the frame a place is counted from: the one the way came through last that sets lie on
+        var inner = context.call.Current;
+        for (var frame = inner; frame != null; frame = frame.Caller)
+        {
+            while (!frame.Of(at.call))
+                if (at.Parent is not { } parent || parent.Actor != context.Actor) return data;
+                else at = parent;
+
+            if (Holds(frame))
+            {
+                if (await Kept(frame) is { } sets && sets.At(Place(inner!, frame)) is { } set) return await Of(set, context);
+                inner = frame;
+            }
+            if (frame.GetItem<Run>() is { } run) return run.Source;
+            if (frame.Event != null && Said(frame.Caller) is { } said) return await Of(Said(said.Data(context).As<Name>()), context);
+        }
+        return data;
+    }
+
+    // Whether sets lie on `frame`: a goal's, and one that binds names of its own, a loop's item among them.
+    private bool Holds(Frame frame) => frame.IsGoal || !frame.Deepens;
+
+    // What was set on `frame`; null when nothing was. A frame with no properties is given none by being asked.
+    private async ValueTask<Sets?> Kept(Frame frame)
+    {
+        if (frame.GetItem<Property>()?[Sets.Key] is not { } kept) return null;
+        if (kept.Peek() is Sets sets) return sets;
+        var read = kept.As<Sets>();
+        return await read.Value() ?? throw new global::app.error.AppException(read.Error
+            ?? new Error($"What the call keeps as {Sets.Key} isn't what 'set data source' leaves there.", "DataSourceSetRefused", 400));
+    }
+
+    // Where the way from `inner` out to `outer` leaves it: the step it is in and the action, and so on inward, by their places.
+    private List<int> Place(Frame inner, Frame outer)
+    {
+        var place = new List<int>();
+        for (var frame = inner; frame != null && !ReferenceEquals(frame, outer); frame = frame.Caller)
+            if (Holds(frame) || frame is global::app.call.clause.@this) continue;
+            else if (frame.Action is { } action) place.Add(action.Index ?? 0);
+            else if (frame.Step is { } step) place.Add(step.Index);
+        place.Reverse();
+        return place;
+    }
+
+    // The database of `set`. One that came back from a saved run, or that a program wrote, is found by its parts, which are
+    // judged as a step's are.
+    private async ValueTask<Source> Of(Set set, actor.context.@this context)
+        => Running(set.Source ?? await Of(new Name(set.Part, _app.type.list), context), context);
+
+    // The property that says the data source of the step an event came of, from `frame` outward to that step: the db action's
+    // it ran for, else the last that says one in the step.
+    private global::app.type.property.@this? Said(Frame? frame)
+    {
+        for (; frame != null && !Holds(frame); frame = frame.Caller)
+        {
+            if (frame.Action is { } action)
+            {
+                if (Says(action) is { } said) return said;
+                continue;
+            }
+            return frame.Step?.Code.Items().Select(Says).LastOrDefault(each => each != null);
+        }
+        return null;
+
+        global::app.type.property.@this? Says(global::app.goal.step.action.@this action)
+            => action.Module.Name == "db" && action.Name != "set" ? action[nameof(ISql.Source)] : null;
+    }
+
+    /// <summary>Whether <paramref name="step"/>, of Setup, which <paramref name="key"/> names, is marked in the database of the
+    /// data source it says. One that says none, or one that can't be told before the step runs, has no mark there.</summary>
+    internal async Task<data.@this> IsMarked(Step step, string key, actor.context.@this context)
+    {
+        var action = step.Code.Items().LastOrDefault(each => each.Module.Name == "db");
+        if (action is not { Name: not "set" } || action[nameof(ISql.Source)] is not { } said) return context.Ok(false);
+        try
+        {
+            var marks = await (await Of(Said(said.Data(context).As<Name>()), context)).Mark(context);
+            if (!marks.Success) return marks;
+            foreach (var each in (await marks.Value())!.Items(context))
+                if (await each.Peek().Letters(context) == key) return context.Ok(true);
+            return context.Ok(false);
+        }
+        catch (global::app.error.AppException) { return context.Ok(false); }
+    }
+
+    // `source` as a setup of it has it that is running and that this step is under, whoever's actor it came to: that one has the
+    // connection. Itself when none is.
+    private Source Running(Source source, actor.context.@this context)
+    {
+        if (source.Setup == null) return source;
+        for (var at = context; at != null; at = at.Parent)
+            for (var frame = at.call.Current; frame != null; frame = frame.Caller)
+                if (frame.GetItem<Run>() is { } run && run.Source.Is(source)) return run.Source;
+        return source;
+    }
+
+    /// <summary>
+    /// Sets the data source <paramref name="action"/> says, with the values its name has now, where the step is: on the nearest
+    /// frame outward that is a goal's or has names of its own, and there it holds from its step on. No step of a setup sets
+    /// one, since a step there is known by its words, and they would be the same on another database.
+    /// </summary>
+    internal async Task<data.@this> Set(db.Set action)
+    {
+        var context = action.Context;
+        if (context.call.Scope?.GetItem<Run>() != null)
+            return context.Error(new Error($"No data source is set in a setup goal. Say it in the step that needs it: in data source {Said(action.Name)}.", "SetInSetup", 400));
+        try
+        {
+            var name = Said(action.Name);
+            var source = await (await Find(name)).Of(name, context);
+            var inner = context.call.Current!;
+            var frame = inner;
+            while (!Holds(frame) && frame.Caller is { } caller) frame = caller;
+            var sets = await Kept(frame) ?? new Sets([], _app.type.list[typeof(Sets)]);
+            frame.property.Add(Sets.Key, new data.@this(Sets.Key, sets.Add(new Set(source.Part, Place(inner, frame), source)), context: context));
+            return context.Ok();
+        }
+        catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+    }
+
+    // ---- an action
+
+    /// <summary>What <paramref name="work"/> answers for <paramref name="action"/> with the data source it uses and that one's
+    /// database. SQL with a variable in it goes to none.</summary>
+    internal async Task<data.@this> Do<T>(T action, Func<IDatabase, T, Source, Task<data.@this>> work) where T : ISql
+    {
+        var context = action.Context;
+        if (action.Sql.HasVariable) return context.Error(action.Variable);
+        try
+        {
+            var source = await Of(action);
+            var run = context.call.Scope?.GetItem<Run>();
+            // what a database is made of is changed by the steps that set it up alone, and those change no other
+            if (action is ISetup making && !ReferenceEquals(run?.Source, source)) return context.Error(making.Outside);
+            if (run is { Source.Setup: not null } && !ReferenceEquals(run.Source, source))
+                return context.Error(new Error($"The setup goal of the data source {run.Source} has a step on {source}. Its steps are all on its own database: "
+                    + "write this one in Setup.", "SetupOutside", 400));
+            var answer = await work(source.Database(context), action, source);
+            return answer.Error is { Key: "SqlInvalid" } unfit && action is not ISetup ? context.Error(await Elsewhere(action, source, unfit)) : answer;
+        }
+        catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+    }
+
+    // `unfit`, why the SQL of `action` doesn't fit the database of `source`, with the data sources it fits, when there are any:
+    // it is looked at on what the setup goal of each makes, and no program's database is opened for it.
+    private async Task<Error> Elsewhere(ISql action, Source source, Error unfit)
+    {
+        var context = action.Context;
+        var fit = new List<Source>();
+        await _fit.WaitAsync(context.CancellationToken);
+        try
+        {
+            foreach (var each in (await All()).Prepend(data))
+                if (each.Name.Key != source.Name.Key && await each.Fits(action)) fit.Add(each);
+        }
+        // what one of the others is made of can't be said, so nothing more is said of the step
+        catch (global::app.error.AppException) { return unfit; }
+        finally { _fit.Release(); }
+        if (fit.Count == 0) return unfit;
+        return new Error($"The SQL doesn't fit the data source {source}, which the step is on. It fits {string.Join(" and ", fit)}: "
+            + $"say it in the step, in data source {fit[0]}.", "DataSourceUnfit", unfit.Status) { list = [unfit] };
+    }
+}

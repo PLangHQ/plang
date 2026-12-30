@@ -20,5 +20,9 @@ public partial class insert : IRow
     /// <summary>For each <c>@name</c> a row says, the row's field it takes its value from.</summary>
     public partial data.@this<dict>? Field { get; init; }
 
-    public Task<data.@this> Start() => new source.@this(Context).Insert(this);
+    /// <summary>The data source the step says (<c>in data source users/%user.id%</c>), as it writes it; left out when it says
+    /// none.</summary>
+    public partial data.@this<source.name.@this>? Source { get; init; }
+
+    public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source) => database.Insert(action, source));
 }

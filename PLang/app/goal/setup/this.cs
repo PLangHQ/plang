@@ -6,8 +6,8 @@ namespace app.goal.setup;
 
 /// <summary>
 /// The app's Setup: the goal <c>/Setup.goal</c> or <c>/setup/Setup.goal</c>, written in any case, whose steps run before
-/// the app's own goal, each once in the app's life. Whether one has run is asked where it did its work: the database, which marks it as it saves the
-/// work, or the app's store, which marks every other.
+/// the app's own goal, each once in the app's life. Whether one has run is asked where it did its work: the database, which
+/// marks it as it saves the work, or the app's store, which marks every other.
 /// </summary>
 public sealed class @this
 {
@@ -24,6 +24,13 @@ public sealed class @this
         _app = goals.App;
     }
 
+    /// <summary>The app's data sources: the program's own, and those the steps here make. An app in the folder of the app it is
+    /// made from has that one's, as it has its stores; in a folder of its own it has its own.</summary>
+    internal global::app.module.db.source.list.@this source
+        => _source ?? System.Threading.Interlocked.CompareExchange(ref _source,
+            IsShared ? ((actor.@this)_app.origin).App.goal.list.Setup.source : new(_app), null) ?? _source;
+    private global::app.module.db.source.list.@this? _source;
+
     /// <summary>
     /// Runs what of Setup hasn't run, for <paramref name="context"/>'s actor, whose variables it leaves alone. A step that
     /// fails is the answer, and so is one that waits for an answer; the next start goes on from it.
@@ -31,16 +38,15 @@ public sealed class @this
     internal async Task<data.@this> Start(actor.context.@this context)
     {
         if (IsShared) return context.Ok();
-        var found = await Find();
+        var found = await Goal();
         if (!found.Success || await found.Value() is not goal.@this goal) return found;
 
-        var done = await new global::app.module.db.source.@this(context).Setup();
+        using var child = context.Child(context.Actor, context.CancellationToken);
+        var done = await source.data.Mark(child);
         if (!done.Success) return done;
         var key = new HashSet<string>();
         foreach (var row in (await done.Value())!.Items(context)) key.Add(await row.Peek().Letters(context));
-        var run = new run.@this(this, key);
-        using var child = context.Child(context.Actor, context.CancellationToken);
-        return await goal.Start(child, null, run);
+        return await goal.Start(child, null, new run.@this(new keeper(this, key, child), source.data));
     }
 
     // Whether the app has the stores of the app it is made from, whose folder it is in: then all has run there. One that
@@ -48,12 +54,19 @@ public sealed class @this
     private bool IsShared => _app.origin is actor.@this { App: var maker } && maker.test?.Enabled.Value != true
         && maker.filesystem.root.Equals(_app.filesystem.root);
 
-    // The goal, read from its .pr; empty when the app has none.
-    private async Task<data.@this> Find()
+    // where the goal is, once it is found
+    private File? _file;
+
+    /// <summary>The goal, read from its .pr; empty when the app has none.</summary>
+    internal async Task<data.@this> Goal()
     {
         var context = _app.actor.list.System.Context;
-        var found = await In(Path.Resolve("/", context));
-        if (!found.Success || await found.Value() is not File file) return found;
+        if (_file is not { } file)
+        {
+            var found = await In(Path.Resolve("/", context));
+            if (!found.Success || await found.Value() is not File there) return found;
+            _file = file = there;
+        }
         return await (await file.Pr.Exists(context)).ToBooleanAsync() ? await _goals.Read(file.Pr, context)
             : context.Error(new Error($"Goal {file} isn't built; run plang build", "GoalNotBuilt", 404));
     }
@@ -92,14 +105,19 @@ public sealed class @this
         };
     }
 
-    /// <summary>Whether the store has the mark of the step <paramref name="key"/> names.</summary>
-    internal async Task<data.@this> IsMarked(string key) => await _app.store.Exists(Table, key);
-
-    /// <summary>Marks <paramref name="step"/>, by <paramref name="key"/>, in the store.</summary>
-    internal Task<data.@this> Mark(Step step, string key)
+    // Where the marks of a run of Setup are: `data` those the program's own database had as it began, a step on another data
+    // source has its mark there, and the store has every other.
+    private sealed class keeper(@this setup, HashSet<string> data, actor.context.@this context) : IMark
     {
-        var context = _app.actor.list.System.Context;
-        return _app.store.Set(Table, key, new data.@this(key,
-            new Dictionary<string, object?> { ["text"] = step.Text, ["at"] = DateTimeOffset.UtcNow }, context: context));
+        public async Task<data.@this> Has(Step step, string key)
+        {
+            if (data.Contains(key)) return context.Ok(true);
+            var stored = await setup._app.store.Exists(Table, key);
+            return !stored.Success || stored.ToBoolean() ? stored : await setup.source.IsMarked(step, key, context);
+        }
+
+        public Task<data.@this> Add(Step step, string key)
+            => setup._app.store.Set(Table, key, new data.@this(key, new Dictionary<string, object?> { ["text"] = step.Text, ["at"] = DateTimeOffset.UtcNow },
+                context: setup._app.actor.list.System.Context));
     }
 }

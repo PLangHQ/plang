@@ -9,6 +9,12 @@ internal abstract class @this
     /// Where it doesn't, a select that is half read keeps every other writer waiting.</summary>
     internal abstract bool IsJournaled { get; }
 
+    /// <summary>Whether what is in the database is there still when no connection to it is.</summary>
+    internal abstract bool IsKept { get; }
+
+    /// <summary>Whether the database is known to be there, with nothing asked.</summary>
+    internal abstract bool IsKnown { get; }
+
     /// <summary>A connection SQLite opens to it now, for <paramref name="context"/>, with nothing set on it yet. What stops the
     /// open is thrown, since a connection is no answer a step gets.</summary>
     internal abstract ValueTask<sqlite3> Open(actor.context.@this context);

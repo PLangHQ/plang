@@ -1,30 +1,32 @@
 using Action = global::app.goal.step.action.@this;
+using Source = global::app.module.db.source.@this;
 
 namespace app.goal.setup.run;
 
 /// <summary>
-/// Setup running: the step it is at, and whether that step's work is marked where it was done. It lies on Setup's own
-/// frame and on no other, so whatever finds it there on the nearest goal's frame is a step of Setup itself, never of a goal
-/// that Setup, or an event, called.
+/// A setup running, the app's or a data source's: the step it is at, and whether that step's work is marked where it was
+/// done. It lies on the setup goal's own frame and on no other, so whatever finds it there on the nearest goal's frame is a
+/// step of that goal itself, never of a goal that it, or an event, called.
 /// </summary>
 public sealed class @this
 {
-    private readonly global::app.goal.setup.@this _setup;
-    // the steps whose work a database holds, as it was when the run began
-    private readonly HashSet<string> _done;
+    private readonly IMark _mark;
 
-    /// <summary>Setup running: the steps whose work a database holds are <paramref name="done"/>, and the others' marks are
-    /// kept by <paramref name="setup"/>.</summary>
-    internal @this(global::app.goal.setup.@this setup, HashSet<string> done)
+    /// <summary>The setup of <paramref name="source"/> running, whose marks <paramref name="mark"/> keeps.</summary>
+    internal @this(IMark mark, Source source)
     {
-        _setup = setup;
-        _done = done;
+        _mark = mark;
+        Source = source;
     }
+
+    /// <summary>The data source it sets up, which its steps are on.</summary>
+    internal Source Source { get; }
 
     /// <summary>The step it is at; null before the first.</summary>
     internal Step? Step { get; private set; }
 
-    /// <summary>What the step is known by: its text, and which one it is among the steps with that text.</summary>
+    /// <summary>What the step is known by: whose setup it is in, its text, and which one it is among the steps with that
+    /// text.</summary>
     internal string Key { get; private set; } = "";
 
     /// <summary>Whether the step is marked where its work was done.</summary>
@@ -44,23 +46,40 @@ public sealed class @this
     /// One that fails, or that waits for an answer, stops the run, and is the first to run the next time.</summary>
     internal async Task<data.@this> Start(global::app.goal.step.list.@this steps, actor.context.@this context)
     {
-        var place = new Dictionary<string, int>();
-        foreach (var step in steps.Items())
+        foreach (var (step, key) in Keyed(steps))
         {
             if (context.CancellationToken.IsCancellationRequested) return context.Error(global::app.error.GoalError.Cancelled());
-            var hash = step.Hash;
-            var nth = place[hash] = place.GetValueOrDefault(hash) + 1;
-            (Step, Key, IsMarked) = (step, $"{hash}:{nth}", false);
-            if (_done.Contains(Key)) continue;
-            var marked = await _setup.IsMarked(Key);
+            (Step, Key, IsMarked) = (step, key, false);
+            var marked = await _mark.Has(step, key);
             if (!marked.Success) return marked;
             if (marked.ToBoolean()) continue;
 
             var answer = await step.Start(context);
             if (!answer.Success || answer.Exits && !answer.Returned) return answer;
-            if (!IsMarked && await _setup.Mark(step, Key) is { Success: false } unmarked) return unmarked;
+            if (!IsMarked && await _mark.Add(step, key) is { Success: false } unmarked) return unmarked;
             if (answer.Returned) break;
         }
         return context.Ok();
+    }
+
+    /// <summary>Whether all of <paramref name="steps"/> have run before.</summary>
+    internal async Task<data.@this> IsDone(global::app.goal.step.list.@this steps)
+    {
+        foreach (var (step, key) in Keyed(steps))
+            if (await _mark.Has(step, key) is var marked && (!marked.Success || !marked.ToBoolean())) return marked;
+        return Source.App.actor.list.System.Context.Ok(true);
+    }
+
+    // The steps, each with its key. A data source's says so in it, since the app's Setup may have a step with the same words on
+    // the same database.
+    private IEnumerable<(Step Step, string Key)> Keyed(global::app.goal.step.list.@this steps)
+    {
+        var place = new Dictionary<string, int>();
+        foreach (var step in steps.Items())
+        {
+            var hash = step.Hash;
+            var nth = place[hash] = place.GetValueOrDefault(hash) + 1;
+            yield return (step, Source.Setup == null ? $"{hash}:{nth}" : $"source:{hash}:{nth}");
+        }
     }
 }

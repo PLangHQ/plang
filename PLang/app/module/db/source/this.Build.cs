@@ -21,6 +21,7 @@ public sealed partial class @this
         if (!touch.IsKnown)
             return new Error($"The {Kind} database can't say what this SQL does, so a build doesn't take it.", "SqlUnknown", 400);
         if (action.Action.Property[nameof(ISql.Sql)]?.Properties[Touches] is not { } written) return null;
+        var context = action.Context;
         return await touch.Written(context).Compare(global::app.type.item.@this.Create(written, context), context) == data.Comparison.Equal ? null
             : new Error("The step touches other tables or columns now than when it was built.", "TouchChanged", 409);
     }
@@ -29,14 +30,24 @@ public sealed partial class @this
     internal async Task<data.@this?> Build(ISql action)
     {
         if (await Touch(action) is not { Error: null, IsKnown: true } touch) return null;
-        await foreach (var warning in Warning(action, touch)) await action.Action.Warn(warning, context);
-        if (touch.Table is { Count: > 0 }) action.Action.Property[nameof(ISql.Sql)]!.Properties[Touches] = touch.Written(context);
+        await foreach (var warning in Warning(action, touch)) await action.Action.Warn(warning, action.Context);
+        if (touch.Table is { Count: > 0 }) action.Action.Property[nameof(ISql.Sql)]!.Properties[Touches] = touch.Written(action.Context);
         return null;
+    }
+
+    /// <summary>Whether the SQL of <paramref name="action"/> can be run on what its setup goal makes, as a build looks at it; a
+    /// database somebody else made says nothing of itself.</summary>
+    internal async Task<bool> Fits(ISql action)
+    {
+        var context = action.Context;
+        var goal = Setup != null ? await Goal() : (await App.goal.list.Setup.Goal()).Peek() as Goal;
+        return goal != null && IsMade
+            && await (await Database(context).Schema(goal, Changes(goal.Step.Items()), context)).Touch(action) is { Error: null, IsKnown: true };
     }
 
     /// <summary>The tables of the database <paramref name="goal"/> uses, for who writes its steps: each its name and its
     /// columns, with their types. Empty when no step of it is to use the database, or its Setup can't be read yet.</summary>
-    internal async Task<data.@this> Table(Goal goal)
+    internal async Task<data.@this> Table(Goal goal, actor.context.@this context)
     {
         var all = new global::app.type.item.list.@this(new List<object?>(), context.App.type.list["list"]);
         if (!goal.Step.Items().Any(step => step.Pick.Listed.Any(listed => listed.Name.StartsWith("db.", StringComparison.Ordinal)))) return context.Ok(all);
@@ -61,8 +72,9 @@ public sealed partial class @this
     // the ones before it. Null outside a build.
     private async Task<touch.@this?> Touch(ISql action)
     {
+        var context = action.Context;
         if (context.App.build is not { Enabled.Value: true } build || action.Action is not { Step.Goal: { } goal }) return null;
-        if (action.Sql.HasVariable) return new() { Error = Variable };
+        if (action.Sql.HasVariable) return new() { Error = action.Variable };
         var found = await build.Setup.Of(goal, context);
         var setup = found.Success ? await found.Value() as Goal : null;
         // a step that is built already is one of the goal its .pr holds, so where it stands is asked of the Setup itself
@@ -110,7 +122,7 @@ public sealed partial class @this
         if (action is IRow { Row.IsInitialized: true, Field: var field })
         {
             var name = field is { IsInitialized: true, HasVariable: false } && await field.Value() is { } fields
-                ? fields.Entries(context).SelectMany(entry => new[] { entry.Name, entry.Peek().RawText ?? "" }).ToList() : [];
+                ? fields.Entries(action.Context).SelectMany(entry => new[] { entry.Name, entry.Peek().RawText ?? "" }).ToList() : [];
             if (field is not { HasVariable: true } && !name.Any(word.Contains))
                 yield return new Error("The step gives rows and names no column of them, so what is written is a guess. Say each: only name, email.", "ColumnNotSaid", 400);
         }
@@ -124,7 +136,7 @@ public sealed partial class @this
     // The words of `text`, a step's, but for its variables and what stands in quotes.
     private IEnumerable<string> Words(string text)
     {
-        foreach (var variable in new global::app.type.item.variable.parser.@this(text, context.App.type.list).Variable) text = text.Replace(variable.Text, " ");
+        foreach (var variable in new global::app.type.item.variable.parser.@this(text, App.type.list).Variable) text = text.Replace(variable.Text, " ");
         return Regex.Matches(Regex.Replace(text, "\"[^\"]*\"", " "), @"\w+").Select(word => word.Value);
     }
 }

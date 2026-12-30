@@ -38,12 +38,15 @@ public interface IDatabase : ICode
     /// points to it.</summary>
     Task<data.@this> Drop(drop action, source.@this source);
 
-    /// <summary>The database as a build knows it, for the goals whose Setup is <paramref name="setup"/>: what
-    /// <paramref name="action"/>, of its steps, make of an empty one, in their order. It is in memory, and never the
-    /// app's own.</summary>
+    /// <summary>The database as the steps of <paramref name="setup"/> make it, a setup goal: what <paramref name="action"/>, of
+    /// them, make of an empty one, in their order. It is in memory, and never the app's own.</summary>
     Task<ISchema> Schema(global::app.goal.@this setup, IReadOnlyList<global::app.goal.step.action.@this> action, actor.context.@this context);
 
-    /// <summary>The steps of Setup whose work the database holds, each by its key: a list, empty when there is no
+    /// <summary>Whether the database of <paramref name="source"/> may be where it says, asked for <paramref name="context"/>
+    /// as Setup makes the data source: a success, or why not. Nothing is made.</summary>
+    Task<data.@this> Look(source.@this source, actor.context.@this context);
+
+    /// <summary>The steps of a setup whose work the database holds, each by its key: a list, empty when there is no
     /// database.</summary>
     Task<data.@this<global::app.type.item.list.@this>> Setup(source.@this source, actor.context.@this context);
 }

@@ -6,14 +6,23 @@ namespace app.module.db.code.sqlite.medium;
 internal class memory : @this
 {
     private readonly string _name = $"file:/db-{Guid.NewGuid():N}?vfs=memdb";
+    private volatile bool _isMade;
 
     internal override bool IsJournaled => false;
+
+    internal override bool IsKept => false;
+
+    internal override bool IsKnown => _isMade;
 
     internal override ValueTask<sqlite3> Open(actor.context.@this context)
         => new(Open(_name, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE | raw.SQLITE_OPEN_URI));
 
-    /// <summary>It is there for whoever opens a connection.</summary>
-    internal override ValueTask<bool> IsThere(actor.context.@this context) => new(true);
+    /// <summary>It is there once somebody made it, as a file is.</summary>
+    internal override ValueTask<bool> IsThere(actor.context.@this context) => new(_isMade);
 
-    internal override Task Make(actor.context.@this context) => Task.CompletedTask;
+    internal override Task Make(actor.context.@this context)
+    {
+        _isMade = true;
+        return Task.CompletedTask;
+    }
 }

@@ -10,7 +10,14 @@ public interface ISql : IContext, IAction, IClass
     /// <summary>The value of each <c>@name</c> in the SQL.</summary>
     data.@this<dict>? Value { get; }
 
-    Task<Error?> IClass.Validate() => new source.@this(Context).Validate(this);
+    /// <summary>The name of the data source the step says; left out, it is the one set nearest on the call stack, else the
+    /// program's own.</summary>
+    data.@this<source.name.@this>? Source { get; }
 
-    Task<data.@this?> IClass.Build() => new source.@this(Context).Build(this);
+    /// <summary>Why it is refused when there is a variable in its SQL: whoever wrote the variable would write the SQL.</summary>
+    Error Variable => new("The SQL holds a variable. A value is written as @ and its name (@id) in the SQL, and given in Value.", "SqlVariable", 400);
+
+    Task<Error?> IClass.Validate() => Context.App.goal.list.Setup.source.data.Validate(this);
+
+    Task<data.@this?> IClass.Build() => Context.App.goal.list.Setup.source.data.Build(this);
 }

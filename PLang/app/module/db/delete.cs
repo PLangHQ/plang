@@ -11,5 +11,9 @@ public partial class delete : ISql
     /// <summary>The value of each <c>@name</c> in the SQL.</summary>
     public partial data.@this<dict>? Value { get; init; }
 
-    public Task<data.@this> Start() => new source.@this(Context).Delete(this);
+    /// <summary>The data source the step says (<c>in data source users/%user.id%</c>), as it writes it; left out when it says
+    /// none.</summary>
+    public partial data.@this<source.name.@this>? Source { get; init; }
+
+    public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, static (database, action, source) => database.Delete(action, source));
 }

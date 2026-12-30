@@ -53,12 +53,29 @@ internal sealed class @this : IEnumerator<object?>
     // the first of the rows read ahead, taken; null when there are none
     private object?[]? Ahead()
     {
-        if (_first is not { } first) return _ahead?.TryDequeue(out var row) == true ? row : null;
-        _first = null;
-        return first;
+        if (_first is { } first)
+        {
+            _first = null;
+            return first;
+        }
+        if (_ahead?.TryDequeue(out var row) != true) return null;
+        Size -= Bytes(row!);
+        return row;
+    }
+
+    // about how many bytes `row` takes, each of its values an object
+    private long Bytes(object?[] row)
+    {
+        const int Each = 24;
+        long size = Each;
+        foreach (var value in row) size += 8 + value switch { null => 0, string text => Each + 2L * text.Length, byte[] bytes => Each + bytes.LongLength, _ => Each };
+        return size;
     }
 
     // ---- its connection's, under the connection's lock
+
+    /// <summary>About how many bytes the rows read ahead take, but for the first.</summary>
+    internal long Size { get; private set; }
 
     /// <summary>The next row: one read ahead, else read now; null when there are no more.</summary>
     internal object?[]? Next()
@@ -75,6 +92,7 @@ internal sealed class @this : IEnumerator<object?>
     {
         if (_isDone || Read(CancellationToken.None, until) is not { } row) return false;
         (_ahead ??= new()).Enqueue(row);
+        Size += Bytes(row);
         return true;
     }
 

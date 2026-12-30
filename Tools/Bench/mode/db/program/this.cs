@@ -88,6 +88,21 @@ internal sealed class @this : IAsyncDisposable
             .. value.Length > 0 ? [("Value", value.ToDictionary(each => each.Name, each => each.Value))] : Array.Empty<(string, object?)>(),
             .. one ? [("One", true)] : Array.Empty<(string, object?)>()]);
 
+    internal Action Call(string goal) => Make.Action(Writer, "goal", "call", ("Name", goal));
+
+    /// <summary>Says the data source <paramref name="name"/>, whose tables the goal <paramref name="setup"/> makes.</summary>
+    internal Action Source(string name, string setup) => Make.Action(Writer, "db", "source", Make.Param(Writer, "Name", name, "db.name"), ("Setup", setup));
+
+    /// <summary>Sets the data source <paramref name="name"/>.</summary>
+    internal Action On(string name) => Make.Action(Writer, "db", "set", Make.Param(Writer, "Name", name, "db.name"));
+
+    /// <summary><paramref name="action"/> with the data source <paramref name="name"/> said in it.</summary>
+    internal Action In(string name, Action action)
+    {
+        action.Property.Add(Make.Property((global::app.data.@this)Make.Param(Writer, "Source", name, "db.name").value!));
+        return action;
+    }
+
     internal static void Must(global::app.data.@this answer)
     {
         if (!answer.Success) throw new InvalidOperationException(answer.Error!.Message);

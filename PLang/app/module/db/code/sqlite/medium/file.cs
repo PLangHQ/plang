@@ -6,8 +6,8 @@ namespace app.module.db.code.sqlite.medium;
 
 /// <summary>
 /// A database in a file, at the place the gate said yes to writing: SQLite writes beside it when it only reads too. It is
-/// opened without leave to make it, so only <see cref="Make"/> does. What it does to the disk it does as the app that asks,
-/// not as the actor whose step it is: the file is the app's own.
+/// opened without leave to make it, so only <see cref="Make"/> does. Where the file is the app's own, what it does to the disk
+/// it does as the app that asks, not as the actor whose step it is; a file a step said, as that step.
 /// </summary>
 internal sealed class @file : @this
 {
@@ -16,27 +16,34 @@ internal sealed class @file : @this
     private IReadOnlyList<Place>? _all;
     // whether the file was there once
     private volatile bool _isThere;
+    private readonly bool _isSaid;
 
-    internal @file(Place place)
+    /// <summary>The database at <paramref name="place"/>, the app's own unless it <paramref name="isSaid"/> by a step.</summary>
+    internal @file(Place place, bool isSaid)
     {
         if (place.Verb != Verb.write) throw new ArgumentException("a database is opened where the gate allowed a write", nameof(place));
         _place = place;
+        _isSaid = isSaid;
     }
 
     internal override bool IsJournaled => true;
 
+    internal override bool IsKept => true;
+
+    internal override bool IsKnown => _isThere;
+
+    // who asks the disk for what `context`'s step needs
+    private actor.context.@this Asker(actor.context.@this context) => _isSaid ? context : context.App.actor.list.System.Context;
+
     internal override async ValueTask<sqlite3> Open(actor.context.@this context)
-    {
-        var system = context.App.actor.list.System.Context;
-        return Open(await All(system), raw.SQLITE_OPEN_READWRITE, system);
-    }
+        => Open(await All(Asker(context)), raw.SQLITE_OPEN_READWRITE, Asker(context));
 
     /// <summary>Whether the file is there. Once it was, it isn't asked about again: one that is gone since can't be opened,
     /// and that says so.</summary>
     internal override async ValueTask<bool> IsThere(actor.context.@this context)
     {
         if (_isThere) return true;
-        var exists = await _place.Exists(context.App.actor.list.System.Context);
+        var exists = await _place.Exists(Asker(context));
         Allowed(exists);
         return _isThere = exists.ToBoolean();
     }
@@ -46,20 +53,20 @@ internal sealed class @file : @this
     internal override async Task Make(actor.context.@this context)
     {
         if (await IsThere(context)) return;
-        var system = context.App.actor.list.System.Context;
-        var all = await All(system);
+        var asker = Asker(context);
+        var all = await All(asker);
         if (_place.Written.Parent is filepath folder)
         {
-            var exists = await folder.Exists(system);
+            var exists = await folder.Exists(asker);
             Allowed(exists);
             if (!exists.ToBoolean())
             {
-                Allowed(await folder.Mkdir(system));
-                Allowed(await folder.Mode((System.IO.UnixFileMode)0b111_000_000, system));
+                Allowed(await folder.Mkdir(asker));
+                Allowed(await folder.Mode((System.IO.UnixFileMode)0b111_000_000, asker));
             }
         }
         // SQLite makes the file as it opens it, so two that make it at once open the one
-        raw.sqlite3_close_v2(Open(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE, system));
+        raw.sqlite3_close_v2(Open(all, raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE, asker));
     }
 
     // Opened: SQLite opens each by its name, so they are looked at last of all, right before it does

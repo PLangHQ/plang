@@ -28,14 +28,15 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // chain it stands in; the event running in it is the app's answer, never saved. Its children are never written.
 
     /// <summary>What a program adds to the call (<c>%!call.scope.retries%</c>) — kept as long as the call lives. Made at
-    /// its first ask: most calls get nothing added.</summary>
+    /// its first ask: most calls get nothing added. It lies among what is laid on this frame, so whoever only wants to know
+    /// what was added asks <see cref="GetItem{T}"/>, which makes none.</summary>
     [Store, global::app.Snapshot, global::app.LlmBuilder]
     public global::app.type.item.property.list.@this property
     {
-        get => _property ?? System.Threading.Interlocked.CompareExchange(ref _property, new(_stack.Properties), null) ?? _property;
-        private set => _property = value;
+        get => GetItem<global::app.type.item.property.list.@this>() ?? (global::app.type.item.property.list.@this)Items.GetOrAdd(
+            typeof(global::app.type.item.property.list.@this), static (_, stack) => new global::app.type.item.property.list.@this(stack.Properties), _stack);
+        private set => SetItem(value);
     }
-    private global::app.type.item.property.list.@this? _property;
 
     private Stopwatch? _stopwatch;
     private readonly global::app.call.list.@this _stack;
@@ -46,6 +47,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private bool _deep;
     // What lies on this frame, by its type; steps that run beside each other may lay on one frame.
     private System.Collections.Concurrent.ConcurrentDictionary<global::System.Type, object>? _items;
+
+    // The same, made when it isn't there: only who lays something on the frame asks it.
+    private System.Collections.Concurrent.ConcurrentDictionary<global::System.Type, object> Items
+        => System.Threading.LazyInitializer.EnsureInitialized(ref _items, () => new(concurrencyLevel: 1, capacity: 3));
 
     // The frame's facts as it holds them — a frame is pushed per action, so its plang faces below are made
     // when read, never at push.
@@ -418,8 +423,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// Stores a typed metadata value on this Call. Lazy-allocates the bag on first call.
     /// Last-write-wins per type. One that is disposable is disposed when the frame ends.
     /// </summary>
-    public void SetItem<T>(T value) where T : class
-        => System.Threading.LazyInitializer.EnsureInitialized(ref _items, () => new(concurrencyLevel: 1, capacity: 3))[typeof(T)] = value;
+    public void SetItem<T>(T value) where T : class => Items[typeof(T)] = value;
 
     /// <summary>
     /// This frame and its callers, outward: <c>[this, Caller, …, the root]</c> — the frames as they are, not copies,

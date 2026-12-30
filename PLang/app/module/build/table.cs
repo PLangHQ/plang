@@ -12,5 +12,5 @@ public partial class table : IContext
     public partial data.@this<Goal> Goal { get; init; }
 
     public async Task<data.@this<global::app.type.item.list.@this>> Start()
-        => data.@this<global::app.type.item.list.@this>.From(await new global::app.module.db.source.@this(Context).Table((await Goal.Value())!));
+        => data.@this<global::app.type.item.list.@this>.From(await Context.App.goal.list.Setup.source.data.Table((await Goal.Value())!, Context));
 }

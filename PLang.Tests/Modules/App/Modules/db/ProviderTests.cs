@@ -5,6 +5,7 @@ using data = global::app.data.@this;
 using source = global::app.module.db.source.@this;
 using table = global::app.module.db.schema.table.@this;
 using touch = global::app.module.db.touch.@this;
+using static PLang.Tests.App.Modules.db.Program;
 
 namespace PLang.Tests.App.Modules.db;
 
@@ -14,9 +15,18 @@ namespace PLang.Tests.App.Modules.db;
 /// </summary>
 public class ProviderTests
 {
-    /// <summary>A database that runs nothing, and says of every statement what it is given to say.</summary>
+    /// <summary>A database that runs nothing, keeps what it was asked, and says of every statement what it is given to
+    /// say.</summary>
     private sealed class Said(string name, touch? touch) : IDatabase, ISchema
     {
+        internal List<string> Asked { get; } = [];
+
+        private Task<data> Ask(global::app.module.db.ISql action, source source)
+        {
+            Asked.Add($"{action.GetType().Name.ToLowerInvariant()} {string.Join('/', source.Part)}");
+            return Task.FromResult<data>(action.Context.Ok());
+        }
+
         public string Name => name;
         public bool IsBuiltIn { get; set; }
         public string? Source { get; set; }
@@ -26,22 +36,66 @@ public class ProviderTests
         public Task<IReadOnlyList<table>> Table(global::app.actor.context.@this context) => Task.FromResult<IReadOnlyList<table>>([]);
         public Task<touch> Touch(global::app.module.db.ISql action) => Task.FromResult(touch!);
 
-        public Task<data> Select(global::app.module.db.select action, source source) => throw new NotSupportedException();
-        public Task<data> Query(global::app.module.db.query action, source source) => throw new NotSupportedException();
-        public Task<data> Insert(global::app.module.db.insert action, source source) => throw new NotSupportedException();
-        public Task<data> Upsert(global::app.module.db.upsert action, source source) => throw new NotSupportedException();
-        public Task<data> Update(global::app.module.db.update action, source source) => throw new NotSupportedException();
-        public Task<data> Delete(global::app.module.db.delete action, source source) => throw new NotSupportedException();
-        public Task<data> Execute(global::app.module.db.execute action, source source) => throw new NotSupportedException();
-        public Task<data> Create(global::app.module.db.create action, source source) => throw new NotSupportedException();
-        public Task<data> Alter(global::app.module.db.alter action, source source) => throw new NotSupportedException();
-        public Task<data> Drop(global::app.module.db.drop action, source source) => throw new NotSupportedException();
+        public Task<data> Select(global::app.module.db.select action, source source) => Ask(action, source);
+        public Task<data> Query(global::app.module.db.query action, source source) => Ask(action, source);
+        public Task<data> Insert(global::app.module.db.insert action, source source) => Ask(action, source);
+        public Task<data> Upsert(global::app.module.db.upsert action, source source) => Ask(action, source);
+        public Task<data> Update(global::app.module.db.update action, source source) => Ask(action, source);
+        public Task<data> Delete(global::app.module.db.delete action, source source) => Ask(action, source);
+        public Task<data> Execute(global::app.module.db.execute action, source source) => Ask(action, source);
+        public Task<data> Create(global::app.module.db.create action, source source) => Ask(action, source);
+        public Task<data> Alter(global::app.module.db.alter action, source source) => Ask(action, source);
+        public Task<data> Drop(global::app.module.db.drop action, source source) => Ask(action, source);
+        public Task<data> Look(source source, global::app.actor.context.@this context)
+        {
+            Asked.Add($"look {source}");
+            return Task.FromResult<data>(context.Ok());
+        }
         public Task<global::app.data.@this<global::app.type.item.list.@this>> Setup(source source, global::app.actor.context.@this context) => throw new NotSupportedException();
     }
 
-    [Test] public void TheActions_AskOnlyTheDataSourcesOwnDatabase() => Assert.Fail("Not implemented");
+    // a program with users/%user.id% on the database `said`, beside its own, in SQLite
+    private static async Task<Program> Beside(Said said)
+    {
+        var program = new Program();
+        await program.Goal("/UserTables.goal", Create(Orders));
+        await program.Goal("/Setup.goal", Source("users/%user.id%", "UserTables", kind: "other"), Create(Log), Source("shop", "UserTables"));
+        await program.Goal("/Start.goal");
+        var app = await program.Made();
+        app.Code.Register<IDatabase>(said);
+        await (await app.Start()).IsSuccess();
+        return program;
+    }
 
-    [Test] public void ASqliteDataSourceInTheSameApp_StillGoesToSqlite() => Assert.Fail("Not implemented");
+    // each of them goes to it whole, with the data source and the values of its name; making tables is no step of a goal's,
+    // whichever database it is on
+    [Test] public async Task TheActions_AskOnlyTheDataSourcesOwnDatabase()
+    {
+        var said = new Said("other", null);
+        await using var program = await Beside(said);
+
+        foreach (var action in new[] { "select", "query", "insert", "upsert", "update", "delete", "execute" })
+            await (await program.Run(In("users/5", Sql(action, null, "any words it knows")))).IsSuccess();
+        foreach (var action in new[] { "create", "alter", "drop" })
+            await Assert.That((await program.Run(In("users/5", Sql(action, null, "any words it knows")))).Error!.Key).IsEqualTo("OutsideSetup");
+
+        await Assert.That(string.Join(",", said.Asked)).IsEqualTo("look users/%user.id%,select users/5,query users/5,insert users/5,upsert users/5,"
+            + "update users/5,delete users/5,execute users/5");
+        await Assert.That(System.IO.Directory.Exists(program.At(".data/.db/users"))).IsFalse();
+    }
+
+    [Test] public async Task ASqliteDataSourceInTheSameApp_StillGoesToSqlite()
+    {
+        var said = new Said("other", null);
+        await using var program = await Beside(said);
+        said.Asked.Clear();
+
+        await (await program.Run(In("shop", Order("hat")), Line("x"))).IsSuccess();
+
+        await Assert.That(program.Ask("shop", "select product from orders")).IsEqualTo("hat");
+        await Assert.That(program.Ask("select line from log")).IsEqualTo("x");
+        await Assert.That(said.Asked.Count).IsEqualTo(0);
+    }
 
     // it can't say which columns a statement touches: the build says so, and the .pr has nothing made up
     [Test]

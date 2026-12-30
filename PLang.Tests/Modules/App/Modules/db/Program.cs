@@ -81,10 +81,21 @@ internal sealed class Program : IAsyncDisposable
         return await goal.Start(context);
     }
 
+    /// <summary>The file of the data source <paramref name="source"/>, by the folders its name is written as.</summary>
+    internal string In(string source) => At($".data/.db/{source}/data.sqlite");
+
+    /// <summary>Runs the goal that is in the file at <paramref name="path"/>.</summary>
+    internal async Task<global::app.data.@this> Run(string path) => await ((Goal)(await App.goal.Load(path)).Peek()).Start(User);
+
     // what the file has, asked past plang
-    internal string Ask(string sql)
+    internal string Ask(string sql) => Ask("data", sql);
+
+    /// <summary>What the database of the data source <paramref name="source"/> has.</summary>
+    internal string Ask(string source, string sql) => AskFile(In(source), sql);
+
+    internal static string AskFile(string file, string sql)
     {
-        if (raw.sqlite3_open_v2(Database, out var handle, raw.SQLITE_OPEN_READONLY, null) != raw.SQLITE_OK) return "no database";
+        if (raw.sqlite3_open_v2(file, out var handle, raw.SQLITE_OPEN_READONLY, null) != raw.SQLITE_OK) return "no database";
         try
         {
             var code = raw.sqlite3_prepare_v2(handle, sql, out var statement);
@@ -97,6 +108,72 @@ internal sealed class Program : IAsyncDisposable
         }
         finally { raw.sqlite3_close_v2(handle); }
     }
+
+    // ---- with a database for each user
+
+    internal const string Orders = "create table orders(id integer primary key, product text)";
+    internal const string Log = "create table log(id integer primary key, line text)";
+
+    /// <summary>A program, started once, with the data source <c>users/%user.id%</c>, which the goal UserTables sets up with
+    /// <paramref name="table"/>; its own database has the table log.</summary>
+    internal static async Task<Program> WithUsers(params Func<Program, StepDef>[] table)
+    {
+        var program = new Program();
+        await program.Goal("/UserTables.goal", table.Length > 0 ? table : [Create(Orders), Create(Log)]);
+        await program.Goal("/Setup.goal", Source("users/%user.id%", "UserTables"), Create(Log));
+        await program.Goal("/Start.goal");
+        await (await program.Start()).IsSuccess();
+        return program;
+    }
+
+    /// <summary>The variable <c>%user%</c>, whose id is <paramref name="id"/>.</summary>
+    internal static Func<Program, StepDef> Is(object? id) => Set("user", new Dictionary<string, object?> { ["id"] = id });
+
+    internal static Func<Program, StepDef> Order(string product)
+        => Insert("insert into orders(id, product) values (@id, @product)", ("product", product));
+
+    internal static Func<Program, StepDef> Line(string line) => Insert("insert into log(id, line) values (@id, @line)", ("line", line));
+
+    /// <summary>Create data source <paramref name="name"/>.</summary>
+    internal static Func<Program, StepDef> Source(string name, string? setup = null, string? path = null, string? kind = null)
+        => program =>
+        {
+            List<(string, object?)> property = [Make.Param(program.Writer, "Name", name, "db.name")];
+            if (path != null) property.Add(("Path", path));
+            if (kind != null) property.Add(("Kind", kind));
+            if (setup != null) property.Add(("Setup", setup));
+            return Make.Step($"create data source {name} {setup} {path} {kind}", Make.Action(program.Writer, "db", "source", [.. property]));
+        };
+
+    /// <summary>Set data source <paramref name="name"/>.</summary>
+    internal static Func<Program, StepDef> On(string name)
+        => program => Make.Step($"set data source {name}", Make.Action(program.Writer, "db", "set", Make.Param(program.Writer, "Name", name, "db.name")));
+
+    /// <summary><paramref name="step"/> with <c>in data source</c> <paramref name="name"/> said in it.</summary>
+    internal static Func<Program, StepDef> In(string name, Func<Program, StepDef> step)
+        => program =>
+        {
+            var made = step(program);
+            foreach (var action in made.Actions.Where(each => each.Module.Name == "db"))
+                action.Property.Add(Make.Property((global::app.data.@this)Make.Param(program.Writer, "Source", name, "db.name").value!));
+            return made with { Text = $"{made.Text}, in data source {name}" };
+        };
+
+    /// <summary>The actions of <paramref name="step"/>, one step after another, as one step.</summary>
+    internal static Func<Program, StepDef> As(string text, params Func<Program, StepDef>[] step)
+        => program => Make.Step(text, [.. step.SelectMany(each => each(program).Actions)]);
+
+    internal static Func<Program, StepDef> Call(string goal, bool isParallel = false)
+        => isParallel ? Do("goal", "call", ("Name", goal), ("Parallel", true)) : Do("goal", "call", ("Name", goal));
+
+    /// <summary>Calls <paramref name="goal"/> in parallel, its task in the variable <paramref name="to"/>.</summary>
+    internal static Func<Program, StepDef> Begin(string goal, string to) => As($"call {goal} in parallel", Call(goal, true), Set(to, "%!data%"));
+
+    /// <summary>Binds <paramref name="goal"/> after each step that runs from now on.</summary>
+    internal async Task AfterEachStep(string goal)
+        => await (await Make.Action(User, "on", "event", ("Event", "%!app.type.step.on.start%"), ("When", "after"), ("Action", Make.Call(User, goal))).Start(User)).IsSuccess();
+
+    internal static Func<Program, StepDef> Sleep(int milliseconds) => Do("timer", "sleep", ("Duration", TimeSpan.FromMilliseconds(milliseconds)));
 
     // ---- its steps
 

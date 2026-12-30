@@ -154,11 +154,8 @@ internal sealed class @this(born.@this born)
     {
         var context = app.actor.list.User.Context;
         // the program's database is in the app's stores: the app opens it, as the database's own code does
-        var file = new global::app.module.db.source.@this(context).File;
-        var allowed = await file.Authorize(global::app.type.item.path.verb.write, app.actor.list.System.Context);
-        db.program.@this.Must(allowed);
-        using var database = new global::app.module.db.code.sqlite.@this((global::app.type.item.path.file.place.@this)allowed.Peek(), context,
-            new global::app.module.db.code.sqlite.id.@this());
+        var place = await new global::app.module.db.code.sqlite.folder.@this(app.goal.list.Setup.source.data).Place(context);
+        using var database = new global::app.module.db.code.sqlite.@this(place, false, context, new global::app.module.db.code.sqlite.id.@this());
         var type = app.type.list;
         global::app.type.table.column.list.@this Column(params string[] name)
             => new(name.Select(each => new global::app.type.property.@this { Name = each, Type = type["item"] }), type["row"]);

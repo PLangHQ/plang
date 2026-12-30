@@ -1,3 +1,4 @@
+using IMark = app.goal.setup.IMark;
 using Place = app.type.item.path.file.place.@this;
 using Run = app.goal.setup.run.@this;
 using table = app.type.table.@this;
@@ -28,24 +29,96 @@ public sealed partial class @this : IDisposable
     /// <paramref name="context"/>'s app, and new ones get their ids from <paramref name="id"/>.</summary>
     internal @this(actor.context.@this context, id.@this id) : this(new medium.memory(), context, id) { }
 
-    /// <summary>The one in the file at <paramref name="place"/>, where the gate said yes to writing.</summary>
-    internal @this(Place place, actor.context.@this context, id.@this id) : this(new medium.file(place), context, id) { }
+    /// <summary>The one in the file at <paramref name="place"/>, where the gate said yes to writing: to the step that comes when
+    /// it <paramref name="isSaid"/> by a step, else to the app, whose own it is.</summary>
+    internal @this(Place place, bool isSaid, actor.context.@this context, id.@this id) : this(new medium.file(place, isSaid), context, id) { }
 
     private @this(medium.@this medium, actor.context.@this context, id.@this id)
+        : this(medium, new connection.list.@this(medium, context.App.type.list, id), id) => connection.Freed = () => Freed?.Invoke();
+
+    private @this(medium.@this medium, connection.list.@this connection, id.@this id)
     {
         _medium = medium;
         _id = id;
-        connection = new connection.list.@this(medium, context.App.type.list, id);
+        this.connection = connection;
         _create = new(new allow.create(), true, Create);
         _alter = new(new allow.alter(), true, Alter);
         _drop = new(new allow.drop(), false, Drop);
     }
 
-    /// <summary>Whether it is there: one in a file is once it is made.</summary>
+    /// <summary>Whether it is there: it is once it is made.</summary>
     internal ValueTask<bool> IsThere(actor.context.@this context) => _medium.IsThere(context);
 
     /// <summary>Makes the database when it isn't there: only this does, so nothing that reads one makes it.</summary>
     internal Task Make(actor.context.@this context) => _medium.Make(context);
+
+    // ---- who is using it
+
+    private readonly Lock _gate = new();
+    // how many steps are on it now; one that is done may have left rows to be read, and they keep it too
+    private int _user;
+    private bool _isClosed;
+
+    /// <summary>Told when the last of its connections comes back.</summary>
+    internal Action? Freed { get; init; }
+
+    /// <summary>Whether what it holds is kept when it is closed: one in memory is gone then.</summary>
+    internal bool IsKept => _medium.IsKept;
+
+    /// <summary>Whether it is known to be there.</summary>
+    internal bool IsKnown => _medium.IsKnown;
+
+    /// <summary>Whether it is another's, whose one connection is lent to whoever comes to this one.</summary>
+    internal bool IsLent { get; private init; }
+
+    /// <summary>Whether all of its setup has run on it, as somebody found since it was opened.</summary>
+    internal bool IsReady { get => _isReady; set => _isReady = value; }
+    private volatile bool _isReady;
+
+    /// <summary>When a step last came to it (<see cref="Environment.TickCount64"/>).</summary>
+    internal long Used { get; private set; }
+
+    /// <summary>One more step is on it, until <see cref="Leave"/>; false when it is closed.</summary>
+    internal bool Enter()
+    {
+        lock (_gate)
+        {
+            if (_isClosed) return false;
+            _user++;
+            Used = Environment.TickCount64;
+            return true;
+        }
+    }
+
+    /// <summary>A step that came is done with it.</summary>
+    internal void Leave()
+    {
+        lock (_gate) _user--;
+    }
+
+    /// <summary>Closes it for good when nobody is using it, no step and no rows that are still read; else it stays, and the
+    /// answer is false.</summary>
+    internal bool Close()
+    {
+        lock (_gate)
+        {
+            if (_user > 0 || !connection.IsFree) return false;
+            _isClosed = true;
+        }
+        connection.Dispose();
+        return true;
+    }
+
+    /// <summary>
+    /// Does <paramref name="work"/>, many steps, on this database as one: all of it is saved, or nothing. It is handed the
+    /// database as its steps are to have it, on the one connection that has the transaction, lent to each in turn, and what a
+    /// step there begins and undoes is its own part alone.
+    /// </summary>
+    internal async Task<data.@this> Whole(Func<@this, Task<data.@this>> work, actor.context.@this context)
+    {
+        using var connection = await Take(context);
+        return await connection.Write(() => connection.Lend(pool => work(new(_medium, pool, _id) { IsLent = true, IsReady = true }), context), context);
+    }
 
     // ---- what an action does here: a run goes by these, and so does a build. Null for one that isn't of the kind, so an
     // action that is in none of them has nothing here to do.
@@ -105,32 +178,33 @@ public sealed partial class @this : IDisposable
         return context.Ok(rows.Column.Count > 1 ? row.Peek() : await ((dict)row.Peek()).Entries(context).First().Value());
     }
 
-    // ---- rows written
+    // ---- rows written: each does `ready`, when there is one, once what the step gives it is read and before it asks for a
+    // connection, so a step whose values can't be read leaves no database behind
 
     /// <summary>Adds the rows <paramref name="action"/> says, and answers the id each has.</summary>
-    internal Task<data.@this> Insert(insert action) => Write(action);
+    internal Task<data.@this> Insert(insert action, Func<Task>? ready) => Write(action, ready);
 
     /// <summary>Adds the rows <paramref name="action"/> says, or changes the ones that are there, and answers the id each
     /// has.</summary>
-    internal Task<data.@this> Upsert(upsert action) => Write(action);
+    internal Task<data.@this> Upsert(upsert action, Func<Task>? ready) => Write(action, ready);
 
     /// <summary>Changes rows, and answers how many.</summary>
-    internal async Task<data.@this> Update(update action) => await Write(action, (await action.Optional.Value())?.Value == true);
+    internal async Task<data.@this> Update(update action, Func<Task>? ready) => await Write(action, ready, (await action.Optional.Value())?.Value == true);
 
     /// <summary>Takes rows out, and answers how many.</summary>
-    internal Task<data.@this> Delete(delete action) => Write(action);
+    internal Task<data.@this> Delete(delete action, Func<Task>? ready) => Write(action, ready);
 
     /// <summary>Changes rows in any way, and answers how many.</summary>
-    internal Task<data.@this> Execute(execute action) => Write(action);
+    internal Task<data.@this> Execute(execute action, Func<Task>? ready) => Write(action, ready);
 
-    private async Task<data.@this> Write(ISql action, bool isOptional = false)
+    private async Task<data.@this> Write(ISql action, Func<Task>? ready, bool isOptional = false)
     {
         var write = Writes(action, isOptional)!;
         var context = action.Context;
         var sql = (await action.Sql.Value())!;
         // a file or an address is read here, before anybody waits for the place to write
         var rows = await Rows(action);
-        await Make(context);
+        if (ready != null) await ready();
         using var connection = await Take(context);
         if (context.call.Scope?.GetItem<Run>() is { } run && run.Ends(context.call.Current?.Action))
             return await Once(run, connection, Add, context);
@@ -157,7 +231,7 @@ public sealed partial class @this : IDisposable
     // ---- what the database is made of
 
     /// <summary>Makes what <paramref name="action"/> says. What is there already is left as it is, with a warning.</summary>
-    internal Task<data.@this> Create(create action) => Change(action);
+    internal Task<data.@this> Create(create action, Func<Task>? ready) => Change(action, ready);
 
     private Task<data.@this> Create(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
         actor.context.@this context) => Empty(context, async empty =>
@@ -186,7 +260,7 @@ public sealed partial class @this : IDisposable
 
     /// <summary>Changes a table as <paramref name="action"/> says. A column that is there already is left as it is, with a
     /// warning.</summary>
-    internal Task<data.@this> Alter(alter action) => Change(action);
+    internal Task<data.@this> Alter(alter action, Func<Task>? ready) => Change(action, ready);
 
     private async Task<data.@this> Alter(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
         actor.context.@this context)
@@ -201,7 +275,7 @@ public sealed partial class @this : IDisposable
 
     /// <summary>Drops what <paramref name="action"/> says, and nothing else: the rows that point to a table's rows stay as they
     /// are, with a warning that names their tables.</summary>
-    internal Task<data.@this> Drop(drop action) => Change(action);
+    internal Task<data.@this> Drop(drop action, Func<Task>? ready) => Change(action, ready);
 
     private async Task<data.@this> Drop(text sql, dict? value, connection.@this connection, schema.@this schema, List<string> warning,
         actor.context.@this context)
@@ -250,16 +324,16 @@ public sealed partial class @this : IDisposable
     }
 
     // Does `action`, a change to what the database is made of, as a step of Setup: only there. It is all saved or none of it.
-    private async Task<data.@this> Change(ISetup action)
+    private async Task<data.@this> Change(ISetup action, Func<Task>? ready)
     {
         var context = action.Context;
-        if (context.call.Scope?.GetItem<Run>() is not { } run) return context.Error(action.Outside);
+        var run = context.call.Scope?.GetItem<Run>();
         var sql = (await action.Sql.Value())!;
         var value = await Value(action.Value);
-        await Make(context);
+        if (ready != null) await ready();
         using var connection = await Take(context);
         List<string> warning = [];
-        var answer = await Change(Changes(action)!, sql, value, connection, warning, work => run.Ends(context.call.Current?.Action)
+        var answer = await Change(Changes(action)!, sql, value, connection, warning, work => run?.Ends(context.call.Current?.Action) == true
             ? Once(run, connection, work, context) : connection.Write(work, context), context);
         if (!answer.Success) return answer;
         // said when the place to write is free again: the channel may be a goal of the program's, and that may write too
@@ -273,11 +347,31 @@ public sealed partial class @this : IDisposable
 
     // ---- Setup
 
-    /// <summary>The steps of Setup whose work it holds, each by its key.</summary>
+    /// <summary>The steps of a setup whose work it holds, each by its key.</summary>
     internal async Task<List<string>> Setup(actor.context.@this context)
     {
         using var connection = await Take(context);
         return await _mark.All(new schema.@this(connection, context));
+    }
+
+    /// <summary>The marks it holds now, for a setup whose every step it keeps.</summary>
+    internal async Task<IMark> Mark(actor.context.@this context) => new keeper(this, [.. await Setup(context)], context);
+
+    // The marks of a run on `database`: `done` those it had as the run began, and one more for each step whose work isn't in the
+    // database, a select's.
+    private sealed class keeper(@this database, HashSet<string> done, actor.context.@this context) : IMark
+    {
+        public Task<data.@this> Has(Step step, string key) => Task.FromResult<data.@this>(context.Ok(done.Contains(key)));
+
+        public async Task<data.@this> Add(Step step, string key)
+        {
+            using var connection = await database.Take(context);
+            return await connection.Write(async () =>
+            {
+                await database._mark.Add(new schema.@this(connection, context), key);
+                return context.Ok();
+            }, context);
+        }
     }
 
     // Does the `work` of the step `run` is at, and marks it, both saved or neither. Another process may have done it since
@@ -312,5 +406,9 @@ public sealed partial class @this : IDisposable
         return property.Error is { } error ? throw new global::app.error.AppException(error) : value;
     }
 
-    public void Dispose() => connection.Dispose();
+    public void Dispose()
+    {
+        lock (_gate) _isClosed = true;
+        connection.Dispose();
+    }
 }

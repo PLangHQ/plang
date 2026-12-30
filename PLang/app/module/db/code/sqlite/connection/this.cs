@@ -20,8 +20,12 @@ public sealed class @this : IDisposable
     {
         _pool = pool;
         _handle = handle;
-        handle.Hold(this);
+        Level = handle.Hold(this);
     }
+
+    /// <summary>How many transactions, each in the one before, SQLite was in as this one took it: those are somebody else's,
+    /// who lent it.</summary>
+    internal int Level { get; }
 
     /// <summary>
     /// Runs <paramref name="sql"/>, one statement, which may do what <paramref name="allow"/> names and nothing else, each
@@ -143,7 +147,8 @@ public sealed class @this : IDisposable
     {
         try
         {
-            await _pool.Turn(context.CancellationToken);
+            try { await _pool.Turn(context.CancellationToken); }
+            catch (global::app.error.AppException busy) { return context.Error(busy.Error); }
             try
             {
                 if (await _pool.Begin(this, _handle, context) is { } fault) return await Failed(fault, context);
@@ -162,9 +167,27 @@ public sealed class @this : IDisposable
         catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
     }
 
+    /// <summary>Does <paramref name="work"/> with a pool that lends this connection, transaction and all, to each who takes one
+    /// there; it is this one's again when the work is done and everybody has given it back. Somebody who doesn't in time fails
+    /// it, since what they write isn't all there.</summary>
+    internal async Task<data.@this> Lend(Func<list.@this, Task<data.@this>> work, actor.context.@this context)
+    {
+        var pool = new list.@this(_pool, _handle);
+        var isBack = false;
+        data.@this answer;
+        try { answer = await work(pool); }
+        finally
+        {
+            isBack = await pool.Back(context);
+            _handle.Hold(this);
+        }
+        return isBack || !answer.Success ? answer
+            : context.Error(new Error("The setup of the database is undone: a step it started is still writing, and wasn't done in time.", "DatabaseBusy", 503));
+    }
+
     /// <summary>Does <paramref name="work"/> with no row held to its foreign keys: SQLite would take the rows of other tables
-    /// out, or empty them, along with a table that is dropped. SQLite takes no word of it in a transaction, so
-    /// <paramref name="work"/> begins its own. They are held again when this goes back, however the work ended.</summary>
+    /// out, or empty them, along with a table that is dropped. They are held again when this goes back, however the work ended,
+    /// also in the transaction of a setup that goes on.</summary>
     internal async Task<data.@this> Unkeyed(Func<Task<data.@this>> work, actor.context.@this context)
         => _handle.Unkey(this) is { } fault ? await Failed(fault, context) : await work();
 

@@ -45,7 +45,7 @@ internal sealed class Opened : IAsyncDisposable
     internal static async Task<Opened> File()
     {
         var opened = new Opened();
-        opened.Database = new database(await opened.Asked("sub/shop.sqlite"), opened.User, new global::app.module.db.code.sqlite.id.@this());
+        opened.Database = new database(await opened.Asked("sub/shop.sqlite"), false, opened.User, new global::app.module.db.code.sqlite.id.@this());
         await opened.Database.Make(opened.User);
         return opened;
     }

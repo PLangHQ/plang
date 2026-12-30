@@ -409,7 +409,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.event.list", "app.event.inherited", "app.event.code", "app.event.clause", "app.event.call", "on",
             "app.call", "app.call.step", "app.call.list", "app.call.isolated", "app.call.goal", "app.call.composed", "app.call.clause",
             "app.call.binding", "app.call.action", "app.actor.context.trace", "app.channel.list", "channel", "format",
-            "app.module.debug", "app.module.build", "code.dll", "code.dll.loaded", "code.dll.added",
+            "app.module.debug", "app.module.build", "code.dll", "code.dll.loaded", "code.dll.added", "db.source", "db.set",
         ]),
         ("made only by the module that owns it, from what it is talking to (a window, a screen, a browser, a process, an llm)",
         [

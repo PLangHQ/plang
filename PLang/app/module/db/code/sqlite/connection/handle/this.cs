@@ -22,8 +22,9 @@ internal sealed class @this
     // How long, in milliseconds, opening waits for another program that is opening the same file.
     private const int Opening = 1000;
 
-    // How long, in milliseconds, rows nobody has asked for are read.
+    // How long, in milliseconds, rows nobody has asked for are read, and how many megabytes of them.
     private const int Patience = 5000;
+    private const int Room = 256;
 
     private readonly Lock _gate = new();
     private readonly sqlite3 _handle;
@@ -127,17 +128,24 @@ internal sealed class @this
     }
 
     // The database's journal in WAL, so that who reads and who writes don't wait for each other. The file keeps it, so
-    // it is set once in its life.
+    // it is set once in its life. Of many who open a new file at once SQLite lets one set it and has the others wait for
+    // nothing, so they ask again here.
     private bool Journal()
     {
-        return Mode("pragma journal_mode") || Mode("pragma journal_mode=wal");
+        var code = raw.SQLITE_OK;
+        for (var until = Environment.TickCount64 + Opening; ; Thread.Sleep(1))
+        {
+            if (Mode("pragma journal_mode") || Mode("pragma journal_mode=wal")) return true;
+            if ((code & 0xff) is not (raw.SQLITE_BUSY or raw.SQLITE_LOCKED) || Environment.TickCount64 >= until) return false;
+        }
 
         bool Mode(string sql)
         {
-            var isAnswered = raw.sqlite3_prepare_v2(_handle, sql, out var statement) == raw.SQLITE_OK
-                && raw.sqlite3_step(statement) == raw.SQLITE_ROW && raw.sqlite3_column_text(statement, 0).utf8_to_string() == "wal";
+            code = raw.sqlite3_prepare_v2(_handle, sql, out var statement);
+            if (code == raw.SQLITE_OK) code = raw.sqlite3_step(statement);
+            var isWal = code == raw.SQLITE_ROW && raw.sqlite3_column_text(statement, 0).utf8_to_string() == "wal";
             raw.sqlite3_finalize(statement);
-            return isAnswered;
+            return isWal;
         }
     }
 
@@ -160,21 +168,28 @@ internal sealed class @this
     /// <summary>The one it does things for; null while nobody has it.</summary>
     internal connection.@this? Holder => _holder;
 
-    /// <summary>From now on it is <paramref name="holder"/>'s, and nobody else's.</summary>
-    internal void Hold(connection.@this holder)
+    /// <summary>From now on it is <paramref name="holder"/>'s, and nobody else's: rows somebody had left to read are dropped.
+    /// How many transactions it is in, each in the one before.</summary>
+    internal int Hold(connection.@this holder)
     {
-        lock (_gate) _holder = holder;
+        lock (_gate)
+        {
+            if (_open is { } statement) Drop(statement, Late);
+            _holder = holder;
+            return _level;
+        }
     }
 
-    /// <summary>Nobody's any more, once its open answer is read to its end, a transaction that isn't ended is undone, and
-    /// rows are held to their foreign keys again; false when <paramref name="holder"/> doesn't have it.</summary>
+    /// <summary>Nobody's any more, once its open answer is read to its end, a transaction <paramref name="holder"/> began and
+    /// didn't end is undone, and rows are held to their foreign keys again; false when <paramref name="holder"/> doesn't have
+    /// it.</summary>
     internal bool Release(connection.@this holder)
     {
         lock (_gate)
         {
             if (_holder != holder) return false;
             Finish();
-            Undo();
+            Undo(holder.Level);
             if (!_isKeyed) Key(true);
             _holder = null;
             return true;
@@ -222,7 +237,7 @@ internal sealed class @this
         {
             Held(holder);
             Finish();
-            fault = null;
+            if ((fault = Undone) != null) return null;
             if (_statement[sql, allow] is { } kept) return kept;
             var statement = Prepared(sql, allow, out fault);
             if (statement != null) _statement.Add(statement);
@@ -323,6 +338,7 @@ internal sealed class @this
             answer = null;
             var stop = context.CancellationToken;
             if (stop.IsCancellationRequested) return new(raw.SQLITE_INTERRUPT, null);
+            if (Undone is { } undone) return undone;
             if (!statement.IsReading && Tell(isFull) is { } untold) return untold;
             fault.@this? fault;
             // no rows, so nobody is handed any
@@ -358,15 +374,21 @@ internal sealed class @this
 
     // ---- its transaction
 
+    // How many transactions it is in: one begun in another is SQLite's savepoint, named by its place.
+    private int _level;
+
     /// <summary>Begins a transaction that has the database's place to write from its start, and waits for the disk when it
-    /// is saved if <paramref name="isFull"/>. What stopped it, or null; busy, it may be begun again.</summary>
+    /// is saved if <paramref name="isFull"/>. In one that was begun before, it is a part of that one, which is saved or undone
+    /// on its own and is there when the whole is. What stopped it, or null; busy, it may be begun again.</summary>
     internal fault.@this? Begin(connection.@this holder, bool isFull)
     {
         lock (_gate)
         {
             Held(holder);
             Finish();
-            return Tell(isFull) ?? Do("begin immediate");
+            var fault = Undone ?? Tell(isFull) ?? Do(_level == 0 ? "begin immediate" : $"savepoint plang_{_level}");
+            if (fault == null) _level++;
+            return fault;
         }
     }
 
@@ -377,7 +399,9 @@ internal sealed class @this
         {
             Held(holder);
             Finish();
-            return Do("commit");
+            var fault = Undone ?? Do(_level == 1 ? "commit" : $"release plang_{_level - 1}");
+            if (fault == null) _level--;
+            return fault;
         }
     }
 
@@ -386,17 +410,25 @@ internal sealed class @this
     {
         lock (_gate)
         {
-            if (_holder == holder) Undo();
+            if (_holder == holder) Undo(holder.Level);
         }
     }
 
-    // A transaction that isn't ended is undone, with all that was done in it.
-    private void Undo()
+    // The transactions that aren't ended are undone, with all that was done in them, but for the first `level`.
+    private void Undo(int level)
     {
-        if (IsInTransaction) Do("rollback");
+        if (level == 0 && IsInTransaction) Do("rollback");
+        if (_level <= level) return;
+        if (level > 0 && IsInTransaction && Do($"rollback to plang_{level}") == null) Do($"release plang_{level}");
+        _level = level;
     }
 
     private bool IsInTransaction => raw.sqlite3_get_autocommit(_handle) == 0;
+
+    // Why nothing more is done in a transaction that SQLite undid itself, all of it (a rule of the program's own tables may say
+    // so, and so does a full disk): what came after would be saved on its own. Null when it is as it was begun.
+    private fault.@this? Undone => _level == 0 || IsInTransaction ? null
+        : new(new Error("The database undid everything these steps did, so nothing more is done in them.", "DatabaseUndone", 409));
 
     // SQLite told how a save is written, when it was last told otherwise. In a transaction it takes no word of it, and the
     // one that began the transaction has told it.
@@ -482,13 +514,15 @@ internal sealed class @this
         while (_open is { } statement)
         {
             if (Environment.TickCount64 >= until || stop.IsCancellationRequested) return false;
-            if (statement.Answer is { } answer) answer.Fill(until);
-            else End(statement);
+            if (statement.Answer is not { } answer) End(statement);
+            else if (answer.Size >= Room * 1024L * 1024) return false;
+            else answer.Fill(until);
         }
         return true;
     }
 
-    // The open answer at its end: read there, unless its run is stopped or it takes too long; then the rows left are dropped.
+    // The open answer at its end: read there, unless its run is stopped or it takes too long, or too much memory; then the rows
+    // left are dropped.
     private void Finish()
     {
         if (_open is not { } statement) return;
@@ -499,7 +533,7 @@ internal sealed class @this
 
     // Why rows nobody had asked for in time aren't there.
     private Error Late => new($"The rest of the rows weren't read: the step after them ran, or their goal ended, and "
-        + $"reading them took more than {Patience / 1000} seconds. Select fewer, or use them before that.", "RowsUnread", 408);
+        + $"reading them took more than {Patience / 1000} seconds, or {Room} MB. Select fewer, or use them before that.", "RowsUnread", 408);
 
     // ---- a statement's step
 
