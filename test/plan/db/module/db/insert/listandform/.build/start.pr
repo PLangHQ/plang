@@ -116,7 +116,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into products(id, name, price, store) values (@id, @name, @price, @store)"
+              "value": "insert into products(id, name, price, store) values (@id, @name, @price, @store)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
             },
             {
               "name": "Row",
@@ -185,7 +188,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from products order by id"
+              "value": "select * from products order by id",
+              "properties": {
+                "table": {"products":{"read":["*"]}}
+              }
             }
           ],
           "default": [
@@ -691,7 +697,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name, email) values (@id, @name, @email)"
+              "value": "insert into users(id, name, email) values (@id, @name, @email)",
+              "properties": {
+                "table": {"users":{"insert":["id","name","email"]}}
+              }
             },
             {
               "name": "Row",
@@ -739,7 +748,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users limit 1"
+              "value": "select * from users limit 1",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             },
             {
               "name": "One",
@@ -957,9 +969,347 @@
           ]
         }
       ]
+    },
+    {
+      "index": 16,
+      "text": "insert %products% into products, name=title, price, store=%store.id%, write to %ids%",
+      "line": {
+        "number": 18,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into products(id, name, price, store) values (@id, @name, @price, @store)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
+            },
+            {
+              "name": "Row",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%products%",
+              "variable": [
+                {
+                  "text": "%products%",
+                  "code": [
+                    {
+                      "variable": "products"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Field",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"title","price":"price"}
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict",
+                "template": "plang"
+              },
+              "value": {"store":"%store.id%"},
+              "variable": [
+                {
+                  "text": "%store.id%",
+                  "code": [
+                    {
+                      "variable": "store"
+                    },
+                    {
+                      "property": "id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%ids%",
+              "variable": [
+                {
+                  "text": "%ids%",
+                  "code": [
+                    {
+                      "variable": "ids"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "text": "assert %ids.count% equals 3",
+      "line": {
+        "number": 19,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%ids.count%",
+              "variable": [
+                {
+                  "text": "%ids.count%",
+                  "code": [
+                    {
+                      "variable": "ids"
+                    },
+                    {
+                      "property": "count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "text": "insert %form% into users, only name, email, write to %id%",
+      "line": {
+        "number": 20,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into users(id, name, email) values (@id, @name, @email)",
+              "properties": {
+                "table": {"users":{"insert":["id","name","email"]}}
+              }
+            },
+            {
+              "name": "Row",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%form%",
+              "variable": [
+                {
+                  "text": "%form%",
+                  "code": [
+                    {
+                      "variable": "form"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Field",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"name","email":"email"}
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%id%",
+              "variable": [
+                {
+                  "text": "%id%",
+                  "code": [
+                    {
+                      "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "text": "assert %id% is greater than %user.id%",
+      "line": {
+        "number": 21,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%id%",
+              "variable": [
+                {
+                  "text": "%id%",
+                  "code": [
+                    {
+                      "variable": "id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": ">"
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%user.id%",
+              "variable": [
+                {
+                  "text": "%user.id%",
+                  "code": [
+                    {
+                      "variable": "user"
+                    },
+                    {
+                      "property": "id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "1beddc197d7417afaf36625ee261b2bc8631a048eb81b7cbbc69c0c0690ed191"
+  "hash": "9b12c11e9bbf4aed07784cc07fe0c4e95f1ed14d9ba4bcb273610a167d4f58a6"
 }

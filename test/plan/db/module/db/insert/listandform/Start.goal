@@ -15,3 +15,7 @@ Start
 - assert %user.name% equals "Anna"
 - assert %user.email% equals "anna@example.is"
 - assert "<%user.role%>" equals "<>"
+- insert %products% into products, name=title, price, store=%store.id%, write to %ids%
+- assert %ids.count% equals 3
+- insert %form% into users, only name, email, write to %id%
+- assert %id% is greater than %user.id%

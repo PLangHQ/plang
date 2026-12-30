@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name, email, role) values (@id, @name, @email, @role)"
+              "value": "insert into users(id, name, email, role) values (@id, @name, @email, @role)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -98,7 +101,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name, email, role) values (@id, @name, @email, @role)"
+              "value": "insert into users(id, name, email, role) values (@id, @name, @email, @role)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -177,7 +183,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "update users set name = @name, email = @email where id = @id"
+              "value": "update users set name = @name, email = @email where id = @id",
+              "properties": {
+                "table": {"users":{"read":["id"],"update":["name","email"]}}
+              }
             },
             {
               "name": "Row",
@@ -351,7 +360,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users where id = @id limit 1"
+              "value": "select * from users where id = @id limit 1",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -605,7 +617,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select count(*) from users where name = @name limit 1"
+              "value": "select count(*) from users where name = @name limit 1",
+              "properties": {
+                "table": {"users":{"read":["name"]}}
+              }
             },
             {
               "name": "Value",

@@ -2710,35 +2710,54 @@
       "plan": ".bot/db-stage1/coder/v18/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/module/db", "PLang/app/module/build", "PLang/app/goal"],
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/module/build",
+            "PLang/app/goal"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "the build's database from Setup, one check for every db action, what a step touches in the .pr, saved steps judged at their goal's turn, build.table"
         },
         {
-          "paths": ["PLang/app/type/table/this.cs", "PLang/app/type/list/this.cs", "PLang/app/type/property/this.cs"],
+          "paths": [
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/list/this.cs",
+            "PLang/app/type/property/this.cs"
+          ],
           "type": "modify",
           "category": "code",
           "confidence": "high",
           "context": "a table lists none of a list's members (decision 151); an empty property bag isn't cloned at each run, which pays for the new entry on Sql"
         },
         {
-          "paths": ["os/system/builder/BuildGoal", "os/system/builder/llm/templates/properties.template", "os/system/modules/db", "os/system/modules/build/table.description.md"],
+          "paths": [
+            "os/system/builder/BuildGoal",
+            "os/system/builder/llm/templates/properties.template",
+            "os/system/modules/db",
+            "os/system/modules/build/table.description.md"
+          ],
           "type": "modify",
           "category": "config",
           "confidence": "high",
           "context": "the writer is shown the tables; properties.pr was rebuilt by the builder"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db", "PLang.Tests/Wire/App"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db",
+            "PLang.Tests/Wire/App"
+          ],
           "type": "modify",
           "category": "test",
           "confidence": "high",
           "context": "new tests seen red by breaking each point; surface golden and the decider's stage 2 pin taken anew"
         },
         {
-          "paths": ["Documentation/v0.2/build-checks.md", ".bot/architect/backlog.md"],
+          "paths": [
+            "Documentation/v0.2/build-checks.md",
+            ".bot/architect/backlog.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
@@ -2750,6 +2769,52 @@
         "health": "gate on 34b71df42: Modules 7,829 with 72 red (70 stubs, one old, one that only sees the untracked scratchdb folder), other suites green, plang 572 pass, 0 fail, 9 stale",
         "notes": "scratchdb/ is the coder's throwaway app, untracked, with the two LLM keys in its git-ignored .data; deleting it was refused, so it is still in the coder's container. test/.data takes no key (SettingSignatureInvalid), which the builder needs settled."
       }
+    },
+    {
+      "id": "410201d4-a3eb-41e2-8461-ce3a5b68ddea",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T09:35:28Z",
+      "intent": "Run 6 of stage 1, the builder part: the build knows the tables",
+      "before": {
+        "assumptions": "coder done at 593dd67bc",
+        "risk": "test/.data keys; rebuild of every db goal"
+      },
+      "plan": ".bot/db-stage1/builder/v12/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/db/module/db/insert/listandform/Start.goal"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "write to %ids% and %id%"
+        },
+        {
+          "paths": [
+            "test/plan/db"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "49 goals rebuilt uncached"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/source/this.Build.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "point 22 unmet for drop"
+        }
+      ],
+      "after": {
+        "status": "builder part done; point 22 for the coder",
+        "health": "plang 573 pass, 0 fail, 8 stale",
+        "notes": "40/40 measured steps right at first answer"
+      },
+      "timestamp_end": "2026-12-30T09:41:53Z"
     }
   ]
 }

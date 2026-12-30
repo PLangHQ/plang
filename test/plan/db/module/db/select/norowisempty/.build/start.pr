@@ -67,7 +67,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users where name = @name limit 1"
+              "value": "select * from users where name = @name limit 1",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",

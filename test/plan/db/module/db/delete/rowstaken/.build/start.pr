@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -98,7 +101,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "delete from users where id = @id"
+              "value": "delete from users where id = @id",
+              "properties": {
+                "table": {"users":{"read":["id"],"delete":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -238,7 +244,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "delete from users where id = @id"
+              "value": "delete from users where id = @id",
+              "properties": {
+                "table": {"users":{"read":["id"],"delete":["*"]}}
+              }
             },
             {
               "name": "Value",

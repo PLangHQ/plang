@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -98,7 +101,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -128,7 +134,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into archive(id, name) select snowflake(), name from users"
+              "value": "insert into archive(id, name) select snowflake(), name from users",
+              "properties": {
+                "table": {"archive":{"insert":["*"]},"users":{"read":["name"]}}
+              }
             }
           ]
         },
@@ -250,7 +259,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from archive order by name"
+              "value": "select * from archive order by name",
+              "properties": {
+                "table": {"archive":{"read":["*"]}}
+              }
             }
           ],
           "default": [

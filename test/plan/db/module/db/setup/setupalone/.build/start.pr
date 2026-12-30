@@ -149,7 +149,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users"
+              "value": "select * from users",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             }
           ],
           "default": [

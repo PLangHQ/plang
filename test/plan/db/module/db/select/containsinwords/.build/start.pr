@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into products(id, name) values (@id, @name)"
+              "value": "insert into products(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -48,7 +51,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into products(id, name) values (@id, @name)"
+              "value": "insert into products(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -78,7 +84,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into products(id, name) values (@id, @name)"
+              "value": "insert into products(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -108,7 +117,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into products(id, name) values (@id, @name)"
+              "value": "insert into products(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -138,7 +150,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into products(id, name) values (@id, @name)"
+              "value": "insert into products(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"products":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -168,7 +183,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from products where instr(lower(name), lower(@part)) > 0"
+              "value": "select * from products where instr(lower(name), lower(@part)) > 0",
+              "properties": {
+                "table": {"products":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -309,7 +327,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from products where instr(lower(name), lower(@part)) > 0"
+              "value": "select * from products where instr(lower(name), lower(@part)) > 0",
+              "properties": {
+                "table": {"products":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -499,7 +520,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from products where instr(lower(name), lower(@part)) > 0"
+              "value": "select * from products where instr(lower(name), lower(@part)) > 0",
+              "properties": {
+                "table": {"products":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",

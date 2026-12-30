@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -48,7 +51,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -78,7 +84,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -108,7 +117,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select product, count from orders order by id"
+              "value": "select product, count from orders order by id",
+              "properties": {
+                "table": {"orders":{"read":["*"]}}
+              }
             }
           ],
           "default": [
@@ -780,6 +792,12 @@
               "value": false
             }
           ]
+        }
+      ],
+      "warning": [
+        {
+          "key": "Unsure",
+          "message": "step 12 uses variable.set, which the decider was not sure of (0.87)"
         }
       ]
     },

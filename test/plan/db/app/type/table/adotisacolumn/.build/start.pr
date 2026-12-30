@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -48,7 +51,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -78,7 +84,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -108,7 +117,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into orders(id, product, count) values (@id, @product, @count)"
+              "value": "insert into orders(id, product, count) values (@id, @product, @count)",
+              "properties": {
+                "table": {"orders":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -138,7 +150,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from orders order by id"
+              "value": "select * from orders order by id",
+              "properties": {
+                "table": {"orders":{"read":["*"]}}
+              }
             }
           ],
           "default": [
@@ -156,6 +171,23 @@
           "name": "set",
           "property": [
             {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%order%",
+              "variable": [
+                {
+                  "text": "%order%",
+                  "code": [
+                    {
+                      "variable": "order"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "name": "Value",
               "type": {
                 "name": "item",
@@ -168,23 +200,6 @@
                   "code": [
                     {
                       "variable": "!data"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "Name",
-              "type": {
-                "name": "variable"
-              },
-              "value": "%order%",
-              "variable": [
-                {
-                  "text": "%order%",
-                  "code": [
-                    {
-                      "variable": "order"
                     }
                   ]
                 }

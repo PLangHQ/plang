@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -48,7 +51,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -312,7 +318,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into archive (id, name) select id, name from users"
+              "value": "insert into archive (id, name) select id, name from users",
+              "properties": {
+                "table": {"archive":{"insert":["*"]},"users":{"read":["*"]}}
+              }
             }
           ]
         },
@@ -434,7 +443,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from archive"
+              "value": "select * from archive",
+              "properties": {
+                "table": {"archive":{"read":["*"]}}
+              }
             }
           ],
           "default": [

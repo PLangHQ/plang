@@ -64,7 +64,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name, phone, fax) values (@id, @name, @phone, @fax)"
+              "value": "insert into users(id, name, phone, fax) values (@id, @name, @phone, @fax)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -163,7 +166,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "drop table old_users"
+              "value": "drop table old_users",
+              "properties": {
+                "table": {"old_users":{"delete":["*"]}}
+              }
             }
           ]
         }

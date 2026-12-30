@@ -314,7 +314,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users limit 1"
+              "value": "select * from users limit 1",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             },
             {
               "name": "One",

@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -98,7 +101,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -178,7 +184,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -258,7 +267,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -517,7 +529,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users where id in (select value from json_each(@ids))"
+              "value": "select * from users where id in (select value from json_each(@ids))",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -718,7 +733,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from users where id in (select value from json_each(@ids))"
+              "value": "select * from users where id in (select value from json_each(@ids))",
+              "properties": {
+                "table": {"users":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",

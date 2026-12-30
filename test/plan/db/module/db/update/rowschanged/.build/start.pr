@@ -18,7 +18,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name) values (@id, @name)"
+              "value": "insert into users(id, name) values (@id, @name)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
@@ -98,7 +101,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "update users set name = @name where id = @id"
+              "value": "update users set name = @name where id = @id",
+              "properties": {
+                "table": {"users":{"read":["id"],"update":["name"]}}
+              }
             },
             {
               "name": "Value",
@@ -296,7 +302,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "update users set name = @name where id = 1"
+              "value": "update users set name = @name where id = 1",
+              "properties": {
+                "table": {"users":{"read":["id"],"update":["name"]}}
+              }
             },
             {
               "name": "Value",
@@ -421,7 +430,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "update users set name = @name where id = 1"
+              "value": "update users set name = @name where id = 1",
+              "properties": {
+                "table": {"users":{"read":["id"],"update":["name"]}}
+              }
             },
             {
               "name": "Value",

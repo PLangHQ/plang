@@ -78,7 +78,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into things(id, title, price, done, seen) values (@id, @title, @price, @done, @seen)"
+              "value": "insert into things(id, title, price, done, seen) values (@id, @title, @price, @done, @seen)",
+              "properties": {
+                "table": {"things":{"insert":["id","title","price","done","seen"]}}
+              }
             },
             {
               "name": "Value",
@@ -169,7 +172,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "select * from things where id = @id limit 1"
+              "value": "select * from things where id = @id limit 1",
+              "properties": {
+                "table": {"things":{"read":["*"]}}
+              }
             },
             {
               "name": "Value",

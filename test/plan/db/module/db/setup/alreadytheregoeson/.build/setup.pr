@@ -110,7 +110,10 @@
               "type": {
                 "name": "text"
               },
-              "value": "insert into users(id, name, phone) values (@id, @name, @phone)"
+              "value": "insert into users(id, name, phone) values (@id, @name, @phone)",
+              "properties": {
+                "table": {"users":{"insert":["*"]}}
+              }
             },
             {
               "name": "Value",
