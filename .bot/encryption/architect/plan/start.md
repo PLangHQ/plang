@@ -72,7 +72,7 @@ The closed bytes are plang's own format, whole: a Data closes itself with what `
 
 **What the locked core gets** (Ingi, decision 20): a reader for the layer in `data/schema/`, beside `signature`'s; `Encryption` on `data`, beside `Signature`, seen by plang as `!encryption` and set only by a read; and `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work: `Encrypt` takes the key, and both are awaited. Everything else new is the crypto module's and a new `key` module's. Anything more in the locked core waits for Ingi.
 
-**A key** (NEW, `module/key/type/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id, a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
+**A key** (NEW, the type `encryption.key`, `module/crypto/type/encryption/key/this.cs`; `key` alone is a dict's key already, `type/item/dict/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id, a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
 
 **Data encrypts itself** (Ingi, decision 13). What is closed is the Data whole, and only the Data knows what that is, as it knows how to write itself and give its digest (`data.Digest(view, kind, context)`: the Data gives itself, the kind does the math). So `data.Encrypt(key)` writes itself and hands the bytes to the key, and answers the Data that holds the encrypted value; `data.Decrypt()` asks the encrypted value it holds. Both exist today and only hand back what they are (`data`, the transport file).
 
@@ -197,7 +197,7 @@ Another: a goal that decrypts what it was handed, and answers with what was in i
 
 | Stage | What | Ends with |
 |---|---|---|
-| 0 | the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
+| 0 | the actions as classes that only refuse, so the catalog has them (coder); the builder measures the wordings above against them | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
 | 2 | (starts when rule 33 is talked through with Ingi and v7 is in) `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
 | 3 | for a friend: opens by itself over the wire (rules 25 to 27), not from a file (rule 21) | two apps, one message, nobody else, through a file and over a channel |
@@ -262,7 +262,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 9. XChaCha20-Poly1305 is the default, as a setting with a list. (Ingi: "Agree on xchacha as default, but this needs to be a setting so developer can change, and we need some list of encryption standard they can choose from") The list is that and AES-256-GCM. ("Those 2 are enough")
 10. The keys lie open for now, behind a provider called `none` that anybody can replace, chosen in the setting. (Ingi: "for now that provider is "none" or something like that, then anybody can write their own, and override"none" in setting")
 11. An identity's name stops going out. (Ingi: "Yes stop sending identity name, it's just for internal") The test that pins it changes with this.
-12. Mine: a `key` module beside `crypto`, as `identity` is beside `signing`; one option of `encrypt` for "with key" and "for"; the type `encryption` and no new schema layer.
+12. Mine: a `key` module beside `crypto`, as `identity` is beside `signing`, for the actions and the setting, and the type `encryption.key` beside `encryption`, since plang has a type `key`; one option of `encrypt` for "with key" and "for"; the type `encryption` and no new schema layer.
 13. Data encrypts and decrypts itself, and a channel starts it. (Ingi: "shouldn't data know how to encrypt it self, and decrypt? And isn't it channel that initiates that encryption that's calls data") I had asked to remove both from the core; that was wrong, and they get their work instead.
 14. No name is accepted from outside, for anything: only the public key. (Ingi: "if we ever start to accept name, somebody can start to call him self "Ingi" ... now we have 2 Ingi with different public keys")
 15. Encryption is a layer of the schema plang has, and a channel is told nothing. (Ingi: "doesn't current schema shape work? It's not about encrypted channel, channel just sees that incoming @schema is encryption, so now it know it's encrypted, the channel is not a special encryption channel, only thing channel know is to write out bytes") I had planned a shape beside the one he settled on 2026-06-15, and a channel with a key of its own. Both are out, and with them security's D2 to D5.
