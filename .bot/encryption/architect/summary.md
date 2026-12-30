@@ -32,7 +32,7 @@ For Ingi, one at a time, before stage 2b:
 
 6. May a goal ask `%message!signature.created%`, `.expires%` and `.contracts%`? They are there in C# and not marked for plang (decision 49). My suggestion is yes.
 
-7. Answered (decisions 55 and 56): signing the data and sending it are two things. `%x!signature.list%` is who signed the data, at most 256; a send puts the app's on top and touches none of them. Open: the name of the property that says who sent it (`sender` is my suggestion). Later: a `.plang` file read twice in a run.
+7. Answered (decisions 55 and 56): signing the data and sending it are two things. `%x!signature.list%` is who signed the data, at most 256; a send puts the app's on top and touches none of them. Who sent it is `%x!sender%` (his). Open: whether signed data with an end counts once, or only the sending does. Later: a `.plang` file read twice in a run.
 
 With the webserver, not now: who signs for a visitor with no key, and whether bytes saved to a `.plang` name are written as a value.
 
