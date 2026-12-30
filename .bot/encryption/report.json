@@ -132,12 +132,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "stage 3 friend's layer, design only (decision 34): PASS; fields as they are; check value optional for cost; rule 8 loss on explicit decrypt; kept inner signature never written under; Out view for the plaintext"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v13/design.md",
+            ".bot/encryption/security/v13/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 3 as built: PASS; probes run on the real app (test file removed); six forged-layer tests red because Sent() signs (S1); saved-open and DllNotFound lows"
         }
       ],
       "after": {
-        "status": "pass at v12",
+        "status": "pass at v13",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v12 pass"
+        "notes": "v1 fail, v2 fail, v3-v13 pass"
       }
     },
     {
