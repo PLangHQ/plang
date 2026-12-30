@@ -4,7 +4,7 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 
 | Stage | Status |
 |---|---|
-| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 (`Setup`, `insert`, `select`: a program with a database) passed the same day too (316740750; its production code is a3566b988) and is read. Next is the codeanalyzer's bench (`plan/brief-bench.md`), then run 5 |
+| 1 SQLite | the design is done overall (Ingi, 2026-12-29). Security has passed it at bce0a0db3 (up to 84). The tests are written (dc189092c) and read by the architect. Built in seven runs (92, 101, 109, 111). Run 1 passed its reviews 2026-12-29 (029762a96), run 2 2026-12-30 (1255de5a5; its production code is 42b6bb0f9) and is read by the architect; run 3 (`row`) the same day (a75c28436) and is read too. Run 4 (`Setup`, `insert`, `select`: a program with a database) passed the same day too (316740750; its production code is a3566b988) and is read. The codeanalyzer's bench (`plan/brief-bench.md`) is done (cf5ea908b) and read. Run 5 has its brief, `plan/brief-run-5.md` |
 | Events on tables, after 1 | gone through with Ingi 2026-12-29 (70 to 74, 81, 85); passed by security |
 | 2 Columns, SQL from a file or a variable | pending |
 | 3 Transactions | pending; five points not gone through with Ingi |
@@ -142,6 +142,16 @@ The plan is `plan/start.md`. Stage 1 is worked on `db-stage1`, cut from runtime2
 | 128 | `return 1` writes `limit 1` in the SQL too, so the database looks for one row only (with an `order by` on 100,000 rows 4 ms instead of 29, Python) | the builder; the architect |
 | 129 | A variable set in `Setup` stays in `Setup`: its step runs once, so the next start wouldn't have it | the coder; the architect |
 | 130 | An `insert` that adds no row (`insert or ignore` on a taken name, an `insert … select` that finds nothing) answers empty, never an id that no row has. In `Setup` the step is marked, since it ran | the codeanalyzer; the coder; the architect |
+| 131 | A list or a form is the action's `Row`, and `Field` says which field each `@name` takes its value from; `Value` holds what is the same for every row. A list answers its rows' ids in their order, a form one id. An `update` with a list stops, with nothing saved, when one of its rows changes nothing | the architect, from 29 and 15 |
+| 132 | `upsert` is `on conflict do update … returning id`, with no column named after `on conflict`: SQLite takes whichever unique column or key is there, so the writer needn't know it. A table with nothing unique gets a new row each time, and the build has to say so (run 6) | the architect; run in Python |
+| 133 | The provider gives SQLite a function, `snowflake()`, that makes the next id, so each row of an `insert … select` gets its own. Such SQL is `execute`'s | the architect, from 22 |
+| 134 | `drop` runs with foreign keys off, so it never takes another table's rows with it, and a warning names the tables that still point to what is gone. SQLite deletes them with nothing said when the key says `on delete cascade` | the architect; run in Python |
+| 135 | What a statement is, is told by the first thing it writes, and what a foreign key does along with it is allowed: `on delete set null` is an update under `delete` | the architect; run in Python |
+| 136 | The table with Setup's marks is looked at after an `alter` and a `drop`, in the same transaction, since SQLite doesn't name it for every one of them | the architect, from the coder's note; run in Python |
+| 137 | Each list given to a `select`, a `query` or a `delete` has to be read by `json_each`, not only one of them (117) | the codeanalyzer; the architect |
+| 138 | `update`'s flag for "it's fine if no row changes" is `Optional`, false by default | the architect, from 15 |
+| 139 | A root app's birth may grow by what the module's actions cost to register: some 10 KB for each action, 0.1 KB for each other class. Run 4's 48 KB are its three actions (30), 87 types (9) and, by the sample, its setting (5); run 5's seven actions will add about 70. A root app is born once in a process, and a sub app and a request app pay nothing for it (39 KB, as before). Making an action's catalog element at its first ask would take most of it away for all 142 of them; that's in the backlog, not here | the codeanalyzer's bench (cf5ea908b); the architect |
+| 140 | The rows nobody asked for are still read at the goal's end (80, 113), though a goal that uses only the first of 100,000 then takes 107 ms: the variable lives on after the goal, and the one who reads it later must find the rows. `return 1`, or a `limit`, is how a step says it wants fewer | the codeanalyzer asked; the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 

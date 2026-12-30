@@ -120,7 +120,7 @@ CheckAdmin
 
 - Every table made in setup has `id`, a whole number and its primary key, also when the table has a key of its own (which is then unique). The llm sees the column, and no step has to name it.
 - **plang makes the id, before the insert:** a snowflake, the time with a number of the process and a counter, as v0.1's `IdHelper` does. So rows in two databases never have the same id, and they can be put together. The history of every change will stand on it later; the history itself waits.
-- Each row of a list, and each row of an `insert … select`, gets its own. `upsert` on a row that is there keeps that row's id and answers it.
+- Each row of a list, and each row of an `insert … select`, gets its own: in the second the SQL asks for it with `snowflake()`, a function the provider gives SQLite (133). `upsert` on a row that is there keeps that row's id and answers it (132).
 - `insert into users, id=%id%, …` keeps the id the step gives.
 - In somebody else's database a table has the key it has.
 - An id has 19 digits, and a browser's JavaScript rounds a number that long. How it's written to a page is settled with the web server.
@@ -201,6 +201,7 @@ CheckAdmin
 - **A whole list or a form at once, and the step says what goes in which column** (Ingi, 2026-12-28: "it needs to define what columns it should write to. It also needs to ... be able to map"):
   - `insert %form% into users, name=fullName, email=netfang`: the column to the left, the field of the row to the right. `only name, email` when the names are the same.
   - A column can also get a value that isn't in the row: `insert %products% into products, name=title, price, store=%store.id%`.
+  - In the action the list or the form is `Row`, `Field` says which field each `@name` takes its value from, and `Value` holds what is the same for every row (131). A list answers its rows' ids in their order, a form one id.
   - A step that names no column stops, and the build warns, as `call` does without `allow`. A field the step doesn't name is left out: a `role` that somebody adds to a form goes nowhere.
   - The build checks the columns, since they're in the step. A field that isn't in the row is empty where the column may be empty, and where it may not, the step stops and names the field.
   - All the rows are saved or none. `update users with %form% where id=%id%, name=fullName` says it the same way.
@@ -208,7 +209,7 @@ CheckAdmin
 - `return 1` with one column gives the value itself: `select count(*) from users, return 1, write to %count%` is a number.
 - A list or a dict is one value, its json, everywhere (117). In `where id in %ids%` SQLite reads the list with `json_each`, so an empty one finds nothing and there's no limit on how long it is. Another database does it its own way.
 - `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes `instr(lower(name), lower(@part)) > 0`. What is looked for is always a parameter, so the SQL never holds a `%apple%`, and a `%` in the value is only a `%`. In a `.sql` file a `%` is only a `%`. `\%` is a plain `%` in all of plang since `equal-and-empty` (Ingi's yes, 2026-12-28), and the words stay the usual way.
-- **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a setup step makes a table again.
+- **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a `drop` runs (134), since it would otherwise delete the rows of other tables that point to the one that goes. So a setup can make a table again: make the new one, move the rows, drop the old, rename the new.
 - **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
 - Two steps that use a new user's database at the same moment: one makes it, the other waits.
 - **A setup step that fails is loud** (Ingi: "they should fail out loud"), apart from what is there already. In v0.1 a failed change to a user's database went unseen for nine months.
