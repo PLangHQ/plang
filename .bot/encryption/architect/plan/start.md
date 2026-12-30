@@ -218,7 +218,7 @@ v11, on the fixes (e31a9e182): PASS. The hole the review found (an arrived value
 
 For a real lock, later: it is never asked inside the change of the keys, one that needs a person never serves a first ask, and it can say "needs a person" apart from "wrong".
 
-**Whose key it is** is asked as it is of anything that arrives, and encryption adds nothing for it (decision 17): the key is signed, nobody can sign as Anna, and a goal that must have hers asks `if %key!signature.identity% is %anna%`. `encrypt` refuses a friend's key that holds no signature. The docs show the check in the example of encrypting for a friend.
+**Whose key it is** is asked as it is of anything that arrives, and encryption adds nothing for it (decision 17): the key is signed, nobody can sign as Anna, and a goal that must have hers asks `if %key!signature.identity% is %anna%`. `encrypt` takes a key that holds no signature (decision 35): one kept in a dict, a file of the app's or a database has none of its own, and the goal asked whose it was when it arrived. The docs show the check in the example of encrypting for a friend.
 
 ## Stages, each reviewed before the next
 
@@ -319,7 +319,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 30. For Ingi, with 2b: an opened value holds no signature in 2a, so `%order!signature%` is empty. The one inside covers the form the store writes, and sent on with it nobody could read the value (`DataHashMismatch`, run). To keep it, so that who signed can still be asked, the write has to know that a signature it holds was made over another form, and sign again: one small internal member on `signature`, which knows the view it arrived in. The same would mend what happens today to any Data read from a store row and sent on. My suggestion: yes.
 31. Mine, on 2a as built (0a74f17fb): the reader looks at each character of the closed value before the size is asked, and decodes none, so a value over the cap that isn't base64url is malformed, and that is right: it costs one walk over what is in memory already. A stranger's encrypted file saved before anybody opened it is written as a value in a `data` signed by the app, where rule 33 says it goes on as it came. It stays closed, so it is safe, and it is how every signed file is saved unopened today; it is mended with those (backlog).
 32. Mine, from the review of 2a (`codeanalyzer/v4`): all five findings are taken. The first is rule 33's (`sign` on an arrived one). By the second, `!encryption` goes along into a dict or a list written with the value in it (`{"form": %back%}`), as when it is put there afterwards; in 2b such a one would have been saved open. By the third, a read of what was never encrypted costs nothing for this. `Data.Decrypt` asking whether it holds an encrypted value stays: another owner would need a virtual on `item`.
-33. Mine, from the second review of 2a (`codeanalyzer/v5`): a variable in a literal is asked by `Follow`, never `Settle`, which copied the Data for every variable, encrypted or not. `encryption.Key` keeps its name, the layer's word, though the reviewer took back the suggestion.
+33. Mine, from the second review of 2a (`codeanalyzer/v5`): a variable in a literal is asked by `Follow`, never `Settle`, which copied the Data for every variable, encrypted or not. One still to be read is read through a Data of its own and carried back, so a read that fails is the dict's and never the variable's (the coder's; by `Follow` alone a file that was gone left the variable failed). `encryption.Key` keeps its name, the layer's word, though the reviewer took back the suggestion.
 34. Mine, for stage 3, read by security (v12, PASS) and fixed with it. The friend's layer, its exact set:
     ```
     {"@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"xwing-11", "identity":"<the writer's public key>",
@@ -342,3 +342,13 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - An open that waits on a person is never made for a message nobody asked for: that goes with the first real lock, with the rest that is said of one.
 
     E3 (whose key it is) isn't open: Ingi's decision 17.
+35. Mine, from the coder's trace 5 (`.bot/encryption/coder/trace-5-a-friend.md`), which is how stage 3 is built where this plan says less:
+    - A friend's key needs no signature. The refusal was mine, and no address book would have worked. Whose key it is, is asked when it arrives (decision 17).
+    - `encrypt` has no option for an end. The check honours one that is there, and nobody can name one yet (backlog).
+    - The outer signature is checked before the size is asked, since `Decode` does so for all that arrives, and what a channel takes in is capped before it. A pair's lock opens before `check` can be asked. Both stand.
+    - The keys open a closed value: `Decrypt` on `IEncryption` (the key module's) loads them, walks those in use and then the archived, and asks the value whether it opens with this one. The own part says no by the id, with no lock opened; a friend's by `check`. So nobody asks which part it is, and it takes the place of the lookup the value does itself today.
+    - A type for each part, decided at birth. Each one is the encrypted value itself, as an error's classes are errors, and holds, writes and binds its own fields: so `%order!encryption.key%` and `%message!encryption.identity%` are one step away, and no part object stands between. The own part's layer stays byte for byte (2a's kept files say so).
+    - The key says how a Data is written for it, its view (`Store`, `Send`), and what the signature inside asserts (nothing, or the one contract). `Data.Encrypt` asks it and has no `if`.
+    - The contract is `plang encryption for <the hash, base64url>`. The `sign` action refuses one that begins with `plang encryption`, in any case of letters.
+    - A name inside the closed bytes is dropped by `Decrypt`, whichever part closed them: no hash covers a name, so a writer could put one in (run).
+    - For the docs: an app that changes its default identity between `encrypt` and the send finds that the message stays closed at the friend's until `decrypt`.
