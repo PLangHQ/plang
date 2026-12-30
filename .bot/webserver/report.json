@@ -422,15 +422,55 @@
       "id": "2dcd3258-15f7-4eb4-81a0-26f56177653f",
       "bot": "coder",
       "timestamp_start": "2026-12-30T21:23:31Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-30T22:25:00Z",
       "intent": "webserver stage 2, run 1: a server that starts, answers a GET by running a goal, and stops",
       "before": {
         "assumptions": "The brief and decisions 68 to 96 hold; four additions to the core are allowed (68)",
         "risk": "Everything here is what comes from outside; the origin and the settings are the locked core"
       },
       "plan": ".bot/webserver/coder/v3/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": ["PLang/app/origin/request.cs", "PLang/app/actor", "PLang/app/actor/setting/this.cs", "os/system/shortcut/user.goal"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Decision 68: a request as a third origin, an actor's read-only identity, a sub app's missing setting read from its maker"
+        },
+        {
+          "paths": ["PLang/app/module/webserver", "PLang/app/module/route", "PLang/app/channel/type/request/this.cs"],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "The server, its routes and its answers; Kestrel only behind [Code]"
+        },
+        {
+          "paths": ["PLang/app/goal/list/this.cs", "PlangConsole/Program.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A held goal asks the disk once a second (78), a goal not built is refused (79), SIGTERM ends a run as Ctrl+C does (91)"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/webserver", "PLang.Tests/Runtime/App/Context/CallCostSecurityProbeTests.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Run 1's stub bodies and OutTests; probe S2 now expects the maker's setting (68), for security to look at"
+        },
+        {
+          "paths": ["PLang/app/module/webserver/type/request"],
+          "type": "decision",
+          "category": "code",
+          "confidence": "medium",
+          "context": "An error nobody threw answers 500, not its own status: a missing goal is a 404 to plang, and run 2's OnlyANumber expects 500"
+        }
+      ],
+      "after": {
+        "status": "done",
+        "health": "gate on 5d6c8113a: Modules 70 red (68 run 2 stubs, 1 waiting for route.static, 1 red in the baseline), the other suites green, plang 566 pass, 0 fail, 30 stale",
+        "notes": "Next: builder. Run 2 not started"
+      }
     }
   ]
 }

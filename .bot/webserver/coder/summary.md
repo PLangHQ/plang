@@ -1,52 +1,43 @@
 # webserver, coder
 
-**Version:** v2, stage 1 (`architect/plan/brief-stage-1.md`): words and doubts, and the codeanalyzer's round 1 fixed. No server is built.
+**Version:** v3, stage 2, run 1 (`architect/plan/brief-stage-2.md`): a server that starts, answers a GET by running a goal, and stops.
 
-**What this is.** Plang is to answer on the web. Before a server is built, this stage gives the builder the actions to choose from, and tries seven things the plan takes for granted.
+**What this is.** Plang can now answer on the web. `start webserver` opens a port, `add route` says which goal answers an address, and what the goal writes out is the answer. Run 2 adds what a visitor sends, events around a request, limits, and an answer's own status and cookies.
 
 **What was done**
 
-- Three modules, `webserver`, `route` and `response`, eight actions with options and teaching; each answers `NotBuiltYet`, 501 (`PLang/app/module/`, `os/system/modules/`).
-- `/system/webserver/RequireSignature.goal`, which an event calls.
-- The seven doubts, run: `v1/result.md`. Two needed a change: a called goal is read again when its file has changed (`goal/list/this.cs`, `Find`), and a route's address has a type of its own (`route.address`).
-- The plan and its index are in `test/plan/webserver/`.
-- The surface golden is re-pinned with the new modules' actions and types, which the brief orders (decision 69, stage 1). Nothing on the core's own classes moved. The decider's golden is re-pinned with the three module names and `webserver`.
+- **The server:** `PLang/app/module/webserver/` and `module/route/`. Only `webserver/code/Kestrel.cs` knows ASP.NET. The answer's channel is `app/channel/type/request/this.cs`.
+- **In the core, by decision 68, with the surface golden re-pinned:** a request is a third thing an app is made from (`origin/request.cs`), an actor has a read-only `identity`, and a setting a sub app hasn't got is its maker's.
+- **Beside it:** a held goal asks the disk at most once a second (78), a goal that isn't built is refused (79), and SIGTERM ends a run as Ctrl+C does (91).
+- **Tests:** run 1's rows have bodies, on a real port where they need one (`PLang.Tests/Modules/App/Modules/webserver/`). `OutTests` is new.
+- **Cost:** a root app's birth takes 46 KB more (2,039 to 2,085 KB), none of it from ASP.NET. A sub app's is unchanged.
 
-**Settled here, to be said no to if wrong**
+**Settled here, to be said no to if wrong:** the list is in `v3/result.md`. The one that matters most: an error nobody threw is a 500 to the visitor, whatever status it has in plang.
 
-- `Port` has no default yet.
-- `route.remove` takes no method: it removes the address whatever its method.
-- `response.set` is one action, as in the brief. `Expires` belongs to the cookie alone, so `response.status`, `.header` and `.cookie` would be a cleaner shape.
-- `delete cookie` isn't in the plan, so it isn't made.
-- `OptionStopsTests` passes over an action that answers `NotBuiltYet`; its options come under it by themselves when it is built.
+**For the architect:** five points in `v3/result.md`. Two to know first:
 
-**For the architect**
+1. `AListOfAddresses_TakesOneFromAVariable` stays red until files are served: it wants both addresses to answer, and the brief keeps `route.static` at `NotBuiltYet`.
+2. A machine that runs plang now needs the ASP.NET runtime, not only .NET's.
 
-1. `%!user.identity%` has to be a member of the actor, read only (doubt 4). Is that within decision 68? And should `set %Identity%` be refused?
-2. SIGTERM kills plang at once (doubt 6). Taking it as Ctrl+C is belongs in stage 2 or 7.
-3. Every goal call now costs one stat: its lookup is 9.3 KB and 23 µs, and was 2.2 KB and 4 µs.
-4. An address can't come from a variable (doubt 5).
-
-**After the review (v2, `v2/result.md`)**
-
-- A held goal whose `.pr` is gone is let go, so a goal moved to another file, or the os's behind an app's removed copy, is found. Before: `GoalNotBuilt` until restart.
-- `route.static` holds addresses as `route.add` does: `"/img/%id%/**"` is kept as written. Before: `VariableNotFound`.
-- One goal call's cost measured with and without the load.
-
-**Next:** the codeanalyzer, round 2.
+**Next:** the builder builds run 1's plang tests (`builder-handoff.md`); then the codeanalyzer and security. Run 2 has not been started.
 
 **Example**
 
-```csharp
-// a route's address is a name: %id% in it is the request's, so the step looks for no variable
-[PlangType("route.address")]
-public sealed class @this : item.@this, ICreate<@this>, IName
+```plang
+Start
+- start webserver, port 8080, on start call Configure, write to %server%
+
+Configure
+- add route "/product/%id%(number)", call ShowProduct
+
+ShowProduct
+- write out "product %id%"
 ```
 
-**The gate:** `./dev.sh full` on `f6bdc7f1e` (what follows it is only this table).
+**The gate:** `./dev.sh full` on `5d6c8113a` (what follows it is only reports).
 
 | Suite | Total | Red |
 |---|---|---|
-| Modules | 7239 | 1: `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red in the baseline too |
-| Types, Wire, Data, Generator, Runtime | 1311, 714, 986, 207, 1680 | 0 |
-| plang --test | 567 | 0 (566 pass, 1 skipped, 0 stale) |
+| Modules | 7379 | 70: 68 stubs of run 2, point 1 above, and `ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil`, red in the baseline too |
+| Types, Wire, Data, Generator, Runtime | 1311, 714, 990, 207, 1681 | 0 |
+| plang --test | 597 | 0 (566 pass, 1 skipped, 30 stale: not built yet) |
