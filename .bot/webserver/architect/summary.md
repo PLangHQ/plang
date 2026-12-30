@@ -64,6 +64,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 32 | `%!user%` and `%user%` are two names, since they are two things: who is here, which is plang's, and a row the app loaded, which can be anybody's. No variable name is reserved | "Yes, let's do it like this. You're right, this is a separate thing. It should be separate names." | Ingi |
 | 33 | The certificate is a file named on the start step, and the server reads it again when it changes, with no restart. Getting one from Let's Encrypt by itself is in the backlog | "Yes." | Ingi |
 | 34 | With a certificate, the server also answers port 80 and `www.`, and sends both to the one https address, with nothing written | "Yes." | Ingi |
+| 35 | The limits are settings with a default: a request's size 16 kb, its goal's time 30 s, how many at once (the load test says), and 2 s to wait for a turn. A route can have its own size and time | "I agree with those numbers. The only thing I would say is the request size. 16 kilobytes is actually deliberate. I want to be able to cut off the request as soon as possible, and in 99% chances it's below 16 kilobytes" | Ingi |
 
 ### Leaning, not settled
 
@@ -102,7 +103,11 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **How 32 is met** (the architect's): `%!user%` is the same through the whole request, as `%!error%` and `%!event%` are plang's. Day to day it is hardly written: `%Identity%` is the shortcut for who is here (18), `set user as developer` is a step, and `%!user.data%` is what is left. `%!user.name%` answers "User" today (the actor's own name), so the build should tell whoever meant `%user.name%`.
 - **How 33 is met** (the architect's): `start webserver, host plang.is, port 443, certificate "…/fullchain.pem", key "…/privkey.pem"`. A new file is used for the next connection; one that can't be read is told in the log and the old one stays. v0.1 reads it once, at the start, so each renewal needs a hook that restarts the app, and another that gives it read access (`Documentation/RunningOnAServer.md` on `main`). On one's own machine it's left out: a browser signs on localhost without https. For security: a file outside the app needs a permission, which is the whole app's, so its goals can read the key too.
 - **How 34 is met** (the architect's): `http://plang.is` and `https://www.plang.is` go to `https://plang.is`, the path and the query kept, for good (301), with nothing written. In plang it matters more than elsewhere: the browser keeps the key for one host, so `www.` and without are two identities (v0.1 says so where it does it, `RedirectWwwToApex`, false there). v0.1 sends http to https too, but nothing listens on port 80. A `www.` address needs to be in the certificate. Certbot can then not take port 80 itself (`--standalone`): it writes its check into the app's folder (`--webroot`), served by `add static route "/.well-known/**"`; Let's Encrypt follows the redirect. When port 80 can't be opened the server starts anyway and says so in the log.
-- **The limits are settings with a default, and a route can have its own size and time** (the architect's suggestion): `%!webserver.setting.request.size%` (1 mb), `.request.timeout` (30 s), `.request.concurrent` (how many run at once) and `.request.wait` (2 s, how long one waits for its turn). `add route "/photo", POST, max 20 mb, call …`; `add route "/report", timeout 5 min, call …`. Over the size: 413, refused while it is read, never after, also when the sender gives no length (v0.1 reads the whole body first, and checks only a length that is given). Over the time: the goal is stopped and the caller gets 503. No turn: 503. v0.1: 16 kb, and 64 at once and 2 s by environment variables. How many at once is chosen by the load test (backlog, "A load test, made with the webserver"), not guessed. A limit per caller is left out of the first version. Asked 2026-12-30.
+- **How 35 is met** (the architect's): `%!webserver.setting.request.size%`, `.timeout`, `.concurrent`, `.wait`; `add route "/photo", POST, max 20 mb, call …`, `add route "/report", timeout 5 min, call …`. A size that is given and is over is refused before anything is read, and one that isn't given as soon as 16 kb have come (413); v0.1 reads the whole body first, and checks only a given size. The log says which route it was and what to write (`max 1 mb`), since a long text in a form can go over. Over the time: the goal is stopped, 503. No turn: 503. A limit per caller is left out of the first version.
+- **Two lists, both empty until the app says otherwise** (the architect's suggestion):
+  - `%!webserver.setting.proxy%`, the proxies that are believed about the caller's address and about https. With none, `X-Forwarded-For` is ignored, since anybody can write it. Behind a proxy that isn't named, `%!user.data!ip%` is the proxy's, and with https ended at the proxy 34 would send people round in a circle, so the log says it. v0.1 calls `UseForwardedHeaders` with no options, which believes nothing, and a step can read a header the app names (`GetUserIp`).
+  - `%!webserver.setting.origin%`, the other websites whose pages may call this one from the browser (CORS). A browser refuses it with none named. v0.1 has nothing for it.
+  - Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -112,7 +117,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 4. Errors: 29.
 5. The caller: 18, 21, 24, 30 to 32. A login is the app's own, a row in its table.
 6. The certificate: 33, 34.
-7. Limits: size, time, how many at once and how long they wait, per caller.
+7. Limits: 35.
 8. Other sites and proxies: which sites may call, which proxy is believed about the caller's address, a browser's safety headers.
 9. Static files: cache, compression, a big file in parts.
 10. Running: stop, a new version without losing requests, a log of requests and its numbers.
