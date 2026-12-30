@@ -64,3 +64,6 @@ Shown to Ingi, no answer yet: `app/type/item/signature` with `app/actor/identity
 | # | Decision | Ingi's words |
 |---|---|---|
 | 4 | A type renders itself as in C#: a value writes what it is into a writer (wire or screen); a type that looks different on the screen says so in its own class | "Yes" (to "Is this what you mean by each type rendering itself?") |
+| 5 | `callGoal` becomes `app.goal.call(…)`; goal is an object, so more can be defined on it | "In want to change callGoal to app.goal.call(...), goal is then an object so we can define stuff on it if we like" |
+
+Asked, not answered yet: does an element answer for its own data (`element.data`), with no form handler?
