@@ -12,7 +12,8 @@ Ingi's yes to the small branch after `cleanup`: what is made at birth and never 
 | review | with the bench | codeanalyzer | PASS on 6760dd8fb; its round done in df43bba7f |
 | gate | `./dev.sh full` on 9ab430b3c | coder | one red, the standing one (the container runs as root); 567 plang tests, 0 failed |
 | llm live | 13 ran, 13 passed | builder | done |
-| docs | 389e704b5 | docs | done; the merge into runtime2 follows |
+| docs | 389e704b5 | docs | done |
+| merge | bd90c71a3, 2026-12-30 | docs | done |
 
 What it saved (codeanalyzer, one machine, one sitting): a root start 3,427 → 3,106 KB, a sub app's request 207 → 173 KB, a root app's birth 2,090 → 2,018 KB, a sub app's 37 → 35 KB. Each is the lowest on record there.
 

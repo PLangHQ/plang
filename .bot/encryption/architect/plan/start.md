@@ -50,7 +50,7 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 - With no key yet, the first `encrypt` makes the default one, as the first signature makes the default identity.
 - A key's name never leaves the app, and no name is taken from outside: a key or an identity that arrives is its public key and nothing more, whatever the bytes say. The same for an identity, from this branch on.
 - A channel needs nothing said to it. What is encrypted goes through it as anything else does.
-- What a friend sends encrypted over the wire is there to use, with no `decrypt`. What is read from a file stays encrypted, so a copy of it is encrypted too, until a step says `decrypt`.
+- What a friend sends encrypted over the wire is there to use, with no `decrypt`. What is read from a file stays encrypted, until a step says `decrypt`, so one that is changed is never saved open by accident.
 - There is no delete: what a deleted key closed would be lost for good.
 
 ## The shape
@@ -111,6 +111,7 @@ A friend's key is the public half alone. A password makes a key that is saved no
 | a signature kept as a value is a row whose value is its layer, read by the layer's own reader (`type/item/signature/serializer/Reader.cs`) | an encrypted value inside a dict or a list (`%order.card%`) is written and read the same way |
 | a property holds a value and refuses any layer but `data` (`data/Properties.cs`), and its writer puts `data` around what it holds | an encrypted property works as it is |
 | `Decode` for another's bytes counts the nonce once, and the same bytes again are `NonceReplay` | `decrypt` of the same value twice would fail the second time. An encrypted value is opened once and keeps what it opened to, as a file's content does (`content.Decoded`) |
+| `copy` copies a file's bytes, and a json file read and saved unchanged is its bytes (`KeptFileTests`). A `.plang` file read and saved is opened and written again (`content.Open`), against that rule | not needed here, as what a file held encrypted is still encrypted when it's written again. In the backlog |
 | the same `.plang` file read twice in one run is `NonceReplay` today, unless the read says to ignore it | the same for an encrypted file; not changed here |
 | a channel, a file, http, a program's lines and the store all read through `Decode` | the layer is met in one place |
 
@@ -226,4 +227,4 @@ A provider that really locks the keys. The identity's own key behind the same lo
 13. Data encrypts and decrypts itself, and a channel starts it. (Ingi: "shouldn't data know how to encrypt it self, and decrypt? And isn't it channel that initiates that encryption that's calls data") I had asked to remove both from the core; that was wrong, and they get their work instead.
 14. No name is accepted from outside, for anything: only the public key. (Ingi: "if we ever start to accept name, somebody can start to call him self "Ingi" ... now we have 2 Ingi with different public keys")
 15. Encryption is a layer of the schema plang has, and a channel is told nothing. (Ingi: "doesn't current schema shape work? It's not about encrypted channel, channel just sees that incoming @schema is encryption, so now it know it's encrypted, the channel is not a special encryption channel, only thing channel know is to write out bytes") I had planned a shape beside the one he settled on 2026-06-15, and a channel with a key of its own. Both are out, and with them security's D2 to D5.
-16. What arrives over the wire opens by itself; what is read from a file needs `decrypt`. (Ingi: "Decrypt should only be on file, if a friend sends me encrypted message over the wire, ... I should not have to decrypt it that comes from external") I had suggested that nothing opens by itself. My strongest reason, that a copied file would be saved open, is met by this, and the others by rules 25 to 27.
+16. What arrives over the wire opens by itself; what is read from a file needs `decrypt`. (Ingi: "Decrypt should only be on file, if a friend sends me encrypted message over the wire, ... I should not have to decrypt it that comes from external") I had suggested that nothing opens by itself. My first reason, that a copied file would be saved open, was wrong (Ingi, the same night: "copy should just copy the bytes and only if we would modify the data would it actually deserialize it"): `copy` copies the bytes. What stands for a file: read, changed and saved, it would be saved open with no step having said so.
