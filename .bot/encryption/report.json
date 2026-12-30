@@ -62,12 +62,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "rules 21, 25-27 at 53f5ed8e4 (what opens by itself over the wire): PASS; W1 own file under its own outer signature, W2 sender key in the header before secret use"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v6/design.md",
+            ".bot/encryption/security/v6/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "decision 18 at 2ca5c4e13 (opens at the read from a file too, !encryption): PASS with C1 place binding and C2 pair opens from the wire only before any file is saved; C3-C7"
         }
       ],
       "after": {
-        "status": "pass at v5",
-        "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3 pass, v4 pass, v5 pass; read only"
+        "status": "pass at v6",
+        "health": "no critical or high open if C1 and C2 are in",
+        "notes": "v1 fail, v2 fail, v3-v5 pass, v6 pass (conditional); read only"
       }
     }
   ]
