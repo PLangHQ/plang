@@ -82,6 +82,8 @@ app/channel/type/…       message (a request and its answer), poll (held open),
 
 **Links and forms** (8, 9, 10): every link and form of the own site goes through plang.js. `rel="external"` opts a link out. Ctrl-click, `target="_blank"`, `download`, `#section` and other websites stay the browser's. `plang-target` is a CSS selector, one element or many. Any later attribute is `plang-…`.
 
+**Goals are addresses** (32): `app.goal["/product/5"]` is one, `app.goal["/product/*"]` and `**` cover many, as plang's goal patterns do. The query is not part of the match, and the browser knows no route.
+
 **Events and customizing** (6, 12): events are held on the actor that bound them, as in plang; every item has `.on`. Code runs before, after, or in place of what the library does. No class is replaced.
 
 ## What it needs from plang
@@ -120,7 +122,6 @@ Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage
 
 | # | Question |
 |---|---|
-| 3 | `app.goal[…]` takes an address (`/product/5`); the server's route is `/product/%id%`. How does an event for the route match? |
 | 4 | Parked (29): against which key would the browser check the server's signature? |
 | 5 | Do `<script>` tags in a written part run? |
 | 6 | Where the element and the way of a write sit in the Data: waits on `encryption`'s question whether `properties` is signed and sent |

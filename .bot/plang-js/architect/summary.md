@@ -51,3 +51,4 @@ Found by reading (not run): plang checks a signature by writing the Data again (
 | 29 | Validating the server's signature is skipped for now; which key to check against is parked | "Let's skip the validation, I'm not ready for the answer" |
 | 30 | The server signs the call inside an event, so its values can't be changed | "Yes" (to "Should the server sign the call in an event, so its values can't be changed?") |
 | 31 | An event the server bound is held by the user actor (and goes with its element) | "User" |
+| 32 | In the browser a goal is an address; `*` and `**` match many, as plang's goal patterns | "Yes" (to "Use plang's `*` and `**` for this?") |
