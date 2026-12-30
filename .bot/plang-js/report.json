@@ -135,7 +135,13 @@
           "confidence": "high",
           "context": "Page.Contract to C#'s names; new: the signature's math, near-miss json, refused JavaScript values, a browser that keeps nothing, numbers as text"
         }
-      ]
+      ],
+      "after": {
+        "status": "stage 1 built; writing a large number as text waits on the architect (the pinned surface)",
+        "health": "dev.sh full on 0eda17149: one red, in the baseline too (ATeachingFileThatCantBeRead_FailsTheRender_AnAbsentOneIsNil); plang tests 566 of 567, 1 skipped",
+        "notes": "4 tests skipped until the signature branch. See coder/v1/result.md"
+      },
+      "timestamp_end": "2026-12-30T22:20:00Z"
     }
   ]
 }
