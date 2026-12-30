@@ -12,7 +12,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 |---|---|---|
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
 | 1 | names from outside, keys | done; the last fix is 9717507ea; f1011ef9b's gate is green but for the standing root one |
-| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | built, the review's five findings fixed, the full run green but for the standing root one (2ac9c377e: C# 12,369, plang 582 of 583, one skipped); the reviewer and security read the fixes |
+| 2a | encrypt and decrypt for the app itself, and a file opening where it's read | built, the review's five findings fixed, the full run green but for the standing root one (2ac9c377e: C# 12,369, plang 582 of 583, one skipped); security passed the fixes (v11), the reviewer has one more, being fixed (decision 33); stage 3's layer is proposed to security (decision 34) |
 | 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
