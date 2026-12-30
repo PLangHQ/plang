@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v11 (run 4). **Verdict: FAIL.** Judged `18bffa671`. Next: coder. Full findings: `v11/report.md`.
+**Version:** v12 (run 4). **Verdict: PASS.** Judged `64c821a62`. Next: tester (and security). Full findings: `v12/report.md`.
 
 ## What this is
 
@@ -8,25 +8,18 @@ Run 4 of stage 1: a program gets a database of its own (`Setup`, `db.create`, `d
 
 ## What was done
 
-Checked the coder's fixes for v10, probed how an insert answers, ran the bench's `db birth request` (rows in
-`record.md`). No source changed.
+Checked v11's two renames and read both files whole. No source changed. No bench and no test run: only two local
+names moved, and the coder's gate on a3566b988 covers the code.
 
-## After the review (v10 to v11)
-
-Fixed: `Setup/Setup.goal` runs; an insert that adds no row answers empty; the names v10 listed.
-
-## For the coder
-
-Two renames, no behaviour:
+## After the review (v11 to v12)
 
 ```csharp
-// module/db/code/sqlite/this.cs:82 — holds the id's Data, not a row
-value?.Get("id", context) is { } row
-// goal/setup/this.cs:56 — a path, not a name
-var name = At("/setup/Setup.goal");
+value?.Get("id", context) is { } entry     // was: row
+var path = At("/setup/Setup.goal");        // was: name
 ```
 
 ## For the architect
 
-Root app bytes outside the band since run 3; a second list in a select; `create`'s lost warning. The database's own
-bench (decision 126, `plan/brief-bench.md`) isn't written: it wasn't part of this task.
+Root app bytes outside the band since run 3, which blocks the merge until a decision explains it; a second list in a
+select; `create`'s lost warning. The database's own bench (decision 126, `plan/brief-bench.md`) isn't written: it wasn't
+part of this task.
