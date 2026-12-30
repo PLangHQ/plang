@@ -2186,6 +2186,35 @@
         "health": "no new reds",
         "notes": "Entry written at the session end; start time is approximate"
       }
+    },
+    {
+      "id": "c368f181-381d-4b0c-92d4-5d1a07b83459",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T05:52:25Z",
+      "intent": "Write the database's bench (decision 126) and say which parts a root app's +48 KB are.",
+      "before": {
+        "assumptions": "run 4's code is HEAD's; the part db may be rewritten; only Tools/Bench changes",
+        "risk": "a bench that measures the harness and not the database"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v14/plan.md",
+      "actions": [
+        {
+          "paths": ["Tools/Bench/mode/db", "Tools/Bench/born/this.cs", "Tools/Bench/run.sh", "Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the database's bench: a database in a file, SQLite alone beside each number, six runs for the noise bands"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v14/report.md"],
+          "type": "review",
+          "category": "doc",
+          "confidence": "high",
+          "context": "held memory per request app traced to the settings store's pool per app (the base grows the same); birth growth priced by temporary mutation in a throwaway worktree, since removed"
+        }
+      ],
+      "after": { "status": "pass", "health": "the bench runs and is recorded", "notes": "held-memory growth is older than the branch; the +48 KB needs its reason in the decisions" },
+      "timestamp_end": "2026-12-30T06:34:00Z"
     }
   ]
 }

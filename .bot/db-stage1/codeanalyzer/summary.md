@@ -1,27 +1,31 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v13 (run 4). **Verdict: PASS.** Judged `0e30ef3cb`. Next: tester. Full findings: `v13/report.md`.
+**Version:** v14 (the database's bench, decision 126). **Verdict: PASS.** Code `2e22711a3`. Full findings: `v14/report.md`.
 
 ## What this is
 
-Run 4 of stage 1: a program gets a database of its own (`Setup`, `db.create`, `db.insert`, `db.select`).
+Stage 1 gives a program a database of its own. This task wrote the bench that says what it costs, so run 5 is compared with
+run 4.
 
 ## What was done
 
-Tester v13 failed on three behaviours no test guarded. The coder added four tests and no production code. Each was
-seen red by breaking what it guards, then reverted. No source committed.
+- `Tools/Bench/mode/db/` rewritten: a program in a folder with a database in a file, each number beside SQLite alone.
+  `run.sh` writes five db tables; `record.md` has six runs and the noise bands. Only `Tools/Bench/` changed.
+- Most of an insert step is building `Value` (82 µs and 41 KB, 20 µs and 6 KB without).
+- A goal that takes the first of 100,000 rows reads all of them at its end.
+- Held memory grows with requests outside test mode (the settings store's pool per app); the runtime2 base does too.
+- A root app's +48 KB: ~10 KB per action class, ~100 B per plain class.
 
 ## Code example
 
 ```
-Setup step: insert a, insert b   ->  users has a and b   (with `Ends => action != null` only a)
+BENCH_SKIP="build sweep ptest birth request" Tools/Bench/run.sh      # the db part alone
+BENCH_DB=step|request|start|table  <bench binary> db root            # one part of it
 ```
-
-## After the review (v12 to v13)
-
-v12 passed; nothing of it was to be changed.
 
 ## For the architect
 
-Root app bytes outside the band since run 3 block the merge until a decision explains them. Security's low (rows read
-ahead have no byte limit) is open. The database's own bench (decision 126) wasn't part of this task.
+- The held-memory growth: fix or backlog.
+- Run 4's birth/request growth needs its reason in the decisions before the merge.
+- Whether a goal should read a select's unasked rows at its end.
+- Security's low from run 4 (rows read ahead have no byte limit) is still open.

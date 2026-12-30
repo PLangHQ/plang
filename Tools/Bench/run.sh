@@ -20,10 +20,12 @@
 #   ptest    `plang --test` from test/: wall time and the pass/fail counts
 #   sweep    the C# suites, `./dev.sh test --force`: wall time and the suites red
 #   build    the C# build, clean (every project rebuilt) and incremental (one internal file of PLang touched)
-#   db       a database in memory: an insert, a select of one row by its id, 10,000 inserts in a loop, 100,000 rows (the
-#            first, all, and what they weigh once read), each beside SQLite alone; the insert, the select and the loop said in steps; a csv of 20,000 rows, a `where` on it and a sort of it;
-#            and a walk over the 100,000 rows once they are read.
-#            Its rows are in a table of their own in record.md
+#   db       a program's database in a file, through goals read from their .pr (no builder), each beside SQLite alone on a
+#            file with the same settings (mode/db; ~40 s): an insert and a select-one step, 10,000 inserts in a loop,
+#            synchronous normal and full, `select *` of 100,000 rows (first, all, weight), request apps on one file (one
+#            after another, held memory, 100 at once), an app's start with and without a Setup, and a table's csv,
+#            `where` and sort. Its rows are in tables of their own in record.md. BENCH_REST adds a rest before the last
+#            held count here too (the settings store's pools go on a timer)
 #
 # The row's numbers are read against the noise bands at the top of record.md. The tree is left as found: the
 # incremental build touches a file's time, not its text.
@@ -102,14 +104,20 @@ if want request; then
   done
 fi
 
-d_row=""; d_load=""
+d_load=""
 if want db; then
   calm; d_load=$load
-  out=$("$bench" db root 2>"$work/last-db.err" < /dev/null)
-  for k in insert one loop first all weigh csv where each sort step stepone steploop; do
-    v="$(field "$out" $k)"; v="${v//_/ }"; d_row="$d_row ${v/\// / } |"
-  done
+  d_out=$(BENCH_REST=$rest "$bench" db root 2>"$work/last-db.err" < /dev/null) || echo "db FAILED — $work/last-db.err"
+  peek
 fi
+# cells <key>...: each key's value of the db part as a cell, its parts divided by " / "
+cells() {
+  local k v row=""
+  for k in "$@"; do
+    v="$(field "$d_out" "$k")"; v="${v//_/ }"; v="${v//\// / }"; row="$row ${v:--} |"
+  done
+  echo "$row"
+}
 
 p_test="-"
 if want ptest; then
@@ -140,7 +148,13 @@ branch=$(git branch --show-current); commit=$(git rev-parse --short HEAD)
 dirty=""; [ -n "$(git status --porcelain --untracked-files=no -- PLang PlangConsole PLang.Generators os | head -1)" ] && dirty="+dirty"
 label="${BENCH_LABEL:-}"
 who="| $(date -u +%F) | $branch | $commit$dirty${label:+ ($label)}"
-[ -z "$d_row" ] || under "db rows" "$who | $d_load |$d_row"
+if [ -n "$d_load" ]; then
+  under "db steps"    "$who | $d_load |$(cells insert novalue written one loop normal full)"
+  under "db select"   "$who | $d_load |$(cells first firstgoal all weigh)"
+  under "db requests" "$who | $d_load |$(cells request bare held bareheld atonce bareatonce)"
+  under "db starts"   "$who | $d_load |$(cells setupfirst setupafter barefirst bareafter)"
+  under "db table"    "$who | $d_load |$(cells csv where sort seconds)"
+fi
 if want birth || want request || want ptest || want sweep || want build; then
   under rows "$who | $maxload | $b_sub | $b_root | $r_sub | $r_root | $h_sub | $h_root | $p_test | $s_sweep | $row_build_clean | $row_build_incr |"
 fi

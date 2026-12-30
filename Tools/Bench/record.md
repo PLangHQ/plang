@@ -71,6 +71,127 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 
 ## Rows, db
 
+A program's database in a **file** (`mode/db`, from 2026-12-30), its goals read from their `.pr` as a program's are (made
+in C#, so no builder), each beside SQLite alone on a file with the same settings (WAL, `synchronous=normal`, foreign keys
+on, statements kept). A cell with ` / ` is plang's first and SQLite's last. The part takes ~40 s; no key, no network; its
+folders are under `results/` and are removed. `BENCH_DB=step|request|start|table` runs one part of the binary alone.
+
+**What each column is.**
+
+- *Insert, one by id*: **step** (100 such steps in a goal, each step's share) / **connection** (the same SQL asked of
+  `connection.Run`, one taken each time: no action) / **SQLite**. The step's insert has four values from variables.
+- *No `Value`*, *written*: the insert step with its values in the SQL, and with the four values written in the step.
+  Step − no `Value` is what `Value` costs; step − written is what the four `%variables%` cost.
+- *Loop*: 10,000 inserts, `foreach` over a list. *Normal*, *full*: one insert step's time by `%!db.setting.synchronous%`.
+- *First row*: `select *` of 100,000, until its `write out` of the first row arrives / SQLite's first step. *Goal*: the same
+  two-step goal to its end, which reads every row that was never asked for. *All*: the select and a `foreach` that sets a
+  variable from each row / every row kept and one column read. *Weigh*: held after *All* / SQLite's arrays.
+- *Request*: a sub app born, a goal loaded and run (a select by id and an insert), disposed, 3,000 of them on one file, **not
+  in test mode** / the two statements alone. *Bare*: the same with one `set` step. *Held*: MB at 0 / 1k / 2k / 3k, and after
+  `BENCH_REST`. *At once*: 100 requests at once, 20 waves: a second, the 99th percentile, how many failed / SQLite on one
+  connection behind a lock.
+- *Start*: an app made, started and disposed (`plang` in its folder): the first with no `.data`, and each after; with 20
+  steps in `Setup` (5 `create`, 15 `insert`) / SQLite opening a file and doing the 20, each saved with a mark; and with no
+  `Setup`.
+
+### Noise bands, db
+
+Six runs on one commit, planghost (i5-11300H, 8 cpus), load under 3. A difference inside the band is noise.
+
+| Number | Band | Six runs read |
+|---|---|---|
+| Insert, a step | ±4 us; bytes exact (41.0 KB) | 81.7–83.9 |
+| Insert, connection / SQLite | ±0.5 us; bytes exact | 9.2–9.6 / 5.3–5.7 |
+| No `Value` / written | ±1 us / ±4 us; bytes ±0.1 KB | 19.7–20.9 / 55.4–57.9 |
+| One by id, step / connection / SQLite | ±3 us (once 42.6) / ±0.3 / ±0.1; bytes exact | 35.3–42.6 / 4.1–4.5 / 2.0–2.1 |
+| Loop, plang / SQLite | ±30 ms / ±5 ms; bytes ±1 MB | 906–918 / 92–98 |
+| Insert, normal / full | ±5 us / **±60 us, the disk's** (SQLite alone ±40 us) | 91.4–92.3 / 417–496 |
+| First row, plang | ±8 us; bytes exact | 227–236 |
+| Goal that reads the first | ±10 ms; bytes exact | 101–113 |
+| All, plang / SQLite | ±40 ms / ±8 ms; bytes exact | 1297–1341 / 97–108 |
+| Weigh | exact | 20.6 / 26.1–26.2 MB |
+| Request / bare | ±10 us; bytes ±3 KB (bare reads 218.0 or 220.4) | 698–707 / 524–532 |
+| Held, at each count | ±0.1 MB | 3.2 → 4.5 → 5.8 → 7.1 |
+| Held, slope above bare's | ±0.1 MB per 1,000 | 0.0 |
+| At once, a second | ±200 (once 2,393) | 3,544–3,710 |
+| At once, p99 | **no finding under 2x**: 10–20 ms (once 64); bare 3–20 | |
+| At once, SQLite | ±5,000 a second; p99 ±0.4 ms | 35,800–40,200 (44,100 in a later run) |
+| Failed | **any is a finding** | 0 |
+| Setup, first / after | ±2 ms; **bytes ±0.8 MB** | 36.4–39.9 / 16.1–19.2 ms |
+| No Setup, first / after | ±2 ms; bytes ±0.5 MB | 20.5–23.1 / 14.7–16.9 ms |
+| SQLite's starts | ±0.3 ms / ±5 us | 3.9–4.2 ms / 170–174 us |
+| csv / where / sort | ±1 ms / ±1.5 ms / ±3 ms | 5.0–6.3 / 18.4–19.8 / 51.3–54.7 |
+| The part's seconds | ±3 s | 39–40 |
+
+**Held memory in the request part grows ~1.3 MB per 1,000 requests, with and without a database step, and is not the
+database's.** Each app's settings store has its own connection string (`app/store/sqlite/this.cs`, `?store=<name>`), and
+`Microsoft.Data.Sqlite` keeps a pool for each until its own timer, minutes later: with `BENCH_REST=420` the 7.0 MB fell to
+2.8. A test-mode app doesn't open one, so the `request` part above never showed it. It is older than the database: the
+runtime2 base of `db-stage1` (8b03d0c29) grows the same with a request app outside test mode (1.5 → 3.1 → 4.3 → 5.4 MB). What blocks a review here is *Held*'s
+slope above *Bare*'s, or a count after the rest that stays up.
+
+### Steps
+
+| Date | Branch | Commit | Load | Insert: step / connection / SQLite | No `Value` | Written | One by id: step / connection / SQLite | Loop, 10,000 | Insert, normal | Insert, full |
+|---|---|---|---|---|---|---|---|---|---|---|
+<!-- db steps -->
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.21 | 83.9 us, 41.0 KB / 9.3 us, 1.3 KB / 5.6 us, 3 B | 19.9 us, 6.1 KB | 56.0 us, 21.2 KB | 35.4 us, 15.9 KB / 4.3 us, 2.0 KB / 2.0 us, 267 B | 916.7 ms, 422.1 MB / 91.8 ms, 264 B | 91.7 us / 5.4 us | 443.5 us / 263.5 us |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.26 | 82.2 us, 41.0 KB / 9.2 us, 1.3 KB / 5.5 us, 3 B | 19.8 us, 6.1 KB | 57.9 us, 21.2 KB | 36.1 us, 15.9 KB / 4.5 us, 2.0 KB / 2.1 us, 267 B | 910.8 ms, 422.1 MB / 97.8 ms, 264 B | 91.9 us / 5.4 us | 417.1 us / 308.9 us |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.23 | 82.6 us, 41.0 KB / 9.3 us, 1.3 KB / 5.3 us, 3 B | 20.3 us, 6.1 KB | 56.4 us, 21.1 KB | 35.3 us, 15.9 KB / 4.2 us, 2.0 KB / 2.0 us, 267 B | 914.9 ms, 421.5 MB / 93.2 ms, 264 B | 91.6 us / 5.3 us | 467.2 us / 294.1 us |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.96 | 83.3 us, 41.0 KB / 9.6 us, 1.3 KB / 5.3 us, 3 B | 19.9 us, 6.1 KB | 55.9 us, 21.2 KB | 35.5 us, 15.9 KB / 4.1 us, 2.0 KB / 2.1 us, 267 B | 917.9 ms, 422.1 MB / 93.6 ms, 264 B | 92.3 us / 5.6 us | 478.5 us / 301.1 us |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.93 | 82.1 us, 41.0 KB / 9.4 us, 1.3 KB / 5.5 us, 3 B | 20.9 us, 6.1 KB | 55.4 us, 21.1 KB | 42.6 us, 15.9 KB / 4.2 us, 2.0 KB / 2.1 us, 267 B | 913.0 ms, 421.5 MB / 97.4 ms, 264 B | 91.4 us / 5.3 us | 425.1 us / 315.2 us |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.86 | 81.7 us, 41.0 KB / 9.6 us, 1.3 KB / 5.7 us, 3 B | 19.7 us, 6.1 KB | 56.9 us, 21.2 KB | 36.3 us, 15.9 KB / 4.4 us, 2.0 KB / 2.1 us, 267 B | 906.4 ms, 422.1 MB / 95.0 ms, 264 B | 91.4 us / 5.3 us | 495.7 us / 279.1 us |
+
+### `select *` of 100,000 rows
+
+| Date | Branch | Commit | Load | First row | Goal that reads the first | All | Weigh |
+|---|---|---|---|---|---|---|---|
+<!-- db select -->
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.21 | 233.0 us, 18.2 KB / 2.1 us, 520 B | 111.5 ms, 21.9 MB | 1339.1 ms, 803.1 MB / 101.8 ms, 27.2 MB | 20.6 MB / 26.2 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.26 | 230.4 us, 18.2 KB / 2.1 us, 520 B | 112.9 ms, 21.9 MB | 1296.9 ms, 803.1 MB / 107.4 ms, 27.2 MB | 20.6 MB / 26.2 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.23 | 226.8 us, 18.2 KB / 2.1 us, 520 B | 104.5 ms, 21.9 MB | 1333.7 ms, 803.1 MB / 97.3 ms, 27.2 MB | 20.6 MB / 26.1 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.96 | 233.2 us, 18.2 KB / 2.1 us, 520 B | 102.8 ms, 21.9 MB | 1326.2 ms, 803.1 MB / 102.6 ms, 27.2 MB | 20.6 MB / 26.2 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.93 | 235.6 us, 18.2 KB / 2.2 us, 520 B | 108.4 ms, 21.9 MB | 1332.2 ms, 803.1 MB / 105.9 ms, 27.2 MB | 20.6 MB / 26.2 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.86 | 233.0 us, 18.2 KB / 2.1 us, 520 B | 100.7 ms, 21.9 MB | 1340.6 ms, 803.1 MB / 107.7 ms, 27.2 MB | 20.6 MB / 26.1 MB |
+
+### Request apps on one file
+
+| Date | Branch | Commit | Load | Request | Bare | Held (MB) | Held, bare | At once | At once, bare |
+|---|---|---|---|---|---|---|---|---|---|
+<!-- db requests -->
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.21 | 703.6 us, 246.3 KB / 12.0 us, 263 B | 525.0 us, 218.0 KB | 3.2 → 4.5 → 5.8 → 7.1 | 7.3 → 8.7 → 9.9 → 11.1 | 2393 a second, p99 63.8 ms, 0 failed / 39794 a second, p99 1.8 ms, 0 failed | 4352 a second, p99 3.6 ms, 0 failed |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.26 | 706.8 us, 246.2 KB / 13.0 us, 263 B | 529.8 us, 220.4 KB | 3.2 → 4.5 → 5.8 → 7.1 | 7.3 → 8.7 → 9.9 → 11.1 | 3648 a second, p99 14.5 ms, 0 failed / 40091 a second, p99 1.8 ms, 0 failed | 4427 a second, p99 3.9 ms, 0 failed |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.23 | 701.2 us, 246.3 KB / 11.8 us, 263 B | 527.9 us, 218.0 KB | 3.2 → 4.6 → 5.8 → 7.1 | 7.3 → 8.7 → 9.9 → 11.1 | 3596 a second, p99 18.3 ms, 0 failed / 39872 a second, p99 2.2 ms, 0 failed | 4060 a second, p99 15.6 ms, 0 failed |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.96 | 697.9 us, 246.3 KB / 11.9 us, 263 B | 523.8 us, 218.0 KB | 3.2 → 4.6 → 5.8 → 7.1 | 7.3 → 8.7 → 9.9 → 11.1 | 3710 a second, p99 15.8 ms, 0 failed / 40033 a second, p99 1.8 ms, 0 failed | 4486 a second, p99 3.2 ms, 0 failed |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.93 | 703.4 us, 246.2 KB / 11.7 us, 263 B | 524.5 us, 220.4 KB | 3.2 → 4.5 → 5.8 → 7.1 | 7.3 → 8.6 → 9.9 → 11.1 | 3544 a second, p99 16.7 ms, 0 failed / 40161 a second, p99 1.8 ms, 0 failed | 4422 a second, p99 3.4 ms, 0 failed |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.86 | 701.6 us, 246.2 KB / 12.6 us, 263 B | 532.4 us, 220.4 KB | 3.2 → 4.5 → 5.8 → 7.1 | 7.3 → 8.7 → 9.9 → 11.1 | 3694 a second, p99 10.4 ms, 0 failed / 35811 a second, p99 1.9 ms, 0 failed | 3497 a second, p99 20.0 ms, 0 failed |
+
+### An app's start
+
+| Date | Branch | Commit | Load | Setup, first | Setup, after | No Setup, first | No Setup, after |
+|---|---|---|---|---|---|---|---|
+<!-- db starts -->
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.21 | 37.9 ms, 4.7 MB / 4.0 ms, 18.8 KB | 16.2 ms, 3.9 MB / 171.4 us, 1.8 KB | 23.1 ms, 3.3 MB | 16.3 ms, 3.9 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.26 | 38.2 ms, 4.7 MB / 4.2 ms, 18.8 KB | 16.1 ms, 3.2 MB / 171.6 us, 1.8 KB | 20.6 ms, 3.7 MB | 16.5 ms, 2.9 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.23 | 37.7 ms, 4.1 MB / 4.0 ms, 18.8 KB | 18.2 ms, 3.4 MB / 172.8 us, 1.8 KB | 20.5 ms, 3.7 MB | 15.1 ms, 2.9 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.96 | 39.9 ms, 4.6 MB / 3.9 ms, 18.8 KB | 18.7 ms, 4.1 MB / 170.0 us, 1.8 KB | 22.2 ms, 2.9 MB | 14.7 ms, 3.9 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.93 | 36.8 ms, 4.7 MB / 4.0 ms, 18.8 KB | 16.5 ms, 3.2 MB / 172.4 us, 1.8 KB | 21.5 ms, 3.7 MB | 16.9 ms, 2.9 MB |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.86 | 36.4 ms, 4.7 MB / 4.0 ms, 18.8 KB | 19.2 ms, 4.3 MB / 174.2 us, 1.8 KB | 21.3 ms, 3.3 MB | 16.6 ms, 2.9 MB |
+
+### A table, no SQLite
+
+| Date | Branch | Commit | Load | csv, 20,000 rows | `where` on it | sort | The part's seconds |
+|---|---|---|---|---|---|---|---|
+<!-- db table -->
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.21 | 5.1 ms, 4.3 MB | 18.7 ms, 20.2 MB | 53.1 ms, 20.1 MB | 40 |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.26 | 5.0 ms, 4.3 MB | 18.4 ms, 20.2 MB | 52.3 ms, 20.1 MB | 39 |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 1.23 | 6.2 ms, 4.3 MB | 19.7 ms, 20.2 MB | 54.7 ms, 20.1 MB | 39 |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.96 | 5.4 ms, 4.3 MB | 18.6 ms, 20.2 MB | 53.8 ms, 20.1 MB | 39 |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.93 | 6.3 ms, 4.3 MB | 19.8 ms, 20.2 MB | 53.4 ms, 20.1 MB | 39 |
+| 2026-12-30 | db-stage1 | 2e22711a3 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer db bench) | 0.86 | 5.9 ms, 4.3 MB | 18.5 ms, 20.2 MB | 51.3 ms, 20.1 MB | 39 |
+
+## Rows, db in memory (until run 4; the part is no longer run)
+
 Each number is plang's / SQLite's alone, in one process, a database in memory (`mode/db`). An insert and a select of one
 row take a connection and give it back; the loop is 10,000 inserts on one. The rows are 100,000 of five columns. The last
 two have no SQLite in them.
@@ -82,7 +203,6 @@ before it is compared by its bytes only with that in mind.
 
 | Date | Branch | Commit | Load | Insert | One by id | 10,000 inserts | First of the rows | All the rows | What they weigh | csv, 20,000 rows | `where` on it | Each row once more | csv sorted | Insert, a step | One by id, a step | 10,000 inserts, a step |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-<!-- db rows -->
 | 2026-12-30 | db-stage1 | 18bffa671 (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v11) | 1.79 | 4.1 us, 1.4 KB / 2.1 us, 64 B | 4.7 us, 2.1 KB / 1.2 us, 264 B | 39.9 ms, 13.2 MB / 20.8 ms, 625.3 KB | 4.0 us, 2.1 KB / 1.0 us, 256 B | 104.4 ms, 22.6 MB / 91.8 ms, 27.2 MB | 20.6 MB / 26.2 MB | 5.1 ms, 4.3 MB | 18.7 ms, 20.2 MB | 90.7 ms, 147.2 MB | 52.7 ms, 20.1 MB | 75.1 us, 41.0 KB | 36.4 us, 15.9 KB | 800.9 ms, 421.5 MB |
 | 2026-12-30 | db-stage1 | 7c3882a32+dirty (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, run 4 round 3) | 1.80 | 4.1 us, 1.4 KB / 2.2 us, 64 B | 4.6 us, 2.1 KB / 1.2 us, 264 B | 39.4 ms, 13.2 MB / 22.1 ms, 625.3 KB | 3.8 us, 2.1 KB / 1.1 us, 256 B | 110.4 ms, 22.6 MB / 95.2 ms, 27.2 MB | 20.6 MB / 26.2 MB | 5.4 ms, 4.3 MB | 18.0 ms, 20.2 MB | 89.0 ms, 147.2 MB | 51.6 ms, 20.1 MB | 74.4 us, 41.0 KB | 36.0 us, 15.9 KB | 789.1 ms, 422.1 MB |
 | 2026-12-30 | db-stage1 | 7136c74bf (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v10) | 1.83 | 4.0 us, 1.4 KB / 2.2 us, 64 B | 4.5 us, 2.1 KB / 1.2 us, 264 B | 38.6 ms, 13.2 MB / 21.5 ms, 625.3 KB | 3.8 us, 2.1 KB / 1.1 us, 256 B | 104.6 ms, 22.6 MB / 94.2 ms, 27.2 MB | 20.6 MB / 26.2 MB | 7.8 ms, 4.3 MB | 18.1 ms, 20.2 MB | 85.7 ms, 147.2 MB | 53.2 ms, 20.1 MB | 73.1 us, 41.0 KB | 35.6 us, 15.9 KB | 785.9 ms, 422.1 MB |

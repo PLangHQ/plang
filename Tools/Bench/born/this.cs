@@ -12,22 +12,24 @@ internal sealed class @this
     internal @this(setting.@this setting)
     {
         _setting = setting;
-        _server = new(() => Binding(Root(global::app.Wiring.none).Testing()));
+        _server = new(() => Binding(Root(null).Testing()));
     }
 
-    // A root as the Executor makes one: its folder a path made at the perimeter, made from the code with its stores in
-    // its folder's stores folder, from a line of no words (a run).
-    private global::app.@this Root(global::app.Wiring wiring)
+    /// <summary>A root as the Executor makes one: its folder a path made at the perimeter, made from the code with its stores
+    /// in its folder's stores folder, from a line of no words (a run). Its folder is <paramref name="at"/>, else the
+    /// setting's.</summary>
+    internal global::app.@this Root(string? at, global::app.Wiring wiring = global::app.Wiring.none)
     {
         var type = new global::app.type.@this("path", typeof(global::app.type.item.path.file.@this), "file");
-        var folder = new global::app.type.item.path.file.@this(_setting.Root, type);
+        var folder = new global::app.type.item.path.file.@this(at ?? _setting.Root, type);
         return new global::app.@this(folder, new global::app.origin.code(wiring, folder,
             new global::app.module.line.@this([])));
     }
 
-    // A sub app as app.start makes one: its folder the path its maker's user reads, made by that actor.
-    private global::app.@this Sub(global::app.actor.@this maker)
-        => new(global::app.type.item.path.@this.Resolve(_setting.Root, maker.Context), maker);
+    /// <summary>A sub app as app.start makes one: its folder the path its maker's user reads, made by that actor. Its folder
+    /// is <paramref name="at"/>, else the setting's.</summary>
+    internal global::app.@this Sub(global::app.actor.@this maker, string? at = null)
+        => new(global::app.type.item.path.@this.Resolve(at ?? _setting.Root, maker.Context), maker);
 
     /// <summary>The server app a child is made by, made before the first count: what it holds is the process's, not the requests'.</summary>
     internal global::app.@this Server => _server.Value;
@@ -35,7 +37,7 @@ internal sealed class @this
     /// <summary>A new app of the setting's kind; with <paramref name="console"/> a root is wired to the console.</summary>
     internal global::app.@this Make(bool console) => _setting.Child
         ? Sub(Server.actor.list.User)
-        : Root(console ? global::app.Wiring.console : global::app.Wiring.none);
+        : Root(null, console ? global::app.Wiring.console : global::app.Wiring.none);
 
     /// <summary>A new request app: made as a request is, with the test session and the signing mock.</summary>
     internal global::app.@this Request() => Make(false).Testing();
