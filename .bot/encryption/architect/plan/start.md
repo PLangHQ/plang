@@ -216,6 +216,8 @@ v10, on 2a as built (0a74f17fb): PASS, with probes run. A `%secret%` somebody ty
 
 v11, on the fixes (e31a9e182): PASS. The hole the review found (an arrived value signed by the app) is closed, and so is every other way tried by running: a dict, a list, `encrypt` of it, a snapshot, a setting, the cache. A call to a sub app and its answer was read, not run. The ways that were run are kept as tests.
 
+v13, on stage 3 as built (771f50eec): PASS, with probes run on forged layers through `decrypt`. The same layers opening by themselves were proved by reading only, since a test helper was wrong; it is being put right. A friend's message opened and saved goes to the disk open and under the app's own signature, and who wrote it is lost: that is 2b's, and nothing merges before it. Not taken: catching a missing libsodium when a message is opened. NSec checks every signature with that same library, so a machine without it never gets that far, and one whose package is broken is plang broken, which is to be loud.
+
 For a real lock, later: it is never asked inside the change of the keys, one that needs a person never serves a first ask, and it can say "needs a person" apart from "wrong".
 
 **Whose key it is** is asked as it is of anything that arrives, and encryption adds nothing for it (decision 17): the key is signed, nobody can sign as Anna, and a goal that must have hers asks `if %key!signature.identity% is %anna%`. `encrypt` takes a key that holds no signature (decision 35): one kept in a dict, a file of the app's or a database has none of its own, and the goal asked whose it was when it arrived. The docs show the check in the example of encrypting for a friend.
