@@ -121,6 +121,14 @@ public sealed class Writer : global::app.type.format.IWriter
             _json.Name("property");
             await record.Property.Output(this);
         }
+        // what the value came encrypted with, in a run at rest alone: gone on with, the run encrypts it again when it is
+        // saved. One still closed is that very value, and is written as the value alone
+        if (ReferenceEquals(View, global::app.View.Snapshot) && record.Encryption is { } encryption
+            && !ReferenceEquals(encryption, record.Peek()))
+        {
+            _json.Name(global::app.module.crypto.type.encryption.@this.Schema);
+            await encryption.Output(this);
+        }
         _json.EndObject();
     }
 

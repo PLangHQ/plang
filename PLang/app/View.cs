@@ -499,11 +499,11 @@ public abstract class View
         }
 
         // a row whose token already says its type is that token alone, read back as the same value; one that says more than its token (a kind, a template,
-        // properties, a signature, an error, a typed null) and the signed layer keep their record
+        // properties, a signature, what it came encrypted with, an error, a typed null) and the signed layer keep their record
         // — whatever holds it (the value itself, or the value as it was written, unread). A dict that has a row's names
         // keeps its own around it: bare, it would read back as the value it seems to be.
         private protected override System.Threading.Tasks.ValueTask Record(global::app.data.@this data, global::app.type.format.IWriter writer, bool layer)
-            => !layer && data.Error == null && data.Signature == null && !data.HasProperty && !data.HasProperties
+            => !layer && data.Error == null && data.Signature == null && data.Encryption == null && !data.HasProperty && !data.HasProperties
                && data.Type is { Template: null, IsToken: true, Schema: null } type && type.kind.IsEmpty
                && data.Peek() is { IsNull: false } value && value.Type.Name == type.Name && value.Type.kind.IsEmpty
                && !writer.Context.Json.IsRow(value)

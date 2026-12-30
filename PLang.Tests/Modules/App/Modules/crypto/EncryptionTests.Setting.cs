@@ -166,6 +166,23 @@ public partial class EncryptionTests
         await Holds("kept");
     }
 
+    // a text is written in a saved run as its characters alone, which would say nothing of what it came encrypted with
+    [Test]
+    public async Task ATextThatCameEncrypted_InASavedRun_IsEncryptedAgain()
+    {
+        await Done($"variable.set(Name=%note%, Value=\"{Content}\")");
+        await Encrypt("note");
+        await Save("secret", "note.plang");
+        await NextRun();
+        await Load("note.plang", "got");
+        await Assert.That(await Read("got")).IsEqualTo(Content);
+        await SaveTheRunAndGoOn();
+
+        await Save("got", "again.plang");
+
+        await Assert.That(Layer("again.plang")["part"]!.GetValue<string>()).IsEqualTo("secret");
+    }
+
     [Test]
     public async Task ThePassword_IsInNoViewOfTheSetting()
     {
