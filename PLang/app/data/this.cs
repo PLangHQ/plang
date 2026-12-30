@@ -77,21 +77,30 @@ public partial class @this
     /// The signature this Data arrived in — who signed it, read as <c>%x!signature.identity%</c>. Null for a
     /// Data born here. Never written by <see cref="Output"/>: a forwarded Data does not carry its old signer,
     /// and a re-sign does not hash it. The read that brought it checked it before it answered; a change to the Data
-    /// drops it.
+    /// drops it (<see cref="Changed"/>), and so does setting none.
     /// </summary>
     [JsonIgnore]
     [LlmIgnore]
-    public global::app.type.item.signature.@this? Signature { get => _signature; internal set => _signature = value; }
+    public global::app.type.item.signature.@this? Signature
+    {
+        get => _signature;
+        internal set
+        {
+            if (value == null) Changed();
+            else _signature = value;
+        }
+    }
     private global::app.type.item.signature.@this? _signature;
 
     /// <summary>This binding takes what a read of its value came with: the read's result (a read that succeeds clears the
-    /// last read's failure), the layer it was verified in, its properties, what a program added to it, and the value it
-    /// narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
+    /// last read's failure), the layer it was verified in, what it came encrypted with, its properties, what a program added
+    /// to it, and the value it narrowed to, by the rule its own open keeps one (<see cref="Value()"/>). Asked by content opening (the read and its
     /// layer arrive together) and by a variable's use, which reads its binding through a Data of its own.</summary>
     internal void Carry(@this read)
     {
         Error = read.Error;
         if (read.Signature is { } signature) _signature = signature;
+        if (read.Encryption is { } encryption) _encryption = encryption;
         if (read.Carried is { } carried) Attachment = carried;
         Keep(read._item);
     }
@@ -397,11 +406,13 @@ public partial class @this
     /// <summary>
     /// Replaces the value — the write side of the door. The new value lifts to
     /// its typed instance at this seam. A signature it held covers the value it no longer holds, so it goes, and the
-    /// Data names no signer for what it never signed.
+    /// Data names no signer for what it never signed. What it came encrypted with stays, but for a value that was the
+    /// closed one itself.
     /// </summary>
     public virtual void SetValue(object? value)
     {
         Changed();
+        if (IsClosed) _encryption = null;
         _item = global::app.type.item.@this.Create(_context.Json.Parse(value), _context);
         Updated = System.DateTime.UtcNow;
         IsInitialized = true;

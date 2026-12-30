@@ -39,5 +39,7 @@ public partial class @this
         // The view writes it: its record around what it holds (its value, or — when it failed — its error); one whose value
         // holds variables kept as written (Store), used (Out), or both (Debug). What crosses writes the record of the
         // Data the value resolves to — its type, not the template's.
-        => writer.View.Write(this, writer, layer);
+        // One that is closed is no record: where it is written whole, its value is the layer. A property has no place in
+        // that layer, so with one it is a value in a record as any other.
+        => layer && IsClosed && !HasProperties && !HasProperty ? _item.Output(writer) : writer.View.Write(this, writer, layer);
 }

@@ -606,39 +606,6 @@ public class DataTests : System.IAsyncDisposable
         await Assert.That(outValue.ToString()).IsEqualTo("Out");
     }
 
-    [Test]
-    public async Task Encrypt_ReturnsSelf_NoCryptoYet()
-    {
-        var data = _app.Data("", "secret", _app.actor.list.User.Context.App.type.list["text"]);
-
-        var result = data.Encrypt();
-
-        await Assert.That(result).IsEqualTo(data);
-    }
-
-    [Test]
-    public async Task Decrypt_NonEncrypted_ReturnsSelf()
-    {
-        var data = _app.Data("", "Hello", _app.actor.list.User.Context.App.type.list["text"]);
-
-        var result = data.Decrypt();
-
-        await Assert.That(result).IsEqualTo(data);
-    }
-
-    [Test]
-    public async Task Decrypt_EncryptedType_ReturnsSelf_NoCryptoYet()
-    {
-        // A Data declared as "encrypted" — Decrypt is a no-op until a crypto
-        // service exists, returning self.
-        var encrypted = _app.Data("", new byte[] { 1, 2 }, new global::app.type.@this("encrypted"));
-
-        var result = encrypted.Decrypt();
-
-        // No crypto service — returns self
-        await Assert.That(result).IsEqualTo(encrypted);
-    }
-
     // --- v5: Depth limit tests ---
 
     [Test]
