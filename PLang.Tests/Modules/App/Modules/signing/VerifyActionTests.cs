@@ -695,11 +695,13 @@ public class VerifyActionTests
     {
         var signed = await SignHelper("test", contracts: new List<string> { "C0" });
         var nonce = Layer(signed).Nonce.ToString();
+        var signer = Layer(signed).Identity.PublicKey;
 
         var result = await Arrived(signed, window: TimeSpan.FromMinutes(5));
         await result.IsSuccess();
 
-        var cached = await _app.Cache.GetAsync($"nonce:{nonce}");
+        // a nonce is its signer's
+        var cached = await _app.Cache.GetAsync($"nonce:{signer}:{nonce}");
         await Assert.That(cached).IsNotNull();
     }
 

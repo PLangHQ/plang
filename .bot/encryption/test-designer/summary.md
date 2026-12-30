@@ -191,3 +191,6 @@ Bob is kept through a store row and sent on (`AFriendsData_KeptInAStoreRowAndSen
 Added in `EncryptionTests.List.cs`. Red: the app's own closed file sent in by Eve and then signed, or encrypted and
 decrypted, or a saved run signed, becomes the app's once saved. Green and guarding: Eve's wrapping put where the app
 reads files stays closed; a note set with `.` or `!` drops the signatures and the sender.
+
+Turned for the coder's v9 build: a nonce is cached as `nonce:<signer's public key>:<nonce>`, and a run another signed over
+holds 4 signatures (the one it came in under stays below a sign step's too, decision 56).

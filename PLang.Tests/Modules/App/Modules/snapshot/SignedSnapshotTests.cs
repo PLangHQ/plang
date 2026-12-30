@@ -644,8 +644,8 @@ public class SignedSnapshotTests
         var signed = await (await theirs.Action("signing.sign(Data=%got%)")).Start(theirs);
         await signed.IsSuccess();
         var file = await Plang(signed, theirs);
-        // the app's own, the other's over it, the other's send
-        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(3);
+        // the app's own, the app's send it came in under, the other's over them, the other's send
+        await Assert.That(global::PLang.Tests.Shared.WireLayers.Signatures(file)).IsEqualTo(4);
 
         var read = await Read(file, context);
 

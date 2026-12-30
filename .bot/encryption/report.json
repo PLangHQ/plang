@@ -1039,6 +1039,28 @@
         "status": "four red",
         "health": "EncryptionTests run, no full run"
       }
+    },
+    {
+      "id": "e713d4ff-6f1e-4288-a2ed-f0a37035f547",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T17:32:38.968346+00:00",
+      "timestamp_end": "2026-12-30T17:32:38.968346+00:00",
+      "intent": "Rule on four older tests the coder named",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/signing",
+            "PLang.Tests/Modules/App/Modules/snapshot/SignedSnapshotTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "context": "nonce key carries the signer; 4 layers, per decision 56 wider"
+        }
+      ],
+      "after": {
+        "status": "red until the coder build is pushed",
+        "health": "three classes run"
+      }
     }
   ]
 }

@@ -110,12 +110,12 @@ public class ArrivedSignatureTests
     }
 
     // A step that caches under an arrival's nonce: a step named "nonce:<n>" as its key, kept for a minute.
-    private async Task<Data> CachedUnder(string nonce, string variable)
+    private async Task<Data> CachedUnder(string signer, string nonce, string variable)
     {
         var set = global::PLang.Tests.Shared.Make.Action(Ctx, "variable", "set",
             global::PLang.Tests.Shared.Make.Param(Ctx, "Name", $"%{variable}%", "variable"), ("Value", "the step's own"));
         var cached = global::PLang.Tests.Shared.Make.Action(Ctx, "on", "cache",
-            ("Duration", TimeSpan.FromMinutes(1)), ("Key", $"nonce:{nonce}"));
+            ("Duration", TimeSpan.FromMinutes(1)), ("Key", $"nonce:{signer}:{nonce}"));
         var goal = global::PLang.Tests.Shared.Make.Goal(Ctx, "Cached",
             global::PLang.Tests.Shared.Make.Step($"set %{variable}%, cache it under the nonce", set, cached));
         return await goal.Start(Ctx);
@@ -129,7 +129,8 @@ public class ArrivedSignatureTests
         var wire = await Sent();
         // the nonce as the wire says it, read off its bytes: a decode between actors would arrive it
         var nonce = System.Text.Json.Nodes.JsonNode.Parse(wire)!["nonce"]!.GetValue<string>();
-        await (await CachedUnder(nonce, "first")).IsSuccess();
+        var signer = System.Text.Json.Nodes.JsonNode.Parse(wire)!["identity"]!.GetValue<string>();
+        await (await CachedUnder(signer, nonce, "first")).IsSuccess();
 
         await (await Opened(wire)).IsSuccess();
         await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
@@ -141,10 +142,14 @@ public class ArrivedSignatureTests
     {
         var wire = await Sent();
         // the send's: only the nonce on top is counted
-        var nonce = (await Arrived(wire)).Sender!.Nonce.ToString();
+        var sender = (await Arrived(wire)).Sender!;
+        var (signer, nonce) = (sender.Identity.PublicKey, sender.Nonce.ToString());
         await Assert.That(nonce).IsEqualTo(System.Text.Json.Nodes.JsonNode.Parse(wire)!["nonce"]!.GetValue<string>());
 
-        await (await CachedUnder(nonce, "after")).IsSuccess();
+        // the step names the very key the arrival is kept under, or this guards nothing
+        await Assert.That(await _app.Cache.GetAsync($"nonce:{signer}:{nonce}")).IsNotNull();
+
+        await (await CachedUnder(signer, nonce, "after")).IsSuccess();
 
         await Assert.That((await (await Read("after")).Value())?.ToString()).IsEqualTo("the step's own");
         await Assert.That((await Opened(wire)).Error?.Key).IsEqualTo("NonceReplay");
