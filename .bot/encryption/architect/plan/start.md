@@ -1,6 +1,6 @@
 # encryption: a value only the right one can open
 
-Branch `encryption`, from runtime2 once `birth-cost` is in. Not started: this is the plan. Worked the heavier way (Ingi, 2026-12-28): security reads the design before a test is written, and each stage is reviewed before the next one starts, since an encrypted value lives in files for years and a mistake in its shape can't be taken back.
+Branch `encryption`, from runtime2 with `birth-cost` in it. Only the plan is on it: nothing is built before Ingi says go. Worked the heavier way (Ingi, 2026-12-28): security reads the design before a test is written, and each stage is reviewed before the next one starts, since an encrypted value lives in files for years and a mistake in its shape can't be taken back.
 
 ## Why
 
@@ -118,8 +118,8 @@ A friend's key is the public half alone. A password makes a key that is saved no
 
 Shape, which can't be mended once a value is saved:
 
-1. Everything outside the closed bytes is bound into them, as one fixed string of bytes with lengths and a version (`v: 1`), never as json text: the algorithm, which part closed it, the own key's id, the salt, X-Wing's part, a password's numbers. The layer is read strictly: a field it doesn't know, one given twice, or a name, properties or a signature on it is refused.
-2. An own key's id is random and says nothing. A value for a friend carries no id: the one who opens tries their pairs, and the tag says which fits.
+1. Everything outside the closed bytes is bound into them, as one fixed string of bytes with lengths and a version (`v: 1`), never as json text: the algorithm, which part closed it, the own key's id, the salt, X-Wing's part, a password's numbers, and for a friend the writer's public key. The layer is read strictly: a field it doesn't know, one given twice, or a name, properties or a signature on it is refused.
+2. An own key's id is random and says nothing. A value for a friend carries no id: the one who opens tries their pairs, those in use before the archived, and the tag says which fits.
 3. **Who a value is for is signed with it**, as a hash of the whole public half it was closed with (a contract of the signature), compared with the pair that opened it, never as an id the friend's key came with: an id somebody chose for themselves is a name from outside, and Bob could give his key Carol's.
 4. The value for a friend is signed first and closed after. The other way round, anyone can take the signature off and sign it as their own.
 5. X-Wing's kind is `xwing-11`, the draft that libsodium 1.0.22 follows byte for byte (security ran the draft's test vector). A later draft is a new kind, and this one stays for good. plang calls libsodium's `crypto_kem_xwing_*`, never the general `crypto_kem_*`, which may change under it.
@@ -154,15 +154,17 @@ The layer (decision 15):
 22. Each `decrypt` proves its key against the closed bytes again; only what was read out of them is kept. A second `decrypt` with a wrong password fails, whatever the first one did.
 23. After a `decrypt` step, `%secret%` is still what it was: saved, shown, sent and asked its type, it is the encrypted value.
 24. `encrypt` signs a real copy. `%order%` holds the signature it had before, so two friends get two values, each signed for them. A signature somebody else had put on it doesn't travel (docs).
-25. **It opens by itself only when the one who sent it wrote it:** the outer signature and the inner one are by the same key. Otherwise somebody who caught a message, or took one of the app's own encrypted files, could send it in and have the app open it for them, and a goal that answers with what it got would hand it over. One sent by somebody else stays encrypted, and its inner nonce isn't counted.
+25. **It opens by itself only when the one who sent it wrote it.** The writer's public key lies in the layer, and once the outer signature is checked it is held against that one's key, before any secret is used. After opening, the inner signature must be by the same key too. Otherwise somebody who caught a message could send it in under their own signature, and a goal that answers with what it got would hand it over. The writer is never the app itself: a file the app saved carries the app's own signature, so one that was taken and sent back would match. What the app's own part or a password closed names no writer, so it never opens by itself.
 26. One layer opens by itself, and an encrypted value inside what it opened stays encrypted. The size is capped before anything is opened.
-27. What the app has no key for, and what needs a password, stays an encrypted value. That is no error, as the app may only be passing it on.
+27. What doesn't open stays an encrypted value, and the answer is the same whatever the reason: no key for it, a password, another sender, too big. That is no error, as the app may only be passing it on. Only a layer that is malformed is one.
 
 ## Security
 
-`security/v1` to `v4/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. PASS at 8a8d40630, once E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9) were in; and again on the layer at c776e31c1, if nothing opened by itself. Ingi decided otherwise for the wire (16); rules 25 to 27 are mine for it, and are with security. Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
+`security/v1` to `v5/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. PASS at 8a8d40630, once E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9) were in; and again on the layer at c776e31c1, if nothing opened by itself. Ingi decided otherwise for the wire (16), and rules 21 and 25 to 27 for it are PASS (v5), with its two corrections in rule 25. Not taken: opening only for senders the app has been told of. A signed message from a stranger is read today, and a stranger who has the app's public half was given it to write with; whoever cares asks who signed. Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
 
 A limit for the docs: an older encrypted file put back in place of a newer one opens, as it is genuine.
+
+Another: a goal that decrypts what it was handed, and answers with what was in it, opens other people's messages for whoever hands them in.
 
 Still Ingi's, before stage 3: **how the app knows that a key is really the friend's.** That it is signed isn't enough: Eve signs her own.
 
