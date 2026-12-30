@@ -214,6 +214,8 @@ v9, on the layer's fields for the app's own part: PASS, all of it taken. No chec
 
 v10, on 2a as built (0a74f17fb): PASS, with probes run. A `%secret%` somebody typed comes back as those characters and never as a live variable; a url's, a message's and a stranger's layer stay closed. Taken: an algorithm the app doesn't know is kept on the value as its characters and never made a kind, since each made-up one was kept for as long as the app ran; its length and characters are held (32, `a-z`, `0-9`, `-`), and a key's id to the form ids are made in; the derived key is wiped whatever happens. Not taken: a cap of 16 MiB in place of 100. Opening one of 100 MiB takes about half a gigabyte, but only the app's own files open, and a developer who encrypts a film's worth of bytes meets an error that names the setting. 2a alone never reaches an app, since a value opened and saved would be open (stage 2b).
 
+v11, on the fixes (e31a9e182): PASS. The hole the review found (an arrived value signed by the app) is closed, and so is every other way tried by running: a dict, a list, `encrypt` of it, a snapshot, a setting, the cache. A call to a sub app and its answer was read, not run. The ways that were run are kept as tests.
+
 For a real lock, later: it is never asked inside the change of the keys, one that needs a person never serves a first ask, and it can say "needs a person" apart from "wrong".
 
 **Whose key it is** is asked as it is of anything that arrives, and encryption adds nothing for it (decision 17): the key is signed, nobody can sign as Anna, and a goal that must have hers asks `if %key!signature.identity% is %anna%`. `encrypt` refuses a friend's key that holds no signature. The docs show the check in the example of encrypting for a friend.
