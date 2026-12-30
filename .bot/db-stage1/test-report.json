@@ -1,72 +1,53 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T10:38:06+00:00",
-  "tested_version": "v19",
+  "timestamp": "2026-12-30T16:08:14Z",
+  "tested_version": "v27",
   "test_run": {
     "csharp": {
-      "total": 666,
-      "passed": 596,
-      "failed": 70,
+      "total": 738,
+      "passed": 718,
+      "failed": 20,
       "skipped": 0,
-      "scope": "db namespace and TableTypeTests; the 70 are baseline stubs"
+      "scope": "db namespace; the 20 are stubs for run 8 and stage 3"
     },
     "plang": {
       "total": 582,
       "passed": 573,
       "failed": 0,
       "skipped": 1,
-      "stale": 8
+      "stale": 8,
+      "scope": "the coder's gate on 4d094ad1b, not rerun"
     }
   },
   "coverage": {
-    "changed_files_covered": 38,
-    "changed_files_total": 40,
+    "changed_files_covered": 37,
+    "changed_files_total": 37,
     "uncovered_files": [],
-    "details": "tester/v19/coverage.json (db tests only)"
+    "details": "tester/v27/coverage.json (db tests only)"
   },
   "findings": [
     {
       "id": 1,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/Built.cs",
-      "code_file": "os/system/builder/BuildGoal/Properties.goal",
-      "issue": "The tests call build.table and set %tables% themselves; none runs or reads Properties.goal.",
-      "impact": "The builder could stop showing the tables to the writer with all tests green.",
-      "suggestion": "A test that holds the goal's handoff."
+      "severity": "major",
+      "type": "false-green",
+      "test_file": "PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs",
+      "code_file": "PLang/app/module/db/source/list/this.cs",
+      "issue": "AGoalCalledOnAnotherActor_IsOnData stays green with the other-actor guard removed: only a parallel call reaches it.",
+      "impact": "system's write in a parallel call goes to the caller's user database.",
+      "suggestion": "tester/v27/result.md, finding 1"
     },
     {
       "id": 2,
-      "severity": "minor",
+      "severity": "major",
       "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/BuildDatabaseTests.cs",
-      "code_file": "PLang/app/module/build/code/Default.cs",
-      "issue": "No test of the changed-Setup warning with build.setting.cache=skip.",
-      "impact": "The warning is lost under cache=skip.",
-      "suggestion": "tester/v19/result.md"
-    },
-    {
-      "id": 3,
-      "severity": "minor",
-      "type": "edge-case",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/BuildStepTests.cs",
-      "code_file": "PLang/app/module/db/code/sqlite/schema/this.cs",
-      "issue": "No test of a unique index on an expression.",
-      "impact": "A right upsert is refused.",
-      "suggestion": "tester/v19/result.md"
-    },
-    {
-      "id": 4,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/BuildDatabaseTests.cs",
-      "code_file": "PLang/app/module/db/source/this.Build.cs",
-      "issue": "Only names are tested as left out, not a column's type.",
-      "impact": "A type with a line break goes into the llm message.",
-      "suggestion": "tester/v19/result.md"
+      "test_file": "PLang.Tests/Modules/App/Modules/db/DataSourceSetupTests.cs",
+      "code_file": "PLang/app/module/db/source/list/this.cs",
+      "issue": "Running() can be removed with every test green: no step under a setup names the database being set up.",
+      "impact": "Such a step stops with SetupOutside; such an event's write with DatabaseBusy.",
+      "suggestion": "tester/v27/result.md, finding 2"
     }
   ],
-  "verdict": "approved",
-  "summary": "Run 6's points go red when broken (9 is SQLite's own behaviour, 26 can't be seen by a test). No new red test. Four minor gaps, none a bug today."
+  "verdict": "needs-fixes",
+  "summary": "Run 7: each point broken turns a test red but two: a parallel call on another actor (15, a green test that doesn't hold it) and a step under a setup that names the database (24). The code is right today; three tests close it."
 }

@@ -3906,6 +3906,47 @@
         "health": "DatabaseMovedTests 27 of 27, DataSourceStackTests 40 of 40; full suite not rerun; semgrep not installed",
         "notes": "14: a second program's write can be erased when a database file is replaced alone"
       }
+    },
+    {
+      "id": "5b0501d6-bd58-4d22-8db8-cb96204697c9",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T15:42:54Z",
+      "intent": "Test quality of db-stage1 run 7: each numbered point broken in turn must turn a test red",
+      "before": {
+        "assumptions": "the coder's gate on the last commit stands",
+        "risk": "a point with no test that goes red without it"
+      },
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db",
+            "PLang/app/goal",
+            "PLang.Tests/Modules/App/Modules/db"
+          ],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "announced temporary mutations and probe tests, one batch after another; all reverted"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/tester/v27/result.md",
+            ".bot/db-stage1/tester/v27/verdict.json",
+            ".bot/db-stage1/test-report.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "fail: points 15 and 24 each have a part no test holds"
+        }
+      ],
+      "plan": ".bot/db-stage1/tester/v27/plan.md",
+      "timestamp_end": "2026-12-30T16:08:14Z",
+      "after": {
+        "status": "FAIL; coder next",
+        "health": "db tests 718 of 738, the 20 stubs; full suite not rerun",
+        "notes": "no bug found"
+      }
     }
   ]
 }

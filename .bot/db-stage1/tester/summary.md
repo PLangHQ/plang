@@ -1,21 +1,18 @@
 # tester summary: db-stage1
 
-**Version:** v19 (run 6 of stage 1, judged at 18e6dc1b6). PASS.
+**Version:** v27 (run 7 of stage 1 and its end, judged at 50605c741). FAIL.
 
-**What this is:** plang's database module. Run 6: a build makes the app's tables in memory from `Setup`, checks every db
-step's SQL on them, shows them to the writer, and writes in the `.pr` what a step touches.
+**What this is:** data sources in a running program: a database per user, made and set up by its first write.
 
-**What was done:** ran the db C# tests and `plang --test` (no new red), broke the brief's points (each went red, bar 9, which
-SQLite does itself, and 26, which no test can see), read the builder's `.pr` files. Details: `v19/result.md`,
+**What was done:** broke each numbered point of both briefs and saw the db C# tests go red. Two have a part no test holds:
+a goal called *in parallel* on another actor (15), and a step under a running setup that names that database (24). No bug.
+Details, the table of breaks and the three tests (each seen red with its line broken, green without): `v27/result.md`,
 `../test-report.json`.
 
-**Open, all minor, none a bug today:** (1) no test holds `Properties.goal` handing the tables to the writer; (2) the
-changed-Setup warning under `cache=skip`; (3) a unique index on an expression; (4) a column type with a line break.
-`v19/result.md` has tests for 2 to 4.
+**Next:** the coder adds the three tests.
 
-**Next:** the architect.
-
-```plang
-- select everything from user where the age is larger than 10, write to %grown%
-/ .pr: select * from users where age > @age   {"users": {"read": ["*"]}}
+```csharp
+await program.Goal("/Log.goal", In("users/5", Line("event")));   // names the database being set up
+await program.AfterEachStep("/Log");
+await (await program.Run(In("users/5", Line("own")))).IsSuccess();
 ```

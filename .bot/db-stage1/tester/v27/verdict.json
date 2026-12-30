@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "hash": "50605c741f53eecaabe8340cb71d67a9667fb973",
+  "summary": "Run 7: each point broken turns a test red but two: a parallel call on another actor (15, a green test that doesn't hold it) and a step under a setup that names the database (24). The code is right today; three tests close it."
+}
