@@ -12,7 +12,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 |---|---|---|
 | 0 | the wordings measured | started |
 | 1 | names from outside, keys | started: its tests |
-| 2 | encrypt and decrypt for the app itself | waits for security's v7 on rules 28 and 33 |
+| 2 | encrypt and decrypt for the app itself | waits for security's v7, and for Ingi on rule 33 (tomorrow) |
 | 3 | for a friend | pending |
 | 4 | with a password | pending |
 

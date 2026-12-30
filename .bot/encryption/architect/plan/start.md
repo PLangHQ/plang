@@ -179,7 +179,7 @@ The layer (decision 15):
 30. A write that has to close and can't is stopped, and never writes the value open: no such key (a sub app's), a lock not loaded. An archived key closes nothing new, so the default closes it.
 31. `!encryption` is answered by the Data alone: empty when it has none, never by a property of that name that was sent, and setting it is refused as `!signature` is.
 32. A dump (`--debug`, a log) shows how the value was encrypted and not what is in it, as a secret there is `****`. Otherwise `--debug` leaves on disk what the file kept closed.
-33. **An encrypted value that arrived and stayed closed is written as a value,** inside a `data`, as a signature kept as a value is; and one read from there never opens by itself. What `encrypt` made here, and what a write closes for its `!encryption`, stands as the layer where a Data stands, and does. Otherwise somebody could put an encrypted value they took into a field of what they send: the app saves the record under its own signature, rule 28 holds, and reading it would open it. (Mine, with security in v7.)
+33. **An encrypted value that arrived and stayed closed is written as a value,** inside a `data`, as a signature kept as a value is; and one read from there never opens by itself. What `encrypt` made here, and what a write closes for its `!encryption`, stands as the layer where a Data stands, and does. Otherwise somebody could put an encrypted value they took into a field of what they send: the app saves the record under its own signature, rule 28 holds, and reading it would open it. (Mine, with security in v7, and not settled: Ingi, 2026-12-30: "No because his form would be signed, let's continue the discussion tomorrow, this shouldn't stop you". Saved as it came, the form holds the sender's signature, and rule 28 alone keeps it closed. What is left to talk through is a record the app changes before it saves it, or one field of it: that write is signed by the app.)
 
 ## Security
 
@@ -199,7 +199,7 @@ Another: a goal that decrypts what it was handed, and answers with what was in i
 |---|---|---|
 | 0 | the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
-| 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
+| 2 | (starts when rule 33 is talked through with Ingi and v7 is in) `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
 | 3 | for a friend: opens by itself over the wire (rules 25 to 27), not from a file (rule 21) | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
 | 5 | docs, teaching, a move of the tests into the concept tree | merge |
