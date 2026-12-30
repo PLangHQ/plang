@@ -9,7 +9,7 @@ namespace PLang.Tests.App.Modules.encrypting;
 public partial class EncryptionTests
 {
     // how many full types the list that makes encryption's holds: each kind it was ever asked for by a name is one
-    private int Kept()
+    private int TypesMade()
     {
         var types = _app.type.list[typeof(global::app.module.crypto.type.encryption.@this)].Types!;
         var full = types.GetType().GetField("_full", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
@@ -35,11 +35,11 @@ public partial class EncryptionTests
         }
         // what one read makes for itself is there before the count
         await Read("made-up");
-        var before = Kept();
+        var before = TypesMade();
 
         for (var i = 0; i < 50; i++) await Read($"made-up-{i}");
 
-        await Assert.That(Kept()).IsEqualTo(before);
+        await Assert.That(TypesMade()).IsEqualTo(before);
         await Fails("crypto.decrypt(Value=%got%)");
     }
 
