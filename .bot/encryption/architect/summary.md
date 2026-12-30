@@ -6,7 +6,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | security's answers, the wordings measured | security is reading |
+| 0 | security's answers, the wordings measured | security has read it (v1, v2); its rules are in the plan |
 | 1 | keys | pending |
 | 2 | encrypt and decrypt for the app itself | pending |
 | 3 | for a friend | pending |

@@ -62,13 +62,22 @@ Everything new is the crypto module's and a new `key` module's. In the locked co
 
 **Whoever starts it calls that one door:** the `encrypt` step, and a channel that has a key (`channel`'s `Encryption`, a text nobody reads today, becomes the key itself: also locked, also his). A channel encrypts what it writes after the events before the write have run, and decrypts what it reads before anybody gets it.
 
-**The key does the math,** and each kind of key its own: one with its secret closes for the app itself, one with only a public half closes for its owner, a password makes a key that is saved nowhere. So `with key 'work'` and `for %key%` are one option of `encrypt`, and nobody asks which kind it is.
+**The key does the math,** and says how the Data is written for it (its view), so neither the step nor the channel chooses that.
+
+**A named key has two parts, each with a secret of its own,** and the developer sees one key:
+
+| Part | What | Closes | Ever handed out |
+|---|---|---|---|
+| its own | 32 random bytes | for the app itself, written as plang's store writes it, secrets and all | never, and it has no public half to hand out |
+| for others | an X-Wing pair | nothing here; a friend closes with its public half and this app opens | its public half, by `get my encryption key` |
+
+A friend's key is the public half alone. A password makes a key that is saved nowhere. Which part closed a value is said by the value, bound into it, and is what `decrypt` trusts by (rule 8 below). So `with key 'work'` and a friend's key are one option of `encrypt`, and nobody asks which kind it is.
 
 **The app's keys** are an own setting of the System's, as the identities are (`module/identity/setting/this.cs`): the ones in use, the first the default, and the archived. The two want the same class for "a list of named things, one of them the default, some archived", so the coder looks first at how one can serve both. A second copy of those hundred lines is not the answer; nor is a new core type without asking.
 
 **An encrypted value** (NEW, `module/crypto/type/encryption/this.cs`) follows `archive`: an ordinary value, `{"@schema":"data","type":{"name":"encryption","kind":"xchacha20-poly1305"},"value":{…}}`, its kind the algorithm. In its value: the nonce, the closed bytes, and what the opener needs (the key's id; for a friend also X-Wing's part; for a password the salt and the rounds). No new `@schema` layer, which would be an addition to the locked serializer.
 
-**What is closed** is the value as plang writes it, whole: type, value, properties. For the app itself it is written as plang's store writes it, secrets and all. For a friend it leaves the app, so `View.Send` judges it first: a secret the step names goes, one inside something bigger stops the step and is named.
+**What is closed** is the value as plang writes it, whole: type, value, properties. For the app itself as its store writes it. For a friend, and with a password, it leaves the app: `View.Send` judges it first, so a secret the step names goes, and one inside something bigger stops the step and is named. For a friend it is also signed first, by the app's identity, with the friend's public half in what is signed.
 
 **The algorithms** are kinds, as a hash's are (`module/crypto/type/hash/kind`), so the kinds are the list, a DLL can bring more, and `%!crypto.setting.encryption%` is a choice of them, as the signing setting's `Hash` is.
 
@@ -76,40 +85,61 @@ Everything new is the crypto module's and a new `key` module's. In the locked co
 |---|---|---|
 | the value | XChaCha20-Poly1305, or AES-256-GCM | NSec 26.4.0 has both |
 | a key to a friend | X-Wing (ML-KEM-768 and X25519) | libsodium 1.0.22, which NSec brings; NSec has no door to it, so plang calls libsodium itself |
-| a key from a password | to settle with security: PBKDF2-SHA256 at 600,000 rounds as v0.1, or Argon2id, which libsodium has | |
+| a key from a password | Argon2id: 64 MiB, 3 passes, a random salt, a setting | NSec has it. The numbers are written in the value, and a value that asks for more than 1 GiB or 10 passes is refused |
+| every single value | a key of its own, derived with HKDF-SHA256 from the key, a random salt and what it is for | NSec has it. No key is ever used as it is, so two algorithms or two uses never share one |
 
 **The lock** (NEW, `module/crypto/code/ILock.cs`, an `ICode`): closes a key's secret when it is saved and opens it when it is read. plang ships `none`, which leaves it as it is. A saved key says which lock closed it.
 
 ## What must hold
 
-1. Every failure to open is one error, `DecryptFailed`, whatever was wrong, so nobody learns from the difference. A key the app doesn't have, and a password that is missing, are said plainly: they tell nothing about what is inside.
-2. The algorithm, the key's id and everything else outside the closed bytes is bound into them, so none can be swapped.
-3. A nonce comes from the machine, never from `%GUID%`, and never twice.
-4. A lock that is named and not loaded stops the step. It never falls back to `none`.
-5. A password is never saved, never shown, and is in no error. An empty one is refused, and never becomes the default key.
-6. A secret stays a secret: `****` where it is shown, and after `decrypt` what was `sensitive` is so again.
-7. What can't be encrypted stops the step. Nothing plain ever comes back as if it were encrypted.
-8. What arrives plain on a channel that encrypts is refused, never passed on as if it had been closed.
-9. No name from outside is ever taken (decision 14). A key or an identity that arrives has no name here until this app's own people give it one, and what is shown to a person who must trust it is the public key.
+Shape, which can't be mended once a value is saved:
 
-## For security, before a test is written
+1. Everything outside the closed bytes is bound into them, as one fixed string of bytes with lengths and a version (`v: 1`), never as json text: the algorithm, which part closed it, the own key's id, the salt, X-Wing's part, a password's numbers.
+2. An own key's id is random and says nothing. A value for a friend carries no id: the one who opens tries their pairs, and the tag says which fits.
+3. **Who a value is for is signed with it**, as a hash of the public half it was closed with, never as an id the friend's key came with: an id somebody chose for themselves is a name from outside, and Bob could give his key Carol's.
+4. The value for a friend is signed first and closed after. The other way round, anyone can take the signature off and sign it as their own.
+5. X-Wing's kind is `xwing-11`, the draft that libsodium 1.0.22 follows byte for byte (security ran the draft's test vector). A later draft is a new kind, and this one stays for good. plang calls libsodium's `crypto_kem_xwing_*`, never the general `crypto_kem_*`, which may change under it.
+6. The encrypted value carries nothing of what is in it: no name, no property, no type, no signature of it. Its length shows, and the docs say so.
 
-1. A friend can close my signed message again for somebody else, who then thinks I wrote to them. Is the receiver's key bound into what is signed?
-2. What does the key's id give away: two values made with one key can be seen to belong together. Is that fine for a friend's key?
-3. `none` and then `mylock`: what happens to the keys saved already, and to the copy of them that lay open?
-4. `code.setDefault` and `%!crypto.setting.lock%` both choose a provider. Which one is the answer?
-5. PBKDF2 or Argon2id, and with what cost.
-6. The X-Wing standard is a draft (11, September 2026). Which draft does libsodium follow, and what do we do if the last one differs? The kind's name could say it.
-7. Is a friend's key taken only when it is signed, and what does the developer check it against?
-8. With a password: is a value written as the store writes it, or judged as something sent?
-9. Where does plang take or show a name from outside today, beyond an identity that is sent whole? Every place where a person is asked to trust somebody is looked at.
+Opening:
+
+7. Every failure to open is one error, `DecryptFailed`, whatever was wrong. X-Wing's own answer is never trusted: a changed one gives another secret and no error, and only the tag tells.
+8. **What a friend or a password closed is from outside**, and is read as anything that arrives from another app is: its signature checked, its nonce once, and a variable, a path or an action in it reaches nothing here. Only what the app's own part closed is read as the app's own.
+9. A value for a friend that isn't signed, or was signed for another key, is `DecryptFailed`.
+10. A size is capped (a setting, as `archive`'s `max`), and nothing is allocated by a length the value only claims.
+
+Keys:
+
+11. A nonce, a salt and a key come from the machine, never from `%GUID%`.
+12. Two first `encrypt`s at once make one default key.
+13. A lock is always asked for by the name in the setting, and `code.setDefault` refuses one. One that is named and not loaded stops the step, and never falls back to `none`.
+14. A key whose lock isn't the setting's opens what it closed and closes nothing new. The lock's name and the key's id are bound into what it closes. A new setting locks new keys; locking the old ones is a step of its own, which comes with the first real lock.
+15. A secret stays a secret: `****` where it is shown, and after `decrypt` what was `sensitive` is so again. A password is in no error and no property, and an empty one is refused, never the default key instead.
+16. What can't be encrypted stops the step. Nothing plain ever comes back as if it were encrypted, and an algorithm this machine can't do (AES with no support in the processor) is an error, never another one in its place.
+
+Names (decision 14):
+
+17. A name that arrives is dropped by the reader of the type that owns it: an identity, a key, one inside a permission. What a person who must trust somebody is shown is the public key, at least 20 characters of it.
+18. The question that asks for permission shows the asker's public key, and the path quoted, with its line breaks written out. Today the path stands bare in the sentence that says who asks, so a path can forge that sentence (`HandlePermissionDenied`).
+
+A channel (stage 5):
+
+19. It closes after what is bound before the write and before anything else, and opens before anybody gets what was read: writes, reads and asks, both ways, at a door no channel type can go around.
+20. It always signs, since closing alone says nothing of order or of a message played again. It holds a friend's public half, never a secret and never a password.
+21. What arrives plain is refused (`PlainOnEncryptedChannel`). A write that comes in pieces is refused until pieces are designed.
+
+## Security
+
+`security/v1/design.md` and `v2/design.md` in this branch's `.bot` hold the reading, 2026-12-30, with the reasons for every rule above. Its verdict waited on E1 (rule 8 and the two parts) and E2 (rules 3, 4 and 9). Rule 3 is mine in one point: it proposed the friend's key id in what is signed, and an id is the friend's own word.
+
+Still Ingi's: **how the app knows that a key is really the friend's.** That it is signed isn't enough: Eve signs her own.
 
 ## Stages, each reviewed before the next
 
 | Stage | What | Ends with |
 |---|---|---|
-| 0 | security's answers to the nine; the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
-| 1 | keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
+| 0 | security's answers (in); the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
+| 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
 | 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, `.enc` | a value closed in one run opens in the next |
 | 3 | for a friend | two apps, one message, nobody else |
 | 4 | with a password | |
@@ -118,7 +148,7 @@ Everything new is the crypto module's and a new `key` module's. In the locked co
 
 ## Tests
 
-One plang test for each thing under "What the developer sees", at `test/plan/encryption/`, in words, built by the builder. The two-app ones run a sub app in a folder of its own. In C#: each rule under "What must hold", each with one byte changed in every field that lies outside; published test vectors for XChaCha20-Poly1305 and AES-256-GCM, and for X-Wing those of the draft libsodium follows; a file written by this branch, kept, so a later change that can't open it goes red.
+One plang test for each thing under "What the developer sees", at `test/plan/encryption/`, in words, built by the builder. The two-app ones run a sub app in a folder of its own. In C#: each rule under "What must hold"; one byte changed in every field that lies outside, each refused; Bob giving his key Carol's id and closing again for her; a record with a name in it, read as every type that has one; published test vectors for XChaCha20-Poly1305 and AES-256-GCM, and for X-Wing those of the draft libsodium follows; a file written by this branch, kept, so a later change that can't open it goes red.
 
 ## What goes
 
