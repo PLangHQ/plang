@@ -3252,6 +3252,39 @@
         "health": "dev.sh full on 10df24512: 22 red in Modules (20 stubs for later runs, two known), plang 573 pass and 0 fail.",
         "notes": "For the architect: the third thing on a frame, and finding 2's answer."
       }
+    },
+    {
+      "id": "7c1b4e0a-5d92-4f38-a6e1-2b9f0c8d3a57",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T12:45:00Z",
+      "timestamp_end": "2026-12-30T13:35:00Z",
+      "intent": "Review run 7's answer to v20 (v21).",
+      "before": {
+        "assumptions": "v20's findings are answered in 10df24512.",
+        "risk": "A fix taken from v20's own proposal may bring its own bug. Session entry written at the end; times approximate."
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v21/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db/source/list/this.cs", "PLang/app/goal/setup/this.cs", "PLang/app/module/db/code/Sqlite.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "FAIL, coder next. A before-event fixes the step's data source, and the row lands in another user's database (run)."
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db and request rows; A B A B against run 6."
+        }
+      ],
+      "after": {
+        "status": "fail",
+        "health": "One cross-user write left.",
+        "notes": "Next: coder, after the architect picks what a before-event is on."
+      }
     }
   ]
 }
