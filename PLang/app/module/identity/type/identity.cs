@@ -9,7 +9,7 @@ namespace app.module.identity;
 /// </summary>
 [PlangType("identity")]
 public sealed class Identity : global::app.type.item.@this, global::app.type.item.ICreate<Identity>,
-    System.IEquatable<Identity>
+    System.IEquatable<Identity>, global::app.module.setting.named.INamed<Identity>
 {
     /// <summary>An identity, born holding <paramref name="type"/> — the app's identity.</summary>
     public Identity(global::app.type.@this type) : base(type) { }
@@ -22,13 +22,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
         Secret = secret;
     }
 
-    /// <summary><paramref name="identity"/> under <paramref name="name"/>: the same identity, its key, secret and creation
-    /// its own, born with the name.</summary>
-    internal Identity(Identity identity, string name) : this(name, identity.Secret, identity.Type)
-    {
-        PublicKey = identity.PublicKey;
-        Created = identity.Created;
-    }
+    // the same identity, its key, secret and creation its own, born with the name
+    Identity global::app.module.setting.named.INamed<Identity>.Rename(string name)
+        => new(name, Secret, Type) { PublicKey = PublicKey, Created = Created };
 
     /// <summary>Identity name (e.g., "default", "work"). Set at birth only.</summary>
     [LlmBuilder, Out, Store] public string Name { get; init; } = "Identity";
