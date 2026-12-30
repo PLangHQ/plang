@@ -1,0 +1,10 @@
+{
+  "note": "Changed C# files only, from filtered runs (NumberSerializerTests in Wire, *Cdp* in Modules), not the full sweep. js/plang is TypeScript and not instrumented.",
+  "files": {
+    "PLang/app/type/item/number/kind/long/this.cs": { "lineRate": 0.875 },
+    "PLang/app/type/item/number/kind/decimal/this.cs": { "lineRate": 0.875 },
+    "PLang/app/module/browser/type/cdp/this.cs": { "sendLineRate": 0.818, "sendBranchRate": 0.5 },
+    "PLang/app/module/browser/type/browser/this.cs": { "stopLineRate": 0 },
+    "PLang/app/module/browser/type/browser/headless/this.cs": { "askCursorLineRate": 0 }
+  }
+}

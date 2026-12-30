@@ -363,6 +363,39 @@
         "health": "not assessed",
         "notes": "No tests run"
       }
+    },
+    {
+      "id": "8003f3a2-d94e-473a-9559-7774847add50",
+      "bot": "tester",
+      "timestamp_start": "2026-12-30T23:00:00Z",
+      "timestamp_end": "2026-12-30T23:39:00Z",
+      "intent": "Test review of plang.js stage 1",
+      "before": {
+        "assumptions": "The coder's gate on d247e357f covers HEAD",
+        "risk": "Browser tests green while plang.js is subtly wrong. This entry was written at the end of the session; the start time is approximate"
+      },
+      "plan": ".bot/plang-js/tester/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Wire/js/plang", "js/plang"],
+          "type": "review",
+          "category": "test",
+          "confidence": "high",
+          "context": "Tests run and repeated, built js mutated and restored, browser/plang agreement probed with a temporary test"
+        },
+        {
+          "paths": [".bot/plang-js/test-report.json", ".bot/plang-js/tester/v2/verdict.json", ".bot/plang-js/tester/v2/result.md", ".bot/plang-js/tester/summary.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS; missing coverage listed, none blocking"
+        }
+      ],
+      "after": {
+        "status": "pass, next auditor",
+        "health": "no new red names, no confirmed false green",
+        "notes": "coder/baseline-failures.txt is missing; names are in coder/v1/baseline-tests.md"
+      }
     }
   ]
 }
