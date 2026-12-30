@@ -82,6 +82,8 @@ app/channel/type/…       message (a request and its answer), poll (held open),
 
 **Links and forms** (8, 9, 10): every link and form of the own site goes through plang.js. `rel="external"` opts a link out. Ctrl-click, `target="_blank"`, `download`, `#section` and other websites stay the browser's. `plang-target` is a CSS selector, one element or many. Any later attribute is `plang-…`.
 
+**Building** (34): the source is in `js/plang`, with the folders of `PLang/app`. plang's build runs `tsc`, TypeScript's native program, at a pinned version whose hash is checked. No Node, npm or other JavaScript runtime, no bundler, nothing built is committed: the browser loads the modules itself. Tests run in Chromium through plang's `browser` module.
+
 **Scripts in a part run** (33), as they would on a direct load of the page. They are the app's own template; a template escapes values.
 
 **Goals are addresses** (32): `app.goal["/product/5"]` is one, `app.goal["/product/*"]` and `**` cover many, as plang's goal patterns do. The query is not part of the match, and the browser knows no route.
@@ -126,5 +128,4 @@ Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage
 |---|---|
 | 4 | Parked (29): against which key would the browser check the server's signature? |
 | 6 | Where the element and the way of a write sit in the Data: not in `properties`, which is neither signed nor sent (Ingi, on `encryption`, its question 60, as `ph-architect-webserver` relays it). `property` is both |
-| 7 | Where the source lives in the repo, and how it is tested in a browser |
 | 8 | Plang words to measure with the builder: `append … to #x`, `hide #x`, `scroll to`, `focus on`, `on click on #x`, `navigate to`, `subscribe to website`, `before page load` |
