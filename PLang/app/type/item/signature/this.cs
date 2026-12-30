@@ -202,12 +202,13 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         if ((await context.Setting.Get<global::app.module.signing.setting.@this>()).Nonce.Value == global::app.module.signing.type.nonce.ignore)
             return null;
         // A replay is a wire arriving twice: an arrival presents its nonce once, remembered until the signature expires (one
-        // with no end while the app's cache lives) — atomically, so of two reads of one wire only the first arrives. The
+        // with no end while the app's cache lives) — atomically, so of two reads of one wire only the first arrives. It is
+        // its signer's: the nonce is whatever a signer chose, and nobody uses up another's by signing with it first. The
         // entry is the app's (its System's context), as the cache is, so it holds nothing of the reader.
         var remembered = await End(context) is { } end
             ? new global::app.goal.step.CacheSettings { DurationMs = (long)System.Math.Max(1, (end.Value - System.DateTimeOffset.UtcNow).TotalMilliseconds) }
             : null;
-        return await context.App.Cache.TryAddAsync($"nonce:{Nonce}", context.App.actor.list.System.Context.Ok(true), remembered)
+        return await context.App.Cache.TryAddAsync($"nonce:{Identity.PublicKey}:{Nonce}", context.App.actor.list.System.Context.Ok(true), remembered)
             ? null : Refused(bearer, "Nonce has already been used", "NonceReplay");
     }
 
