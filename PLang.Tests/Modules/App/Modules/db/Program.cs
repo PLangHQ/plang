@@ -170,8 +170,12 @@ internal sealed class Program : IAsyncDisposable
     internal static Func<Program, StepDef> Begin(string goal, string to) => As($"call {goal} in parallel", Call(goal, true), Set(to, "%!data%"));
 
     /// <summary>Binds <paramref name="goal"/> after each step that runs from now on.</summary>
-    internal async Task AfterEachStep(string goal)
-        => await (await Make.Action(User, "on", "event", ("Event", "%!app.type.step.on.start%"), ("When", "after"), ("Action", Make.Call(User, goal))).Start(User)).IsSuccess();
+    internal Task AfterEachStep(string goal) => Each("step", "after", goal);
+
+    /// <summary>Binds <paramref name="goal"/> before or after each <paramref name="type"/>, a step or an action, that runs from
+    /// now on.</summary>
+    internal async Task Each(string type, string when, string goal)
+        => await (await Make.Action(User, "on", "event", ("Event", $"%!app.type.{type}.on.start%"), ("When", when), ("Action", Make.Call(User, goal))).Start(User)).IsSuccess();
 
     internal static Func<Program, StepDef> Sleep(int milliseconds) => Do("timer", "sleep", ("Duration", TimeSpan.FromMilliseconds(milliseconds)));
 

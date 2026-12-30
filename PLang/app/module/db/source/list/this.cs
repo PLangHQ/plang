@@ -1,4 +1,5 @@
 using app.module.db.code;
+using Action = app.goal.step.action.@this;
 using Frame = app.call.@this;
 using Name = app.module.db.source.name.@this;
 using Path = app.type.item.path.@this;
@@ -80,7 +81,7 @@ public sealed class @this
             return context.Error(new Error("A data source is made in Setup, by a step of its own, and nowhere else.", "OutsideSetup", 403));
         try
         {
-            var name = Said(action.Name);
+            var name = Written(action.Name);
             if (name.Key is Data or "main" or "temp")
                 return Refused($"The name {name} is taken: {(name.Key == Data ? "it is the program's own database" : "SQLite has a meaning for it")}.");
             var variable = name.Part.Where(part => part.IsVariable).Select(part => part.Text.ToLowerInvariant()).ToList();
@@ -151,25 +152,71 @@ public sealed class @this
     }
 
     // The database `name`, a step's, says, with the values it has for `context`.
-    private async ValueTask<Source> Of(Name name, actor.context.@this context)
+    private async ValueTask<Source> Named(Name name, actor.context.@this context)
         => Running(await (await Find(name)).Of(name, context), context);
 
-    /// <summary>The name <paramref name="property"/> holds, as the step writes it: nothing in it is opened.</summary>
-    internal Name Said(data.@this<Name> property)
+    // The name `property` holds, as the step writes it: nothing in it is opened.
+    private Name Written(data.@this<Name> property)
         => property.Peek() as Name ?? new Name(property.Peek().RawText ?? property.Peek().Variable.FirstOrDefault()?.Text ?? "", _app.type.list);
+
+    // ---- which one a step says
+
+    // The data source an action said, with the values its name had. It lies on the action's frame and on its step's, so
+    // the variables in the name are read once for a run of the step: the action and the events of it are on one database,
+    // whatever is in them later.
+    private sealed record said(Action Action, Source Source);
+
+    // The data source `name` says, `action`'s, for whoever asks first from `inner`, a frame of its run; it lies there for
+    // the others. A loop's item has frames of its own, and what one of them says is never another's.
+    private async ValueTask<Source> Said(Action action, data.@this<Name> name, Frame? inner, actor.context.@this context)
+    {
+        var at = new List<Frame>(2);
+        for (var frame = inner; frame != null && !Holds(frame); frame = frame.Caller)
+        {
+            if (frame.GetItem<said>() is { } kept && ReferenceEquals(kept.Action, action)) return Running(kept.Source, context);
+            var isStep = frame.Action == null && frame.Step != null;
+            if (isStep || ReferenceEquals(frame.Action, action)) at.Add(frame);
+            if (isStep) break;
+        }
+        var source = await Named(Written(name), context);
+        foreach (var frame in at) frame.SetItem(new said(action, source));
+        return source;
+    }
+
+    // The data source of what an event came of, whose innermost frame is `inner`; null when that says none. Of an action it is
+    // the action's, and of a step the last that was said there, else the one it is to say.
+    private async ValueTask<Source?> Came(Frame? inner, actor.context.@this context)
+    {
+        for (var frame = inner; frame != null && !Holds(frame); frame = frame.Caller)
+        {
+            if (frame.GetItem<said>() is { } kept) return Running(kept.Source, context);
+            var action = frame.Action;
+            if (action != null && !IsSql(action)) continue;
+            action ??= frame.Step is { } step ? Says(step) : null;
+            return action?[nameof(ISql.Source)] is { } name ? await Said(action, name.Data(context).As<Name>(), frame, context) : null;
+        }
+        return null;
+    }
+
+    // The action that says the data source of `step`: the last that says one. What a loop there runs is on one for each item,
+    // so the step isn't on it.
+    private Action? Says(Step step)
+    {
+        var code = step.Code.Items();
+        return code.LastOrDefault(action => IsSql(action) && action[nameof(ISql.Source)] != null
+            && !code.Any(each => each.Body?.Items().Contains(action) == true));
+    }
+
+    private bool IsSql(Action action) => typeof(ISql).IsAssignableFrom(action.Module.Handler(action.Name));
 
     // ---- which one a step uses
 
-    /// <summary>The one <paramref name="action"/> uses: the one it says, else the one that holds where it stands.</summary>
-    internal ValueTask<Source> Of(ISql action)
-        => action.Source is { IsInitialized: true } said ? Of(Said(said), action.Context) : Of(action.Context);
-
     /// <summary>
     /// The one that holds where <paramref name="context"/>'s run is: from its frame outward, the nearest that is set, a setup's
-    /// that runs there, or the one the step says that an event came of. None on the way, or the way leads to another actor's
+    /// that runs there, or the one the step said that an event came of. None on the way, or the way leads to another actor's
     /// run, and it is <c>data</c>.
     /// </summary>
-    internal async ValueTask<Source> Of(actor.context.@this context)
+    private async ValueTask<Source> Of(actor.context.@this context)
     {
         var at = context;
         // the frame a place is counted from: the one the way came through last that sets lie on
@@ -182,11 +229,13 @@ public sealed class @this
 
             if (Holds(frame))
             {
-                if (await Kept(frame) is { } sets && sets.At(Place(inner!, frame)) is { } set) return await Of(set, context);
+                if (await Kept(frame) is { } sets && sets.At(Place(inner!, frame)) is { } set)
+                    // one that came back from a saved run, or that a program wrote, is found by its parts, judged as a step's are
+                    return set.Source is { } source ? Running(source, context) : await Named(new Name(set.Part, _app.type.list), context);
                 inner = frame;
             }
             if (frame.GetItem<Run>() is { } run) return run.Source;
-            if (frame.Event != null && Said(frame.Caller) is { } said) return await Of(Said(said.Data(context).As<Name>()), context);
+            if (frame.Event != null && await Came(frame.Caller, context) is { } came) return came;
         }
         return data;
     }
@@ -195,13 +244,16 @@ public sealed class @this
     private bool Holds(Frame frame) => frame.IsGoal || !frame.Deepens;
 
     // What was set on `frame`; null when nothing was. A frame with no properties is given none by being asked.
-    private async ValueTask<Sets?> Kept(Frame frame)
+    private ValueTask<Sets?> Kept(Frame frame)
     {
-        if (frame.GetItem<Property>()?[Sets.Key] is not { } kept) return null;
-        if (kept.Peek() is Sets sets) return sets;
-        var read = kept.As<Sets>();
-        return await read.Value() ?? throw new global::app.error.AppException(read.Error
-            ?? new Error($"What the call keeps as {Sets.Key} isn't what 'set data source' leaves there.", "DataSourceSetRefused", 400));
+        if (frame.GetItem<Property>()?[Sets.Key] is not { } kept) return default;
+        return kept.Peek() is Sets sets ? new(sets) : Read(kept.As<Sets>());
+
+        async ValueTask<Sets?> Read(data.@this<Sets> read)
+        {
+            return await read.Value() ?? throw new global::app.error.AppException(read.Error
+                ?? new Error($"What the call keeps as {Sets.Key} isn't what 'set data source' leaves there.", "DataSourceSetRefused", 400));
+        }
     }
 
     // Where the way from `inner` out to `outer` leaves it: the step it is in and the action, and so on inward, by their places.
@@ -216,39 +268,19 @@ public sealed class @this
         return place;
     }
 
-    // The database of `set`. One that came back from a saved run, or that a program wrote, is found by its parts, which are
-    // judged as a step's are.
-    private async ValueTask<Source> Of(Set set, actor.context.@this context)
-        => Running(set.Source ?? await Of(new Name(set.Part, _app.type.list), context), context);
-
-    // The property that says the data source of the step an event came of, from `frame` outward to that step: the db action's
-    // it ran for, else the last that says one in the step.
-    private global::app.type.property.@this? Said(Frame? frame)
-    {
-        for (; frame != null && !Holds(frame); frame = frame.Caller)
-        {
-            if (frame.Action is { } action)
-            {
-                if (Says(action) is { } said) return said;
-                continue;
-            }
-            return frame.Step?.Code.Items().Select(Says).LastOrDefault(each => each != null);
-        }
-        return null;
-
-        global::app.type.property.@this? Says(global::app.goal.step.action.@this action)
-            => action.Module.Name == "db" && action.Name != "set" ? action[nameof(ISql.Source)] : null;
-    }
+    /// <summary>Whether the data source <paramref name="step"/> says is the same one whenever it is asked: its name has no
+    /// variable in it. So is one that says none.</summary>
+    internal bool IsFixed(Step step, actor.context.@this context)
+        => Says(step)?[nameof(ISql.Source)] is not { } name || !Written(name.Data(context).As<Name>()).Part.Any(part => part.IsVariable);
 
     /// <summary>Whether <paramref name="step"/>, of Setup, which <paramref name="key"/> names, is marked in the database of the
     /// data source it says. One that says none, or one that can't be told before the step runs, has no mark there.</summary>
     internal async Task<data.@this> IsMarked(Step step, string key, actor.context.@this context)
     {
-        var action = step.Code.Items().LastOrDefault(each => each.Module.Name == "db");
-        if (action is not { Name: not "set" } || action[nameof(ISql.Source)] is not { } said) return context.Ok(false);
+        if (Says(step)?[nameof(ISql.Source)] is not { } name) return context.Ok(false);
         try
         {
-            var marks = await (await Of(Said(said.Data(context).As<Name>()), context)).Mark(context);
+            var marks = await (await Named(Written(name.Data(context).As<Name>()), context)).Mark(context);
             if (!marks.Success) return marks;
             foreach (var each in (await marks.Value())!.Items(context))
                 if (await each.Peek().Letters(context) == key) return context.Ok(true);
@@ -277,10 +309,10 @@ public sealed class @this
     {
         var context = action.Context;
         if (context.call.Scope?.GetItem<Run>() != null)
-            return context.Error(new Error($"No data source is set in a setup goal. Say it in the step that needs it: in data source {Said(action.Name)}.", "SetInSetup", 400));
+            return context.Error(new Error($"No data source is set in a setup goal. Say it in the step that needs it: in data source {Written(action.Name)}.", "SetInSetup", 400));
         try
         {
-            var name = Said(action.Name);
+            var name = Written(action.Name);
             var source = await (await Find(name)).Of(name, context);
             var inner = context.call.Current!;
             var frame = inner;
@@ -302,7 +334,7 @@ public sealed class @this
         if (action.Sql.HasVariable) return context.Error(action.Variable);
         try
         {
-            var source = await Of(action);
+            var source = action.Source is { IsInitialized: true } name ? await Said(action.Action, name, context.call.Current, context) : await Of(context);
             var run = context.call.Scope?.GetItem<Run>();
             // what a database is made of is changed by the steps that set it up alone, and those change no other
             if (action is ISetup making && !ReferenceEquals(run?.Source, source)) return context.Error(making.Outside);
@@ -313,6 +345,7 @@ public sealed class @this
             return answer.Error is { Key: "SqlInvalid" } unfit && action is not ISetup ? context.Error(await Elsewhere(action, source, unfit)) : answer;
         }
         catch (global::app.error.AppException stopped) { return context.Error(stopped.Error); }
+        catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
     }
 
     // `unfit`, why the SQL of `action` doesn't fit the database of `source`, with the data sources it fits, when there are any:

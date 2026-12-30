@@ -24,7 +24,8 @@
 #            file with the same settings (mode/db; ~40 s): an insert and a select-one step, 10,000 inserts in a loop,
 #            synchronous normal and full, `select *` of 100,000 rows (first, all, weight), request apps on one file (one
 #            after another, held memory, 100 at once), an app's start with and without a Setup, and a table's csv,
-#            `where` and sort, an update step, and a list of 10,000 rows in one step (with and without foreign keys). Its rows are in tables of their own in record.md. BENCH_REST adds a rest before the last
+#            `where` and sort, an update step, and a list of 10,000 rows in one step (with and without foreign keys);
+#            and a database for each user: a step on one that is open, a new user's first, and what one open holds. Its rows are in tables of their own in record.md. BENCH_REST adds a rest before the last
 #            held count here too (the settings store's pools go on a timer)
 #
 # The row's numbers are read against the noise bands at the top of record.md. The tree is left as found: the
@@ -155,6 +156,7 @@ if [ -n "$d_load" ]; then
   under "db starts"   "$who | $d_load |$(cells setupfirst setupafter barefirst bareafter)"
   under "db table"    "$who | $d_load |$(cells csv where sort seconds)"
   under "db lists"    "$who | $d_load |$(cells update listed keyed)"
+  under "db sources"  "$who | $d_load |$(cells userinsert userone deep firstread firstwrite open again)"
 fi
 if want birth || want request || want ptest || want sweep || want build; then
   under rows "$who | $maxload | $b_sub | $b_root | $r_sub | $r_root | $h_sub | $h_root | $p_test | $s_sweep | $row_build_clean | $row_build_incr |"

@@ -97,22 +97,18 @@ public sealed class Sqlite : IDatabase, IDisposable
     private async Task<data.@this> Read<T>(T action, source.@this source, Func<database, T, Task<data.@this>> work) where T : ISql
     {
         var context = action.Context;
+        var database = await Enter(source, context);
         try
         {
-            var database = await Enter(source, context);
-            try
+            if (!await database.IsThere(context))
             {
-                if (!await database.IsThere(context))
-                {
-                    await Missing(source, context);
-                    return source.Setup == null ? await work(_empty, action) : await Passing(action, source, work);
-                }
-                if (!database.IsReady) await Ready(database, source, context);
-                return await work(database, action);
+                await Missing(source, context);
+                return source.Setup == null ? await work(_empty, action) : await Passing(action, source, work);
             }
-            finally { Leave(database); }
+            if (!database.IsReady) await Ready(database, source, context);
+            return await work(database, action);
         }
-        catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
+        finally { Leave(database); }
     }
 
     // What `work` answers for `action`, which writes to the database of `source`. It makes the database and sets it up, when that
@@ -120,13 +116,9 @@ public sealed class Sqlite : IDatabase, IDisposable
     private async Task<data.@this> Write<T>(T action, source.@this source, Func<database, T, Func<Task>?, Task<data.@this>> work) where T : ISql
     {
         var context = action.Context;
-        try
-        {
-            var database = await Enter(source, context);
-            try { return await work(database, action, await database.IsThere(context) && database.IsReady ? null : Made(database, source, context)); }
-            finally { Leave(database); }
-        }
-        catch (OperationCanceledException) { return context.Error(global::app.error.GoalError.Cancelled()); }
+        var database = await Enter(source, context);
+        try { return await work(database, action, await database.IsThere(context) && database.IsReady ? null : Made(database, source, context)); }
+        finally { Leave(database); }
     }
 
     // What makes `database`, that of `source`, when it isn't there, and sets it up.
@@ -162,7 +154,7 @@ public sealed class Sqlite : IDatabase, IDisposable
     // none. What stops that is thrown, so that it isn't taken for something the step's own SQL did.
     private async Task Ready(database database, source.@this source, actor.context.@this context)
     {
-        if (!await source.IsDone(await database.Mark(context), context))
+        if (source.Setup != null && !await source.IsDone(await database.Mark(context), context))
         {
             var answer = await database.Whole(async lent =>
             {

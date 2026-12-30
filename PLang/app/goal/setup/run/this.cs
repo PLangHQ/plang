@@ -56,7 +56,7 @@ public sealed class @this
 
             var answer = await step.Start(context);
             if (!answer.Success || answer.Exits && !answer.Returned) return answer;
-            if (!IsMarked && await _mark.Add(step, key) is { Success: false } unmarked) return unmarked;
+            if (await _mark.Add(step, key, IsMarked) is { Success: false } unmarked) return unmarked;
             if (answer.Returned) break;
         }
         return context.Ok();

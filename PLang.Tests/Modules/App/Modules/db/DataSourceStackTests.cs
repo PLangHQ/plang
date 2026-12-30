@@ -189,6 +189,57 @@ public class DataSourceStackTests
         await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("");
     }
 
+    // the step's variable is another user's by the time the event's goal writes: the step itself changed it, or the goal did
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AnEventsGoal_IsOnTheStepsDataSource_WhenItsVariableHasChanged(bool isByTheStep)
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", isByTheStep ? [Line("event")] : [Set("user", _two), Line("event")]);
+        await (await program.Run(In("users/1", Order("first")), In("users/2", Order("first")), Is(1))).IsSuccess();
+
+        await program.AfterEachStep("/Log");
+        await (await program.Run(isByTheStep ? As("add, and go on", In(User, Order("a")), Set("user", _two)) : In(User, Order("a")))).IsSuccess();
+
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("event");
+        await Assert.That(program.Ask("users/1", Products)).IsEqualTo("first,a");
+        await Assert.That(program.Ask("users/2", Lines)).IsEqualTo("");
+    }
+
+    // an event before asks first, and then changes the variable: the step and the event are on one database
+    [Test]
+    [Arguments("step")]
+    [Arguments("action")]
+    public async Task AnEventsGoalBeforeTheStep_AndTheStep_AreOnOneDataSource(string type)
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", Line("event"), Set("user", _two));
+        await (await program.Run(In("users/1", Order("first")), In("users/2", Order("first")), Is(1))).IsSuccess();
+
+        await program.Each(type, "before", "/Log");
+        await (await program.Run(In(User, Order("a")))).IsSuccess();
+
+        await Assert.That(program.Ask("users/1", Products)).IsEqualTo("first,a");
+        await Assert.That(program.Ask("users/1", Lines)).IsEqualTo("event");
+        await Assert.That(program.Ask("users/2", Lines)).IsEqualTo("");
+    }
+
+    // a loop's step is on as many databases as it has items, so an event of the step is on what holds where the step stands
+    [Test] public async Task AnEventsGoalAfterALoopsStep_IsOnNoItems()
+    {
+        await using var program = await Program.WithUsers();
+        await program.Goal("/Log.goal", Line("event"));
+        await (await program.Run([.. new[] { 1, 2, 9 }.Select(id => In($"users/{id}", Order("first"))), Is(9)])).IsSuccess();
+
+        await program.AfterEachStep("/Log");
+        await (await program.Run(Each(false, In(User, Order("a"))))).IsSuccess();
+
+        await Assert.That(program.Ask(Lines)).IsEqualTo("event");
+        foreach (var id in new[] { 1, 2, 9 }) await Assert.That(program.Ask($"users/{id}", Lines)).IsEqualTo("");
+        await Assert.That(program.Ask("users/2", Products)).IsEqualTo("first,a");
+    }
+
     // ---- a loop
 
     private static Func<Program, Make.StepDef> Each(bool isParallel, params Func<Program, Make.StepDef>[] body)

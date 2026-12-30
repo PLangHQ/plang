@@ -59,7 +59,14 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     /// <summary>The database of it that <paramref name="name"/>, a name a step says and one of its, is for: with the values it
     /// has now for <paramref name="context"/>.</summary>
     internal async ValueTask<@this> Of(Name name, actor.context.@this context)
-        => Name.Part.Any(part => part.IsVariable) ? new(this, await Name.Value(name, context)) : this;
+    {
+        if (!Name.Part.Any(part => part.IsVariable)) return this;
+        var part = await Name.Value(name, context);
+        return _last is { } last && last.Part.SequenceEqual(part) ? last : _last = new(this, part);
+    }
+
+    // the last one asked for: a program's steps come one after another to one user's
+    private volatile @this? _last;
 
     /// <summary>The same database, as somebody else to its kind: what a setup that is running makes, on a connection of its
     /// own.</summary>

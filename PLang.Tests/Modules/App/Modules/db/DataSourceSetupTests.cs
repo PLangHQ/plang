@@ -138,6 +138,24 @@ public class DataSourceSetupTests
         await Assert.That(program.Ask("users/5", Products)).IsEqualTo("hat");
     }
 
+    // the variable in its name was set by a step that doesn't run again: at the next start it can't be told where the step's
+    // mark is, and the step has run
+    [Test] public async Task AStepOfSetup_OnADataSourceNamedByAnEarlierStepsVariable_RunsOnce()
+    {
+        await using var program = new Program();
+        await program.Goal("/UserTables.goal", Create(Log));
+        await program.Goal("/Setup.goal", Source(User, "UserTables"), Is(5), In(User, Line("seed")));
+        await program.Goal("/Start.goal");
+
+        for (var i = 0; i < 3; i++)
+        {
+            await (await program.Start()).IsSuccess();
+            await program.App.DisposeAsync();
+        }
+
+        await Assert.That(program.Ask("users/5", Lines)).IsEqualTo("seed");
+    }
+
     // the same words in the setup goal and in Setup, on one database: two steps, and each runs
     [Test] public async Task TheSameWords_InTheSetupGoalAndInSetup_AreTwoSteps()
     {

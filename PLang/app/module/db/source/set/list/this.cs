@@ -66,18 +66,16 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public static @this? Create(object? raw, global::app.type.@this? type, data.@this data)
     {
         if (raw is @this list) return list;
+        if (raw is not global::app.type.item.list.@this rows) return Refused();
         var context = data.Context;
         var set = new List<Set>();
-        if (raw is global::app.type.item.list.@this rows)
+        foreach (var row in rows.Items(context))
         {
-            foreach (var row in rows.Items(context))
-                if (row.Peek() is dict its && Items(its, "part") is { } part && Items(its, "place") is { } place
-                    && part.TrueForAll(each => each is { RawText: not null }) && place.TrueForAll(each => each is number))
-                    set.Add(new([.. part.Select(each => each.RawText!)], [.. place.Select(each => each.Clr<int>())], null));
-                else return Refused();
-            return new(set, type ?? context.App.type.list[typeof(@this)]);
+            if (row.Peek() is not dict its || Items(its, "part") is not { } part || Items(its, "place") is not { } place
+                || !part.TrueForAll(each => each is { RawText: not null }) || !place.TrueForAll(each => each is number)) return Refused();
+            set.Add(new([.. part.Select(each => each.RawText!)], [.. place.Select(each => each.Clr<int>())], null));
         }
-        return Refused();
+        return new(set, type ?? context.App.type.list[typeof(@this)]);
 
         List<global::app.type.item.@this>? Items(dict row, string name)
             => row.Get(name, context)?.Peek() is global::app.type.item.list.@this items ? [.. items.Items(context).Select(each => each.Peek())] : null;

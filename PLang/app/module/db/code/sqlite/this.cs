@@ -363,8 +363,9 @@ public sealed partial class @this : IDisposable
     {
         public Task<data.@this> Has(Step step, string key) => Task.FromResult<data.@this>(context.Ok(done.Contains(key)));
 
-        public async Task<data.@this> Add(Step step, string key)
+        public async Task<data.@this> Add(Step step, string key, bool isMarked)
         {
+            if (isMarked) return context.Ok();
             using var connection = await database.Take(context);
             return await connection.Write(async () =>
             {

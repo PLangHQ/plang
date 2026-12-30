@@ -236,11 +236,12 @@ Each number is plang's / SQLite's alone. `Update` is one step; the lists are 10,
 
 ## Rows, a database for each user (from run 7)
 
-`BENCH_DB=source` (`mode/db/source`; `run.sh` doesn't write these rows). Insert and select one: on a `users/5` that is
+The part `source` of `mode/db` (`BENCH_DB=source` runs it alone). Insert and select one: on a `users/5` that is
 open, said in the step / set above it / the program's own beside them. Deep: a step ten goals down / the same step alone.
 
 | Date | Branch | Commit | Load | Insert | Select one | Deep | First read, new user | First write, new user | One open holds | A step on one that was closed |
 |---|---|---|---|---|---|---|---|---|---|---|
+<!-- db sources -->
 | 2026-12-30 | db-stage1 | fc918dceb (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v20) | 0.79 | 67.9 us, 20.2 KB / 50.2 us, 15.4 KB / 48.2 us, 15.1 KB | 44.0 us, 15.3 KB / 30.7 us, 10.4 KB / 28.7 us, 10.2 KB | 30.3 us, 10.8 KB / 28.6 us, 10.2 KB | 1.7 ms, 255.8 KB | 5.4 ms, 444.4 KB | 16.3 KB + 177.0 KB, 3 files | 2.6 ms, 179.4 KB |
 | 2026-12-30 | db-stage1 | fc918dceb (planghost, 11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz, 8 cpus, codeanalyzer v20) | 0.66 | 69.1 us, 20.2 KB / 53.2 us, 15.4 KB / 47.9 us, 15.1 KB | 43.6 us, 15.3 KB / 30.4 us, 10.4 KB / 28.2 us, 10.2 KB | 30.0 us, 10.8 KB / 29.2 us, 10.2 KB | 1.6 ms, 253.6 KB | 5.4 ms, 458.0 KB | 16.1 KB + 177.0 KB, 3 files | 2.6 ms, 179.4 KB |
 
