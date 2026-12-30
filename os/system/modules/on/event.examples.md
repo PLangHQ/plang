@@ -13,6 +13,15 @@ Formal: `on.event(Event=%!app.goal["api/*"].on.start%, When="before", Action=goa
 Step text: `before goal Process, call Prepare`
 Formal: `on.event(Event=%!app.goal["Process"].on.start%, When="before", Action=goal.call(Name="Prepare"))` — a goal the step names is `%!app.goal["Name"]%` (its bare name), not `%!app.type.goal%`, which is every goal.
 
+Step text: `before request, call CheckVisitor`
+Formal: `on.event(Event=%!webserver.request.on.start%, When="before", Action=goal.call(Name="CheckVisitor"))` — every request the web server answers; `after request` is the same event with `When="after"`.
+
+Step text: `after request to /api/**, /feed/**, call Count`
+Formal: `on.event(Event=%!webserver.request["/api/**"].on.start%, When="after", Action=goal.call(Name="Count")); on.event(Event=%!webserver.request["/feed/**"].on.start%, When="after", Action=goal.call(Name="Count"))` — two addresses, two events.
+
+Step text: `before request to /account/**, require signature`
+Formal: `on.event(Event=%!webserver.request["/account/**"].on.start%, When="before", Action=goal.call(Name="/system/webserver/RequireSignature"))` — an event runs a goal, and this goal requires the signature; `require signature` alone in a step is `webserver.require`.
+
 Step text: `before the app starts, call Say`
 Formal: `on.event(Event=%!app.on.start%, When="before", Action=goal.call(Name="Say"))` — the app itself is `%!app%`; its start is `%!app.on.start%`.
 

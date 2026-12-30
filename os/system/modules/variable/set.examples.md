@@ -4,6 +4,9 @@ Formal: `variable.set(Name=%x%, Value=5)` — no `Type`; the value is plainly a 
 Step text: `add 5 to %total%`
 Formal: `math.add(A=%total%, B=5); variable.set(Name=%total%, Value=%!data%)` — `%total%` holds a number (`=> types`), so adding to it is arithmetic, and the set keeps the sum.
 
+Step text: `set layout "/view/frame.html"`
+Formal: `variable.set(Name=%!ui.setting.layout%, Value="/view/frame.html")` — the layout that pages are shown inside is a setting of the ui module.
+
 Step text: `clear %cart%`
 Formal: `variable.set(Name=%cart%, Value=null)` — one variable made to hold nothing, whatever it held (clearing it and emptying it are the same); the variable stays.
 

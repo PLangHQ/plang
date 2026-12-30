@@ -22,7 +22,7 @@
     },
     "goal.return": {
       "true": "the step returns from the goal, now or as the body of its if: `return %result%`, `if %done%, return`",
-      "false": "the step doesn't return; calling another goal is not returning"
+      "false": "the step doesn't return; calling another goal is not returning, and neither is answering a web request with a status (`return status 204`)"
     },
     "output.write": {
       "true": "the step shows or writes something out, to the user or to a named channel: `write out \"Hello\"`, `show %message%`, `write %x% to \"log\" channel`",
@@ -38,7 +38,7 @@
     },
     "on.timeout": {
       "true": "the step gives its work a deadline: `…, timeout after 5 seconds`, `…, time out in 2 minutes`",
-      "false": "the step sets no deadline; waiting or sleeping for a time (`sleep 1000 ms`) is not a timeout"
+      "false": "the step sets no deadline; waiting or sleeping for a time (`sleep 1000 ms`) is not a timeout, and neither is a time limit for each later request to an address the step adds to a web server (`add route \"/x\", timeout 2 min, …`)"
     },
     "condition.if": {
       "true": "the step tests something and does its work only when it holds: `if %x% > 5, …`, `if %list% is empty`",
