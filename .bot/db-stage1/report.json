@@ -3492,28 +3492,37 @@
       "plan": ".bot/db-stage1/codeanalyzer/v23/plan.md",
       "actions": [
         {
-          "paths": ["PLang/app/goal/step/action/this.Fingerprint.cs", "PLang/app/module/db/source/list/this.cs"],
+          "paths": [
+            "PLang/app/goal/step/action/this.Fingerprint.cs",
+            "PLang/app/module/db/source/list/this.cs"
+          ],
           "type": "review",
           "category": "code",
           "confidence": "high",
           "context": "v11's fix holds; four mutations each red; Part drops the source on an error and repeats the cascade (small)"
         },
         {
-          "paths": ["PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs"],
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "a throwaway probe (reverted): a cached call whose goal sets its own data source gives user 2 user 1's row"
         },
         {
-          "paths": ["Tools/Bench/record.md"],
+          "paths": [
+            "Tools/Bench/record.md"
+          ],
           "type": "modify",
           "category": "doc",
           "confidence": "high",
           "context": "db part twice; bytes unchanged, times in noise"
         },
         {
-          "paths": [".bot/db-stage1/codeanalyzer/v23/verdict.json"],
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v23/verdict.json"
+          ],
           "type": "decision",
           "category": "doc",
           "confidence": "medium",
@@ -3525,6 +3534,70 @@
         "status": "question",
         "health": "diff clean; one cross-user path left through a cached call",
         "notes": "Waiting for Ingi on the cached call; then coder or security."
+      }
+    },
+    {
+      "id": "005df37c-067c-4aea-9dc7-70146736e7e3",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T14:00:20Z",
+      "timestamp_end": "2026-12-30T14:18:48Z",
+      "intent": "Run 7 of stage 1, the end: a write to a file that is gone, a key with no database, scratchdb",
+      "before": {
+        "assumptions": "SQLite says when the file it has open isn't at its name any more",
+        "risk": "a write that answers success and is lost"
+      },
+      "plan": ".bot/db-stage1/coder/v24/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs",
+            "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
+            "PLang/app/module/db/code/sqlite/medium/this.cs",
+            "PLang/app/module/db/code/sqlite/medium/file.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a write asks SQLite whether its file has moved; the old database is ended, its journal emptied, and the step is done on what is there now"
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.Fingerprint.cs",
+            "PLang/app/module/db/source/list/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a key that can't say which database is none; what SetItem(null) means"
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DatabaseMovedTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "23 cases red before; one mutation (the old journal kept) turned five red"
+        },
+        {
+          "paths": [
+            "scratchdb"
+          ],
+          "type": "delete",
+          "category": "config",
+          "confidence": "high",
+          "context": "Ingi's yes, 2026-12-30; not opened"
+        }
+      ],
+      "after": {
+        "status": "done; codeanalyzer next",
+        "health": "see v24/gate-tests.md",
+        "notes": "The entry was written at the end of the session; its start is the end of the entry before it."
       }
     }
   ]

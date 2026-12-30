@@ -1,29 +1,55 @@
-# db-stage1, coder: v23 (run 7, data sources in a running program, after security's v11)
+# db-stage1, coder: v24 (run 7, data sources in a running program, the end)
 
-Code: a270da138, and for the reviews 10df24512, 28f5741fd and e3472c457. The gate: `v23/gate-tests.md`. The brief:
-`../architect/plan/brief-run-7.md`.
+Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457 and fac439302. The gate: `v24/gate-tests.md`. The briefs:
+`../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
 
-## For the architect: five things to look at
+## The end of run 7: what was built
 
-**A. Not built: what happens when a user's folder is deleted while the program runs** (security 11, medium). The next write says
-it went well and the row is lost; the next read gives the deleted user's rows. Neither the plan nor the brief decides it, and
-security says it is yours or Ingi's. Its proposal: before a step, a database whose file is gone is closed; a write then makes it
-and sets it up anew, and a read finds nothing. It means the disk is asked at each step on such a database. I haven't measured that.
-
-**B. How an action asks the db module for its data source** (security 10, high, fixed; it left the way to you). The key of a kept
-answer now holds the data source's name and values:
+**1. No write answers success and is lost** (169). A user's folder is deleted, or a backup is put in its place, while the program runs:
 
 ```plang
-- set data source users/%user.id%
-- select one product from orders, cache 5 minutes, write to %rows%   / user 6 got user 5's row
+- insert into orders in data source users/5, product="hat"
 ```
 
-`action.Fingerprint` asks `app.goal.list.Setup.source.Part(action, context)`, the list the db actions ask when they run. It is
-internal, and nothing on the locked core has changed. Two things follow:
-- Every step with `cache` under a set data source is kept for each one, also one that reads no database (an `http.get`). It asks
-  more often than it must, and never gives one user another's.
-- A cached `call` whose goal itself reads a variable it wasn't passed is still not told apart (`set data source
-  users/%user.id%` inside the goal, or `where id=%id%`). That is older than the branch, by reading, and in the backlog.
+| The database | Its file is gone | Another file is there |
+|---|---|---|
+| `users/5` | made anew, set up, and the hat is in it | opened, set up where it lacks, and the hat is in it |
+| `data` | `DatabaseMissing`: start the program again. No file is made | opened, and the hat is in it |
+| somebody else's | `DatabaseMissing` | opened, and the hat is in it |
+
+- **SQLite is asked** (`HAS_MOVED`, by an import of our own) when the step has the place to write, and once more before a transaction
+  is saved. So a list, or a setup goal, whose file goes halfway is done again whole, and isn't half there.
+- **The steps on the old one end on it.** A select that is half read gets its old rows to the end. Whoever comes waits for them, five
+  seconds at most, and then gets `DatabaseBusy`.
+- **Not in the brief, found by trying it: the old journal.** SQLite finds `data.sqlite-wal` by its name. With only `data.sqlite`
+  replaced, the next connection read the *old* rows, none of the backup's, and called the database whole. A restart would have done the
+  same. Now plang empties the old journal before the new file is opened, and also when it closes a database, so a program that ends
+  leaves nothing in it.
+- **A read doesn't ask,** as decided. One that needs a new connection finds out all the same, since that would open the new file beside
+  the old. **If each read asked, it would add 0.75 us and no memory to a select by id** (28 to 38 us). A write pays that now; a list, twice.
+- Once a write has found that `data` is gone, a read of it says `DatabaseMissing` too, not that there is no such table.
+
+What it doesn't see:
+- **A file that is written over where it lies** (`cp backup.sqlite data.sqlite`): to the disk it is the same file, so SQLite can't say it
+  has moved. By reading, not run. `mv`, or a restore while the program is stopped, is the way.
+- The file is replaced while every open connection runs one long statement, and a connection is opened just then: it is on the new file
+  beside the old journal. By reading, not run.
+- The microseconds between the question and the save.
+- Windows: nothing was run there. By reading, a file SQLite has open can't be deleted or replaced on it.
+
+**2. A key that can't say which database is none.** `Part` throws, and `Fingerprint` answers its error; the step stops with the one it
+has without `cache`, and its `on error` is asked.
+
+**3. `SetItem(source!)`** is `Lay`, which says that none takes away what an earlier try laid. A frame has no way to be rid of an item, so
+a `null!` with that said beside it is still there; without it, `call` needs a new member.
+
+**4. `scratchdb/` is deleted**, not opened, nothing copied from it.
+
+One test changed what it asks: `AFileThatBecameALink_IsNotOpened`, for the database's own file, is now about the first open. After that,
+the connection that is open says first that the file isn't there any more. `AUsersFolderSwappedForALinkInUse_IsRefused` holds the rest,
+and is as it was.
+
+## Three that stand as built (171)
 
 **1. A third thing now lies on a frame: the data source a step wrote in.** The brief's line for the reviewer names two, `set` and
 the setup's run. Without it an event's goal can write in another user's database, which point 15 forbids:
@@ -89,8 +115,8 @@ It is C# alone. What the build says of it, the teaching and the plang tests are 
 
 | Finding | Done |
 |---|---|
-| security 10. A kept answer is given to another user | Fixed, B above. Four ways, red before: said in the step, `set`, a setting (found here), a cached `call` |
-| security 11. A deleted folder | Not built, A above |
+| security 10. A kept answer is given to another user | Fixed: the key has the data source's name and values. Four ways, red before: said in the step, `set`, a setting (found here), a cached `call` |
+| security 11. A deleted folder | Built now, 1 above |
 | security 12, 13. A read runs the setup each time; one big row | In the backlog |
 | codeanalyzer: an event's catch took every error | Only values that can't be told are caught. A before-event of a step on a data source nobody made now stops with `DataSourceNotFound`; its goal wrote in `data` |
 | codeanalyzer: a retry whose name can't be told kept the first try's | It takes it away |
@@ -101,7 +127,7 @@ And from v21:
 |---|---|
 | 1. A before-event decides which database the step writes to | Fixed, by codeanalyzer's rule, above. Six cases, red before |
 | 2. A retried step keeps the database of its first try | Changed: it asks again, above. An event before the second try does too |
-| 3. A `Setup` step with a variable in its name runs once for the app | As it is; for the architect, above |
+| 3. A `Setup` step with a variable in its name runs once for the app | As it is, above |
 | A root request takes 24 KB more | Told by its parts below |
 | Small | The names: the record `said` is gone, the frame holds the data source itself; `Said` and `Came` are `Of` and `Event`. The long line is split |
 
@@ -168,7 +194,8 @@ public Task<data.@this> Start() => Context.App.goal.list.Setup.source.Do(this, s
 - **The provider** (`code/Sqlite.cs`) holds the open databases, and knows no goals. The data source knows no SQLite.
 - **`call`:** no new member. `property` lies among the frame's items, so `GetItem` asks for it without making one.
 
-New names from the reviews, all private or internal, in `source/list`: `Event`, `Says`, `IsFixed`, `Written`, `Named`.
+New names, all private or internal. From the reviews, in `source/list`: `Event`, `Says`, `IsFixed`, `Written`, `Named`, `Lay`. From the end:
+`IsMoved` (connection, pool, database), `Lost`, `Same`, `End` (pool), `IsGone` (medium), `On` (provider).
 
 ## Settled here, smaller than a question
 
@@ -192,14 +219,12 @@ New names from the reviews, all private or internal, in `source/list`: `Event`, 
 - A question for a permission when a database is opened ends the step as an error.
 - The 256 MB is counted for each answer, and may be passed by one row.
 - Whoever holds the place to write for more than five seconds gives the others `DatabaseBusy`.
-- **When a user's folder is deleted while the program runs,** connections that are open go on writing to the file that is gone, and
-  nothing says so (A at the top).
 
 **In a test** a data source with no setup goal is never there: a test keeps nothing on disk, and plang makes none.
 
 ## What's left
 
-- The architect's word on the five at the top, A first: it is the one that loses data.
+- A cached `call` whose goal reads a variable it isn't passed: to Ingi, for a branch of its own (170).
+- Codeanalyzer's bench on what the question costs an insert, and a cached step's key; I timed only the question itself.
 - `run.sh` writes the rows for the part `source` now; codeanalyzer ran it whole.
-- **`scratchdb/`** is where it was, not opened and not deleted. `NoBuiltGoalIsRefused` is red for it, here only.
 - Run 8: the build's part. The 18 stubs in `BuildCheckTests` are its, and the 2 in `SelectReadingTests` are stage 3's.
