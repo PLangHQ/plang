@@ -74,6 +74,11 @@ per birth + dispose; a request app is born, a goal loaded and run, disposed, × 
 | Date | Branch | Commit | Load | Sub birth | Root birth | Sub request | Root request | Held, sub (MB) | Held, root (MB) | `plang --test` | C# sweep | Build, clean | Build, incr. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 <!-- rows -->
+| 2026-12-30 | encryption | 53d2a79ed (enc1-b; codeanalyzer box, Intel Core i7-8665U) | 2.01 | 0.14 ms, 35 KB | 16.57 ms, 2051 KB | 1.16 ms, 173 KB | 25.30 ms, 3150 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption | 53d2a79ed (enc1-a; codeanalyzer box, Intel Core i7-8665U) | 2.55 | 0.11 ms, 35 KB | 14.09 ms, 2048 KB | 1.04 ms, 173 KB | 24.01 ms, 3153 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption stage 0 | 0be5e5893 (enc1-stage0, for the parts, times at load 11; codeanalyzer box, Intel Core i7-8665U) | 11.02 | 0.19 ms, 35 KB | 21.61 ms, 2043 KB | 2.25 ms, 170 KB | 34.46 ms, 3135 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
+| 2026-12-30 | encryption base | 06dd1c95d (enc1-b; codeanalyzer box, Intel Core i7-8665U) | 2.01 | 0.14 ms, 35 KB | 14.39 ms, 2023 KB | 1.02 ms, 168 KB | 26.39 ms, 3099 KB | 1.4 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 1.9 → 1.9 | - | - | - | - |
+| 2026-12-30 | encryption base | 06dd1c95d (enc1-a; codeanalyzer box, Intel Core i7-8665U) | 2.78 | 0.11 ms, 35 KB | 13.52 ms, 2019 KB | 1.05 ms, 168 KB | 26.50 ms, 3101 KB | 1.4 → 2.0 → 2.0 → 2.0 | 0.1 → 1.9 → 1.9 → 1.9 | - | - | - | - |
 | 2026-12-30 | birth-cost | 6760dd8fb (codeanalyzer box, Intel Core i7-8665U, birth-cost) | 2.85 | 0.10 ms, 35 KB | 15.97 ms, 2018 KB | 1.21 ms, 173 KB | 26.94 ms, 3106 KB | 1.4 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 1.9 → 1.9 | - | - | - | - |
 | 2026-12-30 | birth-cost base | 13682d2fa (codeanalyzer box, Intel Core i7-8665U, birth-cost base) | 2.46 | 0.13 ms, 37 KB | 16.87 ms, 2090 KB | 1.66 ms, 207 KB | 25.02 ms, 3427 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |
 | 2026-12-30 | cleanup | 450fdc40c (codeanalyzer box, Intel Core i7-8665U, cleanup, load high) | 18.11 | 0.16 ms, 37 KB | 22.09 ms, 2085 KB | 1.24 ms, 203 KB | 47.36 ms, 3435 KB | 1.5 → 2.0 → 2.0 → 2.0 | 0.1 → 2.0 → 2.0 → 2.0 | - | - | - | - |

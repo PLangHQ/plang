@@ -182,6 +182,39 @@
           "context": "stage 1: an identity's name is never sent and is dropped on arrival; older tests that say otherwise are left for the architect"
         }
       ]
+    },
+    {
+      "id": "6f1d3b92-8c47-4a5e-b0e3-2d9a71c4e8f5",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T04:40:00Z",
+      "timestamp_end": "2026-12-30T05:30:00Z",
+      "intent": "Review encryption stage 1: the app's keys, the lock, names from outside",
+      "before": {
+        "assumptions": "identity moved onto a shared base without change",
+        "risk": "a key's row is saved for years and stage 2 builds on it"
+      },
+      "plan": ".bot/encryption/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/key", "PLang/app/module/setting/named", "PLang/app/module/crypto/type/encryption/key", "PLang/app/module/identity"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "two failing findings on the key's way in; bench parent and branch A B A B"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "bench rows"
+        }
+      ],
+      "after": {
+        "status": "FAIL",
+        "health": "identity holds; no half-made key",
+        "notes": "coder next: findings 1 and 2"
+      }
     }
   ]
 }
