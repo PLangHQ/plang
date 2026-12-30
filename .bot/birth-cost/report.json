@@ -26,6 +26,21 @@
       ],
       "timestamp_end": "2026-12-30T03:05:00Z",
       "after": { "status": "PASS", "health": "Root request -321 KB, sub request -34 KB, held flat", "notes": "Take row 6 out; four minor findings. Next: coder, then tester." }
+    },
+    {
+      "id": "2e44cb88-0b90-49bb-b181-677f2e2d9814",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T01:52:00Z",
+      "timestamp_end": "2026-12-30T02:20:16Z",
+      "intent": "Build the birth-cost plan: a start and a request make only what is asked for, and a goal's .pr is asked about once",
+      "before": { "assumptions": "The plan's rows are as the code stands; the tests are in and red", "risk": "What is made at its first ask can be asked by two at once; a load must still fail closed" },
+      "plan": ".bot/birth-cost/architect/plan/start.md",
+      "actions": [
+        { "paths": ["PLang/app/goal/list/this.cs", "PLang/app/goal/setup/this.cs", "PLang/app/event/list/this.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "One stat for a load; a waiting question is PermissionDenied (the architect's ruling), as a caller of a load can't hand it on" },
+        { "paths": ["PLang/app/actor/context/this.cs", "PLang/app/actor/context/trace/this.cs", "PLang/app/actor/setting/this.cs", "PLang/app/call/this.cs", "PLang/app/goal/step/action/this.cs", "PLang/app/type/this.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "Made at the first ask, once also when two ask at once" },
+        { "paths": ["PLang/app/type/list/this.cs"], "type": "modify", "category": "code", "confidence": "high", "context": "Measured: Extension made 6 empty kinds in one start, now none" }
+      ],
+      "after": { "status": "built, in review", "health": "Runtime, Types, Wire and Data suites green; the full run comes after the review", "notes": ".bot/birth-cost/coder/summary.md" }
     }
   ]
 }

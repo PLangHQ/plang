@@ -108,4 +108,6 @@ Mutations, each caught and reverted: the waiting-stat refusal; the read's stamp;
 tag swap; the context's disposal; the deadline pop; an action's second clause dropping its first; the typed read of a
 refused setting.
 
-I did not find a coder's summary or full-run result on the branch at 6760dd8fb.
+The coder's summary (46c4fa435, no code change) reports the Runtime, Types, Wire and Data suites green on this code;
+all of Modules, `plang --test` and `dev.sh full` are still to run on the last commit. Its "145 empty kinds, 143 by the
+scan" agrees with the count above (143 once in sub mode, 146 per root request).

@@ -1,0 +1,44 @@
+{
+  "branch": "encryption",
+  "sessions": [
+    {
+      "id": "afaa3630-fa36-4823-b7eb-1c95865a602c",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T00:00:00Z",
+      "timestamp_end": "2026-12-30T00:00:00Z",
+      "intent": "Read the encryption design before a test; answer the eight; say what is missing.",
+      "before": {
+        "assumptions": "design read only, nothing built",
+        "risk": "a value's shape can't be mended after the first is saved"
+      },
+      "plan": ".bot/encryption/security/v1/design.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/encryption/security/v1/design.md",
+            ".bot/encryption/security/v1/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at 596ac8270; fail until E1 (decrypt trusts what it opens; self key vs pair key) and E2 (audience) are in the plan; libsodium 1.0.22 X-Wing checked against draft-11 vector 1"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v2/design.md",
+            ".bot/encryption/security/v2/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "plan at bda749466 (decisions 13, 14): ninth point (names taken or shown from outside: N1-N8), the channel and data.Encrypt (D1-D7); still fail for v1's E1 and E2"
+        }
+      ],
+      "after": {
+        "status": "fail (two to write in)",
+        "health": "no decision of Ingi's unsafe",
+        "notes": "one scratch run of libsodium via ctypes, not committed; v2 read of decisions 13 and 14, no run"
+      }
+    }
+  ]
+}
