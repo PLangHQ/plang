@@ -120,3 +120,4 @@ Asked, not answered: the long poll. The app has a setting, and the server tells 
 Where 19 to 22 are built (`ph-architect-webserver`): `before page load` in `webserver` stage 5, nothing added to the locked core (the module declares it), after `before request`, only when a page's goal runs, never for a file, not on a followed link, so it is no place for an access check. `subscribe to website` with the open connection's branch. Serving the script and its line in the server part of plang.js's branch; stage 5 gives a layout split once.
 
 Asked, not answered: does `ask` open in a dialog unless the step names an element (suggested yes)?
+| 23 | `ask` has more options and shapes than we've covered and gets a branch of its own. It starts simple: a dialog unless the step names an element | "I think we need a branch around 'ask', there are all kinds of option/structure possible, let's start with simple, just as you suggested" |
