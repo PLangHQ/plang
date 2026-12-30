@@ -52,7 +52,7 @@ public partial class EncryptionTests
 
         await Opens("got");
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(sender);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(sender);
     }
 
     // the nonce is the message's: one that has opened is open to the goal as often as it looks
@@ -112,6 +112,64 @@ public partial class EncryptionTests
         await ArrivesRefused(sent, "Expired");
     }
 
+    // ---- the one inside, seen before ----
+
+    // the one inside named an end, so it counts once: under a new signature, its sender's or another's, it is the same one
+    [Test]
+    [Arguments(Bob)]
+    [Arguments(Carol)]
+    [Arguments(Eve)]
+    public async Task OneThatNamedAnEnd_AgainUnderANewSignature_IsNonceReplay(string who)
+    {
+        var message = await FromBobWithAnEnd("1h");
+        var again = await Under(who);
+        await Arrives(message);
+        await Opens("got");
+
+        await ArrivesRefused(again, "NonceReplay");
+
+        await Holds("got");
+    }
+
+    // one that named none is a document: it may come many times under a new sender
+    [Test]
+    [Arguments(Bob)]
+    [Arguments(Carol)]
+    [Arguments(Eve)]
+    public async Task OneThatNamedNoEnd_AgainUnderANewSignature_Opens(string who)
+    {
+        var sender = await PublicKey(who);
+        var message = await FromBob();
+        var again = await Under(who);
+        await Arrives(message);
+        await Opens("got");
+
+        await Arrives(again, name: "second");
+
+        await Opens("second");
+        await Assert.That(await Read("second!signature.list.last.identity")).IsEqualTo(sender);
+    }
+
+    // the one inside is never counted from a file, before it arrives or after; each delivery here has its own on top
+    [Test]
+    public async Task OneThatNamedAnEnd_ReadFromAFile_DoesNotCountTheOneInside()
+    {
+        var message = await FromBobWithAnEnd("1h");
+        var arriving = await Under(Eve);
+        var later = await Under(Carol);
+        At(Anna);
+        System.IO.File.WriteAllBytes(File("message.plang"), message);
+        await Load("message.plang", "first");
+        await DecryptOpens("first");
+
+        await Arrives(arriving);
+        await Opens("got");
+
+        System.IO.File.WriteAllBytes(File("later.plang"), later);
+        await Load("later.plang", "after");
+        await DecryptOpens("after");
+    }
+
     // ---- late on top ----
 
     // refused as late, it has used up no nonce: an app that takes messages for longer still opens it
@@ -135,7 +193,7 @@ public partial class EncryptionTests
     [Test]
     public async Task OneThatStaysClosedForAnotherReason_UsesUpNoNonce()
     {
-        var message = await FromBob();
+        var message = await FromBobWithAnEnd("1h");
         At(Anna);
         await Done("variable.set(Name=%!crypto.setting.max%, Value=\"10b\")");
         await Arrives(message);

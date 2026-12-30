@@ -108,7 +108,7 @@ public partial class EncryptionTests
         await Assert.That(await Read("got!encryption.identity.publicKey")).IsEqualTo(bob);
         // who wrote it, and who sent it
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(bob);
     }
 
     [Test]

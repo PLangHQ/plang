@@ -5,9 +5,10 @@ using Signature = global::app.type.item.signature.@this;
 namespace PLang.Tests.App.Modules.encrypting;
 
 /// <summary>
-/// A signature is asked of what it signs, and opening strips none (decisions 48 and 49): <c>%x!signature%</c> is the one
-/// next to the data, inside the encryption, who wrote it; <c>%x!encryption!signature%</c> the one over the encryption, the
-/// top layer, who sent it. Neither is what an opened value goes out under: the app signs it anew.
+/// A signature is asked of what it signs, and opening strips none (decisions 48, 49 and 55): <c>%x!signature%</c> is the
+/// one next to the data, inside the encryption, who wrote it; <c>%x!signature.list%</c> all of them from there outwards,
+/// so <c>%x!signature.list.last%</c> is who sent it. Neither is what an opened value goes out under: the app signs it
+/// anew.
 /// </summary>
 public partial class EncryptionTests
 {
@@ -35,7 +36,7 @@ public partial class EncryptionTests
         var arrived = await FromBobOpened();
 
         var writer = await SignatureAt("got!signature");
-        var sender = await SignatureAt("got!encryption!signature");
+        var sender = await SignatureAt("got!signature.list.last");
 
         await Assert.That(writer).IsNotNull();
         await Assert.That(sender).IsNotNull();
@@ -45,11 +46,12 @@ public partial class EncryptionTests
         // the sender's is the one on top of the wire
         await Assert.That(sender.Created.Value).IsEqualTo(System.DateTimeOffset.Parse(arrived["created"]!.ToString(),
             System.Globalization.CultureInfo.InvariantCulture));
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(bob);
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.count")).IsEqualTo("2");
     }
 
-    // a goal asks who wrote a message the same way, encrypted or not
+    // a goal asks who signed a message the same way, encrypted or not
     [Test]
     public async Task AMessageThatWasNeverEncrypted_SaysWhoWroteItTheSameWay()
     {
@@ -61,6 +63,8 @@ public partial class EncryptionTests
         await Arrives(open);
 
         await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.count")).IsEqualTo("1");
     }
 
     [Test]
@@ -72,9 +76,8 @@ public partial class EncryptionTests
     }
 
     [Test]
-    public async Task AChangedValue_LosesWhoWroteIt_AndStillSaysWhoSentIt()
+    public async Task AChangedValue_LosesWhoWroteIt_AndStillSaysItWasEncrypted()
     {
-        var bob = await PublicKey(Bob);
         await FromBobOpened();
         await Assert.That(await SignatureAt("got!signature")).IsNotNull();
 
@@ -82,7 +85,6 @@ public partial class EncryptionTests
 
         await Assert.That(await Read("got!signature")).IsNull();
         await Assert.That(await Read("got!encryption")).IsNotNull();
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(bob);
     }
 
     [Test]
@@ -90,7 +92,7 @@ public partial class EncryptionTests
     {
         await FromBobOpened();
         await Assert.That(await SignatureAt("got!signature")).IsNotNull();
-        await Assert.That(await SignatureAt("got!encryption!signature")).IsNotNull();
+        await Assert.That(await SignatureAt("got!signature.list.last")).IsNotNull();
 
         var saved = await _app.Snapshot(Ctx).Saved().Text(Ctx);
         await _app.DisposeAsync();
@@ -101,22 +103,21 @@ public partial class EncryptionTests
         await Holds("got");
         await Assert.That(await Read("got!encryption")).IsNotNull();
         await Assert.That(await SignatureAt("got!signature")).IsNull();
-        await Assert.That(await SignatureAt("got!encryption!signature")).IsNull();
     }
 
     // ---- on a value still closed ----
 
-    // what lies next to a closed value's signature is the encryption, so the one signature answers both ways
+    // what lies next to a closed value's signature is the encryption, so the list holds that one signature alone
     private async Task TheTwoAreOne(string at)
         => await Assert.That((await SignatureAt(at + "!signature"))?.Nonce.ToString())
-            .IsEqualTo((await SignatureAt(at + "!encryption!signature"))?.Nonce.ToString());
+            .IsEqualTo((await SignatureAt(at + "!signature.list.last"))?.Nonce.ToString());
 
     // the signature answers, and nothing under it gives away what is closed
     private async Task GivesNothingAway(string at)
     {
-        var looked = await Run($"variable.set(Name=%found%, Value=%{at}!encryption!signature.data.buyer%)");
+        var looked = await Run($"variable.set(Name=%found%, Value=%{at}!signature.data.buyer%)");
         if (looked.Success) await Assert.That((await (await Ctx.Variable.Get("found")).Value())?.ToString()).IsNotEqualTo(Content);
-        var signature = await Run($"variable.set(Name=%top%, Value=%{at}!encryption!signature%)");
+        var signature = await Run($"variable.set(Name=%top%, Value=%{at}!signature.list%)");
         if (signature.Success) await Assert.That(await Written("top", global::app.View.Debug)).DoesNotContain(Content);
     }
 
@@ -132,7 +133,7 @@ public partial class EncryptionTests
         await NextRun();
         await Load("pw.plang", "got");
 
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(me);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(me);
         await TheTwoAreOne("got");
 
         await GivesNothingAway("got");
@@ -148,7 +149,7 @@ public partial class EncryptionTests
         System.IO.File.WriteAllBytes(File("message.plang"), message);
         await Load("message.plang", "got");
 
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(bob);
         await TheTwoAreOne("got");
 
         await GivesNothingAway("got");
@@ -164,12 +165,12 @@ public partial class EncryptionTests
         At(Anna);
         System.IO.File.WriteAllBytes(File("message.plang"), message);
         await Load("message.plang", "got");
-        await Read("got!encryption!signature.identity");
+        await Read("got!signature.list.last.identity");
 
         await Done("variable.set(Name=%box%, Value={\"form\": %got%})");
 
         await GivesNothingAway("box.form");
-        var asked = await Run("variable.set(Name=%who%, Value=%box.form!encryption!signature.identity%)");
+        var asked = await Run("variable.set(Name=%who%, Value=%box.form!signature.list.last.identity%)");
         if (asked.Success) await Assert.That(await Read("who")).IsEqualTo(bob);
         await Closed("box.form");
     }
@@ -189,7 +190,8 @@ public partial class EncryptionTests
         await DecryptOpens("got");
 
         await Assert.That(await Read("back!signature.identity")).IsEqualTo(bob);
-        await Assert.That(await Read("got!encryption!signature.identity")).IsEqualTo(eve);
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("got!signature.list.last.identity")).IsEqualTo(eve);
     }
 
     // ---- it never goes out under a signature it came with ----
@@ -205,7 +207,7 @@ public partial class EncryptionTests
     private async Task<List<string>> Theirs(JsonObject arrived)
     {
         var writer = await SignatureAt("got!signature");
-        var sender = await SignatureAt("got!encryption!signature");
+        var sender = await SignatureAt("got!signature.list.last");
         await Assert.That(writer).IsNotNull();
         await Assert.That(sender).IsNotNull();
         // the spelling is the wire's: the sender's is found in it
@@ -273,7 +275,7 @@ public partial class EncryptionTests
         await NextRun();
         await Load("onward.plang", "kept");
         await Holds("kept");
-        await Assert.That(await Read("kept!encryption!signature.identity")).IsEqualTo(me);
+        await Assert.That(await Read("kept!signature.list.last.identity")).IsEqualTo(me);
     }
 
     [Test]

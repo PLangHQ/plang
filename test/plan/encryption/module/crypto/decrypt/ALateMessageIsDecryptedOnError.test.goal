@@ -7,6 +7,12 @@ ALateMessageIsDecryptedOnError
 - run terminal './mail.py', keep running, on output call Play, write to %server%
 - wait for %server%, write to %exitCode%
 - assert %exitCode% equals 0
+- assert %order.total% equals 42
+- assert %order!signature.identity% equals %bob%
+- assert %order!signature.expired% is false
+- set %order.total% = 43
+- save %order% to 'late.plang'
+- read 'late.plang', write to %kept%
 - assert %kept.total% equals 43
 - delete file 'latebob/anna.plang'
 - delete file 'late.plang'
@@ -17,12 +23,6 @@ Play
 - set %!signing.setting.expiry% = "2 seconds"
 - wait 3 seconds
 - get %url%/message, on error key 'Expired' call goal Open, write to %order%
-- assert %order.total% equals 42
-- assert %order!signature.identity% equals %bob%
-- assert %order!signature.expired% is false
-- set %order.total% = 43
-- save %order% to 'late.plang'
-- read 'late.plang', write to %kept%
 - get %url%/done
 
 Open
