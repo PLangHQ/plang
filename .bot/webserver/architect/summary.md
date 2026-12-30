@@ -79,6 +79,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 43 | `%!user.data%` is only what the user submits. What the browser sends along is on the user itself: `%!user.cookie.theme%`, `%!user.header…%` | "Wouldn't it just be !user.cookie? … Isn't data only what the user submits? The cookie and header and all of that, that's not what he's really submitting by himself. That's more browser related." | Ingi |
 | 44 | The answer's status and headers are steps: `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, and a cookie the same way | "I think those set statements are correct. Set response status and set response header." | Ingi (he named two; the cookie's step was in the same sketch) |
 | 45 | The page they asked for is `%!user.path%`, an object: alone it is the path, and more is behind a dot, the query string and so on | "Yes, that path is correct. I'm wondering if that path is an object with more detail in it. And if we just do dot path, we just get path. But then if we do maybe dot path dot query string and so on."; then to `query` and `url` in it: "Yes, that structure looks good." | Ingi |
+| 46 | A browser's safety headers are on by default: no other website shows a page inside its own, the browser never guesses a file's type, and https at once for 30 days. A page changes them with `set response header` | "Looks good" | Ingi |
 
 ### Leaning, not settled
 
@@ -149,13 +150,17 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - A type of the module's own, never plang's `path`: that is a place, so `/product/5` would be a file in the app, `if %!user.path%` would look for it on disk and `read %!user.path%` would read a file the caller chose.
   - A goal still reads what was sent in one way, `%!user.data.q%` (20). The query in the path is for what stands in the address beside a body (`POST /order/create?from=mail`), and for writing down what was asked.
   - plang.js sends its requests with the address as the address bar has it, or the query in the path would be there on a first visit and gone on the next (20's rule).
-- **A browser's safety headers, on by default** (the architect's suggestion), three of them, each replaced on a page by `set response header` (44):
+- **How 46 is met** (the architect's): three headers, each replaced on a page by `set response header` (44):
   - No other website can show a page of this one inside its own (`Content-Security-Policy: frame-ancestors 'self'`). It matters more in plang: the browser signs with the visitor's key by itself (24), so a page laid invisibly under somebody else's button would have the visitor's click signed.
   - The browser takes a file as the type the server says, never guessing (`X-Content-Type-Options: nosniff`), so a picture somebody uploaded never runs as a script.
   - With a certificate, the browser is told to use https at once for the next 30 days (`Strict-Transport-Security`), so the first unsafe `http://` step (34) happens once. Not a year, as many have it: it can't be taken back from a browser that has it.
   - Left out: which scripts a page may run (the rest of `Content-Security-Policy`). It depends on what a page loads and breaks many when it's wrong, so it's the app's, by `set response header`.
-  - Asked 2026-12-30.
 - **How 44 is met** (the architect's): three steps of the module, `set response status 201`, `set response header "X-Robots-Tag" to "noindex"`, `set cookie "theme" to "dark", expires in 30 days` (and `delete cookie "theme"`; read as `%!user.cookie.theme%`, 43). Not options on `write out`: that writes to any channel, the console too, which has no status. With none said it's 200, and an error's own status when one is thrown (29). A cookie is for this site only, over https, and a script on the page can't read it, as in v0.1 (`HttpOnly`, `Secure`). They go before the page, so a step that comes after `write out` has begun to send fails and says so; v0.1 has the cookie set by plang.js then, and nothing for a browser without it. Who somebody is never comes from a cookie: that's `%!user.identity%`. The words are to be measured with the builder, since `set …` is `variable.set`'s.
+- **What a goal writes is sent as it writes it; the open connection is its own plan, after this one** (the architect's suggestion):
+  - **In the first version:** a goal can `write out` several times in one request, and plang.js shows each as it comes, so a long goal says how far it is and an llm's answer is seen as it's made. Within the route's time (35).
+  - **After it:** the server sending to a page nobody asked from (a chat message from someone else, an order that changed), on a connection plang.js keeps open. v0.1 has it, a request that stays open (`?plang.poll=1`), with the goals `on poll start` and `on poll refresh` (`Documentation/Webserver.md` on `main`). It needs a design of its own: a request's app is gone when its answer is sent (so who holds the connection, and how a step names somebody who isn't the caller), and such a connection must hold neither a turn nor the 30 s (35).
+  - **What v0.1 also uses it for, and this version meets another way:** a page that came unsigned to somebody who has a key (a hard reload goes past the service worker) shows them as a stranger, and v0.1's open connection fills in their parts. Here plang.js asks for the page again, signed, when it has a key and the page was made without one.
+  - Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -166,11 +171,11 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 5. The caller: 18, 21, 24, 30 to 32. A login is the app's own, a row in its table.
 6. The certificate: 33, 34.
 7. Limits: 35.
-8. Other sites and proxies: 36, 37. A browser's safety headers, asked.
+8. Other sites and proxies: 36, 37, 46.
 9. Static files: 38.
 10. Running: 39 to 42.
-11. The open connection to the page, and forms that ask the user (parked).
+11. What a goal writes while it runs, and the open connection to the page, asked. Forms that ask the user (parked).
 
 ### Parked
 
-Two servers on one port, told apart by host: with the websites in the backlog (17). Forms that ask the user; the open connection to the page.
+Two servers on one port, told apart by host: with the websites in the backlog (17). Forms that ask the user.
