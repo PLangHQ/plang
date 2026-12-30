@@ -1,1 +1,1 @@
-{ "status": "blocked", "hash": "1fc7cd685372e13a6919131714cb0c6dee931bcd", "summary": "The tester has not run on plang-js; no audit done", "next_bot": "tester", "question": "" }
+{"status":"fail","hash":"c51b4dd41e5f3c8d9382a12d1de10d90b4c42902","summary":"One small regression: number/long refuses text with white space that it read before","question":"","next_bot":"coder","next_scope":"number/kind/long/this.cs: NumberStyles.Integer in the text branch, and a test reading \" 42\\n\" through the value's door"}

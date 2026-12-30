@@ -377,14 +377,22 @@
       "plan": ".bot/plang-js/tester/v2/plan.md",
       "actions": [
         {
-          "paths": ["PLang.Tests/Wire/js/plang", "js/plang"],
+          "paths": [
+            "PLang.Tests/Wire/js/plang",
+            "js/plang"
+          ],
           "type": "review",
           "category": "test",
           "confidence": "high",
           "context": "Tests run and repeated, built js mutated and restored, browser/plang agreement probed with a temporary test"
         },
         {
-          "paths": [".bot/plang-js/test-report.json", ".bot/plang-js/tester/v2/verdict.json", ".bot/plang-js/tester/v2/result.md", ".bot/plang-js/tester/summary.md"],
+          "paths": [
+            ".bot/plang-js/test-report.json",
+            ".bot/plang-js/tester/v2/verdict.json",
+            ".bot/plang-js/tester/v2/result.md",
+            ".bot/plang-js/tester/summary.md"
+          ],
           "type": "create",
           "category": "doc",
           "confidence": "high",
@@ -395,6 +403,39 @@
         "status": "pass, next auditor",
         "health": "no new red names, no confirmed false green",
         "notes": "coder/baseline-failures.txt is missing; names are in coder/v1/baseline-tests.md"
+      }
+    },
+    {
+      "id": "62c22e45-d394-45c4-b29c-98f525df6677",
+      "bot": "auditor",
+      "timestamp_start": "2026-12-30T23:40:02Z",
+      "timestamp_end": "2026-12-30T23:48:00Z",
+      "intent": "Audit plang.js stage 1 after the tester",
+      "before": {
+        "assumptions": "coder v2, codeanalyzer v2, security v1, tester v2 have run",
+        "risk": "signing and wire agreement between the browser and plang"
+      },
+      "plan": ".bot/plang-js/auditor/v2/plan.md",
+      "actions": [
+        {
+          "paths": ["js/plang", "PLang/app/type/item/number/kind", "PLang/app/module/browser", "plang.js.targets", "dev.sh"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Seams traced; Wire 799 with 0 fail; a probe of the number text read, with an announced and restored mutation"
+        },
+        {
+          "paths": [".bot/plang-js/auditor/v2/report.md", ".bot/plang-js/auditor/v2/verdict.json", ".bot/plang-js/auditor/summary.md"],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL: one minor pre-merge regression in number/long"
+        }
+      ],
+      "after": {
+        "status": "fail, next coder",
+        "health": "good apart from one small regression",
+        "notes": "No developer step found that reaches it"
       }
     }
   ]
