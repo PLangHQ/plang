@@ -288,7 +288,7 @@ public partial class EncryptionTests
 
         var signed = await Run($"signing.sign(Data=%message%, Contracts=[\"{contract}\"])");
 
-        await Assert.That(signed.Success).IsFalse().Because($"'{contract}' was signed");
+        await Assert.That(signed.Error?.Key).IsEqualTo("ContractReserved").Because($"'{contract}' was signed");
         await Assert.That(signed.Peek().IsNull).IsTrue();
     }
 
