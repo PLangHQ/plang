@@ -80,7 +80,7 @@ public sealed class Argon2id : @this
 
     /// <summary>Whether it asks for more than four times what <paramref name="setting"/> gives a new one: the numbers are the
     /// writer's, and a stranger could ask for a gigabyte.</summary>
-    internal bool IsCostly(global::app.module.crypto.setting.password.@this setting)
+    internal bool IsCostly(global::app.module.crypto.setting.argon2id.@this setting)
         // a KiB is four times 256; and a setting that is no number gives nothing
         => Memory * 256 > setting.Memory.Value || !(Passes <= setting.Passes.ToDouble() * 4);
 

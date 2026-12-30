@@ -4,7 +4,7 @@ using IEncryption = global::app.module.key.code.IEncryption;
 
 namespace PLang.Tests.App.Modules.encrypting;
 
-/// <summary>How many passwords are worked out at once (<c>%!crypto.setting.password.parallel%</c>): each asker goes in when
+/// <summary>How many passwords are worked out at once (<c>%!crypto.setting.argon2id.parallel%</c>): each asker goes in when
 /// fewer are at work than its own number, whatever number another asker has.</summary>
 public class PasswordParallelTests : System.IAsyncDisposable
 {
@@ -18,7 +18,7 @@ public class PasswordParallelTests : System.IAsyncDisposable
     private Context Asker(int parallel, System.Threading.CancellationToken cancellation = default)
     {
         var context = User.Child(User.Actor!, cancellation);
-        context.Setting.Set(context.Setting.Address(typeof(global::app.module.crypto.setting.@this), "password.parallel"), context.Ok(parallel));
+        context.Setting.Set(context.Setting.Address(typeof(global::app.module.crypto.setting.@this), "argon2id.parallel"), context.Ok(parallel));
         return context;
     }
 

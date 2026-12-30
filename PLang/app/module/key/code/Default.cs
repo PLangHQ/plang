@@ -80,7 +80,7 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
 
     public async Task<data.@this<Binary>> Derive(Binary password, Binary salt, Number memory, Number passes, actor.context.@this context)
     {
-        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Password;
+        var setting = (await context.Setting.Get<global::app.module.crypto.setting.@this>()).Argon2id;
         if (setting.NoPlace is { } wrong) return context.Error<Binary>(wrong);
         var argon = PasswordBasedKeyDerivationAlgorithm.Argon2id(new Argon2Parameters
         {
