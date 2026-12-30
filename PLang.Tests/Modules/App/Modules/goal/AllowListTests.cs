@@ -397,7 +397,7 @@ public class AllowListTests : variable.NeverSetFixture
             "app.type.item.kind.json.setting", "app.type.item.duration.setting", "app.test.setting",
             "app.module.terminal.setting", "app.module.signing.setting", "app.module.screen.setting",
             "app.module.math.setting", "app.module.math.setting.equal", "app.module.llm.setting",
-            "app.module.identity.setting", "app.module.debug.setting", "app.module.debug.setting.llm",
+            "app.module.identity.setting", "app.module.crypto.setting", "app.module.debug.setting", "app.module.debug.setting.llm",
             "app.module.debug.setting.length", "app.module.build.setting", "app.module.archive.setting",
             "app.goal.list.setting", "app.event.setting", "app.channel.setting", "app.call.setting",
             "app.call.setting.frame", "app.call.setting.diff", "app.module.llm.decider.setting", "app.setting",
