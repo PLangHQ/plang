@@ -133,6 +133,10 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     // The word of the kind that this type's class is asked for, empty for its own format; null when no class is asked.
     private readonly string? _word;
 
+    // Whether it was given a kind, or a word to have one by. One that wasn't has its empty kind, which has no fact of its
+    // own, so a fact is asked without making it.
+    private bool HasKind => _kind != null || !string.IsNullOrEmpty(_word);
+
     // The kind of a type that wasn't given one: what its class declares, else the bare kind of that name.
     private global::app.type.kind.@this Unasked()
         => _word is not { } name ? BornKind()
@@ -185,8 +189,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>Whether this type says what is in a value of it, so making one looks inside: it has a schema, it is a dict
     /// of one type, or a list of a type that does.</summary>
-    internal bool IsShaped => Schema != null || kind is item.dict.kind.element.@this
-        || kind is item.list.kind.element.@this { Element.IsShaped: true };
+    internal bool IsShaped => Schema != null || HasKind && (kind is item.dict.kind.element.@this
+        || kind is item.list.kind.element.@this { Element.IsShaped: true });
 
     /// <summary>Whether its name and its kind's name say less than it is: it says what is in a value, or it is a list whose
     /// rows have a kind (whole numbers, lists of something). The list of types finds no such type by those two names, and two
@@ -201,7 +205,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
               && Equals(Element, other.Element);
 
     // What a list or a dict of one type is of; null for any other type.
-    internal @this? Element => (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
+    internal @this? Element => !HasKind ? null
+        : (kind as item.list.kind.element.@this)?.Element ?? (kind as item.dict.kind.element.@this)?.Element;
 
     /// <summary>Whether <paramref name="value"/> may be written into a value of it as it is, with nothing to ask: it says
     /// nothing of what is in one, or it is a list of a type that data from outside may be (<c>list&lt;number&gt;</c>) and
@@ -865,7 +870,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>Enum values — the kind's own when it is a set of options (a choice's), else the family's.
     /// Non-null marks this as an enum-shape type.</summary>
-    public IReadOnlyList<string>? Values { get => OwnValues ?? kind.OwnValues ?? Family._values; init => _values = value; }
+    public IReadOnlyList<string>? Values { get => OwnValues ?? (HasKind ? kind.OwnValues : null) ?? Family._values; init => _values = value; }
     private IReadOnlyList<string>? _values;
 
     /// <summary>What a value of this type can be in <paramref name="step"/>, as the decider is offered it — what its
@@ -936,7 +941,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// <summary>The other names this type answers to (<c>string</c> for text, <c>map</c> for dict),
     /// declared by its class as a static <c>Alias</c>. Never null.</summary>
     [JsonIgnore]
-    public IReadOnlyList<string> Alias { get => OwnAlias ?? kind.OwnAlias ?? Family._alias; init => _alias = value; }
+    public IReadOnlyList<string> Alias { get => OwnAlias ?? (HasKind ? kind.OwnAlias : null) ?? Family._alias; init => _alias = value; }
     private IReadOnlyList<string> _alias = [];
 
     /// <summary>The C# shapes this type owns (<c>int</c> → number, kind int), declared by its class
@@ -946,9 +951,15 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     private IReadOnlyList<global::app.type.convert.OwnedClr> _owned = [];
 
     /// <summary>Whether a raw C# value of <paramref name="clr"/> is a value of this type — one of its
-    /// <see cref="Owned"/> shapes, an assignable one owning every subclass too.</summary>
+    /// <see cref="Owned"/> shapes, an assignable one owning every subclass too. Asked of every type for each class, so
+    /// it makes nothing.</summary>
     internal bool Owns(System.Type clr)
-        => Owned.Any(o => o.Assignable ? o.Clr.IsAssignableFrom(clr) : o.Clr == clr);
+    {
+        var owned = Owned;
+        for (var i = 0; i < owned.Count; i++)
+            if (owned[i].Assignable ? owned[i].Clr.IsAssignableFrom(clr) : owned[i].Clr == clr) return true;
+        return false;
+    }
 
     /// <summary>True for a type plang's own machinery uses but a program never names (a wire slice,
     /// a C# host carrier), declared by its class as a static <c>Internal</c>. A kinded type answers it
@@ -956,7 +967,7 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
     /// other fact: its own, else its kind's, else its family's. It stays in the types — naming answers
     /// it — and stays out of their face.</summary>
     [JsonIgnore]
-    public bool Internal { get => OwnInternal ?? kind.OwnInternal ?? Family._internal; init => _internal = value; }
+    public bool Internal { get => OwnInternal ?? (HasKind ? kind.OwnInternal : null) ?? Family._internal; init => _internal = value; }
     private bool _internal;
 
     /// <summary>A type built from a C# class where no app is in reach — the class-built fallbacks (the C# operator

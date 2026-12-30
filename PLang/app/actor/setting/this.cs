@@ -415,11 +415,8 @@ public sealed class @this : IDisposable
     /// </summary>
     public async ValueTask<T> Get<T>() where T : global::app.type.item.setting.@this
     {
-        // opened as a setting, as a typed slot opens it: one whose saved row was refused answers why — C# reads it loud,
-        // as plang does
-        var setting = await Setting(typeof(T));
-        var opened = new data.@this(setting.Path, context: _context);
-        return setting.Opened(opened) is T open ? open : throw new global::app.error.AppException(opened.Error!);
+        // one whose saved row was refused throws why: C# reads it loud, as plang does
+        return (T)(await Setting(typeof(T))).Readable;
     }
 
     /// <summary>The settings <paramref name="host"/> names with <c>ISetting&lt;T&gt;</c> — <c>%!app.goal.list.setting%</c>,
