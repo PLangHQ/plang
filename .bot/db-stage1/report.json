@@ -1260,15 +1260,82 @@
       "id": "f1ddfc2c-81c6-4c6e-9af9-6583e133bdbd",
       "bot": "coder",
       "timestamp_start": "2026-12-30T01:55:11Z",
-      "timestamp_end": null,
+      "timestamp_end": "2026-12-30T02:28:19Z",
       "intent": "Run 3: row, a plang type of its own, made when it's asked for; a table keeps its rows as arrays of values",
       "before": {
         "assumptions": "item's Fields and Rows are enough for a table to lay out what is put in it; dict loses only the word sealed",
         "risk": "an array that gets out of a table; a sort or a where that is slower for laying its rows out again"
       },
       "plan": ".bot/db-stage1/coder/v9/plan.md",
-      "actions": [],
-      "after": {}
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/type/item/dict/this.cs",
+            "PLang/app/type/table/row/this.cs",
+            "PLang/app/type/table/row/serializer/Reader.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "row inherits dict, which lost only the word sealed (decisions 104, 110)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/table/this.cs",
+            "PLang/app/type/table/column/list/this.cs",
+            "PLang/app/type/table/serializer/Plang.cs",
+            "PLang/app/type/table/serializer/csv.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a table keeps a row as an array of its values; a new name set in it or added to it is a column more (106 to 108)"
+        },
+        {
+          "paths": [
+            "PLang/app/type/item/list/this.cs",
+            "PLang/app/type/item/list/this.Held.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "medium",
+          "context": "private seams so a kind of list keeps its rows in its own form; sort orders its keys directly"
+        },
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/statement",
+            "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "rows are arrays; the queue is made only when needed; a plain text is one call"
+        },
+        {
+          "paths": [
+            "PLang.Tests",
+            "test/plan/db"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "RowTests and the edges; eight goals for the builder; the surface re-pinned with decision 104"
+        },
+        {
+          "paths": [
+            "Tools/Bench"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "a walk over the rows and a sort in part db; the row for run 3"
+        }
+      ],
+      "after": {
+        "status": "done, handed to the builder",
+        "health": "two decider pins red until the builder re-pins; eight goals stale until built",
+        "notes": "the storage stays: 20.6 MB against 48.1; a foreach is about 13 ms slower over 100,000 rows"
+      }
     }
   ]
 }
