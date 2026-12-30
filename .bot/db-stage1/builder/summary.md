@@ -1,42 +1,33 @@
 # db-stage1 — builder summary
 
-**Version:** v3 (run 3 of stage 1, `architect/plan/brief-run-3.md`, the Builder part). v2 covered run 1 (git history).
+**Version:** v4 (run 4 of stage 1, `architect/plan/brief-run-4.md`, the Builder part). **Blocked**, see
+`v4/verdict.json` (status `question`). v3 covered run 3 (git history).
 
 ## What this is
 
-The builder's part of `row`, the type of a table's row: build the coder's eight plang tests, and see to what the new
-type word moved.
+Run 4 gives a program a database (`Setup`, `db.create`, `db.insert`, `db.select`). The builder's part is to build the
+nine plang tests in `test/plan/db/module/db/`.
 
 ## What was done
 
-- The eight goals in `test/plan/db/app/type/table/row/` are built. Every step was mapped as written on the first
-  uncached answer, with quoted `"5"` kept as text and `5` as a number. One note: `add {…} to %products%` carries the
-  warning `Unsure` (`list.add`, 0.99); its mapping is right.
-- **Three of the goals had a wrong line**, which I fixed and rebuilt: `SetInARow`, `SetInATablesRow` and
-  `SetOnATableIsRefused` ended with `!count` on `%…!column.list%`, which is a plain list, and a list has no `!count`.
-  It is `.count` now:
+- **The nine tests are not built.** The build check (`step.Cover`) refuses every `Sql` the builder writes, since it
+  isn't the step's words, and it wants the `1` of `return 1` in the answer. `v4/result.md` has the trace.
+- **Teaching, committed:** with `return 1` the SQL also ends with `limit 1`, which answers the second.
+  `PickListTests`, `ConfirmTemplateTests`, `ConfirmActionTemplateTests`, `LineTwinTests` and `PickOptionTests` are
+  green with no pin moved. `ModulePageTests` has its one red from before the run.
+- **The first needs C#:** `[Implied]` on `Sql` of the three actions. Tried and reverted: with it, all 94 steps built on
+  the first answer and all 9 tests passed. So the coder's runtime ran right from built goals.
 
-  ```plang
-  - set %columns% = %products!column.list%
-  - assert %columns.count% equals 2
-  ```
+```plang
+- select * from users where id=%id%, return 1, write to %user%
+```
+```
+db.select(Sql="select * from users where id = @id limit 1", Value={id: %id%}, One=true)
+```
 
-- **All 8 pass**, and `ACsvToo` still does. The other three table tests are stale, as before (later runs).
-- The coder's two new reds: `PickListTests/AcceptTheFixture` re-pinned `pick_golden.json`. The whole diff is
-  `"row": null` added to the type choices of `variable.set`'s `Type`, 25 times. `PickListTests`,
-  `ConfirmTemplateTests`, `ConfirmActionTemplateTests`, `LineTwinTests` and `PickOptionTests` are green.
-- No teaching, builder source or production C# changed. I did not run the whole `plang --test` or C# sweep again (the
-  coder's gate is in `coder/v9/gate-tests.md`; since it, only these three goals, the eight `.pr` and the pin changed).
-- Keys: nothing to set up. The ones saved in `test/.data` from run 1 built on the first try.
+- No `.pr` is committed, so the two new goals are still stale, as in the coder's gate. No production C# changed.
 
-## For the architect
+## What to do next
 
-- `!count` is how a table is counted, and on a plain list it is an error (`a list has no '!count'`). The goals' own
-  author wrote it on a list, so a developer may too. Not changed: it is the list's behaviour, not this run's.
-- The builder can now choose `row` as a step's type (`as row`), though only a table makes a row, so anything else
-  stops with `CreateItemDeclined`. In the four builds of `set %row% = %products[0]%` no type was written. I didn't probe
-  other wordings.
-
-## What's left
-
-Nothing for the builder in run 3. Next in the chain: codeanalyzer.
+Once `[Implied]` is in: `./dev.sh build`, build the nine (each `X.test.goal` and the goals in `x/`), run
+`plang --test --test.list=plan/db/module/db`, and commit the `.pr` files.

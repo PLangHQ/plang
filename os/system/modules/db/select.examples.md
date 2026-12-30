@@ -1,5 +1,5 @@
 Step text: `select * from users where id=%id%, return 1, write to %user%`
-Formal: `db.select(Sql="select * from users where id = @id", Value={"id": "%id%"}, One=true)` — the trailing `write to %user%` is its own action.
+Formal: `db.select(Sql="select * from users where id = @id limit 1", Value={"id": "%id%"}, One=true)` — the trailing `write to %user%` is its own action.
 
 Step text: `select name, price from products order by price, write to %products%`
 Formal: `db.select(Sql="select name, price from products order by price")` — no value in the SQL: no Value.
