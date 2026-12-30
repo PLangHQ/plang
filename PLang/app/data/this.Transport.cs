@@ -52,7 +52,7 @@ public partial class @this
             using var bytes = new System.IO.MemoryStream();
             await using (var utf8 = new System.Text.Json.Utf8JsonWriter(bytes,
                 new System.Text.Json.JsonWriterOptions { MaxDepth = signature.Top.Depth }))
-                await signature.Top.Over(signed).Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, _context) { Encrypted = true });
+                await signature.Top.Over(signed).Output(new global::app.type.item.wire.kind.plang.Writer(utf8, view, _context));
             var setting = await _context.Setting.Get<global::app.module.crypto.setting.@this>();
             var closed = await key.Encrypt(bytes.ToArray(), signature.Top.Identity, algorithm, setting, _context);
             if (await closed.Value() is not { } encryption) return closed;

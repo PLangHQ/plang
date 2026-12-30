@@ -27,10 +27,6 @@ public sealed class Writer : global::app.type.format.IWriter
     /// inside it keeps its own.</summary>
     internal bool Hashed { private get; init; }
 
-    /// <summary>A writer whose bytes are encrypted: no record in it says what its value came encrypted with. Opened again,
-    /// the value came out of this encryption, not of that one.</summary>
-    internal bool Encrypted { private get; init; }
-
     // whether a record has begun yet: only the first is the one hashed
     private bool _begun;
 
@@ -131,7 +127,7 @@ public sealed class Writer : global::app.type.format.IWriter
         }
         // what the value came encrypted with, in what plang keeps (a run at rest, a row of its store): read back, the value is
         // encrypted again when it is saved. One still closed is that very value, and is written as the value alone
-        if (!Encrypted && (ReferenceEquals(View, global::app.View.Snapshot) || ReferenceEquals(View, global::app.View.Store))
+        if ((ReferenceEquals(View, global::app.View.Snapshot) || ReferenceEquals(View, global::app.View.Store))
             && record.Encryption is { } encryption && !ReferenceEquals(encryption, record.Peek()))
         {
             _json.Name(global::app.module.crypto.type.encryption.@this.Schema);

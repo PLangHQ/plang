@@ -127,6 +127,8 @@ public abstract class @this : global::app.type.item.@this, global::app.type.item
             if (!opened.Success) return opened;
             if (opened.Signature!.Top.Under is { } under) opened.Signature = new global::app.type.item.signature.list.@this(under);
             opened.Name = "";
+            // it came out of this encryption, so what it came with before this closed it goes; one still closed is that value
+            if (!ReferenceEquals(opened.Encryption, opened.Peek())) opened.Encryption = null;
             return opened;
         }
         catch (global::app.error.AppException) { return failed; }
