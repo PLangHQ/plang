@@ -79,3 +79,9 @@ Asked: where events go in the app structure (answered: held on the actor that bo
 | 7 | The server binds an event in the browser by sending a Data of type event; plang.js holds it as a JavaScript listener, since the web server is stateless. No JavaScript is sent | "It has to be js because it is stateless, the window app is statefull so it can hold that event"; "It should send Data, type=event, and then a)" |
 
 Parked: the server signs the event's call so its values come back unchanged; which actor holds an event the server bound.
+
+| # | Decision | Ingi's words |
+|---|---|---|
+| 8 | A form is its own kind of element: it answers its data and calls its action as a goal (`app.goal[action].call(data)`). Plain HTML, nothing written; `on.submit` and `submit()` as other elements | "Yes forms, how to submit it", then "Yes" |
+
+Parked: what `app.goal[...]` takes in the browser is an address (`/product/5`), while the server's route is `/product/%id%`.
