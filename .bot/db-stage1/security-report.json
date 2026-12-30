@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-29T22:17:57Z",
+  "timestamp": "2026-12-30T00:35:00Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -12,12 +12,15 @@
         "authorizer list per statement, everything refused in the pool",
         "defensive, trusted_schema off, no extensions, no attach, length limits",
         "one statement per run",
-        "plang's own errors"
+        "plang's own errors",
+        "one holder per take",
+        "progress handler stops on cancel",
+        "file opened at the gated place, never made by a read"
       ],
       "gaps": [
-        "a connection can have two holders",
         "temp reachable by pragmas and no-column reads",
-        "no interrupt or time limit"
+        "a half-read select holds an old view",
+        "rows owed are read without a limit"
       ]
     },
     {
@@ -45,7 +48,7 @@
       ],
       "exploit_sketch": "a=Take; a.Dispose; b=Take; a.Dispose; c=Take; b==c",
       "proposed_fix": "Take hands out a lease that is dead once disposed (run 2)",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": 2,
@@ -74,8 +77,37 @@
       ],
       "exploit_sketch": "with recursive r(x) as (select 1 union all select x from r) select * from r",
       "proposed_fix": "progress handler or sqlite3_interrupt on cancel and time limit, as the plan says",
+      "status": "fixed"
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "category": "info-disclosure",
+      "vector": "a half-read select holds a read snapshot; the next select on the same connection sees old data",
+      "preconditions": "one connection kept over several steps (run 3), and another writer",
+      "impact": "stale rows",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs"
+      ],
+      "exploit_sketch": "a half reads t; b inserts; a counts 3, b counts 4",
+      "proposed_fix": "decide in run 3 how long an action keeps a connection",
+      "status": "open"
+    },
+    {
+      "id": 5,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "rows owed are read whole when a connection goes back or changes something; no row or byte limit, and the selecting step's time limit no longer applies",
+      "preconditions": "a held table over an endless or huge select, such as a view in a given database",
+      "impact": "memory exhaustion until cancelled",
+      "affected_files": [
+        "PLang/app/module/db/code/sqlite/connection/handle/this.cs",
+        "PLang/app/module/db/code/sqlite/statement/answer/this.cs"
+      ],
+      "exploit_sketch": "a view over a recursive select without end; select * from it; keep the table; dispose",
+      "proposed_fix": "a limit on rows read ahead, and the selecting run's time limit kept with the answer",
       "status": "open"
     }
   ],
-  "summary": "Run 1 passes at e202c67f3 (only tests since v3). Three low latent items for run 2 and events."
+  "summary": "Run 2 passes at 5a451bd9d. Run 1's holder and interrupt items are fixed. Three low, latent items open. semgrep not run (not installed)."
 }

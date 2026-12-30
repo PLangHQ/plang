@@ -1035,6 +1035,43 @@
         "health": "good",
         "notes": "next: security, then tester"
       }
+    },
+    {
+      "id": "7c1f4e2a-9b3d-4a57-8e0f-2d6a1c5b9e34",
+      "bot": "security",
+      "timestamp_start": "2026-12-30T00:29:00Z",
+      "timestamp_end": "2026-12-30T00:35:00Z",
+      "intent": "Security review of db-stage1 run 2.",
+      "before": {
+        "assumptions": "no action reaches the code yet",
+        "risk": "holders, kept statements, the file gate"
+      },
+      "plan": ".bot/db-stage1/security/v5/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite",
+            "PLang/app/type/item/list/this.Open.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "medium",
+          "context": "read and probed with temporary tests, removed"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/security/v5/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "context": "pass"
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "good",
+        "notes": "three low latent open; semgrep not installed"
+      }
     }
   ]
 }

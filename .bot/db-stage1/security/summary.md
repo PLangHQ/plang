@@ -1,18 +1,17 @@
 # security summary: db-stage1
 
-**Version:** v4 (run 1 of stage 1, e202c67f3). v1 and v2 read the plan, v3 the code.
+**Version:** v5 (run 2 of stage 1, 5a451bd9d). v1 and v2 read the plan; v3 and v4 run 1's code.
 
-**What this is:** plang's database module. Run 1 builds SQLite opened with a list of what each action's statement may
-do, and `table` as a kind of list. Security checks the connection and its list.
+**What this is:** plang's database module. Run 2 gives a connection one holder, opens a database in a file, binds values,
+keeps statements and reads rows when they're asked for. There is no action yet.
 
-**What was done:** v3 read the code and attacked the lists: pass. v4: only tests changed since; read them, and probed
-for statements SQLite runs without asking the list. Those found are no-ops. `v4/result.md`: **pass**. Three low, latent:
-(1) a connection can have two holders, high if actions run before run 2 fixes it; (2) `temp` is reachable by `query`'s
-pragmas, a no-column read and `drop … if exists` (with events, along with v2's E-C1); (3) nothing interrupts a statement.
+**What was done:** read the new code and probed it. `v5/result.md`: **pass**. Fixed since run 1: two holders, no interrupt.
+Three low, latent: a half-read select gives the next select on its connection an old view; rows owed are read with no
+limit; `temp` (run 1). semgrep isn't installed here, so the static scan didn't run.
 
-**Next:** at run 2 check 1 first, then the list before every read of an open answer, interrupt, the setup table's
-refusal (also a read with column `""`), `View.Send` on SQL values, `query`'s pragmas pinned by name.
+**Next, run 3:** how long an action keeps a connection; rollback when one goes back inside a transaction; the setup
+table's refusal; `View.Send` through the real action; which paths may name a database file.
 
-```sql
-drop table if exists hidden   -- under select: refused if a temp table has the name, else succeeds
+```csharp
+using var connection = await database.connection.Take();   // disposed, it does nothing more
 ```
