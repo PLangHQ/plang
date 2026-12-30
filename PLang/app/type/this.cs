@@ -11,18 +11,14 @@ namespace app.type;
 /// ConstructorSignature, Example, Description).
 ///
 /// <para><c>Name</c> is the family/primitive ("text", "number", "image", "long",
-/// "datetime"). <c>Kind</c> is the optional subtype ("md", "gif", "int") —
-/// folded from the historical <c>Data.Kind</c> field so the entity is the
-/// single owner of the build-time refinement. <c>Strict</c> turns the kind
+/// "datetime"). <c>Kind</c> is the optional subtype ("md", "gif", "int"). <c>Strict</c> turns the kind
 /// into a requirement; per-family enforcement is gated on the
 /// <c>app.data.IKindValidatable</c> marker (image sniffs bytes; text degrades
 /// to "kind-name-accepted").</para>
 ///
-/// <para>Both doors — <c>data.Type</c> and <c>app.Type[name]</c> — return the
-/// same entity shape; <c>app.Type</c> resolves names through the registry and
-/// stamps <c>Context</c>. A type reads its facts (Description, Property, Values,
-/// …) through its <see cref="Family"/> entry and its teaching files, each on
-/// first read.</para>
+/// <para>Both doors, <c>data.Type</c> and the app's type list (<c>app.type.list[name]</c>), answer a type. It reads
+/// its facts (Description, Property, Values, …) through its <see cref="Family"/> entry and its teaching files, each
+/// on first read.</para>
 /// </summary>
 // `type` is an item (settled in the value model): the type entity is a plang
 // value — authored in the language (`as image/gif, strict`), riding in the .pr,
@@ -293,10 +289,8 @@ public class @this : item.@this, item.ICreate<@this>, item.IMatch<@this>, item.I
 
     /// <summary>
     /// The "null" type — the type of a Data whose Value is null and no explicit
-    /// Type was set.  Replaces the historical <c>Data.Type == null</c> sentinel
-    /// so the property can be non-null end-to-end.  Wire serialization skips it
-    /// (no "type": "null" emitted) to keep the wire shape identical to the
-    /// pre-flip world.  ClrType is <c>typeof(object)</c>, the closest CLR mate.
+    /// Type was set, so a Data's type is never a C# null. The wire leaves it out
+    /// (no "type": "null"). ClrType is <c>typeof(object)</c>, the closest CLR mate.
     /// </summary>
     public static @this Null { get; } = new("null", typeof(object));
 

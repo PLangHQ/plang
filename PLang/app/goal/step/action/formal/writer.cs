@@ -173,28 +173,6 @@ public sealed class Writer : IWriter
         _out.Append('}');
     }
 
-    // ---------------------------------------------------------------- a Data record
-
-    public void Value(object? normalized)
-    {
-        switch (normalized)
-        {
-            case null: Null(); return;
-            case bool b: Bool(b); return;
-            case int i: Int(i); return;
-            case long l: Long(l); return;
-            case float f: Float(f); return;
-            case double d: Double(d); return;
-            case decimal m: Decimal(m); return;
-            case string s: String(s); return;
-            case byte[] bytes: String(System.Convert.ToBase64String(bytes)); return;
-            default:
-                throw new global::app.data.NormalizeException(
-                    $"formal.Writer received a value of type {normalized.GetType().FullName} that has no formal form.",
-                    "NormalizeUnexpectedLeafType");
-        }
-    }
-
     // ---------------------------------------------------------------- the program's structure
 
     /// <summary>A call: <c>module.name(</c> — its rows follow, then <see cref="EndCall"/>.</summary>

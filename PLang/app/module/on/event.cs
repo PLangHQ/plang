@@ -15,7 +15,8 @@ public partial class OnEvent : IContext
     [IsNotNull]
     public partial data.@this<global::app.@event.on.@this> Event { get; init; }
 
-    /// <summary>Before the moment, or after it.</summary>
+    /// <summary>Before the moment, or after it. A clause knows its own side, and runs on that one whichever is
+    /// written.</summary>
     [IsNotNull]
     public partial data.@this<global::app.type.item.choice.@this<global::app.@event.When>> When { get; init; }
 

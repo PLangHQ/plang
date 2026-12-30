@@ -180,10 +180,10 @@ public partial class @this
     public global::app.type.property.@this? this[string name] => Property[name];
 
     /// <summary>
-    /// Starts this action, its own clauses around its catalog action's list for the running actor, in this order: the
-    /// actor's before events; one attempt (timeout's deadline, the cache lookup, the dispatch, the cache store); on a
-    /// failure its own <c>on error</c>, then the actor's error events; the actor's after events. A before that fails or
-    /// cancels is the result; every after still runs on it.
+    /// Starts this action, its own clauses around its catalog action's list for the running actor, in this order:
+    /// one attempt (the actor's before events, the clauses begun, the dispatch, the clauses ended); on a failure its own
+    /// <c>on error</c>, then the actor's error events; the actor's after events. A before that fails or cancels is the
+    /// result; every after still runs on it.
     /// Context travels as parameter — actions are shared objects, not per-request.
     /// Owns its own callstack push/pop; what its handler throws is <see cref="Dispatch"/>'s to answer.
     /// </summary>
@@ -235,11 +235,12 @@ public partial class @this
 
     /// <summary>
     /// One attempt of this action, inside the frame <see cref="Start"/> pushed for it: the actor's before events (a
-    /// policy runs even when the cache holds the answer), its own clauses before (timeout's deadline, the cache lookup),
-    /// its dispatch, its own clauses after (the cache stores the real result). A before that fails or answers in its
-    /// place (a mock, a cache hit, on.cancel) is the attempt's result. A retry (<c>on.error</c>) is another attempt in
-    /// the same frame — the actor's before again, a fresh deadline, a fresh cache lookup; it asks for the actor's list
-    /// itself, as on.error holds only the action.
+    /// policy runs even when the cache holds the answer), then the clauses, those the actor's events hold and its own,
+    /// begun (timeout's deadline, the cache lookup), its dispatch, and the clauses that began ended (the cache stores the
+    /// real result). A before that fails or answers in its place (a mock, on.cancel) is the attempt's result, and no
+    /// clause begins; so is a clause that does (a cache hit). A retry (<c>on.error</c>) is another attempt in the same
+    /// frame — the actor's before again, a fresh deadline, a fresh cache lookup; it asks for the actor's list itself, as
+    /// on.error holds only the action.
     /// </summary>
     internal async Task<global::app.data.@this> Attempt(actor.context.@this context)
         => await Attempt(await context.Actor!.@event.On(Catalog), context);
@@ -247,11 +248,18 @@ public partial class @this
     // One attempt with the actor's list for this action's catalog action, which Start asked for once.
     private async Task<global::app.data.@this> Attempt(global::app.@event.on.@this on, actor.context.@this context)
     {
+        var frame = context.call.Current!;
+        // the attempt before this one had clauses: this one takes its own
+        if (frame.GetItem<global::app.goal.step.action.attempt.@this>() != null)
+            frame.SetItem(new global::app.goal.step.action.attempt.@this(this));
         var answer = on.before.Count == 0 ? null
             : await on.before.Start(this, context, new global::app.data.@this("", new option(this, context), context: context));
         if (answer is not ({ Success: false } or { Handled: true }))
             answer = await Clauses.before.Start(this, context, answer) ?? answer;
-        var frame = context.call.Current!;
+        // none when no clause was given
+        var attempt = frame.GetItem<global::app.goal.step.action.attempt.@this>();
+        if (attempt != null && answer is { Success: true, Handled: false })
+            answer = await attempt.Begin(answer, context);
         global::app.data.@this data;
         if (answer is { Handled: true })
         {
@@ -265,15 +273,16 @@ public partial class @this
         else
             data = await Dispatch(context, frame);
         // A failure is the action's whoever caused it (an event before it, a clause, its handler, its result as it
-        // settles), and is put on its frame, where %!error% in its on.error reads it: here before the clauses after it,
+        // settles), and is put on its frame, where %!error% in its on.error reads it: here before the clauses end,
         // since one may answer another in its place or throw (a timeout, an outer deadline past), and what was cut off
         // is said by this one; and below, what they and the settling answer. A frame keeps an error once.
         if (data.Error is { } failure) frame.Record(failure, context);
+        if (attempt != null) data = await attempt.End(data, context);
         // The result leaves the attempt as it is here, inside the frame: a reference is bound to what it names,
         // read where it is written (`return %!goal%` is this goal, `%Now%` the moment of the return, a call
         // argument the callee's), not where the caller opens it after the frame is gone. Nothing is read through
         // a value door, so a lazy source stays unread; a reference to nothing fails here, where on.error sees it.
-        data = await (await Clauses.after.Start(this, data, context)).Settle();
+        data = await data.Settle();
         if (data.Error is { } error) frame.Record(error, context);
         return data;
     }
@@ -299,6 +308,19 @@ public partial class @this
     /// own events: what the program binds when it is read stays on the item, and what is bound while it runs is held
     /// by the context that binds it.</summary>
     internal void Take(global::app.module.IClause handler, clause.@this clause) => handler.Bind(clause, _on!);
+
+    /// <summary>Takes <paramref name="clause"/>, run by <paramref name="handler"/>, into the attempt this action is in, which
+    /// begins it and ends it: given in the clause's own call, under this action's. <paramref name="result"/> passes on as
+    /// is.</summary>
+    internal Task<global::app.data.@this> Take(@this clause, global::app.goal.step.action.attempt.IClause handler,
+        global::app.data.@this result, actor.context.@this context)
+    {
+        var frame = context.call.Current!.Caller!;
+        if (frame.GetItem<global::app.goal.step.action.attempt.@this>() is not { } attempt)
+            frame.SetItem(attempt = new(this));
+        attempt.Add(clause, handler);
+        return Task.FromResult(result);
+    }
 
     /// <summary>The event that runs this action when <paramref name="item"/>'s moment <paramref name="name"/> comes,
     /// <paramref name="when"/>, held by <paramref name="binder"/> (an <c>on.event</c> step's) for <paramref name="actor"/>,
@@ -336,18 +358,22 @@ public partial class @this
     /// <summary>This catalog action's place in a step's pre-filled formal: a step action after the ones before
     /// it; an if opens the body the step's other actions go into, when the line nests. One whose Start declares
     /// a value (not a bare <c>item</c>) produces what a keep in the same step keeps — but not a condition, whose
-    /// verdict gates its body and is never kept.</summary>
-    internal virtual void Prefill(global::app.goal.step.pick.line.@this line, string call)
-        => line.Add(call, opens: Link == 0, produces: Link == null && Return is { } type && type.Name != "item");
+    /// verdict gates its body and is never kept, nor what an if tests (<see cref="IsTest"/>).</summary>
+    internal virtual void Prefill(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, string call)
+        => line.Add(call, opens: Link == 0, produces: Link == null && !IsTest(pick) && Return is { } type && type.Name != "item");
 
     /// <summary>What this catalog action adds to a step's known code, <paramref name="line"/>, by what
     /// <paramref name="pick"/> knows of the step: its call, whose answer a keep in the step keeps when it runs for
-    /// sure.</summary>
+    /// sure and no if tests it (<see cref="IsTest"/>).</summary>
     internal virtual Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)
     {
-        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate);
+        line.Add($"{Module.Name}.{Name}()", opens: false, produces: !IsGate && !IsTest(pick));
         return Task.CompletedTask;
     }
+
+    // Whether this catalog action's answer is what the step's if tests: a question, on a step pick sees an if in. So
+    // nothing in the step keeps it.
+    private bool IsTest(global::app.goal.step.pick.list.@this pick) => pick.IsCondition && IsQuestion;
 
     /// <summary>Why this action takes no <c>{ }</c> body; null for a condition, whose body it is.</summary>
     internal virtual string? Nest() => IsCondition ? null

@@ -314,6 +314,55 @@ public class PickOptionTests : System.IAsyncDisposable
         await Assert.That(step.Pick.Listed.Any(l => l.Name == "goal.call")).IsEqualTo(listed);
     }
 
+    // stage 2 asks two modules, and one a certain common action has answered takes neither place: the next one still open
+    // is asked, when it has a tenth of the work and a fifth of what the settled ones leave
+    [Test]
+    [Arguments(0.6, 0.25, 0.12, 0.03, "math")]
+    [Arguments(0.6, 0.31, 0.08, 0.01, "")]
+    [Arguments(0.3, 0.02, 0.12, 0.56, "file")]
+    [Arguments(0.3, 0.02, 0.2, 0.48, "file,math")]
+    [Arguments(0.02, 0.9, 0.05, 0.03, "")]
+    public async Task ASettledModule_GivesItsPlaceToTheNext(double condition, double variable, double math, double file, string asked)
+    {
+        var step = Step("if %ready%, set %tally% = %tally% + 1");
+        await step.Pick.Take(Answer(
+            ("s0_condition.if", Yes(0.99)), ("s0_variable.set", Yes(0.97)),
+            ("s0_@module", Choice("condition", condition, new Dictionary<string, object?>
+                { ["condition"] = condition, ["variable"] = variable, ["math"] = math, ["file"] = file }))), [], Ctx);
+
+        await Assert.That(string.Join(",", step.Pick.Module.Select(m => m.Name))).IsEqualTo(asked);
+        // each is asked whether the step uses it, and which of its actions
+        foreach (var module in step.Pick.Module)
+            await Assert.That(step.Pick.Question.Select(q => q.Id)).Contains($"s0_@also.{module.Name}").And.Contains($"s0_{module.Name}");
+    }
+
+    // a certain clause is never its step's main work: it settles nothing, so which action of `on` it is about is asked
+    [Test]
+    [Arguments("on.cache")]
+    [Arguments("on.timeout")]
+    [Arguments("on.error")]
+    public async Task ACertainClause_LeavesItsModuleAsked(string clause)
+    {
+        var step = Step("before each file.read, cache for 10 minutes");
+        await step.Pick.Take(Answer(
+            ($"s0_{clause}", Yes(0.97)),
+            ("s0_@module", Choice("on", 0.9, new Dictionary<string, object?> { ["on"] = 0.9, ["file"] = 0.05 }))), [], Ctx);
+
+        await Assert.That(string.Join(",", step.Pick.Module.Select(m => m.Name))).IsEqualTo("on");
+        await Assert.That(step.Pick.Question.Select(q => q.Id)).Contains("s0_on");
+    }
+
+    // the step's main module is asked whatever its share
+    [Test]
+    public async Task TheMainModule_IsAskedWhateverItsShare()
+    {
+        var step = Step("do it");
+        await step.Pick.Take(Answer(("s0_@module", Choice("math", 0.09, new Dictionary<string, object?>
+            { ["math"] = 0.09, ["file"] = 0.08 }))), [], Ctx);
+
+        await Assert.That(step.Pick.Module.Select(m => m.Name)).IsEquivalentTo(new[] { "math" });
+    }
+
     // a common action certain on its own stands, whatever stage 2 says through a module the decider is unsure of
     [Test]
     public async Task ACommonActionCertainOnItsOwn_StaysCertain()

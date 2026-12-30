@@ -33,6 +33,25 @@ The file changed between the calls, and the second read still answered `first`. 
 
 The duration can be a variable (`cache for %howLong%`). When it was never set, or does not hold a duration, the step stops before it runs, and the step's `on error` can catch that.
 
+## One cache for every run of an action
+
+A cache can be bound on an action, so every step that runs it is cached without writing `cache for` on each:
+
+```plang
+Start
+- save "first" to file 'cached.txt'
+- before each file.read, cache for 10 minutes
+- call ReadIt, write to %first%
+- save "changed" to file 'cached.txt'
+- call ReadIt, write to %second%
+
+ReadIt
+- read 'cached.txt', write to %content%
+- return %content%
+```
+
+`%second%` is `first`: the same step read again, and the cache answered. Each step keeps an entry of its own, as with `cache for` written on it, so two steps that read the same file don't share one. `before each timer.sleep, timeout after 100 ms` binds a timeout the same way, a deadline for each sleep alone. A cache or a timeout goes on an action, not on a goal or a step. (The test is `test/plan/cleanup/module/on/cache/EveryReadIsCached.test.goal`.)
+
 ## What a cache hit means
 
 A cached answer is `%!data%` as if the step had run. A recovery is never cached (`test/module/on/cache/RecoveryIsNeverCached.test.goal`, passes).

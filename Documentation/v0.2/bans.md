@@ -87,8 +87,8 @@ project.
 
 **Migration status (purge-systemio-from-actions branch — landed).**
 
-- Stage 1 — derivation verbs (`Parent`/`WithName`/`WithExtension`/
-  `Combine`/`InFolder`) + PLNG002 analyzer.
+- Stage 1 — derivation verbs (`Parent`/`WithName`/
+  `Combine`) + PLNG002 analyzer.
 - Stage 2 — `.goal` MIME → Goal deserialization (FilePath.ReadText
   parses `.goal` via Goal.Parse, stamps Path back-reference).
 - Stage 3 — Goal.Path / PrPath / LoadedFromPrPath / GoalCall.PrPath

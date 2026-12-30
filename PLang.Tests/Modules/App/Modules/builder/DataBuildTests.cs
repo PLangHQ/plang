@@ -56,7 +56,8 @@ public class DataBuildTests : RefusedAnswerBuildTests
 
         await Assert.That(Steps()![0]!["code"]!.ToJsonString()).DoesNotContain("!data");
         // the writer is told what to do instead
-        await Assert.That(_requests[1]).Contains("!data").And.Contains("the step names");
+        await Assert.That(_requests[1]).Contains("!data").And.Contains("the step names")
+            .And.Contains("A value is one literal or one variable").And.Contains("is an action of its own before the set");
     }
 
     [Test]

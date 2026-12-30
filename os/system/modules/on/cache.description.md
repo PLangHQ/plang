@@ -1,1 +1,1 @@
-Cache the result of the action before it for a duration; a cached result answers in its place and the work is skipped
+Cache the result of the action before it, the step's own work, for a duration (a cache said of every run of an action is on.event holding this); a cached result answers in its place and the work is skipped

@@ -141,11 +141,11 @@ Methods take their arguments positionally — text in quotes, numbers bare:
 
 ## Searching lines
 
-`grep` and `grepCount` treat the text as lines:
+`grep` treats the text as lines:
 
 - `%log.grep("ERROR")%` — the matching lines, each as `line number: line`, returned as a `list<text>`.
 - `%log.grep("ERROR", 2)%` — the same, keeping 2 lines of context around each match.
-- `%log.grepCount("ERROR")%` — just the count, a number.
+- `%log.grep("ERROR").count%` — how many lines match, a number.
 
 Because `grep` returns a `list<text>`, you can loop over it:
 
@@ -239,17 +239,6 @@ The lines that match a pattern, each returned as "line number: line", with conte
 | lines | the second argument, a number (leave it out for none) | number | no | — | how many lines of context to keep around each match; 0 (none) by default |
 
 **Returns:** a list of the matching lines (list<text>).
-
-## grepCount
-How many lines match a pattern.
-
-`%text.grepCount("TODO")%`
-
-| Argument | How you say it | Type | Required | Default | What it changes |
-|----------|----------------|------|----------|---------|-----------------|
-| pattern | the first argument | text | yes | — | what each line is matched against |
-
-**Returns:** a number: the count of matching lines.
 ```
 
 The golden is fenced as ` ```markdown ` with the guide's inner ` ```plang ` fence kept

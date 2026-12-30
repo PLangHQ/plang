@@ -38,7 +38,6 @@ public class CodeSerializerTests
         public void Name(string n) { LastMethod = "Name"; Last = n; }
         public void EndObject() { LastMethod = "EndObject"; }
         public void EndArray() { }
-        public void Value(object? n) { }
     }
 
     [Test] public async Task Code_DefaultFormat_EmitsStringSource()

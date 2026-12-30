@@ -444,23 +444,6 @@ public class DataTests : System.IAsyncDisposable
         await Assert.That(str).IsEqualTo("null");
     }
 
-    [Test]
-    public async Task Parent_WhenSet_IsAccessible()
-    {
-        var parent = _app.Data("parent", "value");
-        var child = new Data("child", "value", parent: parent, context: _app.actor.list.User.Context);
-
-        await Assert.That(child.Parent).IsEqualTo(parent);
-    }
-
-    [Test]
-    public async Task Parent_WhenNotSet_IsNull()
-    {
-        var ov = _app.Data("test", null);
-
-        await Assert.That(ov.Parent).IsNull();
-    }
-
     // --- Phase 2: Context + Lazy Type derivation ---
 
     [Test]
@@ -712,52 +695,10 @@ public class DataTests : System.IAsyncDisposable
     // native list type if/when needed (see todos: merge onto list.@this).
 }
 
-public class DynamicDataTests : System.IAsyncDisposable
+public class DataVariableTests : System.IAsyncDisposable
 {
-    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/DynamicDataTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
+    private readonly global::app.@this _app = global::PLang.Tests.Parent.App("/tmp/DataVariableTests-" + System.Guid.NewGuid().ToString("N")[..6]).Testing();
     public async System.Threading.Tasks.ValueTask DisposeAsync() => await _app.DisposeAsync();
-
-    [Test]
-    public async Task Constructor_CreatesWithFactory()
-    {
-        var counter = 0;
-        var dov = new DynamicData("counter", asker => asker.Ok(++counter), _app.actor.list.User.Context);
-
-        await Assert.That(dov.Name).IsEqualTo("counter");
-    }
-
-    [Test]
-    public async Task Value_CallsFactoryEachTime()
-    {
-        var counter = 0;
-        var dov = new DynamicData("counter", asker => asker.Ok(++counter), _app.actor.list.User.Context);
-
-        var value1 = await dov.Value();
-        var value2 = await dov.Value();
-        var value3 = await dov.Value();
-
-        await Assert.That(value1?.ToString()).IsEqualTo("1");
-        await Assert.That(value2?.ToString()).IsEqualTo("2");
-        await Assert.That(value3?.ToString()).IsEqualTo("3");
-    }
-
-    [Test]
-    public async Task Value_WithType_SetsType()
-    {
-        var dov = new DynamicData("now", asker => asker.Ok(DateTime.Now), _app.actor.list.User.Context, _app.type.list["datetime"]);
-
-        await Assert.That(dov.Type).IsNotNull();
-        await Assert.That(dov.Type!.Name).IsEqualTo("datetime");
-    }
-
-    [Test]
-    public async Task Value_ReturnsCurrentValue()
-    {
-        var now = DateTime.UtcNow;
-        var dov = new DynamicData("now", asker => asker.Ok(now), _app.actor.list.User.Context);
-
-        await Assert.That(Lower<System.DateTimeOffset>(await dov.Value())).IsEqualTo(now);
-    }
 
     // --- IsVariable tests ---
 

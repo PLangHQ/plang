@@ -68,7 +68,6 @@ public class OptionStopsTests : NeverSetFixture
         ["condition.if.Right"] = "asked only with an operator: with none, the left is what counts",
         ["condition.elseif.Right"] = "asked only with an operator: with none, the left is what counts",
         ["crypto.verify.Algorithm"] = "asked only for a hash that names none",
-        ["build.load.Path"] = "never asked: the build that loads is the app's own",
         ["llm.decider.State"] = "asked only with a question: with none, nothing is sent",
         ["test.tag.Tags"] = "asked by the build, never by a run",
         ["on.event.Event"] = "stops in the event's own words, naming the variable",

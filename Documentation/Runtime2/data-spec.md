@@ -173,7 +173,7 @@ Paths exceeding 100 segments return a Data with:
 ### Method calls
 Navigation supports chainable method-like syntax:
 - `grep("pattern")` — search content
-- `grepcount("pattern")` — count matches
+- `grep("pattern").count` — how many lines match
 - `maxLength(100)` — truncate with "..."
 - `trim()` — whitespace trim
 - `toLower()` / `toUpper()` — case conversion
@@ -433,19 +433,9 @@ Factory methods:
 
 Assignable to `Data` — works with `Task<Data>` in the interface chain.
 
-## 18. DynamicData
+## 18. Values answered at each read
 
-Computes its value on every access via a factory function. Each `Value` access calls the factory again — not cached.
-
-```
-var counter = 0;
-var d = new DynamicData("counter", () => ++counter);
-d.Value  // 1
-d.Value  // 2
-d.Value  // 3
-```
-
-Can have an explicit `Type` set at construction.
+No Data computes its own value. The system variables (`%Now%`, `%NowUtc%`, `%GUID%`, `%MyIdentity%`, `%Identity%`, `%!app%`, `%!context%`) each make a new Data at each read (`app/type/item/variable/list/system/`), and a copy holds the value of that moment: `set %start% = %Now%` keeps the time of the set.
 
 ## 19. JSON Unwrapping
 

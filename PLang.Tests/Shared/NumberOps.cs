@@ -20,7 +20,7 @@ public static class NumberOps
     public static number Subtract(number a, number b, (number.Overflow o, number.Precision p) x) => a.Subtract(b, (OChoice)x.o, (PChoice)x.p);
     public static number Multiply(number a, number b, (number.Overflow o, number.Precision p) x) => a.Multiply(b, (OChoice)x.o, (PChoice)x.p);
     public static number Divide(number a, number b, (number.Overflow o, number.Precision p) x) => a.Divide(b, (OChoice)x.o, (PChoice)x.p);
-    public static number IntDivide(number a, number b, (number.Overflow o, number.Precision p) x) => a.IntDivide(b, (OChoice)x.o, (PChoice)x.p);
+    public static number IntDivide(number a, number b, (number.Overflow o, number.Precision p) x) => a.IntDivide(b, (OChoice)x.o);
     public static number Modulo(number a, number b, (number.Overflow o, number.Precision p) x) => a.Modulo(b, (OChoice)x.o, (PChoice)x.p);
     public static number Power(number a, number b, (number.Overflow o, number.Precision p) x) => a.Power(b, (OChoice)x.o, (PChoice)x.p);
     public static number Min(number a, number b) => a.Min(b);

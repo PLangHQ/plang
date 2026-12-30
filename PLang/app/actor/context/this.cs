@@ -85,7 +85,7 @@ public sealed class @this : IDisposable
     }
 
     /// <summary>
-    /// Pushes a timeout CTS so all sub-calls use it. Used by the timeout.after modifier.
+    /// Pushes a deadline, which every call under it uses: <c>on.timeout</c>'s, and a test's own.
     /// </summary>
     public void PushCancellation(CancellationTokenSource cts) => _cancellationStack.Push(cts);
 
@@ -277,20 +277,6 @@ public sealed class @this : IDisposable
         var key = $"__static_{moduleNamespace}__";
         return (ConcurrentDictionary<string, object?>)_data.GetOrAdd(key,
             _ => new ConcurrentDictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
-    }
-
-    // --- Data wrapper cache for structural types (Goal, Step, Action) ---
-    // Per-execution: same domain object → same Data wrapper within this context.
-    private readonly ConcurrentDictionary<object, data.@this> _wrapperCache = new();
-
-    /// <summary>
-    /// Gets or creates a cached Data&lt;T&gt; wrapper for a structural domain object.
-    /// Ensures identity: same object → same wrapper within this execution context.
-    /// </summary>
-    public data.@this<T> GetOrCreate<T>(T key, Func<data.@this<T>> factory) where T : global::app.type.item.@this, global::app.type.item.ICreate<T>
-    {
-        var data = _wrapperCache.GetOrAdd(key, _ => factory());
-        return (data.@this<T>)data;
     }
 
     // The events running in this context's current flow: an event doesn't run inside its own run, while a parallel flow

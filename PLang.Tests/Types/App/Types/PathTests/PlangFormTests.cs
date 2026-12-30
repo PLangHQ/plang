@@ -33,12 +33,6 @@ public class PlangFormTests
         await Assert.That(File("a.txt").Parent.ToString()).IsEqualTo("/");
     }
 
-    [Test] public async Task WithExtension_ChangesTheLastPartsExtension()
-    {
-        await Assert.That(File("/data/a.txt").WithExtension(".json").ToString()).IsEqualTo("/data/a.json");
-        await Assert.That(File("/data.v1/a").WithExtension("json").ToString()).IsEqualTo("/data.v1/a.json");
-    }
-
     // an OS location handed in written with "/" (C:\…\os/system/x on Windows) is still that location: shown in its plang
     // form, never as typed
     [Test, RunOn(TUnit.Core.Enums.OS.Windows)] public async Task AnOsLocationWrittenWithSlashes_ShowsItsPlangForm()

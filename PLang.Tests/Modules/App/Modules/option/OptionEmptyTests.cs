@@ -376,21 +376,20 @@ public class OptionEmptyTests : NeverSetFixture
     [Test]
     public async Task AnOptionTheActionNeverReads_IsNeverRead()
     {
-        var read = 0;
         await Ctx.Variable.Set("boom", new global::app.error.@this("boom", "Boom", 400));
-        var throws = await Goal("Throws", "error.throw(Data=%boom%, Key=%key%)");
-        var reads = await Goal("Reads", "error.throw(Message=\"m\", Key=%key%)");
-        await Ctx.Variable.Set(new global::app.data.@this("key",
-            new global::app.type.item.computed(_ => { read++; return null; }, App.type.list["item"]), context: Ctx));
+        var throws = await Goal("Throws", "error.throw(Data=%boom%, Key=%key.next%)");
+        var reads = await Goal("Reads", "error.throw(Message=\"m\", Key=%key.next%)");
+        var key = new Counted(App.type.list["item"], () => null);
+        await Ctx.Variable.Set(new global::app.data.@this("key", key, context: Ctx));
 
         var unread = await throws.Start(Ctx);
 
         await Assert.That(unread.Error!.Key).IsEqualTo("Boom");
-        await Assert.That(read).IsEqualTo(0);
+        await Assert.That(key.Asked).IsEqualTo(0);
 
         var asked = await reads.Start(Ctx);
 
         await Assert.That(asked.Error!.Key).IsEqualTo("error").Because("the variable holds nothing: the default");
-        await Assert.That(read).IsGreaterThan(0);
+        await Assert.That(key.Asked).IsGreaterThan(0);
     }
 }

@@ -10,7 +10,7 @@ internal sealed class option : global::app.type.item.@this
 {
     private readonly @this _action;
     // the action's own frame: a read stands in it, whatever runs around the reader
-    private readonly global::app.call.@this? _frame;
+    private readonly global::app.call.@this _frame;
     // the action's options once bound, each not yet worked out; made by the first read
     private List<global::app.error.ParamSnapshot>? _options;
 
@@ -19,7 +19,7 @@ internal sealed class option : global::app.type.item.@this
         : base(context.App.type.list[typeof(global::app.type.item.dict.@this)])
     {
         _action = action;
-        _frame = context.call.Current;
+        _frame = context.call.Current!;
     }
 
     /// <summary>The option <paramref name="key"/> names, worked out now; any other name is the dict's to answer.</summary>
@@ -73,7 +73,7 @@ internal sealed class option : global::app.type.item.@this
 
     // This flow stands in the action's frame until the method that asks returns: what an async method sets in its flow is
     // undone as it does.
-    private void Stand(actor.context.@this context) => context.call.Leave(context.call.Current!, _frame);
+    private void Stand(actor.context.@this context) => context.call.Stand(_frame);
 
     // Binds the action once; the failure when it can't be, null when it is.
     private async Task<global::app.data.@this?> Bound(actor.context.@this context)

@@ -39,7 +39,6 @@ public class NumberSerializerTests
         public void Name(string n) { LastMethod = "Name"; Last = n; }
         public void EndObject() { LastMethod = "EndObject"; }
         public void EndArray() { }
-        public void Value(object? normalized) { LastMethod = "Value"; Last = normalized; }
     }
 
     [Test] public async Task Number_KindInt_Default_WritesWriterInt()

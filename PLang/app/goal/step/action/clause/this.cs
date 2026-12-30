@@ -28,14 +28,23 @@ public class @this : global::app.goal.step.action.@this
     }
 
     /// <summary>Held by an <c>on.event</c> step, a clause runs on <paramref name="item"/>'s moment as it runs on its own
-    /// action's: its kind answers the event it runs on at <paramref name="name"/>, <paramref name="when"/>, held by
-    /// <paramref name="binder"/> for <paramref name="actor"/>. A moment this kind of clause doesn't answer
-    /// (<c>on.error</c> held on a start) is refused, thrown to the step.</summary>
+    /// action's: its kind answers the event it runs on at <paramref name="name"/>, on the side it has there, whatever
+    /// <paramref name="when"/> says, held by <paramref name="binder"/> for <paramref name="actor"/>. A moment this kind of
+    /// clause has no side of (<c>on.error</c> held on a start) is refused, thrown to the step, and so is an item an event
+    /// runs for no action on (a step, a goal): a clause runs on an action.</summary>
     internal override global::app.@event.@this Event(global::app.type.item.@this item, string name, global::app.@event.When when,
         global::app.goal.step.action.@this binder, global::app.actor.@this actor, global::app.@event.Sub sub)
-        => ((global::app.module.IClause)Module.Create(Name, actor.Context)!).Event(this, item, name, when)?.Bound(binder, actor, sub)
-           ?? throw new global::app.error.AppException(new global::app.error.@this(
-               $"{Module.Name}.{Name} runs on no {when} {name}: it can't be held on that moment", "ClauseNoEvent", 400));
+    {
+        if (!actor.App.module.Modules.Any(module => module.ActionNames.Any(action => item.Has(module[action]!))))
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"{Module.Name}.{Name} runs on an action, and what it is held on here is none and stands for none: hold it on an action's {name}",
+                "ClauseNoEvent", 400));
+        var kind = (global::app.module.IClause)Module.Create(Name, actor.Context)!;
+        var @event = kind.Event(this, item, name, global::app.@event.When.before) ?? kind.Event(this, item, name, global::app.@event.When.after);
+        return @event?.Bound(binder, actor, sub)
+            ?? throw new global::app.error.AppException(new global::app.error.@this(
+                $"{Module.Name}.{Name} doesn't run on {name}: it can't be held on that moment", "ClauseNoEvent", 400));
+    }
 
     /// <summary>A clause belongs to the step action before it, and so does what follows it.</summary>
     internal override bool Belongs(global::app.goal.step.action.@this? before) => true;
@@ -60,7 +69,7 @@ public class @this : global::app.goal.step.action.@this
 
     /// <summary>A clause is shown right after the step's first action — the action it is a clause of (<c>?</c>
     /// while that action isn't known).</summary>
-    internal override void Prefill(global::app.goal.step.pick.line.@this line, string call) => line.Insert(call);
+    internal override void Prefill(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, string call) => line.Insert(call);
 
     /// <summary>A clause adds nothing to the known code: it binds nothing and answers no <c>%!data%</c>.</summary>
     internal override Task Know(global::app.goal.step.pick.line.@this line, global::app.goal.step.pick.list.@this pick, actor.context.@this context)

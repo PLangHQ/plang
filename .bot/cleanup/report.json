@@ -1,0 +1,255 @@
+{
+  "branch": "cleanup",
+  "sessions": [
+    {
+      "id": "073bc336-b374-4f80-afd2-e020e277d9a1",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-29T22:55:00Z",
+      "timestamp_end": "2026-12-29T23:26:34Z",
+      "intent": "Tests for a cache or a timeout held by on.event, red before the code.",
+      "before": {
+        "assumptions": "The timeout's deadline fault is real (read, not run).",
+        "risk": "low"
+      },
+      "plan": ".bot/cleanup/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/event/HeldClauseTests.cs"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "Seen red; the timeout fault confirmed by a run (next step Cancelled)."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Generator/Generator/Matrix/Snapshot/BoundCacheTests.cs",
+            "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Binds once; the walk asks goal.Invalid and finds 5 stale .pr."
+        },
+        {
+          "paths": [
+            "test/plan/cleanup"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Two of five plang tests; three wait for the builder's wordings."
+        }
+      ],
+      "after": {
+        "status": "waiting on plang-builder's wordings",
+        "health": "C# red for their reasons"
+      }
+    },
+    {
+      "id": "3ec07b38-debe-4929-bc00-0db903f99c47",
+      "bot": "coder",
+      "timestamp_start": "2026-12-29T22:35:00Z",
+      "timestamp_end": "2026-12-30T01:47:00Z",
+      "intent": "The plan's C#: a held cache or timeout runs whole, the build's two causes of refused counting, and the code nobody calls.",
+      "before": {
+        "assumptions": "The plan's lists of what production doesn't call hold; each is grepped before it goes. The start time is approximate.",
+        "risk": "Part 1 touches every action's run; the removals touch the locked core, with Ingi's yes (decisions 6 and 7)."
+      },
+      "plan": ".bot/cleanup/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/data",
+            "PLang/app/type",
+            "PLang/app/error",
+            "PLang.Tests/Wire/App/Surface/surface_golden.txt"
+          ],
+          "type": "delete",
+          "category": "code",
+          "confidence": "high",
+          "context": "Parts 3 and 4: both tables and the tests that existed only for them. The surface re-pinned in a commit of its own."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/pick/list/this.cs",
+            "PLang/app/goal/step/question/action/this.cs",
+            "os/system/builder/llm/templates/confirm.template"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 2: a settled module gives its place to the next, an unlisted action in a condition's body is asked about, a certain clause settles no module."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/attempt/this.cs",
+            "PLang/app/goal/step/action/attempt/IClause.cs"
+          ],
+          "type": "create",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 1: the attempt begins its clauses and ends them. A pair of events for each clause was built first and dropped: its two halves still ran at the wrong times."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/action/clause/this.cs",
+            "PLang/app/event/clause/this.cs",
+            "PLang/app/module/on/cache.cs",
+            "PLang/app/module/on/timeout.cs",
+            "PLang/app/module/on/event.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "Part 1: a held clause is one event that hands it over; one held on what has no action is refused."
+        },
+        {
+          "paths": [
+            "PLang/app/goal/step/action/this.cs",
+            "PLang/app/goal/step/this.Validate.cs"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "A question's answer is the if's, not the set's; two refusals say what to write."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/event/HeldClauseAttemptTests.cs",
+            "PLang.Tests/Modules/App/Modules/event/HeldClauseTests.cs",
+            "PLang.Tests/Wire/App/Decider/PickOptionTests.cs",
+            "PLang.Tests/Wire/App/Decider/ModulePartTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "HeldClauseTests changed by the architect's ruling only. New ones seen red before the fix or by mutation; the two order rows, the one for a step's own action and those that say what stays were green when written."
+        }
+      ],
+      "after": {
+        "status": "done; the review's three missing tests are in",
+        "health": "Full run on 49eb9d87b: two red in Modules, one from running as root, one a test of Data.Parent, which went with the member after it. plang --test 567, 0 failed. Modules again on 89f293cbd: 7,231, only the root one red.",
+        "notes": ".bot/cleanup/coder/summary.md"
+      }
+    },
+    {
+      "id": "7d70f9c5-d3a4-4bd1-a392-6c8e066a1c61",
+      "bot": "builder",
+      "timestamp_start": "2026-12-29T21:30:00Z",
+      "timestamp_end": "2026-12-30T01:30:00Z",
+      "intent": "Find why counting in a step doesn't build, teach what is the builder's, and build the stale and new .pr.",
+      "before": {
+        "assumptions": "math.add isn't offered in an if.",
+        "risk": "medium"
+      },
+      "plan": ".bot/cleanup/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": [
+            ".bot/cleanup/builder/part2.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "The writer only gets the actions the decider lists; measured and reported before any change."
+        },
+        {
+          "paths": [
+            "os/system/modules/on",
+            "os/system/modules/variable",
+            "PLang.Tests/Wire/App/Decider/pick_golden.json"
+          ],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "Teaching for every-run clauses and calculations; fixture re-pinned."
+        },
+        {
+          "paths": [
+            "test/plan/cleanup",
+            "test/module",
+            "test/plan/permission-gate",
+            "os/system/builder/.build/build.pr",
+            "Tools/Build/record.md"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Stale .pr rebuilt and the plan's tests built."
+        }
+      ],
+      "after": {
+        "status": "one silent wrong with the architect; two cache tests red with the coder",
+        "health": "3 of 5 plan tests pass"
+      }
+    },
+    {
+      "id": "a4caf75c-3cbb-461e-bb8c-4a7fad63454b",
+      "bot": "docs",
+      "timestamp_start": "2026-12-30T01:21:54Z",
+      "timestamp_end": "2026-12-30T01:21:54Z",
+      "intent": "Docs for the cleanup branch.",
+      "before": {
+        "assumptions": "Code is final at the last code commit",
+        "risk": "low"
+      },
+      "plan": ".bot/cleanup/docs/v1/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "Documentation/Runtime2/data-spec.md",
+            "Documentation/v0.2/architecture.md",
+            "Documentation/v0.2/bans.md",
+            "Documentation/v0.2/build-checks.md",
+            "Documentation/v0.2/data-generic-design.md",
+            "Documentation/v0.2/data-internals.md",
+            "Documentation/v0.2/events.md",
+            "Documentation/v0.2/io-channels.md",
+            "Documentation/v0.2/test-architecture.md",
+            "Documentation/v0.2/trace.md",
+            "Documentation/v0.2/variables.md",
+            "doc/caching.md"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Claims read from the code; nothing built or run."
+        }
+      ],
+      "after": {
+        "status": "pass",
+        "health": "docs match head",
+        "notes": "Waiting for the architect's merge word."
+      }
+    },
+    {
+      "id": "3f8a2c61-7d4b-4e19-a05c-9b1e6d2f7a48",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T00:30:00Z",
+      "timestamp_end": "2026-12-30T01:26:00Z",
+      "intent": "The one review of cleanup, a7c3f11fd..089d5443f.",
+      "before": { "assumptions": "The clauses now belong to the action's attempt.", "risk": "Every action runs through it." },
+      "plan": ".bot/cleanup/codeanalyzer/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/goal/step/action/attempt/this.cs", "PLang/app/goal/step/action/clause/this.cs", "PLang/app/goal/step/pick/list/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Read and mutated; three lines in the attempt turn no test red. Mutations reverted."
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "One row, load high: bytes flat, times not comparable."
+        }
+      ],
+      "after": { "status": "fail", "health": "no product bug; small findings, nothing blocking", "notes": "The architect decides what goes in." }
+    }
+  ]
+}

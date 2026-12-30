@@ -36,7 +36,6 @@ public sealed class @this : IAsyncDisposable
     public Channel.@this? Resolve(string? name);  // null/empty → "output"
     public void Register(Channel.@this channel);
     public Task<bool> RemoveAsync(string name);
-    public Channel.@this GetOrCreate(string name, Func<Channel.@this> factory);
     public bool Contains(string name);
     public IEnumerable<string> ChannelNames { get; }
     public IEnumerable<Channel.@this> All { get; }

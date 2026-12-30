@@ -67,13 +67,16 @@ A step that reads a variable that was never set stops with `VariableNotFound` (4
 
 ### System Variables
 
-Registered as `DynamicData` (computed on each access):
+A name the memory holds nothing for is asked of the system's variables (`type/item/variable/list/system/`): a new Data at each read, never held. A `set` of the same name shadows one.
 
 | Variable | Description | Returns |
 |----------|-------------|---------|
-| `Now` | Current local time | `DateTime.Now` |
-| `NowUtc` | Current UTC time | `DateTime.UtcNow` |
-| `GUID` | New unique identifier | `Guid.NewGuid().ToString()` |
+| `Now` | Current local time | `DateTimeOffset.Now` |
+| `NowUtc` | Current UTC time | `DateTimeOffset.UtcNow` |
+| `GUID` | New unique identifier | `Guid.NewGuid()` |
+| `MyIdentity` | The app's identity, its System actor's | an identity |
+| `Identity` | The identity the asker's actor acts for (none for a user) | an identity |
+| `!app`, `!context` | The asker's app and context | |
 
 ### Action Result Variable
 
@@ -117,9 +120,9 @@ if (memory.Contains("name"))
 // Remove (fires OnDelete on the removed Data)
 memory.Remove("age");
 
-// System variables (always available, computed on access)
-var now = memory.Get("Now");     // DynamicData, Value = DateTimeOffset.Now
-var guid = memory.Get("GUID");   // DynamicData, Value = new Guid each access
+// System variables (always available, a new Data at each read)
+var now = memory.Get("Now");     // Value = DateTimeOffset.Now
+var guid = memory.Get("GUID");   // Value = a new Guid each read
 
 // Clone (deep)
 var copy = memory.Clone();

@@ -104,5 +104,4 @@ public sealed class Writer : IWriter, System.IAsyncDisposable
     public void BeginObject() => throw new System.InvalidOperationException(Whole);
     public void Name(string name) => throw new System.InvalidOperationException(Whole);
     public void EndObject() => throw new System.InvalidOperationException(Whole);
-    public void Value(object? normalized) => throw new System.InvalidOperationException(Whole);
 }
