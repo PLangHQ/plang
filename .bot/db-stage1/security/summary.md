@@ -1,20 +1,17 @@
 # security summary: db-stage1
 
-**Version:** v8 (run 4 of stage 1, 785142983). v1 and v2 read the plan; v3 to v6 runs 1 and 2; v7 run 4's code.
+**Version:** v9 (run 5 of stage 1, 50ffd8f04). v1 and v2 read the plan; v3 to v8 runs 1 to 4.
 
-**What this is:** plang's database module. Run 4 gives a program `Setup`, `db.create`, `db.insert` and `db.select` on its
-own SQLite database.
+**What this is:** plang's database module. Run 5 adds `update`, `delete`, `upsert`, `query`, `execute`, `alter` and
+`drop`, and a whole list or a form in `insert`, `update` and `upsert`.
 
-**What was done:** since v7 only four C# tests were added (after tester v13); the builder had nothing to build. Ran the
-database test classes. **PASS.** Open, all low: 2 (temp pragmas, run 5), 5 (rows read ahead have no byte limit, medium
-once run 7 opens given files), 6 (`insert or replace` under `[Implied]` SQL). Details: `v8/result.md`, `v7/result.md`,
-`../security-report.json`. semgrep isn't installed.
+**What was done:** read the run's C#, ran hostile SQL and rows through it, ran the db test classes. **PASS.** Open, all
+low: 2 (unqualified pragma on a temp table), 5 (rows read ahead have no byte limit, run 7), 6 (REPLACE deletes and
+cascades unseen), 7 (a sender chooses form or list). Details: `v9/result.md`, `../security-report.json`.
 
-**Next:** auditor is not in this run (the brief); the branch goes on to run 5. There: `alter ... rename to plang_setup`
-isn't named by SQLite; `query`'s pragmas and temp. At run 7: a byte limit before a data source can name a file.
+**Next:** tester. The architect has 6 and 7. At run 7: a byte limit, and triggers in a given file.
 
 ```plang
-- select * from users where id=%id%, return 1, write to %user%
+- update users with %form% where id=%id%, name=fullName
 ```
-`db.select(Sql="select * from users where id = @id limit 1", Value={id: %id%}, One=true)`: the value is bound, never
-part of the SQL.
+The field names and SQL are the step's; what is sent is only bound as values.

@@ -1,7 +1,7 @@
 {
   "analyst": "security",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T05:32:46Z",
+  "timestamp": "2026-12-30T08:21:10Z",
   "phase": "both",
   "attack_surface": [
     {
@@ -131,17 +131,33 @@
       "id": 6,
       "severity": "low",
       "category": "injection",
-      "vector": "Sql is [Implied] (127), so the build no longer holds it to the step's words; a builder-written 'insert or replace' deletes rows, which SQLite never asks the authorizer about (decision 87)",
+      "vector": "REPLACE conflict handling deletes the row in the way and SQLite never asks the authorizer (decision 87): 'insert or replace' under db.insert, 'update or replace' under db.update and db.execute. 'on delete cascade' then takes rows of other tables. Run 5, run through update's list: 'update or replace users set email='a@x' where id=2' answered OK, deleted user 1 and its order",
       "preconditions": "the builder writes replace where the step didn't say it",
-      "impact": "rows lost by an insert; the .pr shows the SQL",
+      "impact": "rows lost by an insert or an update, in other tables too; the .pr shows the SQL",
       "affected_files": [
-        "PLang/app/module/db/insert.cs",
-        "PLang/app/module/db/code/sqlite/allow/insert.cs"
+        "PLang/app/module/db/code/sqlite/allow/insert.cs",
+        "PLang/app/module/db/code/sqlite/allow/update.cs",
+        "PLang/app/module/db/code/sqlite/allow/execute.cs"
       ],
-      "exploit_sketch": "a step 'insert into users, email=%email%' built as 'insert or replace ...' on a unique email",
-      "proposed_fix": "architect's call: the build refuses 'replace' in an insert's SQL when the step doesn't say it",
+      "exploit_sketch": "a unique email, an order that cascades from its user, then 'update or replace users set email=@email where id=@id' with another user's email",
+      "proposed_fix": "architect's call: the build refuses 'replace' in SQL when the step doesn't say it",
+      "status": "open"
+    },
+    {
+      "id": 7,
+      "severity": "low",
+      "category": "resource-exhaustion",
+      "vector": "Row is a list or a form by what the value is, so who sends a %form% chooses: 'insert %form% into users' given a json array saves a row each and answers a list of ids. No limit on rows, and the list has the one place to write until it ends; other writers wait with no time limit",
+      "preconditions": "a step that hands a sent value to Row, and no smaller limit on what is received",
+      "impact": "many rows from one request where the developer meant one (only the fields the step names); writers wait",
+      "affected_files": [
+        "PLang/app/module/db/row/list/this.cs",
+        "PLang/app/module/db/code/sqlite/connection/this.cs"
+      ],
+      "exploit_sketch": "form = [{\"name\":\"a\"},{\"name\":\"b\"}, ...]",
+      "proposed_fix": "architect's call: say it in the guide, bound what a request sends at the web server's stage, or let a step say it expects one row",
       "status": "open"
     }
   ],
-  "summary": "Run 4 passes at 785142983 (production unchanged since 5fdba9d95). No critical or high. 2, 5 and 6 are low and open (5 measured, medium at run 7). semgrep not run (not installed)."
+  "summary": "Run 5 passes at 50ffd8f04. No critical or high. plang_setup, other verbs' writes and variables from a sent row were not reached; REPLACE (6) is the one unseen write. 2 (now only an unqualified pragma on a temp table), 5, 6 and 7 are low and open. semgrep not run (not installed)."
 }
