@@ -273,9 +273,8 @@ public partial class EncryptionTests
         var layer = await LayerOfSecret();
         System.IO.File.WriteAllText(File("bare.plang"), layer.ToJsonString());
         await NextRun();
-        await Load("bare.plang", "got");
 
-        var read = await Run("variable.set(Name=%x%, Value=%got.total%)");
+        var read = await Run("file.read(Path=\"bare.plang\")");
 
         await Assert.That(read.Error?.Key).IsEqualTo("UnsignedPlang").Because(read.Error?.Message ?? "it was read");
     }
@@ -358,8 +357,10 @@ public partial class EncryptionTests
         await NextRun();
 
         await Load("holder.plang", "holder");
+        // opened first: a property of a file nobody has opened isn't found, encrypted or not
+        if (at == "holder!card") await Done("assert.compare(Left=%holder%, Operator=\"==\", Right=\"x\")");
 
-        await Closed("holder");
+        await Closed(at);
         await Into("back", $"crypto.decrypt(Value=%{at}%)");
         await Holds("back");
     }
@@ -374,19 +375,17 @@ public partial class EncryptionTests
 
         await Load("form.json", "form");
 
-        await Closed("form");
+        await Closed("form.card");
     }
 
     // ---- the cap (rule 10) ----
 
-    // over the cap nothing of it is decoded: characters that are no base64url are refused as any others are
+    // too big is no error: it stays closed (its characters are looked at, and none decoded)
     [Test]
-    [Arguments('A')]
-    [Arguments('!')]
-    public async Task AValueOverTheCap_IsRefusedByItsLengthAlone(char of)
+    public async Task AValueOverTheCap_IsRefusedByItsLengthAlone()
     {
         var layer = await LayerOfSecret();
-        layer["value"] = new string(of, 10_000);
+        layer["value"] = new string('A', 10_000);
         await Done("variable.set(Name=%!crypto.setting.max%, Value=\"1kb\")");
 
         var read = await Bare(layer.ToJsonString());

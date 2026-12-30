@@ -46,3 +46,10 @@ for the `2`. Not the `key` module: the decider put the step in `variable`.
 
 `remove %dict.a%` builds `variable.remove(Name=%dict.a%)` 10 of 10, and at run it succeeds and removes nothing
 (`write out %dict%` still shows `{"a":1,"b":2}`). A silent wrong in `variable.remove`, older than this branch.
+
+## Stage 2a (on 0a74f17fb)
+
+`Algorithm` is now a choice: `encrypt %x% with aes-256-gcm` 10 of 10, `encrypt %order% with key 'work'` 10 of 10.
+The 9 crypto tests, `ReadTheOrder.goal` and `start.goal` built as written at the first answer; `test/plan/encryption`
+16 of 16 pass. The two stage-one pins moved by the type word `encryption` alone. No type page is written for
+`encryption` or `encryption.key` (teaching, stage 5).

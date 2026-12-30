@@ -18,8 +18,12 @@ the app itself, and a file that opens where it is read. Decision 29 and security
 | `…/EncryptRefusesTests.cs` | deleted: it pinned the refusals that stage 2a removes |
 | `test/plan/encryption/module/crypto/` | 9 goal tests (and `ReadTheOrder.goal`), `Stage2a` in `start.goal`; not built |
 
-82 C# tests, 79 red. Most stop at `encrypt`, so their later asserts have not run. The helpers that don't need encryption
-(dropping an identity, a stream channel, a refusal's evidence) were run once on plain values.
+Once 2a was built (0a74f17fb): 103 C# tests in `EncryptionTests` and `EncryptionVectorTests`, all green. Ten had been
+red on their own account and are fixed. Two helpers could not go red and were mended, each seen to fail on a value that
+opens: `Read` gave the text "null" for an empty value, and `Closed` dumped a file nobody had opened.
+
+`EncryptionTests.Kept.cs` with `kept/`: the store (identity and key rows) and one saved file per algorithm, as an app
+left them on 2026-12-30. Never record them again to make the test green.
 
 ## How the byte tests get at a layer
 Save, strip the signature around it, and read it back with `Plang.Decode` in `View.Store`. Each has the unchanged layer
@@ -38,7 +42,6 @@ The layer's field names used: `v`, `type`, `part`, `key`, `salt`, `nonce`, `valu
 - Rule 10: nothing allocated by a claimed length. Rule 21: a url, an unpacked archive.
 - Rule 28: a store row with no signature. Rule 31: a sent property named `!encryption`.
 - Rule 29's closing of a snapshot or cache (read as 2b). `%order!signature%` on an opened value (decision 30, Ingi's).
-- A file written by this branch, kept: record it once the layer is built.
 
 ## Next
-The coder builds 2a; plang-builder builds the 9 goals once the algorithm is a choice in the catalog.
+plang-builder builds the 9 goals.

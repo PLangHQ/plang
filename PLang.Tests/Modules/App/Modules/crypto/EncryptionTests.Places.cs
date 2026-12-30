@@ -17,13 +17,32 @@ public partial class EncryptionTests
         await Assert.That(whole).IsEqualTo(root["identity"]!.GetValue<string>() == sender ? "encryption" : "data").Because(written);
     }
 
-    // a stranger's file, read and still closed
+    // a stranger's file, read, opened as a file is, and what it holds still closed
     private async Task<string> Arrived()
     {
         var sender = await SignedByAnother();
         await Load("order.plang", "got");
+        // asking who signed it opens the file
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(sender);
         await Closed("got");
         return sender;
+    }
+
+    // one nobody opened is written as a value in a data the app signs, as every unopened signed file is today
+    [Test]
+    public async Task AnArrivedValueNobodyOpened_IsSavedAsAValue_AndStaysClosed()
+    {
+        var sender = await SignedByAnother();
+        await Load("order.plang", "got");
+
+        await Save("got", "passed.plang");
+
+        var root = JsonNode.Parse(System.IO.File.ReadAllText(File("passed.plang")))!;
+        await Assert.That(root["identity"]!.GetValue<string>()).IsNotEqualTo(sender);
+        await Assert.That(root["value"]!["@schema"]!.GetValue<string>()).IsEqualTo("data");
+        await NextRun();
+        await Load("passed.plang", "read");
+        await Closed("read");
     }
 
     [Test]
@@ -39,11 +58,11 @@ public partial class EncryptionTests
     }
 
     [Test]
-    [Arguments("variable.set(Name=%kept%, Value=%got%)")]
-    [Arguments("variable.set(Name=%kept%, Value=%got%); variable.set(Name=%kept!note%, Value=\"seen\")")]
-    [Arguments("variable.set(Name=%kept%, Value=[]); list.add(ListName=%kept%, Value=%got%)")]
-    [Arguments("variable.set(Name=%kept%, Value={\"form\": %got%})")]
-    public async Task AnArrivedValue_HandedOnAndSaved_IsNeverTheAppsOwnLayer(string keeps)
+    [Arguments("variable.set(Name=%kept%, Value=%got%)", "read")]
+    [Arguments("variable.set(Name=%kept%, Value=%got%); variable.set(Name=%kept!note%, Value=\"seen\")", "read")]
+    [Arguments("variable.set(Name=%kept%, Value=[]); list.add(ListName=%kept%, Value=%got%)", "read[0]")]
+    [Arguments("variable.set(Name=%kept%, Value={\"form\": %got%})", "read.form")]
+    public async Task AnArrivedValue_HandedOnAndSaved_IsNeverTheAppsOwnLayer(string keeps, string at)
     {
         var sender = await Arrived();
         foreach (var step in keeps.Split("; ")) await Done(step);
@@ -53,7 +72,7 @@ public partial class EncryptionTests
         await GoesAsItCameOrAsAValue(System.IO.File.ReadAllText(File("kept.plang")), sender);
         await NextRun();
         await Load("kept.plang", "read");
-        await Closed("read");
+        await Closed(at);
     }
 
     // a property set on it takes the signature off, so the app signs it, as a value

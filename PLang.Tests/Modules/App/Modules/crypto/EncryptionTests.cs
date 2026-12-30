@@ -85,7 +85,8 @@ public partial class EncryptionTests : System.IAsyncDisposable
     {
         await Ctx.Variable.Set("read", null);
         await Done($"variable.set(Name=%read%, Value=%{path}%)");
-        return (await (await Ctx.Variable.Get("read")).Value())?.ToString();
+        var item = await (await Ctx.Variable.Get("read")).Value();
+        return item is null || item.IsNull ? null : item.ToString();
     }
 
     private async Task<string> Written(global::app.data.@this data, global::app.View view)
@@ -135,9 +136,20 @@ public partial class EncryptionTests : System.IAsyncDisposable
         await Assert.That(await Read(name + ".total")).IsEqualTo("42");
     }
 
-    // still closed: nothing of it shows
+    // still closed: a step reaching into it finds nothing (that opens a file that hasn't been), and nothing of it shows
     private async Task Closed(string name)
-        => await Assert.That(await Written(name, global::app.View.Debug)).DoesNotContain(Content);
+    {
+        var look = await Run($"variable.set(Name=%look%, Value=%{name}.buyer%)");
+        if (look.Success)
+        {
+            var found = await Run("variable.set(Name=%found%, Value=%look%)");
+            if (found.Success)
+                await Assert.That((await (await Ctx.Variable.Get("found")).Value())?.ToString()).IsNotEqualTo(Content)
+                    .Because($"%{name}% is open");
+        }
+        // the store holds root names, so the dump is of the whole the value sits in
+        await Assert.That(await Written(name.Split('.', '[', '!')[0], global::app.View.Debug)).DoesNotContain(Content);
+    }
 
     private async Task Fails(string formal, string key = "DecryptFailed")
     {
@@ -173,7 +185,30 @@ public partial class EncryptionTests : System.IAsyncDisposable
 
         await Assert.That(await Read("back!type.name")).IsEqualTo(await Read("x!type.name"));
         await Assert.That(await Read("back!type.kind")).IsEqualTo(await Read("x!type.kind"));
-        await Assert.That(await Read("back")).IsEqualTo(await Read("x"));
+        // equal as plang compares them: a list by what it holds
+        await Done("assert.compare(Left=%back%, Operator=\"==\", Right=%x%)");
+    }
+
+    // characters a person typed that look like a variable are characters, however they come back
+    [Test]
+    public async Task ATypedTextHoldingAVariablesName_ComesBackAsThoseCharacters()
+    {
+        const string typed = "my password is %secret% and stays so";
+        const string other = "what the variable holds";
+        System.IO.File.WriteAllText(File("typed.txt"), typed);
+        await Done($"variable.set(Name=%secret%, Value=\"{other}\")");
+        await Load("typed.txt", "x");
+        await Assert.That(await Read("x")).IsEqualTo(typed);
+        await Encrypt("x", "closed");
+        await Save("closed", "typed.plang");
+
+        await Decrypt("closed");
+
+        await Assert.That(await Read("back")).IsEqualTo(typed);
+        await NextRun();
+        await Done($"variable.set(Name=%secret%, Value=\"{other}\")");
+        await Load("typed.plang", "again");
+        await Assert.That(await Read("again")).IsEqualTo(typed);
     }
 
     // rule 22: what was read out is kept, and nothing is a replay
