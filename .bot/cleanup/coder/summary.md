@@ -48,7 +48,7 @@ The order written decides whether a late result is cached: `timeout â€¦, cache â
 
 No product bug. Three lines could be taken out with every test green, and one lookup was made twice.
 - `HeldClauseAttemptTests` has a test for each line, seen red with it out: a clause inside a cache that hits never begins; a retry has none of the clauses of the try before; a caller's cancellation while a clause begins goes on up, past `on.error`.
-- `clause/this.cs` asks `module.Actions` for the actions, which is internal now; it asked for each again by its name.
+- The lookup in `clause/this.cs` stays by name: `module.Actions` is private, and the module registry is locked. It is asked only when a clause is bound.
 
 ## State
 
