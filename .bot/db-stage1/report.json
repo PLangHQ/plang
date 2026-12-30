@@ -3690,6 +3690,47 @@
         "health": "see v25/gate-tests.md",
         "notes": "The start is the end of the entry before it."
       }
+    },
+    {
+      "id": "5160a93b-56ae-44dc-93ec-35572545fcff",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T14:55:00Z",
+      "timestamp_end": "2026-12-30T15:14:00Z",
+      "intent": "Review run 7's end, second round (761d3a40c..41b8105e9)",
+      "before": {
+        "assumptions": "v24's two holes are fixed by a connection that is only asked about the file",
+        "risk": "what the new connection costs, and the order it is opened and closed in"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v25/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/Sqlite.cs",
+            "PLang/app/module/db/code/sqlite/medium/file.cs",
+            "PLang/app/module/db/code/sqlite/connection/list/this.cs"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "read whole; db bench A B A B; mutations announced and reverted"
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/codeanalyzer/v25/report.md",
+            ".bot/db-stage1/codeanalyzer/v25/verdict.json",
+            ".bot/db-stage1/codeanalyzer/summary.md"
+          ],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "FAIL, next coder"
+        }
+      ],
+      "after": {
+        "status": "FAIL -> coder",
+        "health": "v24's findings fixed; one bench row grown by 33 KB",
+        "notes": "see v25/report.md"
+      }
     }
   ]
 }

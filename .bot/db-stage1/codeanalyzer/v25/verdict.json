@@ -1,0 +1,1 @@
+{"status":"fail","hash":"41b8105e9c9dd18b52aab748aeb92c54beff808e","summary":"v24's findings are fixed. A step on a closed database allocates 33 KB more (180 to 213 KB): the witness asks for a second link check; looking once fixes it (tried, tests green). Small: the IsAgain clause in Remove is dead, and the same fact is kept in _closed and IsAgain."}
