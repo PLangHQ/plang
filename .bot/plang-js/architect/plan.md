@@ -116,3 +116,7 @@ The architect's, not confirmed: a returning visitor keeps the key they have; v0.
 Asked, not answered: the long poll. The app has a setting, and the server tells the page to open the channel with a Data of type channel.
 | 21 | `subscribe to website` is a step, like `subscribe to page` but not ended by leaving a page; it opens the long poll. No webserver setting | "I think it is a setting on the webserver, or the event for that first request to the server … maybe it's rather \"- subscribe to website\", that would always keep open connection"; "Step is enough" |
 | 22 | A moment `before page load`: a request that asks for html is a fresh page (first visit, new tab, reload). Belongs to `webserver` | "but I think we can"; "Yes" (to "Do you want `before page load` as a moment?") |
+
+Where 19 to 22 are built (`ph-architect-webserver`): `before page load` in `webserver` stage 5, nothing added to the locked core (the module declares it), after `before request`, only when a page's goal runs, never for a file, not on a followed link, so it is no place for an access check. `subscribe to website` with the open connection's branch. Serving the script and its line in the server part of plang.js's branch; stage 5 gives a layout split once.
+
+Asked, not answered: does `ask` open in a dialog unless the step names an element (suggested yes)?
