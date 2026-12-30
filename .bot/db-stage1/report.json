@@ -2522,6 +2522,30 @@
         "notes": "v15 #4 was codeanalyzer's own ask and caused it"
       },
       "timestamp_end": "2026-12-30T08:05:31Z"
+    },
+    {
+      "id": "2fa24929-06da-4ccd-9999-ede08881437e",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T08:08:19Z",
+      "intent": "Fix the re-review of db-stage1 run 5 (codeanalyzer v16): plang's own id is a number again",
+      "before": {
+        "assumptions": "the measured growth is the id's data and its judging",
+        "risk": "an id the row brings must still be judged"
+      },
+      "plan": ".bot/db-stage1/coder/v17/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang/app/module/db/code/sqlite/connection/this.cs",
+            "PLang/app/module/db/code/sqlite/statement/this.cs",
+            "PLang/app/module/db/code/sqlite/write"
+          ],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "a row's id is a data, plang's a long, each typed; no value is asked which it is"
+        }
+      ]
     }
   ]
 }

@@ -287,7 +287,7 @@ public class ListAndFormTests
     {
         internal int Done { get; private set; }
 
-        internal override object? Row(global::app.module.db.code.sqlite.statement.@this statement, global::app.data.@this? id, int changed,
+        internal override object? Row(global::app.module.db.code.sqlite.statement.@this statement, object? id, int changed,
             global::app.module.db.code.sqlite.statement.answer.@this? answer)
         {
             if (++Done == at) limit.Cancel();

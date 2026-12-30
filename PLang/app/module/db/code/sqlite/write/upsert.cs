@@ -11,6 +11,6 @@ internal sealed class upsert() : insert(new allow.upsert())
                 + "on conflict do update set email=excluded.email, name=excluded.name returning id. plang gives @id its value when the step says none.",
                 "SqlIdMissing", 400);
 
-    internal override object? Row(statement.@this statement, data.@this? id, int changed, statement.answer.@this? answer)
+    internal override object? Row(statement.@this statement, object? id, int changed, statement.answer.@this? answer)
         => answer?.MoveNext() == true ? ((object?[])answer.Current!)[0] : null;
 }

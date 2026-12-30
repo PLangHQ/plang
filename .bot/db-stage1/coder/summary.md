@@ -1,4 +1,4 @@
-# db-stage1, coder: v16 (run 5, the other actions, and a list or a form at once; its review fixed)
+# db-stage1, coder: v17 (run 5, the other actions, and a list or a form at once; its two reviews fixed)
 
 ## What this is
 
@@ -12,7 +12,29 @@ other seven actions, and lets `insert`, `update` and `upsert` take a whole list 
 - execute sql "insert into archive (name) select name from users", write to %moved%
 ```
 
-## What the review found, and what changed (v16)
+## What the second review found, and what changed (v17)
+
+v16 made every new row's id a `data`, so plang's own was judged like a value that leaves the program: 10,000 rows in one step
+went from 42.1 to 52.0 MB. Now each is what it is, and nothing asks which:
+
+```csharp
+var id = write.IsNew ? await rows.Id(each, context) : null;                      // the row's or the step's: judged
+long? snowflake = write.IsNew && id == null ? _handle.id.Next() : null;         // plang's: bound as the number it is
+await statement.Bind(rows, each, id, snowflake, context);
+```
+
+| planghost, bytes | v15 | v16 | now |
+|---|---|---|---|
+| 10,000 rows in one step | 42.1 MB | 52.0 MB | 42.1 MB |
+| the same, two foreign keys | 61.9 MB | 71.8 MB | 61.9 MB |
+| insert, no `Value` | 5.9 KB | 6.5 KB | 5.9 KB |
+| insert, a step | 40.7 KB | 41.3 KB | 40.8 KB |
+| 10,000 inserts in a loop | 418.7 MB | 424.7 MB | 419.5 MB |
+
+About 80 B an insert step is left over v15. The likely part is the check that the SQL has each `Field` name, which is made
+once a step (and not once a row); it wasn't measured apart.
+
+## What the first review found, and what changed (v16)
 
 The codeanalyzer (v15) failed the run on 1; 2 to 5 are shape.
 
@@ -29,7 +51,7 @@ if (rows.Name.FirstOrDefault(each => !Has(each)) is { } name)
 2. **`id.@this next` is gone**: a connection's handle was made with that counter already and now answers `id`, so `Run` takes one
    parameter less. `Field: var property` is `field`.
 3. **The field's text is kept beside its code**, and `Path(Code)` is gone.
-4. **A new row's id is always a `data`**, plang's own too; nobody asks which it is.
+4. **A new row's id** was a `data` or a `long` in one `object?`; how it is now is above.
 5. **`Empty(context, work)`** makes the empty database in memory, for `Create` and `Alter`.
 
 For the architect, from the same review, and not touched:
@@ -65,8 +87,7 @@ New keys: `OutsideSetup` (was `CreateOutsideSetup`), `NoRowsAffected`, `RowRefus
 
 ## What one row costs
 
-Measured in v15. The new row's own id is since judged as a field's value is, which isn't measured: the bench's `insert` and
-`list` parts will show it.
+Measured in v15; the bytes now are in the table above.
 
 planghost, Release, a database in a file, 10,000 rows in one step:
 
@@ -111,4 +132,4 @@ Verb and noun, creative name, second answer, fork, stray helper, late stamp, clr
 
 ## What's left
 
-The review of these fixes, and the four questions for the architect above. The gate is in `v16/gate-tests.md`.
+The review of these fixes, and the four questions for the architect above. The gate is in `v17/gate-tests.md`.

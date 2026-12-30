@@ -129,14 +129,16 @@ internal sealed class @this
     }
 
     /// <summary>Gives each <c>@name</c> that <paramref name="row"/>, one of <paramref name="rows"/>, has a field for its value
-    /// there, and <c>@id</c> the value <paramref name="id"/> when the row is new. A list that isn't read stops it.</summary>
-    internal async ValueTask Bind(row.list.@this rows, global::app.data.@this? row, global::app.data.@this? id,
+    /// there, and <c>@id</c>, when the row is new, the <paramref name="id"/> it brings or else the
+    /// <paramref name="snowflake"/> plang gives it. A list that isn't read stops it.</summary>
+    internal async ValueTask Bind(row.list.@this rows, global::app.data.@this? row, global::app.data.@this? id, long? snowflake,
         actor.context.@this context)
     {
         for (var i = 0; i < _name.Length; i++)
         {
             var name = _name[i];
             if (id != null && IsId(name)) Bound(i, await Bind(i + 1, id, context));
+            else if (snowflake is { } number && IsId(name)) Bound(i, raw.sqlite3_bind_int64(Handle, i + 1, number));
             else if (rows.Has(name))
             {
                 // the row before may have had a list there
