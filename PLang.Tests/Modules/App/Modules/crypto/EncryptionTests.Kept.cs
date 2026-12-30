@@ -33,4 +33,21 @@ public partial class EncryptionTests
 
         await Holds("back");
     }
+
+    // the order closed with a password, at the floor's numbers, by an app that is not this one: it opens with the password
+    // and nothing of the store
+    [Test]
+    public async Task AFileKeptWithAPassword_Opens()
+    {
+        await Assert.That(System.IO.File.Exists(System.IO.Path.Combine(Kept(), "password.plang"))).IsTrue()
+            .Because("kept/password.plang is recorded once a password can close a value");
+        System.IO.File.Copy(System.IO.Path.Combine(Kept(), "password.plang"), File("password.plang"));
+        await Assert.That(Layer("password.plang")["part"]!.GetValue<string>()).IsEqualTo("argon2id");
+        await Load("password.plang", "got");
+        await Pw();
+
+        await Open("got");
+
+        await Holds("back");
+    }
 }

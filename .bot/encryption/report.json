@@ -629,6 +629,24 @@
         "status": "PASS",
         "notes": "tester next; two tidies before stage 4"
       }
+    },
+    {
+      "id": "c4b7a1e2-6d39-4f85-9b02-3a8e5c1f7d64",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T08:55:00Z",
+      "timestamp_end": "2026-12-30T09:30:00Z",
+      "intent": "Write encryption stage 4 (with a password) tests, red",
+      "before": { "assumptions": "decisions 37, 38 fix the password layer", "risk": "the order of its own bound fields is assumed" },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto", "test/plan/encryption"],
+          "type": "create",
+          "category": "test",
+          "context": "opens, refusals, hand-made layers, NFC vectors, a kept-file case, three goals"
+        }
+      ],
+      "after": { "status": "58 red, 169 green in the two encryption classes", "notes": "kept/password.plang recorded after the build" }
     }
   ]
 }
