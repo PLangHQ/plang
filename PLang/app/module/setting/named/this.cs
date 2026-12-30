@@ -4,8 +4,8 @@ namespace app.module.setting.named;
 /// A setting that holds the app's own things by their names (its identities, its encryption keys): the ones in use, the
 /// first the default, and the archived ones. It answers which is the default, one by name, and each change a copy of it
 /// makes on itself. One is found by its own equality, and a change always places the one this setting holds, whatever
-/// instance named it. These members read the lists without a context, so they answer on a setting the settings served
-/// (its rows read).
+/// instance named it. These members read the lists without a context, so they answer on a setting that was loaded
+/// (<see cref="Load"/>).
 /// </summary>
 public abstract class @this<T> : global::app.type.item.setting.module.@this
     where T : global::app.type.item.@this, global::app.type.item.ICreate<T>, INamed<T>
@@ -19,6 +19,18 @@ public abstract class @this<T> : global::app.type.item.setting.module.@this
 
     // what one is called in an error: identity, encryption key
     private protected abstract string Word { get; }
+
+    /// <summary>Reads each one the saved row holds, so the members below find it read; the answer is the error of one that
+    /// doesn't read.</summary>
+    internal async Task<data.@this> Load(actor.context.@this context)
+    {
+        foreach (var row in InUse.Items(context).Concat(NotInUse.Items(context)))
+        {
+            await row.Value();
+            if (!row.Success) return row;
+        }
+        return context.Ok();
+    }
 
     /// <summary>The default: the first in use, null when none is. Set on a copy, the one in use equal to the value moves to
     /// the front; one not in use (archived, foreign, or none) is refused.</summary>

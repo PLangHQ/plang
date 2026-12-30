@@ -54,8 +54,8 @@ public sealed class Default : global::app.module.setting.named.code.@this<Identi
             "Exporting a private key waits for critical actions, which ask more than a yes before a key leaves the app; until then identity.export refuses.",
             "ExportWaitsForCriticalActions", 403)));
 
-    private protected override Task<data.@this<Identity>> First(global::app.actor.context.@this context)
-        => Task.FromResult(Make(context, "default"));
+    private protected override Task<data.@this<Identity>> First(global::app.actor.context.@this asker)
+        => Task.FromResult(Make(asker, "default"));
 
     // A new identity, its keys from the key provider named (the default when none), holding its private key.
     private data.@this<Identity> Make(global::app.actor.context.@this context, string name, string? providerName = null)

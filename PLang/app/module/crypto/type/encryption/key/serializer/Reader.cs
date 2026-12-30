@@ -1,0 +1,20 @@
+namespace app.module.crypto.type.encryption.key.serializer;
+
+/// <summary>
+/// Typed (<see cref="app.type.reader.ITypeReader"/>) pull reader for an encryption key: a record as the read's view shows
+/// it, so the app's own store gives a key whole and what arrives gives its public half alone, whatever else is in it; any
+/// other token is the key's own birth's.
+/// </summary>
+public sealed class Reader : global::app.type.reader.ITypeReader
+{
+    public string Kind => global::app.type.reader.@this.AnyKind;
+
+    public global::app.type.item.@this Read<TReader>(ref TReader reader, string? kind)
+        where TReader : global::app.type.format.IReader, allows ref struct
+    {
+        if (reader.Peek() != global::app.type.format.TokenKind.Object)
+            return new global::app.type.reader.Record("encryption.key").Read(ref reader, kind);
+        var record = (global::app.type.item.dict.@this)new global::app.type.item.dict.serializer.Reader().Read(ref reader, null);
+        return key.@this.Read(record, reader.Context, reader.View);
+    }
+}

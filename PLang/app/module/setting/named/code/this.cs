@@ -13,9 +13,8 @@ public abstract class @this<T, TSetting>
     where T : global::app.type.item.@this, global::app.type.item.ICreate<T>, INamed<T>
     where TSetting : named.@this<T>
 {
-    /// <summary>The first one, made when the app is asked for its default and holds none, in the system's
-    /// <paramref name="context"/>.</summary>
-    private protected abstract Task<data.@this<T>> First(actor.context.@this context);
+    /// <summary>The first one, made when <paramref name="asker"/> asks for the app's default and it holds none.</summary>
+    private protected abstract Task<data.@this<T>> First(actor.context.@this asker);
 
     /// <summary>The one named, in use or archived; the default when no name was given. A name given is read whole: one that
     /// doesn't read fails with its own error, never answering the default in its place.</summary>
@@ -94,7 +93,7 @@ public abstract class @this<T, TSetting>
         return await Change(asker, async next =>
         {
             if (next.Default is { } item) return asker.Ok<T>(item);
-            var made = await First(context);
+            var made = await First(asker);
             if (await made.Value() is not { } first) return asker.Error<T>(made.Error!);
             // nothing is in memory before the store holds it: not saved, the save's error is the answer, whole
             if (next.Add(first, true) is { } error) return asker.Error<T>(error);
@@ -110,7 +109,10 @@ public abstract class @this<T, TSetting>
         var system = context.App.actor.list.System.Setting;
         var loaded = await system.Load();
         if (!loaded.Success) return (null, loaded.Error);
-        return (await system.Get<TSetting>(), null);
+        var setting = await system.Get<TSetting>();
+        var read = await setting.Load(context);
+        if (!read.Success) return (null, read.Error);
+        return (setting, null);
     }
 
     // They change one change at a time: each reads the lists inside, so none writes over another's.
