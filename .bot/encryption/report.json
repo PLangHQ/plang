@@ -340,6 +340,38 @@
         "status": "FAIL",
         "notes": "one small finding"
       }
+    },
+    {
+      "id": "9b41c7e2-3d68-4f0a-a5c1-7e2d94b8f316",
+      "bot": "test-designer",
+      "timestamp_start": "2026-12-30T05:00:00Z",
+      "timestamp_end": "2026-12-30T06:10:00Z",
+      "intent": "Write encryption stage 2a's tests",
+      "before": {
+        "assumptions": "the plan's stage 2a rules, coder traces 2 to 4",
+        "risk": "a value closed wrong lies in somebody's file for years"
+      },
+      "plan": ".bot/encryption/architect/plan/start.md",
+      "actions": [
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto", "test/plan/encryption"],
+          "type": "create",
+          "category": "test",
+          "confidence": "medium",
+          "context": "82 C# tests, 79 red, most stopping at encrypt; 9 goal tests, unbuilt"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/crypto/EncryptRefusesTests.cs"],
+          "type": "delete",
+          "category": "test",
+          "confidence": "high",
+          "context": "it pinned the refusals stage 2a removes"
+        }
+      ],
+      "after": {
+        "status": "tests written",
+        "notes": "coder next; plang-builder builds the goals"
+      }
     }
   ]
 }

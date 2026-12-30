@@ -1,43 +1,44 @@
 # encryption — test designer
 
 ## Version
-v1, stage 1 (2026-12-30).
+v2, stage 2a (2026-12-30). Stage 1's tests (v1) are built and green.
 
 ## What this is
-The tests of stage 1 of `.bot/encryption/architect/plan/start.md`, red before the change: no name taken from outside
-(rules 17, 18, decision 11), and the app's encryption keys with their lock (rules 2, 11 to 15).
+The tests of stage 2a of `.bot/encryption/architect/plan/start.md`, red before the change: `encrypt` and `decrypt` for
+the app itself, and a file that opens where it is read. Decision 29 and security v9 are in.
 
 ## What was done
 | File | What |
 |---|---|
-| `PLang.Tests/Modules/App/Modules/key/KeyTests.cs` | 22 tests, all red (`KeyNotSupported`; one stops on the missing lock setting) |
-| `PLang.Tests/Modules/App/Modules/identity/NameFromOutsideTests.cs` | 7 tests: 5 red, 2 green controls |
-| `PLang.Tests/Modules/App/Modules/identity/SentIdentityTests.cs` | the name line turned round (decision 11): 2 red |
-| `PLang.Tests/Modules/App/Modules/permission/GateQuestionTests.cs` | 4 tests: 1 red (the asker's public key), 3 green guards |
-| `test/plan/encryption/` | 7 plang tests in words and `start.goal`; unbuilt, the `.pr` files are the builder's |
+| `PLang.Tests/Modules/App/Modules/crypto/EncryptionTests.cs` | the values that come back, keys, algorithms, save and read, `!encryption` |
+| `…/EncryptionTests.Closed.cs` | the layer's bytes, malformed layers, whose signature, the wire, inside another value, the cap |
+| `…/EncryptionTests.Lock.cs` | rules 13 and 14 with a recording lock |
+| `…/EncryptionTests.Places.cs` | where a signature comes off or a Data is handed on (rules 29, 33) |
+| `…/EncryptionVectorTests.cs` | published vectors, on NSec directly (3 green) |
+| `…/EncryptRefusesTests.cs` | deleted: it pinned the refusals that stage 2a removes |
+| `test/plan/encryption/module/crypto/` | 9 goal tests (and `ReadTheOrder.goal`), `Stage2a` in `start.goal`; not built |
 
-The keys are driven by formal steps, so nothing names a member of a key in C#. The helpers were checked by running
-`KeyTests` once with `identity` in place of `key`: the shared behaviours went green.
+82 C# tests, 79 red. Most stop at `encrypt`, so their later asserts have not run. The helpers that don't need encryption
+(dropping an identity, a stream channel, a refusal's evidence) were run once on plain values.
 
-## Names the tests assume (the plan doesn't say them)
-A key's members `name`, `id`, `publicKey`; errors `NotFound`, `DuplicateName`, `CannotArchiveDefault`, `SettingUnsigned`,
-as identity's; the lock setting `%!crypto.setting.lock%`; a loaded-lock error that names the lock.
+## How the byte tests get at a layer
+Save, strip the signature around it, and read it back with `Plang.Decode` in `View.Store`. Each has the unchanged layer
+as its control.
 
-## What can't be tested as written
-- Rule 14: written once `ILock` was in (`key/KeyTests.Lock.cs`, 8 tests, red): what a key is closed and bound with, and
-  that a new setting locks new keys only. Not yet: `Open` and "closes nothing new", which need `encrypt` (stage 2), since
-  nothing in stage 1 uses a secret.
-- Rule 18's line breaks: the gate already refuses a path with `"` or a line break, so no question is ever asked for
-  one. The tests pin that.
-- Rule 17 for signed bytes: a signature is checked over the value as read back, so dropping a name breaks the hash of
-  bytes that signed it. The test takes either answer (refused, or read without the name), never the name.
-- Rule 17 for a key arriving with a name: no such bytes exist to record until a key can be written.
-- Rule 15 after `decrypt`, and passwords: stages 2 and 4.
-- The archived list: identity's `list` has no `archived` a step can reach, so the tests don't ask for one.
-
-## Code example
 ```csharp
-await Into("made", "create(Name=\"work\")");          // key.create, its answer in %made%
-var publicKey = await Read("made.publicKey");
-await NextRun();                                      // a new app on the same folder
+var layer = await LayerOfSecret();                // root["value"] of the saved file
+await (await Bare(layer.ToJsonString())).IsSuccess();
+await Fails("crypto.decrypt(Value=%got%)");       // after one field was changed
 ```
+
+The layer's field names used: `v`, `type`, `part`, `key`, `salt`, `nonce`, `value` (fixed by decision 29).
+
+## Not pinned
+- Rule 16: a value that can't be written at all; AES on a processor without it.
+- Rule 10: nothing allocated by a claimed length. Rule 21: a url, an unpacked archive.
+- Rule 28: a store row with no signature. Rule 31: a sent property named `!encryption`.
+- Rule 29's closing of a snapshot or cache (read as 2b). `%order!signature%` on an opened value (decision 30, Ingi's).
+- A file written by this branch, kept: record it once the layer is built.
+
+## Next
+The coder builds 2a; plang-builder builds the 9 goals once the algorithm is a choice in the catalog.
