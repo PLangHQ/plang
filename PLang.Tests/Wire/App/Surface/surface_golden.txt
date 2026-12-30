@@ -471,7 +471,7 @@ class app.data.this
   virtual Fail(app.error.this error) : System.Void
   virtual Given() : System.Threading.Tasks.ValueTask<app.data.this>
   virtual Peek() : app.type.item.this
-  virtual Properties : app.data.Properties { get; set; } [LlmIgnore, Out, Store]
+  virtual Properties : app.data.Properties { get; set; } [LlmIgnore, Store]
   virtual Replace(System.Func<System.Threading.Tasks.ValueTask<app.type.item.this>> previous) : System.Threading.Tasks.ValueTask<app.data.this>
   virtual SetValue(System.Object value) : System.Void
   virtual Settle() : System.Threading.Tasks.ValueTask<app.data.this>

@@ -233,13 +233,12 @@ public partial class @this
     // initializer win — assignments in the object initializer fire AFTER field initializers
     // AND after the constructor body.
     //
-    // [Out, Store] on a Data's own properties is not active filtering: a Data
-    // writes itself through its view (Output → View.Write), whose record the writer begins and
-    // ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it. The view says where
-    // the properties show (View.Properties): in what plang keeps, never in what crosses.
+    // [Store] says where they show, and filters nothing: a Data writes itself through its view (Output → View.Write),
+    // whose record the writer begins and ends (IWriter.BeginRecord/EndRecord), and its own tags are never read for it.
+    // The view is asked (View.Properties): in what plang keeps, never in what crosses.
     [JsonIgnore]
     [LlmIgnore]
-    [Out, Store]
+    [Store]
     public virtual Properties Properties { get => Attachment.Properties; set => Attachment.Properties = value; }
 
     /// <summary>The properties a program added to this variable's value that the value can't hold itself
