@@ -3947,6 +3947,35 @@
         "health": "db tests 718 of 738, the 20 stubs; full suite not rerun",
         "notes": "no bug found"
       }
+    },
+    {
+      "id": "6dabb9aa-3b61-4072-87bc-52bf6f88a6d0",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T16:08:14Z",
+      "timestamp_end": "2026-12-30T16:13:55Z",
+      "intent": "Write the tests tester v27 found missing for points 15 and 24",
+      "before": {
+        "assumptions": "the code is right, as the tester says",
+        "risk": "a test that is green without its line"
+      },
+      "plan": ".bot/db-stage1/coder/v28/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/DataSourceStackTests.cs",
+            "PLang.Tests/Modules/App/Modules/db/DataSourceSetupTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "five cases, each seen red without the line it is for"
+        }
+      ],
+      "after": {
+        "status": "done; tester next",
+        "health": "see v28/gate-tests.md",
+        "notes": "The start is the end of the entry before it."
+      }
     }
   ]
 }

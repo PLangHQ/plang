@@ -1,8 +1,18 @@
-# db-stage1, coder: v27 (run 7, data sources in a running program, the end)
+# db-stage1, coder: v28 (run 7, data sources in a running program, the end)
 
 Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457, fac439302,
 80ac2410e, 0abe8bfae (a test), fafb06e11,
-95dd830f6 and 4d094ad1b (a test). The gate: `v27/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+95dd830f6, and 4d094ad1b and aaa1df022 (tests). The gate: `v28/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+
+## What tester v27 found, and what was done
+
+No bug: two parts of the plan could go and no test would notice. Tests alone, no production code changed.
+
+| Finding | Test | Red without its line |
+|---|---|---|
+| 1. A goal called in parallel on another actor is on `data` (15) | `AGoalCalledInParallelOnAnotherActor_IsOnData` | 1 |
+| 2. A step under a setup that names its database (24) | `ASetupGoalsStep_MayNameItsOwnDatabase` (`users/5`, `users/%user.id%`), and `AnEventsWriteWhileItIsSetUp_IsPartOfIt` where the event's step names it | 3 |
+| Found here: the same from a goal the setup calls on another actor | `AGoalItCallsOnAnotherActor_MayNameItToo` | 1 |
 
 ## What codeanalyzer v25 found, and what was done
 
@@ -253,6 +263,9 @@ New names, all private or internal. From the reviews, in `source/list`: `Event`,
 
 ## What's left
 
+- **For the architect, security's 14 (low):** two programs on one folder, and the database's file replaced alone while both run. A row the
+  other one wrote in the new file is lost, though it was answered as done. Security's advice: say that a database file is replaced
+  with its programs stopped, as for `cp`.
 - A cached `call` whose goal reads a variable it isn't passed: to Ingi, for a branch of its own (170).
 - What the question costs an insert is 3 to 9 us by codeanalyzer's bench, against the code before it. I didn't run the two by turns.
 - `cp` over an open database, for the docs (above).
