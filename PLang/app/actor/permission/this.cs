@@ -10,8 +10,8 @@ public sealed class @this
     /// <summary>
     /// Asks this actor's consent to <paramref name="question"/> — the one consent door. <c>y</c> is Ok; <c>n</c>, no
     /// answer, or nobody able to answer (a closed, non-interactive input: the channel failure is the denial's cause) is
-    /// PermissionDenied, carrying the question. An ask that suspends the goal is the answer as it is; any other failed ask
-    /// surfaces as itself; any other answer asks again, saying why.
+    /// PermissionDenied, carrying the question, and so is an answer that is a secret. An ask that suspends the goal is the
+    /// answer as it is; any other failed ask surfaces as itself; any other answer asks again, saying why.
     /// </summary>
     public async Task<global::app.data.@this> Ask(global::app.type.item.text.@this question, global::app.actor.context.@this context)
     {
@@ -52,7 +52,14 @@ public sealed class @this
             if (asked.ShouldExit() || !asked.Success) return asked;
 
             // an answered ask is the user's answer itself — its text; null is none, as from a goal that returns nothing
-            var answer = await asked.Value() is { IsNull: false } said ? said.ToString()?.Trim() : null;
+            var said = await asked.Value();
+            string? answer;
+            try { answer = said is { IsNull: false } ? (await said.Letters(context)).Trim() : null; }
+            // a secret doesn't say what it holds, so it is no yes, and it is never shown
+            catch (global::app.error.AppException ex)
+            {
+                return context.Error(new global::app.error.PermissionDenied(question) { list = [ex.Error] });
+            }
             switch (answer)
             {
                 case "y": return context.Ok();

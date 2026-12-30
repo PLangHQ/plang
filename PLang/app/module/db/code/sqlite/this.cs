@@ -90,11 +90,12 @@ public sealed partial class @this : IDisposable
     /// <summary>When a step last came to it (<see cref="Environment.TickCount64"/>); 0 for one nobody came to yet.</summary>
     internal long Used { get; private set; }
 
-    /// <summary>Whether nobody uses it: somebody was on it, and no step is, and no rows are still read. One that was just made is
-    /// waited for by who made it.</summary>
+    /// <summary>Whether it can be closed until somebody comes to it again: somebody was on it, and no step is, and no rows are
+    /// still read. One that was just made is waited for by who made it, and one in memory is there only as long as it is
+    /// open.</summary>
     internal bool IsIdle
     {
-        get { lock (_gate) return _end == null && Used != 0 && _user == 0 && connection.IsFree; }
+        get { lock (_gate) return IsKept && _end == null && Used != 0 && _user == 0 && connection.IsFree; }
     }
 
     /// <summary>Whether its file was deleted, or has another in its place, asked now.</summary>

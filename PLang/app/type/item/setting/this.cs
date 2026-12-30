@@ -197,12 +197,14 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         var with = await With(key, value, context);
         if (!with.Success) return with;
         var raw = value is global::app.data.@this given ? await given.Value() : value;
-        if (Nested(key, raw, context) is not { } members) await Write(key, value, context);
-        else
+        // a setting of its own takes its options itself, and may refuse one
+        if (raw is global::app.type.item.dict.@this && IsSetting(key))
         {
-            var leaves = Leaves($"{Path}.{key}", members, new global::app.type.item.dict.@this(context.App.type.list[typeof(global::app.type.item.dict.@this)]));
-            foreach (var leaf in leaves.Entries(context)) context.Setting.Set(leaf.Name, leaf);
+            var option = Property(key)!;
+            var written = await ((@this)(option.GetValue(this) ?? Construct(option.PropertyType, context))).Set(raw, context);
+            return written.Success ? context.Ok(this) : written;
         }
+        await Write(key, value, context);
         return context.Ok(this);
     }
 
@@ -219,12 +221,13 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
         return applied.Success ? context.Ok(setting) : context.Error(applied.Error!);
     }
 
-    // An option that holds members (debug's length, a setting of its own) takes a dict as them: the convert walk reads
-    // them as the CLR shape it descends, and each is kept at its own address; a dict option (an environment) is a value,
-    // and so is any other — null.
+    // Whether an option is a setting of its own (debug's length), which holds members.
+    private bool IsSetting(string key) => typeof(@this).IsAssignableFrom(Property(key)?.PropertyType);
+
+    // An option that is a setting takes a dict as its members: the convert walk reads them as the CLR shape it descends; a
+    // dict option (an environment) is a value, and so is any other — null.
     private IDictionary<string, object?>? Nested(string key, object? raw, global::app.actor.context.@this context)
-        => Property(key)?.PropertyType is { } type && (IsComposite(type) || typeof(@this).IsAssignableFrom(type))
-           && raw is global::app.type.item.dict.@this nested
+        => raw is global::app.type.item.dict.@this nested && IsSetting(key)
             ? nested.Clr(typeof(object), context) as IDictionary<string, object?>
             : null;
 
@@ -396,14 +399,6 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
     /// <summary>The paths this setting goes by — its class's (<see cref="global::app.type.list.@this.Class.Paths"/>): its
     /// own, it without <c>app.</c>, and a module's by its module's name alone.</summary>
     public IEnumerable<string> Paths => Type.Facts(GetType()).Paths;
-
-    // values with each leaf of options, at its address under address (diff.deep → app.call.setting.diff.deep).
-    private global::app.type.item.dict.@this Leaves(string address, IDictionary<string, object?> options, global::app.type.item.dict.@this values)
-    {
-        foreach (var (key, value) in options)
-            values = value is IDictionary<string, object?> nested ? Leaves($"{address}.{key}", nested, values) : values.Set($"{address}.{key}", value);
-        return values;
-    }
 
     /// <summary>A copy of this setting, its own to change: every option as it is, an owned setting (a composite —
     /// debug's <c>length</c>, math's <c>equal</c>) copied too, so nothing is shared with this one. What the settings

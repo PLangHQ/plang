@@ -16,16 +16,6 @@ public sealed class @this : global::app.type.item.setting.module.@this
 
     /// <summary>How many databases are open at once — <c>%!db.setting.open%</c>.</summary>
     [Out, Store] public open.@this Open { get; set; }
-
-    /// <summary>Writes an option for this run. How many are open is written whole as each of its own is, so what it refuses is
-    /// refused there too.</summary>
-    public override async System.Threading.Tasks.ValueTask<global::app.data.@this> Set(string key, bool isIndex, object? value, global::app.actor.context.@this context)
-    {
-        if (!key.Equals(nameof(Open), StringComparison.OrdinalIgnoreCase)
-            || (value is global::app.data.@this given ? await given.Value() : value) is not dict options) return await base.Set(key, isIndex, value, context);
-        var written = await Open.Set(options, context);
-        return written.Success ? context.Ok(this) : written;
-    }
 }
 
 /// <summary>How safely a save is written.</summary>

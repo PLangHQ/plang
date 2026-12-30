@@ -125,7 +125,7 @@ public sealed class Sqlite : IDatabase, IDisposable
             }
             finally
             {
-                if (isClosed) Remove(database); else database.Open();
+                if (isClosed) Forget(database); else database.Open();
             }
         }
     }
@@ -263,7 +263,7 @@ public sealed class Sqlite : IDatabase, IDisposable
         else if (database.IsMoved)
         {
             await database.Close(context);
-            Remove(database);
+            Forget(database);
         }
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         // it is found by the long way, which says why when its test ended
@@ -273,7 +273,7 @@ public sealed class Sqlite : IDatabase, IDisposable
     // `database`, whose connections are closed, is no more among the ones that are open, and who waited for that goes on. That a
     // program's own was there is kept before it goes, so that whoever opens it next is told. Another that has its name since
     // stays.
-    private void Remove(database database)
+    private void Forget(database database)
     {
         if (database is { IsProgram: true, IsKnown: true })
             lock (_gate) _program.Add(database.Name);
@@ -286,7 +286,7 @@ public sealed class Sqlite : IDatabase, IDisposable
         if (database.Leave()) Trim(1);
         else if (_over > 0) Trim(0);
         // it is only a name somebody read by, with no file: it isn't one that is open, and no other goes for it
-        if (database is { IsKnown: false, IsKept: true } && database.Shut()) Remove(database);
+        if (database is { IsKnown: false, IsKept: true } && database.Shut()) Forget(database);
     }
 
     // The database of `source`: the one there is for its file, else one made now. One in memory is its test's, by the name
@@ -334,8 +334,13 @@ public sealed class Sqlite : IDatabase, IDisposable
         List<database> all = [];
         lock (_gate)
         {
+            // one in memory can't go, so it takes no other's place
+            var count = _database.Count(each => each.Value.IsKept) - _closing;
+            var free = count > Few ? Free : null;
+            // the memory SQLite may keep pages in, for all databases of the process: what it has, and what is free
+            if (free is { } bytes) SQLitePCL.raw.sqlite3_soft_heap_limit64(Math.Max(SQLitePCL.raw.sqlite3_memory_used() + Math.Max(bytes, 0), 1));
             // before anybody is looked at, so who is done meanwhile comes here too
-            var over = _over = Over(opened);
+            var over = _over = Over(opened, count, free);
             if (over > 0)
                 // one at a time, never a copy of all: what the dictionary's own Values is takes its every lock
                 all = [.. _database.Select(each => each.Value).Where(database => database.IsIdle)
@@ -346,28 +351,33 @@ public sealed class Sqlite : IDatabase, IDisposable
         foreach (var database in all)
         {
             database.Close();
-            Remove(database);
+            Forget(database);
             lock (_gate) _closing--;
         }
     }
 
-    // How many are to be closed when `opened` were opened now, under `_gate`: those over the most that is said, and past the first
-    // few, where less than a fifth of the memory is free, one for each that was opened. While .NET can't say, no more than the few
-    // stay.
-    private int Over(int opened)
+    // How many of the `count` that are open are to be closed when `opened` were opened now, under `_gate`: those over the most that
+    // is said, and past the first few, where nothing is `free`, one for each that was opened. While that isn't known, no more than
+    // the few stay.
+    private int Over(int opened, int count, long? free)
     {
-        var count = _database.Count - _closing;
         var over = Math.Max(count - _most, 0);
-        if (count <= Few) return over;
+        if (count <= Few || free > 0) return over;
         var few = count - Few;
-        var memory = GC.GetGCMemoryInfo();
-        if (memory.MemoryLoadBytes == 0) return Math.Max(over, few);
-        // .NET cleans harder from nine tenths of the server's memory in use, of the container's where there is one; a fifth is
-        // free up to eight of those nine
-        var free = memory.HighMemoryLoadThresholdBytes / 9 * 8 - memory.MemoryLoadBytes;
-        // the memory SQLite may keep pages in, for all databases of the process: what it has, and what is free above the fifth
-        SQLitePCL.raw.sqlite3_soft_heap_limit64(Math.Max(SQLitePCL.raw.sqlite3_memory_used() + Math.Max(free, 0), 1));
-        return free > 0 ? over : Math.Max(over, Math.Min(_over + opened, few));
+        return Math.Max(over, free == null ? few : Math.Min(_over + opened, few));
+    }
+
+    // How many bytes of the memory are free above a fifth of it, less than none when they are used; null while .NET can't say.
+    private long? Free
+    {
+        get
+        {
+            var memory = GC.GetGCMemoryInfo();
+            if (memory.MemoryLoadBytes == 0) return null;
+            // .NET cleans harder from nine tenths of the server's memory in use, of the container's where there is one; a fifth
+            // is free up to eight of those nine
+            return memory.HighMemoryLoadThresholdBytes / 9 * 8 - memory.MemoryLoadBytes;
+        }
     }
 
     // A test's entry among the databases: one in memory, under its name until the test ends.

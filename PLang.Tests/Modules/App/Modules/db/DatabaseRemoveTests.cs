@@ -16,19 +16,22 @@ public class DatabaseRemoveTests
     // the program's input: it keeps each question, and answers what `answer` says when that is done
     private sealed class Person : global::app.channel.@this
     {
-        private readonly Func<Task<string?>> _answer;
+        private readonly Func<Task<object?>> _answer;
 
         internal System.Collections.Concurrent.ConcurrentQueue<string> Asked { get; } = new();
 
         internal Person(Program program, Func<Task<string?>> answer, global::app.actor.@this? actor = null) : base((actor ?? program.User.Actor!).Channel)
         {
-            _answer = answer;
+            _answer = async () => await answer();
             Name = "input";
             Direction = ChannelDirection.Bidirectional;
             (actor ?? program.User.Actor!).Channel.Register(this);
         }
 
         internal Person(Program program, string? answer = "y") : this(program, () => Task.FromResult(answer)) { }
+
+        // one that answers with a value of plang's
+        internal Person(Program program, global::app.type.item.@this answer) : this(program) => _answer = () => Task.FromResult<object?>(answer);
 
         public override Task<data> Write(data data, CancellationToken ct = default) => Task.FromResult(data.Context.Ok());
         public override Task<data> Read(CancellationToken ct = default) => Task.FromResult(Context!.Null());
@@ -125,6 +128,33 @@ public class DatabaseRemoveTests
 
         await Assert.That(stopped.Error!.Key).IsEqualTo("PermissionDenied");
         await Assert.That(program.Ask("users/5", All)).IsEqualTo("hat");
+    }
+
+    // a secret says nothing of what it holds, a yes neither, and asking again would only give it again
+    [Test, Timeout(30_000)] public async Task ASecretAsTheAnswer_IsNoYes_AndIsAskedForOnce(CancellationToken stop)
+    {
+        await using var program = await Started();
+        var person = new Person(program, new global::app.type.item.sensitive.@this("y", program.App.type.list["sensitive"]));
+
+        var stopped = await program.Run(Remove("users/5")).WaitAsync(TimeSpan.FromSeconds(15), stop);
+
+        await Assert.That(stopped.Error!.Key).IsEqualTo("PermissionDenied");
+        await Assert.That(stopped.Error.list.Single().Key).IsEqualTo("SecretInside");
+        await Assert.That(string.Join("|", person.Asked)).IsEqualTo(Question);
+        await Assert.That(program.Ask("users/5", All)).IsEqualTo("hat");
+    }
+
+    // what isn't an answer is said, and asked again
+    [Test, Timeout(30_000)] public async Task AnAnswerThatIsNeither_IsAskedAgain(CancellationToken stop)
+    {
+        await using var program = await Started();
+        var answer = new Queue<string>(["maybe", " y "]);
+        var person = new Person(program, () => Task.FromResult<string?>(answer.Dequeue()));
+
+        await (await program.Run(Remove("users/5"))).IsSuccess();
+
+        await Assert.That(string.Join("|", person.Asked)).IsEqualTo($"{Question}|Invalid answer 'maybe'. {Question}");
+        await Assert.That(IsThere(program, "users/5")).IsFalse();
     }
 
     // nobody is there to ask: the program's input is at its end. Nothing a step or an event has said is an answer
