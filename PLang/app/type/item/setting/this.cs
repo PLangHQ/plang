@@ -371,9 +371,9 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
                         $"setting '{member.Name}' declares a default its {member.PropertyType.Name} cannot be made from: {@default.Value}",
                         "TypeConversionFailed", 400));
             }
-            else if (empty != null)
+            else if (empty.Value is { } constructor)
             {
-                var born = empty.Invoke([context.App.type.list[member.PropertyType]]);
+                var born = constructor.Invoke([context.App.type.list[member.PropertyType]]);
                 if (born is @this && Fill(born, context) is { Success: false } refused) return refused;
                 member.SetValue(node, born);
             }

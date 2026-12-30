@@ -82,6 +82,22 @@ public class SettingNodeTests
         await Assert.That(outer.Inner.Size?.Value).IsEqualTo(1024);
     }
 
+    // Every app reads what its settings classes declare, once. Whether a member may be null is dear to read, and says
+    // nothing about one that holds a value from birth, so it isn't read for those: over 8 KB of diff's, for its two switches.
+    [Test, NotInParallel] public async Task WhatAClassDeclares_DoesNotReadWhetherAMemberMayBeNull()
+    {
+        var diff = typeof(global::app.call.setting.diff.@this);
+        for (var i = 0; i < 3; i++) _ = new global::app.type.list.@this.Class(diff).Defaults;
+        var declared = new global::app.type.list.@this.Class(diff);
+
+        var before = System.GC.GetAllocatedBytesForCurrentThread();
+        var defaults = declared.Defaults;
+        var bytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+        await Assert.That(defaults.Count).IsGreaterThan(0);
+        await Assert.That(bytes).IsLessThan(4500);
+    }
+
     public sealed class Outer(global::app.type.@this type) : global::app.type.item.setting.@this(type)
     {
         [global::app.module.Default("2 KiB")] public global::app.type.item.size.@this Size { get; set; } = null!;
