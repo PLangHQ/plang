@@ -1,0 +1,39 @@
+{
+  "name": "OtherSql",
+  "comment": "other SQL: query answers the rows of what only reads, execute the number of rows it changed",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/query/othersql', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/query/othersql"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "OtherSql.test.goal",
+  "hash": "c14a8111056d1be0aeb0b1bae06c8e8b0e9b1e11bbce549f1bfc1b589acff893"
+}

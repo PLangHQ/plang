@@ -1,0 +1,130 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table users, columns: name(text)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "create table users, columns: name(text)",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "add column phone to users",
+      "line": {
+        "number": 4,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "alter",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "alter table users add column phone text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "add column phone to users",
+      "line": {
+        "number": 5,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "alter",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "alter table users add column phone text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "insert into users, name=\"made by setup\", phone=\"555\"",
+      "line": {
+        "number": 6,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "insert",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "insert into users(id, name, phone) values (@id, @name, @phone)"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"name":"made by setup","phone":"555"}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "33395d6d5f5d6b52338d453e76978ab320226cccd9671f5bc93fbbc27df3d30f"
+}

@@ -1,0 +1,54 @@
+{
+  "name": "Setup",
+  "step": [
+    {
+      "index": 0,
+      "text": "create table products, columns: name(text), price(number), store(number)",
+      "line": {
+        "number": 2,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table products(id integer primary key, name text, price number, store number)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "create table users, columns: name(text), email(text), role(text)",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "create",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "create table users(id integer primary key, name text, email text, role text)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "Setup.goal",
+  "hash": "a9b20b73b7216b47f22e3137f4c18d4e73d2e5ddbd2c9a1a72eb287624d942b5"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "ListAndForm",
+  "comment": "a list and a form are inserted by the columns the step names: each row gets an id of its own, and a field nobody named goes nowhere",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/insert/listandform', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/insert/listandform"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "ListAndForm.test.goal",
+  "hash": "416ad08b82a8e07cf3c47a9febfb65e3df431e14add0b6f47dc6a356b77b42d5"
+}

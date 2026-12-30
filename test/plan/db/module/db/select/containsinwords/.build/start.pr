@@ -294,9 +294,150 @@
     },
     {
       "index": 7,
-      "text": "set %name% = \"50%\"",
+      "text": "select * from products where name contains Apple, write to %capital%",
       "line": {
         "number": 9,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "db",
+          "name": "select",
+          "property": [
+            {
+              "name": "Sql",
+              "type": {
+                "name": "text"
+              },
+              "value": "select * from products where instr(lower(name), lower(@part)) > 0"
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "dict"
+              },
+              "value": {"part":"Apple"}
+            }
+          ],
+          "default": [
+            {
+              "name": "one",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "module": "variable",
+          "name": "set",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "variable"
+              },
+              "value": "%capital%",
+              "variable": [
+                {
+                  "text": "%capital%",
+                  "code": [
+                    {
+                      "variable": "capital"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Value",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%!data%",
+              "variable": [
+                {
+                  "text": "%!data%",
+                  "code": [
+                    {
+                      "variable": "!data"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "name": "default",
+              "type": {
+                "name": "bool"
+              },
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "text": "assert %capital!count% equals 2",
+      "line": {
+        "number": 10,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "assert",
+          "name": "compare",
+          "property": [
+            {
+              "name": "Left",
+              "type": {
+                "name": "item",
+                "template": "plang"
+              },
+              "value": "%capital!count%",
+              "variable": [
+                {
+                  "text": "%capital!count%",
+                  "code": [
+                    {
+                      "variable": "capital"
+                    },
+                    {
+                      "property": "!count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Operator",
+              "type": {
+                "name": "choice",
+                "kind": "operator"
+              },
+              "value": "=="
+            },
+            {
+              "name": "Right",
+              "type": {
+                "name": "number"
+              },
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "text": "set %name% = \"50%\"",
+      "line": {
+        "number": 11,
         "indent": 0
       },
       "code": [
@@ -342,10 +483,10 @@
       ]
     },
     {
-      "index": 8,
+      "index": 10,
       "text": "select * from products where name contains %name%, write to %half%",
       "line": {
-        "number": 10,
+        "number": 12,
         "indent": 0
       },
       "code": [
@@ -442,10 +583,10 @@
       ]
     },
     {
-      "index": 9,
+      "index": 11,
       "text": "assert %half!count% equals 1",
       "line": {
-        "number": 11,
+        "number": 13,
         "indent": 0
       },
       "code": [
@@ -494,10 +635,10 @@
       ]
     },
     {
-      "index": 10,
+      "index": 12,
       "text": "assert %half.name% equals \"50% off\"",
       "line": {
-        "number": 12,
+        "number": 14,
         "indent": 0
       },
       "code": [
@@ -548,5 +689,5 @@
   ],
   "visibility": "Public",
   "file": "Start.goal",
-  "hash": "b0ab2556a8c4514b3365e2696339db73d9f8cd9271ab40d2930ae489baa3068c"
+  "hash": "a33f5208ecd080d175055ed369379e497f2c88d21a093616489a6c571d6732d3"
 }

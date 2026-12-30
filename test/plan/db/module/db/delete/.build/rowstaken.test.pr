@@ -1,0 +1,39 @@
+{
+  "name": "RowsTaken",
+  "comment": "a delete answers how many rows; one that takes none answers 0 and goes on",
+  "step": [
+    {
+      "index": 0,
+      "text": "run app '/plan/db/module/db/delete/rowstaken', goal=Start",
+      "line": {
+        "number": 3,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "app",
+          "name": "start",
+          "property": [
+            {
+              "name": "Path",
+              "type": {
+                "name": "path"
+              },
+              "value": "/plan/db/module/db/delete/rowstaken"
+            },
+            {
+              "name": "Goal",
+              "type": {
+                "name": "text"
+              },
+              "value": "Start"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "visibility": "Public",
+  "file": "RowsTaken.test.goal",
+  "hash": "8b5409c55bf676fe4a617a9042296330d2978e766a05059967c30c6f06f5ebbe"
+}

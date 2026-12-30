@@ -2337,6 +2337,53 @@
         "health": "see v15/gate-tests.md",
         "notes": "the builder builds thirteen plang tests; nothing of run 6 or 7 is here"
       }
+    },
+    {
+      "id": "3f345c2e-322d-4cf0-bc5a-aafd3e93fc72",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T07:16:33Z",
+      "intent": "db-stage1 run 5: build the thirteen db and table tests",
+      "before": {
+        "assumptions": "coder 4d6fc8c89 is complete",
+        "risk": "ten actions to choose among"
+      },
+      "plan": ".bot/db-stage1/builder/v9/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "test/plan/db/module/db/select/containsinwords"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "a step looking for Apple (tester v13)"
+        },
+        {
+          "paths": [
+            "test/plan/db/module/db",
+            "test/plan/db/app/type/table"
+          ],
+          "type": "create",
+          "category": "test",
+          "confidence": "high",
+          "context": "thirteen tests built uncached; 191/192 first build, no wrong action"
+        },
+        {
+          "paths": [
+            "os/system/modules/db"
+          ],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "Field direction moved from say to builder; 63/64 before, 64/64 after"
+        }
+      ],
+      "timestamp_end": "2026-12-30T07:31:50Z",
+      "after": {
+        "status": "done",
+        "health": "plang --test 572 pass, 0 fail, 9 stale, 1 skipped",
+        "notes": "C# suite not rerun"
+      }
     }
   ]
 }
