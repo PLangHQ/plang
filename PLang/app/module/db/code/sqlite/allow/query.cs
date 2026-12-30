@@ -3,7 +3,7 @@ using raw = SQLitePCL.raw;
 namespace app.module.db.code.sqlite.allow;
 
 /// <summary>What <c>db.query</c> may do: what a select may, and read the pragmas that describe a table.</summary>
-public sealed class query : select
+public sealed record query : select
 {
     public override string Name => "query";
 

@@ -1,0 +1,349 @@
+using allow = global::app.module.db.code.sqlite.allow;
+using dict = global::app.type.item.dict.@this;
+using table = global::app.type.table.@this;
+
+namespace PLang.Tests.App.Modules.db;
+
+/// <summary>
+/// The rows a select answers: read as they are asked for, kept once they are, and there whatever the connection does next.
+/// Where a test asks a select that has no end, a read past what was asked for would never come back.
+/// </summary>
+public class SqlRowsTests
+{
+    private const string Endless = Opened.Numbers + " select x from n";
+
+    // a select that fails at its third row
+    private const string Failing = Opened.Numbers + " select abs(case x when 3 then -9223372036854775807 - 1 else x end) as v from n limit 5";
+
+    private static long X(global::app.data.@this? row) => (long)((dict)row!.Peek()).Stored("x")!;
+
+    // how many rows of the table are read, asking for none
+    private static int Read(table table) => (int)Opened.Field(Opened.Rows(table), "_count")!;
+
+    [Test, Timeout(20_000)] public async Task ARowThatIsAskedFor_IsAllThatIsRead(CancellationToken _)
+    {
+        await using var opened = await Opened.Memory();
+        using var run = new CancellationTokenSource();
+        using var context = opened.User.Child(opened.App.actor.list.User, run.Token);
+        using var connection = await opened.Database.connection.Take();
+        var rows = await Opened.Table(await connection.Run(Endless, null, new allow.select(), context));
+        await Assert.That(Read(rows)).IsEqualTo(0);
+
+        // whether there are any, and a column of the first
+        await Assert.That(await rows.IsEmpty(context)).IsFalse();
+        await Assert.That(rows.IsTruthy()).IsTrue();
+        await Assert.That((await new global::app.data.@this("order", rows, context: context).Get("x")).Peek().Clr<object>()).IsEqualTo(1L);
+        await Assert.That(Read(rows)).IsEqualTo(1);
+
+        await Assert.That(X(rows.At(4, context))).IsEqualTo(5L);
+        await Assert.That(X(rows.At(1, context))).IsEqualTo(2L);
+        await Assert.That(Read(rows)).IsEqualTo(5);
+
+        // walked, each as it comes
+        await Assert.That(rows.Items(context).Take(8).Sum(X)).IsEqualTo(36L);
+        await Assert.That(Read(rows)).IsEqualTo(8);
+        await Assert.That((await rows.Any("x", new("=="), new("", 12, context: context), context)).ToBoolean()).IsTrue();
+        await Assert.That(Read(rows)).IsEqualTo(12);
+
+        run.Cancel();
+    }
+
+    [Test] public async Task HowMany_ReadsTheRest_AndARowIsReadOnce()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, Endless + " limit 1000");
+        var third = rows.At(2, opened.User)!.Peek();
+
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+        await Assert.That(X(rows.Last(opened.User))).IsEqualTo(1000L);
+        await Assert.That(rows.At(1000, opened.User)).IsNull();
+        await Assert.That(ReferenceEquals(rows.At(2, opened.User)!.Peek(), third)).IsTrue();
+    }
+
+    [Test] public async Task NoRows_IsEmpty_WithItsColumns()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+
+        var rows = await opened.Rows(connection, "select 1 as x where 1 = 0");
+
+        await Assert.That(await rows.IsEmpty(opened.User)).IsTrue();
+        await Assert.That(rows.IsTruthy()).IsFalse();
+        await Assert.That(rows.CountRaw).IsEqualTo(0);
+        await Assert.That(rows.First(opened.User)).IsNull();
+        await Assert.That(rows.Column[0].Name).IsEqualTo("x");
+    }
+
+    // every member of a list on rows nobody has read, against the same rows in a table that holds them all
+    [Test] public async Task EveryListStep_AnswersAsForRowsThatAreThere()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var context = opened.User;
+        var type = opened.App.type.list["table"];
+        Func<table, Task<object?>>[] asks =
+        [
+            table => Task.FromResult<object?>(table.ToString()),
+            table => Said(table.Reverse()),
+            table => Said(table.Copy()),
+            table => Said(table.RemoveAt(3)),
+            table => Said(table.SetAt(0, table.At(5, context)!)),
+            table => Said(table.Add(table)),
+            table => Said(table.Insert(2, table.At(7, context)!)),
+            table => Answered(table.Sort("x", true, context)),
+            table => Answered(table.Where("x", new(">"), new("", 5, context: context), context)),
+            table => Answered(table.Unique(context)),
+            table => Answered(table.Group("x", group => Task.FromResult<global::app.data.@this>(context.Ok(group)), context)),
+            table => Task.FromResult<object?>(((List<object?>)table.Clr(typeof(List<object?>))!).Count),
+            table => Task.FromResult<object?>(((object?[])table.Clr(typeof(object[]))!).Length),
+            async table => await global::app.View.Send.Text(context.Ok(table), context),
+        ];
+        for (var i = 0; i < asks.Length; i++)
+        {
+            var rows = await opened.Rows(connection, Endless + " limit 10");
+            var there = new table(rows.Column, System.Collections.Immutable.ImmutableList.CreateRange(
+                Enumerable.Range(1, 10).Select(x => (object?)opened.Values(("x", (long)x)))), type);
+
+            var said = await asks[i](rows);
+            await Assert.That(said).IsEqualTo(await asks[i](there)).Because($"ask {i}");
+            await Assert.That(said).IsNotNull();
+        }
+
+        Task<object?> Said(global::app.type.item.@this value) => Task.FromResult<object?>(value.ToString());
+        async Task<object?> Answered(Task<global::app.data.@this> ask)
+        {
+            var answer = await ask;
+            await answer.IsSuccess();
+            return answer.Peek().ToString();
+        }
+    }
+
+    // many who ask at once share the one reading: each gets every row, and the same ones
+    [Test] public async Task ManyWhoAskAtOnce_ShareTheReading()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, Endless + " limit 20000");
+
+        var seen = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => rows.Items(opened.User).Select(row => (object)row.Peek()).ToArray())));
+
+        await Assert.That(seen[0].Length).IsEqualTo(20000);
+        foreach (var other in seen)
+            await Assert.That(other.SequenceEqual(seen[0], ReferenceEqualityComparer.Instance)).IsTrue();
+        await Assert.That(X(rows.Last(opened.User))).IsEqualTo(20000L);
+    }
+
+    // ---- what the connection does next
+
+    [Test]
+    [Arguments("update product set price = 2")]
+    [Arguments("delete from product")]
+    [Arguments("drop table product")]
+    [Arguments("insert into product values (0, 7)")]
+    public async Task TheSameConnectionChanges_TheRowsAreAsTheyWere(string sql)
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        await (await opened.Run(connection, $"create table product as {Opened.Numbers} select x, 1 as price from n limit 1000")).IsSuccess();
+        var rows = await opened.Rows(connection, "select x, price from product");
+        await Assert.That(X(rows.At(5, opened.User))).IsEqualTo(6L);
+
+        await (await opened.Run(connection, sql)).IsSuccess();
+
+        await Assert.That(rows.CountRaw).IsEqualTo(1000);
+        await Assert.That(rows.Items(opened.User).All(row => ((dict)row.Peek()).Stored("price") is 1L)).IsTrue();
+        await Assert.That(rows.Items(opened.User).Sum(X)).IsEqualTo(500_500L);
+    }
+
+    // another action's statement, refused, between two reads: each is held to its own list, and the rows go on
+    [Test] public async Task AnotherActionsStatementBetweenTwoReads_ChangesNothingForEither()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        // read as a table, so SQLite asks about it again while it runs
+        await (await opened.Run(connection, "create table product(a, b, c, d)")).IsSuccess();
+        var rows = await Opened.Table(await connection.Run("pragma table_info(product)", null, new allow.query(), opened.User));
+
+        for (var i = 1; i < 4; i++)
+        {
+            await Assert.That((await connection.Run("create table other(a)", null, new allow.select(), opened.User)).Error!.Key).IsEqualTo("SqlRefused");
+            await Assert.That((await connection.Run("select 1 as one", null, new allow.nothing(), opened.User)).Error!.Key).IsEqualTo("SqlRefused");
+            await Assert.That(((dict)rows.At(i, opened.User)!.Peek()).Stored("cid")).IsEqualTo((long)i);
+        }
+        await Assert.That(rows.CountRaw).IsEqualTo(4);
+    }
+
+    // the rows share their names, and a change to one is that one's alone
+    [Test] public async Task AFieldAddedToOneRow_IsInNoOther()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, Endless + " limit 3");
+        var row = (dict)rows.At(1, opened.User)!.Peek();
+
+        var changed = row.Set("price", 7L).Set("x", 20L);
+
+        await Assert.That($"{changed.Stored("x")} {changed.Stored("price")}").IsEqualTo("20 7");
+        await Assert.That(rows.Items(opened.User).Any(other => ((dict)other.Peek()).Has("price"))).IsFalse();
+        await Assert.That(rows.Items(opened.User).Sum(X)).IsEqualTo(6L);
+    }
+
+    // given back with rows nobody read, and used by the next one: they are all there, and the next one waits for none
+    [Test] public async Task TheConnectionGoesBack_TheRowsAreAllThere()
+    {
+        await using var opened = await Opened.Memory();
+        table rows, unread;
+        object handle;
+        using (var connection = await opened.Database.connection.Take())
+        {
+            handle = Opened.Handle(connection);
+            rows = await opened.Rows(connection, Endless + " limit 1000");
+            await Assert.That(X(rows.First(opened.User))).IsEqualTo(1L);
+            unread = await opened.Rows(connection, Endless + " limit 500");
+        }
+        // back in the pool it owes nobody a row
+        await Assert.That(((System.Collections.ICollection)Opened.Field(handle, "_open")!).Count).IsEqualTo(0);
+        using var next = await opened.Database.connection.Take();
+        await (await opened.Run(next, "create table product(name text)")).IsSuccess();
+
+        await Assert.That(rows.Items(opened.User).Sum(X)).IsEqualTo(500_500L);
+        await Assert.That(unread.CountRaw).IsEqualTo(500);
+    }
+
+    // a table nobody has any more, half read: the rest of its rows are read for nobody, neither by a change nor by the
+    // connection going back, and its statement is free. They have no end, so reading them would never come back.
+    [Test, Timeout(20_000)] public async Task RowsNobodyHasAnyMore_AreNotRead(CancellationToken _)
+    {
+        await using var opened = await Opened.Memory();
+        var connection = await opened.Database.connection.Take();
+
+        for (var i = 0; i < 3; i++)
+        {
+            Drop();
+            GC.Collect();
+            await (await opened.Run(connection, $"create table t{i}(name text)")).IsSuccess();
+        }
+        Drop();
+        GC.Collect();
+        connection.Dispose();
+
+        // on a thread that ends, so no stack and no task holds the table after
+        void Drop()
+        {
+            long first = 0;
+            var thread = new Thread(() => first = X(((table)opened.Run(connection, Endless).Result.Peek()).First(opened.User)));
+            thread.Start();
+            thread.Join();
+            if (first != 1) throw new InvalidOperationException($"the first row is {first}");
+        }
+    }
+
+    // ---- an error on the way
+
+    // it stops nobody who asks for the rows before it, and everybody who asks past them, each time
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AnErrorOnTheWay_IsThrownToWhoeverAsksForThoseRows(bool isGivenBack)
+    {
+        await using var opened = await Opened.Memory();
+        var connection = await opened.Database.connection.Take();
+        var rows = await opened.Rows(connection, Failing);
+        if (isGivenBack) connection.Dispose();
+
+        await Assert.That(((dict)rows.At(1, opened.User)!.Peek()).Stored("v")).IsEqualTo(2L);
+        for (var i = 0; i < 2; i++)
+        {
+            await Assert.That((await Assert.That(() => rows.At(2, opened.User)).Throws<global::app.error.AppException>())!.Error.Key).IsEqualTo("SqlInvalid");
+            await Assert.That(() => rows.CountRaw).Throws<global::app.error.AppException>();
+            await Assert.That(() => rows.Items(opened.User).ToList()).Throws<global::app.error.AppException>();
+        }
+        await Assert.That(await rows.IsEmpty(opened.User)).IsFalse();
+        await Assert.That(((dict)rows.At(0, opened.User)!.Peek()).Stored("v")).IsEqualTo(1L);
+
+        // the connection works on
+        if (!isGivenBack) await Assert.That(await opened.Cell(connection, "select 1 as one")).IsEqualTo(1L);
+        connection.Dispose();
+    }
+
+    // SQL that fails at its first row is the run's own error, before anybody has a table
+    [Test] public async Task AnErrorAtTheFirstRow_IsTheRunsOwn()
+    {
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+
+        await Assert.That((await opened.Run(connection, "select abs(-9223372036854775807 - 1) as v")).Error!.Key).IsEqualTo("SqlInvalid");
+    }
+
+    // ---- born
+
+    // one table is born for each select, and none of its rows
+    [Test] public async Task ATablesBirth_RunsOnceForEachSelect()
+    {
+        await using var opened = await Opened.Memory();
+        var user = opened.App.actor.list.User;
+        List<object?> tables = [], dicts = [];
+        await On("table", tables);
+        await On("dict", dicts);
+        using var connection = await opened.Database.connection.Take();
+
+        var rows = await opened.Rows(connection, Endless + " limit 100");
+        await Assert.That(rows.CountRaw).IsEqualTo(100);
+
+        await Assert.That(tables.Count).IsEqualTo(1);
+        await Assert.That(ReferenceEquals(tables[0], rows)).IsTrue();
+        await Assert.That(dicts.Count).IsEqualTo(0);
+
+        async Task On(string type, List<object?> born) => await user.@event.Add(new global::app.@event.code.@this(opened.App.type.list[type],
+            "create", global::app.@event.When.after, (_, data, _) => { born.Add(data.Peek()); return Task.FromResult(data); }, user, global::app.@event.code.@this.Always));
+    }
+
+    // ---- what they weigh (19f)
+
+    // the rows of a select, and of a csv, share their names and where each stands: against the same rows each with its
+    // own. The bound lies halfway between the two (about 500 and 900).
+    [Test, NotInParallel]
+    [Arguments("select")]
+    [Arguments("csv")]
+    public async Task TenThousandRowsOfFiveColumns_ShareTheirNames(string from)
+    {
+        const int Rows = 10_000;
+        await using var opened = await Opened.Memory();
+        using var connection = await opened.Database.connection.Take();
+        var type = opened.App.type.list["dict"];
+        var csv = "id,name,price,sold,created\n" + string.Concat(Enumerable.Range(1, Rows).Select(i => $"{i},n{i},{i}.5,1,2026\n"));
+
+        table Made() => from == "csv"
+            ? (table)global::app.type.table.serializer.csv.Read(csv, "csv", opened.User)!
+            : opened.Rows(connection, $"{Opened.Numbers} select x as id, 'n' || x as name, x + 0.5 as price, 1 as sold, '2026' as created from n limit {Rows}").Result;
+
+        var shared = Weigh(Made);
+        // the same values, each row a dict over its own dictionary
+        var each = Weigh(() => Made().Items(opened.User)
+            .Select(row => new dict((Dictionary<string, object?>)((dict)row.Peek()).Clr(typeof(Dictionary<string, object?>))!, type)).ToList());
+
+        Console.WriteLine($"{from}: {shared / Rows} B a row, each with its own names {each / Rows}");
+        await Assert.That(shared / Rows).IsLessThan(Bound);
+
+        // the least of a few: what else the process holds comes and goes
+        long Weigh(Func<object> make)
+        {
+            make();
+            var least = long.MaxValue;
+            for (var i = 0; i < 5; i++)
+            {
+                var before = GC.GetTotalMemory(forceFullCollection: true);
+                var rows = make();
+                if (rows is table table) _ = table.CountRaw;
+                least = Math.Min(least, GC.GetTotalMemory(forceFullCollection: true) - before);
+                GC.KeepAlive(rows);
+            }
+            return least;
+        }
+    }
+
+    // bytes a row
+    private const long Bound = 710;
+}

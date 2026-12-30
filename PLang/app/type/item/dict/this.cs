@@ -50,8 +50,10 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
         : this(System.Collections.Immutable.ImmutableList<KeyValuePair<string, object?>>.Empty,
             System.Collections.Immutable.ImmutableDictionary.Create<string, int>(System.StringComparer.OrdinalIgnoreCase), type) { }
 
-    // A dict over entries already made and where each stands.
-    private @this(System.Collections.Immutable.ImmutableList<KeyValuePair<string, object?>> entries,
+    /// <summary>A dict over entries already made and where each stands, so that many can share where. That the two fit is
+    /// its maker's to see to: every key in <paramref name="index"/> once, at its entry's position. Beside the dict's own
+    /// changes only the rows of a table are made with it. O(1).</summary>
+    internal @this(System.Collections.Immutable.ImmutableList<KeyValuePair<string, object?>> entries,
         System.Collections.Immutable.ImmutableDictionary<string, int> index, global::app.type.@this type) : base(type)
     {
         _entries = entries;

@@ -1,0 +1,31 @@
+using SQLitePCL;
+
+namespace app.module.db.code.sqlite.medium;
+
+/// <summary>What a database lies in, and so how SQLite opens it: memory, or a file.</summary>
+internal abstract class @this
+{
+    /// <summary>Whether a reader keeps the rows as they were while another connection writes (SQLite's journal in WAL).
+    /// Where it doesn't, a select that is half read keeps every other writer waiting.</summary>
+    internal abstract bool IsJournaled { get; }
+
+    /// <summary>A connection SQLite opens to it now, with nothing set on it yet. What stops the open is thrown, since a
+    /// connection is no answer a step gets.</summary>
+    internal abstract ValueTask<sqlite3> Open();
+
+    /// <summary>Makes the database when it isn't there. Nothing else does: opening one that isn't there is an error.</summary>
+    internal abstract Task Make();
+
+    // SQLite's connection to what it knows as `name`; what it can't open is thrown.
+    private protected sqlite3 Open(string name, int flags)
+    {
+        Batteries_V2.Init();
+        var code = raw.sqlite3_open_v2(name, out var handle, flags, null);
+        if (code == raw.SQLITE_OK) return handle;
+        raw.sqlite3_close_v2(handle);
+        throw new global::app.error.AppException(Failed(code));
+    }
+
+    /// <summary>Why SQLite, with its <paramref name="code"/>, didn't open it.</summary>
+    private protected virtual Error Failed(int code) => new connection.fault.@this(code, null).Error;
+}

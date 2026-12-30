@@ -51,7 +51,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     private protected object? Row(object key)
     {
         var held = System.Threading.Volatile.Read(ref _held);
-        return Keyed(held).At(key) is int at ? held.Items[at] : null;
+        return Keyed(held).At(key) is int at ? held[at] : null;
     }
 
     // The index of `held`'s rows: the one kept for them, else made from them, once.
@@ -70,7 +70,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         if (System.Threading.Volatile.Read(ref _keys) is { } index && ReferenceEquals(index.Of, held.Items)) return index;
         for (var i = edit.At; i < edit.At + edit.Out; i++)
-            if (Key(held.Items[i]) != null) return Keyed(held);
+            if (Key(held[i]) != null) return Keyed(held);
         for (var i = 0; i < edit.Count; i++)
             if (Key(edit[i]) != null) return Keyed(held);
         return null;
@@ -246,12 +246,12 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     // The raw slots in element order — a chunk contributes its list's slots. No Data is made: the
     // reorders (reverse, the chunk split) and the context-free faces (ToString, the CLR exit) read
     // the slots themselves. O(n) once, as the caller walks them.
-    protected internal IEnumerable<object?> Slots() => Slots(System.Threading.Volatile.Read(ref _held).Items);
+    protected internal IEnumerable<object?> Slots() => Slots(System.Threading.Volatile.Read(ref _held));
 
     // The slots of these rows, in element order.
-    private IEnumerable<object?> Slots(System.Collections.Immutable.ImmutableList<object?> rows)
+    private IEnumerable<object?> Slots(Held held)
     {
-        foreach (var row in rows)
+        foreach (var row in held)
         {
             if (row is Chunk chunk)
                 foreach (var s in chunk.List.Slots()) yield return s;
@@ -266,7 +266,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         var held = System.Threading.Volatile.Read(ref _held);
         return held.Locate(index, out int row, out int offset, out @this? inner)
-            ? (inner != null ? inner.Stored(offset) : held.Items[row])
+            ? (inner != null ? inner.Stored(offset) : held[row])
             : null;
     }
 
@@ -290,6 +290,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// own, O(live chunks), bounded by layer depth.</summary>
     internal int CountRaw => System.Threading.Volatile.Read(ref _held).Count;
 
+    // Whether there is no element, and the count a writer is told: known, or -1. Neither reads rows to count them.
+    private bool HasNone => System.Threading.Volatile.Read(ref _held).IsEmpty;
+    private protected int Known => System.Threading.Volatile.Read(ref _held).Known;
+
     /// <summary>The items in order, one pass, each handed out as the caller reaches it — a raw
     /// slot as a new Data born with <paramref name="context"/>, a stored Data by reference. Nothing
     /// is built up front. A chunk yields its list's items; any other row is one item, whatever its
@@ -297,7 +301,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// as the caller walks it.</summary>
     public virtual IEnumerable<Data> Items(actor.context.@this context)
     {
-        foreach (var row in System.Threading.Volatile.Read(ref _held).Items)
+        foreach (var row in System.Threading.Volatile.Read(ref _held))
         {
             if (row is Chunk chunk)
                 foreach (var e in chunk.List.Items(context)) yield return e;
@@ -311,7 +315,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     protected internal override async System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
     {
         // an array whose elements each self-describe (@schema).
-        writer.BeginArray(CountRaw);
+        writer.BeginArray(Known);
         int at = 0;
         // rows whose type says what is in one: where that is kept the list says it, not each row
         var row = Type.IsShaped ? writer.Context.App.type.list.schema.Row(Type, writer.View) : null;
@@ -355,7 +359,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     {
         var held = System.Threading.Volatile.Read(ref _held);
         return held.Locate(index, out int row, out int offset, out @this? inner)
-            ? (inner != null ? inner.At(offset, context) : Element(held.Items[row], context))
+            ? (inner != null ? inner.At(offset, context) : Element(held[row], context))
             : null;
     }
 
@@ -441,7 +445,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     public @this Reverse()
         => Typed(Change(held =>
         {
-            var slots = Slots(held.Items).ToArray();
+            var slots = Slots(held).ToArray();
             System.Array.Reverse(slots);
             return new Edit(0, held.Items.Count, rows: System.Collections.Immutable.ImmutableList.Create(slots));
         }));
@@ -571,9 +575,8 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         if (await Member(parent, key) is { } member) return member;
         if (await Setting(parent, key) is { } setting) return setting;
 
-        if (CountRaw == 0) return context.NotFound(key);
         // Implicit first: %list.street% → %list[0].street%.
-        return await First(context)!.Get(key);
+        return First(context) is { } first ? await first.Get(key) : context.NotFound(key);
     }
 
     /// <summary>The row at a position a write goes into: a Data of its own (a stored Data's copy), so the write makes a
@@ -622,7 +625,7 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
                 var held = System.Threading.Volatile.Read(ref _held);
                 var array = System.Array.CreateInstance(element, held.Count);
                 var at = 0;
-                foreach (var slot in Slots(held.Items))
+                foreach (var slot in Slots(held))
                 {
                     if (at == array.Length) break;
                     array.SetValue(Lower(slot, element), at++);
@@ -706,10 +709,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
     /// item truthiness: an empty list is falsy, a non-empty list is truthy —
     /// matches the falsiness of an empty dict / string / null.
     /// </summary>
-    public override bool IsTruthy() => CountRaw > 0;
+    public override bool IsTruthy() => !HasNone;
 
     /// <summary>A list with no rows is empty.</summary>
-    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(CountRaw == 0);
+    public override System.Threading.Tasks.ValueTask<bool> IsEmpty(global::app.actor.context.@this context) => new(HasNone);
 
     /// <summary>A stamped container's render depends on outside state — never kept.</summary>
     public override bool Cacheable => Type.Template == null;

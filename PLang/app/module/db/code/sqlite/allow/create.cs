@@ -6,7 +6,7 @@ namespace app.module.db.code.sqlite.allow;
 /// What <c>db.create</c> may do: make a table, an index or a view in the program's own database. SQLite writes what it
 /// made in its own list, and asks about that too; <c>defensive</c> keeps a statement from writing there itself.
 /// </summary>
-public sealed class create : @this
+public sealed record create : @this
 {
     public override string Name => "create";
 

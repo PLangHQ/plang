@@ -50,6 +50,11 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
     internal @this(global::app.type.property.list.@this column, ImmutableList<object?> rows, global::app.type.@this type)
         : base(rows, type) => Column = column;
 
+    /// <summary>A table whose rows are read from <paramref name="rows"/> as they are asked for, each a dict keyed by
+    /// <paramref name="column"/>.</summary>
+    internal @this(global::app.type.property.list.@this column, IEnumerator<object?> rows, global::app.type.@this type)
+        : base(new Open(rows), type) => Column = column;
+
     /// <summary>An empty table, with no columns: what an unopened one is asked by, whether a table has a fact.</summary>
     internal @this(global::app.type.@this type) : this(new(), ImmutableList<object?>.Empty, type) { }
 
@@ -138,7 +143,7 @@ public sealed class @this : global::app.type.item.list.@this, global::app.type.i
         foreach (var column in Column) writer.String(column.Name);
         writer.EndArray();
         writer.Name("rows");
-        writer.BeginArray(CountRaw);
+        writer.BeginArray(Known);
         foreach (var row in Items(writer.Context)) await row.Peek().Output(writer);
         writer.EndArray();
         writer.EndObject();

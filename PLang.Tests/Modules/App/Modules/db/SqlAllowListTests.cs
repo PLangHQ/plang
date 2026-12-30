@@ -26,11 +26,17 @@ public class SqlAllowListTests
 
     // the connection as SQLite knows it
     private static SQLitePCL.sqlite3 Handle(connection connection)
-        => (SQLitePCL.sqlite3)typeof(connection)
-            .GetField("_handle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(connection)!;
+        => (SQLitePCL.sqlite3)Field(Field(connection, "_handle"), "_handle");
+
+    private static object Field(object holder, string name)
+        => holder.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(holder)!;
+
+    // a statement with no values, for the one the connection's pool is of
+    private static Task<global::app.data.@this> Run(connection connection, string sql, allow.@this allow)
+        => connection.Run(sql, null, allow, (global::app.actor.context.@this)Field(Field(connection, "_pool"), "_context"));
 
     // a list for a test's own clearing up: whatever it says is done
-    private sealed class everything : allow.@this
+    private sealed record everything : allow.@this
     {
         public override string Name => "everything";
         public override bool Allows(allow.act.@this act) => true;
@@ -44,23 +50,23 @@ public class SqlAllowListTests
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
         var file = System.IO.Path.Combine(app.filesystem.root.Absolute, "other.sqlite");
-        connection first;
+        SQLitePCL.sqlite3 first;
 
-        using (var connection = database.connection.Take())
+        using (var connection = await database.connection.Take())
         {
-            first = connection;
-            await (await connection.Run("create table users(id integer primary key, name text)", new allow.create())).IsSuccess();
+            first = Handle(connection);
+            await (await Run(connection, "create table users(id integer primary key, name text)", new allow.create())).IsSuccess();
         }
-        using (var connection = database.connection.Take())
+        using (var connection = await database.connection.Take())
         {
-            await Assert.That(ReferenceEquals(connection, first)).IsTrue();
-            await Refused(await connection.Run("drop table users", new allow.select()), "drop a table");
+            await Assert.That(ReferenceEquals(Handle(connection), first)).IsTrue();
+            await Refused(await Run(connection, "drop table users", new allow.select()), "drop a table");
         }
-        using (var connection = database.connection.Take())
+        using (var connection = await database.connection.Take())
         {
-            await Assert.That(ReferenceEquals(connection, first)).IsTrue();
-            await Refused(await connection.Run($"attach database '{file}' as other", new allow.select()), "open another database");
-            await (await connection.Run("select id, name from users", new allow.select())).IsSuccess();
+            await Assert.That(ReferenceEquals(Handle(connection), first)).IsTrue();
+            await Refused(await Run(connection, $"attach database '{file}' as other", new allow.select()), "open another database");
+            await (await Run(connection, "select id, name from users", new allow.select())).IsSuccess();
         }
         await Assert.That(System.IO.File.Exists(file)).IsFalse();
     }
@@ -71,15 +77,15 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        using var connection = database.connection.Take();
+        using var connection = await database.connection.Take();
         const string sql = "create table if not exists users(name text)";
 
-        await (await connection.Run(sql, new allow.create())).IsSuccess();
-        await (await connection.Run("drop table users", new everything())).IsSuccess();
+        await (await Run(connection, sql, new allow.create())).IsSuccess();
+        await (await Run(connection, "drop table users", new everything())).IsSuccess();
 
-        await Refused(await connection.Run(sql, new allow.query()), "make a table");
+        await Refused(await Run(connection, sql, new allow.query()), "make a table");
         // refused before it made anything
-        await (await connection.Run("select * from users", new allow.query())).IsFailure();
+        await (await Run(connection, "select * from users", new allow.query())).IsFailure();
     }
 
     // a connection that goes back to the pool refuses everything until an action sets its own list
@@ -87,12 +93,12 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        var connection = database.connection.Take();
-        await (await connection.Run("create table users(name text)", new allow.create())).IsSuccess();
+        var connection = await database.connection.Take();
+        await (await Run(connection, "create table users(name text)", new allow.create())).IsSuccess();
+        var handle = Handle(connection);
         connection.Dispose();
 
         // straight at SQLite, past everything plang does before a statement
-        var handle = Handle(connection);
         foreach (var sql in new[] { "select 1", "select * from users", "insert into users values ('x')", "drop table users",
             "create table t(a)", "pragma table_info(users)", "begin", "attach database ':memory:' as other" })
         {
@@ -101,9 +107,9 @@ public class SqlAllowListTests
         }
 
         // the next action's own list opens it again
-        using var next = database.connection.Take();
-        await Assert.That(ReferenceEquals(next, connection)).IsTrue();
-        await (await next.Run("select * from users", new allow.select())).IsSuccess();
+        using var next = await database.connection.Take();
+        await Assert.That(ReferenceEquals(Handle(next), handle)).IsTrue();
+        await (await Run(next, "select * from users", new allow.select())).IsSuccess();
     }
 
     // SQLite asks about some things only while the statement runs, so its list holds then too: a copy of the database
@@ -112,11 +118,11 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        using var connection = database.connection.Take();
+        using var connection = await database.connection.Take();
         var file = System.IO.Path.Combine(app.filesystem.root.Absolute, "copy.sqlite");
 
-        await (await connection.Run($"vacuum into '{file}'", new allow.query())).IsFailure();
-        await Refused(await connection.Run("select * from pragma_database_list", new allow.query()), "database_list");
+        await (await Run(connection, $"vacuum into '{file}'", new allow.query())).IsFailure();
+        await Refused(await Run(connection, "select * from pragma_database_list", new allow.query()), "database_list");
 
         await Assert.That(System.IO.File.Exists(file)).IsFalse();
     }
@@ -127,27 +133,27 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        using var connection = database.connection.Take();
+        using var connection = await database.connection.Take();
         var file = System.IO.Path.Combine(app.filesystem.root.Absolute, "other.sqlite");
         var all = new everything();
 
-        await (await connection.Run("create table users(id integer primary key, name text unique not null)", all)).IsSuccess();
-        await (await connection.Run("create table orders(user integer references users(id))", all)).IsSuccess();
-        await (await connection.Run("insert into users values (1, 'Ada')", all)).IsSuccess();
+        await (await Run(connection, "create table users(id integer primary key, name text unique not null)", all)).IsSuccess();
+        await (await Run(connection, "create table orders(user integer references users(id))", all)).IsSuccess();
+        await (await Run(connection, "insert into users values (1, 'Ada')", all)).IsSuccess();
 
-        await (await connection.Run($"attach database '{file}' as other", all)).IsFailure();
+        await (await Run(connection, $"attach database '{file}' as other", all)).IsFailure();
         await Assert.That(System.IO.File.Exists(file)).IsFalse();
-        await connection.Run("pragma writable_schema=1", all);
-        await (await connection.Run("delete from sqlite_master", all)).IsFailure();
-        await (await connection.Run("select load_extension('x')", all)).IsFailure();
-        await Assert.That((await connection.Run("insert into orders values (2)", all)).Error!.Key).IsEqualTo("RowMissing");
-        await Assert.That((await connection.Run($"select '{new string('x', 1_000_001)}'", all)).Error!.Key).IsEqualTo("SqlTooLong");
+        await Run(connection, "pragma writable_schema=1", all);
+        await (await Run(connection, "delete from sqlite_master", all)).IsFailure();
+        await (await Run(connection, "select load_extension('x')", all)).IsFailure();
+        await Assert.That((await Run(connection, "insert into orders values (2)", all)).Error!.Key).IsEqualTo("RowMissing");
+        await Assert.That((await Run(connection, $"select '{new string('x', 1_000_001)}'", all)).Error!.Key).IsEqualTo("SqlTooLong");
 
         // a database's error is plang's own, and never holds the row's values
-        var taken = await connection.Run("insert into users values (2, 'Ada')", all);
+        var taken = await Run(connection, "insert into users values (2, 'Ada')", all);
         await Assert.That(taken.Error!.Key).IsEqualTo("ValueExists");
         await Assert.That(taken.Error!.Message).DoesNotContain("Ada");
-        await Assert.That((await connection.Run("insert into users(id) values (3)", all)).Error!.Key).IsEqualTo("ValueMissing");
+        await Assert.That((await Run(connection, "insert into users(id) values (3)", all)).Error!.Key).IsEqualTo("ValueMissing");
     }
 
     // what the connection says it set is what SQLite has: no extensions, no write in its own tables, no trust in what a
@@ -157,7 +163,7 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        using var connection = database.connection.Take();
+        using var connection = await database.connection.Take();
         var handle = Handle(connection);
 
         // all in one, so a failure shows each that is off
@@ -181,11 +187,11 @@ public class SqlAllowListTests
     // a connection to a database with something in it: a row, an index, a temporary table
     private static async Task<connection> Filled(database database)
     {
-        var connection = database.connection.Take();
+        var connection = await database.connection.Take();
         foreach (var sql in new[] { "create table users(id integer primary key, name text unique)",
             "insert into users values (1, 'Ada')", "create index names on users(name)",
             "create temp table hidden(a)", "insert into hidden values (1)" })
-            await (await connection.Run(sql, new everything())).IsSuccess();
+            await (await Run(connection, sql, new everything())).IsSuccess();
         return connection;
     }
 
@@ -210,7 +216,7 @@ public class SqlAllowListTests
         using var database = new database(app.actor.list.User.Context);
         using var connection = await Filled(database);
 
-        await (await connection.Run(sql, List(action))).IsSuccess();
+        await (await Run(connection, sql, List(action))).IsSuccess();
     }
 
     // and nothing more: a temporary table isn't the program's own database, a row is never written, and a function that
@@ -249,12 +255,12 @@ public class SqlAllowListTests
         using var database = new database(app.actor.list.User.Context);
         using var connection = await Filled(database);
 
-        await Refused(await connection.Run(sql, List(action)), act);
+        await Refused(await Run(connection, sql, List(action)), act);
 
         // a name is taken once: Ada is still there, and Eve never came
         var all = new everything();
-        await Assert.That((await connection.Run("insert into users(name) values ('Ada')", all)).Error?.Key).IsEqualTo("ValueExists");
-        await (await connection.Run("insert into users(name) values ('Eve')", all)).IsSuccess();
+        await Assert.That((await Run(connection, "insert into users(name) values ('Ada')", all)).Error?.Key).IsEqualTo("ValueExists");
+        await (await Run(connection, "insert into users(name) values ('Eve')", all)).IsSuccess();
     }
 
     // each list asked about everything SQLite asks about (its codes are 0 to 33), and codes it hasn't yet: what is here is
@@ -289,15 +295,52 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        using var connection = database.connection.Take();
+        using var connection = await database.connection.Take();
 
-        var many = await connection.Run("create table users(name text); ; create table orders(name text)", new allow.create());
+        var many = await Run(connection, "create table users(name text); ; create table orders(name text)", new allow.create());
 
         await many.IsFailure();
         await Assert.That(many.Error!.Key).IsEqualTo("SqlManyStatements");
-        await (await connection.Run("select * from users", new allow.select())).IsFailure();
-        await (await connection.Run("select 1; -- one", new allow.select())).IsSuccess();
-        await (await connection.Run(" -- none", new allow.select())).IsFailure();
+        await (await Run(connection, "select * from users", new allow.select())).IsFailure();
+        await (await Run(connection, "select 1; -- one", new allow.select())).IsSuccess();
+        await (await Run(connection, " -- none", new allow.select())).IsFailure();
+    }
+
+    // each thing that stops a statement has a key of its own, which a step's on error asks for
+    [Test]
+    [Arguments("selec 1", "SqlInvalid")]
+    [Arguments("select * from nobody", "SqlInvalid")]
+    [Arguments("", "SqlEmpty")]
+    [Arguments(" -- none", "SqlEmpty")]
+    [Arguments("insert into product values (-1)", "ValueRefused")]
+    public async Task WhatStopsAStatement_HasItsKey(string sql, string key)
+    {
+        await using var app = NewApp();
+        using var database = new database(app.actor.list.User.Context);
+        using var connection = await database.connection.Take();
+        await (await Run(connection, "create table product(price integer check (price > 0))", new everything())).IsSuccess();
+
+        await Assert.That((await Run(connection, sql, new everything())).Error!.Key).IsEqualTo(key);
+    }
+
+    // every pragma SQLite has, asked of query's list: the ones that say what a table is, and no other
+    [Test] public async Task Query_ReadsThePragmasThatSayWhatATableIs_AndNoOther()
+    {
+        await using var app = NewApp();
+        using var database = new database(app.actor.list.User.Context);
+        using var connection = await database.connection.Take();
+        var list = new allow.query();
+        var answer = await Run(connection, "pragma pragma_list", new everything());
+        await answer.IsSuccess();
+        var pragmas = ((global::app.type.table.@this)answer.Peek()).Items(app.actor.list.User.Context)
+            .Select(row => (string)((global::app.type.item.dict.@this)row.Peek()).Stored("name")!).ToList();
+        await Assert.That(pragmas.Count).IsGreaterThan(40);
+
+        // what SQLite names, and what some of its builds have besides
+        var read = pragmas.Concat(["database_list", "wal_checkpoint", "key", "rekey"]).Distinct().Order(StringComparer.Ordinal)
+            .Where(name => list.Allows(new allow.act.@this(raw.SQLITE_PRAGMA, name, null, null)));
+
+        await Assert.That(string.Join(" ", read)).IsEqualTo("foreign_key_list index_info index_list index_xinfo table_info table_list table_xinfo");
     }
 
     // the callback SQLite holds is the connection's for its life: collected, the process would die
@@ -305,11 +348,11 @@ public class SqlAllowListTests
     {
         await using var app = NewApp();
         using var database = new database(app.actor.list.User.Context);
-        using var connection = database.connection.Take();
+        using var connection = await database.connection.Take();
 
         for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
 
-        await Refused(await connection.Run("create table t(a)", new allow.select()), "make a table");
+        await Refused(await Run(connection, "create table t(a)", new allow.select()), "make a table");
     }
 
     // in query, in execute, in a Setup step and in the build's own check: refused in all four, and no file is made
