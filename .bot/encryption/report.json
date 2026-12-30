@@ -122,12 +122,22 @@
           "category": "doc",
           "confidence": "medium",
           "context": "2a siblings of sign-opens: unfixed sign opened (opened and never-asked); fixed at e31a9e182 all ways closed; dict/list/encrypt/snapshot/setting/cache closed; sub app read"
+        },
+        {
+          "paths": [
+            ".bot/encryption/security/v12/design.md",
+            ".bot/encryption/security/v12/verdict.json"
+          ],
+          "type": "review",
+          "category": "doc",
+          "confidence": "medium",
+          "context": "stage 3 friend's layer, design only (decision 34): PASS; fields as they are; check value optional for cost; rule 8 loss on explicit decrypt; kept inner signature never written under; Out view for the plaintext"
         }
       ],
       "after": {
-        "status": "pass at v11",
+        "status": "pass at v12",
         "health": "no critical or high open",
-        "notes": "v1 fail, v2 fail, v3-v11 pass"
+        "notes": "v1 fail, v2 fail, v3-v12 pass"
       }
     },
     {

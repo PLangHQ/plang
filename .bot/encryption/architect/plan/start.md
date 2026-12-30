@@ -145,7 +145,7 @@ Shape, which can't be mended once a value is saved:
 Opening:
 
 7. Every failure to open is one error, `DecryptFailed`, whatever was wrong. X-Wing's own answer is never trusted: a changed one gives another secret and no error, and only the tag tells.
-8. **What a friend or a password closed is from outside**, and is read as anything that arrives from another app is: its signature checked, its nonce once, and a variable, a path or an action in it reaches nothing here. Only what the app's own part closed is read as the app's own.
+8. **What a friend or a password closed is from outside**, and is read as anything that arrives from another app is (never in the store's view): its signature checked, and a variable, a path or an action in it reaches nothing here. The nonce and the window are the outer signature's, not the inner one's (decision 34). Only what the app's own part closed is read as the app's own.
 9. A value for a friend that isn't signed, or was signed for another key, is `DecryptFailed`. One closed with a password is signed by whoever wrote it, for nobody in particular, and is believed no more than anything from outside.
 10. A size is capped (a setting, as `archive`'s `max`), before its characters are decoded and before any key is worked out, and nothing is allocated by a length the value only claims. How many passwords are worked out at once is capped too.
 
@@ -176,7 +176,7 @@ The layer (decision 15):
     | a password | never | |
 
     What stays encrypted opens with `decrypt`.
-22. Each `decrypt` proves its key against the closed bytes again, and takes off one layer, never two. A second `decrypt` with a wrong password fails, whatever the first one did. What the app's own part closed is opened again each time and nothing of it is kept, since no nonce counts there; what must be kept because its nonce counts comes with stage 3. A value that never was encrypted is refused (`NotEncrypted`): a goal that says `decrypt` believes it was.
+22. Each `decrypt` proves its key against the closed bytes again, and takes off one layer, never two. A second `decrypt` with a wrong password fails, whatever the first one did. What the app's own part closed is opened again each time and nothing of it is kept, since no nonce counts there, nor for what a friend closed (decision 34). A value that never was encrypted is refused (`NotEncrypted`): a goal that says `decrypt` believes it was.
 23. After a `decrypt` step, `%secret%` is still what it was: saved, shown, sent and asked its type, it is the encrypted value.
 24. `encrypt` signs a real copy. `%order%` holds the signature it had before, so two friends get two values, each signed for them. A signature somebody else had put on it doesn't travel (docs).
 25. **It opens by itself only when the one who sent it wrote it.** The writer's public key lies in the layer, and once the outer signature is checked it is held against that one's key, before any secret is used. After opening, the inner signature must be by the same key too. Otherwise somebody who caught a message could send it in under their own signature, and a goal that answers with what it got would hand it over. The writer is never the app itself: a file the app saved carries the app's own signature, so one that was taken and sent back would match.
@@ -319,3 +319,26 @@ A provider that really locks the keys. The identity's own key behind the same lo
 30. For Ingi, with 2b: an opened value holds no signature in 2a, so `%order!signature%` is empty. The one inside covers the form the store writes, and sent on with it nobody could read the value (`DataHashMismatch`, run). To keep it, so that who signed can still be asked, the write has to know that a signature it holds was made over another form, and sign again: one small internal member on `signature`, which knows the view it arrived in. The same would mend what happens today to any Data read from a store row and sent on. My suggestion: yes.
 31. Mine, on 2a as built (0a74f17fb): the reader looks at each character of the closed value before the size is asked, and decodes none, so a value over the cap that isn't base64url is malformed, and that is right: it costs one walk over what is in memory already. A stranger's encrypted file saved before anybody opened it is written as a value in a `data` signed by the app, where rule 33 says it goes on as it came. It stays closed, so it is safe, and it is how every signed file is saved unopened today; it is mended with those (backlog).
 32. Mine, from the review of 2a (`codeanalyzer/v4`): all five findings are taken. The first is rule 33's (`sign` on an arrived one). By the second, `!encryption` goes along into a dict or a list written with the value in it (`{"form": %back%}`), as when it is put there afterwards; in 2b such a one would have been saved open. By the third, a read of what was never encrypted costs nothing for this. `Data.Decrypt` asking whether it holds an encrypted value stays: another owner would need a virtual on `item`.
+33. Mine, from the second review of 2a (`codeanalyzer/v5`): a variable in a literal is asked by `Follow`, never `Settle`, which copied the Data for every variable, encrypted or not. `encryption.Key` keeps its name, the layer's word, though the reviewer took back the suggestion.
+34. Mine, for stage 3, read by security (v12, PASS) and fixed with it. The friend's layer, its exact set:
+    ```
+    {"@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"xwing-11", "identity":"<the writer's public key>",
+     "ciphertext":"<X-Wing's>", "check":"…", "nonce":"…", "value":"<the closed bytes>"}
+    ```
+    - `part` is the pair's own kind, so a later draft is another part with a set of its own, and nothing says "pair" beside it. `identity` is the signature layer's word for who signed, `ciphertext` the draft's own. No key's id (rule 2), and no salt, since X-Wing gives a new secret each time.
+    - `check` is 16 bytes made from the same secret with an info of its own. A pair that doesn't fit is told by it, without going over the whole value. It is the one field that could not be added later.
+    - The lengths are exact: `ciphertext` 1,120 bytes, `check` 16, `nonce` the algorithm's. `identity` is base64url of at most 4,096 characters, since a signer can be another's code and its keys another length; it is compared, letter for letter, before any secret is used.
+    - The value's key: HKDF-SHA256 of X-Wing's secret, info `plang encryption key 1`, the type, the part, and the SHA-256 of the public half's 1,216 raw bytes. Everything outside is bound as raw bytes, as for the own part.
+    - Who it is for (rule 3) is a contract of the inner signature that holds that same hash after a word of plang's own. Exactly one is there, and it is the hash of the pair that opened. The `sign` action refuses that word from a program.
+    - The order when it opens: what costs nothing first (the fields, the size, for one that opens by itself the outer signer against `identity`), then each pair by `check`, then the value, then the inner signature: it holds, its signer is `identity`, and its contract fits.
+    - **The inner signature is checked as a value's is** (`signature.Check(context)`, there today): its hash, its signer, the end its signer named, and neither a window nor a nonce. Those two are the outer signature's, which is by the same one where it opens by itself (rule 25). So a message encrypted today and sent tomorrow opens, and a friend's file is decrypted in every run.
+    - **The opened value holds no signature**, as in 2a. With the inner one kept, Bob who sends Anna's message on would write it to Carol under Anna's own signature, for five minutes in a message and for good in a file (security, v12). Who wrote it is `%message!encryption.identity%`, which the layer names and the opening has checked. `%message!signature%` comes with decision 30, if Ingi says yes.
+    - For the docs: what `decrypt` opens was written by Anna at some time, for this app, and never "sent by Anna now". Who handed it in is on the encrypted value itself: `%got!signature.identity%`.
+
+    Not taken from v12:
+    - A cap on the pairs tried and on how many open at once. With `check` a message that fits none costs one X-Wing opening for each key the app has made, which is the app's own number, not the sender's. And a cap would leave an old file closed, where rule 2 says that an archived key opens what it closed.
+    - A `Delivery` fact on `!encryption`: the encrypted value still holds the signature it came with after `decrypt` (rule 23), so a goal can ask already.
+    - A list of senders it opens for by itself: whoever cares asks who wrote it, as in v5.
+    - An open that waits on a person is never made for a message nobody asked for: that goes with the first real lock, with the rest that is said of one.
+
+    E3 (whose key it is) isn't open: Ingi's decision 17.
