@@ -1,7 +1,8 @@
-# db-stage1, coder: v26 (run 7, data sources in a running program, the end)
+# db-stage1, coder: v27 (run 7, data sources in a running program, the end)
 
 Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457, fac439302,
-80ac2410e, 0abe8bfae (a test), fafb06e11 and 95dd830f6. The gate: `v26/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
+80ac2410e, 0abe8bfae (a test), fafb06e11,
+95dd830f6 and 4d094ad1b (a test). The gate: `v27/gate-tests.md`. The briefs: `../architect/plan/brief-run-7.md` and `brief-run-7-end.md`.
 
 ## What codeanalyzer v25 found, and what was done
 
@@ -12,8 +13,9 @@ Code: a270da138, and for the reviews 10df24512, 28f5741fd, e3472c457, fac439302,
 | 2. `_witness` is named for its role | `_connection`, opened by `Connect` |
 
 - **Each guard was broken again,** since the code round it is new: `Setup`'s part 1 red, `Remove`'s 4, the look in `Open` 4.
-- **The look in `Make` has no test that goes red without it.** The gate is asked just before, and refuses a link by itself, which a new
-  test shows (`ANameThatBecameALink_IsNotMadeWhereItLeads`). The look is for one put there between the gate's answer and the open.
+- **The look in `Make` has its test since v26's review:** `ANameThatBecameALink_IsNotMadeWhereItLeads`, whose link leads to a name inside
+  the app, so the gate has nothing against it. Red without the look: SQLite makes the database where the link leads. On Linux only, as
+  the look is.
 
 ## What codeanalyzer v24 found, and what was done
 

@@ -3807,6 +3807,34 @@
         "notes": "production code passes"
       },
       "timestamp_end": "2026-12-30T15:29:34Z"
+    },
+    {
+      "id": "5c926090-d768-42e3-b3c4-56ce0bd19e68",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T15:29:34Z",
+      "timestamp_end": "2026-12-30T15:34:05Z",
+      "intent": "Fix what codeanalyzer v26 found: a test that doesn't hold the line it names",
+      "before": {
+        "assumptions": "a link inside the app gets past the gate",
+        "risk": "none for the production code: it isn't changed"
+      },
+      "plan": ".bot/db-stage1/coder/v27/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/db/SqlConnectionTests.cs"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the link leads inside the app; red without the look"
+        }
+      ],
+      "after": {
+        "status": "done; codeanalyzer next",
+        "health": "see v27/gate-tests.md",
+        "notes": "The start is the end of the entry before it."
+      }
     }
   ]
 }
