@@ -70,6 +70,29 @@
           ]
         }
       ]
+    },
+    {
+      "index": 3,
+      "text": "call Stage4",
+      "line": {
+        "number": 7,
+        "indent": 0
+      },
+      "code": [
+        {
+          "module": "goal",
+          "name": "call",
+          "property": [
+            {
+              "name": "Name",
+              "type": {
+                "name": "goal"
+              },
+              "value": "Stage4"
+            }
+          ]
+        }
+      ]
     }
   ],
   "child": [
@@ -80,7 +103,7 @@
           "index": 0,
           "text": "call /plan/encryption/module/key/create/AKeyIsCreatedUnderItsName",
           "line": {
-            "number": 10,
+            "number": 11,
             "indent": 0
           },
           "comment": "a created key is listed under its name",
@@ -104,7 +127,7 @@
           "index": 1,
           "text": "call /plan/encryption/module/key/setDefault/TheKeySetIsTheDefault",
           "line": {
-            "number": 12,
+            "number": 13,
             "indent": 0
           },
           "comment": "the key set as default is handed out when no name is said",
@@ -128,7 +151,7 @@
           "index": 2,
           "text": "call /plan/encryption/module/key/rename/ARenamedKeyIsTheSameKey",
           "line": {
-            "number": 14,
+            "number": 15,
             "indent": 0
           },
           "comment": "a renamed key is the same key under its new name",
@@ -152,7 +175,7 @@
           "index": 3,
           "text": "call /plan/encryption/module/key/list/TheAppsKeysAreListed",
           "line": {
-            "number": 16,
+            "number": 17,
             "indent": 0
           },
           "comment": "the app's keys are listed",
@@ -176,7 +199,7 @@
           "index": 4,
           "text": "call /plan/encryption/module/key/archive/AnArchivedKeyIsNotListed",
           "line": {
-            "number": 18,
+            "number": 19,
             "indent": 0
           },
           "comment": "an archived key is not listed",
@@ -200,7 +223,7 @@
           "index": 5,
           "text": "call /plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain",
           "line": {
-            "number": 20,
+            "number": 21,
             "indent": 0
           },
           "comment": "an unarchived key is in use again",
@@ -224,7 +247,7 @@
           "index": 6,
           "text": "call /plan/encryption/module/key/get/MyKeySavedForAFriend",
           "line": {
-            "number": 22,
+            "number": 23,
             "indent": 0
           },
           "comment": "my key saved for a friend is its public half alone",
@@ -255,7 +278,7 @@
           "index": 0,
           "text": "call /plan/encryption/module/crypto/encrypt/AnOrderComesBack",
           "line": {
-            "number": 26,
+            "number": 27,
             "indent": 0
           },
           "comment": "an order is encrypted and decrypted to the same order",
@@ -279,7 +302,7 @@
           "index": 1,
           "text": "call /plan/encryption/module/crypto/encrypt/ADecimalComesBack",
           "line": {
-            "number": 28,
+            "number": 29,
             "indent": 0
           },
           "comment": "a decimal comes back a decimal",
@@ -303,7 +326,7 @@
           "index": 2,
           "text": "call /plan/encryption/module/crypto/encrypt/WithAKeyNamed",
           "line": {
-            "number": 30,
+            "number": 31,
             "indent": 0
           },
           "comment": "with one of the app's keys named",
@@ -327,7 +350,7 @@
           "index": 3,
           "text": "call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmOnTheStep",
           "line": {
-            "number": 32,
+            "number": 33,
             "indent": 0
           },
           "comment": "another algorithm for one step",
@@ -351,7 +374,7 @@
           "index": 4,
           "text": "call /plan/encryption/module/crypto/encrypt/AnotherAlgorithmBySetting",
           "line": {
-            "number": 34,
+            "number": 35,
             "indent": 0
           },
           "comment": "another algorithm for the run",
@@ -375,7 +398,7 @@
           "index": 5,
           "text": "call /plan/encryption/module/crypto/decrypt/SavedAndReadBackOpen",
           "line": {
-            "number": 36,
+            "number": 37,
             "indent": 0
           },
           "comment": "saved encrypted and read back open",
@@ -399,7 +422,7 @@
           "index": 6,
           "text": "call /plan/encryption/module/crypto/decrypt/AReadValueSaysItWasEncrypted",
           "line": {
-            "number": 38,
+            "number": 39,
             "indent": 0
           },
           "comment": "a read value says it came encrypted",
@@ -423,7 +446,7 @@
           "index": 7,
           "text": "call /plan/encryption/module/crypto/decrypt/AnAnswerFromAGoalSaysSo",
           "line": {
-            "number": 40,
+            "number": 41,
             "indent": 0
           },
           "comment": "an answer from a goal says it too",
@@ -447,7 +470,7 @@
           "index": 8,
           "text": "call /plan/encryption/module/crypto/decrypt/SavedToJsonItIsPlain",
           "line": {
-            "number": 42,
+            "number": 43,
             "indent": 0
           },
           "comment": "saved to json it is plain",
@@ -478,7 +501,7 @@
           "index": 0,
           "text": "call /plan/encryption/module/crypto/encrypt/ForAKey",
           "line": {
-            "number": 46,
+            "number": 47,
             "indent": 0
           },
           "comment": "encrypted for a key, and decrypted by who holds its other half",
@@ -501,9 +524,88 @@
       ],
       "visibility": "Private",
       "hash": "a48b881f95fb199e977ce54b6728666c922be7c25cdbdd4ecfa89a62a8e80587"
+    },
+    {
+      "name": "Stage4",
+      "step": [
+        {
+          "index": 0,
+          "text": "call /plan/encryption/module/crypto/encrypt/WithAPassword",
+          "line": {
+            "number": 51,
+            "indent": 0
+          },
+          "comment": "encrypted with a password, and decrypted with it",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/crypto/encrypt/WithAPassword"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "text": "call /plan/encryption/module/crypto/decrypt/AWrongPassword",
+          "line": {
+            "number": 53,
+            "indent": 0
+          },
+          "comment": "a wrong password opens nothing",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/crypto/decrypt/AWrongPassword"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "text": "call /plan/encryption/module/crypto/decrypt/AfterTheSettingChanged",
+          "line": {
+            "number": 55,
+            "indent": 0
+          },
+          "comment": "it opens after the app's setting has changed",
+          "code": [
+            {
+              "module": "goal",
+              "name": "call",
+              "property": [
+                {
+                  "name": "Name",
+                  "type": {
+                    "name": "goal"
+                  },
+                  "value": "/plan/encryption/module/crypto/decrypt/AfterTheSettingChanged"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visibility": "Private",
+      "hash": "a34f8272bd7de2b7375a7a300b41ac3fc65697752d0c500061d0fa98647314a8"
     }
   ],
   "visibility": "Public",
   "file": "start.goal",
-  "hash": "ce83ead35f02dff06bc2594421148495256c2911517f86a6b65aaff7625435b7"
+  "hash": "16887126384db28591305719ffd42717f5e55ee94da39b715a30e117625985d7"
 }
