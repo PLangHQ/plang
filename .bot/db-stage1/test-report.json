@@ -1,62 +1,24 @@
 {
   "tester": "tester",
   "branch": "db-stage1",
-  "timestamp": "2026-12-30T17:01:55.454264+00:00",
-  "tested_version": "v28",
+  "timestamp": "2026-12-30T19:06:00Z",
+  "tested_version": "v30",
   "test_run": {
-    "note": "full suite not rerun: coder's gate on aaa1df022 stands. Here: db classes and the stubs' classes, Debug.",
-    "csharp": {
-      "total": 221,
-      "passed": 221,
-      "failed": 0,
-      "skipped": 0,
-      "note": "one clean pass; ManyWhoComeFirst_SetItUpOnce(2) fails 16-30 in 100 alone"
-    },
-    "plang": {
-      "total": 582,
-      "passed": 573,
-      "failed": 0,
-      "skipped": 1,
-      "stale": 8,
-      "from": "coder/v28/gate-tests.md"
-    }
+    "note": "full suites not rerun: coder's gate on 329460e34 stands (counts below). Here: db classes, 222 green then 39 repeats with 0 red, Debug, planghost.",
+    "csharp": { "total": 12819, "passed": 12798, "failed": 21, "skipped": 0, "from": "coder/v30/gate-tests.md; all 21 red names are in the baseline" },
+    "plang": { "total": 582, "passed": 573, "failed": 0, "skipped": 1, "stale": 8, "from": "coder/v30/gate-tests.md" }
   },
-  "coverage": {
-    "note": "production unchanged since v27; see tester/v27/coverage.json",
-    "uncovered_files": []
-  },
+  "coverage": { "note": "not measured; 46 mutations instead", "uncovered_files": [] },
   "findings": [
-    {
-      "id": 1,
-      "severity": "major",
-      "type": "edge-case",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/DataSourceSetupTests.cs",
-      "code_file": "PLang/app/module/db/code/Sqlite.cs",
-      "issue": "ManyWhoComeFirst_SetItUpOnce(2) fails 16-30 in 100 with ValueExists. Each root app's provider has its own id counter, with the same process bits.",
-      "impact": "A red gate at random; two root apps in one OS process collide on 1 insert in 3 when writing at once.",
-      "suggestion": "One id counter for the OS process (tried: 0 in 100)."
-    },
-    {
-      "id": 2,
-      "severity": "minor",
-      "type": "missing-coverage",
-      "code_file": "PLang/app/module/db/code/sqlite/connection/list/this.cs",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseMovedTests.cs",
-      "issue": "Line 143, `if (_isMoved) throw`, can be removed with all db tests green.",
-      "impact": "A step already on a moved database could get another connection to it and read old rows.",
-      "suggestion": "A test, or remove the line if it guards nothing wanted."
-    },
-    {
-      "id": 3,
-      "severity": "minor",
-      "type": "weak-assertion",
-      "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseMovedTests.cs",
-      "code_file": "PLang/app/module/db/code/Sqlite.cs",
-      "issue": "With Enter's End or IsMoved check removed the class hangs instead of going red.",
-      "impact": "A regression shows as a hung run with no test name.",
-      "suggestion": "[Timeout] on the class's tests."
-    }
+    { "id": 1, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/code/Sqlite.cs", "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseOpenTests.cs",
+      "issue": "In Over, `Math.Min(_over + opened, few)` changed to `few` stays green.", "impact": "With thousands open and memory short, all over 64 would close at one open.", "suggestion": "Test Over: count 1000, free -1, opened 1 gives 1." },
+    { "id": 2, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/code/sqlite/medium/file.cs", "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseRemoveTests.cs",
+      "issue": "The link check for Verb.delete can go with all tests green.", "impact": "A linked -wal, -shm or -journal is taken along instead of refused. The link's target stays.", "suggestion": "ALinkInItsPlace with a link per suffix, expecting DatabaseLinked." },
+    { "id": 3, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/code/sqlite/id/this.cs", "test_file": "PLang.Tests/Modules/App/Modules/db/RowIdTests.cs",
+      "issue": "A new random number at each id stays green.", "impact": "Two programs that make many rows would climb to the top and meet.", "suggestion": "Ids of one counter in the same millisecond differ by 1." },
+    { "id": 4, "severity": "minor", "type": "missing-coverage", "code_file": "PLang/app/module/db/code/Sqlite.cs", "test_file": "PLang.Tests/Modules/App/Modules/db/DatabaseOpenTests.cs",
+      "issue": "The `_over > 0` retry in Leave can go with all tests green.", "impact": "A database stays open over the set maximum after a write.", "suggestion": "See tester/v30/result.md, finding 4." }
   ],
-  "verdict": "needs-fixes",
-  "summary": "v27's gaps closed and end point 1 held part by part. One flaky red, from per-app id counters."
+  "verdict": "approved",
+  "summary": "Run 8 holds under mutation: every break the brief names goes red, and v28's flaky test is fixed. Four minor missing tests, no fault found in the code. Security's 15 is still open."
 }
