@@ -15,9 +15,12 @@ Notes for the briefs, not briefs.
 
 - `WordsBecomeSql` turns green here, and is measured, 20 of each in both languages.
 - A changed setup step gives a warning.
+- SQL is no longer held against the step's words (127), so a value the writer puts inside the SQL, or makes up there, is caught by nothing: `where status = 'active'` when the step names no status. The check that prepares the SQL looks for it. `datetime('now')` is no such value.
+- The list of types says `table` has `.first`, `.last`, `.random` and `.all`, where a dot is a column. It's 124's fault for four more names, and the writer reads that list.
 
 **Run 7, data sources:**
 
+- The provider keeps every database it has opened for as long as the root app lives. With one for each user that must end: what isn't used is closed.
 - `main` and `temp` are refused as names.
 - The test `AGoalCalledOnAnotherActor_HasItsCallers` holds the old answer: a goal on another actor is on `data` (69). Its name changes too.
 - An open answer is found by its data source, so a goal can have one on each (112).

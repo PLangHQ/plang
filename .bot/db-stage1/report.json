@@ -113,6 +113,19 @@
           "category": "doc",
           "confidence": "high",
           "context": "Run 2 read by the architect and stands. Decisions 103 to 109 with Ingi: a table's row is a plang type of its own, row, built on dict, stored as its values alone and made when asked for; a table takes a new column; row is a run of its own before Setup and the actions. The forks that ask whether a value is a dict are in the backlog."
+        },
+        {
+          "paths": [
+            ".bot/db-stage1/architect/summary.md",
+            ".bot/db-stage1/architect/plan/brief-run-4.md",
+            ".bot/db-stage1/architect/plan/brief-later.md",
+            ".bot/db-stage1/architect/plan/brief-bench.md",
+            ".bot/db-stage1/architect/plan/start.md"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Decisions 110 to 129: row inherits dict, stage 1 in seven runs, half-read rows, a list as its json, the save setting, the codeanalyzer's bench, [Implied] on Sql, limit 1 with return 1. Run 4's first round read against its brief: it stands; a second round for the build check, the action's own cost and a test that guards nothing."
         }
       ],
       "after": null

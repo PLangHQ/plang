@@ -138,6 +138,9 @@ The plan is `plan/start.md`. Nothing is built yet. Stage 1 is worked on `db-stag
 | 124 | The type list the builder reads doesn't say `.count` of a `table` or a `row`, where it's a column | the architect, from the codeanalyzer |
 | 125 | A csv with two headers of one name has the column once, and the last field wins | the coder; the architect |
 | 126 | The database's bench is the codeanalyzer's. It writes one that measures what a program does (steps, a file, `Setup` at a start, many requests at once), after run 4 and before run 5; the brief is `plan/brief-bench.md` | Ingi, 2026-12-30: "there should be a bench for db"; what it measures and when is the architect's |
+| 127 | `Sql` on the db actions is `[Implied]`: the build doesn't refuse SQL because the step says it in other words. The coder adds it, and run 6's check, which prepares the SQL, looks for a value written inside it | the builder's question; the architect |
+| 128 | `return 1` writes `limit 1` in the SQL too, so the database looks for one row only (with an `order by` on 100,000 rows 4 ms instead of 29, Python) | the builder; the architect |
+| 129 | A variable set in `Setup` stays in `Setup`: its step runs once, so the next start wouldn't have it | the coder; the architect |
 
 ## Security's read of bce0a0db3 (70 to 84; pass, nothing high)
 

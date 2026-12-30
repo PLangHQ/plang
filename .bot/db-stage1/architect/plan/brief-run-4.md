@@ -6,6 +6,22 @@
 
 **Not here:** data sources other than `data` (run 7), what the build checks and shows the writer (run 6), and `update`, `delete`, `upsert`, `query`, `execute`, `alter`, `drop`, a whole list or a form in an `insert` (run 5). Build only what is here.
 
+## The second round (2026-12-30, after the builder's question)
+
+The coder's first round is read by the architect and stands. The nine plang tests aren't built, since the build refuses SQL that the step doesn't hold word for word (`builder/v4/result.md`). The answer to the builder's question is (a).
+
+**Coder,** this and nothing else:
+
+31. `[Implied]` on `Sql` in `select`, `insert` and `create` (127): the step gives the SQL in other words, which is what the attribute is for. Say it in `Documentation/v0.2/build-checks.md` too, beside `on.error`'s `Key`. If a golden moves, pin it again with 127 as its reason.
+32. **What the action itself costs.** You measured 26 µs and 4 KB of an insert that isn't told by its parts. Tell it by its parts, and take away what is made again at each step and is the same each time. One I see by reading, and haven't measured: `source.File` puts its path together with three `Combine` at every action. An hour at most; what is left then is told by its parts in your summary. The values' dict (47 µs) is not yours here, it's in the backlog.
+33. `ASecondSelect_SeesWhatWasWrittenSinceTheFirst` stays green when the open rows aren't read, so it guards nothing. Make it red without that reading, or take it out if `ACalledGoalsSelect_SeesWhatWasWritten` says the same.
+
+`./dev.sh full` on your last commit, as before.
+
+**Builder:** the nine tests, built and green, as below. `limit 1` with `return 1` stays (128), and its reason in `select.notes.md` becomes the real one: the database then looks for one row only. With an `order by` on 100,000 rows that is 4 ms instead of 29 (Python, SQLite 3.37.2). Teach what the SQL should be, never what the build check looks for.
+
+**Codeanalyzer, security and tester:** your parts below, on all of run 4. What the coder names for reviewers in `coder/summary.md` is for you to judge.
+
 ## What the developer sees
 
 ```plang
