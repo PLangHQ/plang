@@ -1,14 +1,16 @@
 # encryption: coder's summary
 
-**Version:** stage 3, for a friend, on top of stage 2a. The plan is `.bot/encryption/architect/plan/start.md` (stage 3 is decisions 34 to 36); how it was traced is `trace-4-the-layer.md` and `trace-5-a-friend.md`.
+**Version:** stage 4, with a password, on top of stages 2a and 3. The plan is `.bot/encryption/architect/plan/start.md` (stage 3 is decisions 34 to 36, stage 4 is 37 to 39); how it was traced is `trace-4-the-layer.md`, `trace-5-a-friend.md` and `trace-6-a-password.md`.
 
 ## What this is
 
-`encrypt` closes a value for the app itself with one of its keys, or for a friend with the friend's public key; `decrypt` opens it. A file the app encrypted opens by itself where it is read, and a friend's message when the one who sent it wrote it. `%x!encryption%` says it came encrypted. A password still refuses (501).
+`encrypt` closes a value for the app itself with one of its keys, for a friend with the friend's public key, or with a password; `decrypt` opens it. A file the app encrypted opens by itself where it is read, and a friend's message when the one who sent it wrote it. What a password closed never opens by itself, and only the password opens it, in any app. `%x!encryption%` says it came encrypted.
 
 ## What was done
 
-- **The value** (`PLang/app/module/crypto/type/encryption/`): `this.cs` is the base, and each part of a key that closes has a class with fields of its own: `Secret.cs` (the app's own, names its key by id) and `XWing.cs` (a friend's, names its writer). Every field outside the closed bytes is bound into them.
+- **The value** (`PLang/app/module/crypto/type/encryption/`): `this.cs` is the base, and each part of a key that closes has a class with fields of its own: `Secret.cs` (the app's own, names its key by id), `XWing.cs` (a friend's, names its writer) and `Argon2id.cs` (a password's, says what the password costs to try). Each reads, writes and binds its own fields. Every field outside the closed bytes is bound into them.
+- **A password** (`key/Password.cs`): a key that lives for one step. Its bytes are its characters composed (NFC) as UTF-8. The work is the key provider's (`IEncryption.Derive`), as many at once as `%!crypto.setting.password.parallel%` says. A value that asks for more than four times the app's own setting is refused before any work.
+- **A nested setting's defaults** (`PLang/app/type/item/setting/this.cs`, `Fill`): a setting born inside another now holds the defaults it declares.
 - **The key** (`key/this.cs`, `key/Public.cs`): a key says how a Data is written for it (`View`) and what the signature inside asserts (`Contracts`). A public half alone is the class `Public`: it only closes.
 - **The pair** (`key/pair/this.cs`): X-Wing's `Encrypt` and `Decrypt`, checked by the draft's vectors.
 - **The keys open a value** (`PLang/app/module/key/code/Default.cs`, `Decrypt`): those in use, then the archived, each asked by the value.
@@ -29,12 +31,12 @@
 - **2b, which waits for Ingi:** closing a value again when it is saved. Until it is in, an opened value is saved open, a friend's too, under the app's signature. Neither 2a nor 3 ships without it.
 - When a friend wrote a value can't be asked yet (decision 35, last point): in before the merge.
 - Security's S3 (`security/v13`), low: on a machine with no libsodium the open throws instead of leaving the value closed. For the architect to place.
-- The password stage.
+- For the docs: lowering the password setting may stop the app opening its older files; a container's memory limit may kill the process rather than answer `PasswordNoMemory`; a password in quotes stands in the `.goal`, the `.pr` and what `--debug` prints.
 
 ## Code example
 
 ```csharp
 // each key is asked by the value: the app's own answers by the id, a friend's by its check
 foreach (var key in setting!.Key.Items().Concat(setting.Archived.Items()))
-    if (await value.Decrypt(key, context) is { } opened) return opened;
+    if (await value.Open(key, context) is { } opened) return opened;
 ```

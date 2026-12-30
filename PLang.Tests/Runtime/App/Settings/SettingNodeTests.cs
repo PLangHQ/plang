@@ -56,4 +56,41 @@ public class SettingNodeTests
         await Assert.That(applied.Success).IsFalse();
         await Assert.That(applied.Error!.Message).Contains("switch");
     }
+
+    // A setting nobody has set, inside another: it holds the defaults its class declares, as the outer one does.
+    [Test] public async Task ANodeNobodySet_HoldsTheDefaultsItsClassDeclares()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
+        var outer = new Outer(new global::app.type.@this(typeof(Outer)));
+
+        await outer.Apply(new Dictionary<string, object?>(), app.actor.list.System.Context).IsSuccess();
+
+        await Assert.That(outer.Size?.Value).IsEqualTo(2048);
+        await Assert.That(outer.Inner.Size?.Value).IsEqualTo(1024);
+    }
+
+    // One of its members set leaves the others at their defaults.
+    [Test] public async Task ANodeWithOneMemberSet_HoldsTheDefaultsOfTheOthers()
+    {
+        await using var app = global::PLang.Tests.Parent.App("/test").Testing();
+        var outer = new Outer(new global::app.type.@this(typeof(Outer)));
+
+        await outer.Apply(new Dictionary<string, object?> { ["inner"] = new Dictionary<string, object?> { ["count"] = 5 } },
+            app.actor.list.System.Context).IsSuccess();
+
+        await Assert.That(outer.Inner.Count.ToInt32()).IsEqualTo(5);
+        await Assert.That(outer.Inner.Size?.Value).IsEqualTo(1024);
+    }
+
+    public sealed class Outer(global::app.type.@this type) : global::app.type.item.setting.@this(type)
+    {
+        [global::app.module.Default("2 KiB")] public global::app.type.item.size.@this Size { get; set; } = null!;
+        public Inner Inner { get; set; } = null!;
+    }
+
+    public sealed class Inner(global::app.type.@this type) : global::app.type.item.setting.@this(type)
+    {
+        [global::app.module.Default("1 KiB")] public global::app.type.item.size.@this Size { get; set; } = null!;
+        public global::app.type.item.number.@this Count { get; set; } = 3;
+    }
 }
