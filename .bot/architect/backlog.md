@@ -137,6 +137,7 @@ The one list of work after runtime2's merges (Ingi, 2026-10-29: "yes merge into 
   - Only one can listen on port 443, so apps that each start a server need it shared, by host.
   - A certificate sent to an app is in that app's reach: a permission to read the file is the whole app's, and a variable is its goals'.
 - **The web server gets its certificate from Let's Encrypt itself** (Ingi's yes to putting it here, 2026-12-30, `webserver` 33). The first version reads a file, and again when it changes, so certbot does the rest. With this, no certbot: the server asks for the certificate, answers the check on port 80, and renews it.
+- **A new process takes over the port without a gap** (Ingi's yes to putting it here, 2026-12-30, `webserver` 39). Goal files reload by themselves, so this is only for a new plang, a new DLL or another port. In the first version running requests get to finish, and there is a short gap until the new process has its routes. v0.1 has it in three parts the app puts together itself: `--standby` on the new process, `reuse port` on the start step (Linux only), and `drain app` in the old one (`PLang/Runtime/Drain.cs` on `main`).
 
 ### Types, data and the serializer (locked: each addition is Ingi's)
 
