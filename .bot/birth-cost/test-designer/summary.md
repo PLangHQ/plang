@@ -33,6 +33,20 @@ Behaviour already held elsewhere: `DistributedOwnerOfTests` (1: an owned class i
 `HeldClauseTests` (5: a clause binds on an action's moments and runs), `KindListTests.Integer_AnswersTheIntKind` (6),
 `SharedGoalTests.AGoalChangedOnDisk_IsReadAgain` and `LoadTests.AHeldGoal_IsNotLoadedAgain` (8).
 
+## Added after the architect's ruling (all in `LoaderAsksTests`, 12 tests, 7 red)
+The `.pr` is a link out of the app, so the gate asks the system actor.
+
+| Test | Today | Red because |
+|---|---|---|
+| refused stat | `GoalNotBuilt` | the refusal is read as "no file" |
+| question that waits | `Error`, "read produced ask, not a goal" | should be `PermissionDenied` with the read verb |
+| the same for a `system/event/` file | the same | the actor's load fails with that error |
+| folder beside a caller, listed | 2 stats | asked whether there before listed (1 expected) |
+| folder beside a caller, missing | green | pins `GoalNotFound` and its message |
+
+The waiting ones take the os's `PermissionDenied` handler off the system actor and bind `on error … ask` on the check,
+with an input that answers later.
+
 ## Code example
 ```csharp
 var (app, disk) = Counted_();
