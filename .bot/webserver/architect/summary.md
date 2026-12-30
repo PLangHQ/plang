@@ -31,6 +31,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | the architect's leaning: headers, method, path and cookies as `!` facts of the data (`%!user.data!headers%`) | 43 | The user didn't submit them, the browser sends them along |
 | the architect's suggestion: the open connection is its own plan, after this one | 48 | Ingi designed it here |
 | the architect's suggestion: `ask` on the web waits for encryption, since the whole snapshot would be readable in the page | 52 | No snapshot goes to the page: only the place and what the developer names |
+| the architect's suggestion: `keep` on the web comes with the encryption branch | 53 | The plan takes it as working |
 
 ### Decisions
 
@@ -88,6 +89,9 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 50 | Subscribing to a page: the server signs it in its answer, the client sends that back to subscribe, and the client unsubscribes when the user leaves the page | "we need to get signed message from the server that then the client sends back to the server and says, I want to subscribe to this. We also need to have the client unsubscribe from it, because when he leaves the page, we don't want to send him information." | Ingi |
 | 51 | `subscribe to page` takes the page's path as its key, or a key of one's own | "Yes, the page path is the right key, and with the option of sending my own key. So subscribe to page is perfect." | Ingi |
 | 52 | `ask` on the web gives the browser a callback, never a snapshot: which goal and which step, signed whole, and only what the developer sends along, encrypted. No other variable lives on; an `on callback` goal loads what the next steps need | "it's not really a snapshot on a stateless instance, so web is stateless … That callback structure defines exactly which goal, which line or step that execution is in. If … the developer wants to maintain some data, he needs to send that with the callback. We are not storing all the variables between callbacks … the ask user would have some on callback event that would kind of load all the variables the developer needs for the next steps" | Ingi |
+| 53 | The plan takes encryption as working: `ask` and what it keeps are both in this version. The encryption branch makes it so | "There's another branch working on encryption, so let's just assume it works … even though you're not encrypting it, let's just assume it's encrypted." | Ingi |
+| 54 | The callback holds the call stack, so the goals that called go on after the one that asked | "when the goal that asked the question finished, it didn't go back up to the parent goal. That was a problem. So if we can somehow include the [call] stack, so we can actually continue the execution properly … usually call stack is about 3 levels or something" | Ingi |
+| 55 | The callback is kept small | "we also want to be careful with the amount of data the callback is. And now, in the old times in ASP.NET, we had view state. That was huge … if we can reduce the size of that callback, that would be really nice." | Ingi |
 
 ### Leaning, not settled
 
@@ -189,8 +193,16 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - A step after the `ask` that uses a variable neither kept nor loaded stops with `VariableNotFound`; in v0.1 it was empty and went on. On the console the variables are still there, so the same goal can work there and stop on the web.
   - A callback counts once (a double click on "Confirm" is refused, as in v0.1), and only for who was asked, when the page was signed.
   - A goal file that changed while the user read the page (39): the step at that place may be another. v0.1 finds the goal by its hash, so a changed one isn't found. Here the question is asked again.
-  - **Suggested: `ask` is in this version, `keep` on the web comes with encryption.** The place is signed and holds no secret; what is kept has to be encrypted (52), which plang 2 can't yet (the encryption branch, "for the app itself"). Until then a step with `keep` in a goal the server calls is refused and says why.
-  - **Suggested: the goal that called goes on after the one that asked,** so `call AcceptTerms` can be used in many goals. v0.1 goes on only in the goal that asked (a TODO in `StepHelper` on `main` names it). The callback then holds the place in each caller too, and plang 2's resume already goes on outward through the callers (`call/list`, `Resume`). The callers' variables are gone as well.
+- **How 53 is met** (the architect's): the callback is made through the app's own encrypt, whose name and shape are the encryption branch's. Until that is merged the plan's order says so: nothing with `keep` is released readable.
+- **How 54 is met** (the architect's):
+  - Plang 2's resume goes on outward through the callers already, `test/plan/snapshot/module/snapshot/resume/FreshAppGoesOn`: three goals deep, saved in the innermost. A callback gives it the same places, without the variables.
+  - **Each goal says what it needs back, on its own step** (suggested): the callers' variables are gone too (52), and `AcceptTerms` can't know what `Create` needs. So `keep` and `on callback` go on the step that calls as on the `ask`: `call AcceptTerms, on callback call LoadProduct`. Each runs when the run comes back to its goal, not before.
+  - An `ask` inside a loop: the list the loop was going through is gone, and it never worked over a channel that can't wait (backlog, "An ask inside a loop's item"). On the web it's refused, and the error says so.
+- **How 55 is met** (the architect's):
+  - For each goal: its path, the step's number, and a short hash that says whether the goal changed (v0.1 has the whole hash, 64 characters). Then what is kept, who was asked, until when, and one signature over it all. About 400 characters for three goals and an id, by estimate, not measured.
+  - No names of fields and nothing the server can find again itself (its own key, the goal's name beside its path).
+  - The app is both who writes it and who reads it, so what encrypts it can also prove it wasn't changed (AES-GCM, 28 bytes), in place of a signature (64 bytes and more). For the encryption branch.
+  - **A limit** (suggested): 2 kb, a setting. An `ask` whose callback is bigger stops and names what is big (`%order% is 14 kb: keep %order.id% and load it again`), so nobody ends with a ViewState without knowing.
   - Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
@@ -205,7 +217,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 8. Other sites and proxies: 36, 37, 46.
 9. Static files: 38.
 10. Running: 39 to 42.
-11. What a goal writes while it runs, and the open connection: 47 to 51. `ask`: 52, two things asked.
+11. What a goal writes while it runs, and the open connection: 47 to 51. `ask`: 52 to 55, two things asked.
 
 ### Parked
 
