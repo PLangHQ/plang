@@ -12,8 +12,12 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 / for the app itself, with its default key
 - encrypt %order%, write to %secret%
 - save %secret% to 'order.plang'
-- read 'order.plang', write to %secret%
-- decrypt %secret%, write to %order%
+
+/ read again it is open, changed and saved it is encrypted again
+- read 'order.plang', write to %order%
+- write out %order!encryption%
+- set %order.total% = 9
+- save %order% to 'order.plang'
 
 / the app's keys: each has a name, for people, and one is the default
 - create encryption key 'work'
@@ -50,7 +54,9 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 - With no key yet, the first `encrypt` makes the default one, as the first signature makes the default identity.
 - A key's name never leaves the app, and no name is taken from outside: a key or an identity that arrives is its public key and nothing more, whatever the bytes say. The same for an identity, from this branch on.
 - A channel needs nothing said to it. What is encrypted goes through it as anything else does.
-- What a friend sends encrypted over the wire is there to use, with no `decrypt`. What is read from a file stays encrypted, until a step says `decrypt`, so one that is changed is never saved open by accident.
+- What a friend sends encrypted over the wire is there to use, with no `decrypt`. So is what is read from a file the app encrypted. `%order!encryption%` says that it came encrypted, and how, and it stays when the value is changed: saved to a `.plang` file again, it is encrypted again.
+- Only plang's own format holds encryption, as only it holds a signature. Saved to a `.json` file, a value is plain json.
+- `decrypt` is for a value closed with a password, for `%secret%` as `encrypt` just made it, and to take the encryption off, so the next save is open.
 - There is no delete: what a deleted key closed would be lost for good.
 
 ## The shape
@@ -64,7 +70,7 @@ plang can't encrypt. `crypto.encrypt` and `crypto.decrypt` are in the vocabulary
 
 The closed bytes are plang's own format, whole: a Data closes itself with what `Encode` writes and opens with what `Decode` reads. `Encode` signs every Data that has no signature, in every view, so what is closed is always signed, for the app itself too.
 
-**What the locked core gets,** for Ingi's yes: a reader for the layer in `data/schema/`, beside `signature`'s; and `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work: `Encrypt` takes the key, and both are awaited. Everything else new is the crypto module's and a new `key` module's.
+**What the locked core gets,** for Ingi's yes: a reader for the layer in `data/schema/`, beside `signature`'s; `Encryption` on `data`, beside `Signature`, seen by plang as `!encryption` and set only by a read; and `data.Encrypt` and `data.Decrypt`, which do nothing today, get their work: `Encrypt` takes the key, and both are awaited. Everything else new is the crypto module's and a new `key` module's.
 
 **A key** (NEW, `module/key/type/key/this.cs`) follows `Identity` (`module/identity/type/identity.cs`): a name (saved, never sent), an id, a public half (sent), a secret (`[Store, Sensitive]`), when it was made. A friend's key is the same type with no secret and no name, as a friend's identity is.
 
@@ -72,7 +78,9 @@ The closed bytes are plang's own format, whole: a Data closes itself with what `
 
 **A channel knows nothing of encryption** (Ingi, decision 15). It writes bytes and reads bytes. What it writes was closed before it got there, by the `encrypt` step, and is written as the layer it is. What it reads goes through plang's format, which sees `@schema: encryption` as it sees `@schema: signature`, and from that knows what it holds.
 
-**From another it opens by itself, from a file it doesn't** (Ingi, decision 16). A message a friend encrypted for the app is read as what it holds, with no `decrypt`. What is read from a file, or from plang's own store, stays encrypted until a step says `decrypt`. The place it was read from is what answers, as it already answers how long a signature is good: a message for 5 minutes, a file with no end (`path.Window`; the file's own says "A file is kept, not sent").
+**It opens by itself where it is read, and the Data remembers it** (Ingi, decision 18). A message a friend encrypted for the app, and a file the app encrypted, are read as what they hold. The Data then holds `Encryption` beside `Signature`, reached as `%order!encryption%`: the algorithm, and which of the app's keys. A change to the value makes the signature invalid, and it goes (`Changed`); the encryption says how the value is kept, not what it is, so it stays. A write in plang's format to a file or the store asks for it, and closes what it writes again, signed first by the app. A program can't set it, as it can't set who signed.
+
+Mine, told to Ingi and not yet ruled on by him: sent or shown, the value goes out open (signed, as all that is sent), since the receiver has no key of the app's; a friend's message, saved, is closed with the app's own default key; inside another value (`%report.order%`) it is still closed when that one is saved, which a signature isn't today, so this part is new. What is taken out of it (`set %total% = %order.total%`) is a value of its own and isn't encrypted: a limit for the docs.
 
 **The key does the math,** and says how the Data is written for it (its view), so the step doesn't choose that.
 
@@ -151,7 +159,7 @@ The layer (decision 15):
 
 19. A channel, a file and a message have one way in, plang's `Decode`, and it alone meets the layer. No channel has an option, a rule or a refusal of its own for encryption.
 20. What goes to another app is signed on the outside too, as all that crosses is. The outer signature says who sent it; only the inner one says who wrote it.
-21. What is read from a file or from plang's own store becomes plain only by `decrypt`. What arrives from another (a message, an http body, a url's content, a program's line) opens at the read, by rules 25 to 27. (Decision 16.)
+21. What is read opens at the read when the app has the key (decision 18): from a file or plang's own store what the app's own part closed, from another (a message, an http body, a url's content, a program's line) by rules 25 to 27. **Open, with security:** somebody who took an encrypted file hands it to the app as an upload, the app saves it and reads it, and it opens. And a friend's message kept in a file unopened: whose signature rule 25 holds the writer against there. Not built until both are closed.
 22. Each `decrypt` proves its key against the closed bytes again; only what was read out of them is kept. A second `decrypt` with a wrong password fails, whatever the first one did.
 23. After a `decrypt` step, `%secret%` is still what it was: saved, shown, sent and asked its type, it is the encrypted value.
 24. `encrypt` signs a real copy. `%order%` holds the signature it had before, so two friends get two values, each signed for them. A signature somebody else had put on it doesn't travel (docs).
@@ -175,8 +183,8 @@ Another: a goal that decrypts what it was handed, and answers with what was in i
 |---|---|---|
 | 0 | security's answers (in); the builder measures the wordings above against actions that only have their teaching | this plan says what holds, and every wording builds right 9 of 10 |
 | 1 | names from outside (rules 17 and 18); keys: the type, the setting, the six actions and `get`, the lock with `none`; an identity's name stays in | keys made, named, archived, saved and read back |
-| 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader | a value closed in one run opens in the next |
-| 3 | for a friend: from a file with `decrypt`, over the wire by itself (rules 25 to 27) | two apps, one message, nobody else, through a file and over a channel |
+| 2 | `encrypt` and `decrypt` for the app itself, both algorithms, the setting, the layer and its reader, `!encryption` | a value closed in one run opens in the next; changed and saved, it is closed again |
+| 3 | for a friend: opens by itself, over the wire (rules 25 to 27) and from a file (rule 21, with security) | two apps, one message, nobody else, through a file and over a channel |
 | 4 | with a password | |
 | 5 | docs, teaching, a move of the tests into the concept tree | merge |
 
@@ -210,6 +218,7 @@ A provider that really locks the keys. The identity's own key behind the same lo
 | Replaced | By | What changed |
 |---|---|---|
 | 12, "no new schema layer" | 15 | encryption is a layer beside `signature` |
+| 16, "what is read from a file needs `decrypt`" | 18 | a file the app encrypted opens at the read, and is encrypted again when it's saved |
 | 13, "a channel starts it" | 15 | a channel only moves bytes; `encrypt` starts it going out, the layer says it coming in |
 
 1. An encrypted value gives back the same value. (Ingi, 2026-12-30: "Yes")
@@ -229,3 +238,4 @@ A provider that really locks the keys. The identity's own key behind the same lo
 15. Encryption is a layer of the schema plang has, and a channel is told nothing. (Ingi: "doesn't current schema shape work? It's not about encrypted channel, channel just sees that incoming @schema is encryption, so now it know it's encrypted, the channel is not a special encryption channel, only thing channel know is to write out bytes") I had planned a shape beside the one he settled on 2026-06-15, and a channel with a key of its own. Both are out, and with them security's D2 to D5.
 16. What arrives over the wire opens by itself; what is read from a file needs `decrypt`. (Ingi: "Decrypt should only be on file, if a friend sends me encrypted message over the wire, ... I should not have to decrypt it that comes from external") I had suggested that nothing opens by itself. My first reason, that a copied file would be saved open, was wrong (Ingi, the same night: "copy should just copy the bytes and only if we would modify the data would it actually deserialize it"): `copy` copies the bytes. What stands for a file: read, changed and saved, it would be saved open with no step having said so.
 17. Nothing new for whose key it is. I had proposed `signed by %anna%` on the step, required. (Ingi: "How can see claim that, every I/o is signed, eve cannot sign as Anna") So Eve can only send a key signed as herself, and who signed is already there to ask. The option is out; it would have been a second way to ask it.
+18. A value that came encrypted opens by itself, from a file too, and holds `!encryption`; changed and saved, it is encrypted again. (Ingi, 2026-12-30: "what if the data that comes in has the property !Encryption, so %order! Encryption% tells us that it was encrypted in x way, we then don't need to decrypt the file and when we save it after changing it, we know to encrypt it") Replaces the file half of 16. Only plang's own format has it: I had asked whether a save to `.json` should stop with an error, and it shouldn't. (Ingi: ".json can't be encrypted, it doesn't go through the plang channel")
