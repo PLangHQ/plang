@@ -36,7 +36,8 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     [LlmBuilder, Out, Store] public string PublicKey
     {
         get => _publicKey;
-        init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        // a record may hold null there: as none
+        init => _publicKey = (value ?? "").Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
     private string _publicKey = "";
 

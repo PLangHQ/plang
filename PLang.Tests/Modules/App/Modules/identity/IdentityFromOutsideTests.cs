@@ -23,6 +23,20 @@ public class IdentityFromOutsideTests : variable.NeverSetFixture
         await Assert.That(identity.Name).IsEmpty();
     }
 
+    // bytes nobody signed, whoever sent them: they are refused, and stop nothing else
+    [Test]
+    [Arguments("null")]
+    [Arguments("\"\"")]
+    [Arguments("{}")]
+    public async Task OneWithNoPublicKey_IsRefused(string key)
+    {
+        var arrived = await App.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(
+            "{\"@schema\":\"data\",\"type\":{\"name\":\"identity\"},\"value\":{\"publicKey\":" + key + "}}"), Ctx, global::app.View.Out);
+
+        await Assert.That(arrived.Error?.Key).IsEqualTo("CreateItemDeclined").Because(arrived.Error?.Message ?? "it was taken");
+        await Assert.That(arrived.Error!.Message).Contains("publicKey");
+    }
+
     // a key in a text
     [Test]
     public async Task OneReadFromAText_HasAnEmptyName()

@@ -103,6 +103,31 @@ public class SignedSnapshotTests
         await Assert.That(await Saw(result, "note")).IsEqualTo("original");
     }
 
+    // a program that got a key, or named one, and goes on later holds the same ones
+    [Test]
+    public async Task ARunThatHoldsEncryptionKeys_GoesOnWithTheSameOnes()
+    {
+        string[] lines = ["variable.set(Name=%s0%, Value=\"first\")", "variable.set(Name=%s1%, Value=\"second\")",
+            "goal.return(Data={\"half\": %got.publicKey%, \"name\": %named.name%})"];
+        await using var first = App();
+        var context = first.actor.list.User.Context;
+        var got = await (await context.Action("key.get()")).Start(context);
+        var key = (global::app.module.crypto.type.encryption.key.@this)(await got.Value())!;
+        await context.Variable.Set("got", got);
+        await (await (await context.Action("variable.set(Name=%named%, Value=\"work\", Type=\"encryption.key\")")).Start(context)).IsSuccess();
+        var file = await Plang(await Saved(first, await Holds(first, lines)), context);
+
+        await using var fresh = App();
+        await Holds(fresh, lines);
+        var later = fresh.actor.list.User.Context;
+        var read = await Read(file, later);
+        await read.IsSuccess();
+
+        var result = await Resume(read, later);
+        await Assert.That(await Saw(result, "half")).IsEqualTo(key.PublicKey);
+        await Assert.That(await Saw(result, "name")).IsEqualTo("work");
+    }
+
     // The road a program takes: `save %run% to file 'run.plang'`, then `read file 'run.plang', write to %snap%`. The
     // read holds the file; when it opens, the variable takes what was read whole, its signature with it.
     [Test]

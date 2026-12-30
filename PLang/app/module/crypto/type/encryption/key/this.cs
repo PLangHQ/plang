@@ -11,7 +11,7 @@ namespace app.module.crypto.type.encryption.key;
 /// An encryption key: one of the app's, by the name a step gives it (<c>encrypt %order% with key 'work'</c>), or a
 /// friend's, which is its public half alone. One of the app's has two secrets: its own part, for what the app keeps for
 /// itself, and the secret half of a pair, for what a friend closes with the public half. Both are kept as its lock closed
-/// them. What finds a key is its public half.
+/// them.
 /// </summary>
 [PlangType("encryption.key")]
 public sealed class @this : global::app.type.item.@this, global::app.type.item.ICreate<@this>, System.IEquatable<@this>,
@@ -53,7 +53,8 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     [LlmBuilder, Out, Store] public string PublicKey
     {
         get => _publicKey;
-        init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        // a record may hold null there: as none
+        init => _publicKey = (value ?? "").Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
     private string _publicKey = "";
 
@@ -114,9 +115,22 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     // the same key, its id, lock, halves and creation its own, born with the name
     @this global::app.module.setting.named.INamed<@this>.Rename(string name) => new(this, name, Secret, PrivateKey);
 
-    /// <summary>What finds a key: its public half, as text.</summary>
-    internal override System.Threading.Tasks.ValueTask<global::app.type.item.@this?> Key(actor.context.@this context)
-        => new(new global::app.type.item.text.@this(PublicKey, context.App.type.list[typeof(global::app.type.item.text.@this)]));
+    /// <summary>Whether <paramref name="view"/> shows a key's name: where it does, a text is the name of one of the app's
+    /// keys; where it doesn't, no name is written, and none is taken.</summary>
+    internal bool IsNamed(global::app.View view) => view.Shows(GetType().GetProperty(nameof(Name))!, tagged: true);
+
+    /// <summary>A key is written whole, its members as the view shows them. One held by its name alone is that name, where
+    /// the view shows it; anywhere else it stops the write: it has no public half to give.</summary>
+    protected internal override System.Threading.Tasks.ValueTask Write(global::app.type.format.IWriter writer)
+    {
+        if (PublicKey.Length > 0) return Members(writer);
+        if (!IsNamed(writer.View))
+            throw new global::app.error.AppException(new global::app.error.@this(
+                $"The encryption key '{Name}' is held by its name alone, and a name never leaves the app: get the key first, "
+                + "then its public half is what is sent.", "KeyIsAName", 400));
+        writer.String(Name);
+        return default;
+    }
 
     /// <summary>Two keys are equal or not: neither comes first. Anything that is no key is incomparable.</summary>
     protected override System.Threading.Tasks.ValueTask<global::app.data.Comparison> Order(global::app.type.item.@this item,
@@ -135,17 +149,19 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// record, of which a program's gives the public half alone; anything else is refused.</summary>
     public static @this? Create(object? raw, global::app.type.@this? type, global::app.data.@this data)
     {
-        if (raw is @this key) return key;
+        if (raw is @this) return (@this)raw;
         var types = data.Context.App.type.list;
         if (raw is global::app.type.item.text.@this name) return new @this(types[typeof(@this)]) { Name = name.ToString() };
         if (raw is global::app.type.item.dict.@this record)
         {
-            try { return Read(record, data.Context, global::app.View.Out); }
-            catch (global::app.error.DeclinedException declined)
+            var key = new @this(types[typeof(@this)])
             {
-                data.Fail(declined.Error);
-                return null;
-            }
+                Algorithm = record.Get<global::app.type.item.text.@this>("algorithm", data.Context)?.ToString() ?? "",
+                PublicKey = record.Get<global::app.type.item.text.@this>("publicKey", data.Context)?.ToString() ?? "",
+            };
+            if (key.Wrong is not { } wrong) return key;
+            data.Fail(wrong);
+            return null;
         }
         data.Fail(new global::app.error.@this(
             $"%{data.Name}% holds a {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name}: an encryption key is named by a text, or is one a variable holds.",
@@ -154,28 +170,26 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>A key from its <paramref name="record"/>, each member <paramref name="view"/> shows: from the app's own
-    /// store all of it; from anywhere else its public half, so a name or a secret in what arrived is dropped. A record that
-    /// holds no public half is declined, and says what is wrong: it is never a key with nothing in it.</summary>
+    /// store all of it; from anywhere else its public half, so a name or a secret in what arrived is dropped. Whether it is
+    /// one is <see cref="Wrong"/>'s.</summary>
     internal static @this Read(global::app.type.item.dict.@this record, actor.context.@this context, global::app.View view)
-    {
-        var key = (@this)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
+        => (@this)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
             .Read(record, new @this(context.App.type.list[typeof(@this)]), context, view);
-        if (key.Wrong is not { } wrong) return key;
-        throw new global::app.error.DeclinedException(new global::app.error.@this(
-            $"This record is no encryption key: {wrong}.", "CreateItemDeclined", 400));
-    }
 
-    // what is wrong with the public half, null when it is one: of a kind plang knows, written as base64url writes it, as
-    // long as its kind's
-    private string? Wrong
+    /// <summary>Why a record's key is none, null when it is one: its public half is of a kind plang knows, written as
+    /// base64url writes it, as long as its kind's.</summary>
+    internal global::app.error.@this? Wrong
     {
         get
         {
-            if (PublicKey.Length == 0) return "it has no publicKey";
-            if (Algorithm != pair.@this.Algorithm) return $"its algorithm must name a kind of key plang knows, which is {pair.@this.Algorithm}";
-            if (!Base64Url.IsValid(PublicKey, out var length)) return "its publicKey isn't base64url";
-            if (length != pair.@this.Size) return $"its publicKey is {length} bytes, and one of {pair.@this.Algorithm} is {pair.@this.Size}";
-            return Base64Url.EncodeToString(Base64Url.DecodeFromChars(PublicKey)) == PublicKey ? null : "its publicKey isn't written as base64url writes it";
+            string? why = null;
+            if (PublicKey.Length == 0) why = "it has no publicKey";
+            else if (Algorithm != pair.@this.Algorithm) why = $"its algorithm must name a kind of key plang knows, which is {pair.@this.Algorithm}";
+            else if (!Base64Url.IsValid(PublicKey, out var length)) why = "its publicKey isn't base64url";
+            else if (length != pair.@this.Size) why = $"its publicKey is {length} bytes, and one of {pair.@this.Algorithm} is {pair.@this.Size}";
+            else if (Base64Url.EncodeToString(Base64Url.DecodeFromChars(PublicKey)) != PublicKey) why = "its publicKey isn't written as base64url writes it";
+            return why == null ? null
+                : new global::app.error.@this($"This record is no encryption key: {why}.", "CreateItemDeclined", 400);
         }
     }
 }

@@ -16,8 +16,9 @@ The app gets encryption keys of its own: made, renamed, archived, listed, and sa
 
 ## What the review changed
 
-- **A record is a key only with a public half** (1 and 8): a known kind, base64url, 1,216 bytes. `key.Read` checks it for every record, a program's, an arrived one and the store's, and says what is wrong. The standard alphabet reads as the same key.
-- **A text that arrived is no key** (2): `key/serializer/Reader.cs` refuses it in the view of what crosses. In a `.pr` or a program it still names one of the app's.
+- **A record is a key only with a public half** (1 and 8): a known kind, base64url, 1,216 bytes. `key.Wrong` says what is wrong, for every record, a program's, an arrived one and the store's. The standard alphabet reads as the same key. A null `publicKey` is none, for an identity too.
+- **A text is a key's name only in a view that shows `Name`** (2): the store and a snapshot take it, any other view refuses it (`key.IsNamed`). A key held by its name alone writes itself as that name there, and stops the write anywhere else.
+- **A key in a snapshot is written whole**, so a run that goes on later holds the same one. It was written as its public half alone, which read back as a name.
 - **The only one in use is never archived** (3), by force either, a key or an identity.
 - **The rows are read once for a setting** (4), by the first asker: an identity's ask is 1,480 bytes, 2,280 before (`NamedTests`).
 - **`Archived` is one property on the shared base** (6); `NotInUse` is gone.
