@@ -837,8 +837,10 @@ public class SignedSnapshotTests
 
         var result = await Resume(await context.Variable.Get("out"), context);
 
-        await NotTheApps(result);
+        // only a file's outermost value holds a signature, so what is taken out has none
+        await Assert.That(result.Error?.Key).IsEqualTo("SnapshotUnsigned").Because(result.Error?.Message ?? "it went on");
         await Assert.That(result.Error!.Message).Contains("by itself");
+        await Assert.That(result.Error.Message).Contains("%out%");
     }
 
     // The run an error holds, changed by a step and signed: the changed one goes on. The first run divides by 0 and
