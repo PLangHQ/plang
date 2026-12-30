@@ -4363,6 +4363,46 @@
         }
       ],
       "after": { "status": "PASS", "health": "good", "notes": "coder: four tests, security 15" }
+    },
+    {
+      "id": "c41e7a02-58d6-4f0b-9b3e-2f7d1a96e031",
+      "bot": "coder",
+      "timestamp_start": "2026-12-30T19:30:00Z",
+      "timestamp_end": "2026-12-30T20:30:00Z",
+      "intent": "Run 9 of stage 1: the build knows the data sources, and what run 8 left.",
+      "before": { "assumptions": "v30's gate stands as the baseline, no production code has changed since", "risk": "the build's list and the run's must be one code; the goals' order is answered before Setup is built" },
+      "plan": ".bot/db-stage1/coder/v31/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db/source", "PLang/app/module/build", "PLang/app/goal", "PLang/app/module/db/code/sqlite/schema/this.cs", "PLang/app/module/db/code/sqlite/this.Build.cs"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "the build's list of data sources is a source/list, so a run and a build refuse by the same lines; which source a step is on is answered in one place, Look"
+        },
+        {
+          "paths": ["PLang/app/module/db/code/sqlite"],
+          "type": "modify",
+          "category": "code",
+          "confidence": "high",
+          "context": "upsert, row ids, open databases, joins; SQLite's update hook instead of last_insert_rowid(), which is another number for every new row in a table with id int primary key"
+        },
+        {
+          "paths": ["PLang/app/goal/this.Item.cs"],
+          "type": "decision",
+          "category": "code",
+          "confidence": "medium",
+          "context": "point 23 half done: one awaited member takes goal.isCached off the pinned surface, which needs a yes; built, seen red in the surface golden, taken back"
+        },
+        {
+          "paths": ["PLang.Tests/Modules/App/Modules/db", "PLang.Tests/Modules/App/Modules/builder/BuiltGoalWalkTests.cs"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "the 18 stubs, BuildSourceTests, the tester's four; 33 guards taken out one at a time, each red in the end, all reverted"
+        }
+      ],
+      "after": { "status": "DONE", "health": "good", "notes": "gate on c864e310e: no red new against v30; point 23 needs a yes; run 10 has the words and the plang tests" }
     }
   ]
 }
