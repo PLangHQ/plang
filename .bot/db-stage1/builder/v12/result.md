@@ -19,7 +19,7 @@ for one @name. Warnings 14 to 16: none.
 - `select/WordsBecomeSql`: built, green.
 - `insert/ListAndForm`: `write to %ids%` + `%ids.count%` equals 3, `write to %id%` + greater than `%user.id%`
   (ids are time numbers, not 1, 2, 3). Green.
-- The 49 goals in folders with a db step, rebuilt with cache=skip: all saved,  db steps, no error. Two retries:
+- The 49 goals in folders with a db step, rebuilt with cache=skip: all saved, 124 goal steps with a db action, no error. Two retries:
   a `select ... return 1` that left out the 1, and a `list.query` step that left out `write to %big%`.
 - Warnings 14 to 16: none. The only warnings are two "Unsure ... variable.set" from the decider.
 - Code is as before in every .pr, apart from `table`, warnings' scores, property order and ListAndForm's new steps.
