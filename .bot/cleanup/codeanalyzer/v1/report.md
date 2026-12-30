@@ -55,3 +55,15 @@ An action with no clause, one `variable.set` step, 100,000 runs: **14,792 bytes 
 
 - Files were read by their diffs; read whole: `attempt`, `on/cache`, `on/timeout`, `on/event`, `event/clause`, `action/clause`.
 - The full C# and plang runs are the coder's. I didn't run `test/plan/cleanup/`.
+
+## Re-check of 1fce42375: PASS
+
+In a copy of the tree, `HeldClauseAttemptTests` (13, all green), one line removed at a time:
+
+| Finding | Red |
+|---|---|
+| 1, a hit returns early | `AClauseInsideACacheThatHits_NeverBegins` |
+| 2, a fresh attempt on retry | `ARetry_HasNoneOfTheClausesOfTheTryBefore` |
+| 3, a cut kept in `Begin` | `ACallersCancellationWhileACacheBegins_GoesOnUp` |
+
+4, by reading: `clause/this.cs:38` asks `module.Actions` (now internal); no lookup by name.
