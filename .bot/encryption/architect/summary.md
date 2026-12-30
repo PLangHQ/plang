@@ -11,7 +11,7 @@ The plan is [plan/start.md](plan/start.md), with his decisions 1 to 11 at its en
 | Stage | What | Status |
 |---|---|---|
 | 0 | the wordings measured | done: all 10 of 10 (fdd6357a4) |
-| 1 | names from outside, keys | built, f1011ef9b; the gate is green but for the standing root one; the review's last word is awaited |
+| 1 | names from outside, keys | done but for one small fix in identity's `Create` (42725aea2), which goes in first; f1011ef9b's gate is green but for the standing root one |
 | 2a | encrypt and decrypt for the app itself, and a file opening where it's read | tests being written; the coder builds after stage 1's review |
 | 2b | closing it again when it's saved | waits for Ingi (1 and 3 below) |
 | 3 | for a friend | pending |
