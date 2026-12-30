@@ -73,3 +73,9 @@ Asked, not answered yet: does an element answer for its own data (`element.data`
 | 6 | A goal is picked by name and calls itself: `app.goal["/x"].call(data)`. It has events, `on.call.before/after` | "I think first yes, and I love the events" |
 
 Asked: where events go in the app structure (answered: held on the actor that bound them, as plang). Ingi: "The app structure I've been calling ABP, app based pattern". Next: forms.
+
+| # | Decision | Ingi's words |
+|---|---|---|
+| 7 | The server binds an event in the browser by sending a Data of type event; plang.js holds it as a JavaScript listener, since the web server is stateless. No JavaScript is sent | "It has to be js because it is stateless, the window app is statefull so it can hold that event"; "It should send Data, type=event, and then a)" |
+
+Parked: the server signs the event's call so its values come back unchanged; which actor holds an event the server bound.
