@@ -1,0 +1,8 @@
+# encryption v26 — decision 61 (the app's word over what it closed), design, read only
+
+Verdict: PASS (a yes), no critical/high. Asks:
+- Q1 (the app's word over something it didn't close): none found. `Arrived` is set by the constructor; the only `arrived:false` births are the three internal ctors (Secret, XWing, Argon2id), called from `key.Encrypt` alone. Every read, form, dict or `decrypt %got.form%` goes through `Read` (arrived:true). Key the word on the item (`Peek()` is it, `!Arrived`), never on `Data._encryption`: a value taken out into a new Data (`SetValue`) clears that field, the item keeps its birth.
+- Q2 (the true file's own signature outermost where things are kept): only over the same bytes (the hash covers the layer), so only a replay of the same closed value. The route to close is `Stored`: an Out-arrived replay of an app-sent closed value (outermost = the app's word, Under null, Store form = Out form) is `held` and written verbatim, so it would read back as a file/row, not sent, and open. Decision 61's "not kept under the signature it came with" must be in `Stored`, keyed on `Arrived`, before the `Covers` test.
+- Keep `not sent` in `Secret.Opens`: what the app sends carries the word too, so a message is told from a file only by it.
+- Accepted: a stolen old true file written back raw is a rollback of the app's own plaintext (no end on the word).
+Pins: replay within the window then save; raw bytes to a file; `{"form":x}`, list, `value` into a new Data; `encrypt` of an arrived closed value (outer opens, inner stays closed, and stays closed after a save); true file read and saved again verbatim still opens.
