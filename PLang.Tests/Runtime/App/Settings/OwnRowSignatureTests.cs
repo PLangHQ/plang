@@ -113,6 +113,22 @@ public class OwnRowSignatureTests
         await Assert.That(read.Error.Message).Contains($"move the app's settings store ({next.filesystem.store.Combine("setting").Combine("data.sqlite")}) aside and run again, and a new identity is made");
     }
 
+    // a member of a refused setting is a read of it: it answers why, never nothing
+    [Test] public async Task AnOwnRowRefused_AMembersRead_AnswersWhy()
+    {
+        await Made();
+        Unsigned();
+        await using var next = global::PLang.Tests.Root.App(root);
+        var context = next.actor.list.System.Context;
+
+        var member = await new global::app.type.item.variable.parser.@this("%!app.module.identity.setting.identity%", next.type.list)
+            .Whole!.Start(context);
+        await member.Value();
+
+        await member.IsFailure();
+        await Assert.That(member.Error!.Key).IsEqualTo("SettingUnsigned");
+    }
+
     // C#'s door to a setting (Get<T>) throws a refused row's why, as a plang read answers it
     [Test] public async Task AnOwnRowRefused_IsThrownByTheTypedRead_WithItsWhy()
     {

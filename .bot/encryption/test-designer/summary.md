@@ -151,10 +151,19 @@ await Arrives(await SentOnBy(Carol, await Wire("order")), Eve);   // Bob's, sent
 await Assert.That(await Sender("got")).IsEqualTo(carol);          // !signature stays Bob's, list count 1
 ```
 
-84 red of 388 over `EncryptionTests` and `SettingNameTests`: the shape is not on this branch. Open: a secret inside
-another's message written to a plang channel stays as it was and went back to the coder. A signed message passed on
-unread can't be byte for byte under 56, so `Cut1_UntouchedWirePayload…`, `AReceivedMessage_PassedOnUnread…` and
-`AnOldFilesValue_SentOn…` (not in these files) wait for the architect's word.
+A secret inside another's message written to a plang channel stays as it was and went back to the coder.
+
+### Then: the architect's answers, and decision 57
+- Passed on unread, the content is byte for byte and the signature over it new, told by its nonce (the test signer's
+  signature bytes are empty): `Cut1_VerbatimPassthrough`, `SensitiveUnreadTests`. `SignedFileTests`: an old file's
+  value sent on arrives, sent by the app.
+- The app's own saved file, read and posted, has one signature of the app's; a step-signed one two; another's stays.
+- A member of a refused setting answers why (`Vouch.cs`; `OwnRowSignatureTests`, green today).
+- 57: only the nonce of the signature on top is checked. What was signed arrives under each new message until its end.
+  The tests of the order of nonces and of one under repeated are gone.
+
+87 red of 392 over `EncryptionTests` and `SettingNameTests`, and 5 in the three outside classes: the shape is not on
+this branch.
 
 ## Next
 The coder builds, and changes `.Signature` to `.First` in these files (read that commit). Then the five signing goals go

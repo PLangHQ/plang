@@ -213,6 +213,71 @@ public partial class EncryptionTests
         await Done("signing.verify(Data=%got%)");
     }
 
+    // ---- the app's own, read and posted ----
+
+    // who signed each signature of what was written, the one on top first
+    private static string Layers(byte[] message)
+    {
+        var identities = new List<string>();
+        for (var node = JsonNode.Parse(message)!; node["@schema"]?.GetValue<string>() == "signature"; node = node["value"]!)
+            identities.Add(node["identity"]!.GetValue<string>());
+        return string.Join(",", identities);
+    }
+
+    // %order% saved by the app, read in a later run, and written for another
+    private async Task<byte[]> SavedReadAndPosted()
+    {
+        await Save("order", "own.plang");
+        await NextRun();
+        await Load("own.plang", "kept");
+        return await Wire("kept");
+    }
+
+    // the new one takes the last one's place
+    [Test]
+    public async Task TheAppsOwnSavedFile_ReadAndPosted_HasOneSignatureOfTheApps()
+    {
+        var anna = await PublicKey(Anna);
+        At(Anna);
+        await Done(Paper);
+
+        var posted = await SavedReadAndPosted();
+
+        await Assert.That(Layers(posted)).IsEqualTo(anna);
+    }
+
+    // a step signed it first: that one stays, and the app stands twice
+    [Test]
+    public async Task OneAStepSigned_SavedReadAndPosted_HasTheStepsUnderTheSends()
+    {
+        var anna = await PublicKey(Anna);
+        At(Anna);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%)");
+
+        var posted = await SavedReadAndPosted();
+
+        await Assert.That(Layers(posted)).IsEqualTo($"{anna},{anna}");
+    }
+
+    // another's stays, as the writer's
+    [Test]
+    public async Task AnothersValue_SavedReadAndPosted_StaysAsTheWriters()
+    {
+        var anna = await PublicKey(Anna);
+        var bob = await PublicKey(Bob);
+        At(Bob);
+        await Done(Paper);
+        await Arrives(await Wire("order"), Anna, "order");
+
+        var posted = await SavedReadAndPosted();
+
+        await Assert.That(Layers(posted)).IsEqualTo($"{anna},{bob}");
+        await Arrives(posted, Carol);
+        await Assert.That(await Read("got!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Sender("got")).IsEqualTo(anna);
+    }
+
     // ---- an old one sent on ----
 
     [Test]
@@ -253,53 +318,82 @@ public partial class EncryptionTests
         await Assert.That(read.Error?.Key).IsEqualTo("Expired").Because(read.Error?.Message ?? "it was read");
     }
 
-    // ---- nonces, from the outside in ----
+    // ---- the nonce: the one on top, and never one under it ----
 
-    // refused for the one on top, it has spent nothing that lies under it. A file counts the top one and not the
-    // one on the data, so reading the file first leaves the top seen and the other not
+    // an offer with an end, posted twice: two messages, and it arrives twice
     [Test]
-    public async Task RefusedForTheOneOnTop_ItSpendsNoneUnderIt()
+    public async Task TheSameSignedOfferWithAnEnd_PostedTwice_ArrivesTwice()
     {
-        var eve = await PublicKey(Eve);
-        var carol = await PublicKey(Carol);
-        var bytes = await FromBobSignedWithAnEnd();
-        var underEve = await SentOnBy(Eve, bytes);
-        var underCarol = await SentOnBy(Carol, bytes);
-        At(Anna);
-        System.IO.File.WriteAllBytes(File("message.plang"), underEve);
-        await Load("message.plang", "kept");
-        await Assert.That(await Sender("kept")).IsEqualTo(eve);
-        await ArrivesRefused(underEve, "NonceReplay");
+        var bob = await PublicKey(Bob);
+        At(Bob);
+        await Done(Paper);
+        await Into("order", "signing.sign(Data=%order%, Expires=\"1h\")");
+        var first = await Wire("order");
+        var again = await Wire("order");
 
-        await Arrives(underCarol);
+        await Arrives(first);
+        await Arrives(again, name: "second");
 
-        await Assert.That(await Sender("got")).IsEqualTo(carol);
+        await Assert.That(await Read("second!signature.identity")).IsEqualTo(bob);
+        await Assert.That(await Read("second.total")).IsEqualTo("42");
     }
 
     [Test]
-    public async Task ARepeatedOneUnderIsRefused_AndTheSameDataSignedAnewArrives()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TheSameMessageTwice_IsNonceReplay(bool encrypted)
     {
-        var eve = await PublicKey(Eve);
-        var bytes = await FromBobSignedWithAnEnd();
-        var underEve = await SentOnBy(Eve, bytes);
-        await Arrives(bytes);
+        byte[] message;
+        if (encrypted) message = await FromBob();
+        else
+        {
+            At(Bob);
+            await Done(Paper);
+            message = await Wire("order");
+        }
+        await Arrives(message);
 
-        await ArrivesRefused(underEve, "NonceReplay");
-
-        var anew = await SentOnBy(Eve, await FromBobSignedWithAnEnd());
-        await Arrives(anew);
-        await Assert.That(await Sender("got")).IsEqualTo(eve);
+        await ArrivesRefused(message, "NonceReplay");
     }
 
+    // what the send was put around, sent by itself: its own signature is the one on top then
     [Test]
-    public async Task OneUnderThatDoesntHold_RefusesTheWhole_AndSpendsNoNonce()
+    public async Task ASignedPaperSentBare_CountsOnce()
+    {
+        var bob = await PublicKey(Bob);
+        var sent = await FromBobSignedWithAnEnd();
+        using var wire = JsonDocument.Parse(sent);
+        var paper = wire.RootElement.GetProperty("value");
+        await Assert.That(paper.GetProperty("@schema").GetString()).IsEqualTo("signature").Because("the step's, under the send's");
+        var bare = System.Text.Encoding.UTF8.GetBytes(paper.GetRawText());
+
+        await Arrives(bare);
+        await Assert.That(await Sender("got")).IsEqualTo(bob);
+
+        await ArrivesRefused(bare, "NonceReplay");
+    }
+
+    // a copy that was damaged on the way, or changed: the true one still arrives after it
+    [Test]
+    [Arguments("the signature under")]
+    [Arguments("the data")]
+    public async Task ADamagedCopy_NeverSpendsTheNonceOfTheTrueOne(string damaged)
     {
         var underEve = await SentOnBy(Eve, await FromBobSignedWithAnEnd());
         var forged = JsonNode.Parse(underEve)!;
         var inner = forged["value"]!;
         await Assert.That(inner["@schema"]?.GetValue<string>()).IsEqualTo("signature").Because("the one under Eve's");
-        var signature = inner["signature"]!.GetValue<string>();
-        inner["signature"] = (signature[0] == 'A' ? "B" : "A") + signature[1..];
+        if (damaged == "the data")
+        {
+            var text = forged.ToJsonString().Replace("42", "43");
+            await Assert.That(text).IsNotEqualTo(forged.ToJsonString());
+            forged = JsonNode.Parse(text)!;
+        }
+        else
+        {
+            var signature = inner["signature"]!.GetValue<string>();
+            inner["signature"] = (signature[0] == 'A' ? "B" : "A") + signature[1..];
+        }
 
         At(Anna);
         var read = await _app.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(forged.ToJsonString()), Ctx,
@@ -309,7 +403,7 @@ public partial class EncryptionTests
         await Arrives(underEve);
     }
 
-    // sent on and saved twice by who got it, both files read: the one on the data isn't counted from a file
+    // sent on and saved twice by who got it, both files read: the one on the data is never counted
     [Test]
     public async Task SavedTwiceByWhoGotIt_BothFilesRead()
     {

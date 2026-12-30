@@ -4,10 +4,10 @@ using PLang.Tests.Shared;
 namespace PLang.Tests.App.Modules.encrypting;
 
 /// <summary>
-/// What a friend encrypted, as it arrives (decisions 50, 52 and 54): it opens whoever sent it. One that is late, or was
-/// seen before, is an error at the step that reads it, as any message is, and the error holds it still encrypted, so the
-/// goal's <c>on error</c> decrypts it. Late is the signature on top past the setting's time, or the one inside past an
-/// end its signer named: one that named none never ends.
+/// What a friend encrypted, as it arrives (decisions 50, 52, 54 and 57): it opens whoever sent it. One that is late, or
+/// was seen before, is an error at the step that reads it, as any message is, and the error holds it still encrypted, so
+/// the goal's <c>on error</c> decrypts it. Late is the signature on top past the setting's time, or the one inside past an
+/// end its signer named: one that named none never ends. Only the nonce of the signature on top is checked.
 /// </summary>
 public partial class EncryptionTests
 {
@@ -112,34 +112,21 @@ public partial class EncryptionTests
         await ArrivesRefused(sent, "Expired");
     }
 
-    // ---- the one inside, seen before ----
+    // ---- the one inside, under a new message ----
 
-    // the one inside named an end, so it counts once: under a new signature, its sender's or another's, it is the same one
+    // what was signed may come as often as somebody sends it, each time in a new message, whether its signer named an
+    // end or not, until that end
     [Test]
-    [Arguments(Bob)]
-    [Arguments(Carol)]
-    [Arguments(Eve)]
-    public async Task OneThatNamedAnEnd_AgainUnderANewSignature_IsNonceReplay(string who)
-    {
-        var message = await FromBobWithAnEnd("1h");
-        var again = await Under(who);
-        await Arrives(message);
-        await Opens("got");
-
-        await ArrivesRefused(again, "NonceReplay");
-
-        await Holds("got");
-    }
-
-    // one that named none is a document: it may come many times under a new sender
-    [Test]
-    [Arguments(Bob)]
-    [Arguments(Carol)]
-    [Arguments(Eve)]
-    public async Task OneThatNamedNoEnd_AgainUnderANewSignature_Opens(string who)
+    [Arguments(Bob, "1h")]
+    [Arguments(Carol, "1h")]
+    [Arguments(Eve, "1h")]
+    [Arguments(Bob, null)]
+    [Arguments(Carol, null)]
+    [Arguments(Eve, null)]
+    public async Task OneSignedBefore_AgainUnderANewSignature_Opens(string who, string? end)
     {
         var sender = await PublicKey(who);
-        var message = await FromBob();
+        var message = end == null ? await FromBob() : await FromBobWithAnEnd(end);
         var again = await Under(who);
         await Arrives(message);
         await Opens("got");
@@ -148,26 +135,6 @@ public partial class EncryptionTests
 
         await Opens("second");
         await Assert.That(await Sender("second")).IsEqualTo(sender);
-    }
-
-    // the one inside is never counted from a file, before it arrives or after; each delivery here has its own on top
-    [Test]
-    public async Task OneThatNamedAnEnd_ReadFromAFile_DoesNotCountTheOneInside()
-    {
-        var message = await FromBobWithAnEnd("1h");
-        var arriving = await Under(Eve);
-        var later = await Under(Carol);
-        At(Anna);
-        System.IO.File.WriteAllBytes(File("message.plang"), message);
-        await Load("message.plang", "first");
-        await DecryptOpens("first");
-
-        await Arrives(arriving);
-        await Opens("got");
-
-        System.IO.File.WriteAllBytes(File("later.plang"), later);
-        await Load("later.plang", "after");
-        await DecryptOpens("after");
     }
 
     // ---- late on top ----
@@ -189,22 +156,6 @@ public partial class EncryptionTests
     }
 
     // ---- what stays encrypted, with no error ----
-
-    [Test]
-    public async Task OneThatStaysClosedForAnotherReason_UsesUpNoNonce()
-    {
-        var message = await FromBobWithAnEnd("1h");
-        At(Anna);
-        await Done("variable.set(Name=%!crypto.setting.max%, Value=\"10b\")");
-        await Arrives(message);
-        await Closed("got");
-
-        await Done("variable.set(Name=%!crypto.setting.max%, Value=\"100mb\")");
-        At(Bob);
-        await Arrives(await Under(Bob));
-
-        await Opens("got");
-    }
 
     // neither the writer nor the sender is the app itself: the writer here is Anna, whoever hands it in
     [Test]
@@ -302,7 +253,7 @@ public partial class EncryptionTests
         await Assert.That(read.Error?.Key).IsEqualTo(key).Because(read.Error?.Message ?? "it was read");
         await Assert.That(read.Error!.ToString()).DoesNotContain(Content);
 
-        // one past the end its signer named has spent the nonces over that signature, so the next read is of another
+        // the end inside is found after the message on top was taken, so the next read is of another message
         if (how == "ended") url = await Refusable(server, how);
 
         await Step($"http.request(Url=\"{url}\"); on.error(Key=\"{key}\", Recovery=[variable.set(Name=%caught%, Value=%!error%)])");

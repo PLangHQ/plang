@@ -38,8 +38,9 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
         await Assert.That(d.MaterializeCount()).IsEqualTo(0);
     }
 
-    // Read a wire payload lazily, relay it untouched, re-serialize — byte-for-byte
-    // identical: looked into once for a secret as it is written, nothing read is kept.
+    // Read a wire payload lazily, relay it untouched, re-serialize — its content is byte for byte the same: looked
+    // into once for a secret as it is written, nothing read is kept. Only the signature over it is new, as a send's is,
+    // and it takes the last one's place.
     [Test] public async Task Cut1_UntouchedWirePayload_SerializesByteIdentical()
     {
         var d = global::PLang.Tests.Shared.Make.FromRaw(ConfigJson, new type("item", "json"), Ctx);
@@ -47,7 +48,15 @@ public class Cut1_VerbatimPassthrough : System.IAsyncDisposable
         var wire1 = (await Plang.Serialize(d, Ctx).Value())!.Clr<string>()!;
         var back = Plang.Deserialize(wire1, Ctx); // deferred (raw-backed)
         var wire2 = (await Plang.Serialize(back, Ctx).Value())!.Clr<string>()!;
-        await Assert.That(wire2).IsEqualTo(wire1);
+
+        using var first = System.Text.Json.JsonDocument.Parse(wire1);
+        using var second = System.Text.Json.JsonDocument.Parse(wire2);
+        var content = second.RootElement.GetProperty("value");
+        await Assert.That(content.GetRawText()).IsEqualTo(first.RootElement.GetProperty("value").GetRawText());
+        await Assert.That(content.TryGetProperty("signature", out _)).IsFalse();
+        // told by the nonce: the test signer writes no signature bytes
+        await Assert.That(second.RootElement.GetProperty("nonce").GetString())
+            .IsNotEqualTo(first.RootElement.GetProperty("nonce").GetString());
         await Assert.That(back.MaterializeCount()).IsEqualTo(0);
     }
 

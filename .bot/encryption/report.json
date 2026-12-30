@@ -896,7 +896,7 @@
       "id": "e6a1c0b7-5d2f-4c8e-9a34-7b1f2e9d4c85",
       "bot": "test-designer",
       "timestamp_start": "2026-12-30T17:00:00Z",
-      "timestamp_end": "2026-12-30T16:00:00Z",
+      "timestamp_end": "2026-12-30T16:30:00Z",
       "intent": "Tests for decisions 53 to 55: the signature list, sends over another's signature, the reserved word, the limit of 256",
       "before": {
         "assumptions": "the coder has not built the signature list",
@@ -937,6 +937,19 @@
           "category": "test",
           "confidence": "medium",
           "context": "Decision 56: who sent is !sender, a send is in no list; helpers walk every signature layer; goals turned. 84 red of 388, shape not yet built."
+        },
+        {
+          "paths": [
+            "PLang.Tests/Modules/App/Modules/crypto",
+            "PLang.Tests/Data",
+            "PLang.Tests/Modules/App/Modules/signing",
+            "PLang.Tests/Modules/App/Modules/sensitive",
+            "PLang.Tests/Runtime/App/Settings"
+          ],
+          "type": "modify",
+          "category": "test",
+          "confidence": "medium",
+          "context": "Architect's answers on 56 and Ingi's decision 57 (only the top signature's nonce). Red until the shape is built."
         }
       ],
       "after": {

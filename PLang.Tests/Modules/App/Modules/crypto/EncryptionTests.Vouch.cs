@@ -112,9 +112,15 @@ public partial class EncryptionTests
         await (await store.Set(table, address, await Vouched(me, row, word, global::app.View.Store))).IsSuccess();
         await NextRun();
 
+        // a member read as a step reads it, first: it answers why, never nothing
+        var member = await new global::app.type.item.variable.parser.@this("%!app.module.identity.setting.identity%", _app.type.list)
+            .Whole!.Start(_app.actor.list.System.Context);
+        await member.Value();
         var setting = await _app.actor.list.System.Setting.Get(address);
-
         await setting.Value();
+
         await Assert.That(setting.Success).IsEqualTo(!word).Because($"{setting.Error?.Key}: {setting.Error?.Message}");
+        await Assert.That(member.Success).IsEqualTo(!word).Because($"{member.Error?.Key}: {member.Error?.Message}");
+        await Assert.That(member.Error?.Key).IsEqualTo(setting.Error?.Key);
     }
 }
