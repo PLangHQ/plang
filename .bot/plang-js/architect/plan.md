@@ -71,7 +71,7 @@ app/channel/type/…       message (a request and its answer), poll (held open),
 |---|---|
 | a value (text, number, html, …) | written to the element the step names, else `plang-target`, else the page |
 | `error` | shown next to the element that made the call; at the top of the page when nothing asked; a lost connection is one of these (11) |
-| `event` | bound on an element; on the moment, it calls a goal or asks a verb of an element. It lives in the browser, since the server is stateless (7) |
+| `event` | bound on an element; on the moment, it calls a goal or asks a verb of an element. It lives in the browser, since the server is stateless (7). The server signs the call inside it, so its values come back unchanged or are refused (30) |
 | `call` | asks a verb of an element: `show`, `hide`, `focus`, `scroll`, `remove` (26) |
 | `channel` | opens the long poll (21) |
 | `ask` | a dialog, unless the step names an element; the callback goes back untouched. Starts this simple (23) |
@@ -120,7 +120,6 @@ Waits on: stage 1 on the signature branch; stage 2 on `webserver` 3 and 5; stage
 
 | # | Question |
 |---|---|
-| 1 | The server can sign the call inside an event, so its values come back unchanged. Do it? |
 | 2 | Which actor holds an event the server bound, user or service? |
 | 3 | `app.goal[…]` takes an address (`/product/5`); the server's route is `/product/%id%`. How does an event for the route match? |
 | 4 | Parked (29): against which key would the browser check the server's signature? |
