@@ -92,6 +92,8 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 | 53 | The plan takes encryption as working: `ask` and what it keeps are both in this version. The encryption branch makes it so | "There's another branch working on encryption, so let's just assume it works … even though you're not encrypting it, let's just assume it's encrypted." | Ingi |
 | 54 | The callback holds the call stack, so the goals that called go on after the one that asked | "when the goal that asked the question finished, it didn't go back up to the parent goal. That was a problem. So if we can somehow include the [call] stack, so we can actually continue the execution properly … usually call stack is about 3 levels or something" | Ingi |
 | 55 | The callback is kept small | "we also want to be careful with the amount of data the callback is. And now, in the old times in ASP.NET, we had view state. That was huge … if we can reduce the size of that callback, that would be really nice." | Ingi |
+| 56 | `on callback` and `keep` are also on the step that calls: each goal says what it needs back | "Yes and yes" | Ingi |
+| 57 | A callback has a limit, 2 kb, a setting; a bigger one stops the `ask` and names what is big | "Yes and yes" | Ingi |
 
 ### Leaning, not settled
 
@@ -196,14 +198,13 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 - **How 53 is met** (the architect's): the callback is made through the app's own encrypt, whose name and shape are the encryption branch's. Until that is merged the plan's order says so: nothing with `keep` is released readable.
 - **How 54 is met** (the architect's):
   - Plang 2's resume goes on outward through the callers already, `test/plan/snapshot/module/snapshot/resume/FreshAppGoesOn`: three goals deep, saved in the innermost. A callback gives it the same places, without the variables.
-  - **Each goal says what it needs back, on its own step** (suggested): the callers' variables are gone too (52), and `AcceptTerms` can't know what `Create` needs. So `keep` and `on callback` go on the step that calls as on the `ask`: `call AcceptTerms, on callback call LoadProduct`. Each runs when the run comes back to its goal, not before.
+  - **Each goal says what it needs back, on its own step** (56): the callers' variables are gone too (52), and `AcceptTerms` can't know what `Create` needs. So `keep` and `on callback` go on the step that calls as on the `ask`: `call AcceptTerms, on callback call LoadProduct`. Each runs when the run comes back to its goal, not before.
   - An `ask` inside a loop: the list the loop was going through is gone, and it never worked over a channel that can't wait (backlog, "An ask inside a loop's item"). On the web it's refused, and the error says so.
 - **How 55 is met** (the architect's):
   - For each goal: its path, the step's number, and a short hash that says whether the goal changed (v0.1 has the whole hash, 64 characters). Then what is kept, who was asked, until when, and one signature over it all. About 400 characters for three goals and an id, by estimate, not measured.
   - No names of fields and nothing the server can find again itself (its own key, the goal's name beside its path).
   - The app is both who writes it and who reads it, so what encrypts it can also prove it wasn't changed (AES-GCM, 28 bytes), in place of a signature (64 bytes and more). For the encryption branch.
-  - **A limit** (suggested): 2 kb, a setting. An `ask` whose callback is bigger stops and names what is big (`%order% is 14 kb: keep %order.id% and load it again`), so nobody ends with a ViewState without knowing.
-  - Asked 2026-12-30.
+  - **The limit** (57): An `ask` whose callback is bigger stops and names what is big (`%order% is 14 kb: keep %order.id% and load it again`), so nobody ends with a ViewState without knowing.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
@@ -217,7 +218,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
 8. Other sites and proxies: 36, 37, 46.
 9. Static files: 38.
 10. Running: 39 to 42.
-11. What a goal writes while it runs, and the open connection: 47 to 51. `ask`: 52 to 55, two things asked.
+11. What a goal writes while it runs, and the open connection: 47 to 51. `ask`: 52 to 57.
 
 ### Parked
 
