@@ -29,6 +29,42 @@ public class NameFromOutsideTests : variable.NeverSetFixture
         await Assert.That(arrived.Error!.Key).IsEqualTo("DataHashMismatch").Because(arrived.Error.Message);
     }
 
+    private const string DeepKey = "eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM";
+
+    // {"a": {"b": [{"who": <an identity named "Ingi">}]}}, signed for real and good until 2126. Recorded from the app
+    // that still wrote names (203de0045)
+    private const string NamedDeep = """
+        {"@schema":"signature","type":"ed25519","nonce":"9fc4627f-a0ba-4550-992b-a7a2c7562030","created":"2026-12-30T04:50:05.4277356\u002B00:00","expires":"2126-12-06T04:50:05.4277356\u002B00:00","identity":"eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM","hash":{"type":"keccak256","value":"mTcaXY9X3MRHCYB2I4cQyP7cO644fNi9i4svQ6EOy6M="},"signature":"CxF31QHwI+zVoM64BSCeNCdlI0N62v0kUDLr81ts8R52i7OV3f13sZWiXO8wAk3iJqTd4B8pFVG4yxmT+qNFAQ==","value":{"@schema":"data","type":{"name":"dict"},"value":{"a":{"type":{"name":"dict"},"value":{"b":{"type":{"name":"list"},"value":[{"type":{"name":"dict"},"value":{"who":{"type":{"name":"identity"},"value":{"name":"Ingi","publicKey":"eqwJonSw_n7EDvl9gTDBH02eLNsbfPAHoaQINW4T2cM"}}}}]}}}}}}
+        """;
+
+    // rule 17, deep inside: the message isn't refused, and the name is nowhere once it is read
+    [Test]
+    public async Task ANamedIdentityDeepInsideADict_ArrivesAndItsNameIsNowhere()
+    {
+        await using var there = global::PLang.Tests.Root.App(Dir);
+        var context = there.actor.list.User.Context;
+
+        var arrived = await there.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(NamedDeep.Trim()), context,
+            global::app.View.Out);
+
+        await Assert.That(arrived.Success).IsTrue().Because(Why(arrived));
+        await context.Variable.Set("got", arrived);
+        async Task<string?> Read(string path)
+        {
+            var read = await (await context.Action($"variable.set(Name=%read%, Value=%{path}%)")).Start(context);
+            await Assert.That(read.Success).IsTrue().Because(Why(read));
+            return (await (await context.Variable.Get("read")).Value())?.ToString();
+        }
+        await Assert.That(await Read("got.a.b[0].who.publicKey")).IsEqualTo(DeepKey);
+        await Assert.That(await Read("got.a.b[0].who.name") ?? "").IsNotEqualTo("Ingi");
+        foreach (var view in new[] { global::app.View.Out, global::app.View.Store, global::app.View.Debug })
+        {
+            using var written = new System.IO.MemoryStream();
+            await (await there.type.list.Plang.Encode(written, await context.Variable.Get("got"), context, view)).IsSuccess();
+            await Assert.That(System.Text.Encoding.UTF8.GetString(written.ToArray())).DoesNotContain("Ingi").Because(view.ToString()!);
+        }
+    }
+
     private async Task<string> Sent(global::app.data.@this data)
     {
         using var bytes = new System.IO.MemoryStream();

@@ -1524,3 +1524,4 @@ of one goal are 5 rows.
 | 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/setDefault/TheKeySetIsTheDefault.test.goal | 8 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/module/key/unarchive/AnUnarchivedKeyIsListedAgain.test.goal | 7 | 0 | 0 | 0 | new build, every step as written |
 | 2026-12-30 | encryption | 682d9f129 | test/plan/encryption/start.goal | 8 | 0 | 0 | 0 | new build, every step as written |
+| 2026-12-30 | encryption | b16d71490 | test/plan/kept-values/app/type/identity/AnIdentityComesBack.test.goal | 7 | 0 | 0 | 0 | one step changed, every step as written |
