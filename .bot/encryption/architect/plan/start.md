@@ -695,5 +695,6 @@ A provider that really locks the keys. The identity's own key behind the same lo
     - No attacker is needed (fa7ed7491): an escaped letter (`"\u0068ello"`) or a space in her part does the same, so any client that writes its JSON otherwise than plang does would.
     - A part nobody opened is read before the signing, as it is before the writing.
     - A part that doesn't read as the type it says (a long written `5.0`) stops the save with an error, and nothing is written. That stays.
-    - Somebody else's signature over the data itself that isn't over it in that form (Eve's message saved alone, as it came) stops the encrypting with an error, and nothing is written. When 62 is built, the bytes are kept as they came and it saves.
-    - `add %message% to %messages%` never had it: `list.add` reads her part. A friend's key and a password paste, so by reading they have it neither.
+    - Somebody else's signature over the data itself that isn't over it in that form (Eve's message alone, as it came) stops the encrypting with `SignedFormNotKept`, which names the signer's public key, and nothing is written. Whatever the key: for a friend or with a password `encrypt` said yes and the receiver couldn't open it. When 62 is built, the bytes are kept as they came and it goes through.
+    - Built: 42b4fe413 (own key; the other two on their way), with one internal member, `View.Signed`, beside `Arrived`. It costs one more read and hash of a signed value (10,000 rows: 126 → 236 MB), nothing for one nobody signed.
+    - `add %message% to %messages%` never had it: `list.add` reads her part. Nor has a friend's key or a password, which paste: Bob's beside Eve's opens.
