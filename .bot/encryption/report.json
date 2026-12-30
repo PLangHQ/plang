@@ -1061,6 +1061,24 @@
         "status": "red until the coder build is pushed",
         "health": "three classes run"
       }
+    },
+    {
+      "id": "3c9a7f12-58d4-4b6e-8a21-d0e4b7c5f936",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T17:35:00Z",
+      "timestamp_end": "2026-12-30T18:05:00Z",
+      "intent": "Review the fixes to v9 (e26a81587)",
+      "plan": ".bot/encryption/codeanalyzer/v10/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/identity/type/identity.cs", "PLang/app/type/item/signature", "PLang/app/data/this.Transport.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "probes and two mutations, all reverted; the fix direction for finding 1 not tried"
+        }
+      ],
+      "after": { "status": "FAIL, coder next", "notes": "v10/report.md" }
     }
   ]
 }
