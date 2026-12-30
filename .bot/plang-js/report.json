@@ -252,6 +252,46 @@
         "notes": "See coder/v2/result.md"
       },
       "timestamp_end": "2026-12-30T22:30:43Z"
+    },
+    {
+      "id": "bc81b724-1eb6-4c3d-95b4-2864f8a2ec7b",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T22:31:29Z",
+      "intent": "Re-review plang.js stage 1 after round 1 fixes",
+      "before": {
+        "assumptions": "v1's findings are fixed in d247e357f",
+        "risk": "the store's new failure path and cdp's new throw move behaviour beyond the findings"
+      },
+      "plan": ".bot/plang-js/codeanalyzer/v2/plan.md",
+      "actions": [
+        {
+          "paths": [
+            "js/plang",
+            "plang.js.targets",
+            "PLang/app/module/browser"
+          ],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Round 1 fixes; fix tests seen red on 81280d25d (mutation, restored), green on HEAD"
+        },
+        {
+          "paths": [
+            ".bot/plang-js/codeanalyzer/v2/report.md",
+            ".bot/plang-js/codeanalyzer/v2/verdict.json"
+          ],
+          "type": "decision",
+          "category": "doc",
+          "confidence": "high",
+          "context": "PASS; next tester. Store (a) and large numbers open for the architect"
+        }
+      ],
+      "timestamp_end": "2026-12-30T22:45:30Z",
+      "after": {
+        "status": "PASS, next tester",
+        "health": "good",
+        "notes": "Bench build part owed (load 55+)"
+      }
     }
   ]
 }

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "hash": "29ebe8126ed6f968e7b2a8a17773ada211bb04b1",
+  "summary": "Round 1 fixes hold: all v1 findings fixed, 10 new browser tests seen red on the old code. Open for the architect: store option (a), and the brief's large-number item, still unbuilt. Bench owed (load). Next: tester."
+}
