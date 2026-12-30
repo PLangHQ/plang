@@ -38,8 +38,8 @@ public partial class Encrypt : IContext
         if (algorithm is null) return data.@this<Encryption>.From(Algorithm!);
 
         if (Password is { IsInitialized: true })
-            return data.@this<Encryption>.From(await Value.Encrypt(new type.encryption.key.Password(Password,
-                Context.App.type.list[typeof(type.encryption.key.@this)]), algorithm.Value));
+            return data.@this<Encryption>.From(await (await type.encryption.key.Password.Create(Password, Context))
+                .Use(password => Value.Encrypt(password, algorithm.Value)));
         if (Key is not { IsInitialized: true }) return await Closed(await Keys.Default(Context), algorithm.Value);
         return data.@this<Encryption>.From(await Key.Use(async key =>
         {

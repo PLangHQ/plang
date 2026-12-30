@@ -18,6 +18,6 @@ public partial class Decrypt : IContext
     public async Task<data.@this> Start()
     {
         if (Password is not { IsInitialized: true }) return await Value.Decrypt();
-        return await Value.Decrypt(new type.encryption.key.Password(Password, Context.App.type.list[typeof(type.encryption.key.@this)]));
+        return await (await type.encryption.key.Password.Create(Password, Context)).Use(password => Value.Decrypt(password));
     }
 }

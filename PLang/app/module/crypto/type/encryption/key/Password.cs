@@ -17,11 +17,21 @@ namespace app.module.crypto.type.encryption.key;
 /// </summary>
 public sealed class Password : @this
 {
-    // the step's own, opened when the bytes are needed
-    private readonly data.@this<Sensitive> _password;
+    private readonly Sensitive _password;
 
-    /// <summary>A key of <paramref name="password"/>, born holding <paramref name="type"/> — the app's.</summary>
-    internal Password(data.@this<Sensitive> password, global::app.type.@this type) : base(type) => _password = password;
+    private Password(Sensitive password, global::app.type.@this type) : base(type) => _password = password;
+
+    /// <summary>A key of the password a step says in <paramref name="password"/>; why, when it holds none. One the step says
+    /// and that is empty is never taken for one it doesn't say.</summary>
+    internal static async Task<data.@this<@this>> Create(data.@this<Sensitive> password, actor.context.@this context)
+    {
+        var characters = await password.Value();
+        if (!password.Success) return data.@this<@this>.From(password);
+        if (characters is null || characters.Characters.Length == 0)
+            return context.Error<@this>(new ActionError("The password is empty: there is nothing to encrypt or decrypt with.",
+                "PasswordEmpty", 400));
+        return context.Ok<@this>(new Password(characters, context.App.type.list[typeof(@this)]));
+    }
 
     /// <summary>What it closes may be handed to anyone, so it is written as what a step sends is.</summary>
     internal override global::app.View View => global::app.View.Send;
@@ -92,7 +102,7 @@ public sealed class Password : @this
     {
         var (keys, missing) = context.App.Code.Get<IEncryption>();
         if (keys == null) return context.Error<Binary>(missing!);
-        return data.@this<Binary>.From(await (await Bytes(context)).Use(async password =>
+        return data.@this<Binary>.From(await Bytes(context).Use(async password =>
         {
             try { return await keys.Derive(password, salt, memory, passes, context); }
             finally { CryptographicOperations.ZeroMemory(password.Value); }
@@ -101,15 +111,9 @@ public sealed class Password : @this
 
     // the password as bytes, the same however it was typed: its characters composed (NFC), as UTF-8, and nothing else done
     // to it
-    private async Task<data.@this<Binary>> Bytes(actor.context.@this context)
+    private data.@this<Binary> Bytes(actor.context.@this context)
     {
-        var password = await _password.Value();
-        if (!_password.Success) return data.@this<Binary>.From(_password);
-        if (password is null || password.Characters.Length == 0)
-            return context.Error<Binary>(new ActionError("The password is empty: there is nothing to encrypt or decrypt with.",
-                "PasswordEmpty", 400));
-
-        var characters = password.Whole;
+        var characters = _password.Whole;
         var utf8 = new UTF8Encoding(false, throwOnInvalidBytes: true);
         try { utf8.GetByteCount(characters); }
         catch (EncoderFallbackException)
