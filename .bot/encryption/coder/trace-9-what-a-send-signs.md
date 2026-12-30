@@ -169,3 +169,34 @@ With the refusal kept, nobody could send on an opened letter.
 - a secret in Anna's message, written to a channel, stops the write
 
 Three tests of the test-designer's assert that the writer isn't in what goes out (`SentOnInAMessage…`, `SentOnInAnHttpBody…`, `AnOpenedMessage_SentOn…`). Under 53 it is, under the app's.
+
+---
+
+# Corrections after security's v21 (PASS, with changes)
+
+These replace what stands above.
+
+**H. The hash of a signature over a signature carries a tag** that no other hash has, so `sign %x!signature%` can never be turned into "the app sent `%x%` on". The form is told by the Data holding a signature, never by what its value looks like. It is made in one place on `signature`, asked by `identity.Sign` and by `Covers`.
+
+- What it costs, which v21 doesn't have: the answer of `%x!signature%` is a Data whose value is Anna's signature and which holds Bob's. Put in a variable and sent, Bob's no longer covers it, since his was made over the other form, and the receiver would refuse it.
+- So `identity.Sign` takes such a one off first: `top.Next(value).Data.Signature` is the value itself. It is a check with what is there, and no further member. Kept in the store it would be written as it is, so the same is needed there: a store write of `%x!signature%` is to be tested.
+
+**E. The inner nonce counts by how it came, not by who is on top**: it counts when it names an end and it arrived in a message or from a url; from a file it doesn't. What the app sent on and gets back then counts, and Bob's own file reads back.
+
+- Told by the arrival's window: a file has none (`path/file/this.cs:70`). Not by the view, as v21 has it: a file is read in `Out` too, and must be, or it would be held to its signature as plang's own store is.
+- The one on top of a file is as today, its nonce once (54). Reading one file twice in a run is `NonceReplay` today (run 1), and that stays unless it is ruled otherwise.
+
+**C. The refusal goes, on a condition**: every place that takes a signature's word for who wrote asks that it asserts no contract.
+
+| Place | |
+|---|---|
+| `Counts`, `Keep`, `resume` | built, uncommitted (51) |
+| the trust list, over an encryption (`Secret.Opens`) | to be added |
+| the trust list, inside one (`Secret.Open`) | not there: that one must have the key's contract, and asks for it |
+| a setting's row (`actor/setting/this.cs:461`) | to be added |
+
+Test: a stranger's own signature with the word in it vouches for nobody.
+
+**`resume`** after a `decrypt` step: accepted by security as it is, with a line in the docs.
+
+**Waiting for Ingi's answer to 54, before it is built**: an end by default in `encrypt` (T2; the architect has ruled no to it), an end for what the app hands out and takes back (T3), and a cap on how long a nonce is remembered (T5).
