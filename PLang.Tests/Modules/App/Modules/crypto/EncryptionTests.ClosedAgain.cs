@@ -294,4 +294,50 @@ public partial class EncryptionTests
 
         await SavedStaysEves("got");
     }
+
+    // ---- kept in a row, a value still says it came encrypted ----
+
+    // out of a row in the next run it says how it came, and a save that says nothing closes it
+    private async Task SavedClosedOutOfARow(string name)
+    {
+        var row = await Through(name, "a store row");
+
+        await Assert.That(await Read(row + "!encryption")).IsNotNull();
+        await SavesEncrypted(row);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ReadFromAnEncryptedFile_KeptInAStoreRow_IsSavedEncrypted(bool looked)
+    {
+        await CameEncrypted();
+        if (looked) await Holds("got");
+
+        await SavedClosedOutOfARow("got");
+    }
+
+    [Test]
+    public async Task WhatAFriendEncrypted_KeptInAStoreRow_IsSavedEncrypted()
+    {
+        await Arrives(await FromBob());
+        await Opens("got");
+
+        await SavedClosedOutOfARow("got");
+    }
+
+    [Test]
+    public async Task NeverEncrypted_KeptInAStoreRow_SaysNothing_AndIsSavedOpen()
+    {
+        At(Anna);
+        await Done(Order);
+
+        var row = await Through("order", "a store row");
+
+        await Assert.That(await Read(row + "!encryption")).IsNull();
+        await Save(row, "plain.plang");
+        var file = System.IO.File.ReadAllText(File("plain.plang"));
+        await Assert.That(file).Contains(Content);
+        await Assert.That(file).DoesNotContain("\"@schema\":\"encryption\"");
+    }
 }
