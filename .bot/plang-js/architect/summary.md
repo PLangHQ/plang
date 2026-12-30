@@ -52,3 +52,4 @@ Found by reading (not run): plang checks a signature by writing the Data again (
 | 30 | The server signs the call inside an event, so its values can't be changed | "Yes" (to "Should the server sign the call in an event, so its values can't be changed?") |
 | 31 | An event the server bound is held by the user actor (and goes with its element) | "User" |
 | 32 | In the browser a goal is an address; `*` and `**` match many, as plang's goal patterns | "Yes" (to "Use plang's `*` and `**` for this?") |
+| 33 | plang.js runs the scripts in a part it brings in, as a direct load would | "Yes" (to "Should plang.js run the scripts in a part it brings in?") |
