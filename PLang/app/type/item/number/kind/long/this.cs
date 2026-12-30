@@ -10,7 +10,7 @@ public sealed class @this : global::app.type.item.number.kind.@this
     public override global::app.type.item.@this Read<TReader>(ref TReader r)
     {
         if (r.Peek() != global::app.type.format.TokenKind.String) return (global::app.type.item.number.@this)r.Long();
-        return long.TryParse(r.String(), System.Globalization.NumberStyles.AllowLeadingSign,
+        return long.TryParse(r.String(), System.Globalization.NumberStyles.Integer,
             System.Globalization.CultureInfo.InvariantCulture, out var value)
             ? (global::app.type.item.number.@this)value : throw new System.FormatException("the text is no long");
     }

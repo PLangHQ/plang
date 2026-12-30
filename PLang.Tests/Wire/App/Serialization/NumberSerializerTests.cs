@@ -109,6 +109,22 @@ public class NumberSerializerTests
         await Assert.That(read.Success).IsFalse();
     }
 
+    // a value held as text (a file's line) is read by the same kinds: the white space around it is no part of the number
+    [Test]
+    [Arguments("int", " 42\n", "42")]
+    [Arguments("long", " 42\n", "42")]
+    [Arguments("long", " -42\r\n", "-42")]
+    [Arguments("decimal", " 1.5\n", "1.5")]
+    public async Task ATextWithSpaceAroundTheNumber_IsRead(string kind, string text, string digits)
+    {
+        var context = app.actor.list.User.Context;
+        var read = await app.type.list[new global::app.type.@this("number", kind), context].Create(text, context, "n");
+        var value = await read.Value();
+        await read.IsSuccess();
+        await Assert.That(((number)value!).Kind.Name).IsEqualTo(kind);
+        await Assert.That(value!.ToString()).IsEqualTo(digits);
+    }
+
     private Task<Data> Read(string wire)
         => app.type.list.Plang.Decode(System.Text.Encoding.UTF8.GetBytes(wire), app.actor.list.User.Context, global::app.View.Store);
 
