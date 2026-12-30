@@ -1,0 +1,31 @@
+{
+  "branch": "plang-js",
+  "sessions": [
+    {
+      "id": "1275dc82-573d-4a1d-90c7-0ba5d2f989ac",
+      "bot": "architect",
+      "timestamp_start": "2026-12-30T19:29:15Z",
+      "timestamp_end": "2026-12-30T19:29:15Z",
+      "intent": "Start planning plang.js, the browser side of plang 2, with Ingi",
+      "before": {
+        "assumptions": "The design starts from the webserver branch's notes (plan/js.md) and v0.1's js/plang; a full rework as OBP",
+        "risk": "Signing from a browser: the server side has only been checked between C# processes"
+      },
+      "plan": ".bot/plang-js/architect/plan.md",
+      "actions": [
+        {
+          "paths": [".bot/plang-js/architect/plan.md", ".bot/plang-js/architect/summary.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "Branch notes: sources, what was found by reading about signature checking, open questions in order. No decisions yet."
+        }
+      ],
+      "after": {
+        "status": "waiting on Ingi: what a signature covers",
+        "health": "nothing built",
+        "notes": "The finding bears on webserver stage 3"
+      }
+    }
+  ]
+}
