@@ -114,6 +114,46 @@
         "notes": "For the architect: %!user.identity% has to be a member; SIGTERM; the cost of a stat per goal call"
       },
       "timestamp_end": "2026-12-30T19:49:27Z"
+    },
+    {
+      "id": "85b67288-08a2-492c-b2fe-c96d17d2a4ac",
+      "bot": "builder",
+      "timestamp_start": "2026-12-30T19:52:31Z",
+      "intent": "Stage 1 of webserver: measure that the builder maps the new words, and teach what it gets wrong",
+      "before": {
+        "assumptions": "The coder's actions and teaching are in; 20 of 24 steps built once came right",
+        "risk": "Teaching edits move the decider and writer prompts for every build"
+      },
+      "plan": ".bot/webserver/builder/v1/plan.md",
+      "actions": [
+        {
+          "paths": ["os/system/modules/on", "os/system/modules/variable/set.examples.md", "os/system/modules/webserver", "os/system/modules/response", "os/system/builder/llm/decider.json"],
+          "type": "modify",
+          "category": "config",
+          "confidence": "high",
+          "context": "Taught request events, the layout setting, a route's timeout, a returned status and OnStart, after measuring each step three times"
+        },
+        {
+          "paths": ["PLang.Tests/Wire/App/Decider/pick_golden.json"],
+          "type": "modify",
+          "category": "test",
+          "confidence": "high",
+          "context": "Re-pinned; the diff is the new teaching words only"
+        },
+        {
+          "paths": [".bot/webserver/builder/v1/result.md", ".bot/webserver/builder/summary.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "A row per step, and what goes to the architect"
+        }
+      ],
+      "after": {
+        "status": "stage 1, builder's part done",
+        "health": "dev.sh full on d37b14926: one red, red in the baseline too; plang 566 pass, 1 skipped",
+        "notes": "%!user% steps and LoadUser's select can't build yet; the refusal example in event/on/this.cs misleads the writer"
+      },
+      "timestamp_end": "2026-12-30T20:20:02Z"
     }
   ]
 }
