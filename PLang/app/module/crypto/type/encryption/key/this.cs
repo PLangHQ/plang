@@ -42,8 +42,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public string Name { get; init; } = "";
 
     /// <summary>What a value closed with the key's own part says it was closed with: random, and it says nothing about the
-    /// key. Kept, never sent.</summary>
+    /// key: <see cref="IdLength"/> bytes, base64url. Kept, never sent.</summary>
     [LlmBuilder, Store] public string Id { get; init; } = "";
+
+    /// <summary>How many bytes an id is.</summary>
+    internal const int IdLength = 16;
 
     /// <summary>The kind of pair the public half is of: a half of one kind closes nothing for another, though they look the
     /// same.</summary>
@@ -125,8 +128,9 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             var derived = Derived(secret.Value, salt, algorithm.Name);
             CryptographicOperations.ZeroMemory(secret.Value);
             var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm.Name);
-            var closed = new Encryption(type, Id, salt, nonce, value => algorithm.Encrypt(derived, nonce, value.Bound, plain));
-            CryptographicOperations.ZeroMemory(derived);
+            Encryption closed;
+            try { closed = new(type, Id, salt, nonce, value => algorithm.Encrypt(derived, nonce, value.Bound, plain)); }
+            finally { CryptographicOperations.ZeroMemory(derived); }
             return Task.FromResult<data.@this>(closed.IsOver(setting)
                 ? context.Error<Encryption>(new global::app.error.ActionError(
                     $"Encrypted, the value is bigger than %!crypto.setting.max% ({setting.Max}), so it could never be decrypted: nothing was encrypted.",

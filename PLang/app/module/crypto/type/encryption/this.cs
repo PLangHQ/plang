@@ -5,8 +5,8 @@ using Binding = global::app.data.@this;
 namespace app.module.crypto.type.encryption;
 
 /// <summary>
-/// An encrypted value: closed bytes, and what the one who opens them needs. Its kind is the algorithm. It says how it was
-/// closed and nothing of what is in it: no name, no type, no property. It writes itself as its own layer of plang's
+/// An encrypted value: closed bytes, and what the one who opens them needs. Its kind is the algorithm, one the app has. It
+/// says how it was closed and nothing of what is in it: no name, no type, no property. It writes itself as its own layer of plang's
 /// format:
 /// <code>
 /// { "@schema":"encryption", "v":1, "type":"xchacha20-poly1305", "part":"own", "key":"…", "salt":"…", "nonce":"…",
@@ -32,11 +32,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     internal const int SaltLength = 32;
 
     /// <summary>An encrypted value as its fields say, born holding <paramref name="type"/>, the app's <c>{encryption,
-    /// &lt;algorithm&gt;}</c>. The bytes among them are base64url. <paramref name="arrived"/>: it was read as the layer it
+    /// &lt;algorithm&gt;}</c>, or <c>{encryption}</c> alone when <paramref name="algorithm"/> is none this app has: that one
+    /// is only its characters. The bytes among them are base64url. <paramref name="arrived"/>: it was read as the layer it
     /// is, not made here.</summary>
-    internal @this(global::app.type.@this type, string part, string id, string salt, string nonce, string closed, bool arrived)
-        : base(type)
+    internal @this(global::app.type.@this type, string algorithm, string part, string id, string salt, string nonce,
+        string closed, bool arrived) : base(type)
     {
+        Algorithm = algorithm;
         Part = part;
         Id = id;
         Salt = salt;
@@ -48,13 +50,13 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// <summary>One closed now by a key's own part: <paramref name="close"/> is that key's math over the bound bytes of the
     /// fields it is born with.</summary>
     internal @this(global::app.type.@this type, string id, byte[] salt, byte[] nonce, System.Func<@this, byte[]> close)
-        : this(type, Own, id, Base64Url.EncodeToString(salt), Base64Url.EncodeToString(nonce), "", arrived: false)
+        : this(type, type.kind.Name, Own, id, Base64Url.EncodeToString(salt), Base64Url.EncodeToString(nonce), "", arrived: false)
     {
         Value = Base64Url.EncodeToString(close(this));
     }
 
     /// <summary>The algorithm's name.</summary>
-    public string Algorithm => Type.kind.Name;
+    public string Algorithm { get; }
 
     /// <summary>Which part of a key closed it.</summary>
     public string Part { get; }

@@ -77,7 +77,7 @@ public sealed class Default : global::app.module.setting.named.code.@this<Key, s
         return await new Key(types[typeof(Key)])
         {
             Name = name,
-            Id = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)),
+            Id = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(Key.IdLength)),
             Lock = @lock.Name,
             Algorithm = Pair.Algorithm,
             PublicKey = Base64Url.EncodeToString(pair.PublicKey),

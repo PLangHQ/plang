@@ -47,18 +47,27 @@ internal sealed class encryption : ISchemaReader
         }
         reader.EndObject();
 
-        if (version != Encryption.Version || part != Encryption.Own || string.IsNullOrEmpty(algorithm) || string.IsNullOrEmpty(id)
+        if (version != Encryption.Version || part != Encryption.Own || !IsAlgorithm(algorithm)
+            || !IsBase64Url(id) || Base64Url.GetMaxDecodedLength(id!.Length) != global::app.module.crypto.type.encryption.key.@this.IdLength
             || !IsBase64Url(salt) || Base64Url.GetMaxDecodedLength(salt!.Length) != Encryption.SaltLength
             || !IsBase64Url(nonce) || !IsBase64Url(closed)) throw Malformed();
 
         var context = reader.Context;
-        var type = context.App.type.list[typeof(Encryption)].Kinded(algorithm);
-        // an algorithm this app doesn't have says nothing of its nonce: the value reads, and stays closed
-        if (type.kind is global::app.module.crypto.type.encryption.kind.@this known
-            && Base64Url.GetMaxDecodedLength(nonce!.Length) != known.Nonce) throw Malformed();
-        var value = new Encryption(type, part, id, salt!, nonce!, closed!, arrived: true);
+        var type = context.App.type.list[typeof(Encryption)];
+        // an algorithm this app doesn't have is no kind of its, and nothing of it is kept in the app: it says nothing of
+        // its nonce, so the value reads, and stays closed
+        if (type.kind[algorithm!] is global::app.module.crypto.type.encryption.kind.@this known)
+        {
+            if (Base64Url.GetMaxDecodedLength(nonce!.Length) != known.Nonce) throw Malformed();
+            type = type.Kinded(known.Name);
+        }
+        var value = new Encryption(type, algorithm!, part, id, salt, nonce!, closed!, arrived: true);
         return new Data("", value, context: context) { Encryption = value };
     }
+
+    // Whether it is written as an algorithm's name is, known here or not
+    private bool IsAlgorithm(string? text)
+        => text is { Length: > 0 and <= 32 } && text.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
 
     // Whether it is written as base64url writes it, told without decoding it: its own characters alone, and in the last
     // group none that stands for bits no byte has
