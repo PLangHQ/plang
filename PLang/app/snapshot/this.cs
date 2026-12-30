@@ -1,3 +1,5 @@
+using Signatures = global::app.type.item.signature.list.@this;
+
 namespace app.snapshot;
 
 /// <summary>
@@ -23,11 +25,69 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     private global::app.type.item.@this? _app;
 
     /// <summary>A snapshot of <paramref name="app"/>, born in <paramref name="context"/>: the live app taken, or what an
-    /// app wrote, read back.</summary>
-    internal @this(global::app.type.item.@this? app, global::app.actor.context.@this context) : base(context.App.type.list[typeof(@this)])
+    /// app wrote, read back (<paramref name="arrived"/>).</summary>
+    internal @this(global::app.type.item.@this? app, global::app.actor.context.@this context, bool arrived = false)
+        : base(context.App.type.list[typeof(@this)])
     {
         Context = context;
+        Arrived = arrived;
         _app = app;
+    }
+
+    /// <summary>What the first signature on a run the app saved asserts. No program's contract begins so.</summary>
+    internal const string Contract = "plang snapshot";
+
+    /// <summary>It was read, not taken or edited here.</summary>
+    internal bool Arrived { get; }
+
+    /// <summary>What a signature of the app's says of this one when the app takes it, or a step signs it: that it is the
+    /// app's run. Null for one that was read, whoever wrote it.</summary>
+    internal string? Asserted => Arrived ? null : Contract;
+
+    /// <summary>Why this run, held by <paramref name="data"/>, doesn't go on in this app; null when it does. It goes on when
+    /// the first signature on it says it is the app's run, it was signed here or came in under a sender, and everyone who
+    /// signed it, the sender too, is an identity of the app's in use (a rotated default is; an archived one isn't). Whether
+    /// a signature on it is past its end isn't asked.</summary>
+    internal async System.Threading.Tasks.Task<global::app.error.@this?> Refusal(global::app.data.@this data,
+        global::app.actor.context.@this context)
+    {
+        if (data.Signature is not { } signatures)
+            return new global::app.error.@this($"%{data.Name}% is not signed: a run goes on only from a snapshot this app saved",
+                "SnapshotUnsigned", 403);
+        var (identities, missing) = context.App.Code.Get<global::app.module.identity.code.IIdentity>();
+        if (identities == null) return missing;
+        var listed = await identities.List(context);
+        if (await listed.Value() is not { } list) return listed.Error;
+        foreach (var signature in signatures.All.Append(data.Sender ?? signatures.First))
+            if (!(await list.Contains(signature.Identity, context)).Value)
+                return new global::app.error.@this(
+                    $"%{data.Name}% was signed or sent by '{signature.Identity}', which is none of this app's identities: a snapshot goes on only in the app that saved it",
+                    "SnapshotNotTheApps", 403);
+        if (signatures.First.Contract is not { } contract || !contract.Text.SequenceEqual([Contract]))
+            return new global::app.error.@this(
+                $"%{data.Name}% isn't signed as a run this app saved: a run goes on only from a snapshot it saved (`save snapshot`), or one a step changed and signed",
+                "SnapshotNotTheApps", 403);
+        if (data.Sender == null && signatures.First.Arrived)
+            return new global::app.error.@this(
+                $"%{data.Name}% was inside something else, so nothing says who sent it: a run goes on only from a snapshot that came by itself",
+                "SnapshotNotTheApps", 403);
+        return null;
+    }
+
+    /// <summary>Those of <paramref name="signatures"/>, on this run held by <paramref name="data"/>, that a new one of the
+    /// app's goes over; null for none. A run that goes on stays one that does: all of them. On one that doesn't, none may be
+    /// left that would say it is the app's run once the app has sent it: when only the app's identities signed it, in use or
+    /// archived, they go. Somebody else's among them stops it for good, so there, and where nothing says so, it is what
+    /// <paramref name="over"/> answers, as for any value.</summary>
+    internal async System.Threading.Tasks.Task<Signatures?> Under(global::app.data.@this data, Signatures signatures,
+        System.Func<Signatures, Signatures?> over, global::app.actor.context.@this context)
+    {
+        if (await Refusal(data, context) == null) return signatures;
+        if (signatures.First.Contract?.Begins(Contract) != true) return over(signatures);
+        var setting = await context.Setting.Get<global::app.module.signing.setting.@this>();
+        foreach (var signature in signatures.All)
+            if (!await setting.IsOwn(signature, context)) return over(signatures);
+        return null;
     }
 
     /// <summary>Reads what the app wrote onto <paramref name="app"/>, the app the run goes on in: each object it holds
@@ -64,7 +124,7 @@ public sealed partial class @this : global::app.type.item.@this, global::app.typ
     }
 
     /// <summary>A copy holds a copy of its app, born in the same context: a live app is its own copy.</summary>
-    protected internal override global::app.type.item.@this Clone() => new @this(_app?.Clone(), Context);
+    protected internal override global::app.type.item.@this Clone() => new @this(_app?.Clone(), Context, Arrived);
 
     /// <summary>A snapshot is truthy when the app it holds is.</summary>
     public override bool IsTruthy() => _app?.IsTruthy() == true;

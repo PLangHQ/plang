@@ -65,12 +65,13 @@ public sealed class @this : global::app.type.item.@this
     /// when the app signs it anew: what is sent always is, and what plang keeps (its store, a snapshot) unless the outermost
     /// can be read back as the one over it. That is the one it came in under, or an only one that isn't over it as it
     /// crosses, as its owner signed a row: changed after signing, it is refused where it is read. An encrypted value that was
-    /// read is always signed anew, since the one it came in under may say that the app closed it.</summary>
+    /// read is always signed anew, since the one it came in under may say that the app closed it; and so is a snapshot, since
+    /// one on it may say that it is the app's run.</summary>
     internal async System.Threading.Tasks.Task<signature.@this?> Reuse(global::app.data.@this data, global::app.View view,
         global::app.actor.context.@this context)
     {
         if (view != global::app.View.Store && view != global::app.View.Snapshot) return null;
-        if (data.Peek() is global::app.module.crypto.type.encryption.@this { Arrived: true }) return null;
+        if (data.Peek() is global::app.module.crypto.type.encryption.@this { Arrived: true } || data.Type?.View != null) return null;
         var outermost = Outermost;
         if (outermost.Under != null) return ReferenceEquals(outermost, Sender) ? outermost : null;
         if (await outermost.Covers(data, view, context) == null) return outermost;

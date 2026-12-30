@@ -56,12 +56,14 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
     /// snapshot's), else what crosses to others, the same — and the signature, born with its bytes by this identity's key, set on that Data: the Data
     /// it signs, never a copy. <paramref name="expires"/> and <paramref name="contract"/> are opened here, where they are
     /// used. It is hashed with <paramref name="hash"/> (none: the app's signing setting's). It goes over what
-    /// <paramref name="over"/> answers of the signatures the data holds; none given, it covers the data alone and they go. One
-    /// with no private key here (another's, read off a signature) can't sign.</summary>
+    /// <paramref name="over"/> answers of the signatures the data holds; none given, it covers the data alone and they go. With
+    /// no contract given it asserts what <paramref name="asserted"/> answers of the value. One with no private key here
+    /// (another's, read off a signature) can't sign.</summary>
     internal async System.Threading.Tasks.Task<global::app.data.@this> Sign(global::app.data.@this data, global::app.View? view,
         global::app.data.@this<global::app.type.item.duration.@this>? expires, global::app.data.@this<global::app.type.item.list.@this>? contract,
         global::app.actor.context.@this context, global::app.module.crypto.type.hash.kind.@this? hash = null,
-        System.Func<Signatures, Signatures?>? over = null)
+        System.Func<Signatures, Signatures?>? over = null,
+        System.Func<global::app.type.item.@this, System.Collections.Generic.IEnumerable<string>?>? asserted = null)
     {
         // an end or contracts given are read whole: one that doesn't read fails the signing with its own error, never
         // signing as if none were given
@@ -69,15 +71,15 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
 
         System.Threading.Tasks.Task<global::app.data.@this> Contracted(global::app.type.item.duration.@this? lasts)
             => contract is { IsInitialized: true }
-                ? contract.Use(asserted => Lasting(lasts, asserted))
-                : Lasting(lasts, null);
+                ? contract.Use(contracts => Lasting(lasts, contracts))
+                : Signed(data, view, context, hash, lasts, asserted ?? (_ => null), over);
 
         async System.Threading.Tasks.Task<global::app.data.@this> Lasting(global::app.type.item.duration.@this? lasts,
-            global::app.type.item.list.@this? asserted)
+            global::app.type.item.list.@this contracts)
         {
             // a contract goes out readable, so the signature is born with their letters: a secret stops the sign
-            System.Collections.Generic.IEnumerable<string>? words;
-            try { words = asserted == null ? null : await asserted.Words(context); }
+            System.Collections.Generic.IEnumerable<string> words;
+            try { words = await contracts.Words(context); }
             catch (global::app.type.item.sensitive.InsideException inside)
             {
                 return context.Error(new global::app.error.@this(
@@ -135,11 +137,9 @@ public sealed class Identity : global::app.type.item.@this, global::app.type.ite
                 if (!settled.Success) return context.Error(settled.Error!);
             }
             var signatures = settled.Signature;
-            // a snapshot goes on only when the app itself hands it in, so the one it came in under stays on it when it is
-            // somebody else's: nothing the app signs makes it its own
-            if (signatures?.Sender is { } sender && !sender.Identity.Equals(this) && settled.Type?.View != null)
-                signatures = new Signatures(signatures.Outermost, sender);
-            under = signatures == null ? null : over?.Invoke(signatures);
+            under = signatures == null || over == null ? null
+                : settled.Type?.View != null && await settled.Value() is global::app.snapshot.@this run
+                    ? await run.Under(settled, signatures, over, context) : over(signatures);
             // as many as may stand on the data can be sent and encrypted: the signature of that lies over them, uncounted
             if (under != null && Signatures.Refusal(under.All.Length) is { } refused) return context.Error(refused);
             // one that came off a row of plang's store is over it as the store wrote it: where the data crosses in another

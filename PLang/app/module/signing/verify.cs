@@ -51,6 +51,10 @@ public partial class verify : IContext
         global::app.type.item.list.@this? asked)
     {
         if (await signature.Asserts(asked, Context)) return Context.Ok<global::app.type.item.@bool.@this>(true);
+        // the word on a saved run says only what the value is, whoever signed it
+        if (asked == null && signature.Data.Type?.View != null
+            && signature.Contract is { } contract && contract.Text.SequenceEqual([global::app.snapshot.@this.Contract]))
+            return Context.Ok<global::app.type.item.@bool.@this>(true);
         if (asked == null && Context.App.Code.Get<global::app.module.key.code.IEncryption>().Item1 is { } keys)
         {
             var known = await keys.IsFor(signature, Context);
