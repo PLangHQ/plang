@@ -1,6 +1,6 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v7 (run 2). **Verdict: PASS.** Judged `75ab9b1e3`. Next: security, then tester. Full findings: `v7/report.md`.
+**Version:** v8 (run 2). **Verdict: PASS.** Judged `55f75d782`. Next: tester. Full findings: `v8/report.md`.
 
 ## What this is
 
@@ -9,16 +9,17 @@ for (`PLang/app/module/db/code/sqlite/`, `PLang/app/type/item/list/this.Open.cs`
 
 ## What was done
 
-v6 failed it on two things, both now fixed with tests that go red without the fix: text from a UTF-16 database came back
-garbled, and a kept statement held its last row. The other six findings are fixed or in the backlog. Bench unchanged.
+v7 passed the production code. The tester then failed the tests (two that couldn't fail, four behaviours with none) and
+the coder fixed only tests. v8 broke the code under each new test and saw it go red. Production is unchanged, so the
+bench wasn't run again.
 
 ```csharp
-// every row lets go of its values, read whole or not
-try { ...; return _row.Make(); }
-finally { _row.Clear(); }
+// what a row weighs, by what the asking thread makes: 540 B shared, 1,500 B with positions of its own
+await Assert.That(row).IsBetween(200, 820);
 ```
 
 ## Left
 
+- Nit: `SqlConnectionTests.cs:177` `Seconds` is a count of numbers.
 - One unmeasured speed idea: a plain text read with one SQLite call (`v7/report.md`).
 - Run 3 has the actions, and `--debug` reading a whole table.
