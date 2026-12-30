@@ -92,3 +92,4 @@ Parked: what `app.goal[...]` takes in the browser is an address (`/product/5`), 
 
 The architect's, not confirmed: the server's own `to #x` wins over `data-target`; with a target the address bar stays.
 | 10 | The attribute is `plang-target` (replaces `data-target` of decision 9); any later attribute is `plang-…` | "Or plang-target, pl-target?", then "Yes" |
+| 11 | An error is a Data of type error that shows itself, by default next to the element that made the call (top of the page when nothing asked). This is customizable, and so is anything else the library does | "Yes, but this needs to be customizable, I think we need to give that power to use as well with anything else" |
