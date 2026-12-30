@@ -212,7 +212,7 @@ CheckAdmin
 - **No row was changed:** `update` stops with `NoRowsAffected`, unless the step says that's fine; `delete` doesn't (Ingi, 2026-12-28). In v0.1 both did.
 - `return 1` with one column gives the value itself: `select count(*) from users, return 1, write to %count%` is a number.
 - A list or a dict is one value, its json, everywhere (117). In `where id in %ids%` SQLite reads the list with `json_each`, so an empty one finds nothing and there's no limit on how long it is. Another database does it its own way.
-- `like '%apple%'` looks like a variable. v0.1 found nothing and said nothing. The words (`where name contains apple`) are the way to say it, and the llm writes `instr(lower(name), lower(@part)) > 0`. What is looked for is always a parameter, so the SQL never holds a `%apple%`, and a `%` in the value is only a `%`. In a `.sql` file a `%` is only a `%`. `\%` is a plain `%` in all of plang since `equal-and-empty` (Ingi's yes, 2026-12-28), and the words stay the usual way.
+- `like '%apple%'` looks like a variable, and programmers will write it. v0.1 found nothing and said nothing. **The build stops there** and says what to write: `like '\%apple\%'` or `contains apple` for the word, `contains %apple%` for the variable (164). The words (`where name contains apple`) are the way to say it, and the llm writes `instr(lower(name), lower(@part)) > 0`. `starts with`, `ends with` and the three with `does not` are said and written the same way, and mean what they do in `if` (166). Upper and lower case are SQLite's own: the same for a to z, and two letters in every other alphabet and for letters such as `é` (167). What is looked for is always a parameter, so the SQL never holds a `%apple%`, and a `%` in the value is only a `%`. In a `.sql` file a `%` is only a `%`. `\%` is a plain `%` in all of plang since `equal-and-empty` (Ingi's yes, 2026-12-28), and the words stay the usual way.
 - **SQLite checks foreign keys only when told to,** for each connection. Always on; off only while a `drop` runs (134), since it would otherwise delete the rows of other tables that point to the one that goes. So a setup can make a table again: make the new one, move the rows, drop the old, rename the new.
 - **One writer at a time:** the others wait without holding a thread. v0.1 once had 45 of 64 threads asleep here at 100 requests a second.
 - Two steps that use a new user's database at the same moment: one makes it, the other waits.
@@ -425,6 +425,10 @@ MoveOrder
 | 7 | insert or update on a row that isn't there, then on it again | one row, the same id both times |
 | 8 | a list of three into `products`, a field to a column of another name and one column from a variable; a form into `users` with a `role` nobody named | three rows, each with an id of its own; a row with no role |
 | 9 | `where name contains apple` | Apple juice and Red apple; `%name%` as `50%` finds only what holds `50%` |
+| 9b | `where name starts with apple`; `ends with apple`; each with `50%` in a variable | Apple juice; Red apple; `50% off` and never `500 grams` |
+| 9c | `where name does not contain apple`, `does not start with`, `does not end with`, one row with no name | the others, and the row with no name each time, as in `if` |
+| 9d | `like '%apple%'` in a step, `%apple%` set and not set; `like '\%apple\%'`; `like 'apple%'` | the build stops and says what to write, both; Apple juice and Red apple; Apple juice |
+| 9e | `insert into users, name=%name%, search=%name.ToLower()%` with `JOSÉ`, `ÞÓRÐUR` and `ЖАННА`; `where search contains %word.ToLower()%` with `José`, `Þórður` and `Жанна`; `where name contains josé` | each found; not found, as SQLite has it (167) |
 | 10 | `where id in %ids%`, with three and with none | the three; nothing |
 | 11 | `%name%` holds `'; drop table users; --` | saved and read back as it was |
 | 12 | a number, a yes/no, a datetime, a text and an empty value in and out | each comes back as its type |
