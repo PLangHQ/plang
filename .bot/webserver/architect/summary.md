@@ -217,7 +217,7 @@ The web server module for runtime2. v0.1's was read whole (`origin/main`, `PLang
   - **What cleaning on the way in costs:** it writes text as html, so "Jón & Anna" is kept as "Jón &amp; Anna" and shown so, since the page escapes it again; it reaches a mail, a file and a search too; a changed value has lost its signature; and what comes another way (an import, an API, an llm) never passed it.
   - **Where the parser belongs:** html a visitor wrote and that should look like html (a text editor). Suggested: a filter beside `raw`, `{{ message | clean }}`, which keeps bold, links and lists and takes scripts away (v0.1 has the library, `HtmlSanitizer`). `raw` is then for the app's own html only.
   - **For security's review:** escaping doesn't stop `<a href="{{ user.website }}">` with `javascript:…` in it.
-  - Asked 2026-12-30.
+  - Ingi, 2026-12-30: "I get your argument, it just feels so bad to have <script>alert(1)</script>, just waiting in the db". What's right in it: the db outlives the page, and a day comes when somebody writes `raw`, or another program reads the table. Suggested for that: `clean` is a step too, `clean %!user.data.message%, write to %message%`, so html a visitor wrote is saved without its scripts, by the goal that saves it. A plain text stays as written; it's a text, as `'; drop table users` is one in the db because sql gets it as a parameter. A field that must hold no html at all is refused by its schema (`%!user.data% as createUser.schema.json`), never changed. Asked 2026-12-30.
 
 ### To go through, one at a time (listed for Ingi 2026-12-30)
 
