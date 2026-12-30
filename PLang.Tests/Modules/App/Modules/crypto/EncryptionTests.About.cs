@@ -145,17 +145,21 @@ public partial class EncryptionTests
         await NotThere(back + "[0]!note");
     }
 
-    // a message kept as it came, its signer's field in it one no reader reads: closed for the app it could never be opened,
-    // so the step says whose it is, and why
+    // a message kept as it came, its signer's field in it one no reader reads: encrypted, whoever for, it could never be
+    // opened, so the step says whose it is, and why
     [Test]
-    [Arguments("foo")]
-    [Arguments("properties")]
-    public async Task AMessageHoldingAFieldNobodyReads_ClosedForTheApp_IsRefusedByItsSigner(string field)
+    [Arguments("foo", "")]
+    [Arguments("properties", "")]
+    [Arguments("foo", ", Encryption={key: %key%}")]
+    [Arguments("foo", ", Encryption={password: %pw%}")]
+    public async Task AMessageHoldingAFieldNobodyReads_IsNotEncrypted_AndTheErrorNamesItsSigner(string field, string encryption)
     {
         var eve = await PublicKey(Eve);
+        await Friend(Carol, Anna);
+        await Pw();
         await Arrives(await FromEveHolding(field), Anna);
 
-        var closed = await Run("crypto.encrypt(Value=%got%)");
+        var closed = await Run($"crypto.encrypt(Value=%got%{encryption})");
 
         await Assert.That(closed.Error?.Key).IsEqualTo("SignedFormNotKept");
         await Assert.That(closed.Error!.Message).Contains(eve);
