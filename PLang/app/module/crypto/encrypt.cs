@@ -12,7 +12,7 @@ public partial class Encrypt : IContext
     public partial data.@this Value { get; init; }
 
     /// <summary>The key to encrypt with: one of the app's by name, or a friend's. None: the app's default.</summary>
-    public partial data.@this<global::app.module.key.type.key.@this>? Key { get; init; }
+    public partial data.@this<global::app.module.crypto.type.encryption.key.@this>? Key { get; init; }
 
     /// <summary>The password to encrypt with, in place of a key.</summary>
     public partial data.@this<global::app.type.item.text.@this>? Password { get; init; }

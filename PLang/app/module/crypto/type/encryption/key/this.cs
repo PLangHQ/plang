@@ -1,6 +1,6 @@
 using app.Attributes;
 
-namespace app.module.key.type.key;
+namespace app.module.crypto.type.encryption.key;
 
 /// <summary>
 /// An encryption key, as a step names one: one of the app's by its name (<c>encrypt %order% with key 'work'</c>), or one a

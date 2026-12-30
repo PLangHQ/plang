@@ -1,4 +1,4 @@
-using Key = global::app.module.key.type.key.@this;
+using Key = global::app.module.crypto.type.encryption.key.@this;
 
 namespace app.module.key;
 
