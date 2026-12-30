@@ -4167,6 +4167,46 @@
         "notes": "not checked: a container with a memory limit, Windows, the bench"
       },
       "timestamp_end": "2026-12-30T17:40:19.687514+00:00"
+    },
+    {
+      "id": "fcaa5146-2558-4a90-84d3-64689b082946",
+      "bot": "codeanalyzer",
+      "timestamp_start": "2026-12-30T17:41:10.173643+00:00",
+      "intent": "Review run 8 of db-stage1: row ids by chance, memory decides how many databases are open, db.remove",
+      "before": {
+        "assumptions": "Code is 4636c62b4; coder's gate has no new red; no bench was run",
+        "risk": "concurrency between close, open and remove"
+      },
+      "plan": ".bot/db-stage1/codeanalyzer/v29/plan.md",
+      "actions": [
+        {
+          "paths": ["PLang/app/module/db/code/Sqlite.cs", "PLang/app/module/db/code/sqlite/this.cs", "PLang/app/module/db/setting/this.cs"],
+          "type": "review",
+          "category": "code",
+          "confidence": "high",
+          "context": "Trim lost the IsKept guard (probe); Set override by name; who holds Sqlite's lock and for how long"
+        },
+        {
+          "paths": ["Tools/Bench/record.md"],
+          "type": "modify",
+          "category": "doc",
+          "confidence": "high",
+          "context": "db rows at 229bd88c0; the many-users numbers are in the report"
+        },
+        {
+          "paths": [".bot/db-stage1/codeanalyzer/v29/report.md", ".bot/db-stage1/codeanalyzer/v29/verdict.json", ".bot/db-stage1/codeanalyzer/summary.md"],
+          "type": "create",
+          "category": "doc",
+          "confidence": "high",
+          "context": "verdict fail, coder next"
+        }
+      ],
+      "after": {
+        "status": "FAIL, coder next",
+        "health": "a step on an open database unmoved; no fault a developer can reach found",
+        "notes": "no full test run: the coder's gate on 4636c62b4 stands"
+      },
+      "timestamp_end": "2026-12-30T18:25:00Z"
     }
   ]
 }

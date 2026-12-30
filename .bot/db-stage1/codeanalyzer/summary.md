@@ -1,30 +1,33 @@
 # db-stage1: codeanalyzer summary
 
-**Version:** v28 (run 7, the end, fifth round). **Status: PASS → tester.** HEAD `eb74a2ebf`.
-Report: `v28/report.md`.
+**Version:** v29 (run 8). **Status: FAIL → coder.** Code `4636c62b4`, HEAD `229bd88c0`. Report: `v29/report.md`.
 
 ## What this is
 
-A program has more than one database. Run 7's end: a database whose file is deleted or replaced while the program runs
-does what a restart would, and no write answers success and is lost (decision 169).
+Run 8 of the database plan: row ids that two programs don't share, memory decides how many databases are open, and
+`delete data source` (`db.remove`), which asks the person first.
 
 ## What was done (the review)
 
-v24 to v27 reviewed the production code, its fix rounds and a test; it passed at v27 (`952d81059`). Tester v27 then found
-two parts of the plan no test held: a parallel call on another actor (point 15), and a step under a setup that names its
-database (point 24). The coder added tests only. v28: each new test goes red when its line in `source/list/this.cs` is
-broken (announced, reverted).
+Passes 1 to 5 over the changed production files, probes in C# (not committed), and the bench's `db` part with a row of its
+own for more users than 64, against `1e0bf3532`.
+
+For the coder:
+1. `Sqlite.cs:341` chooses in-memory databases to close (`IsIdle` doesn't ask `IsKept`); the old code didn't. Shown by a
+   probe. No developer door reaches it today.
+2. `db/setting/this.cs:22` special-cases `Open` by name; the root is the base `item.setting.Set`, which writes a nested
+   setting's members without its own `Set`.
+3. Small: two `Remove`s with two meanings in `Sqlite.cs`; `Over` sets SQLite's limit; `ToString()` on the answer in
+   `actor/permission`.
+
+For the architect: the open databases are a missing `sqlite.list` type.
+
+Bench: a step on an open database is unmoved (bytes identical). 500 users at random: 393 → 7,069 requests a second.
 
 ## Code example
 
 ```csharp
-await (await program.Run(Is(1), On(User), Order("hat"),
-    As("call /Log as system in parallel", Do("goal", "call", ("Name", "/Log"), ("Actor", "system"), ("Parallel", true)), Set("task", "%!data%")),
-    Do("task", "wait", ("Task", "%task%")), Line("own"))).IsSuccess();
-await Assert.That(program.Ask(Lines)).IsEqualTo("system");
+// today (Sqlite.cs, Trim)                       // and IsIdle should say no for one that isn't kept
+all = [.. _database.Select(each => each.Value)   internal bool IsIdle
+    .Where(database => database.IsIdle) ...          => IsKept && _end == null && Used != 0 && _user == 0 && connection.IsFree; // under _gate
 ```
-
-## Open, not blocking
-
-- A backup copied over a database with `cp` isn't seen (`v24/report.md`): the architect's, whether the docs say so.
-- The moved-link tests have no `RunOn(OS.Linux)`, and `Look` looks on Linux only.
