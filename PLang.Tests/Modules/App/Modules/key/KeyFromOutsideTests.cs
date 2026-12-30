@@ -6,12 +6,16 @@ namespace PLang.Tests.App.Modules.encryption;
 /// the row itself. Only the public half is ever taken from it.</summary>
 public class KeyFromOutsideTests : variable.NeverSetFixture
 {
-    private const string Record = "{\"name\": \"Ingi\", \"id\": \"theirs\", \"algorithm\": \"xwing-11\", \"publicKey\": \"AAAA\", \"lock\": \"none\", \"secret\": \"BBBB\", \"privateKey\": \"CCCC\"}";
+    private static readonly string Half = System.Buffers.Text.Base64Url.EncodeToString(
+        new global::app.module.crypto.type.encryption.key.pair.@this().PublicKey);
+
+    private static readonly string Record = "{\"name\": \"Ingi\", \"id\": \"theirs\", \"algorithm\": \"xwing-11\", \"publicKey\": \"" + Half
+        + "\", \"lock\": \"none\", \"secret\": \"BBBB\", \"privateKey\": \"CCCC\"}";
 
     private static async Task IsThePublicHalfAlone(Key? key)
     {
         await Assert.That(key).IsNotNull();
-        await Assert.That(key!.PublicKey).IsEqualTo("AAAA");
+        await Assert.That(key!.PublicKey).IsEqualTo(Half);
         await Assert.That(key.Algorithm).IsEqualTo("xwing-11");
         await Assert.That(key.Name).IsEmpty();
         await Assert.That(key.Id).IsEmpty();

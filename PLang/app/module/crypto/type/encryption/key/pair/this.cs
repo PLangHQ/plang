@@ -12,6 +12,9 @@ internal sealed class @this
     /// one, whose keys look the same and don't fit these.</summary>
     internal const string Algorithm = "xwing-11";
 
+    /// <summary>How many bytes its public half is.</summary>
+    internal const int Size = 1216;
+
     private const string Library = "libsodium";
 
     [DllImport(Library)] private static extern int sodium_init();

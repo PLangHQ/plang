@@ -48,8 +48,14 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     /// same.</summary>
     [Out, Store] public string Algorithm { get; init; } = "";
 
-    /// <summary>The public half of the pair, URL-safe base64 (- and _, no =): what a friend closes with.</summary>
-    [LlmBuilder, Out, Store] public string PublicKey { get; init; } = "";
+    /// <summary>The public half of the pair, URL-safe base64 (- and _, no =): what a friend closes with. One in the standard
+    /// alphabet reads in that form.</summary>
+    [LlmBuilder, Out, Store] public string PublicKey
+    {
+        get => _publicKey;
+        init => _publicKey = value.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+    }
+    private string _publicKey = "";
 
     /// <summary>The name of the lock that closed the two secrets, the only one that opens them.</summary>
     [Store] public string Lock { get; init; } = "";
@@ -132,7 +138,15 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
         if (raw is @this key) return key;
         var types = data.Context.App.type.list;
         if (raw is global::app.type.item.text.@this name) return new @this(types[typeof(@this)]) { Name = name.ToString() };
-        if (raw is global::app.type.item.dict.@this record) return Read(record, data.Context, global::app.View.Out);
+        if (raw is global::app.type.item.dict.@this record)
+        {
+            try { return Read(record, data.Context, global::app.View.Out); }
+            catch (global::app.error.DeclinedException declined)
+            {
+                data.Fail(declined.Error);
+                return null;
+            }
+        }
         data.Fail(new global::app.error.@this(
             $"%{data.Name}% holds a {(raw as global::app.type.item.@this)?.Type.Name ?? raw?.GetType().Name}: an encryption key is named by a text, or is one a variable holds.",
             "CreateItemDeclined", 400));
@@ -140,8 +154,28 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     }
 
     /// <summary>A key from its <paramref name="record"/>, each member <paramref name="view"/> shows: from the app's own
-    /// store all of it; from anywhere else its public half, so a name or a secret in what arrived is dropped.</summary>
+    /// store all of it; from anywhere else its public half, so a name or a secret in what arrived is dropped. A record that
+    /// holds no public half is declined, and says what is wrong: it is never a key with nothing in it.</summary>
     internal static @this Read(global::app.type.item.dict.@this record, actor.context.@this context, global::app.View view)
-        => (@this)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
+    {
+        var key = (@this)((global::app.type.item.kind.reflection.@this)context.App.type.list["item"].kind["*"]!)
             .Read(record, new @this(context.App.type.list[typeof(@this)]), context, view);
+        if (key.Wrong is not { } wrong) return key;
+        throw new global::app.error.DeclinedException(new global::app.error.@this(
+            $"This record is no encryption key: {wrong}.", "CreateItemDeclined", 400));
+    }
+
+    // what is wrong with the public half, null when it is one: of a kind plang knows, written as base64url writes it, as
+    // long as its kind's
+    private string? Wrong
+    {
+        get
+        {
+            if (PublicKey.Length == 0) return "it has no publicKey";
+            if (Algorithm != pair.@this.Algorithm) return $"its algorithm must name a kind of key plang knows, which is {pair.@this.Algorithm}";
+            if (!Base64Url.IsValid(PublicKey, out var length)) return "its publicKey isn't base64url";
+            if (length != pair.@this.Size) return $"its publicKey is {length} bytes, and one of {pair.@this.Algorithm} is {pair.@this.Size}";
+            return Base64Url.EncodeToString(Base64Url.DecodeFromChars(PublicKey)) == PublicKey ? null : "its publicKey isn't written as base64url writes it";
+        }
+    }
 }
