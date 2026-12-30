@@ -629,6 +629,26 @@ public partial class EncryptionTests
         await GoesOn("got", goesOn: true);
     }
 
+    // what a row says its value came encrypted with is under no signature, so one put there by hand opens nothing: the row
+    // of somebody the app trusts still holds what they signed
+    [Test]
+    public async Task ARowOfATrustedSigner_WithAMarkPutOnIt_HoldsWhatTheySigned()
+    {
+        var mark = await LayerOfSecret();
+        var other = App("other");
+        var identity = (Identity)(await (await other.actor.list.System.Identity(other.actor.list.System.Context)).Value())!;
+        await Done($"variable.set(Name=%!crypto.setting.trust%, Value=[\"{identity.PublicKey}\"])");
+        await Done("variable.set(Name=%theirs%, Value={\"total\": 1, \"buyer\": \"Bob\"})");
+        var signed = await identity.Sign((await Ctx.Variable.Get("theirs")).Copy(), global::app.View.Store, null, null, Ctx);
+        await signed.IsSuccess();
+        var row = JsonNode.Parse(await signed.AsSigned(global::app.View.Store))!;
+        Unsigned(row).AsObject()["encryption"] = mark;
+
+        await (await Bare(row.ToJsonString())).IsSuccess();
+
+        await Assert.That(await Read("got.buyer")).IsEqualTo("Bob");
+    }
+
     // each save encrypts what was read under a signature of the app's, and the one from the save before goes
     [Test]
     public async Task ReadAndSavedManyTimes_ItHoldsAsManyAsAfterTheFirst()

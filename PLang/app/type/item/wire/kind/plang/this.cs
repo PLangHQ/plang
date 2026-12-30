@@ -103,7 +103,9 @@ public sealed class @this : global::app.type.kind.@this<global::app.type.item.wi
             // between actors a Data's name is no part of what crosses (not written, not signed): it is named by its
             // receiver, never by what the wire says
             if (view == global::app.View.Out) read.Name = name;
-            return read.Encryption is { } encryption ? await Opened(read, encryption, arrival, context) : read;
+            // only a value that is closed is opened: beside one that isn't, what it came encrypted with is under no signature
+            return read.Encryption is { } encryption && ReferenceEquals(encryption, read.Peek())
+                ? await Opened(read, encryption, arrival, context) : read;
         }
         // what the bytes say a value is, refused by that value (a signature whose hash is of no kind), or a layer no
         // reader reads — the read's answer, its Error whole

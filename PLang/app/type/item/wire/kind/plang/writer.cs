@@ -23,12 +23,12 @@ public sealed class Writer : global::app.type.format.IWriter
     }
 
     /// <summary>A writer whose bytes are hashed (a signature's digest): the record it begins with is written without its
-    /// name in every view — a name is what a variable calls the value, never what a signature covers. A record nested
-    /// inside it keeps its own.</summary>
+    /// name and without what its value came encrypted with, in every view — a name is what a variable calls the value, the
+    /// other how this app keeps it, and a signature covers neither. A record nested inside it keeps its own.</summary>
     internal bool Hashed { private get; init; }
 
-    // whether a record has begun yet: only the first is the one hashed
-    private bool _begun;
+    // the record it began with: the one hashed
+    private global::app.data.@this? _first;
 
     public global::app.type.kind.@this Kind { get; }
     public global::app.View View { get; }
@@ -63,6 +63,8 @@ public sealed class Writer : global::app.type.format.IWriter
 
     public async System.Threading.Tasks.ValueTask BeginRecord(global::app.data.@this record, bool layer)
     {
+        _first ??= record;
+        var hashed = Hashed && ReferenceEquals(record, _first);
         // a dump and a run at rest keep what refers to the content, and never read it
         if (record.Error == null && record.Peek() is global::app.type.item.content.@this reference
             && !ReferenceEquals(View, global::app.View.Debug) && !ReferenceEquals(View, global::app.View.Snapshot))
@@ -79,8 +81,6 @@ public sealed class Writer : global::app.type.format.IWriter
             _json.String(global::app.data.@this.WireSchemaData);
         }
         // the name the record shows under, as the view says — never the hashed record's
-        var hashed = Hashed && !_begun;
-        _begun = true;
         if (!hashed && View.Name(record) is { } name)
         {
             _json.Name("name");
@@ -96,6 +96,7 @@ public sealed class Writer : global::app.type.format.IWriter
 
     public async System.Threading.Tasks.ValueTask EndRecord(global::app.data.@this record)
     {
+        var hashed = Hashed && ReferenceEquals(record, _first);
         if (_content != null && _content.TryPeek(out var content) && ReferenceEquals(content.Record, record)) record = _content.Pop().Opened;
         // a value kept as written names its variables beside it, as the view keeps them
         await View.Variables(record.Peek(), this);
@@ -127,7 +128,7 @@ public sealed class Writer : global::app.type.format.IWriter
         }
         // what the value came encrypted with, in what plang keeps (a run at rest, a row of its store): read back, the value is
         // encrypted again when it is saved. One still closed is that very value, and is written as the value alone
-        if ((ReferenceEquals(View, global::app.View.Snapshot) || ReferenceEquals(View, global::app.View.Store))
+        if (!hashed && (ReferenceEquals(View, global::app.View.Snapshot) || ReferenceEquals(View, global::app.View.Store))
             && record.Encryption is { } encryption && !ReferenceEquals(encryption, record.Peek()))
         {
             _json.Name(global::app.module.crypto.type.encryption.@this.Schema);
