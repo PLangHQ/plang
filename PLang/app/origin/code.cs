@@ -42,6 +42,17 @@ internal sealed class code : @this
 
     public global::app.channel.list.@this? Channel => null;
 
+    public void Wire(global::app.channel.list.@this channels) { }
+
+    public global::app.actor.setting.@this? Setting => null;
+
+    public global::app.actor.role.@this User { get; } = new global::app.actor.role.user();
+
+    public System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context)
+        => context.Actor!.Identity(context);
+
+    public global::app.module.cache.ICache Cache(global::app.@this app) => app.Cache;
+
     public global::app.Mode Mode => Line.Mode;
 
     public global::app.test.node.@this? Test => null;

@@ -34,6 +34,15 @@ public partial class Add : IContext
     public partial data.@this<global::app.module.webserver.type.webserver.@this>? Webserver { get; init; }
 
     public Task<data.@this> Start()
-        => Task.FromResult(Context.Error(
-            new global::app.error.ActionError("route.add isn't built yet", "NotBuiltYet", 501)));
+        => global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context,
+            webserver => Path.Use(async path => await (await path.Named(Context)).Use(
+                address => Method.Use(method => Goal.Use(async call =>
+                {
+                    if (call["name"]?.Value == null)
+                        return Context.Error(new global::app.error.@this(
+                            $"the route {address} runs {call.Module.Name}.{call.Name}: a goal call answers a route", "RouteNoGoalCall", 400));
+                    webserver.Route.Add(new global::app.module.webserver.type.route.goal.@this(address.Segment(Context.App.type.list),
+                        method.ToString()!, (await Unsigned.Value())?.IsTruthy() == true, call, __action?.Step?.Goal));
+                    return Context.Ok();
+                })))));
 }

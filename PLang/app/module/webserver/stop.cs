@@ -8,7 +8,5 @@ public partial class Stop : IContext
     [IsNotNull]
     public partial data.@this<type.webserver.@this> Webserver { get; init; }
 
-    public Task<data.@this> Start()
-        => Task.FromResult(Context.Error(
-            new global::app.error.ActionError("webserver.stop isn't built yet", "NotBuiltYet", 501)));
+    public Task<data.@this> Start() => Webserver.Use(webserver => webserver.Stop(Context));
 }

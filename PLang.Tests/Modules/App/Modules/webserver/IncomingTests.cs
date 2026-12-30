@@ -1,7 +1,7 @@
 namespace PLang.Tests.App.Modules.webserver;
 
 /// <summary>What comes in: its size, its time, what it is read as, what is taken without a signature.</summary>
-public class IncomingTests
+public class IncomingTests : ServerFixture
 {
     // on a real port. declared: a Content-Length over the limit, 413 before the body is read; streamed: no length, 413
     // as soon as it is over; gzip: over the limit once unpacked, 413; exact: 16 kb to the byte, taken
@@ -61,7 +61,25 @@ public class IncomingTests
     [Arguments("PATCH", "made-up")]
     [Arguments("DELETE", "made-up")]
     [Arguments("POST", "made-up")]
-    public async Task WhatWrites_WithoutASignature_IsA401(string method, string? signature) => Assert.Fail("Not implemented");
+    public async Task WhatWrites_WithoutASignature_IsA401(string method, string? signature)
+    {
+        await Saved("Page", "file.save(Path=\"ran.txt\", Value=\"ran\")", "output.write(Data=\"ran\")");
+        var server = await Serve($"route.add(Path=\"/save\", Goal=goal.call(Name=\"Page\"), Method={method})");
+
+        // a sender that waits to be asked for its body, and a body that never comes: the answer is there all the same
+        string[] head = [$"{method} /save HTTP/1.1", "Host: x", "Connection: close", "Content-Length: 100", "Expect: 100-continue"];
+        var raw = await RawHead(server, signature == null ? head : [.. head, $"X-Signature: {signature}"]);
+
+        // the first line that comes back is the 401: the body was never asked for
+        await Assert.That(Status(raw)).IsEqualTo(401).Because(raw);
+        await Assert.That(raw).DoesNotContain("100 Continue");
+        await Assert.That(IsThere("ran.txt")).IsFalse();
+
+        var (request, answer) = await Asked(server, method, "/save");
+        await Assert.That(answer.Status).IsEqualTo(401);
+        await Assert.That(answer.Text).IsEmpty();
+        await Assert.That(request.App).IsNull();
+    }
 
     // HEAD on a GET route: the headers alone
     [Test]

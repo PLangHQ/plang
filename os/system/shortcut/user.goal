@@ -1,0 +1,3 @@
+/ %!user% — the one its asker's app answers: in a request, whoever asks
+User
+- return %!app.actor["user"]%

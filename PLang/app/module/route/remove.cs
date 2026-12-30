@@ -12,6 +12,8 @@ public partial class Remove : IContext
     public partial data.@this<global::app.module.webserver.type.webserver.@this>? Webserver { get; init; }
 
     public Task<data.@this> Start()
-        => Task.FromResult(Context.Error(
-            new global::app.error.ActionError("route.remove isn't built yet", "NotBuiltYet", 501)));
+        => global::app.module.webserver.type.webserver.@this.Of(Context).Use(Webserver, Context,
+            webserver => Path.Use(async path => await (await path.Named(Context)).Use(address => Task.FromResult(
+                webserver.Route.Remove(address.Segment(Context.App.type.list)) ? Context.Ok()
+                    : Context.Error(new global::app.error.@this($"{webserver} has no route {address}", "RouteNotFound", 404))))));
 }

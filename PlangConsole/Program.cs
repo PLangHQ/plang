@@ -1,4 +1,5 @@
 using PLang;
+using System.Runtime.InteropServices;
 using app.Utils;
 using Path = System.IO.Path;
 
@@ -6,13 +7,16 @@ using var cts = new CancellationTokenSource();
 
 RegisterStartupParameters.Register(args);
 
-// The first Ctrl+C cancels the run: its actors' tasks end Cancelled and the run ends with them. A second one exits at once.
-Console.CancelKeyPress += (_, e) =>
+// The first Ctrl+C, or the service being stopped (SIGTERM), cancels the run: its actors' tasks end Cancelled and the run
+// ends with them. A second one exits at once.
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; Stop(130); };
+using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal => { signal.Cancel = true; Stop(143); });
+
+void Stop(int code)
 {
-	e.Cancel = true;
-	if (!cts.IsCancellationRequested) { cts.Cancel(); return; }
-	Environment.Exit(130);
-};
+	if (cts.IsCancellationRequested) Environment.Exit(code);
+	cts.Cancel();
+}
 
 var executor = new Executor(Path.GetFullPath(Environment.CurrentDirectory));
 global::app.data.@this result;

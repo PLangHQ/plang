@@ -75,6 +75,31 @@ public class CalledGoalChangedTests
         await Assert.That(Children(await Found(second))).Contains("Added");
     }
 
+    // a sub app that lives on (a web server's) holds the goals it was given by its maker, and asks for them again
+    [Test]
+    public async Task ASubAppThatLivesOn_CallsTheNewOneOnceItChanges()
+    {
+        await using var maker = global::PLang.Tests.Root.App(_dir).Testing();
+        await using var sub = maker.actor.list.User.Sub(_dir).Testing();
+        await Assert.That(Children(await InTheSub())).IsEmpty();
+        Changed();
+        await Later();
+
+        var called = await InTheSub();
+        await Assert.That(Children(called)).Contains("Added");
+        await Assert.That(sub.goal.list.Items().Count(goal => goal.Name == "Called")).IsEqualTo(1);
+        // its maker's own, and not a read of the sub app's
+        await Assert.That(maker.goal.list.Items().Single(goal => goal.Name == "Called")).IsSameReferenceAs(called);
+
+        // asked by no goal, so the sub app's own list answers
+        async Task<Goal> InTheSub()
+        {
+            var found = await sub.goal.list.Find("/Called");
+            await found.IsSuccess();
+            return (await found.Value())!;
+        }
+    }
+
     [Test]
     public async Task ACalledGoalThatDidNotChange_IsTheHeldOne()
     {

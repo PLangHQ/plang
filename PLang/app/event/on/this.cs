@@ -148,16 +148,20 @@ public class @this : global::app.type.item.@this, global::app.type.item.ICreate<
 
     /// <summary>The refusal of <paramref name="name"/>, which is no moment: it says the moments this item has (the core's
     /// and its type's), and that before or after one is an event's When — so the name never binds.</summary>
-    public global::app.error.@this NoEvent(string name)
+    public global::app.error.@this NoEvent(string name) => NoEvent(name, "", "");
+
+    // The refusal of `name`, said of what was asked for: `of` says where the name was asked, `example` one of the events
+    // there, as a step writes it.
+    private global::app.error.@this NoEvent(string name, string of, string example)
         => new global::app.error.ActionError(
-            $"'{name}' names no event — this item's events are {string.Join(", ", Names)}; before or after one is When " +
-            "(Event=%!app.type.step.on.start%, When=before)", "EventNotFound", 404);
+            $"'{name}' names no event{of} — this item's events are {string.Join(", ", Names)}; before or after one is When " +
+            $"({example}When=before)", "EventNotFound", 404);
 
     /// <summary>One step down: the moment by its name (<c>.load</c>), made if it isn't yet, so a moment reached knows its
     /// item; a name that is no moment is refused (<see cref="NoEvent"/>).</summary>
     public override System.Threading.Tasks.ValueTask<global::app.data.@this> Get(global::app.data.@this parent, string key)
         => new(this[key] is null
-            ? parent.Context.Error(NoEvent(key))
+            ? parent.Context.Error(NoEvent(key, $" of %{parent.Path}%", $"Event=%{parent.Path}.start%, "))
             : new global::app.data.@this(key, Made(key), parent: parent));
 
     /// <summary>Takes in <paramref name="event"/> on its own moment and side: it runs there, after the ones already

@@ -5,7 +5,8 @@ namespace app.actor.setting;
 /// <summary>
 /// Settings, in layers: a class's defaults ← the actor's saved row (the user's, else the system's) ←
 /// this run's values (<c>set %!x%</c>, the CLI flags) ← the step's own. Each actor has one
-/// (<c>app.actor.list.System.Setting</c>, <c>app.actor.list.User.Setting</c>, the user's falling back to the system's) that holds
+/// (<c>app.actor.list.System.Setting</c>, <c>app.actor.list.User.Setting</c>, the user's falling back to the system's, a
+/// sub app's system's to those of the actor that made it) that holds
 /// the actor's rows; a context's own layer (<c>context.Setting</c>) chains up to its actor's, so a
 /// goal-local value shadows the rest. Each actor's rows are read once, the first time a row is asked for (the app
 /// asks at its start, <see cref="Load"/>); after that a setting is built in memory. The rows live in the settings' own store,
@@ -27,27 +28,25 @@ public sealed class @this : IDisposable
     // What this scope built, per settings class, with the version it was built at — read-only by contract (a caller
     // that changes a setting changes its Copy). Read from parallel branches, so concurrent.
     private readonly ConcurrentDictionary<System.Type, (long Version, global::app.type.item.setting.@this Built)> _built = new();
-    // The settings' version — held by the root of every chain (the system's): any write anywhere moves it, so a
+    // The settings' version — held by the root of an app's settings (its system's): any write in the app moves it, so a
     // built setting knows it is stale whichever scope was written.
     private long _version;
 
-    // The root of the chain — the scope with no parent, whose version every scope reads.
-    private @this Root
-    {
-        get
-        {
-            var s = this;
-            while (s._parent != null) s = s._parent;
-            return s;
-        }
-    }
+    // The root of the app's settings — its system's, whose parent, in a sub app, is the actor's that made it: the scope
+    // that holds the version and opens the store. A sub app's write moves its own alone.
+    private readonly @this _root;
 
-    // The settings changed somewhere: every setting built before this is stale.
-    private void Move() => System.Threading.Interlocked.Increment(ref Root._version);
+    // The version of all that answers here: the app's settings', and its maker's, up to the first app. Each only grows, so
+    // the sum is the same only while nothing was written.
+    private long Version => System.Threading.Volatile.Read(ref _root._version) + (_root._parent?.Version ?? 0);
+
+    // The app's settings changed somewhere: every setting built before this is stale.
+    private void Move() => System.Threading.Interlocked.Increment(ref _root._version);
 
     // The settings' own store — /.data/setting/data.sqlite, in memory while testing, a database of its own — opened by the
-    // default store provider, asked by the root of the chain at its first use; every layer reaches it through its root.
-    private global::app.store.@this Store => Root._store.Value;
+    // default store provider, asked by the root of the app's settings at its first use; every layer reaches it through its
+    // root.
+    private global::app.store.@this Store => _root._store.Value;
     private readonly Lazy<global::app.store.@this> _store;
 
     // The settings' store's file, under the app's store folder.
@@ -58,6 +57,7 @@ public sealed class @this : IDisposable
     {
         _context = context;
         _parent = parent;
+        _root = parent != null && ReferenceEquals(parent._context.App, context.App) ? parent._root : this;
         _store = new(() =>
         {
             var (provider, error) = context.App.Code.Get<global::app.store.code.IStore>();
@@ -83,20 +83,21 @@ public sealed class @this : IDisposable
         if (_store.IsValueCreated) _store.Value.Dispose();
     }
 
-    /// <summary>An actor's own: holds the actor's saved rows, falling back to <paramref name="parent"/>
-    /// (the system's, for the user).</summary>
+    /// <summary>An actor's own: holds the actor's saved rows, falling back to <paramref name="parent"/> (the system's, for
+    /// the user; for the system of a sub app, the actor's that made the app: a setting the sub app hasn't got is its
+    /// maker's).</summary>
     public @this(global::app.actor.@this actor, @this? parent) : this(actor.Context, parent)
     {
         _actor = actor;
         _items = new(Read);
     }
 
-    /// <summary>Reads the saved rows of every actor up the chain, once — the app does it when it starts.
-    /// After it a setting is built in memory. Rows that could not be read are the error (a setting then
-    /// builds without them); a save refuses to write over them.</summary>
+    /// <summary>Reads the saved rows of the app's actors up the chain, once — the app does it when it starts; its maker's
+    /// are read when a setting asks for them. After it a setting is built in memory. Rows that could not be read are the
+    /// error (a setting then builds without them); a save refuses to write over them.</summary>
     public async Task<data.@this> Load()
     {
-        for (@this? s = this; s != null; s = s._parent)
+        for (@this? s = this; s != null && ReferenceEquals(s._root, _root); s = s._parent)
         {
             await s.Items();
             if (s._unread != null) return _context.Error(s._unread);
@@ -123,7 +124,7 @@ public sealed class @this : IDisposable
     {
         // kept by the scope that answers, at the version it was answered at: the same answer while nothing is set, saved
         // or removed anywhere in the chain — read first, so a write while it is worked out leaves it stale, never wrong
-        var version = System.Threading.Volatile.Read(ref Root._version);
+        var version = Version;
         var keeper = Keeper;
         var key = (action.Module.Name, action.Name, option);
         if (keeper._options.TryGetValue(key, out var kept) && kept.Version == version) return kept.Answer;
@@ -452,7 +453,7 @@ public sealed class @this : IDisposable
     {
         // the rows first: a build is kept at the version after they are read
         for (@this? s = this; s != null; s = s._parent) await s.Items();
-        var version = System.Threading.Interlocked.Read(ref Root._version);
+        var version = Version;
         if (_built.TryGetValue(@class, out var entry) && entry.Version == version) return entry.Built;
         var address = Address(@class);
         var setting = await Build(address);

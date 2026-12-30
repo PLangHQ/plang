@@ -2,7 +2,7 @@
 
 A web server is a module in plang 2. An app starts one with a step, says which addresses it answers and which goal each one runs, and changes that while it runs.
 
-**Status, 2026-12-30:** stage 1 is through (aaddcabcd), and stage 2 is next. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`.
+**Status, 2026-12-30:** stage 1 is through (aaddcabcd), and stage 2 is next. The decisions, with Ingi's words, are in `.bot/webserver/architect/summary.md`; a number in parentheses here is one of them. The briefs are in `.bot/webserver/architect/plan/`. This plan is kept there too; `test/plan/webserver/start.md` is a copy the coder makes at the start of each run.
 
 ## Why
 
@@ -59,13 +59,15 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 |---|---|
 | `start webserver, port 8080, on start call ConfigureWebserver` | the goal runs first, then the port opens (5, 6). The app stays up until the server stops |
 | the `on start` goal fails | the server doesn't start, and the step gives that error |
+| no `port` | 443 with a certificate, else 8080 |
+| `port 0` | a port that is free, and `%plang.port%` says which (93) |
 | the port is taken | the step gives the error, naming the port |
 | `start webserver` twice, another host or port | two servers in one app, each with its own routes, events and settings (3) |
 | `add route "/summer", call /page/Summer to %plang%` | added while it runs (4); the same path and method again replaces it |
 | `add route …` in a page's goal | goes to the server the request came to (60) |
 | `add route …` where no server calls and none is named | refused; it never picks one |
 | `remove route "/summer" from %plang%` | the address is a 404 from then on |
-| `stop webserver %plang%`, Ctrl+C, or the service is stopped | nothing new is taken, what runs gets up to 30 s to finish |
+| `stop webserver %plang%`, Ctrl+C, or the service is stopped | nothing new is taken, what runs gets up to 30 s to finish, what runs after an answer too (95) |
 
 ### Addresses
 
@@ -102,7 +104,8 @@ The words are Ingi's or were shown to them. All of them build, three of three, m
 | `set response status 201`, `set response header "X" to "y"`, `set cookie "theme" to "dark", expires in 30 days` | (44); after the first `write out` they are refused, since the answer has left |
 | `redirect to "/login"` | a 302 |
 | `throw "The basket is empty", status 400` | the visitor sees that message (29) |
-| any other error | the visitor sees a nice page with a number, and the whole error is on the `error` channel under the same number |
+| any other error | the visitor sees a nice page with a number, and the whole error is on the `error` channel under the same number, which is the error's own `id` (94) |
+| `after request, call SaveRequest` | the goal reads `%!event!item.path%`, `.status` and `.duration%`, as an event's item is read today (94) |
 | the same for a developer | the whole error, on the page |
 
 ### Signatures

@@ -1,0 +1,109 @@
+using System.Net;
+using Microsoft.AspNetCore.Connections;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace app.module.webserver.code;
+
+/// <summary>Default webserver provider: ASP.NET's Kestrel, alone, without the rest of ASP.NET. The only file that knows it,
+/// so an app that starts no server loads none of it.</summary>
+public sealed class Kestrel : IWebserver
+{
+    public string Name { get; init; } = "kestrel";
+    public bool IsBuiltIn { get; set; }
+    public string? Source { get; set; }
+
+    public type.listener.@this Listen(type.webserver.@this webserver, string? host, int port) => new Listener(webserver, host, port);
+
+    private sealed class Listener(type.webserver.@this webserver, string? host, int port) : type.listener.@this
+    {
+        private KestrelServer? _server;
+        private int _port = port;
+
+        public override int Port => _port;
+
+        public override async System.Threading.Tasks.Task<global::app.data.@this> Open(global::app.actor.context.@this context)
+        {
+            // it says nothing of what answers
+            var options = new KestrelServerOptions { AddServerHeader = false };
+            if (host == null || string.Equals(host, "localhost", System.StringComparison.OrdinalIgnoreCase))
+            {
+                // a free port can't be asked for on both of this machine's own addresses at once
+                if (port == 0) options.Listen(IPAddress.Loopback, 0, Http);
+                else options.ListenLocalhost(port, Http);
+            }
+            else if (IPAddress.TryParse(host, out var address)) options.Listen(address, port, Http);
+            else options.ListenAnyIP(port, Http);
+
+            var log = NullLoggerFactory.Instance;
+            var server = new KestrelServer(Options.Create(options), new SocketTransportFactory(Options.Create(new SocketTransportOptions()), log), log);
+            try
+            {
+                // a request is a flow of its own, with nothing of the step that starts the server
+                System.Threading.Tasks.Task starting;
+                using (System.Threading.ExecutionContext.SuppressFlow())
+                    starting = System.Threading.Tasks.Task.Run(() => server.StartAsync(new Application(webserver), default));
+                await starting;
+            }
+            catch (System.Exception ex) when (ex is not (System.OutOfMemoryException or System.StackOverflowException))
+            {
+                server.Dispose();
+                return context.Error(ex.InnerException is AddressInUseException
+                    ? new global::app.error.@this($"the port {port} is taken: another program, or another web server, listens on it", "PortTaken", 409)
+                    : new global::app.error.@this($"the port {port} can't be opened: {ex.Message}", "PortRefused", 500) { Exception = ex });
+            }
+            _server = server;
+            _port = BindingAddress.Parse(server.Features.Get<IServerAddressesFeature>()!.Addresses.First()).Port;
+            return context.Ok();
+        }
+
+        public override async System.Threading.Tasks.Task Close(System.Threading.CancellationToken cut)
+        {
+            if (_server is not { } server) return;
+            await server.StopAsync(cut);
+            server.Dispose();
+        }
+
+        private static void Http(ListenOptions options) => options.Protocols = HttpProtocols.Http1;
+    }
+
+    // Each request Kestrel has read the head of, handed to the server.
+    private sealed class Application(type.webserver.@this webserver) : IHttpApplication<IFeatureCollection>
+    {
+        public IFeatureCollection CreateContext(IFeatureCollection features) => features;
+
+        public System.Threading.Tasks.Task ProcessRequestAsync(IFeatureCollection features)
+        {
+            var request = features.Get<IHttpRequestFeature>()!;
+            return webserver.Answer(request.Method, request.RawTarget, new Answer(features));
+        }
+
+        public void DisposeContext(IFeatureCollection features, System.Exception? exception) { }
+    }
+
+    private sealed class Answer(IFeatureCollection features) : type.answer.@this
+    {
+        // taken at once: Kestrel uses the collection again for the connection's next request
+        private readonly IHttpResponseFeature _head = features.Get<IHttpResponseFeature>()!;
+        private readonly IHttpResponseBodyFeature _body = features.Get<IHttpResponseBodyFeature>()!;
+
+        protected override System.Threading.Tasks.Task Open(int status, string? content, string? allow)
+        {
+            _head.StatusCode = status;
+            if (content != null) _head.Headers.ContentType = content;
+            if (allow != null) _head.Headers.Allow = allow;
+            return System.Threading.Tasks.Task.CompletedTask;
+        }
+
+        protected override async System.Threading.Tasks.Task Send(System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken ct)
+            => await _body.Writer.WriteAsync(bytes, ct);
+
+        protected override System.Threading.Tasks.Task Close() => _body.CompleteAsync();
+    }
+}

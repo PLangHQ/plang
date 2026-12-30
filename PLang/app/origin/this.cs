@@ -1,8 +1,8 @@
 namespace app.origin;
 
 /// <summary>
-/// What an app is made from — the code (an app the command line, a host or a test makes) or an actor (a sub app one of
-/// its actors made). Each of the app's lists is a layer over what its origin answers; the code is the bottom, with
+/// What an app is made from — the code (an app the command line, a host or a test makes), an actor (a sub app one of
+/// its actors made), or a request to a web server, which is over an actor of the server's app. Each of the app's lists is a layer over what its origin answers; the code is the bottom, with
 /// nothing under it. The app asks its origin once for each part as it is born, and its layers ask it for what goes
 /// below them.
 /// </summary>
@@ -24,6 +24,26 @@ internal interface @this
     /// <summary>The channels the app's actors' channels are over: the code, none; an actor, its own — so the app started
     /// under the terminal's owner reads what the user types, and what the app registers stays its own.</summary>
     global::app.channel.list.@this? Channel { get; }
+
+    /// <summary>Registers the channels the app's System and User are born with in <paramref name="channels"/>, over
+    /// <see cref="Channel"/>'s: a request, its answer; the code and an actor, none.</summary>
+    void Wire(global::app.channel.list.@this channels);
+
+    /// <summary>The settings that answer what the app's don't: the code, none; an actor, its own.</summary>
+    global::app.actor.setting.@this? Setting { get; }
+
+    /// <summary>What the app's User is: the code, a user that acts for no one; an actor, what its app's User is, so an app a
+    /// request's app makes has the same caller; a request, who asks.</summary>
+    global::app.actor.role.@this User { get; }
+
+    /// <summary>Who <c>%Identity%</c> is, asked in <paramref name="context"/>, one of the app's or of an app under it: the
+    /// code, who the asker's actor acts for; an actor, what its app's origin answers; a request, its caller, whichever
+    /// actor asks.</summary>
+    System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context);
+
+    /// <summary>The cache that remembers what <paramref name="app"/>'s checks have seen (a signature's nonce, once): the
+    /// code, <paramref name="app"/>'s own; an actor, what its app's origin answers; a request, one that outlives it.</summary>
+    global::app.module.cache.ICache Cache(global::app.@this app);
 
     /// <summary>What the app's run is from its birth, before any setting of its own turns building or testing on: the
     /// code, what its maker says (the command line's run: a build, a test run, else a run); an actor, its own app's — so

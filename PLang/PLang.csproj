@@ -27,7 +27,7 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<RunAnalyzersDuringLiveAnalysis>false</RunAnalyzersDuringLiveAnalysis>
-		<!-- the app's cache (Microsoft.Extensions.Caching.Memory) brings these packages' source generators; nothing here uses them -->
+		<!-- ASP.NET's framework brings these source generators; nothing here uses them -->
 		<DisableMicrosoftExtensionsLoggingSourceGenerator>true</DisableMicrosoftExtensionsLoggingSourceGenerator>
 		<DisableMicrosoftExtensionsOptionsSourceGenerator>true</DisableMicrosoftExtensionsOptionsSourceGenerator>
 	</PropertyGroup>
@@ -76,12 +76,16 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.16" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
     <PackageReference Include="NSec.Cryptography" Version="26.4.0" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.1" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the webserver module's Kestrel (module/webserver/code/Kestrel.cs), the app's cache and the names of the http statuses:
+         loaded from .NET's own folder, each assembly at its first use -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 

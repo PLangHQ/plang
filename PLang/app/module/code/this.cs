@@ -301,6 +301,7 @@ public sealed partial class @this : IAsyncDisposable
         Ship<ICrypto>(table, new(() => new global::app.module.crypto.code.Default()));
         Ship<global::app.module.math.code.IMath>(table, new(() => new global::app.module.math.code.Default()));
         Ship<global::app.module.http.code.IHttp>(table, new(() => new global::app.module.http.code.Default()));
+        Ship<global::app.module.webserver.code.IWebserver>(table, new(() => new global::app.module.webserver.code.Kestrel()));
         Ship<global::app.module.archive.code.IArchive>(table, new(() => new global::app.module.archive.code.Default()));
         Ship<global::app.module.terminal.code.ITerminal>(table, new(() => new global::app.module.terminal.code.Default()));
         Ship<global::app.module.browser.code.IBrowser>(table, new(() => new global::app.module.browser.code.Chromium()));

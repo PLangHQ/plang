@@ -1,24 +1,39 @@
-# For the builder: three new modules
+# For the builder: stage 2, run 1
 
-No action does anything yet: each answers `NotBuiltYet`, 501. The teaching is in `os/system/modules/{webserver,route,response}/`.
+`webserver.start`, `webserver.stop`, `route.add` and `route.remove` now run. `route.static`, `webserver.require` and `response.*` still answer `NotBuiltYet`. No teaching was touched, and no action or option changed.
 
-| Action | Options | Words |
-|---|---|---|
-| `webserver.start` → webserver | Host, Port, Certificate, Key, OnStart (action) | `start webserver, host plang.is, port 443, certificate "…", key "…", on start call ConfigureWebserver, write to %plang%` |
-| `webserver.stop` | Webserver | `stop webserver %plang%`, `stop webserver plang.is` |
-| `webserver.require` | Signature | `require signature` |
-| `route.add` | Path, Goal (action), Method, Size, Timeout, Unsigned, Webserver | `add route "/product/%id%(number)", POST, max 20 mb, timeout 5 min, no signature, call /product/Show to %plang%` |
-| `route.static` | Path (list), Cache, Webserver | `add static route "/robots.txt", "/css/**", cache 30 days` |
-| `route.remove` | Path, Webserver | `remove route "/summer" from %plang%` |
-| `response.set` | Status, Header, Cookie, Expires | `set response status 201`, `set response header "X" to "y"`, `set cookie "theme" to "dark", expires in 30 days` |
-| `response.redirect` | Url | `redirect to "/login"` |
+**New to read in a step**
 
-**Wrong in the one build I did, to be taught:**
+| Words | Reads |
+|---|---|
+| `%!user.path%`, `%!user.path.text%`, `%!user.path.url%` | the address a request came to; `url` has the server's own name |
+| `%!user.identity%`, `%Identity%` | who asks: empty in this stage |
+| `%MyIdentity%` | the app's own |
+| `%server.port%`, `%server.host%` | of the server `write to %server%` holds; with `port 0` the port it was given |
+| `%!webserver.setting.stop.wait%`, `.request.size%`, `.request.timeout%` | the server's settings, set in its `on start` goal; only `stop.wait` does anything yet |
 
-1. `before request to /order/**, /admin/**, require signature` → came as `webserver.require(Path=…)`. It should be an `on.event` for each path, its action `goal.call(Name="/system/webserver/RequireSignature")`. The goal ships and works.
-2. `set layout "/ui/layout.html"` → came as `%!webserver.setting.layout%`, should be `%!ui.setting.layout%`.
-3. `set user as developer` → refused, `%user% isn't in the step`. There is no `%!user%` yet.
+**The 14 plang tests to build** are named in the brief. In a throwaway app this built right the first time, and ran:
 
-**Look at:** `after request` came as `When="after"` on `%!webserver.request.on.start%`, as the brief's table has it; is after a request's start the end of the request? A value left out after a refusal goes unsaid: the writer is told "Leave it out if the step does not name it", which is how `to webserver plang.is` was lost.
+```plang
+Start
+- start webserver, port 0, on start call Configure, write to %server%
+- write out "port %server.port%."
 
-**To check:** `%id%(number)` stays in `Path` as written, with no `variable` list on the row.
+Configure
+- add route "/slow", call Slow
+
+Slow
+- write out "begun, "
+- save "in" to 'in.txt'
+- wait 1 second
+- write out "done"
+```
+
+**What an error answers**
+
+- A thrown error answers with its own status, and `throw "x"` with none is a 400.
+- Any other error is a 500, whatever its own status is.
+- The visitor gets no text in this run, so the message in `TheVisitorSeesIt` is run 2's.
+- An unknown address is a 404, another method a 405, and a POST without `no signature` a 401.
+
+**`%!user%`** is a new shortcut, `os/system/shortcut/user.goal`. `os/` can't be built as an app here (`SettingSignatureInvalid` on `os/.data`), so its `.pr` was built in a throwaway app at the same path and copied over unchanged.

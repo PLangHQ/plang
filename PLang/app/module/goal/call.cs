@@ -92,8 +92,9 @@ public partial class Call : IContext
         });
     }
 
-    // the call's parameters into bound, settled in the caller; the failure that stops the call, or null
-    private async Task<data.@this?> Bind(global::app.actor.context.@this execContext, List<data.@this> bound)
+    /// <summary>The call's parameters, settled in the caller, into <paramref name="bound"/>; the failure that stops the
+    /// call, or null.</summary>
+    internal async Task<data.@this?> Bind(global::app.actor.context.@this execContext, List<data.@this> bound)
     {
         // The parameters are the variables the goal's frame is born with: they are the callee's for as long as it
         // runs and gone when it returns; any other write the callee makes reaches its memory as it would without

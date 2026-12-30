@@ -103,10 +103,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     public CancellationToken CancellationToken => _cts.Token;
 
     /// <summary>
-    /// Who this actor acts for (<c>%Identity%</c>; the System's is <c>%MyIdentity%</c>), asked each time in
+    /// Who this actor acts for (<c>%!user.identity%</c>; the System's is <c>%MyIdentity%</c>), asked each time in
     /// <paramref name="context"/>, its role answering: the system's is the app's identity, the identity code's answer; a
-    /// user's is none, never the app's.
+    /// user's is who asks, none when nobody is known, never the app's. A program reads it and never writes it.
     /// </summary>
+    [global::app.LlmBuilder]
     public System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context)
         => Role.Identity(context);
 
@@ -115,10 +116,11 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     private global::app.actor.setting.@this? _setting;
 
     /// <summary>This actor's settings — the root its contexts' layers chain to; the user's falls back
-    /// to the system's (<c>app.actor.list.System.Setting</c>). Made when first asked; the first made is the one kept
-    /// (it holds the settings' store).</summary>
+    /// to the system's (<c>app.actor.list.System.Setting</c>), and the system's to those the app's origin answers (its
+    /// maker's, for a sub app). Made when first asked; the first made is the one kept (it holds the settings'
+    /// store).</summary>
     public global::app.actor.setting.@this Setting
-        => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting, () => new(this, _system?.Setting));
+        => _setting ?? System.Threading.LazyInitializer.EnsureInitialized(ref _setting, () => new(this, _system?.Setting ?? App.origin.Setting));
 
     /// <param name="system">The system actor, whose settings answer what this one's don't — given for the user.</param>
     /// <param name="role">What the actor is in its app: the system or a user.</param>
@@ -137,6 +139,7 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
             : CancellationTokenSource.CreateLinkedTokenSource(parentToken);
         Context = new context.@this(app, this, parentToken: _cts.Token);
         _channels = new global::app.channel.list.@this(app, this, console, under);
+        app.origin.Wire(_channels);
         @event = new(this, app.type.list[typeof(global::app.@event.list.@this)]);
         // %MyIdentity% and %Identity% are not set here: the memory asks them at each read (variable.list), so an actor
         // born at any time has them at once and no set, nor anything bound to one, runs.
@@ -169,6 +172,18 @@ public sealed class @this : global::app.type.item.@this, global::app.type.item.I
     bool global::app.origin.@this.Console => false;
 
     global::app.channel.list.@this? global::app.origin.@this.Channel => _channels;
+
+    void global::app.origin.@this.Wire(global::app.channel.list.@this channels) { }
+
+    global::app.actor.setting.@this? global::app.origin.@this.Setting => Setting;
+
+    // the caller of its app is the sub app's too
+    role.@this global::app.origin.@this.User => App.origin.User;
+
+    System.Threading.Tasks.Task<global::app.data.@this<global::app.module.identity.Identity>> global::app.origin.@this.Identity(global::app.actor.context.@this context)
+        => App.origin.Identity(context);
+
+    global::app.module.cache.ICache global::app.origin.@this.Cache(global::app.@this app) => App.origin.Cache(app);
 
     global::app.Mode global::app.origin.@this.Mode => App.Mode.Value;
 

@@ -52,8 +52,9 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// <summary>
     /// The goal <paramref name="source"/> (a <c>.goal</c>) is built to, as this app loads it from its .pr: the one held
     /// while its .pr is as it was read; else, while its origin's goals are this app's too, the one its origin loads, as
-    /// itself; else this app's own read — one read in flight for each .pr. A goal held whose .pr is gone is let go. A setup
-    /// goal is refused — it runs only through setup.
+    /// itself; else this app's own read — one read in flight for each .pr. A goal held whose .pr is gone isn't built, and
+    /// keeps its place until it is; one whose .goal is gone too is let go. A setup goal is refused — it runs only through
+    /// setup.
     /// </summary>
     internal async Task<data.@this> Load(global::app.type.item.path.@this source)
     {
@@ -63,17 +64,21 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
             return context.Error(new global::app.error.@this($"{source}: a goal is built from a .goal file, which this isn't", "GoalNotAFile", 400));
         var pr = file.Pr;
         // the .pr is asked about once, and only by a load that needs it: a goal held from it, or one the origin has none of
-        var held = this[pr];
-        var stat = held != null && _stamp.TryGetValue(held, out var read) && read.Stat != null ? await pr.Stat(context) : null;
+        var stamp = this[pr] is { } row && _stamp.TryGetValue(row, out var kept) ? kept : null;
+        var stat = stamp?.Stat != null ? await pr.Stat(context) : null;
         var now = stat is { Success: true, Exits: false } ? await stat.Value() : null;
-        // a goal whose .pr is gone is held no longer: the load answers as if it was never read
-        if (now is { Exists: false }) Remove(held!);
+        stamp?.Ask(now);
         var loaded = Fresh(pr, now) is { } goal ? context.Ok(goal)
             : await Inherited(source, context) ?? await Read(file, stat ?? await pr.Stat(context), context);
+        if (loaded is { Success: false, Error.Key: NotBuilt } && await file.Exists(context) is { Success: true, Exits: false } there
+            && !await there.ToBooleanAsync()) Remove(pr);
         if (loaded.Success && await loaded.Value() is goal.@this { IsSetup: true })
             return context.Error(new global::app.error.@this($"{pr}: a setup goal runs only through setup.", "SetupGoal", 400));
         return loaded;
     }
+
+    // The key of the refusal of a goal whose .goal is there and whose .pr isn't.
+    private const string NotBuilt = "GoalNotBuilt";
 
     // The goal held from `pr` while its .pr is as it was read, `now` being what it is; null when none is held, or the
     // file changed since — then it is read again.
@@ -84,23 +89,43 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     // to answer is the list's question, as the list is what holds it.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<goal.@this, stamp> _stamp = new();
 
-    /// <summary>A goal's .pr as it was before this list read the goal from it; no <paramref name="Stat"/> for a goal not
-    /// read from a file (added as it is, or held by the app's origin), which stays as it is.</summary>
-    private sealed record stamp(global::app.type.item.path.@this.StatInfo? Stat)
+    /// <summary>A goal's .pr as it was before this list read the goal from it, and when the disk was last asked about it;
+    /// no <paramref name="stat"/> for a goal this list didn't read from a file: one added as it is stays as it is, one
+    /// <paramref name="inherited"/> is its origin's to answer for, asked at each load.</summary>
+    private sealed class stamp(global::app.type.item.path.@this.StatInfo? stat, bool inherited = false)
     {
+        // how long what the disk said of a goal is taken for a call, in milliseconds
+        private const long Second = 1000;
+
+        internal global::app.type.item.path.@this.StatInfo? Stat => stat;
+
+        // when the disk last said the goal is as it was read, on the machine's clock; the read itself is the first
+        private long _asked = System.Environment.TickCount64;
+
         /// <summary>Whether the file, being <paramref name="now"/>, is still as it was.</summary>
-        internal bool IsFresh(global::app.type.item.path.@this.StatInfo? now) => Stat is null || now?.Same(Stat) == true;
+        internal bool IsFresh(global::app.type.item.path.@this.StatInfo? now) => !inherited && (stat is null || now?.Same(stat) == true);
+
+        /// <summary>The disk was asked, and said <paramref name="now"/>: a goal that isn't as it was is asked about again
+        /// by the next call.</summary>
+        internal void Ask(global::app.type.item.path.@this.StatInfo? now)
+            => System.Threading.Volatile.Write(ref _asked, System.Environment.TickCount64 - (IsFresh(now) ? 0 : Second));
+
+        /// <summary>Whether the disk was asked less than a second ago and said the goal is as it was read: a call then
+        /// takes it, so a loop of calls asks once a second.</summary>
+        internal bool IsRecent => System.Environment.TickCount64 - System.Threading.Volatile.Read(ref _asked) < Second;
     }
 
     // The goal at `source` as the app's origin loads it, as itself — held by this app too and loaded here through this
-    // app's own on.load; null when the origin gives none. A goal never goes up from a sub app: the parent reads it, so
-    // nothing of this app is in a goal its sub apps share.
+    // app's own on.load, once for each goal the origin answers; null when the origin gives none. A goal never goes up from
+    // a sub app: the parent reads it, so nothing of this app is in a goal its sub apps share.
     private async Task<data.@this?> Inherited(global::app.type.item.path.@this source, actor.context.@this context)
     {
         if (await App.origin.Goal(source, App) is not { } loaded) return null;
         if (!loaded.Success || await loaded.Value() is not goal.@this inherited) return loaded;
-        Add(inherited);
-        return await (await context.Actor!.@event.On(inherited)).load.after.Start(inherited, context.Ok(inherited), context);
+        var isHeld = ReferenceEquals(this[inherited.Pr!], inherited);
+        Add(inherited, new stamp(null, inherited: true));
+        return isHeld ? context.Ok(inherited)
+            : await (await context.Actor!.@event.On(inherited)).load.after.Start(inherited, context.Ok(inherited), context);
     }
 
     // The read of `source`'s .pr, which `stat` says is there: one that isn't is a goal not built, and a refused stat is
@@ -114,7 +139,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         if (!stat.Success) return stat;
         if (stat.Exits) return context.Error(new global::app.error.PermissionDenied(pr, global::app.type.item.path.verb.read));
         if (await stat.Value() is not { Exists: true } now)
-            return context.Error(new global::app.error.@this($"Goal {source} isn't built; run plang build", "GoalNotBuilt", 404));
+            return context.Error(new global::app.error.@this($"Goal {source} isn't built; run plang build", NotBuilt, 404));
         var ours = new TaskCompletionSource<data.@this>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (_reading.TryAdd(pr, ours.Task) is false && _reading.TryGetValue(pr, out var inFlight)) return await inFlight;
         try
@@ -166,7 +191,7 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// <summary>
     /// Adds a goal read from its <c>.pr</c>; the goal held from the same <c>.pr</c> gives way.
     /// </summary>
-    public void Add(goal.@this goal) => Add(goal, new stamp(Stat: null));
+    public void Add(goal.@this goal) => Add(goal, new stamp(null));
 
     // Adds `goal`, kept with what this list knows of the .pr it was read from.
     private void Add(goal.@this goal, stamp stamp)
@@ -182,14 +207,13 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         }
     }
 
-    // Lets `goal` go; a goal read since from the same .pr stays.
-    private void Remove(goal.@this goal)
+    // Lets the goal held from `pr` go, when one is.
+    private void Remove(global::app.type.item.path.@this pr)
     {
         lock (_gate)
         {
-            var at = Items().ToList().FindIndex(row => ReferenceEquals(row, goal));
-            if (at < 0) return;
-            RemoveAt(at);
+            if (this[pr] is not { } goal) return;
+            Drop(pr);
             _stamp.Remove(goal);
             _found = null;
         }
@@ -203,8 +227,9 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
     /// <c>/</c> is the app root's (<c>/Foo</c>, <c>/orders/Foo</c>), and a goal no goal called (the CLI's start, an
     /// app's Start) names from the app root, its folder. What was read before never changes the answer. Resolved from
     /// its plang form, so a <c>/system/</c> goal is the app's own before the os's. A miss is NotFound naming the folder
-    /// it looked in; a <c>.goal</c> with no <c>.pr</c> answers <c>GoalNotBuilt</c>; one whose <c>.pr</c> doesn't load
-    /// answers why. A caller that is another app's goal
+    /// it looked in; a <c>.goal</c> with no <c>.pr</c> answers <c>GoalNotBuilt</c>, and one whose <c>.pr</c> doesn't load
+    /// why: the next goal of the name never runs in its place. A goal the disk was asked about less than a second ago is
+    /// taken as it was then. A caller that is another app's goal
     /// (a maker's goal running in a sub app) is answered in its own app: a call finds its goal in the app its caller goal
     /// is, never redirected by the app it runs in; a caller of no app (the os's, one made outside a list) here.
     /// </summary>
@@ -236,38 +261,34 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         var folder = cut < 0 ? from : global::app.type.item.path.@this.Resolve(from.Combine(leaf[..cut]).Raw, context);
         var stem = leaf[(cut + 1)..];
 
-        // the goal in that folder: one already read there (in each place it names: a /system/ one the app's own, then
-        // the os's), then one there on disk. One already read goes through its load, which reads it again when its .pr
-        // changed since and lets it go when its .pr is gone; the name is asked again of what is held then, so the next
-        // goal of the name has its turn.
+        // the goal in that folder, in each place it names (a /system/ one the app's own, then the os's): one already read
+        // there, then one there on disk. One already read goes through its load, unless the disk was asked about it just
+        // now: read again when its .pr changed since, let go when it is gone, and then the name is asked again of what is
+        // held, so the next goal of the name has its turn.
         foreach (var place in folder.Place(context).Where(place => !place.Equals(folder)).Prepend(folder))
+        {
             while (Goal(stem, Found.In(place)) is { } goal)
             {
+                if (_stamp.TryGetValue(goal, out var stamp) && stamp.IsRecent) return context.Ok(goal);
                 var loaded = await Load(goal.Path!);
                 if (this[goal.Pr!] is null) continue;
                 if (!loaded.Success) return data.@this<goal.@this>.From(loaded);
                 if (Goal(stem, Found.In(place)) is { } named && goal.Pr!.Equals(named.Pr)) return context.Ok(named);
             }
-        var at = global::app.type.item.path.@this.Resolve(folder.Combine(stem + ".goal").Raw, context);
-        if (!await (await at.Exists(context)).ToBooleanAsync())
-        {
-            if (await Spelled(at) is not { } file)
-                return context.Error<goal.@this>(new Error(
-                    $"goal '{stem}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""
-                        : $": a name without a leading '/' is the calling goal's folder's; '/{leaf}' is the app root's"),
-                    "GoalNotFound", 404));
-            at = global::app.type.item.path.@this.Resolve(at.Parent.Combine(file).Raw, context);
+            if (await Source(place.Combine(stem + ".goal")) is { } source) return data.@this<goal.@this>.From(await Load(source));
         }
-        return data.@this<goal.@this>.From(await Load(at));
+        return context.Error<goal.@this>(new Error(
+            $"goal '{stem}' was not found in {folder.Raw.TrimEnd('/')}/" + (address ? ""
+                : $": a name without a leading '/' is the calling goal's folder's; '/{leaf}' is the app root's"),
+            "GoalNotFound", 404));
 
-        // The .goal file in `at`'s folder whose goal name is `at`'s, spelled as the file is; null when none answers to
-        // the name.
-        async Task<string?> Spelled(global::app.type.item.path.@this at)
+        // The .goal file at `at`, else the one in its folder of the same name spelled another way; null when none answers
+        // to the name. A folder that isn't there, or can't be listed, is an error of the listing's, and has no files.
+        async Task<global::app.type.item.path.@this?> Source(global::app.type.item.path.@this at)
         {
-            await foreach (var file in Beside(at.Parent, context))
-                if (file.Stem.Equals(at.Stem))
-                    return file.Name.ToString();
-            return null;
+            if (await (await at.Exists(context)).ToBooleanAsync()) return at;
+            var listed = await at.Parent.List("*.goal", recursive: false, context);
+            return listed.Success && await listed.Value() is { } files ? files.Items().FirstOrDefault(file => file.Stem.Equals(at.Stem)) : null;
         }
     }
 
@@ -309,19 +330,6 @@ public sealed class @this : global::app.type.item.list.structure<goal.@this>,
         {
             yield return g;
             foreach (var child in g.Child.Items()) yield return child;
-        }
-    }
-
-    // The .goal files in `folder` — in each place it names (a /system/ one the app's own, then the os's).
-    private async IAsyncEnumerable<global::app.type.item.path.@this> Beside(global::app.type.item.path.@this folder,
-        global::app.actor.context.@this context)
-    {
-        foreach (var each in folder.Place(context))
-        {
-            // a folder that isn't there, or can't be listed, is an error of the listing's, and has no files
-            var listed = await each.List("*.goal", recursive: false, context);
-            if (!listed.Success || await listed.Value() is not { } files) continue;
-            foreach (var file in files.Items()) yield return file;
         }
     }
 

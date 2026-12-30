@@ -70,6 +70,11 @@ public class LoaderAsksTests
         public Disk Filesystem(global::app.type.item.path.file.@this folder) => Disk = new Counting(code.Filesystem(folder));
         public bool Console => code.Console;
         public global::app.channel.list.@this? Channel => code.Channel;
+        public void Wire(global::app.channel.list.@this channels) => code.Wire(channels);
+        public global::app.actor.setting.@this? Setting => code.Setting;
+        public global::app.actor.role.@this User => code.User;
+        public Task<global::app.data.@this<global::app.module.identity.Identity>> Identity(global::app.actor.context.@this context) => code.Identity(context);
+        public global::app.module.cache.ICache Cache(global::app.@this app) => code.Cache(app);
         public global::app.Mode Mode => code.Mode;
         public global::app.test.node.@this? Test => code.Test;
         public global::app.module.line.@this Line => code.Line;
@@ -142,7 +147,8 @@ public class LoaderAsksTests
         var found = await app.goal.list.Find("/Start");
 
         await Assert.That(await found.Value()).IsSameReferenceAs(first);
-        await Assert.That(disk.Asked("stat", Pr)).IsEqualTo(1);
+        // the load asked less than a second ago
+        await Assert.That(disk.Asked("stat", Pr)).IsEqualTo(0);
         await Assert.That(disk.Asked("read", Pr)).IsEqualTo(0);
     }
 

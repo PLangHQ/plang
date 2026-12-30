@@ -14,7 +14,8 @@ public class SubAppSettingTests
     }
 
     private static async Task<string?> Read(global::app.@this app)
-        => (await (await app.actor.list.User.Context.Variable.Get(Setting)).Value())?.ToString();
+        => (await (await new global::app.type.item.variable.parser.@this($"%{Setting}%", app.type.list).Whole!
+            .Start(app.actor.list.User.Context)).Value())?.ToString();
 
     [Test]
     public async Task ASettingTheSubAppHasNot_IsItsMakers_AndItsOwnStaysItsOwn()

@@ -59,6 +59,10 @@ public partial class @this : global::app.type.item.@this, global::app.type.item.
         return Keyed(held).At(key) is int at ? held.Items[at] : null;
     }
 
+    /// <summary>This list with the row <paramref name="key"/> names taken out, found in one look; itself when no row has
+    /// it. O(log n).</summary>
+    private protected @this Drop(object key) => Change(held => Keyed(held).At(key) is int at ? new Edit(at, 1) : null);
+
     // The index of `held`'s rows: the one kept for them, else made from them, once.
     private Keys Keyed(Held held)
     {

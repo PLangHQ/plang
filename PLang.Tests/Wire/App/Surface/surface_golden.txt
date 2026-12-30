@@ -3344,6 +3344,7 @@ type actor
   .context : clr
   .channel : app.channel.list
   .task : app.task.list
+  .identity : identity
 
 type app
   .property : app.type.item.property.list
@@ -3579,6 +3580,12 @@ type app.module.screen.type.element.list
 type app.module.signing.setting
 
 type app.module.terminal.setting
+
+type app.module.webserver.setting
+
+type app.module.webserver.setting.request
+
+type app.module.webserver.setting.stop
 
 type app.module.window.type.window.list
 
@@ -3943,6 +3950,13 @@ type warning
   .message : text
 
 type webserver
+  .host : text
+  .port : number
+  .setting : app.module.webserver.setting
+
+type webserver.path
+  .text : text
+  .url : text
 
 type window
   .id : number
